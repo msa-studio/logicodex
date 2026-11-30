@@ -9,9 +9,9 @@
 # ---------
 # - Linux: Ubuntu 24.04 + apt.llvm.org LLVM 23.1.6 (exact patch, same
 #   setup as ci.yml) + Rust 1.100.0.
-# - macOS: Homebrew `llvm@23` + Rust 1.100.0. Homebrew
-#   only guarantees the LLVM 23 major line; it does not prove patch
-#   parity with the Linux 23.1.6 build.
+# - macOS: Homebrew unversioned `llvm` (asserted to be major 23) + Rust
+#   1.100.0. This proves the LLVM 23 major line only, not patch parity
+#   with the Linux 23.1.6 build.
 #
 # Publication gate
 # ----------------
@@ -186,15 +186,19 @@ jobs:
           ref: ${{ steps.vars.outputs.REF }}
           fetch-depth: 0
 
-      # Homebrew `llvm@23` is the explicit LLVM 23 major-line formula.
+      # `llvm@23` does not exist in Homebrew; the unversioned `llvm` formula
+      # is installed and the fail-closed major-23 assertion below gates it.
       # This proves major-line compatibility only, not 23.1.6 patch parity.
       - name: Install LLVM 23 (Homebrew)
-        run: brew install llvm@23
+        run: |
+          set -euo pipefail
+          brew update
+          brew install llvm
 
       - name: Set LLVM environment (macOS)
         run: |
           set -euo pipefail
-          prefix="$(brew --prefix llvm@23)"
+          prefix="$(brew --prefix llvm)"
           echo "LLVM_SYS_231_PREFIX=$prefix"                 >> "$GITHUB_ENV"
           echo "LLVM_CONFIG_PATH=$prefix/bin/llvm-config"    >> "$GITHUB_ENV"
           echo "LDFLAGS=-L$prefix/lib"       >> "$GITHUB_ENV"
@@ -279,15 +283,19 @@ jobs:
           ref: ${{ steps.vars.outputs.REF }}
           fetch-depth: 0
 
-      # Homebrew `llvm@23` is the explicit LLVM 23 major-line formula.
+      # `llvm@23` does not exist in Homebrew; the unversioned `llvm` formula
+      # is installed and the fail-closed major-23 assertion below gates it.
       # This proves major-line compatibility only, not 23.1.6 patch parity.
       - name: Install LLVM 23 (Homebrew)
-        run: brew install llvm@23
+        run: |
+          set -euo pipefail
+          brew update
+          brew install llvm
 
       - name: Set LLVM environment (macOS)
         run: |
           set -euo pipefail
-          prefix="$(brew --prefix llvm@23)"
+          prefix="$(brew --prefix llvm)"
           echo "LLVM_SYS_231_PREFIX=$prefix"                 >> "$GITHUB_ENV"
           echo "LLVM_CONFIG_PATH=$prefix/bin/llvm-config"    >> "$GITHUB_ENV"
           echo "LDFLAGS=-L$prefix/lib"       >> "$GITHUB_ENV"
