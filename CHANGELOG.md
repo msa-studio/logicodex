@@ -47,6 +47,14 @@
 - Filled the empty expected/received type labels in the FFI argument-type
   mismatch diagnostic by implementing `TypeRegistry::type_name` with the
   `semantic_gate` Debug label format.
+- Added `tests/cpb2_diagnostic_conformance.rs`, a CLI-level CPB-2S evidence
+  suite: coded Malay/English text, exact spans, positive controls with
+  object/IR output checks, absence of backend artifacts for rejected sources,
+  and a proof that missing-return source is rejected by `semantic_gate` before
+  codegen. Classified the 24 `const_int(0, false)` occurrences in
+  `docs/diagnostics/fail-fast-inventory.md`. Tests and documentation only; no
+  source, `DiagnosticCode`, authority, or roadmap change. This is evidence
+  collection and does not record any CPB-2S item or Stage A as closed.
 
 ### Lifecycle
 

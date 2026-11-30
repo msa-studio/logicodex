@@ -70,7 +70,7 @@ Create a classified table in a follow-up patch.
 
 | File | Line/context | Category | Action |
 |---|---|---|---|
-| TBD | TBD | TBD | TBD |
+| see "CPB-2S classification" below | — | — | — |
 
 Do not change compiler behavior until the inventory is classified.
 
@@ -95,7 +95,7 @@ Left for later batches:
 - `None = 0`
 - false-like boolean values
 - runtime call return-value normalization
-- implicit function return policy
+- implicit function return policy (resolved by #108; see CPB-2S classification)
 - global symbol expression policy
 
 
@@ -889,7 +889,7 @@ Still deferred:
 
 | File/context | Category | Reason |
 |---|---|---|
-| implicit function return `0` | Deferred policy | requires return-type policy audit before behavior change |
+| implicit function return `0` | Resolved after this table was written | PR #108 (fdcda28): non-Unit scalar fallthrough is rejected fail-fast in codegen; semantic_gate rejects missing returns first (see tests/cpb2_diagnostic_conformance.rs) |
 | `LiteralAst::Unit` | Allowed zero | unit-like value currently encoded as `0` |
 | `OptionNone` | Allowed zero | semantic encoding: `None = 0` |
 | actor/channel runtime return defaults | Deferred ABI policy | may be runtime status/handle normalization, not necessarily fallback |
@@ -920,8 +920,48 @@ policy work.
 - unit/false/literal-zero encodings
 - LLVM GEP index zero helper values
 - actor/channel runtime ABI default handling
-- implicit function return policy
+- implicit function return policy (resolved by #108; see CPB-2S classification)
 - generic non-i64 call return policy
 - empty `print` argument policy
 
 Those remaining items need separate semantic/ABI policy before behavior changes.
+
+## CPB-2S classification (origin/main b86597d)
+
+Classification of the 24 `const_int(0, false)` occurrences in `src/codegen.rs` as of `b86597d`. Evidence only; not a closure claim. Whether ABI and runtime zero defaults satisfy "no fallback path remains" is an owner decision.
+
+Legend (the `Class` cell holds exactly one word):
+
+- `allowed`: a semantic or LLVM-helper zero.
+- `ABI-policy`: runtime or void-call return normalization.
+- `deferred`: a policy decision is pending.
+- `unsafe`: a reachable fallback that silently succeeds.
+
+| Line | Context | Class | Evidence |
+|---|---|---|---|
+| 1105 | `LiteralAst::Unit` | allowed | `LiteralAst::Unit => Ok(const_int(0, false))`; unit-like value encoded as 0 |
+| 1224 | `HirExprKind::OptionNone` (`None = 0`) | allowed | `OptionNone => Ok(const_int(0, false))`; semantic encoding `None = 0` |
+| 1345 | actor ctx `i64_zero` GEP index | allowed | `let i64_zero = const_int(0, false)`; GEP index; no test |
+| 1387 | `wzero` in actor spawn wrapper argument loading | allowed | full arm read: `wzero` is the first index in `build_in_bounds_gep(arr_ty, arr_ptr, &[wzero, widx])` |
+| 1446 | spawn call result when not an `IntValue` | ABI-policy | `_ =>` arm of spawn call result; runtime call return normalization; no test |
+| 1486 | `Join` arm, `actor_handles.get(..)` `None =>` | deferred | arm comment documents handle 0 → runtime INVALID_HANDLE; runtime `logicodex_join(0)` returned -104 (`handle <= 0` guard, `src/runtime/runtime_actor.c:184-188`); two independent runtime evidence records in the review evidence packet, primary-tree `join0-primary-evidence.log` and detached clean-checkout `join0-clean-evidence.log`, each containing `JOIN0 GATE OK: -104`, and both status files are PASS; semantic_gate does not check Join names; no test. Open owner decision |
+| 1494 | join call result | ABI-policy | `_ =>` arm of join call result; no test |
+| 1513 | channel create result | ABI-policy | `_ =>` arm; no test |
+| 1533 | channel send result | ABI-policy | `_ =>` arm; no test |
+| 1625 | try-recv result (default 0 = None) | ABI-policy | `_ =>` arm, comment `default: 0 (None)`; no test |
+| 1627 | try-recv `None =>` | ABI-policy | `None =>` arm; no test |
+| 1640 | yield result | ABI-policy | `_ =>` arm; no test |
+| 1642 | yield `None =>` | ABI-policy | `None =>` arm; no test |
+| 1658 | sleep result | ABI-policy | `_ =>` arm; no test |
+| 1660 | sleep `None =>` | ABI-policy | `None =>` arm; no test |
+| 1693 | timeout-recv result | ABI-policy | `_ =>` arm; no test |
+| 1695 | timeout-recv `None =>` | ABI-policy | `None =>` arm; no test |
+| 1734 | `print` initial `last` (empty-argument case) | deferred | `let mut last = const_int(0, false)`; empty `print` argument policy deferred at P0-B |
+| 1766 | builtin `logicodex_sleep` result | ABI-policy | `_ =>` arm; no test |
+| 1778 | builtin `logicodex_yield` result | ABI-policy | `_ =>` arm; no test |
+| 1829 | generic call result when not an `IntValue` | deferred | `_ => Ok(const_int(0, false))` after `wrap_to_width`; generic non-i64 call return policy deferred; no test |
+| 2020 | array GEP index zero | allowed | `let zero = const_int(0, false)`; GEP index |
+| 2046 | array GEP index zero | allowed | `let zero = const_int(0, false)`; GEP index |
+| 2068 | array GEP index zero | allowed | `let zero = const_int(0, false)`; GEP index |
+
+ABI-policy rows are descriptive. This section does not decide whether they satisfy the Stage A exit proof.
