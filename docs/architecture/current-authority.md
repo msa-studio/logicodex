@@ -94,6 +94,27 @@ Do not replace this sequence with audit-backlog priority, old sprint order,
 issue numbering, or broad type-checker/diagnostics cleanup. A sequence change
 requires explicit maintainer approval and an update to this file.
 
+### CPB-2S status record
+
+Status: `CPB-2S closure: BLOCKED/NOT CLOSED`. This record does not reorder the
+sequence above and does not close Stage A.
+
+- Items 1–3 have merged component evidence from PRs #104, #105, and #109, with
+  fallback evidence from PR #108.
+- Merge commits: #104 `a77adfdc69b81b6bc99d24861092812b6d9f7fbf`; #105
+  `9a162580b5dd8aa5c0ce083ea023ae721d840f48`; #108
+  `b86597d913301524fbc089058ca2e64bf80dc2e1`; #109
+  `4341a300011b064c8214e15f26785975647a3a98`.
+- PR #109 evidence: conformance suite, fail-fast inventory, 16 focused tests,
+  651 integrity entries, clean-checkout validation, runtime `join(0)=-104`, and
+  24/24 inventory classification.
+- Component evidence is not formal Stage A closure. Remaining blockers:
+  release/platform/artifact qualification, closure-record clean-checkout
+  reproducibility, and the unresolved independent-auditor governance decision.
+- CPB-2L/Stage B remains `NOT_STARTED`. HIR, `semantic_gate`, LLVM,
+  `LayoutEngine`, and `LegacyReferenceOnly` boundaries are unchanged.
+- Later closure requires fresh evidence and owner authorization.
+
 ## Residual debt disposition
 
 | Debt | Disposition | Blocking point |
