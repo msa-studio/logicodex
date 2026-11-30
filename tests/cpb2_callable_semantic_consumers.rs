@@ -282,9 +282,9 @@ fn compile_and_run(name: &str, files: &[(&str, &str)]) -> String {
 }
 
 /// Run a program whose root has top-level statements (required by `import`).
-/// The synthesized `main` wrapper's exit status is not defined by the current
-/// lowering (pre-existing, outside this callable-consumer scope), so this
-/// requires normal termination by exit code (no signal) rather than status 0.
+/// Successful native programs should exit 0. This helper currently returns
+/// only stdout and requires normal termination by exit code (no signal);
+/// exit-status behavior is covered by `tests/e2e_pipeline.rs`.
 fn compile_and_run_top_level(name: &str, files: &[(&str, &str)]) -> String {
     let run = build_and_run(name, files);
     assert!(

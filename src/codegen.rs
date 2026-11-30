@@ -468,6 +468,10 @@ pub fn compile_v130_lowered(
         }
     }
 
+    if matches!(options.target, CompilationTarget::Native) {
+        compiler.wrap_native_entry_point()?;
+    }
+
     compiler
         .module
         .verify()
@@ -728,6 +732,35 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
         self.current_sret = None;
         self.current_return_ty = None;
+        Ok(())
+    }
+
+    /// Native CLI entry only: the synthesized top-level `main` is a `void`
+    /// function, so the process status was whatever happened to be in the
+    /// return register. Rename it and emit a C-ABI `i32 main()` that calls it
+    /// and returns 0. Ordinary function return semantics are untouched.
+    fn wrap_native_entry_point(&mut self) -> Result<()> {
+        let Some(body) = self.module.get_function("main") else {
+            return Ok(());
+        };
+        // Only a zero-parameter, Unit-returning `main` is wrapped; a user
+        // `main` with parameters or a value return keeps its own signature.
+        if body.count_params() != 0 || body.get_type().get_return_type().is_some() {
+            return Ok(());
+        }
+        body.as_global_value().set_name("__ldx_user_main");
+        let i32_ty = self.context.i32_type();
+        let entry_fn = self
+            .module
+            .add_function("main", i32_ty.fn_type(&[], false), None);
+        let block = self.context.append_basic_block(entry_fn, "entry");
+        self.builder.position_at_end(block);
+        self.builder
+            .build_call(body, &[], "")
+            .context("failed to call top-level body")?;
+        self.builder
+            .build_return(Some(&i32_ty.const_zero()))
+            .context("failed to build entry return 0")?;
         Ok(())
     }
 

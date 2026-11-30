@@ -67,8 +67,8 @@ fn compile_and_run(name: &str, src: &str) -> (i32, String) {
 
 #[test]
 fn arithmetic_print() {
-    // NOTE: a program's exit code currently carries the last binding's value
-    // (a codegen quirk), so we assert on the PRINTED stdout, not the exit code.
+    // This test asserts stdout only; successful exit status is covered by
+    // successful_program_exits_zero_and_preserves_stdout.
     let (_code, out) = compile_and_run("arith", "BINA x: I32 = 5; PAPAR x + 37;\n");
     assert_eq!(out.trim(), "42", "5 + 37 printed to stdout");
 }
@@ -78,6 +78,67 @@ fn fixed_width_i8_wraps() {
     // I8 stores wrap to 8 bits: 300 -> 300-256 = 44.
     let (_code, out) = compile_and_run("i8wrap", "BINA a: I8 = 300; PAPAR a;\n");
     assert_eq!(out.trim(), "44", "300 wrapped to I8");
+}
+
+#[test]
+fn successful_program_exits_zero_and_preserves_stdout() {
+    // A successfully compiled top-level program must return process status 0
+    // regardless of its last binding's value, while stdout stays correct.
+    let (code, out) = compile_and_run("exit_zero", "BINA x: I32 = 5; PAPAR x + 37;\n");
+    assert_eq!(out.trim(), "42", "5 + 37 printed to stdout");
+    assert_eq!(code, 0, "successful compiled program must exit with 0");
+}
+
+#[test]
+fn nonzero_final_binding_still_exits_zero() {
+    // The last top-level binding is non-zero; it must not leak into the
+    // process status.
+    let (code, _out) = compile_and_run(
+        "exit_zero_nonzero_last",
+        "BINA x: I32 = 5;\nBINA y: I32 = 7;\n",
+    );
+    assert_eq!(
+        code, 0,
+        "non-zero final value must not become the exit status"
+    );
+}
+
+#[test]
+fn user_main_with_value_return_is_not_wrapped() {
+    // A user `main` returning a value keeps its own return semantics.
+    let (code, _out) = compile_and_run(
+        "user_main_i64",
+        "FUNGSI main() -> I64 MULA\n PULANG 7;\nTAMAT\n",
+    );
+    assert_eq!(code, 7, "user main -> I64 must supply the exit status");
+}
+
+#[test]
+fn user_unit_main_exits_zero() {
+    // A zero-parameter Unit user `main` is the wrapped shape: stdout intact,
+    // status 0.
+    let (code, out) = compile_and_run("user_main_unit", "FUNGSI main() MULA\n PAPAR 1;\nTAMAT\n");
+    assert_eq!(out.trim(), "1");
+    assert_eq!(code, 0);
+}
+
+#[test]
+fn no_top_level_body_gets_no_synthesized_entry() {
+    // Only a helper function: no `main` exists, and the wrapper must not
+    // invent one, so native linking fails on the undefined `main`.
+    let path = fixture(
+        "no_main",
+        "FUNGSI helper() -> I64 MULA\n PULANG 7;\nTAMAT\n",
+    );
+    let compile = Command::new(bin())
+        .arg("compile")
+        .arg(&path)
+        .output()
+        .expect("spawn logicodex compile");
+    assert!(
+        !compile.status.success(),
+        "program without main must not produce a native executable"
+    );
 }
 
 // ----- runtime ABI builtins (Phase D: sleep + yield) -------------------------
