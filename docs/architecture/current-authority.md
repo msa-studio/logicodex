@@ -113,6 +113,17 @@ sequence above and does not close Stage A.
   reproducibility, and the unresolved independent-auditor governance decision.
 - CPB-2L/Stage B remains `NOT_STARTED`. HIR, `semantic_gate`, LLVM,
   `LayoutEngine`, and `LegacyReferenceOnly` boundaries are unchanged.
+- Post-PR #109 evidence (historical record; status stays
+  `CPB-2S closure: BLOCKED/NOT CLOSED`): PR #111 is merged production evidence
+  on main. Hosted non-publishing run `46442557971` qualified exact source SHA
+  `347e24eee44125695a30eb7e6c17f3f01e93d2e6` with `publish=false`; Linux and
+  macOS artifact qualification PASS, GitHub Release SKIPPED. This is
+  historical/non-main evidence and did not authorize release. PR #112 was
+  closed without merge.
+- macOS development/qualification is `DEFERRED` until explicitly restarted.
+  No Linux-only scope narrowing is made, and this record does not narrow the
+  platform qualification requirement.
+- CPB-2L/Stage B remains NOT_STARTED.
 - Later closure requires fresh evidence and owner authorization.
 
 ## Residual debt disposition
