@@ -2,6 +2,17 @@
 
 ### Governance
 
+- Recorded post-PR #111 governance evidence (documentation only, 2026-11-30).
+  PR #111 is merged production evidence. Hosted non-publishing run
+  `46442557971` against exact source SHA
+  `347e24eee44125695a30eb7e6c17f3f01e93d2e6` with `publish=false`: Linux and
+  macOS artifact qualification PASS, GitHub Release SKIPPED; this is
+  historical/non-main evidence and did not authorize release. PR #112 was
+  closed without merge. macOS development/qualification is `DEFERRED` until
+  explicitly restarted; no Linux-only scope narrowing. Status preserved:
+  `CPB-2S closure: BLOCKED/NOT CLOSED`; CPB-2L/Stage B remains NOT_STARTED. No
+  merge, release, tag, or publication. Scope: `docs/architecture/current-authority.md`
+  and `CHANGELOG.md` only.
 - Recorded CPB-2S closure reconciliation (documentation only). Merged component
   evidence: PR #104 `a77adfdc69b81b6bc99d24861092812b6d9f7fbf`, PR #105
   `9a162580b5dd8aa5c0ce083ea023ae721d840f48`, PR #108 (fallback)
