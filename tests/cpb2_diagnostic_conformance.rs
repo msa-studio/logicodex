@@ -35,7 +35,6 @@ impl Proj {
             dict,
         }
     }
-
     fn path(&self) -> &Path {
         &self.dir
     }
@@ -43,7 +42,6 @@ impl Proj {
         self.dir.join("main.ldx")
     }
 }
-
 impl Drop for Proj {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
