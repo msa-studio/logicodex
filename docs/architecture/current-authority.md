@@ -126,6 +126,32 @@ sequence above and does not close Stage A.
 - CPB-2L/Stage B remains NOT_STARTED.
 - Later closure requires fresh evidence and owner authorization.
 
+### Stage B transition exception
+
+Status: owner-authorized transition record, base
+`e4b225e16b808102ac681f1f83dc042faaf3a445`, machine-readable record
+[`../governance/stage-b-transition-authorization.json`](../governance/stage-b-transition-authorization.json).
+Owner `adyabd79` decided `IMPLEMENTATION_AUTHORIZED_WITH_PLATFORM_DEFERRED` at
+`2026-11-30T23:12:04Z`.
+
+- Approved: Stage B / CPB-2L planning and implementation may proceed while
+  macOS qualification remains DEFERRED. Until this record lands on main,
+  CPB-2L/Stage B remains NOT_STARTED; any Stage B implementation requires a
+  separate bounded PR.
+- Independent-auditor decision: `OWNER_RESOLVED_FOR_THIS_TRANSITION`. This
+  resolves the auditor question only for this transition, not for formal
+  closure.
+- Status preserved: CPB-2S closure: BLOCKED/NOT CLOSED. macOS qualification
+  remains DEFERRED.
+- Explicit non-claims:
+  no Section 8 release qualification;
+  no formal CPB-2S or Stage A closure;
+  no release or publication authorization;
+  no macOS restart; no Stage B scope expansion beyond a separate bounded PR.
+- Scope: `CHANGELOG.md`, this file, and the JSON record only. The master
+  roadmap, runway, source, tests, `lib/core`, `lib/std`, Cargo files,
+  workflows, and release surfaces are unchanged.
+
 ## Residual debt disposition
 
 | Debt | Disposition | Blocking point |

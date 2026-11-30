@@ -1,0 +1,33 @@
+{
+  "decision": "IMPLEMENTATION_AUTHORIZED_WITH_PLATFORM_DEFERRED",
+  "owner_identity": "adyabd79",
+  "decision_utc": "2026-11-30T23:12:04Z",
+  "base_sha": "e4b225e16b808102ac681f1f83dc042faaf3a445",
+  "approved_transition": "Stage B / CPB-2L planning and implementation may proceed while macOS qualification remains DEFERRED",
+  "auditor_decision": "OWNER_RESOLVED_FOR_THIS_TRANSITION",
+  "macos_status": "DEFERRED",
+  "stage_b_status": "IMPLEMENTATION_MAY_PROCEED_IN_A_SEPARATE_BOUNDED_PR",
+  "not_section8_release_qualification": true,
+  "not_formal_cpb2s_closure": true,
+  "mutable_manifest": [
+    "CHANGELOG.md",
+    "docs/architecture/current-authority.md",
+    "docs/governance/stage-b-transition-authorization.json"
+  ],
+  "protected_manifest": [
+    "docs/architecture/master-roadmap.md",
+    "docs/architecture/cpb-self-hosting-runway.md",
+    "src/**",
+    "tests/**",
+    "lib/core/**",
+    "lib/std/**",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".github/workflows/**",
+    "release/tag/publication surfaces"
+  ],
+  "no_release": true,
+  "no_publication": true,
+  "no_macOS_restart": true,
+  "no_stage_b_scope_expansion": true
+}

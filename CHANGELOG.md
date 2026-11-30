@@ -2,6 +2,23 @@
 
 ### Governance
 
+- Recorded the owner-authorized Stage B transition exception (governance only,
+  2026-11-30; base `e4b225e16b808102ac681f1f83dc042faaf3a445`). Owner
+  `adyabd79` authorized `IMPLEMENTATION_AUTHORIZED_WITH_PLATFORM_DEFERRED`:
+  Stage B / CPB-2L planning and implementation may proceed in a
+  separate bounded PR. Independent-auditor decision:
+  `OWNER_RESOLVED_FOR_THIS_TRANSITION` (this transition only).
+  Status preserved:
+  CPB-2S closure: BLOCKED/NOT CLOSED
+  macOS qualification remains DEFERRED
+  CPB-2L/Stage B remains NOT_STARTED until this record lands.
+  Non-claims:
+  no Section 8 release qualification;
+  no formal CPB-2S or Stage A closure;
+  no release or publication authorization;
+  no macOS restart; no Stage B scope expansion. Scope:
+  `CHANGELOG.md`, `docs/architecture/current-authority.md`, and
+  `docs/governance/stage-b-transition-authorization.json` only.
 - Recorded post-PR #111 governance evidence (documentation only, 2026-11-30).
   PR #111 is merged production evidence. Hosted non-publishing run
   `46442557971` against exact source SHA
