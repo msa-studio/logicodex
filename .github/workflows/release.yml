@@ -9,7 +9,7 @@
 # ---------
 # - Linux: Ubuntu 24.04 + apt.llvm.org LLVM 23.1.6 (exact patch, same
 #   setup as ci.yml) + Rust 1.100.0.
-# - macOS: Homebrew `llvm` (alias `llvm@23`) + Rust 1.100.0. Homebrew
+# - macOS: Homebrew `llvm@23` + Rust 1.100.0. Homebrew
 #   only guarantees the LLVM 23 major line; it does not prove patch
 #   parity with the Linux 23.1.6 build.
 #
@@ -186,16 +186,17 @@ jobs:
           ref: ${{ steps.vars.outputs.REF }}
           fetch-depth: 0
 
-      # Homebrew `llvm` tracks the LLVM 23 major line (alias `llvm@23`).
+      # Homebrew `llvm@23` is the explicit LLVM 23 major-line formula.
       # This proves major-line compatibility only, not 23.1.6 patch parity.
       - name: Install LLVM 23 (Homebrew)
-        run: brew install llvm
+        run: brew install llvm@23
 
       - name: Set LLVM environment (macOS)
         run: |
           set -euo pipefail
-          prefix="$(brew --prefix llvm)"
-          echo "LLVM_SYS_231_PREFIX=$prefix" >> "$GITHUB_ENV"
+          prefix="$(brew --prefix llvm@23)"
+          echo "LLVM_SYS_231_PREFIX=$prefix"                 >> "$GITHUB_ENV"
+          echo "LLVM_CONFIG_PATH=$prefix/bin/llvm-config"    >> "$GITHUB_ENV"
           echo "LDFLAGS=-L$prefix/lib"       >> "$GITHUB_ENV"
           echo "CPPFLAGS=-I$prefix/include"  >> "$GITHUB_ENV"
           echo "$prefix/bin"                 >> "$GITHUB_PATH"
@@ -206,7 +207,11 @@ jobs:
       - name: Verify LLVM 23 + Rust 1.100.0
         run: |
           set -euo pipefail
-          llvm_version="$(llvm-config --version)"
+          [[ -n "${LLVM_CONFIG_PATH:-}" && -x "$LLVM_CONFIG_PATH" ]] || {
+            echo "LLVM_CONFIG_PATH is unset or not executable: ${LLVM_CONFIG_PATH:-<unset>}" >&2
+            exit 1
+          }
+          llvm_version="$("$LLVM_CONFIG_PATH" --version)"
           printf 'llvm-config=%s\n' "$llvm_version"
           [[ "${llvm_version%%.*}" == '23' ]]
           [[ "$(rustc --version | awk '{print $2}')" == '1.100.0' ]]
@@ -253,7 +258,7 @@ jobs:
   # ================================================================
   build-macos-aarch64:
     name: Build (macOS aarch64)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Resolve tag ref
         id: vars
@@ -274,16 +279,17 @@ jobs:
           ref: ${{ steps.vars.outputs.REF }}
           fetch-depth: 0
 
-      # Homebrew `llvm` tracks the LLVM 23 major line (alias `llvm@23`).
+      # Homebrew `llvm@23` is the explicit LLVM 23 major-line formula.
       # This proves major-line compatibility only, not 23.1.6 patch parity.
       - name: Install LLVM 23 (Homebrew)
-        run: brew install llvm
+        run: brew install llvm@23
 
       - name: Set LLVM environment (macOS)
         run: |
           set -euo pipefail
-          prefix="$(brew --prefix llvm)"
-          echo "LLVM_SYS_231_PREFIX=$prefix" >> "$GITHUB_ENV"
+          prefix="$(brew --prefix llvm@23)"
+          echo "LLVM_SYS_231_PREFIX=$prefix"                 >> "$GITHUB_ENV"
+          echo "LLVM_CONFIG_PATH=$prefix/bin/llvm-config"    >> "$GITHUB_ENV"
           echo "LDFLAGS=-L$prefix/lib"       >> "$GITHUB_ENV"
           echo "CPPFLAGS=-I$prefix/include"  >> "$GITHUB_ENV"
           echo "$prefix/bin"                 >> "$GITHUB_PATH"
@@ -294,7 +300,11 @@ jobs:
       - name: Verify LLVM 23 + Rust 1.100.0
         run: |
           set -euo pipefail
-          llvm_version="$(llvm-config --version)"
+          [[ -n "${LLVM_CONFIG_PATH:-}" && -x "$LLVM_CONFIG_PATH" ]] || {
+            echo "LLVM_CONFIG_PATH is unset or not executable: ${LLVM_CONFIG_PATH:-<unset>}" >&2
+            exit 1
+          }
+          llvm_version="$("$LLVM_CONFIG_PATH" --version)"
           printf 'llvm-config=%s\n' "$llvm_version"
           [[ "${llvm_version%%.*}" == '23' ]]
           [[ "$(rustc --version | awk '{print $2}')" == '1.100.0' ]]
