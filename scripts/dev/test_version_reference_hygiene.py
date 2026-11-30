@@ -877,8 +877,8 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "build_job_conditional",
-                "    runs-on: macos-14\n",
-                "    runs-on: macos-14\n"
+                "    runs-on: macos-15\n",
+                "    runs-on: macos-15\n"
                 "    if: ${{ inputs.publish == true }}\n",
                 "build-macos-aarch64 must not be conditional",
             ),
@@ -991,8 +991,8 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "duplicate_key_unparseable",
-                "    runs-on: macos-14\n",
-                "    runs-on: macos-14\n    runs-on: macos-14\n",
+                "    runs-on: macos-15\n",
+                "    runs-on: macos-15\n    runs-on: macos-15\n",
                 "duplicate key 'runs-on'",
             ),
         ):
