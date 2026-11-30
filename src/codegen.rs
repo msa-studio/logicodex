@@ -691,7 +691,20 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
         // 7. Ensure the function has a terminator (implicit return if needed)
         if !self.current_block_has_terminator() {
-            if function.return_type.id == self.unit_type_id() {
+            // A non-entry block with no LLVM uses is a dead merge block (e.g.
+            // the continuation of an `if/else` whose branches both return).
+            // Blocks reachable only from other dead blocks are conservatively
+            // treated as live.
+            let block = self
+                .builder
+                .get_insert_block()
+                .ok_or_else(|| anyhow!("no insertion block at function end"))?;
+            let is_entry = func.get_first_basic_block() == Some(block);
+            if !is_entry && block.get_first_use().is_none() {
+                self.builder
+                    .build_unreachable()
+                    .context("failed to build unreachable terminator for dead block")?;
+            } else if function.return_type.id == self.unit_type_id() {
                 self.builder
                     .build_return(None)
                     .context("failed to build implicit void return")?;
@@ -704,11 +717,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .build_return(Some(&ret))
                     .context("failed to build implicit sret return")?;
             } else {
-                // All HIR expressions produce i64 — return 0 as default
-                let zero = self.i64_type.const_int(0, false);
-                self.builder
-                    .build_return(Some(&zero))
-                    .context("failed to build implicit zero return")?;
+                self.current_sret = None;
+                self.current_return_ty = None;
+                return Err(anyhow!(
+                    "[ImplicitReturnFallthrough] `{}`: non-Unit function body reaches its end without an explicit return",
+                    function.name
+                ));
             }
         }
 
@@ -932,8 +946,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 condition,
                 then_branch,
                 else_branch,
-                ..
-            } => self.emit_hir_if(condition, then_branch, else_branch.as_ref(), func),
+                control_origin,
+            } => self.emit_hir_if(
+                condition,
+                then_branch,
+                else_branch.as_ref(),
+                *control_origin,
+                func,
+            ),
             HirStmt::While { condition, body } => self.emit_hir_while(condition, body, func),
             HirStmt::Loop { body } => self.emit_hir_loop(body, func),
             HirStmt::Break { .. } => {
@@ -1815,6 +1835,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         condition: &crate::hir::HirExpr,
         then_branch: &crate::hir::HirBlock,
         else_branch: Option<&crate::hir::HirBlock>,
+        control_origin: crate::hir::HirControlOrigin,
         func: FunctionValue<'ctx>,
     ) -> Result<()> {
         let cond_val = self.emit_hir_expr(condition, func)?;
@@ -1826,25 +1847,39 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .build_conditional_branch(cond_bool, then_bb, else_bb)
             .context("if branch")?;
 
+        let mut merge_reachable = false;
+
         self.builder.position_at_end(then_bb);
         self.emit_hir_block(then_branch, func)?;
         if !self.current_block_has_terminator() {
             self.builder
                 .build_unconditional_branch(merge_bb)
                 .context("then→merge")?;
+            merge_reachable = true;
         }
 
         self.builder.position_at_end(else_bb);
         if let Some(else_b) = else_branch {
             self.emit_hir_block(else_b, func)?;
+        } else if control_origin == crate::hir::HirControlOrigin::LoweredExhaustiveMatch {
+            // Exhaustive lowered match: the missing else is statically unreachable.
+            self.builder
+                .build_unreachable()
+                .context("exhaustive match else unreachable")?;
         }
         if !self.current_block_has_terminator() {
             self.builder
                 .build_unconditional_branch(merge_bb)
                 .context("else→merge")?;
+            merge_reachable = true;
         }
 
         self.builder.position_at_end(merge_bb);
+        if !merge_reachable {
+            self.builder
+                .build_unreachable()
+                .context("unreachable if merge")?;
+        }
         Ok(())
     }
 
@@ -2361,5 +2396,222 @@ mod tests {
                 .expect("supported return type must lower");
             assert_eq!(fn_type.get_return_type(), Some(ret));
         }
+    }
+
+    fn spanned<T>(node: T) -> crate::span::Spanned<T> {
+        crate::span::Spanned {
+            node,
+            span: crate::span::Span::unknown(),
+        }
+    }
+
+    fn expr_i64(types: &TypeRegistry, value: i64) -> crate::hir::HirExpr {
+        crate::hir::HirExpr {
+            kind: crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::Integer(value)),
+            ty: crate::types::TypeRef {
+                id: types.primitive_ids().i64_,
+            },
+            span: crate::span::Span::unknown(),
+        }
+    }
+
+    /// Emit a parameterless function named `f` through `emit_v130_function`
+    /// on the native target; returns the emit result plus module verification
+    /// and IR text.
+    fn emit_fixture<F>(
+        returns_unit: bool,
+        body: F,
+    ) -> (Result<()>, std::result::Result<(), String>, String)
+    where
+        F: FnOnce(&TypeRegistry) -> Vec<crate::span::Spanned<crate::hir::HirStmt>>,
+    {
+        use crate::hir::{HirBlock, HirCallableKind, HirCallableSignature, HirCallableValueUse};
+        let context = Context::create();
+        let types = TypeRegistry::new();
+        let return_type = if returns_unit {
+            types.primitive_ids().unit
+        } else {
+            types.primitive_ids().i64_
+        };
+        let callable = crate::types::CallableId(0);
+        let function = crate::hir::HirFunction {
+            callable,
+            name: "f".to_string(),
+            symbol: crate::hir::SymbolId(0),
+            params: Vec::new(),
+            return_type: crate::types::TypeRef { id: return_type },
+            body: HirBlock {
+                statements: body(&types),
+            },
+            safety: crate::ffi::SafetyContext::Safe,
+            declaration_param_enums: Vec::new(),
+            declaration_return_enum: None,
+        };
+        let signature = HirCallableSignature {
+            callable,
+            name: "f".to_string(),
+            kind: HirCallableKind::Function,
+            params: Vec::new(),
+            param_enums: Vec::new(),
+            return_type,
+            return_enum: None,
+            is_variadic: false,
+            value_use: HirCallableValueUse::Value,
+        };
+        let mut compiler = LlvmCompiler::new(&context, "fallback_fixture")
+            .with_callables(CallableRegistry::default(), types)
+            .with_callable_signatures(HashMap::from([(callable, signature)]));
+        let result = compiler.emit_v130_function(&function, CompilationTarget::Native);
+        let verify = compiler.module.verify().map_err(|e| e.to_string());
+        let ir = compiler.module.print_to_string().to_string();
+        (result, verify, ir)
+    }
+
+    #[test]
+    fn reachable_scalar_fallthrough_errors() {
+        let (result, _, ir) = emit_fixture(false, |_| Vec::new());
+        let err = result.expect_err("reachable non-Unit fallthrough must error");
+        assert_eq!(
+            err.to_string(),
+            "[ImplicitReturnFallthrough] `f`: non-Unit function body reaches its end without an explicit return"
+        );
+        assert!(!ir.contains("ret i64 0"), "no synthesized zero: {ir}");
+    }
+
+    #[test]
+    fn dead_if_merge_block_gets_unreachable() {
+        use crate::hir::{HirBlock, HirControlOrigin, HirStmt};
+        let (result, verify, ir) = emit_fixture(false, |types| {
+            let ret = |v| HirBlock {
+                statements: vec![spanned(HirStmt::Return(Some(expr_i64(types, v))))],
+            };
+            vec![spanned(HirStmt::If {
+                condition: expr_i64(types, 1),
+                then_branch: ret(1),
+                else_branch: Some(ret(2)),
+                control_origin: HirControlOrigin::Plain,
+            })]
+        });
+        result.expect("dead merge block must emit");
+        verify.expect("module must verify");
+        assert!(ir.contains("unreachable"), "{ir}");
+        assert!(!ir.contains("ret i64 0"), "{ir}");
+    }
+
+    #[test]
+    fn unit_fallthrough_still_returns_void() {
+        let (result, verify, ir) = emit_fixture(true, |_| Vec::new());
+        result.expect("Unit fallthrough must emit");
+        verify.expect("module must verify");
+        assert!(ir.contains("ret void"), "{ir}");
+    }
+
+    #[test]
+    fn explicit_i64_return_unchanged() {
+        use crate::hir::HirStmt;
+        let (result, verify, ir) = emit_fixture(false, |types| {
+            vec![spanned(HirStmt::Return(Some(expr_i64(types, 42))))]
+        });
+        result.expect("explicit return must emit");
+        verify.expect("module must verify");
+        assert!(ir.contains("ret i64 42"), "{ir}");
+    }
+
+    fn ret_block(types: &TypeRegistry, value: i64) -> crate::hir::HirBlock {
+        crate::hir::HirBlock {
+            statements: vec![spanned(crate::hir::HirStmt::Return(Some(expr_i64(
+                types, value,
+            ))))],
+        }
+    }
+
+    fn nested_if(
+        types: &TypeRegistry,
+        then_branch: crate::hir::HirBlock,
+        else_branch: Option<crate::hir::HirBlock>,
+        origin: crate::hir::HirControlOrigin,
+    ) -> crate::hir::HirStmt {
+        crate::hir::HirStmt::If {
+            condition: expr_i64(types, 1),
+            then_branch,
+            else_branch,
+            control_origin: origin,
+        }
+    }
+
+    #[test]
+    fn nested_exhaustive_missing_else_verifies() {
+        use crate::hir::{HirBlock, HirControlOrigin};
+        let (result, verify, ir) = emit_fixture(false, |types| {
+            let inner = nested_if(
+                types,
+                ret_block(types, 1),
+                None,
+                HirControlOrigin::LoweredExhaustiveMatch,
+            );
+            let outer_then = HirBlock {
+                statements: vec![spanned(inner)],
+            };
+            vec![spanned(nested_if(
+                types,
+                outer_then,
+                Some(ret_block(types, 2)),
+                HirControlOrigin::LoweredExhaustiveMatch,
+            ))]
+        });
+        result.expect("nested exhaustive match must emit");
+        verify.expect("module must verify");
+        assert!(ir.contains("unreachable"), "{ir}");
+        assert!(!ir.contains("ret i64 0"), "{ir}");
+    }
+
+    #[test]
+    fn nested_plain_missing_else_errors() {
+        use crate::hir::{HirBlock, HirControlOrigin};
+        let (result, _, ir) = emit_fixture(false, |types| {
+            let inner = nested_if(types, ret_block(types, 1), None, HirControlOrigin::Plain);
+            let outer_then = HirBlock {
+                statements: vec![spanned(inner)],
+            };
+            vec![spanned(nested_if(
+                types,
+                outer_then,
+                Some(ret_block(types, 2)),
+                HirControlOrigin::Plain,
+            ))]
+        });
+        let err = result.expect_err("plain missing else must fail closed");
+        assert!(
+            err.to_string()
+                .starts_with("[ImplicitReturnFallthrough] `f`"),
+            "{err}"
+        );
+        assert!(!ir.contains("ret i64 0"), "{ir}");
+    }
+
+    #[test]
+    fn nested_plain_full_else_verifies() {
+        use crate::hir::{HirBlock, HirControlOrigin};
+        let (result, verify, ir) = emit_fixture(false, |types| {
+            let inner = nested_if(
+                types,
+                ret_block(types, 1),
+                Some(ret_block(types, 2)),
+                HirControlOrigin::Plain,
+            );
+            let outer_then = HirBlock {
+                statements: vec![spanned(inner)],
+            };
+            vec![spanned(nested_if(
+                types,
+                outer_then,
+                Some(ret_block(types, 3)),
+                HirControlOrigin::Plain,
+            ))]
+        });
+        result.expect("fully returning nested if must emit");
+        verify.expect("module must verify");
+        assert!(ir.contains("unreachable"), "{ir}");
+        assert!(!ir.contains("ret i64 0"), "{ir}");
     }
 }
