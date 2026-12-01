@@ -1,0 +1,7 @@
+# Hosted in-range: fixed array read at a runtime index inside [0, 3).
+# Expected (Linux x86_64 native): exit 20, empty stderr.
+function main() -> I64 begin
+    let xs: [I64; 3] = [10, 20, 30];
+    let i: I64 = 1;
+    return xs[i];
+end

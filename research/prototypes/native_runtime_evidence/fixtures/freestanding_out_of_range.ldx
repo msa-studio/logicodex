@@ -1,0 +1,8 @@
+# Freestanding out-of-range: same shape as the hosted fixture.
+# Expected: compile-only; emitted LLVM IR contains the array guard and llvm.trap.
+# Never executed; no freestanding runtime execution is claimed.
+function main() -> I64 begin
+    let xs: [I64; 3] = [10, 20, 30];
+    let i: I64 = 3;
+    return xs[i];
+end

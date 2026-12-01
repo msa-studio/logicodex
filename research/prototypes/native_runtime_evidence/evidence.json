@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "package": "native_runtime_evidence",
+  "baseline_commit": "409d3a4d84c33be4a6d024a8f91471fd90e7e3b7",
+  "scope": "D2 array bounds/failure implementation (#135)",
+  "environment": {
+    "os": "Linux",
+    "arch": "x86_64",
+    "rustc": "1.100.0",
+    "build_command": "cargo build --locked"
+  },
+  "cases": [
+    {
+      "id": "hosted_in_range",
+      "fixture": "fixtures/hosted_in_range.ldx",
+      "target": "native",
+      "evidence_class": "HOSTED_NATIVE_EXECUTION_OBSERVED",
+      "executed": true,
+      "observed": {
+        "compile_exit_code": 0,
+        "exit_code": 20,
+        "stderr": ""
+      }
+    },
+    {
+      "id": "hosted_out_of_range",
+      "fixture": "fixtures/hosted_out_of_range.ldx",
+      "target": "native",
+      "evidence_class": "HOSTED_NATIVE_EXECUTION_OBSERVED",
+      "executed": true,
+      "observed": {
+        "compile_exit_code": 0,
+        "exit_code": 70,
+        "stderr": "logicodex-rt:1001\n"
+      }
+    },
+    {
+      "id": "hosted_negative_out_of_range",
+      "fixture": "fixtures/hosted_out_of_range.ldx",
+      "fixture_transform": "replace 'let i: I64 = 3;' with 'let i: I64 = 0 - 1;'",
+      "target": "native",
+      "evidence_class": "HOSTED_NATIVE_EXECUTION_OBSERVED",
+      "executed": true,
+      "observed": {
+        "compile_exit_code": 0,
+        "exit_code": 70,
+        "stderr": "logicodex-rt:1001\n"
+      }
+    },
+    {
+      "id": "freestanding_out_of_range",
+      "fixture": "fixtures/freestanding_out_of_range.ldx",
+      "target": "freestanding",
+      "evidence_class": "FREESTANDING_LLVM_IR_TRAP_OBSERVED_NOT_RUNTIME_EXECUTION",
+      "executed": false,
+      "observed": {
+        "compile_exit_code": 0,
+        "ir_contains": [
+          "llvm.trap",
+          "array_in_bounds",
+          "array_bounds_fail",
+          "__logicodex_index_oob"
+        ]
+      }
+    }
+  ],
+  "claims": {
+    "memory_model_selected": false,
+    "stage_b_closed": false,
+    "freestanding_runtime_executed": false
+  },
+  "limitations": [
+    "Hosted evidence covers Linux x86_64 native execution only; no other OS, architecture, or wasm target was run.",
+    "Freestanding evidence is compile-time LLVM IR inspection only; the trap was not executed on any freestanding runtime or emulator.",
+    "Only fixed-array read indexing at a runtime index was exercised; assignment, constant-index rejection, and nested arrays are not covered here.",
+    "No memory-model selection is made or implied (M00/M13/M14/M15 untouched).",
+    "Stage B is not closed by this package; placement is not authorization.",
+    "Values are single-run observations on one host, not a conformance suite."
+  ]
+}
