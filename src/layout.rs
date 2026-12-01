@@ -8,7 +8,7 @@
 
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
 use crate::types::{
-    PrimitiveType, StructFieldLayout, StructLayout, TypeId, TypeKind, TypeRegistry,
+    LayoutError, PrimitiveType, StructFieldLayout, StructLayout, TypeId, TypeKind, TypeRegistry,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,11 +81,11 @@ impl TargetLayout {
 }
 
 impl<'a> LayoutEngine<'a> {
-    /// Create a new LayoutEngine
-    pub fn new(types: &'a crate::types::TypeRegistry, _target: &TargetLayout) -> Self {
+    /// Create a new LayoutEngine that lays out types for the supplied target.
+    pub fn new(types: &'a crate::types::TypeRegistry, target: &TargetLayout) -> Self {
         Self {
             types,
-            target: TargetLayout::native(),
+            target: target.clone(),
         }
     }
 
@@ -109,7 +109,8 @@ impl<'a> LayoutEngine<'a> {
         for field in request.fields {
             let (size_bytes, natural_alignment) = self.size_and_align(field.ty, field.span)?;
             let field_alignment = if is_packed { 1 } else { natural_alignment };
-            offset = Self::align_to(offset, field_alignment);
+            offset = Self::align_to(offset, field_alignment)
+                .map_err(|error| layout_overflow_diagnostic(field.span, &error))?;
             fields.push(StructFieldLayout {
                 name: field.name,
                 ty: field.ty,
@@ -117,14 +118,24 @@ impl<'a> LayoutEngine<'a> {
                 size_bytes,
                 alignment_bytes: field_alignment,
             });
-            offset += size_bytes;
+            offset = offset.checked_add(size_bytes).ok_or_else(|| {
+                layout_overflow_diagnostic(
+                    field.span,
+                    &LayoutError::SizeOverflow {
+                        operation: "field offset accumulation",
+                    },
+                )
+            })?;
             max_alignment = max_alignment.max(field_alignment);
         }
+
+        let total_size_bytes = Self::align_to(offset, max_alignment)
+            .map_err(|error| layout_overflow_diagnostic(request.span, &error))?;
 
         Ok(StructLayout {
             name: request.name,
             fields,
-            total_size_bytes: Self::align_to(offset, max_alignment),
+            total_size_bytes,
             alignment_bytes: max_alignment,
             is_packed,
         })
@@ -147,7 +158,9 @@ impl<'a> LayoutEngine<'a> {
             )),
             Some(TypeKind::Array { element, len }) => {
                 let (element_size, element_align) = self.size_and_align(*element, span)?;
-                Ok((element_size.saturating_mul(*len), element_align))
+                let size = crate::types::checked_array_size(element_size, *len)
+                    .map_err(|error| layout_overflow_diagnostic(span, &error))?;
+                Ok((size, element_align))
             }
             Some(TypeKind::Struct(layout_id)) => {
                 // Lookup cached layout from TypeRegistry
@@ -195,18 +208,18 @@ impl<'a> LayoutEngine<'a> {
         }
     }
 
-    fn align_to(value: usize, alignment: usize) -> usize {
-        if alignment <= 1 {
-            value
-        } else {
-            let remainder = value % alignment;
-            if remainder == 0 {
-                value
-            } else {
-                value + alignment - remainder
-            }
-        }
+    /// Round `value` up to a multiple of `alignment`, failing on overflow.
+    fn align_to(value: usize, alignment: usize) -> Result<usize, LayoutError> {
+        crate::types::checked_align_to(value, alignment)
     }
+}
+
+fn layout_overflow_diagnostic(span: Span, error: &LayoutError) -> Diagnostic {
+    layout_error(
+        span,
+        format!("Ralat: Limpahan pengiraan layout memori: {error}"),
+        format!("Error: Memory layout arithmetic overflow: {error}"),
+    )
 }
 
 fn layout_error(span: Span, message_ms: String, message_en: String) -> Diagnostic {
@@ -357,5 +370,153 @@ mod tests {
         assert_eq!(diagnostic.code, DiagnosticCode::LayoutError);
         assert!(diagnostic.message_ms.contains("Ralat:"));
         assert!(diagnostic.message_en.contains("Error:"));
+    }
+
+    fn request(name: &str, fields: Vec<(&str, TypeId)>) -> LayoutRequest {
+        LayoutRequest {
+            name: name.to_string(),
+            fields: fields
+                .into_iter()
+                .map(|(field, ty)| LayoutFieldRequest {
+                    name: field.to_string(),
+                    ty,
+                    span: Span::unknown(),
+                })
+                .collect(),
+            attributes: Vec::new(),
+            span: Span::unknown(),
+        }
+    }
+
+    // Explicit 32-bit oracle: pointers are 4 bytes / 4-aligned and 64-bit
+    // integers are 4-aligned (i386 System V style). This is the oracle defined
+    // by `TargetLayout::with_pointer_size(4)`; it makes no claim of parity with
+    // any LLVM DataLayout string (wasm32 uses i64:64, for example).
+    fn explicit_32bit_oracle() -> TargetLayout {
+        TargetLayout {
+            pointer_size_bytes: 4,
+            pointer_alignment_bytes: 4,
+            integer_alignment_bytes: 4,
+        }
+    }
+
+    #[test]
+    fn new_retains_supplied_target() {
+        let types = TypeRegistry::new();
+        let custom = TargetLayout::with_pointer_size(4);
+        assert_eq!(LayoutEngine::new(&types, &custom).target, custom);
+        assert_eq!(
+            LayoutEngine::new(&types, &TargetLayout::native()).target,
+            TargetLayout::native()
+        );
+        assert_eq!(LayoutEngine::native(&types).target, TargetLayout::native());
+        assert_eq!(custom, explicit_32bit_oracle());
+    }
+
+    #[test]
+    fn supplied_target_changes_struct_layout() {
+        let types = TypeRegistry::new();
+        let ids = types.primitive_ids();
+        let fields = || vec![("tag", ids.u8_), ("wide", ids.i64_), ("name", ids.string)];
+
+        let native = LayoutEngine::new(&types, &TargetLayout::native())
+            .compute_struct_layout(request("S", fields()))
+            .expect("native layout");
+        assert_eq!(native.fields[1].offset_bytes, 8);
+        assert_eq!(native.fields[2].offset_bytes, 16);
+        assert_eq!(native.total_size_bytes, 24);
+        assert_eq!(native.alignment_bytes, 8);
+
+        for target in [TargetLayout::with_pointer_size(4), explicit_32bit_oracle()] {
+            let narrow = LayoutEngine::new(&types, &target)
+                .compute_struct_layout(request("S", fields()))
+                .expect("32-bit layout");
+            assert_eq!(narrow.fields[1].offset_bytes, 4);
+            assert_eq!(narrow.fields[2].offset_bytes, 12);
+            assert_eq!(narrow.total_size_bytes, 16);
+            assert_eq!(narrow.alignment_bytes, 4);
+        }
+    }
+
+    fn assert_overflow(diagnostic: Diagnostic) {
+        assert_eq!(diagnostic.code, DiagnosticCode::LayoutError);
+        assert!(diagnostic.message_ms.contains("Limpahan"));
+        assert!(diagnostic.message_en.contains("overflow"));
+    }
+
+    #[test]
+    fn array_size_overflow_is_a_layout_error() {
+        let mut types = TypeRegistry::new();
+        let ids = types.primitive_ids();
+        let huge = types.intern(TypeKind::Array {
+            element: ids.i64_,
+            len: usize::MAX / 8 + 1,
+        });
+        let fits = types.intern(TypeKind::Array {
+            element: ids.i64_,
+            len: usize::MAX / 8,
+        });
+        let engine = LayoutEngine::native(&types);
+        assert_overflow(
+            engine
+                .compute_struct_layout(request("A", vec![("a", huge)]))
+                .expect_err("array overflow"),
+        );
+        let ok = engine
+            .compute_struct_layout(request("B", vec![("a", fits)]))
+            .expect("boundary fits");
+        assert_eq!(ok.fields[0].size_bytes, usize::MAX / 8 * 8);
+    }
+
+    #[test]
+    fn field_offset_accumulation_overflow_is_a_layout_error() {
+        let mut types = TypeRegistry::new();
+        let ids = types.primitive_ids();
+        let big = types.intern(TypeKind::Array {
+            element: ids.u8_,
+            len: usize::MAX,
+        });
+        let engine = LayoutEngine::native(&types);
+        assert_overflow(
+            engine
+                .compute_struct_layout(request("A", vec![("a", big), ("b", ids.u8_)]))
+                .expect_err("offset overflow"),
+        );
+    }
+
+    #[test]
+    fn alignment_padding_overflow_is_a_layout_error() {
+        let mut types = TypeRegistry::new();
+        let ids = types.primitive_ids();
+        let nearly = types.intern(TypeKind::Array {
+            element: ids.u8_,
+            len: usize::MAX - 3,
+        });
+        let zero_i64s = types.intern(TypeKind::Array {
+            element: ids.i64_,
+            len: 0,
+        });
+        let engine = LayoutEngine::native(&types);
+        // Field offset padding: offset MAX-3 cannot be rounded up to 8.
+        assert_overflow(
+            engine
+                .compute_struct_layout(request("A", vec![("a", nearly), ("b", ids.i64_)]))
+                .expect_err("field padding overflow"),
+        );
+        // Trailing padding: 8-aligned zero-size field, then MAX-3 bytes.
+        assert_overflow(
+            engine
+                .compute_struct_layout(request("B", vec![("a", zero_i64s), ("b", nearly)]))
+                .expect_err("trailing padding overflow"),
+        );
+    }
+
+    #[test]
+    fn checked_align_to_boundaries() {
+        use crate::types::checked_align_to;
+        assert_eq!(checked_align_to(usize::MAX - 7, 8), Ok(usize::MAX - 7));
+        assert!(checked_align_to(usize::MAX, 8).is_err());
+        assert_eq!(checked_align_to(usize::MAX, 1), Ok(usize::MAX));
+        assert_eq!(checked_align_to(5, 4), Ok(8));
     }
 }

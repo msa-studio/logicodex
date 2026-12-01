@@ -73,6 +73,22 @@ pub struct CodegenArtifact {
     pub ir_path: Option<std::path::PathBuf>,
 }
 
+/// Process status of the D1 hosted failure action (Linux x86_64).
+pub const HOSTED_RUNTIME_FAILURE_STATUS: i64 = 70;
+
+/// Name of the per-module noreturn function every array bounds guard calls.
+pub const INDEX_OOB_FAILURE_FN: &str = "__logicodex_index_oob";
+
+/// D1 minimum emergency record for an index failure: stable numeric identity
+/// in decimal ASCII, one line, written with a single `write` to fd 2. Detailed
+/// encoding is deferred to OD-DIAG-7.
+pub fn index_oob_emergency_record() -> String {
+    format!(
+        "logicodex-rt:{}\n",
+        crate::span::DiagnosticCode::INDEX_OUT_OF_BOUNDS_RUNTIME_ID
+    )
+}
+
 #[derive(Debug, Clone, Copy)]
 struct LoopTarget<'ctx> {
     continue_block: BasicBlock<'ctx>,
@@ -121,6 +137,8 @@ pub struct LlvmCompiler<'ctx> {
     // with no prior SPAWN finds no slot and lowers to logicodex_join(0), which
     // the runtime rejects as INVALID_HANDLE (no UB, honest failure).
     actor_handles: HashMap<String, PointerValue<'ctx>>,
+    // Compilation target; selects the D1 runtime failure action for guards.
+    target: CompilationTarget,
 }
 
 /// Backend trait for HIR-based codegen (the single compilation engine).
@@ -164,7 +182,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
             current_sret: None,
             current_return_ty: None,
             actor_handles: HashMap::new(),
+            target: CompilationTarget::Native,
         }
+    }
+
+    /// Select the compilation target (drives the runtime failure action).
+    pub fn with_target(mut self, target: CompilationTarget) -> Self {
+        self.target = target;
+        self
     }
 
     /// Attach a CallableRegistry for FFI function resolution.
@@ -422,7 +447,8 @@ pub fn compile_v130_lowered(
     let context = Context::create();
     let mut compiler = LlvmCompiler::new(&context, &options.module_name)
         .with_callables(callables, types)
-        .with_callable_signatures(lowered.callable_signatures.clone());
+        .with_callable_signatures(lowered.callable_signatures.clone())
+        .with_target(options.target);
 
     // Phase 1: register every HIR struct type before any callable
     // predeclaration or declaration, so struct-bearing parameters/returns
@@ -2078,6 +2104,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let (array_ty, element_ty, _element_ref, ptr) = self.local_array_info(base)?;
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
+        self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
         let slot = unsafe {
             self.builder
                 .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_index_slot")
@@ -2100,6 +2127,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let (array_ty, _element_ty, element_ref, ptr) = self.local_array_info(base)?;
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
+        self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
         let slot = unsafe {
             self.builder
                 .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_assign_slot")
@@ -2110,6 +2138,186 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .build_store(slot, value)
             .context("array assign store")?;
         Ok(())
+    }
+
+    /// Guard a dynamic fixed-array index: `idx <u len` or call the noreturn
+    /// failure function. An index that is an LLVM constant below `len` (the
+    /// gate rejects every other constant index) is provably in bounds and
+    /// needs no guard, so constant-index programs stay target-independent. The unsigned compare rejects negative i64 indices.
+    /// Leaves the builder positioned in the in-bounds continuation block, so
+    /// the `inbounds` GEP emitted next is dominated by the guard.
+    fn emit_index_bounds_guard(
+        &mut self,
+        idx: IntValue<'ctx>,
+        len: u32,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let idx = match idx.get_type().get_bit_width() {
+            64 => idx,
+            w if w < 64 => self
+                .builder
+                .build_int_s_extend(idx, self.i64_type, "array_index_sext")
+                .context("array index widen")?,
+            w => {
+                return Err(anyhow!(
+                    "array index of {w} bits exceeds the i64 index model"
+                ))
+            }
+        };
+        if idx
+            .get_zero_extended_constant()
+            .is_some_and(|c| c < u64::from(len))
+        {
+            return Ok(());
+        }
+        let failure = self.index_oob_failure_fn()?;
+        let len = self.i64_type.const_int(u64::from(len), false);
+        let in_bounds = self
+            .builder
+            .build_int_compare(IntPredicate::ULT, idx, len, "array_in_bounds")
+            .context("array bounds compare")?;
+        let ok_bb = self.context.append_basic_block(func, "array_bounds_ok");
+        let fail_bb = self.context.append_basic_block(func, "array_bounds_fail");
+        self.builder
+            .build_conditional_branch(in_bounds, ok_bb, fail_bb)
+            .context("array bounds branch")?;
+        self.builder.position_at_end(fail_bb);
+        self.builder
+            .build_call(failure, &[], "")
+            .context("array bounds failure call")?;
+        self.builder
+            .build_unreachable()
+            .context("array bounds failure unreachable")?;
+        self.builder.position_at_end(ok_bb);
+        Ok(())
+    }
+
+    /// Get or create the per-module noreturn index-failure function, applying
+    /// the accepted D1 action for the active target:
+    /// - freestanding (any arch): `llvm.trap`;
+    /// - hosted Linux x86_64: one raw `write(2, record, len)` then
+    ///   `exit_group(70)`, no allocation, status 70 even if the write fails;
+    /// - any other target: unimplemented until a target policy exists; fails
+    ///   closed with a precise error instead of inventing a mechanism.
+    fn index_oob_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
+        if let Some(existing) = self.module.get_function(INDEX_OOB_FAILURE_FN) {
+            return Ok(existing);
+        }
+        let hosted_linux_x86_64 = cfg!(all(target_os = "linux", target_arch = "x86_64"));
+        match self.target {
+            CompilationTarget::Freestanding { .. } => {}
+            CompilationTarget::Native if hosted_linux_x86_64 => {}
+            CompilationTarget::Native => {
+                return Err(anyhow!(
+                    "runtime array bounds failure action is not implemented for this hosted \
+                     target (only Linux x86_64 is defined by the D1 policy); dynamic array \
+                     indexing is rejected until a per-target policy exists"
+                ))
+            }
+            CompilationTarget::Wasm => {
+                return Err(anyhow!(
+                    "runtime array bounds failure action is not implemented for the wasm \
+                     target; dynamic array indexing is rejected until a per-target policy exists"
+                ))
+            }
+        }
+
+        let resume = self.builder.get_insert_block();
+        let void_ty = self.context.void_type();
+        let func = self.module.add_function(
+            INDEX_OOB_FAILURE_FN,
+            void_ty.fn_type(&[], false),
+            Some(inkwell::module::Linkage::Internal),
+        );
+        for name in ["noreturn", "cold", "nounwind"] {
+            func.add_attribute(
+                inkwell::attributes::AttributeLoc::Function,
+                self.context.create_enum_attribute(
+                    inkwell::attributes::Attribute::get_named_enum_kind_id(name),
+                    0,
+                ),
+            );
+        }
+        let entry = self.context.append_basic_block(func, "entry");
+        self.builder.position_at_end(entry);
+
+        if self.target.is_freestanding() {
+            let trap = self.module.get_function("llvm.trap").unwrap_or_else(|| {
+                self.module
+                    .add_function("llvm.trap", void_ty.fn_type(&[], false), None)
+            });
+            self.builder
+                .build_call(trap, &[], "")
+                .context("index failure trap")?;
+        } else {
+            let record = index_oob_emergency_record();
+            let msg = self
+                .builder
+                .build_global_string_ptr(&record, "ldx_index_oob_record")
+                .context("index failure record")?
+                .as_pointer_value();
+            let msg = self
+                .builder
+                .build_ptr_to_int(msg, self.i64_type, "record_addr")
+                .context("record address")?;
+            let i64_ty = self.i64_type;
+            let write_ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
+            let write_asm = self.context.create_inline_asm(
+                write_ty,
+                "syscall".to_string(),
+                "={ax},{ax},{di},{si},{dx},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
+                    .to_string(),
+                true,
+                false,
+                None,
+                false,
+            );
+            // write(2, record, len); the result is deliberately ignored.
+            self.builder
+                .build_indirect_call(
+                    write_ty,
+                    write_asm,
+                    &[
+                        i64_ty.const_int(1, false).into(),
+                        i64_ty.const_int(2, false).into(),
+                        msg.into(),
+                        i64_ty.const_int(record.len() as u64, false).into(),
+                    ],
+                    "",
+                )
+                .context("index failure write")?;
+            let exit_ty = i64_ty.fn_type(&[i64_ty.into(); 2], false);
+            let exit_asm = self.context.create_inline_asm(
+                exit_ty,
+                "syscall".to_string(),
+                "={ax},{ax},{di},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}".to_string(),
+                true,
+                false,
+                None,
+                false,
+            );
+            // exit_group(70)
+            self.builder
+                .build_indirect_call(
+                    exit_ty,
+                    exit_asm,
+                    &[
+                        i64_ty.const_int(231, false).into(),
+                        i64_ty
+                            .const_int(HOSTED_RUNTIME_FAILURE_STATUS as u64, false)
+                            .into(),
+                    ],
+                    "",
+                )
+                .context("index failure exit")?;
+        }
+        self.builder
+            .build_unreachable()
+            .context("index failure unreachable")?;
+        if let Some(block) = resume {
+            self.builder.position_at_end(block);
+        }
+        Ok(func)
     }
 
     // ─── HIR Type Helpers ───
