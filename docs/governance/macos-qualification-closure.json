@@ -1,0 +1,53 @@
+{
+  "decision": "MACOS_QUALIFICATION_QUALIFIED_FOR_WORKFLOW_CANDIDATE",
+  "owner_identity": "adyabd79",
+  "macos_status": "QUALIFIED",
+  "macos_qualification_closed": true,
+  "qualification_scope": "release-qualification workflow candidate 491cb8e7b4340134bbb07dc343fd09b790a4c0ce only",
+  "supersedes_deferred_status": true,
+  "superseded_record": "docs/governance/stage-b-transition-authorization.json (macos_status DEFERRED; preserved unchanged as historical PR #114 record)",
+  "pr_115_merge_commit": "f43c3ed7be7678069a07e8be7b81e690b0cc2afe",
+  "candidate_head_sha": "491cb8e7b4340134bbb07dc343fd09b790a4c0ce",
+  "hosted_run_id": "46549089867",
+  "hosted_run_conclusion": "success",
+  "publish": false,
+  "results": {
+    "linux_x86_64": "PASS",
+    "macos_x86_64": "PASS",
+    "macos_aarch64": "PASS",
+    "create_github_release": "SKIPPED"
+  },
+  "artifacts": [
+    {
+      "name": "logicodex-linux-x86_64",
+      "contents": ["logicodex"]
+    },
+    {
+      "name": "logicodex-macos-x86_64",
+      "contents": ["logicodex"]
+    },
+    {
+      "name": "logicodex-macos-aarch64",
+      "contents": ["logicodex"]
+    }
+  ],
+  "historical_context": {
+    "pr_112": "closed without merge (historical context only)",
+    "pr_114": "historical deferred Stage B transition record; not rewritten"
+  },
+  "cpb2s_closure_status": "BLOCKED/NOT CLOSED",
+  "cpb2s_remaining_blockers": [
+    "independent-auditor gate not separately proven",
+    "closure-record clean-checkout gate not separately proven"
+  ],
+  "not_formal_cpb2s_closure": true,
+  "not_stage_a_closure": true,
+  "not_stage_b_implementation": true,
+  "no_release": true,
+  "no_publication": true,
+  "mutable_manifest": [
+    "CHANGELOG.md",
+    "docs/architecture/current-authority.md",
+    "docs/governance/macos-qualification-closure.json"
+  ]
+}

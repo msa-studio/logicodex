@@ -120,9 +120,10 @@ sequence above and does not close Stage A.
   macOS artifact qualification PASS, GitHub Release SKIPPED. This is
   historical/non-main evidence and did not authorize release. PR #112 was
   closed without merge.
-- macOS development/qualification is `DEFERRED` until explicitly restarted.
-  No Linux-only scope narrowing is made, and this record does not narrow the
-  platform qualification requirement.
+- macOS development/qualification was `DEFERRED` (historical; see
+  [macOS qualification closure](#macos-qualification-closure) for the
+  superseding status). No Linux-only scope narrowing is made, and this record
+  does not narrow the platform qualification requirement.
 - CPB-2L/Stage B remains NOT_STARTED.
 - Later closure requires fresh evidence and owner authorization.
 
@@ -151,6 +152,28 @@ Owner `adyabd79` decided `IMPLEMENTATION_AUTHORIZED_WITH_PLATFORM_DEFERRED` at
 - Scope: `CHANGELOG.md`, this file, and the JSON record only. The master
   roadmap, runway, source, tests, `lib/core`, `lib/std`, Cargo files,
   workflows, and release surfaces are unchanged.
+
+### macOS qualification closure
+
+Status: macOS qualification `QUALIFIED`/closed for the release-qualification
+workflow candidate only; supersedes the `DEFERRED` status. Owner `adyabd79`;
+machine-readable record
+[`../governance/macos-qualification-closure.json`](../governance/macos-qualification-closure.json).
+
+- Evidence: PR #115 merged as `f43c3ed7be7678069a07e8be7b81e690b0cc2afe`;
+  candidate head `491cb8e7b4340134bbb07dc343fd09b790a4c0ce`; hosted run
+  `46549089867` success with `publish=false`. Linux x86_64 PASS, macOS x86_64
+  PASS, macOS aarch64 PASS, Create GitHub Release SKIPPED.
+- Artifacts `logicodex-linux-x86_64`, `logicodex-macos-x86_64`, and
+  `logicodex-macos-aarch64` each contain exactly `logicodex`.
+- Historical: PR #112 was closed without merge; PR #114 and
+  `stage-b-transition-authorization.json` remain the historical deferred
+  transition record and are not rewritten.
+- Status preserved: `CPB-2S closure: BLOCKED/NOT CLOSED`; the independent-auditor
+  and closure-record clean-checkout gates are not separately proven.
+- Explicit non-claims: no formal CPB-2S or Stage A closure; no release or
+  publication; no Stage B implementation.
+- Scope: `CHANGELOG.md`, this file, and the JSON record only.
 
 ## Residual debt disposition
 
