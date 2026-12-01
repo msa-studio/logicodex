@@ -2,6 +2,22 @@
 
 ### Governance
 
+- Recorded macOS qualification closure for the release-qualification workflow
+  candidate (governance only, 2026-12-01). Owner `adyabd79`. PR #115 merged as
+  `f43c3ed7be7678069a07e8be7b81e690b0cc2afe`; candidate head
+  `491cb8e7b4340134bbb07dc343fd09b790a4c0ce`; hosted run `46549089867` success
+  with `publish=false`: Linux x86_64 PASS, macOS x86_64 PASS, macOS aarch64 PASS,
+  Create GitHub Release SKIPPED. Artifacts `logicodex-linux-x86_64`,
+  `logicodex-macos-x86_64`, `logicodex-macos-aarch64` each contain exactly
+  `logicodex`. macOS qualification: QUALIFIED/closed for this workflow
+  candidate; supersedes the DEFERRED status. PR #112 (closed without merge) and
+  PR #114 (deferred transition record) remain historical;
+  `stage-b-transition-authorization.json` is unchanged. Status preserved:
+  CPB-2S closure: BLOCKED/NOT CLOSED (independent-auditor and closure-record
+  clean-checkout gates not separately proven). Non-claims: no formal CPB-2S or
+  Stage A closure, no release or publication, no Stage B implementation. Scope:
+  `CHANGELOG.md`, `docs/architecture/current-authority.md`, and
+  `docs/governance/macos-qualification-closure.json` only.
 - Recorded the owner-authorized Stage B transition exception (governance only,
   2026-11-30; base `e4b225e16b808102ac681f1f83dc042faaf3a445`). Owner
   `adyabd79` authorized `IMPLEMENTATION_AUTHORIZED_WITH_PLATFORM_DEFERRED`:
