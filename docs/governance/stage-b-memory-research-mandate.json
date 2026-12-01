@@ -1,0 +1,76 @@
+{
+  "record_type": "LOGICODEX_STAGE_B_MEMORY_RESEARCH_MANDATE",
+  "owner_identity": "adyabd79",
+  "mandate_date": "2026-12-01",
+  "status": "OWNER_DIRECTED_RESEARCH_AND_CONTROLLED_PROTOTYPE_MANDATE",
+  "architecture_working_title": "Adaptive Memory Architecture",
+  "architecture_status": "RESEARCH_DIRECTION_FINAL_ARCHITECTURE_NOT_SELECTED",
+  "research_authorized": true,
+  "controlled_prototype_authorized": true,
+  "comparative_testing_authorized": true,
+  "multi_mechanism_research_authorized": true,
+  "production_implementation_authorized": false,
+  "prototype_policy": "CONTROLLED_ISOLATED_DISPOSABLE_PROTOTYPES_ONLY; NO_PRODUCTION_MERGE",
+  "stage_b_closure_authorized": false,
+  "semantic_contract": [
+    "ownership",
+    "value independence",
+    "aliasing",
+    "access",
+    "lifetime",
+    "safety"
+  ],
+  "semantic_authority": "semantic_gate",
+  "canonical_hir": true,
+  "layout_authority": "LayoutEngine",
+  "production_backend": "LLVM",
+  "profiles": {
+    "freestanding": "zero mandatory runtime",
+    "hosted": "platform services permitted",
+    "opt_in_managed": "optional runtime permitted"
+  },
+  "mechanism_selection_rule": "Mechanisms may be selected individually or combined only when semantically compatible, evidence-supported, and represented by one coherent semantic rule set. Mechanism choice must not silently change program meaning or reduce safety guarantees.",
+  "candidate_matrix": [
+    {"id":"M00","name":"Static / Fixed Capacity","focus":"experimental control baseline"},
+    {"id":"M01","name":"RA","focus":"region and arena allocation"},
+    {"id":"M02","name":"MVS","focus":"mutable value semantics"},
+    {"id":"M03","name":"GR","focus":"generational references"},
+    {"id":"M04","name":"RC","focus":"reference counting"},
+    {"id":"M05","name":"Restricted CAP","focus":"capability-based access"},
+    {"id":"M06","name":"MVS+RA","focus":"value independence and region allocation"},
+    {"id":"M07","name":"GR+RA","focus":"checked handles and region lifecycle"},
+    {"id":"M08","name":"RC+RA","focus":"shared ownership and scoped allocation"},
+    {"id":"M09","name":"CAP+RA","focus":"capability and region isolation"},
+    {"id":"M10","name":"Affine+RA","focus":"move semantics without general lifetime system"},
+    {"id":"M11","name":"Restricted Linear+RA","focus":"explicit resource consumption"},
+    {"id":"M12","name":"MVS+RA+SCR","focus":"second-class references"},
+    {"id":"M13","name":"MVS+Affine+RA+SCR","focus":"value, ownership, and access semantics"},
+    {"id":"M14","name":"MVS+Affine+RA+GR","focus":"static safety with checked dynamic handles"},
+    {"id":"M15","name":"MVS+Affine+RA+Optional RC","focus":"selective shared ownership"},
+    {"id":"M16","name":"RA+STM","focus":"optional research"},
+    {"id":"M17","name":"TRACE+OWNERSHIP","focus":"future optional research"},
+    {"id":"M18+","name":"Novel hybrid","focus":"new candidates from experimental evidence"}
+  ],
+  "priority_hypotheses": [
+    {"id":"M13","hypothesis":"static semantic foundation with value, affine, region, and second-class access rules"},
+    {"id":"M14","hypothesis":"static safety with selective checked dynamic handles"},
+    {"id":"M15","hypothesis":"selective shared ownership without universal reference-counting overhead"}
+  ],
+  "canonical_artifacts": {
+    "architecture": "docs/architecture/stage-b-adaptive-memory-architecture.md",
+    "experimental_plan": "docs/architecture/stage-b-adaptive-memory-experimental-plan.md",
+    "mandate": "docs/governance/stage-b-memory-research-mandate.json",
+    "r0_baseline": "docs/governance/stage-b-memory-r0-baseline.json",
+    "existing_research_appendix": "docs/architecture/rfc-stage-b-memory-model-research-appendix.md",
+    "implementation_plan": "docs/architecture/stage-b-memory-model-implementation-plan.md",
+    "evidence_manifest": "docs/governance/stage-b-implementation-evidence-manifest.json"
+  },
+  "guardrails": [
+    "No production compiler/runtime source changes until an owner-approved bounded implementation plan and authorization record exist.",
+    "Prototypes must be isolated, disposable, and clearly marked experimental.",
+    "Comparative testing must use common fixtures, toolchain, metrics, and result schema.",
+    "Unknown evidence remains NOT_YET_EVALUATED and blocks ranking where required.",
+    "Stage B/CPB-2L closure, release, tag, and publication are not authorized by this mandate."
+  ],
+  "source_text_boundary": "The owner message supplied the mandate heading but no continuation after it; no missing text has been fabricated."
+}
