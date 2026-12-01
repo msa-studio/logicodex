@@ -66,5 +66,6 @@ Implementation authorization is a separate decision. It may be recorded only whe
 - Implementation evidence manifest: `docs/governance/stage-b-implementation-evidence-manifest.json`
 - RFC source: `docs/architecture/rfc-stage-b-memory-model.md`
 - Hybrid/new-candidate research appendix: `docs/architecture/rfc-stage-b-memory-model-research-appendix.md`
+- Common foundation audit: `docs/architecture/stage-b-memory-common-foundation-audit.md`
 
 This plan is intentionally a planning artifact, not a closure or implementation claim.
