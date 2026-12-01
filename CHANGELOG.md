@@ -2,6 +2,34 @@
 
 ### Documentation
 
+- Repaired the Stage B B-01 RFC design set from external review report
+  `external-review-20261201-065248-97b31a81c0` (2026-12-01; RFC design repair
+  only; docs-only). In `docs/architecture/rfc-stage-b-memory-model.md`: a
+  uniform DS-1..DS-7 paper screen of GR, RC, RA, and MVS replaces the RC/RA-first
+  narrowing (combinations evaluated only when explicitly proposed; prototype
+  narrowing left to a later owner decision, OD-MEM-6); the selection rubric now
+  has complete score anchors, assessor inputs, disagreement handling, a rule
+  that `NOT_YET_EVALUATED` blocks ranking and is not score 0, and an exact
+  tie-break order, with CS-1 reconciled to the four-way screen; the
+  cross-RFC runtime failure-policy invariant `INV-RFP-1` (owner decision
+  OD-RFP-1, unresolved) is defined once. In
+  `docs/architecture/rfc-core-text-stage-2.md`: the `String` ABI statement is an
+  abstract ownership-neutral contract (byte-addressable payload plus explicit
+  byte length), and `slice`/`concat` are sequenced after the memory-model
+  decision while `length`/equality may be considered earlier only if
+  independent of it. In `docs/architecture/diagnostic-message-catalog.md`:
+  machine-consumer compatibility rules, a catalog-independent emergency
+  representation, and one canonical registry with an atomic allocation
+  workflow. In `docs/architecture/assurance-v1-v2-design.md`: a versioned
+  canonical AST/HIR serialization, semantic vs location field classification,
+  normalized location mapping, mixed-spelling rules, oracle provenance for V1
+  must-reject cases, and resource claims scoped to input-size and process
+  limits. Traceability tables, owner decisions, and acceptance predicates were
+  updated in each RFC. Scope: those four files and `CHANGELOG.md` only.
+  Non-claims: design only; no implementation, production behavior, or tests; no
+  memory model selected; no owner design approval or implementation
+  authorization; all owner decisions remain unresolved; no assurance; no Stage B
+  or CPB-2L closure; no release.
 - Added the Stage B B-01 docs-only RFC gate set (2026-12-01): design proposals
   `docs/architecture/rfc-stage-b-memory-model.md`,
   `docs/architecture/rfc-core-text-stage-2.md`,

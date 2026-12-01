@@ -49,7 +49,26 @@ Defect definitions (from the roadmap): any panic, abort, hang beyond the
 timeout, resource exhaustion, or **silent acceptance** is a defect. Silent
 acceptance = an input the oracle rules mark as must-reject that the pipeline
 accepts, or an accepted input that yields no diagnostic when a fail-closed rule
-requires one.
+requires one. "Resource exhaustion" is a defect only within the explicit
+input-size and process limits of 3.3; the claim never extends beyond them.
+
+**Oracle provenance for must-reject cases (V1-P).** Every must-reject case
+carries a provenance record, and a case without one is invalid: it cannot
+produce `SILENT_ACCEPT_VIOLATION` and cannot count toward any claim. The record
+holds the case id, the rule that makes the input invalid, and one provenance
+class:
+
+- `SPEC_RULE`: a numbered rule in an approved RFC or specification, or a
+  roadmap fail-closed rule, independent of the pipeline's output.
+- `EXISTING_TEST`: an existing executable test (named, with its commit) that
+  already asserts rejection with a given diagnostic identity.
+- `OWNER_DECISION`: an owner decision recorded in an owner-controlled record.
+
+The pipeline's own observed output at the tested commit is never a provenance
+class, because deriving "must reject" from what the pipeline rejects makes
+silent acceptance undetectable. `semantic.rs::Analyzer` is never a provenance
+source (`LegacyReferenceOnly`). A must-reject case whose rule is later
+withdrawn is retired with the record kept, not deleted.
 
 Oracles (all deterministic, no network, no wall clock dependence):
 
@@ -76,19 +95,104 @@ Identity rules:
   is translated to spelling set S2 by a mechanical keyword substitution derived
   **only** from the dictionary's declared pairs, at token granularity (never
   inside string literals, comments, or identifiers).
-- Comparison is on canonical, serialization-stable forms of the AST and HIR
-  with spans and source spelling excluded. Anything excluded must be listed in
-  a versioned exclusion list; an unlisted difference is a failure.
+- Comparison is on the canonical serialization of the AST and HIR defined in
+  3.2.1, with location and spelling fields excluded as classified there.
+  Anything excluded must be listed in the versioned classification; an
+  unclassified difference is a failure.
 - Dictionary identity key = (dictionary content hash, language-pair set,
-  translator version). A V2 result is valid only for that key and is
+  translator version, `canon_version`). A V2 result is valid only for that key and is
   invalidated by any change to it.
 - Per-language-pack extension: each new language pack adds its own V2 case set;
   a pack without a V2 run carries no identity claim.
-- Mixed-spelling programs (some Malay, some English keywords) are in the corpus:
-  identity must hold for any consistent token-level mix the dictionary allows,
-  or the dictionary must reject the mix with a diagnostic.
+- Mixed-spelling programs (some Malay, some English keywords) are in the corpus
+  under the validity rules of 3.2.3: identity must hold for any mix those rules
+  allow, or the dictionary must reject the mix with a diagnostic.
 - Diagnostics identity: for rejected programs, diagnostic identities and fields
-  must be identical across spellings; rendered text may differ by language only.
+  must be identical across spellings, with location-class fields compared by
+  the normalized mapping of 3.2.2; rendered text may differ by language only.
+
+#### 3.2.1 Canonical AST/HIR serialization and canonicalization (versioned)
+
+Design-only recommendation; the byte encoding and digest algorithm are owner
+decision OD-ASSURE-8. The algorithm carries a `canon_version`; any change to
+it, to the node-kind set it covers, or to a field classification below is a new
+`canon_version` and invalidates earlier V2 results (it is part of the identity
+key, 3.2).
+
+1. **Field classification (closed).** Every node-kind field is classified
+   exactly once, in a versioned table, as `SEMANTIC`, `LOCATION`, or
+   `SPELLING`. A field present in a node but absent from the table makes the
+   canonicalizer fail closed (a V2 failure), never be ignored.
+   - `SEMANTIC`: node kind, operators, resolved types, identifier bytes exactly
+     as written, literal values (numeric value and type; string bytes after
+     escape decoding), child order, and dictionary concept identity of every
+     keyword (below).
+   - `LOCATION`: spans, byte offsets, line and column, file identity, source
+     text slices, comments, and whitespace.
+   - `SPELLING`: the surface spelling of a dictionary keyword token. It is
+     replaced by the dictionary concept id (the id shared by its Malay and
+     English spellings); the spelling itself is not serialized.
+2. **Traversal.** Deterministic pre-order following each node kind's declared
+   child order. No dependence on hash-map iteration order, pointer values,
+   arena indexes, or allocation order.
+3. **Per-node record.** Canonical kind tag, then `SEMANTIC` fields in declared
+   order, then child count, then children. `LOCATION` and `SPELLING` fields are
+   never written. The encoding is self-delimiting and has no maps, only ordered
+   lists.
+4. **Synthetic names.** Any compiler-generated identifier, node id, or temporary
+   (for example in HIR) is renumbered by first occurrence in the traversal, so
+   equal programs get equal numbers regardless of creation order.
+5. **No normalization of user data.** Identifier bytes and literal contents are
+   compared exactly; no Unicode normalization and no case folding.
+6. **Comparison.** Two programs are identical iff their canonical byte streams
+   are byte-equal. A digest may be reported but is never the comparison.
+7. **Both layers.** The procedure applies separately to the AST and to the HIR;
+   identity requires both to match.
+
+#### 3.2.2 Normalized location mapping for diagnostics
+
+Translating Malay to English (or the reverse) changes keyword byte lengths, so
+raw byte offsets legitimately differ between spellings and must not be
+compared. Location-class diagnostic fields (for example the primary span) are
+compared through a normalized location: the **token ordinal** in the token
+stream plus an **intra-token offset**.
+
+- The translator is token-level (3.2), so it emits a one-to-one map between the
+  S1 tokens and the S2 tokens; ordinals are equal by construction.
+- For tokens that are not translated (identifiers, literals), the intra-token
+  offset is compared exactly; for example `byte_offset` in
+  `text.literal.invalid_utf8` ([`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md)
+  3.9) is an offset inside a literal and must be equal in both spellings.
+- For a keyword token, only the whole token is a valid location; a location
+  inside a keyword spelling is a failure.
+- Each diagnostic field type in the catalog schema
+  ([`diagnostic-message-catalog.md`](diagnostic-message-catalog.md) 3.2) is
+  classified `SEMANTIC` (compared exactly), `LOCATION` (compared through the
+  mapping), or `INTRA_TOKEN` (compared exactly). An unclassified field type is a
+  V2 failure.
+- Raw offsets, lines, and columns are never used as a V2 comparison key.
+
+#### 3.2.3 Valid mixed-spelling rules
+
+- **MS-1.** Mixing is at token granularity. A token is wholly one spelling; a
+  keyword is never composed from two spellings.
+- **MS-2.** A mix is valid for identity iff the dictionary's own lexing of it
+  assigns every keyword token a concept id under the language set in the
+  identity key. Whether the dictionary permits mixing is determined by
+  `dict/core_map.json` and the existing lexer, not by this design.
+- **MS-3.** If the dictionary does not permit a mix, the expected outcome is
+  rejection with a diagnostic whose identity and `SEMANTIC`/`INTRA_TOKEN` fields
+  match across every spelling of the same program. An accepted mix that yields
+  a different canonical form is a V2 failure; a mix that is neither identical
+  nor rejected is a failure.
+- **MS-4.** The translator never rewrites identifiers, literals, or comments.
+  An identifier equal to a keyword spelling in any language of the key is a
+  collision case. It is kept in the corpus; its expected outcome follows MS-2
+  and MS-3. If translating it would change tokenization, the pair is
+  classified `TRANSLATION_UNSAFE`, is recorded with the reason, and counts
+  toward no identity claim.
+- **MS-5.** A mix must be reproducible: the manifest records, per case, the
+  token-level choice of spelling used.
 
 ### 3.3 Crash, timeout, and resource handling
 
@@ -97,6 +201,14 @@ Identity rules:
   configuration (limits are owner decisions, OD-ASSURE-3; the existing stdlib
   contract pattern already records per-case timeouts and output limits, which is
   the precedent).
+- **Scope of resource claims.** Any statement about hangs or resource
+  exhaustion is bounded by two explicit, recorded limits: a maximum input size
+  `L_in` (bytes; owner decision OD-ASSURE-7) and the process limits above. The
+  claim covers only inputs of at most `L_in` bytes run under those limits. An
+  input larger than `L_in` is outside the claim; the harness includes oversize
+  inputs only to check that they are rejected or limit-classified without a
+  panic, and a result on them supports no resource claim. No claim is made
+  about unbounded input size, other machines, or other limits.
 - **Classification (closed set):** `ACCEPTED`, `REJECTED_WITH_DIAGNOSTIC`,
   `PANIC`, `ABORT_OR_SIGNAL`, `TIMEOUT`, `OOM_OR_LIMIT`, `NONDETERMINISTIC`,
   `SILENT_ACCEPT_VIOLATION`. Only the first two are non-defects, and only
@@ -107,6 +219,15 @@ Identity rules:
   version, and commit. A timeout is a defect, not a skip. A harness crash or
   inability to run is `HARNESS_ERROR` and fails the run; it is never counted as
   a pass.
+- **Runtime failures of compiled programs.** V1 targets the compiler stages in
+  3.1 and does not execute compiled output at Stage B. A defined runtime
+  failure under the cross-RFC invariant `INV-RFP-1`
+  ([`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md) 4.1; owner
+  decision OD-RFP-1, unresolved) is not a compiler defect and is not classified
+  by this harness; a compiler panic or abort is a defect and is never treated as
+  a defined runtime failure. If the harness is later extended to execute
+  compiled programs, the classification of such failures requires OD-RFP-1 to
+  be decided first, and until then no claim covers them.
 - **Triage rule:** no finding is closed by deleting the input. A fix lands with
   the minimized input promoted to the regression corpus.
 
@@ -143,7 +264,8 @@ Boundaries:
   in 3.1, and the **execution profiles** actually exercised (freestanding and
   hosted core are separate; a claim for one never extends to the other).
 - Constructs that fail closed as unsupported are in the corpus as must-reject
-  cases and count as correct only if rejected with a diagnostic.
+  cases (each with a provenance record, 3.1) and count as correct only if
+  rejected with a diagnostic.
 - Dormant/`FutureReserved` constructs are excluded from generation; any
   acceptance of one is itself a defect.
 - Text and memory features (see [`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md),
@@ -158,9 +280,10 @@ A claim is allowed only in this form, with all bracketed items filled from
 retained evidence:
 
 > "On commit `<sha>`, harness `<version>`, corpus manifest `<hash>`, dictionary
-> identity key `<key>`, profile `<profile>`: `<N>` inputs across `<targets>`
-> produced no defects under oracles O-1..O-5 with limits `<limits>`; V2 identity
-> held for `<M>` pairs."
+> identity key `<key>` (including `canon_version`), profile `<profile>`: `<N>`
+> inputs of at most `<L_in>` bytes across `<targets>` produced no defects under
+> oracles O-1..O-5 (must-reject cases: `<P>` with recorded provenance) with
+> process limits `<limits>`; V2 identity held for `<M>` pairs."
 
 Nothing broader is allowed. In particular, results for one corpus, seed set,
 commit, dictionary version, language pair, or profile are not extended to
@@ -220,11 +343,19 @@ a threshold (OD-ASSURE-4).
 | OD-ASSURE-4 | Coverage threshold, if any, as a gate | None; coverage descriptive only |
 | OD-ASSURE-5 | Retention location and period for findings and corpora | Not set |
 | OD-ASSURE-6 | Language pairs in scope at Stage B (Malay/English proposed) | Malay/English only |
+| OD-ASSURE-7 | Maximum input size `L_in` that bounds every resource claim (3.3) | Not set; no resource-exhaustion claim may be made |
+| OD-ASSURE-8 | Canonical serialization byte encoding, digest algorithm, and the initial field-classification table for `canon_version` 1 (3.2.1) | Not selected; no V2 run is valid |
+| OD-ASSURE-9 | Acceptable provenance classes for must-reject cases (3.1: `SPEC_RULE`, `EXISTING_TEST`, `OWNER_DECISION`) and where provenance records live | The three classes as written; no must-reject case without a record |
+| OD-RFP-1 (= OD-MEM-4 = OD-TEXT-2) | Runtime failure policy `INV-RFP-1` ([`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md) 4.1). This RFC only references it and owns no part of the decision | Not selected. **BLOCKING, UNRESOLVED** for any harness extension that executes compiled programs |
+
+Decision classes: sections 3.1–3.3 recommendations are design-only; OD items
+are owner decisions, none implied by this document; section 8 lists the later
+implementation gates.
 
 ## 8. Implementation-entry gates
 
 1. Owner design approval recorded.
-2. OD-ASSURE-1 through OD-ASSURE-6 decided.
+2. OD-ASSURE-1 through OD-ASSURE-9 decided.
 3. `current-authority.md` names the work; RFC approved (roadmap rule 1);
    separate bounded PR with `rfc-approved` labelling per
    [`../governance/architecture-change-control.md`](../governance/architecture-change-control.md).
@@ -246,6 +377,16 @@ Design acceptance (documentation only):
   and in section 10.
 - P-ASSURE-5: repository-relative links only; `git diff --check` clean; no
   protected path changed.
+- P-ASSURE-6: 3.2.1 gives a versioned canonicalization algorithm with a closed
+  `SEMANTIC`/`LOCATION`/`SPELLING` classification; 3.2.2 compares locations by
+  token ordinal plus intra-token offset and never by raw offset; 3.2.3 states
+  the mixed-spelling validity rules.
+- P-ASSURE-7: 3.1 requires oracle provenance for every must-reject case and
+  excludes observed pipeline output as provenance.
+- P-ASSURE-8: every resource claim is scoped to `L_in` and the process limits
+  (3.3), and the 3.6 template carries both.
+- P-ASSURE-9: the runtime failure policy is referenced to `INV-RFP-1` and
+  OD-RFP-1 and is not decided here.
 
 Implementation acceptance (later; not authorized here):
 
@@ -261,6 +402,12 @@ Implementation acceptance (later; not authorized here):
 | AT-8 | Harness runs read dictionary and corpus but modify neither |
 | AT-9 | Excluded/dormant constructs are never generated; their acceptance is reported as a defect |
 | AT-10 | Result report contains exactly the 3.6 fields and no broader claim text |
+| AT-11 | Canonicalization: two spellings of one program yield byte-equal canonical AST and HIR streams; a `LOCATION`-only change (whitespace, comments, offsets) leaves the stream unchanged; a `SEMANTIC` change alters it; an unclassified field fails closed |
+| AT-12 | Synthetic-name renumbering: programs differing only in compiler-generated name creation order yield equal streams |
+| AT-13 | Location mapping: a diagnostic on a program and on its translation compares equal through token ordinal plus intra-token offset although raw offsets differ; a raw-offset comparison is never used |
+| AT-14 | Mixed spelling: a permitted mix is identical to its pure-spelling forms; a non-permitted mix is rejected with matching identities; a collision case is identical, rejected consistently, or classified `TRANSLATION_UNSAFE` and excluded from the count |
+| AT-15 | Provenance: a must-reject case without a provenance record, or whose only source is observed pipeline output, is refused by the harness and cannot yield `SILENT_ACCEPT_VIOLATION` |
+| AT-16 | Resource scope: the result report states `L_in` and the process limits; an input above `L_in` is never counted toward a resource claim |
 
 ## 10. Design approval vs implementation authorization
 
@@ -275,7 +422,7 @@ or CPB-2L closure, no release readiness, and no assurance.
 ## 11. Rollback / abandonment
 
 - Pre-implementation: mark `WITHDRAWN`/`SUPERSEDED`; nothing to revert.
-- A harness PR that fails AT-1..AT-10 is reverted in full.
+- A harness PR that fails AT-1..AT-16 is reverted in full.
 - If the harness proves non-replayable or too costly, the owner may abandon V1
   (marking `ABANDONED` here); in that case no V1 claim of any kind may be made,
   and the roadmap's Stage B closure requirement for V1 stays unmet until the
@@ -293,4 +440,7 @@ or CPB-2L closure, no release readiness, and no assurance.
 | Roadmap 7.2: Community/Assurance boundary; no safety-critical suitability claim | 2, 3.7 |
 | Roadmap invariant: evidence-bounded claims | 3.6, 3.7 |
 | Roadmap invariant: bilingual identity (`dict/core_map.json`) | 3.2 |
+| External review item 6 (V2): versioned canonical AST/HIR serialization, semantic vs location fields, normalized location mapping, mixed-spelling rules (design-only recommendations; owner decision OD-ASSURE-8; later gate: section 8; tests AT-11..AT-14) | 3.2.1–3.2.3, 7, 9 |
+| External review item 6 (V1): oracle provenance for must-reject cases; resource claims scoped to input-size and process limits (owner decisions OD-ASSURE-7, OD-ASSURE-9; tests AT-15, AT-16) | 3.1, 3.3, 3.6, 7, 9 |
+| External review item 4: runtime failure policy referenced to `INV-RFP-1` (owner decision OD-RFP-1) | 3.3, 7 |
 | `current-authority.md`: Stage B / CPB-2L `NOT_STARTED`; separate bounded PR | 8, 10 |

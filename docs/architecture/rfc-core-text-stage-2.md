@@ -109,24 +109,44 @@ approval. Items needing a choice are in section 9.
   satisfies the memory RFC gates.
 - Any operation that needs fresh storage must obtain it only through the
   allocation policy defined by the memory RFC. Until that policy is selected,
-  `concat` has no authorized implementation; `slice`/equality/length may be
-  implemented only if they require no allocation, which is for the owner to
-  confirm (OD-TEXT-3).
-- **ABI representation (T-8).** The representation of a `String` at the
-  call/FFI boundary is a pair (data pointer, byte length). Field order, widths,
-  alignment and any capacity/ownership field are defined by `LayoutEngine` per
-  target and are not fixed by this RFC. The requirements this RFC places on
-  `LayoutEngine`: byte length is explicit (no NUL termination reliance),
-  length type is target-sensitive and recorded, and NUL bytes inside a `String`
-  are legal data. Exposing `String` to C requires the FFI RFC and is out of
+  `concat` has no authorized implementation.
+- **Operation sequencing relative to OD-MEM-1 (T-7a).**
+  - `length` and equality read the payload and its byte length and produce a
+    non-`String` result (an integer or a boolean). They create no `String`, so
+    they involve no allocation, ownership, or lifetime decision. They may be
+    considered for implementation before OD-MEM-1 only if the owner confirms
+    (OD-TEXT-3) that they are independent of OD-MEM-1, that is, their contract
+    uses nothing beyond the abstract ABI contract in T-8.
+  - `slice` returns a `String`. Its result either refers to the input's
+    storage (a lifetime relation) or occupies new storage (an allocation
+    decision), and either choice is an ownership decision. `slice` therefore
+    requires the ownership, lifetime, and allocation decisions of the memory RFC
+    and is sequenced after OD-MEM-1, like `concat`. This replaces any reading
+    that `slice` is an allocation-free early candidate.
+  - `concat` requires fresh storage and is sequenced after OD-MEM-1.
+- **ABI representation (T-8): abstract, ownership-neutral contract.** At any
+  call/FFI boundary, a `String` is abstractly (a) a byte-addressable payload
+  holding the UTF-8 bytes and (b) an explicit byte length. This RFC fixes only
+  that abstraction. Physical fields, indirection (whether the payload is held
+  inline, behind a pointer, or behind a header), field order, widths,
+  alignment, any ownership or capacity metadata, and the calling convention
+  are not fixed here: they are left to `LayoutEngine` (per target) and to the
+  selected memory RFC. The requirements this RFC places on that later
+  definition: byte length is explicit (no NUL termination reliance); the length
+  type is target-sensitive and recorded; NUL bytes inside a `String` are legal
+  data; and the definition must not make T-1..T-6 depend on a particular
+  ownership strategy. Exposing `String` to C requires the FFI RFC and is out of
   scope.
 
 ### 3.8 Invalid input and failure behavior (T-9)
 
 - Failure modes are exactly: (a) compile-time rejection with a structured
-  diagnostic, (b) defined runtime failure with a deterministic outcome chosen
-  by the owner (OD-TEXT-2, aligned with OD-MEM-4), (c) never silent continuation
-  or clamping.
+  diagnostic, (b) defined runtime failure governed by the cross-RFC invariant
+  `INV-RFP-1` ([`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md)
+  4.1), whose per-profile failure action, emission, exit, unwinding, and
+  freestanding observability are the single owner decision OD-RFP-1 (OD-TEXT-2
+  is that decision, not a separate one), (c) never silent continuation or
+  clamping. This RFC does not restate or vary `INV-RFP-1`.
 - Static-checkable violations (constant offsets out of range, invalid literal)
   are compile-time rejections.
 - Boundary inputs that may not be UTF-8 (file/IO bytes, FFI) must either be
@@ -176,7 +196,9 @@ is the identity.
 ## 6. Dependencies
 
 - [`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md): provides the
-  allocation/ownership rule; blocks `concat` implementation.
+  allocation/ownership rule; blocks `slice` and `concat` implementation; also
+  hosts `INV-RFP-1` (4.1), the runtime failure-policy invariant this RFC
+  references.
 - [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md): provides
   identity and rendering for T-10.
 - [`assurance-v1-v2-design.md`](assurance-v1-v2-design.md): fuzz/identity
@@ -202,7 +224,7 @@ Tests assert observable values only (T-7). Each row is a required test family.
 | TT-7 | Diagnostics: identity stable, fields exact, Malay and English both render, language switch does not change identity |
 | TT-8 | Fail-closed: unsupported text operation or type combination yields a structured rejection, not a default value |
 | TT-9 | Ownership-agnostic: the same TT-1..TT-4 suite passes unchanged for every memory-model candidate the owner selects |
-| TT-10 | ABI: layout assertion for `String` on each supported target comes from `LayoutEngine`; explicit length, NUL-in-data round trip |
+| TT-10 | ABI: layout assertion for `String` on each supported target comes from `LayoutEngine`, not from this RFC; the test asserts only the T-8 abstraction (payload reachable, explicit byte length, NUL-in-data round trip) |
 | TT-11 | Stage 1 predicates unchanged (regression) |
 
 Test numbers and names are proposals; the implementing PR must enumerate its
@@ -211,10 +233,11 @@ tests in the repository's test-entry accounting.
 ## 8. Implementation-entry gates
 
 1. Owner design approval of this RFC recorded.
-2. OD-TEXT-1 through OD-TEXT-4 decided.
-3. Memory RFC: owner approval plus OD-MEM-1 and OD-MEM-4 decided (required for
-   `concat` and for runtime-failure behavior); allocation-free operations
-   (equality, length, slice) may proceed earlier only if OD-TEXT-3 says so.
+2. OD-TEXT-1 through OD-TEXT-5 decided.
+3. Memory RFC: owner approval plus OD-MEM-1 and OD-RFP-1 (= OD-MEM-4) decided.
+   Required for `slice` and `concat` (ownership, lifetime, allocation) and for
+   any runtime-failure behavior. Only equality and length may proceed earlier,
+   and only if OD-TEXT-3 confirms they are independent of OD-MEM-1 (T-7a).
 4. Diagnostic catalog foundation approved (identity allocation rule available).
 5. `current-authority.md` names the work; separate bounded PR with
    `rfc-approved` labelling per
@@ -226,8 +249,9 @@ tests in the repository's test-entry accounting.
 | ID | Decision | Default if undecided |
 |---|---|---|
 | OD-TEXT-1 | Confirm byte-length `length` and separate `scalar_count` naming | Byte length proposed; no implementation |
-| OD-TEXT-2 | Runtime failure behavior for slice/concat violations (aligned with OD-MEM-4) | Not selected; only compile-time-checkable cases testable |
-| OD-TEXT-3 | Which operations may ship before the memory model is selected (equality, length, slice are allocation-free candidates) | None ship before selection |
+| OD-TEXT-2 (= OD-RFP-1 = OD-MEM-4) | Runtime failure behavior for slice/concat violations under `INV-RFP-1`; one shared decision, not a text-specific one | Not selected; only compile-time-checkable cases testable. **BLOCKING, UNRESOLVED** |
+| OD-TEXT-3 | Whether equality and length may ship before OD-MEM-1 because they are independent of it (T-7a). `slice` and `concat` cannot: they need ownership/lifetime/allocation decisions | None ship before selection |
+| OD-TEXT-5 | Confirm the abstract ABI contract (T-8) as the only ABI statement in this RFC, leaving physical layout to `LayoutEngine` and the memory RFC | Abstract contract only; no layout fixed |
 | OD-TEXT-4 | Source-literal escapes (for example `\xNN`, `\u{...}`) policy | Out of scope; none added |
 
 ## 10. Validation and acceptance predicates
@@ -242,6 +266,13 @@ Design acceptance (documentation only):
 - P-TEXT-3: every failure mode names a diagnostic identity in section 3.9.
 - P-TEXT-4: repository-relative links only; `git diff --check` clean; no
   protected path changed.
+- P-TEXT-5: T-8 states only the byte-addressable-payload-plus-explicit-byte-length
+  abstraction and names no physical field, indirection, ownership metadata, or
+  calling convention; no other section describes a pointer/length pair.
+- P-TEXT-6: T-7a places `slice` and `concat` after OD-MEM-1, permits `length`
+  and equality earlier only through OD-TEXT-3, and sections 3.7, 8, and 9 agree.
+- P-TEXT-7: the runtime failure behavior is referenced to `INV-RFP-1` and
+  OD-RFP-1 and is not restated or resolved here.
 
 Implementation acceptance (later; not authorized here): TT-1..TT-11 pass on a
 clean checkout, quick gate and full integrity pass, and
@@ -275,3 +306,5 @@ release readiness, or implementation is claimed.
 | Roadmap section 7.1: V1 fuzzing, V2 identity at Stage B | 6, 10 |
 | Stage 1 baseline: general String equality deferred | 2 |
 | `current-authority.md`: CPB-2L NOT_STARTED; separate bounded PR | 2, 8, 11 |
+| External review item 3: ownership-neutral abstract ABI contract; explicit slice/concat sequencing (design-only recommendation; owner decisions OD-TEXT-3, OD-TEXT-5; later gate: section 8 item 3) | 3.7 (T-7a, T-8), 8, 9, 10 |
+| External review item 4: runtime failure referenced to `INV-RFP-1` (owner decision OD-RFP-1) | 3.8, 9 |
