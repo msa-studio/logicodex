@@ -416,10 +416,25 @@ impl TypeRegistry {
             }
             TypeKind::Result { .. } => 8, // transitional scalar ABI for Result<I64, I64>
             TypeKind::Option { .. } => 8, // transitional scalar ABI for Option<I64>
-            TypeKind::Array { element, len } => self.get_size(*element) * len,
+            TypeKind::Array { .. } => self.try_get_size(id).unwrap_or_else(|error| {
+                // Infallible legacy accessor; compile paths use `try_get_size`.
+                panic!("BUG: {error}; use try_get_size for fallible sizing")
+            }),
             TypeKind::Function(_) => 8, // function pointer size
             TypeKind::Never => 0,
             TypeKind::Unknown => 0,
+        }
+    }
+
+    /// Checked variant of [`Self::get_size`]: array size arithmetic that does
+    /// not fit in `usize` yields a structured [`LayoutError`] instead of
+    /// wrapping, saturating or panicking.
+    pub fn try_get_size(&self, id: TypeId) -> Result<usize, LayoutError> {
+        match self.resolve(id) {
+            TypeKind::Array { element, len } => {
+                checked_array_size(self.try_get_size(*element)?, *len)
+            }
+            _ => Ok(self.get_size(id)),
         }
     }
 
@@ -473,6 +488,14 @@ impl TypeRegistry {
             size: self.get_size(id),
             align: self.get_align(id),
         }
+    }
+
+    /// Checked variant of [`Self::c_abi_info`].
+    pub fn try_c_abi_info(&self, id: TypeId) -> Result<CAbiInfo, LayoutError> {
+        Ok(CAbiInfo {
+            size: self.try_get_size(id)?,
+            align: self.get_align(id),
+        })
     }
 
     // ─── Struct Registration ───
@@ -670,6 +693,51 @@ impl TypeRegistry {
     }
 }
 
+/// Structured failure of checked layout arithmetic. Reported to users as a
+/// `DiagnosticCode::LayoutError` compile-time diagnostic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayoutError {
+    /// A size, offset or padding computation does not fit in `usize`.
+    SizeOverflow { operation: &'static str },
+}
+
+impl std::fmt::Display for LayoutError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::SizeOverflow { operation } => {
+                write!(f, "size overflow in {operation}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for LayoutError {}
+
+/// `element_size * len`, failing instead of wrapping or saturating.
+pub fn checked_array_size(element_size: usize, len: usize) -> Result<usize, LayoutError> {
+    element_size
+        .checked_mul(len)
+        .ok_or(LayoutError::SizeOverflow {
+            operation: "array size multiplication",
+        })
+}
+
+/// Round `value` up to a multiple of `alignment`, failing on overflow.
+pub fn checked_align_to(value: usize, alignment: usize) -> Result<usize, LayoutError> {
+    if alignment <= 1 {
+        return Ok(value);
+    }
+    let remainder = value % alignment;
+    if remainder == 0 {
+        return Ok(value);
+    }
+    value
+        .checked_add(alignment - remainder)
+        .ok_or(LayoutError::SizeOverflow {
+            operation: "alignment padding",
+        })
+}
+
 /// C ABI metadata for a type.
 /// Used by the FFI layer to ensure correct calling conventions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -766,5 +834,35 @@ mod tests {
             Some("Primitive(I64)")
         );
         assert_eq!(registry.type_name(TypeId(999)), None);
+    }
+
+    #[test]
+    fn try_get_size_checks_array_multiplication() {
+        let mut registry = TypeRegistry::new();
+        let ids = registry.primitive_ids();
+        let fits = registry.intern(TypeKind::Array {
+            element: ids.i64_,
+            len: usize::MAX / 8,
+        });
+        let overflows = registry.intern(TypeKind::Array {
+            element: ids.i64_,
+            len: usize::MAX / 8 + 1,
+        });
+        let nested = registry.intern(TypeKind::Array {
+            element: fits,
+            len: 2,
+        });
+        assert_eq!(registry.try_get_size(fits), Ok(usize::MAX / 8 * 8));
+        assert_eq!(registry.get_size(fits), usize::MAX / 8 * 8);
+        for ty in [overflows, nested] {
+            assert_eq!(
+                registry.try_get_size(ty),
+                Err(LayoutError::SizeOverflow {
+                    operation: "array size multiplication"
+                })
+            );
+            assert!(registry.try_c_abi_info(ty).is_err());
+        }
+        assert_eq!(registry.try_get_size(ids.i32_), Ok(4));
     }
 }

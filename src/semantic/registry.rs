@@ -128,12 +128,12 @@ impl<'a> TypeInspector<'a> {
     /// Get the byte width classification for diagnostics.
     /// Returns "1-byte", "2-byte", "4-byte", "8-byte", or "unknown".
     pub fn byte_width_name(&self, id: TypeId) -> &'static str {
-        match self.registry.get_size(id) {
-            0 => "zero-sized",
-            1 => "1-byte",
-            2 => "2-byte",
-            4 => "4-byte",
-            8 => "8-byte",
+        match self.registry.try_get_size(id) {
+            Ok(0) => "zero-sized",
+            Ok(1) => "1-byte",
+            Ok(2) => "2-byte",
+            Ok(4) => "4-byte",
+            Ok(8) => "8-byte",
             _ => "variable-sized",
         }
     }
@@ -183,7 +183,9 @@ impl<'a> TypeInspector<'a> {
             }
             TypeKind::Array { .. } => {
                 // Arrays can be passed as pointers in C
-                Ok(self.registry.c_abi_info(id))
+                self.registry
+                    .try_c_abi_info(id)
+                    .map_err(|error| error.to_string())
             }
             TypeKind::Struct(_) => {
                 Err("Struct types in FFI require explicit layout (Sprint 3)".to_string())
