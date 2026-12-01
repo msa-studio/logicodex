@@ -1,0 +1,64 @@
+{
+  "decision": "RFC_DESIGN_APPROVED_NO_IMPLEMENTATION_AUTHORIZATION",
+  "owner_identity": "adyabd79",
+  "approval_utc": "2026-12-01T07:45:36Z",
+  "base_sha": "072d7880ba09a8b5459da2b5bc1f0c725995004c",
+  "source_pr": 120,
+  "source_merge_commit": "072d7880ba09a8b5459da2b5bc1f0c725995004c",
+  "approval_scope": {
+    "stage": "Stage B / CPB-2L",
+    "rfc_documents": [
+      {
+        "path": "docs/architecture/rfc-stage-b-memory-model.md",
+        "sha256": "27e84f749cd251f640fdd729b94c963ab07bf7d7ca4d2d49af0b40078658016f",
+        "status": "DRAFT_DESIGN_PROPOSAL"
+      },
+      {
+        "path": "docs/architecture/rfc-core-text-stage-2.md",
+        "sha256": "1ca4aa7875f83ca64c490832f3b1ebdc80303d6abfe542ccfdc5b3545db40bc6",
+        "status": "DRAFT_DESIGN_PROPOSAL"
+      },
+      {
+        "path": "docs/architecture/diagnostic-message-catalog.md",
+        "sha256": "946ebfd4e8980aa5ab2a1c3059ab3b58cf7930ab07f589acb53a01ae643cbeab",
+        "status": "DRAFT_DESIGN_PROPOSAL"
+      },
+      {
+        "path": "docs/architecture/assurance-v1-v2-design.md",
+        "sha256": "dd2b32b335000df7aa6b35cdc5f87d7b91a3377b15203002d9f6ff52917f8daf",
+        "status": "DRAFT_DESIGN_PROPOSAL"
+      }
+    ],
+    "design_only": true,
+    "owner_design_approval": true,
+    "implementation_authorized": false,
+    "memory_model_selected": false,
+    "stage_b_closed": false,
+    "cpb2l_closed": false
+  },
+  "approval_basis": {
+    "external_review_verdict": "RESEARCH_GAPS_RECOMMENDATIONS_IMPLEMENTED",
+    "external_review_report_id": "external-review-20261201-065248-97b31a81c0",
+    "merged_rfc_repair_pr": 120,
+    "local_validation": "make quick PASS; make integrity PASS; enumerated_test_entries=656",
+    "github_checks": "latest PR #120 rerun PASS"
+  },
+  "remaining_gates": [
+    "OD-MEM-1 memory-model selection",
+    "OD-MEM-4 / OD-RFP-1 cross-RFC runtime failure policy",
+    "OD-MEM-5 first-slice size budget",
+    "candidate-selection predicates CS-1 through CS-4",
+    "current-authority naming of bounded implementation work",
+    "separate implementation authorization artifact"
+  ],
+  "non_claims": [
+    "no production implementation authorization",
+    "no Stage B / CPB-2L closure",
+    "no release, tag, or publication",
+    "no assurance claim before V1/V2 harness execution"
+  ],
+  "mutable_manifest": [
+    "CHANGELOG.md",
+    "docs/governance/stage-b-rfc-design-approval.json"
+  ]
+}

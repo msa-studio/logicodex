@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Governance
+
+- Recorded owner design approval for the four Stage B B-01 RFC/design documents (2026-12-01) in `docs/governance/stage-b-rfc-design-approval.json`. Owner `adyabd79` approved the design artifacts only; memory-model selection, implementation authorization, Stage B/CPB-2L closure, release, and publication remain explicitly unapproved.
+
 ### Documentation
 
 - Repaired the Stage B B-01 RFC design set from external review report
