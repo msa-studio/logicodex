@@ -1392,6 +1392,18 @@ impl SemanticContext {
     }
 
     fn check_index_expression(&mut self, base: &HirExpr, index: &HirExpr, span: Span) {
+        // An unknown base or index type must never reach codegen: lowering
+        // reports the root cause, and the gate refuses what slips through.
+        if self.is_unknown_type(base.ty.id) || self.is_unknown_type(index.ty.id) {
+            self.push_error(
+                DiagnosticCode::UnknownType,
+                span,
+                "Ralat: Jenis asas atau indeks tatasusunan tidak diketahui".to_string(),
+                "Error: Array index base or index type is unknown".to_string(),
+            );
+            return;
+        }
+
         if !self.is_supported_index_base(base) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
@@ -1407,7 +1419,7 @@ impl SemanticContext {
             );
         }
 
-        if !self.is_unknown_type(index.ty.id) && !self.is_integer_type(index.ty.id) {
+        if !self.is_integer_type(index.ty.id) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
@@ -1421,13 +1433,58 @@ impl SemanticContext {
                 ),
             );
         }
+
+        self.check_constant_index_bounds(base, index, span);
+    }
+
+    /// Reject a constant fixed-array index outside `[0, len)`.
+    fn check_constant_index_bounds(&mut self, base: &HirExpr, index: &HirExpr, span: Span) {
+        let crate::types::TypeKind::Array { len, .. } = self.types.resolve(base.ty.id) else {
+            return;
+        };
+        let len = *len;
+        let Some(value) = Self::fold_constant_index(index) else {
+            return;
+        };
+        if value >= 0 && (value as u128) < len as u128 {
+            return;
+        }
+        self.push_error(
+            DiagnosticCode::IndexOutOfBounds,
+            span,
+            format!(
+                "Ralat: Indeks tatasusunan {value} di luar had untuk tatasusunan panjang {len}"
+            ),
+            format!("Error: Array index {value} is out of bounds for array of length {len}"),
+        );
+    }
+
+    /// Fold the integer-constant index forms the HIR can express: integer
+    /// literals, unary negation, and checked `+ - *` over folded operands.
+    /// A result outside i64 is not folded (runtime wraps; the dynamic guard
+    /// covers it), so folding never disagrees with runtime semantics.
+    fn fold_constant_index(expr: &HirExpr) -> Option<i64> {
+        match &expr.kind {
+            HirExprKind::Literal(LiteralAst::Integer(value)) => Some(*value),
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => Self::fold_constant_index(inner)?.checked_neg(),
+            HirExprKind::Binary { left, op, right } => {
+                let left = Self::fold_constant_index(left)?;
+                let right = Self::fold_constant_index(right)?;
+                match op {
+                    BinaryOpAst::Add => left.checked_add(right),
+                    BinaryOpAst::Sub => left.checked_sub(right),
+                    BinaryOpAst::Mul => left.checked_mul(right),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
     }
 
     fn is_supported_index_base(&self, base: &HirExpr) -> bool {
-        if self.is_unknown_type(base.ty.id) {
-            return true;
-        }
-
         matches!(base.kind, HirExprKind::Local(_))
             && matches!(
                 self.types.resolve(base.ty.id),
@@ -1823,6 +1880,119 @@ mod tests {
             },
             span: Span::unknown(),
         }
+    }
+
+    fn array_base(types: &mut TypeRegistry, len: usize) -> HirExpr {
+        let ids = types.primitive_ids();
+        let array = types.intern(crate::types::TypeKind::Array {
+            element: ids.i64_,
+            len,
+        });
+        HirExpr {
+            kind: HirExprKind::Local(crate::hir::LocalId(0)),
+            ty: TypeRef { id: array },
+            span: Span::unknown(),
+        }
+    }
+
+    fn negate(inner: HirExpr) -> HirExpr {
+        HirExpr {
+            ty: inner.ty,
+            kind: HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: Box::new(inner),
+            },
+            span: Span::unknown(),
+        }
+    }
+
+    fn binary(left: HirExpr, op: BinaryOpAst, right: HirExpr) -> HirExpr {
+        HirExpr {
+            ty: left.ty,
+            kind: HirExprKind::Binary {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            },
+            span: Span::unknown(),
+        }
+    }
+
+    #[test]
+    fn constant_index_bounds_are_enforced() {
+        let mut types = TypeRegistry::new();
+        let base = array_base(&mut types, 3);
+        let mut ctx = base_context();
+        ctx.types = types;
+        let ok = |ctx: &mut SemanticContext, index: HirExpr| {
+            ctx.diagnostics.clear();
+            ctx.check_index_expression(&base, &index, Span::unknown());
+            ctx.diagnostics.iter().map(|d| d.code).collect::<Vec<_>>()
+        };
+        let lit = |ctx: &SemanticContext, v| expr_i64(&ctx.types, v);
+
+        // in range: first and last element
+        for v in [0, 2] {
+            let index = lit(&ctx, v);
+            assert!(ok(&mut ctx, index).is_empty(), "index {v}");
+        }
+        // equal to length and beyond
+        for v in [3, 4, i64::MAX] {
+            let index = lit(&ctx, v);
+            assert_eq!(
+                ok(&mut ctx, index),
+                [DiagnosticCode::IndexOutOfBounds],
+                "index {v}"
+            );
+        }
+        // negative literal and unary negation
+        let index = negate(lit(&ctx, 1));
+        assert_eq!(ok(&mut ctx, index), [DiagnosticCode::IndexOutOfBounds]);
+        let index = negate(lit(&ctx, 0));
+        assert!(ok(&mut ctx, index).is_empty(), "-0 is index 0");
+        // folded forms: 1 + 1 in range, 1 + 2 == len, 0 - 1 negative, 2 * 2
+        let index = binary(lit(&ctx, 1), BinaryOpAst::Add, lit(&ctx, 1));
+        assert!(ok(&mut ctx, index).is_empty());
+        let index = binary(lit(&ctx, 1), BinaryOpAst::Add, lit(&ctx, 2));
+        assert_eq!(ok(&mut ctx, index), [DiagnosticCode::IndexOutOfBounds]);
+        let index = binary(lit(&ctx, 0), BinaryOpAst::Sub, lit(&ctx, 1));
+        assert_eq!(ok(&mut ctx, index), [DiagnosticCode::IndexOutOfBounds]);
+        let index = binary(lit(&ctx, 2), BinaryOpAst::Mul, lit(&ctx, 2));
+        assert_eq!(ok(&mut ctx, index), [DiagnosticCode::IndexOutOfBounds]);
+        // i64 overflow is not folded: the runtime guard owns it
+        let index = binary(lit(&ctx, i64::MAX), BinaryOpAst::Add, lit(&ctx, 1));
+        assert!(ok(&mut ctx, index).is_empty());
+    }
+
+    #[test]
+    fn unknown_index_base_or_index_type_never_passes_the_gate() {
+        let mut types = TypeRegistry::new();
+        let base = array_base(&mut types, 3);
+        let unknown = types.unknown();
+        let mut ctx = base_context();
+        ctx.types = types;
+
+        let unknown_base = HirExpr {
+            ty: TypeRef { id: unknown },
+            ..base.clone()
+        };
+        let index = expr_i64(&ctx.types, 0);
+        ctx.check_index_expression(&unknown_base, &index, Span::unknown());
+        assert_eq!(
+            ctx.diagnostics.iter().map(|d| d.code).collect::<Vec<_>>(),
+            [DiagnosticCode::UnknownType]
+        );
+
+        ctx.diagnostics.clear();
+        let unknown_index = HirExpr {
+            ty: TypeRef { id: unknown },
+            ..expr_i64(&ctx.types, 0)
+        };
+        ctx.check_index_expression(&base, &unknown_index, Span::unknown());
+        assert_eq!(
+            ctx.diagnostics.iter().map(|d| d.code).collect::<Vec<_>>(),
+            [DiagnosticCode::UnknownType]
+        );
     }
 
     #[test]

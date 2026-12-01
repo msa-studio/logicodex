@@ -86,6 +86,23 @@ pub enum DiagnosticCode {
     DivisionByZero,
     /// Frozen HIR callable metadata is missing, inconsistent, or corrupt.
     CallableMetadataIntegrity,
+    /// Fixed-array index outside `[0, len)`: rejected at compile time for
+    /// constant indices and by the runtime guard (D1 failure action) otherwise.
+    IndexOutOfBounds,
+}
+
+impl DiagnosticCode {
+    /// Stable numeric identity emitted by runtime failure paths (decimal
+    /// ASCII in the emergency record). `None` for compile-time-only codes.
+    pub const fn runtime_id(self) -> Option<u32> {
+        match self {
+            Self::IndexOutOfBounds => Some(Self::INDEX_OUT_OF_BOUNDS_RUNTIME_ID),
+            _ => None,
+        }
+    }
+
+    /// Reserved runtime identity for `IndexOutOfBounds`. Never reuse or renumber.
+    pub const INDEX_OUT_OF_BOUNDS_RUNTIME_ID: u32 = 1001;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
