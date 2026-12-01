@@ -1,5 +1,20 @@
 ## Unreleased
 
+### Documentation
+
+- Added the Stage B B-01 docs-only RFC gate set (2026-12-01): design proposals
+  `docs/architecture/rfc-stage-b-memory-model.md`,
+  `docs/architecture/rfc-core-text-stage-2.md`,
+  `docs/architecture/diagnostic-message-catalog.md`, and
+  `docs/architecture/assurance-v1-v2-design.md`, each `DRAFT_DESIGN_PROPOSAL`
+  with owner decisions pending and cross-document traceability to the Stage B
+  / CPB-2L requirements in `master-roadmap.md`. Scope: these four files and
+  `CHANGELOG.md` only. Non-claims: design only; no owner design approval or
+  implementation authorization; no memory model selected; no source, test,
+  Cargo, workflow, governance JSON, `current-authority.md`, roadmap, or
+  existing RFC change; no assurance until a harness executes; no Stage B or
+  CPB-2L closure; no release.
+
 ### Governance
 
 - Folded Master Roadmap Addendum 01 into `docs/architecture/master-roadmap.md`
