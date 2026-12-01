@@ -877,8 +877,8 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "build_job_conditional",
-                "    runs-on: macos-14\n",
-                "    runs-on: macos-14\n"
+                "    runs-on: macos-15\n",
+                "    runs-on: macos-15\n"
                 "    if: ${{ inputs.publish == true }}\n",
                 "build-macos-aarch64 must not be conditional",
             ),
@@ -984,6 +984,24 @@ def run_release_workflow_self_test() -> None:
                 "build-macos-aarch64 steps must run LLVM setup",
             ),
             (
+                "macports_pkg_assignment_removed",
+                "          pkg=/tmp/MacPorts-2.11.5-15-Sequoia.pkg\n",
+                "",
+                "build-macos-x86 missing toolchain marker",
+            ),
+            (
+                "macports_port_version_weakened",
+                "[[ \"$port_version\" == '23.1.6' ]] || {",
+                "[[ \"${port_version%%.*}\" == '23' ]] || {",
+                "build-macos-x86 missing toolchain marker",
+            ),
+            (
+                "macports_llvm_config_version_weakened",
+                "[[ \"$llvm_version\" == '23.1.6' ]] || {",
+                "[[ \"${llvm_version%%.*}\" == '23' ]] || {",
+                "build-macos-x86 missing toolchain marker",
+            ),
+            (
                 "flow_mapping_unparseable",
                 "permissions:\n  contents: read\n",
                 "permissions: { contents: read }\n",
@@ -991,8 +1009,8 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "duplicate_key_unparseable",
-                "    runs-on: macos-14\n",
-                "    runs-on: macos-14\n    runs-on: macos-14\n",
+                "    runs-on: macos-15\n",
+                "    runs-on: macos-15\n    runs-on: macos-15\n",
                 "duplicate key 'runs-on'",
             ),
         ):
