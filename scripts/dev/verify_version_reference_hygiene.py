@@ -88,7 +88,7 @@ RELEASE_WORKFLOW = ".github/workflows/release.yml"
 RELEASE_BUILD_JOBS = {
     "build-linux": "ubuntu-24.04",
     "build-macos-x86": "macos-15-intel",
-    "build-macos-aarch64": "macos-14",
+    "build-macos-aarch64": "macos-15",
 }
 
 RELEASE_PUBLISH_CONDITION = (
@@ -125,13 +125,46 @@ RELEASE_LINUX_APT_SOURCE = (
     "https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main"
 )
 
-RELEASE_MACOS_INSTALL_COMMAND = "brew install llvm"
+RELEASE_MACOS_INSTALL_LINES = (
+    "set -euo pipefail",
+    "brew update",
+    "brew install llvm",
+)
 
 RELEASE_MACOS_ENV_LINES = (
     'prefix="$(brew --prefix llvm)"',
     'echo "LLVM_SYS_231_PREFIX=$prefix" >> "$GITHUB_ENV"',
     'echo "LDFLAGS=-L$prefix/lib" >> "$GITHUB_ENV"',
     'echo "CPPFLAGS=-I$prefix/include" >> "$GITHUB_ENV"',
+    'echo "$prefix/bin" >> "$GITHUB_PATH"',
+)
+
+RELEASE_MACPORTS_PKG_URL = (
+    "https://distfiles.macports.org/MacPorts/"
+    "MacPorts-2.11.5-15-Sequoia.pkg"
+)
+
+RELEASE_MACPORTS_INSTALL_LINES = (
+    "set -euo pipefail",
+    "pkg=/tmp/MacPorts-2.11.5-15-Sequoia.pkg",
+    f'curl -fsSL -o "$pkg" {RELEASE_MACPORTS_PKG_URL}',
+    'echo "9239720455f9ce593e3cda3d73a58fb769976cb415b5189cebbd05764e52d79b '
+    '$pkg" | shasum -a 256 -c -',
+    'sudo installer -pkg "$pkg" -target /',
+    "sudo /opt/local/bin/port selfupdate",
+    "sudo /opt/local/bin/port -N install llvm-23",
+    'port_version="$(sudo /opt/local/bin/port info --version llvm-23 | '
+    'awk \'$1 == "version:" {print $2}\')"',
+    "[[ \"$port_version\" == '23.1.6' ]] || {",
+)
+
+RELEASE_MACPORTS_ENV_LINES = (
+    "prefix=/opt/local/libexec/llvm-23",
+    "llvm_config=/opt/local/bin/llvm-config-mp-23",
+    'llvm_version="$("$llvm_config" --version)"',
+    "[[ \"$llvm_version\" == '23.1.6' ]] || {",
+    'echo "LLVM_SYS_231_PREFIX=$prefix" >> "$GITHUB_ENV"',
+    'echo "LLVM_CONFIG_PATH=$llvm_config" >> "$GITHUB_ENV"',
     'echo "$prefix/bin" >> "$GITHUB_PATH"',
 )
 
@@ -608,21 +641,28 @@ def _validate_build_job(
             RELEASE_LINUX_INSTALL_LINES[-1],
         )
     else:
+        if job_name == "build-macos-x86":
+            install_lines = RELEASE_MACPORTS_INSTALL_LINES
+            env_lines = RELEASE_MACPORTS_ENV_LINES
+        else:
+            install_lines = RELEASE_MACOS_INSTALL_LINES
+            env_lines = RELEASE_MACOS_ENV_LINES
+
         brew = _step_index(
             steps,
-            lambda step: _shell_lines(step.get("run"))
-            == [RELEASE_MACOS_INSTALL_COMMAND],
+            lambda step: _runs_lines(step, *install_lines),
         )
         llvm_env = _step_index(
             steps,
-            lambda step: _runs_lines(step, *RELEASE_MACOS_ENV_LINES),
+            lambda step: _runs_lines(step, *env_lines),
         )
 
         if brew is None:
-            missing(f"run: {RELEASE_MACOS_INSTALL_COMMAND}")
+            for line in install_lines:
+                missing(line)
 
         if llvm_env is None:
-            for line in RELEASE_MACOS_ENV_LINES:
+            for line in env_lines:
                 missing(line)
 
         if None not in (brew, llvm_env) and not brew < llvm_env:
