@@ -43,6 +43,16 @@
     "local_validation": "make quick PASS; make integrity PASS; enumerated_test_entries=656",
     "github_checks": "latest PR #120 rerun PASS"
   },
+  "owner_clarifications": {
+    "clarification_utc": "2026-12-01T08:05:53Z",
+    "implementation_approval_requires_approved_plan": true,
+    "implementation_approval_rule": "Implementation authorization may be recorded only together with an owner-approved bounded implementation plan that names the selected model or explicitly authorized comparison, exact scope and manifest, tests, validation gates, rollback, and non-claims.",
+    "memory_model_objective_rule": "Any selected memory model must demonstrably support the intended Stage B objectives and the declared per-profile guarantee floor; no model is preferred by this record.",
+    "candidate_research_policy": "The candidate set remains open to coherent hybrid models, newly proposed models, and optional alternatives in addition to GR, RC, RA, and MVS.",
+    "candidate_admission_rule": "A new or hybrid candidate may enter the comparison only when its rules, ownership, HIR representation, profile guarantees, LayoutEngine interaction, diagnostics, dependencies, and first-slice boundary are written and it receives the same DS-1..DS-7 and HG-1..HG-7 evaluation.",
+    "memory_model_selected": false,
+    "implementation_authorized": false
+  },
   "remaining_gates": [
     "OD-MEM-1 memory-model selection",
     "OD-MEM-4 / OD-RFP-1 cross-RFC runtime failure policy",
