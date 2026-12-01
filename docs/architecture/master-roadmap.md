@@ -3,7 +3,8 @@
 Status: Active long-term direction
 Owner: Mohamad Supardi Abdul (Chief Architect, MSA Studio)
 Recorded: 2026-11-27
-Baseline: `origin/main` at `9a16258` (merge of PR #105)
+Amended: 2026-12-01 (Addendum 01, [`master-roadmap-addendum-01.md`](master-roadmap-addendum-01.md))
+Baseline: `origin/main` at `1c51c2c` (merge of PR #117, CPB-2S and Stage A closed)
 Scope: Logicodex Community compiler, standard library, tooling and runtime profiles
 
 ## 1. Purpose
@@ -47,22 +48,30 @@ Rules:
 
 ## 3. Current position
 
-Snapshot at the baseline commit. `current-authority.md` remains the source of
-truth for status; this section only orients readers.
+Snapshot at the baseline commit. `current-authority.md` and the governance JSON
+records remain the source of truth for status and win on any conflict; this
+section only orients readers.
 
 - **Toolchain:** LLVM 23.1.6 and Rust 1.100.0 across CI, release workflow,
   Makefile and contributor docs (PRs #102, #103). Version-reference hygiene
   fails closed on any other LLVM major or Rust release in toolchain context.
-- **Stage A, CPB-2S item 1** — Callable and Function Type Closure:
-  implementation merged (callable signature freeze; callable semantic consumer
-  migration, PR #104).
-- **Stage A, CPB-2S item 2** — Assignment and Return Compatibility:
-  implementation merged (PR #105).
-- **Stage A, CPB-2S item 3** — Diagnostic End-to-End: next in sequence.
-- **Formal closure:** items 1 and 2 are not yet recorded as closed in
-  `current-authority.md`; Stage A closes only under section 8.
-- **Evidence at baseline:** `cargo test --locked` 609 passed, 0 failed,
-  3 ignored; quick integrity gate passes.
+- **Stage A:** `CLOSED`. CPB-2S items 1–3 closed by owner decision
+  `CPB2S_AND_STAGE_A_CLOSED` (2026-12-01) against baseline `bf01548`, record
+  `docs/governance/cpb2s-stage-a-closure.json`. Component evidence: PRs #104,
+  #105, #108, #109.
+- **Closure evidence:** clean-checkout full gate passes; full integrity with
+  656 enumerated test entries.
+- **Release qualification workflow:** Linux x86_64, macOS x86_64 and macOS
+  aarch64 qualified (`publish=false`), record
+  `docs/governance/macos-qualification-closure.json`. This is workflow
+  qualification, not a release.
+- **Stage B / CPB-2L:** `NOT_STARTED` and not closed. Planning and
+  implementation are authorized only through a separate bounded PR
+  (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2
+  remains open until CPB-2L closes.
+- **Stage B design input:** `rfc-f64-typed-input-foundation.md` records an
+  owner-approved F64 typed-input design contract with implementation
+  authorization pending. It authorizes no implementation.
 - Superseded and closed unmerged: PR #100 (R2 research matrix) and PR #101
   (content delivered through #102).
 
@@ -90,6 +99,12 @@ These hold at every stage and cannot be traded for schedule:
   need.
 - **LLVM is the sole production backend** until Stage H is separately
   authorized.
+- **Evidence-bounded claims.** No document, release note or diagnostic may
+  claim formal proof, memory safety, sandboxing, or suitability for
+  safety-critical use beyond the evidence actually produced for that exact
+  scope and profile. Every execution profile states its guarantees and its
+  non-guarantees explicitly; a profile without a check is labelled unchecked,
+  not safe.
 
 ## 5. Identifier mapping
 
@@ -165,8 +180,18 @@ formula in section 8.
   - **Minimal generics:** monomorphized generic enums and functions only, so
     `Option<T>` and `Result<T, E>` replace I64-only foundations. No traits.
   - **Memory model RFC** covering Stages B–D, implemented here only for string
-    ownership, allocation policy and array bounds. The model is Logicodex's
-    own design, not an import of another language's borrow checker.
+    ownership, allocation policy and array bounds. The RFC must evaluate
+    generational references, reference counting, regions/arenas and mutable
+    value semantics before selecting a model. The model is Logicodex's own
+    design; importing another language's borrow checker is not the default.
+    The RFC must state, per execution profile, which memory errors are
+    prevented statically, which are checked at runtime, and which are
+    unchecked.
+  - **Diagnostic message catalog foundation:** diagnostic identity (code and
+    structured fields) is separated from rendered text, so additional
+    languages are added as catalog entries without compiler changes. Malay and
+    English remain mandatory.
+  - **V1 fuzzing harness** and **V2 dictionary identity tests** (section 7).
   - Text output from `PAPAR`; dictionary embedded in the binary so the
     compiler runs from any directory.
   - Native test framework, first slice.
@@ -194,6 +219,26 @@ formula in section 8.
     (struct layout, by-value struct ABI, minimal draw loop).
   - Pointer types, nullability, function pointers / callbacks.
   - Memory model: pointer lifetime, borrowed versus owned FFI resources.
+  - **Verified layout for generated bindings:** `lod bind` also generates a
+    C-side check file asserting `sizeof`, `alignof` and `offsetof` for every
+    bound type, compiled with the target's real C compiler, plus ABI
+    round-trip tests for every by-value struct signature. A binding without
+    passing checks is not accepted.
+  - **Ownership and nullability contracts:** declared in a reviewable contract
+    annotation file per library; never inferred from headers.
+  - **Boundary checks:** in checked profiles, nullable pointers crossing the
+    FFI boundary are checked at runtime with bilingual diagnostics. Opaque C
+    resources (for example `sqlite3*`) are wrapped in generational handles so
+    use-after-close fails closed.
+  - **Per-function FFI policy:** `ffi.allow` is expressed per function, not per
+    library. It controls which C functions Logicodex code may call; it does
+    not constrain what the C code does internally (see Stage E).
+  - **Tooling moved forward from Stage D:** LSP foundation (bilingual
+    diagnostics, go-to-definition, hover types) and DWARF line-table debug
+    information sufficient for source-level breakpoints in a native debugger.
+  - **Community foundation:** public RFC process, `CONTRIBUTING.md`, code of
+    conduct and a contributor ladder, published with the Beta.
+  - **V3 policy model** for FFI policy decisions (section 7).
   - **`lod bind` MVP:** generates reviewable `.ldx` binding source from C
     headers with explicit target triple, include paths, type mapping, layout
     and calling convention. Unsupported declarations are rejected with a
@@ -224,10 +269,13 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
   under approved contracts. A smaller reference subset (LIM-2a: numeric
   evaluation, control flow, pure functions) may be built during B or C, but it
   is optional there and never a Beta gate.
-- **D6** `ldx-fmt` and LSP foundation with bilingual diagnostics.
+- **D6** `ldx-fmt` and LSP completion and rename (the LSP foundation moved to
+  Stage C).
 - Across D: LIM-1 — formal semantics, numeric semantics, ABI and data layout
   contracts, undefined-behavior boundaries. P0 scope: generics, traits and
   ownership diagnostics.
+- **Assurance:** **V4 differential execution** and **V5 formal core
+  semantics**, including the memory model core calculus (section 7).
 - **Entry gate:** Stage C closed.
 - **Exit proof:** a native compiler component that uses generic collections,
   with interpreter and LLVM outputs matching on its conformance suite.
@@ -247,6 +295,20 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
     glue, canvas and event-loop adaptation, with application logic kept in
     shared `.ldx` source.
   - Static and shared library generation; extended C export.
+  - **Sandboxed C library profile:** behavioral policy over C code (for
+    example "may write this database file, may not open network sockets") is
+    enforced only through isolation: an OS sandbox (seccomp-bpf and Landlock
+    on Linux) and/or running the C library inside a WASM sandbox in the style
+    of RLBox. Policy is declared alongside `ffi.allow`. In-process C code
+    without a sandbox is documented as unconstrained.
+  - **Actor memory isolation:** actor heaps are isolated with
+    capability-scoped allocators; cross-actor data moves by copy or explicit
+    transfer.
+  - **Zero-cost-when-unused runtime capabilities:** runtime capability checks
+    occur only at FFI and mailbox boundaries. A benchmark gate proves no
+    measurable regression for programs that do not select the runtime profile,
+    and no loss of LLVM inlining or vectorization inside actor bodies.
+  - **V3 policy model** for runtime capability decisions (section 7).
 - **Entry gate:** Stage D closed (D1–D4 at minimum).
 - **Exit proof:** a Raylib application running on desktop and in the browser
   from shared source, talking to an HTTP backend written in Logicodex.
@@ -259,8 +321,9 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
   and CPU architectures.
 - **Scope:** explicit target-triple support matrix with support tiers; ABI
   lowering for Win64 and AAPCS64; Linux, Windows and macOS hosted targets;
-  x86-64, ARM64 and RISC-V freestanding targets; debug information and
-  debugger support; multi-architecture CI.
+  x86-64, ARM64 and RISC-V freestanding targets; debug information; full
+  debugger support on every qualified platform (variables, types and
+  stepping), extending the Stage C line-table baseline; multi-architecture CI.
 - **Entry gate:** Stage E closed.
 - **Exit proof:** one common application passes on three operating systems,
   and one common freestanding kernel boots on three CPU architectures in QEMU.
@@ -273,6 +336,14 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
   registry; production LSP; complete language, stdlib and tooling
   documentation; public API and compatibility policy; security review;
   release qualification suite.
+  - **Language-pack system:** surface syntax is a projection of the canonical
+    AST; `ldx fmt --lang=<pack>` re-renders any source in any approved pack. A
+    third approved pack (Bahasa Indonesia proposed) with V2 identity evidence
+    and a complete diagnostic catalog is the proof of generality.
+  - **V6 independent security audit** (section 7).
+  - **Progressive governance:** once at least three active maintainers exist,
+    a technical steering committee or foundation charter replaces owner-only
+    closure authorization for Community decisions.
 - **Entry gate:** Stage F closed; feature scope frozen before `1.0.0-rc.1`.
 - **Exit proof:** reproducible self-hosting bootstrap (stage 2 matches stage 1
   for equivalent input, target and deterministic build environment) and a
@@ -302,9 +373,44 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
 | Interop direction | — | — | call C; minimum export | — | libraries out | — | stable ABI policy |
 | Performance and security regression | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Trust-state and documentation hygiene | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Assurance and Verification (Community) | — | V1, V2 | V1, V2, V3 (FFI policy) | V1–V5 | V3 (runtime capabilities) | V1–V5 continue | V6 audit |
 
 A capability is promoted only with complete diagnostics for its own scope.
 Diagnostics are not built for features that do not exist yet.
+
+### 7.1 Assurance and Verification (Community)
+
+Each layer is cheap enough for a small team and strengthens the existing
+fail-closed invariant.
+
+| Layer | What | Stage | Gate status |
+|---|---|---|---|
+| V1 Fuzzing | Coverage-guided fuzzing of lexer, parser, HIR lowering and `semantic_gate`; any panic or silent acceptance is a defect | B onward | Harness required at B closure; continuous after |
+| V2 Dictionary identity | The same program in Malay and English spelling produces an identical canonical AST and HIR | B onward | Required at B closure; extended per language pack |
+| V3 Policy model checking | The capability and FFI policy decision logic modelled in a small checker (Alloy, TLA+ or equivalent) | C (FFI policy), E (runtime capabilities) | Required for each policy surface at its stage closure |
+| V4 Differential execution | Interpreter (LIM-2) and LLVM outputs compared on the conformance suite | D onward | Required at D closure |
+| V5 Formal core semantics | Mechanized semantics for the canonical HIR core subset, including the memory model's core calculus | D | Required for the subset only |
+| V6 Independent audit | Third-party security review of compiler, FFI boundary and runtime | G | Required for Stable 1.0 |
+
+Non-goals of this track: a formal proof of the whole compiler; a formal proof
+attached to every stage; proof maintenance that blocks ordinary development.
+This track is roadmap direction only and authorizes no implementation.
+
+### 7.2 Community and Assurance boundary
+
+The Assurance / Enterprise edition remains separate and private. To avoid
+duplicated work and to keep Community trustworthy on its own:
+
+| Belongs to Community | Belongs to Assurance |
+|---|---|
+| Fail-closed compiler, V1–V6 verification layers | Tool qualification artifacts (for example IEC 61508 / DO-330 style evidence) |
+| FFI boundary checks, generational handles, verified binding layout | Auditor-facing trace and evidence packages |
+| Sandboxed C library profile | Extended formal proofs beyond the Community core subset |
+| Formal core semantics for the HIR subset | Certification-oriented safety-critical profiles |
+| Independent security audit for Stable 1.0 | Customer-specific assurance policy |
+
+Assurance may consume Community meaning but must not redefine it (existing
+locked fact). Community must not claim safety-critical suitability.
 
 ## 8. Milestone closure
 
@@ -348,6 +454,11 @@ not a statement of current implementation status.
 | Windows, macOS, ARM64, RISC-V | — | — | — | — | — | ✓ | ✓ | ✓ |
 | Full self-hosting, package registry | — | — | — | — | — | — | ✓ | ✓ |
 | Independent VM and native backend | — | — | — | — | — | — | — | ✓ |
+| Fuzzing and dictionary identity evidence (V1, V2) | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Verified C binding layout, boundary checks, FFI policy model (V3) | — | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Formal core semantics and differential execution (V4, V5) | — | — | — | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Sandboxed C library profile, runtime capability model (V3) | — | — | — | — | ✓ | ✓ | ✓ | ✓ |
+| Independent security audit (V6), language packs | — | — | — | — | — | — | ✓ | ✓ |
 
 ## 10. Recorded decisions
 
@@ -365,6 +476,35 @@ not a statement of current implementation status.
 9. Runtime is an opt-in profile; WASM is split into WASI and Browser profiles.
 10. Stable Community is `1.0.0`. VM and native backend come after it and do
     not require `2.0.0` unless the public API breaks.
+11. Claims are evidence-bounded per scope and profile (section 4).
+12. A Community Assurance and Verification track (V1–V6) runs across stages.
+13. The memory model is selected by RFC after evaluating non-borrow-checker
+    models, with per-profile guarantees stated.
+14. Generated C bindings require compiled layout assertions and explicit
+    ownership/nullability contracts.
+15. LSP foundation and DWARF line tables move to Stage C.
+16. Behavioral control over C libraries is provided only by the Stage E
+    sandbox profile.
+17. Surface syntax is a projection over the canonical AST; a third approved
+    language pack is a Stage G proof.
+18. Governance opens progressively: public RFCs at Beta, steering committee
+    or foundation at Stage G once the maintainer threshold is met.
+
+### 10.1 Considered and not adopted as stated
+
+Rationale only; these rows are not recorded decisions and authorize nothing.
+References to "section 4 layers" below mean the V1–V6 layers in section 7.1.
+
+| Proposal | Decision | Reason |
+|---|---|---|
+| Formal proof of every invariant at every stage closure | Replaced by section 4 layers | Proof maintenance at that scale would halt a small team |
+| Whole-language memory safety proof without any borrow-style or runtime mechanism | Replaced by Stage B RFC plus V5 core proof | Static use-after-free and data-race freedom requires ownership typing, GC, or runtime checks |
+| Language-level enforcement of what in-process C code may do | Replaced by Stage E sandbox profile | C code shares the address space; only isolation can constrain it |
+| Formally SMT-proved bindings | Replaced by compiled C layout assertions and ABI round-trip tests | Equivalent assurance for layout at far lower cost; ownership cannot be derived from headers |
+| Full LSP, debugger and registry at Beta | Partially adopted (Stage C LSP foundation and line tables) | Full scope would delay Beta |
+| Steering committee before contributors exist | Deferred to Stage G with a maintainer threshold | Governance without members is overhead |
+| Arbitrary organization dictionaries in shared code | Not adopted | Fragments readability; approved packs plus projection instead |
+| Safety-critical use "with full confidence" in Community | Not adopted | Requires tool qualification, which is Assurance scope |
 
 ## 11. Change control
 

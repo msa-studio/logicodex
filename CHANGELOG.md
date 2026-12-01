@@ -2,6 +2,25 @@
 
 ### Governance
 
+- Folded Master Roadmap Addendum 01 into `docs/architecture/master-roadmap.md`
+  (governance only, 2026-12-01; owner request `Incorporate tambahan ke dalam
+  roadmap`; baseline `1c51c2cdb71046ea5307f5aba15ef9ce2f3d534e`). Section 3
+  current position refreshed from live records (Stage A/CPB-2S CLOSED, macOS
+  qualification QUALIFIED, Stage B/CPB-2L NOT_STARTED, overall CPB-2 open);
+  evidence-bounded claims invariant added to section 4; Assurance and
+  Verification track V1–V6 added to section 7 with the Community/Assurance
+  boundary table (7.2, no safety-critical suitability claim); Stage B–G
+  amendments merged into section 6; capability rows added to section 9;
+  recorded decisions 11–18 appended to section 10, with the considered and
+  not-adopted rationale as labeled subsection 10.1. Section 8 closure formula, section 11 change
+  control, stage ordering and `current-authority.md` are unchanged.
+  Provenance copy: `docs/architecture/master-roadmap-addendum-01.md`. Scope:
+  `CHANGELOG.md`, `docs/architecture/master-roadmap.md`, and the provenance
+  copy only. Non-claims: roadmap direction only; no implementation
+  authorization for V1–V6 or any stage addition, no stage closure, no release,
+  no active-sequence change. `rfc-f64-typed-input-foundation.md` is recorded
+  only as an existing owner-approved design with implementation authorization
+  pending.
 - Recorded formal CPB-2S and Stage A closure (governance only, 2026-12-01).
   CPB-2S closure: CLOSED; Stage A: CLOSED. Owner `adyabd79` decided
   `CPB2S_AND_STAGE_A_CLOSED` at `2026-12-01T03:52:10Z` against baseline
