@@ -1,0 +1,30 @@
+{
+  "record_type": "STAGE_B_IMPLEMENTATION_EVIDENCE_MANIFEST",
+  "status": "NOT_STARTED_NO_AUTHORIZATION",
+  "owner_identity": "adyabd79",
+  "updated_utc": "2026-12-01T08:37:23Z",
+  "implementation_authorized": false,
+  "memory_model_selected": false,
+  "planning_artifact": {
+    "path": "docs/architecture/stage-b-memory-model-implementation-plan.md",
+    "status": "OWNER_APPROVED_RESEARCH_AND_SELECTION_PLAN"
+  },
+  "approval_record": {
+    "path": "docs/governance/stage-b-rfc-design-approval.json",
+    "decision": "RFC_DESIGN_APPROVED_NO_IMPLEMENTATION_AUTHORIZATION"
+  },
+  "implementation_evidence": {
+    "status": "NOT_CREATED_IMPLEMENTATION_NOT_AUTHORIZED",
+    "commits": [],
+    "validation_runs": [],
+    "release_or_publication": false
+  },
+  "next_evidence_requirements": [
+    "owner-approved bounded implementation plan with selected model or explicitly authorized comparison",
+    "exact implementation file and test manifest",
+    "implementation commit reference",
+    "local validation output and GitHub check references",
+    "rollback and non-claim evidence"
+  ],
+  "boundary": "This manifest links the planning record to the future implementation evidence without claiming that implementation has started or completed."
+}

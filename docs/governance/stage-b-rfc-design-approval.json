@@ -50,6 +50,10 @@
     "memory_model_objective_rule": "Any selected memory model must demonstrably support the intended Stage B objectives and the declared per-profile guarantee floor; no model is preferred by this record.",
     "candidate_research_policy": "The candidate set remains open to coherent hybrid models, newly proposed models, and optional alternatives in addition to GR, RC, RA, and MVS.",
     "candidate_admission_rule": "A new or hybrid candidate may enter the comparison only when its rules, ownership, HIR representation, profile guarantees, LayoutEngine interaction, diagnostics, dependencies, and first-slice boundary are written and it receives the same DS-1..DS-7 and HG-1..HG-7 evaluation.",
+    "planning_artifact": "docs/architecture/stage-b-memory-model-implementation-plan.md",
+    "planning_status": "OWNER_APPROVED_RESEARCH_AND_SELECTION_PLAN",
+    "evidence_manifest": "docs/governance/stage-b-implementation-evidence-manifest.json",
+    "implementation_evidence_status": "NOT_STARTED_NO_AUTHORIZATION",
     "memory_model_selected": false,
     "implementation_authorized": false
   },
