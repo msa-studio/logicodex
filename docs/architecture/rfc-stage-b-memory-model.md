@@ -1,7 +1,7 @@
 # RFC: Stage B Memory Model
 
 Status: `DRAFT_DESIGN_PROPOSAL` — design only. Owner design approval: not yet
-recorded. Implementation authorization: not granted. Model selection: pending
+recorded. Implementation authorization: not recorded. Model selection: pending
 (OD-MEM-1).
 
 Document ID: `RFC-B-MEM`. Gate: Stage B B-01 docs-only RFC gate.
@@ -54,8 +54,9 @@ In scope (design only):
 1. Candidate evaluation: generational references (GR), reference counting
    (RC), regions/arenas (RA), mutable value semantics (MVS), and the
    explicit combinations listed in section 6.
-2. Decision procedure (section 5) with hard gates, a fixed-weight rubric, and
-   a deterministic tie-break.
+2. Decision procedure (section 5) with a uniform design screen, hard gates, a
+   fixed-weight rubric with complete anchors, and a deterministic tie-break;
+   and the cross-RFC runtime failure-policy invariant `INV-RFP-1` (4.1).
 3. Per-profile guarantee floor (section 4).
 4. First-slice boundary: string ownership, allocation policy, array bounds.
 5. Interface constraints toward [`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md)
@@ -98,20 +99,94 @@ Rules:
 - Safe code means code outside the existing unsafe/FFI boundary constructs.
   This RFC does not change the unsafe/FFI boundary rules.
 - A runtime check (R) must have a defined, deterministic failure behavior
-  (diagnostic or trap) selected by the owner (OD-MEM-4); silent continuation is
-  never acceptable.
+  (diagnostic or trap) governed by `INV-RFP-1` (4.1) and selected by the owner
+  (OD-RFP-1 = OD-MEM-4); silent continuation is never acceptable.
 - Anything the selected model cannot classify S, R, or U with a stated test
   fails closed: the construct is rejected with a structured diagnostic.
 
+### 4.1 Cross-RFC runtime failure-policy invariant (`INV-RFP-1`)
+
+`INV-RFP-1` is the single runtime failure-policy invariant shared by this RFC,
+[`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md),
+[`diagnostic-message-catalog.md`](diagnostic-message-catalog.md), and
+[`assurance-v1-v2-design.md`](assurance-v1-v2-design.md). Those documents
+reference it and must not restate or vary it. Its content is a design-only
+recommendation; the choices it leaves open are one owner decision,
+**OD-RFP-1**, which is the same decision as OD-MEM-4 and OD-TEXT-2 (not three
+decisions). OD-RFP-1 is unresolved and BLOCKING. This section resolves nothing.
+
+Invariant (recommended, awaiting owner decision): a failure detected at run
+time in safe code (an R cell of section 4, or a runtime-checked text operation)
+must, in every profile:
+
+1. end the failing operation through exactly one profile-defined *failure
+   action*; it never continues silently, wraps, clamps, or falls back to
+   undefined behavior;
+2. have a stable diagnostic identity (numeric code from the single registry in
+   [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md)) that does
+   not depend on candidate, profile, optimization level, or language;
+3. use a failure path that is catalog-independent and cannot itself fail
+   recursively: it allocates nothing, calls no renderer or serializer, and
+   carries at most the numeric identity and fixed-width fields, per the
+   emergency representation in the catalog RFC;
+4. be distinct from compile-time rejection and from a compiler defect (a
+   compiler panic is never a defined runtime failure);
+5. state, per profile, what an observer can and cannot see, without implying
+   an observation channel the profile lacks.
+
+Profile-by-dimension decision table. Every cell is an owner decision; the
+entries are the options the owner may choose from, not a selection:
+
+| Dimension | Freestanding | Hosted core | Opt-in runtime profile |
+|---|---|---|---|
+| Failure action | Options: trap; owner-provided handler hook that does not return. Not decided | Options: trap; emit-then-exit; Not decided | Options: as hosted core, or runtime-defined. Not decided |
+| Diagnostic emission | No output channel is assumed. Identity is observable only if the owner defines a hook or a fixed memory/exit convention. Not decided | Options: emergency record to a standard error channel before the action. Not decided | Options: as hosted core plus an optional runtime report. Not decided |
+| Exit status | Not applicable unless a hosted-style environment exists; otherwise owner-defined. Not decided | Options: one documented nonzero value distinct from compile failure and from ordinary program exit. Not decided | Options: as hosted core. Not decided |
+| Unwinding | Not assumed; no unwinder may be required. Not decided | Options: none (no unwinding). Not decided; unwinding would need its own RFC | Options: none unless a later RFC defines it. Not decided |
+| Observability guarantee | Must be stated as "identity not recoverable" or as the chosen hook/convention; never left implicit | Must state what the emergency record and exit status expose | Must state what the runtime adds |
+
+Rules for the owner decision:
+
+- Compile-time rejection is unaffected: it always yields a structured
+  diagnostic through the catalog.
+- A candidate whose R cells cannot be given a defined failure action under the
+  chosen policy fails HG-6.
+- Until OD-RFP-1 is decided, no runtime check has an authorized failure
+  behavior, HG-6 cannot be satisfied, and only compile-time-checkable cases are
+  testable.
+- This invariant decides nothing about the memory model, ownership, or the
+  text ABI.
+
+
 ## 5. Decision procedure (deterministic criteria)
 
-The procedure is defined here and applied at candidate-selection time to every
-candidate in section 6 using evidence recorded in an appendix PR. Same inputs
-must produce the same ranking. This document defines the procedure only; it
-does not apply it. The current evidence state is the missing-evidence ledger in
-Appendix A (all `NOT_YET_EVALUATED`). Design-screening criteria (qualitative,
-paper analysis) and empirical implementation evidence (measured) are separate
-(Appendix A.2) and must not be conflated: a screening note is never a score.
+The procedure is defined here and applied at candidate-selection time using
+evidence recorded in an appendix PR. Same inputs must produce the same ranking.
+This document defines the procedure only; it does not apply it. The current
+evidence state is the missing-evidence ledger in Appendix A (all
+`NOT_YET_EVALUATED`). Design-screening answers (qualitative, paper analysis)
+and empirical implementation evidence (measured) are separate (Appendix A.2)
+and must not be conflated: a screening answer is never a score.
+
+Decision classes used in this RFC: **design-only recommendation** (a proposal
+in this document, binding on nobody); **owner decision** (an OD item, recorded
+by the owner, never implied by this document); **later implementation gate**
+(a condition in section 11, required before source changes, not for design
+acceptance).
+
+### 5.0 Candidate set and screen order
+
+1. The candidate set is GR, RC, RA, MVS, plus any combination explicitly
+   proposed as one coherent candidate (6.1.2). All members receive the same
+   DS-1..DS-7 screen (6.1.1) before any hard-gate verdict or score.
+2. A candidate leaves the set only by (a) a recorded hard-gate FAIL with
+   evidence, or (b) a recorded owner decision to withdraw it. A candidate is
+   never removed because it was screened later, less deeply, or by a different
+   method than another.
+3. Ranking (5.2) is permitted only when every candidate still in the set has
+   every HG cell and every rubric input recorded (5.4). While any candidate in
+   the set has an unknown (`NOT_YET_EVALUATED`) cell or input, ranking is
+   blocked; no partial ranking is produced.
 
 ### 5.1 Hard gates (pass/fail; any FAIL eliminates the candidate)
 
@@ -122,44 +197,66 @@ paper analysis) and empirical implementation evidence (measured) are separate
 | HG-3 | Meets the section 4 guarantee floor for all three profiles. |
 | HG-4 | Layout of any handle/header/slot is expressible through `LayoutEngine`. |
 | HG-5 | Does not require an RFC-external dependency, trait system, or generics beyond the Stage B minimal monomorphized subset. |
-| HG-6 | Every rejected or runtime-failing case maps to a deterministic diagnostic or trap with a stable identity (see [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md)). |
+| HG-6 | Every rejected or runtime-failing case maps to a deterministic diagnostic or trap with a stable identity under `INV-RFP-1` (section 4.1; see [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md)). |
 | HG-7 | A first slice exists limited to string ownership, allocation policy and array bounds, with no pre-commitment of Stages C–D features. |
 
 ### 5.2 Weighted rubric (candidates passing all gates)
 
 Applicable only at candidate selection, after the Appendix A evidence exists;
-not applied by this document.
+not applied by this document. Weights and anchors below are a design-only
+recommendation and change only by owner decision (OD-MEM-2).
 
-Each criterion is scored 0–3 by a fixed anchor (below). Weights are fixed by
-this RFC and may change only by owner decision (OD-MEM-2).
+Each criterion is scored 0–3 by the fixed anchor table below. Every score is a
+pure function of one recorded input (the "assessor input"); no interpolation
+and no judgment between anchors.
 
-| Criterion | Weight | 0 | 3 |
-|---|---|---|---|
-| Safety floor margin (errors prevented beyond floor) | 5 | exactly floor | exceeds floor for ≥2 classes |
-| Freestanding cost (code size and runtime state per allocation, estimated from a recorded micro-benchmark) | 4 | needs a runtime | zero runtime, zero per-object header |
-| Programming-model cost (annotations a programmer must write in the Stage B exit-proof program) | 4 | >3 kinds of annotation | none |
-| Diagnosability (distinct, actionable diagnostics for each rejected pattern) | 3 | generic message only | each pattern has a specific code |
-| Formalizability (core calculus fits a small mechanized core, per roadmap V5) | 3 | no | yes, ≤10 rules |
-| Forward compatibility with Stages C–D (FFI ownership, allocators) | 3 | blocks it | composes without change |
-| Implementation size in the first slice (estimated changed files and lines, recorded) | 2 | >2× budget | within budget |
+| Criterion (weight) | Assessor input (recorded with the evidence) | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|---|
+| Safety floor margin (5) | n = number of section 4 classes where the candidate's guarantee is strictly stronger than the floor, and in how many profiles | n = 0 | n = 1, in some but not all profiles | n = 1, in all three profiles | n ≥ 2 |
+| Freestanding cost (4) | runtime-needed flag; per-allocation header bytes h and runtime state bytes r from A.4 | needs a runtime | no runtime; h > 0 and r > 0 | no runtime; exactly one of h, r is > 0 | no runtime; h = 0 and r = 0 |
+| Programming-model cost (4) | k = number of distinct annotation kinds a programmer writes in the Stage B exit-proof program | k > 3 | k = 3 | k = 1 or 2 | k = 0 |
+| Diagnosability (3) | f = fraction of the DS-6 rejected/failing patterns that have a specific registered identity | f = 0 (generic only) | 0 < f < 0.5 | 0.5 ≤ f < 1 | f = 1 |
+| Formalizability (3) | m = number of rules in a written core calculus | none written | m > 20 | 11 ≤ m ≤ 20 | m ≤ 10 |
+| Forward compatibility with Stages C–D (3) | for FFI ownership and for allocators: composes without change to the model's rules, composes only with rule amendments, or blocked | either blocked | both compose only with amendments | one composes without change, the other with amendments | both compose without change |
+| Implementation size in the first slice (2) | q = measured changed files and lines divided by owner budget B (A.5) | q > 2 | 1.5 < q ≤ 2 | 1 < q ≤ 1.5 | q ≤ 1 |
 
-Score = Σ weight × anchor score. Anchors for intermediate values (1, 2) are
-interpolated and recorded with the evidence for each score.
+For a combination, every input is measured on the combined rule set (union of
+annotations, classes, and rules).
+
+Score = Σ weight × anchor score (maximum 72).
+
+Assessor protocol:
+
+1. Two assessors score each candidate independently from the same recorded
+   inputs and evidence; each records the input values, the artifact reference
+   for each, and the resulting anchor score.
+2. If the recorded inputs agree but scores differ, the anchor was misapplied:
+   the score is recomputed from the table and the correction is recorded.
+3. If the recorded inputs differ, the criterion is `DISPUTED`. A `DISPUTED`
+   criterion blocks ranking exactly as an unknown one does (5.0 item 3) until
+   the owner decides which input stands (recorded as an owner decision under
+   OD-MEM-2).
+4. Assessors may not score a criterion whose input is unknown (5.4).
 
 ### 5.3 Tie-break (in order)
 
-1. Higher total on the heavier of the two highest-weight criteria
-   (safety margin, then freestanding cost).
-2. Lower first-slice implementation size.
-3. If still tied: no selection; escalate to the owner (OD-MEM-1).
+When totals are equal, compare the tied candidates' anchor scores criterion by
+criterion in this fixed order, and stop at the first difference (higher score
+wins): safety floor margin; freestanding cost; programming-model cost;
+diagnosability; formalizability; forward compatibility; implementation size.
+If every anchor score is equal, the lower measured q wins. If q is also equal,
+there is no selection and the case is escalated to the owner (OD-MEM-1).
 
 ### 5.4 Evidence rule
 
-Scores are valid only when backed by recorded evidence (benchmark output,
-prototype-free analysis, or a worked example). A score without evidence is 0.
-Where evidence is unavailable, the matrix value is `NOT_YET_EVALUATED`, never
-an invented PASS, FAIL, or number. No prototype source may be landed under this
-RFC.
+- A score is valid only when backed by recorded evidence (benchmark output,
+  written analysis, or a worked example) for its assessor input.
+- Unknown evidence is `NOT_YET_EVALUATED`. `NOT_YET_EVALUATED` is not score 0,
+  not a failing anchor, and not a gate FAIL: it blocks ranking (5.0 item 3).
+  An invented PASS, FAIL, or number is never used in its place.
+- Anchor score 0 is awarded only when the recorded input satisfies the 0
+  column of the anchor table.
+- No prototype source may be landed under this RFC.
 
 ## 6. Candidates (evaluated, none selected)
 
@@ -174,169 +271,93 @@ RFC.
 The roadmap states the model is Logicodex's own design and that importing
 another language's borrow checker is not the default.
 
-### 6.1 Design-level candidate comparison and recommended next direction
+### 6.1 Uniform design screen and recommended next direction
 
 Nature of this analysis: everything in this subsection is a qualitative,
-paper-level design analysis (Appendix A.2 "design screening"). It is not
+paper-level design screen (Appendix A.2 "design screening"). It is not
 empirical evidence, not a PASS/FAIL result, not a score, and not a hard-gate
 verdict. No candidate has been implemented, lowered to LLVM, or measured. All
-Appendix A matrix cells remain `NOT_YET_EVALUATED`. Statements below such as
-"likely" or "would need" are hypotheses to be tested, and nothing here
-establishes that any candidate passes or fails HG-1..HG-7.
+Appendix A matrix cells remain `NOT_YET_EVALUATED`. Statements below are
+questions to answer and hypotheses to test; nothing here establishes that any
+candidate passes or fails HG-1..HG-7, and nothing ranks one candidate above
+another.
 
-#### 6.1.1 Reference counting (RC)
+#### 6.1.1 One screen for every candidate (DS-1..DS-7)
 
-- `semantic_gate` ownership: `semantic_gate` would own the rule that a value is
-  shared, when a count is taken or released, and what a retained cycle means.
-  Release points must be deterministic and decided by `semantic_gate`, not by a
-  backend or runtime.
-- HIR representation: needs explicit retain/release (or equivalent
-  ownership-transfer) constructs in HIR so that release points are visible
-  before lowering. Whether these are new HIR nodes or annotations on existing
-  ones is undecided and is a HIR-authority question for a separate change.
-- Freestanding LLVM compatibility: counts are plain integer state, so no
-  mandatory runtime is obviously required, but a per-object header and an
-  owner-provided allocation hook are likely needed. Freestanding cost is
-  unmeasured.
-- Guarantee-floor coverage (section 4): use-after-free would plausibly be
-  prevented by construction (R or S); double free by absence of user-visible
-  free; bounds checks are orthogonal to RC and would need the same inline
-  check as every candidate. Cycles are a leak, not a safety violation, but the
-  cycle rule must be stated.
-- `LayoutEngine` interaction: a count header and its alignment, plus the
-  handle layout, would be `LayoutEngine` queries. Target-correctness is
-  unverified.
-- Dependency constraints: Stage B string ownership could avoid generics and
-  traits if sharing is limited to a closed set of built-in types; any
-  generalization toward user types would press on HG-5.
-- Diagnostics: candidates for stable identities include retain/release
-  imbalance in lowered form, rejected cyclic construction (if rejected), and
-  count overflow behavior. Identities are not allocated (OD-MEM-4).
-- Bounded first-slice scope (hypothesis): string ownership as a counted
-  immutable-text handle, allocation through one owner-provided allocation
-  policy, and inline array bounds checks. No user-defined shared types, no
-  weak references, no cycle collection, no concurrency.
+The same seven design-screening questions, DS-1..DS-7 (Appendix A.2), apply
+identically to GR, RC, RA, and MVS. No candidate receives a deeper or earlier
+treatment than another, and no candidate is pre-narrowed out of the screen.
+Each cell below states what the written answer must address, plus the known
+design pressure to be tested. It is not an answer.
 
-#### 6.1.2 Regions/arenas (RA)
+| Screen | GR — generational references | RC — reference counting | RA — regions/arenas | MVS — mutable value semantics |
+|---|---|---|---|---|
+| DS-1 `semantic_gate` sole owner; HIR-expressible | Rule that a handle is stale once its slot is reused, and that dereference is checked; needs a handle type and a checked-dereference construct | Rule for when a count is taken or released and what a retained cycle means; release points must be visible in HIR (new nodes versus annotations is a separate HIR-authority question) | Region-lifetime relation (which references may outlive which region) and escape rejection; static, checked, or mixed is open | Copy/move/uniqueness rules and the rule for references to storage |
+| DS-2 No mandatory freestanding runtime | Owner-provided slot storage; per-slot generation state and a check at each use | Plain integer counts; likely a per-object header and an owner-provided allocation hook | Bump-style allocation and bulk release over owner-provided backing storage | Plausibly runtime-free; large-value copy strategy is the open cost |
+| DS-3 Section 4 floor, every row | Use-after-free by R; aliased mutation needs a separate rule | Use-after-free by construction (R or S); cycles are a leak, not a safety violation, but the rule must be stated | Use-after-free depends entirely on the lifetime relation (S if static, R if checked) | Aliased mutation excluded by construction; use-after-free depends on how references to storage are restricted |
+| DS-4 `LayoutEngine` queries | Handle (index + generation) and slot layout | Count header, its alignment, and handle layout | Region descriptor, offset and capacity state, per-allocation alignment | Value size/alignment and copy-size |
+| DS-5 Stage B minimal monomorphized subset | Slot-table ownership may imply allocator-API surface (Stages C–D) | Sharing limited to a closed set of built-in types; generalization presses on HG-5 | A static relation may need lifetime parameters on signatures | Large or heap-backed values may imply collection and allocator surface (Stages C–D) |
+| DS-6 Nameable stable diagnostic or trap | Stale-handle failure; slot exhaustion | Retain/release imbalance in lowered form; rejected cyclic construction; count overflow | Reference escapes region; allocation in a closed region; capacity exhaustion | Use-after-move; escaping borrowed reference |
+| DS-7 First slice (string ownership, allocation policy, array bounds) without Stage C–D features | Generation-checked string handles over fixed slot storage; no pointers | Counted immutable-text handle; one allocation policy; no weak references, cycle collection, or concurrency | One lexically scoped, non-escaping region kind backing string storage; no nesting or region-polymorphic functions | Strings as moved/copied values with explicit non-escaping borrows; no heap collections |
 
-- `semantic_gate` ownership: `semantic_gate` would own the region-lifetime
-  relation, that is, which references may outlive which region, and the
-  rejection of references that escape. The relation could be static,
-  runtime-checked, or a stated mix; that choice is open.
-- HIR representation: needs region introduction, allocation-in-region, and
-  region-scoped reference types or tags in HIR. This is likely a larger HIR
-  surface than RC if the lifetime relation is static.
-- Freestanding LLVM compatibility: bulk release and bump-style allocation are
-  plausibly runtime-free, with owner-provided backing storage. Freestanding
-  cost is unmeasured.
-- Guarantee-floor coverage (section 4): use-after-free depends entirely on the
-  lifetime relation; with a static relation it could be S, with a checked one
-  R. If the relation cannot be stated for the first slice, HG-3 would not be
-  met. Bounds checks are orthogonal.
-- `LayoutEngine` interaction: region descriptor, current-offset and capacity
-  state, and per-allocation alignment would be `LayoutEngine` queries. Target
-  correctness is unverified.
-- Dependency constraints: a static lifetime relation may pull in lifetime
-  parameters on function signatures, which would press on HG-5 and on the
-  programming-model-cost criterion. A restricted first-slice relation (for
-  example regions that are lexically scoped and non-escaping) may avoid that.
-- Diagnostics: candidates include reference-escapes-region, allocation in a
-  closed region, and region capacity exhaustion. Identities are not allocated
-  (OD-MEM-4).
-- Bounded first-slice scope (hypothesis): one lexically scoped, non-escaping
-  region kind backing string storage, one allocation policy, and inline array
-  bounds checks. No region nesting, no region-polymorphic functions, no
-  heap collections.
+Identities named in DS-6 are not allocated (OD-RFP-1, section 4.1). The
+roadmap states the model is Logicodex's own design and that importing another
+language's borrow checker is not the default.
 
-#### 6.1.3 Generational references (GR) and mutable value semantics (MVS), brief
+#### 6.1.2 Combinations
 
-| Dimension | GR | MVS |
-|---|---|---|
-| `semantic_gate` ownership | Owns the rule that a handle is invalid after its slot is reused and that dereference is checked | Owns the copy/move/uniqueness rules and the rule for references to storage |
-| HIR representation | Handle type plus an explicit checked-dereference construct | Value-copy/move constructs; borrowed-storage references need a stated rule |
-| Freestanding LLVM compatibility | Plausible with owner-provided slot storage; per-slot generation state and a check at each use | Plausibly runtime-free; large-value copy strategy is the open cost |
-| Guarantee-floor coverage | Use-after-free by R; aliased mutation needs a separate rule | Aliased mutation excluded by construction; use-after-free depends on how references to storage are restricted |
-| `LayoutEngine` interaction | Handle (index + generation) and slot layout queries | Value size/alignment and copy-size queries |
-| Dependency constraints | Slot-table ownership may imply allocator-API surface (Stages C–D) | Large or heap-backed values may imply collection and allocator surface (Stages C–D) |
-| Diagnostics | Stale-handle failure; slot exhaustion | Use-after-move; escaping borrowed reference |
-| Bounded first-slice scope | Generation-checked string handles over fixed slot storage; no pointers | Strings as moved/copied values with explicit non-escaping borrows; no heap collections |
+A combination (for example MVS + RA, GR + RA) is evaluated only when it is
+explicitly proposed as one coherent candidate: a single written rule set that
+states which construct uses which component and how the components interact.
+Such a proposal receives the same DS-1..DS-7 screen as a single-model
+candidate, and is then evaluated as one candidate under section 5. No
+combination is screened by default, implied by this document, or created by
+screening its components. Combination complexity counts against the rubric
+(programming-model cost and formalizability).
 
-GR and MVS are retained as alternatives. Nothing in this subsection ranks
-them below RC or RA on evidence; they are deferred from the first probe only to
-bound its size (section 6.1.4).
+#### 6.1.3 Recommended next research direction (process recommendation only)
 
-#### 6.1.4 Recommended next research/implementation-entry direction (process recommendation only)
+Recommendation (design-only; awaiting owner decision; not an owner
+resolution): record the uniform paper screen DS-1..DS-7 for GR, RC, RA, and
+MVS, and for any explicitly proposed combination (6.1.2), in a docs-only
+appendix PR, then return the results to the owner. This recommends a process
+step. It selects no candidate, ranks none, and does not resolve OD-MEM-1.
 
-Recommendation (awaiting owner decision; not an owner resolution): before any
-production implementation, run a bounded comparative probe of RC versus RA,
-with GR and MVS retained as live alternatives, and then return the results to
-the owner. This recommends a process step. It does not select RC, RA, or any
-model; it does not say RC or RA is more viable than GR or MVS; and it does not
-resolve OD-MEM-1.
+Paper-screen outputs per candidate: a written rule set against
+`semantic_gate`, a HIR expression sketch, a `LayoutEngine` query list, a
+section 4 floor analysis, and a diagnostic identity candidate list. These
+produce DS-1..DS-7 answers only, never PASS/FAIL or scores.
 
-Why a probe and not selection: this RFC has only paper analysis (section 6.1
-preamble). The open questions that decide RC versus RA (release-point
-visibility in HIR, region-lifetime relation, freestanding cost) can only be
-answered by written rule sets and, later, measurement.
+Prototype narrowing is a later owner decision (OD-MEM-6). Whether any
+candidate proceeds to a prototype phase, and which, is decided by the owner
+after the screen is complete for all candidates; this RFC takes no position.
+Any code, LLVM lowering, benchmark (A.4), or size measurement (A.5) is
+implementation, requires separate owner authorization, and may not land under
+this RFC (section 5.4). A prototype that is authorized must not land in
+production paths and must be discarded or re-authorized as a bounded PR under
+section 11.
 
-Proposed shape of the probe, in two phases:
-
-1. Paper phase (docs-only, within this RFC's existing authority): for each of
-   RC and RA, a written rule set against `semantic_gate`, a HIR expression
-   sketch, a `LayoutEngine` query list, a section 4 floor analysis, and a
-   diagnostic identity candidate list. This produces design-screening answers
-   DS-1..DS-7 only, never PASS/FAIL or scores.
-2. Prototype phase (requires separate owner authorization): any code,
-   LLVM lowering, benchmark (A.4), or size measurement (A.5) is
-   implementation and is not authorized here. Section 5.4 still prohibits
-   landing prototype source under this RFC. The probe must not land in
-   production paths and must be discarded or re-authorized as a bounded PR
-   under section 11.
-
-Probe exit: the owner receives the paper-phase results (and, if separately
-authorized, the prototype-phase results) and decides whether to select, extend
-the probe to GR/MVS, amend gates (OD-MEM-3), or abandon (section 14).
-
-#### 6.1.5 Provisional first-slice size budget (planning parameter, not an owner decision)
+#### 6.1.4 Provisional first-slice size budget (planning parameter, not an owner decision)
 
 The section 5.2 "Implementation size" row and the A.5 protocol need a budget B
 (changed files and changed lines, excluding tests and documentation). B is not
 set. It must be set by the owner under OD-MEM-5 before any implementation.
 
-For planning only, the probe design in 6.1.4 may assume an order-of-magnitude
-placeholder of a small number of changed source files and a few hundred changed
-source lines for the string-ownership, allocation-policy, and array-bounds
-slice. This placeholder is not approved, is not B, creates no threshold that
-any candidate must meet, and is replaced by the owner-set value. OD-MEM-5 stays
-unresolved and blocking.
+For planning only, a small number of changed source files and a few hundred
+changed source lines for the string-ownership, allocation-policy, and
+array-bounds slice is an order-of-magnitude placeholder. This placeholder is
+not approved, is not B, creates no threshold that any candidate must meet, and
+is replaced by the owner-set value. OD-MEM-5 stays unresolved and blocking.
 
-#### 6.1.6 Proposed deterministic failure-policy shape (recommendation for owner decision)
-
-This is a recommendation awaiting owner decision. It does not resolve OD-MEM-4,
-and HG-6 stays unsatisfied until the owner decides.
-
-Proposed shape, for the owner to accept, amend, or reject:
-
-- Fail closed: any construct the selected model cannot classify S, R, or U with
-  a stated test is rejected at compile time.
-- Stable diagnostic identity: every compile-time rejection and every runtime
-  failure has a stable identity allocated in
-  [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md); the
-  identity does not depend on candidate, profile, or optimization level.
-- No silent acceptance: no failed check may continue execution, wrap, clamp,
-  or fall back to undefined behavior in safe code.
-- Runtime failures use one defined deterministic behavior per profile (the
-  diagnostic-versus-trap choice is exactly what OD-MEM-4 asks the owner to
-  select, and is not made here).
-
-#### 6.1.7 Status of the owner decisions after this subsection
+#### 6.1.5 Status of the owner decisions after this subsection
 
 - OD-MEM-1 (selection): unresolved; no selection.
-- OD-MEM-4 (failure behavior): unresolved, BLOCKING. 6.1.6 is a recommendation
+- OD-RFP-1 / OD-MEM-4 (runtime failure policy, section 4.1): unresolved,
+  BLOCKING. Section 4.1 is a design recommendation only.
+- OD-MEM-5 (size budget): unresolved, BLOCKING. 6.1.4 is a planning parameter
   only.
-- OD-MEM-5 (size budget): unresolved, BLOCKING. 6.1.5 is a planning parameter
-  only.
-- The "recommended next direction" (6.1.4) is not an owner resolution of any
+- OD-MEM-6 (prototype narrowing): unresolved; deferred until the screen exists.
+- The recommended next direction (6.1.3) is not an owner resolution of any
   OD-MEM item.
 
 ## 7. Non-goals
@@ -381,13 +402,14 @@ Proposed shape, for the owner to accept, amend, or reject:
 | OD-MEM-1 | Model selection (GR, RC, RA, MVS, or a stated combination) | No selection; no implementation |
 | OD-MEM-2 | Approve or amend rubric weights and anchors | Weights as in 5.2 apply to evaluation only |
 | OD-MEM-3 | Confirm profile names/labels and the guarantee floor in section 4 | Floor applies as a design requirement only |
-| OD-MEM-4 | Deterministic runtime-check failure behavior (diagnostic vs trap) | Not selected; HG-6 not satisfiable until decided. **BLOCKING, UNRESOLVED** |
-| OD-MEM-5 | First-slice size budget used by rubric row "Implementation size" | Not set; row scores 0; size protocol (A.5) cannot yield a verdict. **BLOCKING, UNRESOLVED** |
+| OD-MEM-4 (= OD-RFP-1) | Cross-RFC runtime failure policy `INV-RFP-1` (section 4.1): per-profile failure action, diagnostic emission, exit status, unwinding, freestanding observability. One decision shared with OD-TEXT-2 and referenced by the diagnostic and assurance RFCs | Not selected; HG-6 not satisfiable until decided. **BLOCKING, UNRESOLVED** |
+| OD-MEM-5 | First-slice size budget B used by rubric row "Implementation size" | Not set; the row is `NOT_YET_EVALUATED`, ranking is blocked (5.0, 5.4), and the size protocol (A.5) cannot yield a verdict. **BLOCKING, UNRESOLVED** |
+| OD-MEM-6 | Prototype narrowing: whether and which candidates proceed to a prototype phase after the uniform screen (6.1.3) | No prototype; no narrowing. Decided only after the screen is recorded for all candidates |
 
 OD-MEM-4 and OD-MEM-5 are blocking unresolved owner decisions. They block
 candidate selection and implementation entry (section 11), not design
-acceptance of this docs-only proposal. The recommendations in sections 6.1.4
-through 6.1.6 do not resolve any item in this table.
+acceptance of this docs-only proposal. The recommendations in sections 4.1 and
+6.1.3 through 6.1.4 do not resolve any item in this table.
 
 ## 11. Implementation-entry gates
 
@@ -396,7 +418,8 @@ any memory-related source change:
 
 1. Owner design approval of this RFC recorded in an owner-controlled record.
 2. OD-MEM-1 through OD-MEM-5 decided and recorded (including the blocking
-   OD-MEM-4 and OD-MEM-5).
+   OD-MEM-4 = OD-RFP-1 and OD-MEM-5); OD-MEM-6 decided if a prototype phase is
+   used.
 3. Candidate-selection predicates hold (all of CS-1..CS-4 below).
 4. `current-authority.md` names the implementing work and the RFC is approved
    (roadmap rule 1), via a separate owner-approved change.
@@ -407,14 +430,21 @@ any memory-related source change:
 Candidate-selection predicates (later implementation-entry gates; not required
 for design acceptance and not satisfied today):
 
-- CS-1: a completed evidence appendix exists in which every HG-1..HG-7 cell for
-  every candidate is PASS or FAIL backed by recorded evidence (no
-  `NOT_YET_EVALUATED` remains for a candidate proposed for selection).
+- CS-1: a completed evidence appendix exists in which the DS-1..DS-7 screen is
+  recorded for every candidate in the section 5.0 set (GR, RC, RA, MVS, and any
+  explicitly proposed combination), and every HG-1..HG-7 cell is PASS or FAIL
+  backed by recorded evidence for every candidate still in the set, that is,
+  every candidate not eliminated by a recorded FAIL or withdrawn by a recorded
+  owner decision. No `NOT_YET_EVALUATED` cell remains for a candidate in the
+  set. This is the same condition that unblocks ranking (5.0 item 3); it is
+  not limited to the candidate that is finally proposed.
 - CS-2: benchmark output produced under the A.4 protocol is recorded, after
   that protocol is authorized for execution.
-- CS-3: weighted scores per section 5.2 are recorded with evidence per
-  section 5.4, with the size-budget protocol (A.5) run against the OD-MEM-5
-  budget.
+- CS-3: weighted scores per section 5.2 are recorded for every candidate in
+  the set, each with its assessor inputs and evidence per sections 5.2 and 5.4
+  (no `NOT_YET_EVALUATED` or `DISPUTED` input), with the size-budget protocol
+  (A.5) run against the OD-MEM-5 budget; the ranking and tie-break (5.3) follow
+  mechanically.
 - CS-4: the selected candidate passes all hard gates and the owner records the
   selection (OD-MEM-1).
 
@@ -425,8 +455,18 @@ Design acceptance (this docs-only proposal) is true iff all hold:
 - P-MEM-1: sections 1–15 and Appendix A are present; Appendix A contains the
   evaluation procedure (A.2, A.4, A.5), the common HG-1..HG-7 matrix covering
   GR, RC, RA, MVS and the permitted combinations (A.3), and the
-  missing-evidence ledger (A.6), and section 6.1 (qualitative comparison and
-  recommended next direction) is present.
+  missing-evidence ledger (A.6), and section 6.1 (uniform DS-1..DS-7 screen of
+  GR, RC, RA, and MVS, and recommended next direction) is present.
+- P-MEM-8: section 6.1.1 applies DS-1..DS-7 identically to GR, RC, RA, and MVS,
+  with no candidate treated first or in greater depth; section 6.1.2 states
+  that combinations are evaluated only when explicitly proposed; prototype
+  narrowing is stated as the later owner decision OD-MEM-6.
+- P-MEM-9: section 5.2 gives anchors 0–3 and an assessor input for every
+  criterion; sections 5.0, 5.2, 5.4 state that `NOT_YET_EVALUATED` and
+  `DISPUTED` block ranking and are not score 0; section 5.3 gives the complete
+  tie-break order.
+- P-MEM-10: section 4.1 defines `INV-RFP-1` once, marks OD-RFP-1 (= OD-MEM-4)
+  as unresolved and blocking, and leaves every profile-table cell undecided.
 - P-MEM-2: every cell of the section 4 table is S, R, U, or X (no blanks) and
   no "U" appears for a class marked S/R.
 - P-MEM-3: the procedure is reproducible: sections 5 and A.4–A.5 define inputs,
@@ -439,8 +479,8 @@ Design acceptance (this docs-only proposal) is true iff all hold:
 - P-MEM-6: the document states explicitly that it selects no model, grants no
   implementation authorization, claims no benchmark result, claims no
   candidate viability or implementation readiness (only a decision framework
-  and a recommended next research direction), and records OD-MEM-4 and
-  OD-MEM-5 as blocking unresolved decisions.
+  and a recommended next research direction), and records OD-MEM-4
+  (= OD-RFP-1) and OD-MEM-5 as blocking unresolved decisions.
 - P-MEM-7: the Appendix A.7 traceability table covers every HG criterion and
   every evidence status used.
 
@@ -484,7 +524,10 @@ targets over the new paths.
 | Roadmap section 8: no closure from docs alone | section 13 |
 | CPB-2L bootstrap stdlib slice (`current-authority.md`, runway) | section 9, text peer RFC |
 | Roadmap V1 harness (Stage B closure) | [`assurance-v1-v2-design.md`](assurance-v1-v2-design.md) |
-| Qualitative candidate comparison and recommended next research direction (decision framework only; no viability, selection, or readiness claim) | section 6.1 |
+| Uniform DS-1..DS-7 screen of GR, RC, RA, MVS; combinations only when proposed; prototype narrowing deferred (external review item 1; design-only; no viability, selection, or readiness claim) | sections 5.0, 6.1.1–6.1.3; OD-MEM-6 |
+| Deterministic selection: anchors, assessor inputs, disagreement, unknown evidence, tie-break; CS-1 reconciled with four-way screen (external review item 2) | sections 5.0–5.4, 11 (CS-1, CS-3); P-MEM-9 |
+| Cross-RFC runtime failure-policy invariant `INV-RFP-1` (external review item 4; owner decision OD-RFP-1 = OD-MEM-4) | section 4.1, 10; referenced from [`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md) 3.8, [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md) 3.11–3.12, [`assurance-v1-v2-design.md`](assurance-v1-v2-design.md) 3.3 |
+| Decision classes (design-only recommendation / owner decision / later implementation gate; external review item 7) | sections 5 preamble, 10, 11 |
 | Evidence state, procedures, HG matrix, ledger | Appendix A |
 
 ## Appendix A. Research status and evidence
@@ -543,7 +586,7 @@ apply to every candidate in the row.
 | HG-3 | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | No per-profile analysis or tests of the section 4 floor exist; OD-MEM-3 unconfirmed | Floor analysis per row (DS-3) and bounds/ownership tests per profile (EV-2) |
 | HG-4 | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | No handle/header/slot layout has been specified or queried | `LayoutEngine` query set per candidate (DS-4) and target-correctness tests (EV-3) |
 | HG-5 | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | Dependency on traits/generics has not been analyzed per candidate | Written dependency analysis against the Stage B minimal subset (DS-5) |
-| HG-6 | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | OD-MEM-4 (failure behavior) unresolved; no diagnostic identities allocated | OD-MEM-4 decision, diagnostic identity list (DS-6), identity tests (EV-4) |
+| HG-6 | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | OD-MEM-4 = OD-RFP-1 (failure behavior, `INV-RFP-1`) unresolved; no diagnostic identities allocated | OD-RFP-1 decision, diagnostic identity list (DS-6), identity tests (EV-4) |
 | HG-7 | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | NOT_YET_EVALUATED | No first-slice plan exists per candidate; OD-MEM-5 budget unset | First-slice description per candidate (DS-7) and A.5 size result against the OD-MEM-5 budget (EV-6) |
 
 ### A.4 Future benchmark protocol (`PENDING_IMPLEMENTATION_AUTHORIZATION`)
@@ -567,7 +610,7 @@ owner authorizes implementation (section 13). Results feed rubric row
    the results; a second reviewer re-running them under the recorded pins
    obtains identical size metrics.
 6. Anchoring: metrics are mapped to the section 5.2 anchors only with the
-   recorded interpolation for scores 1 and 2.
+   fixed anchor columns and assessor inputs (no interpolation).
 
 ### A.5 Future first-slice size-budget protocol (`PENDING_IMPLEMENTATION_AUTHORIZATION`)
 
@@ -578,8 +621,10 @@ claimed.
 2. For each candidate, the bounded implementation PR plan (section 11 item 5)
    is measured as changed files and lines via `git diff --numstat` of the
    prototype-free plan or authorized slice.
-3. Within B scores 3; more than 2×B scores 0; between is interpolated and
-   recorded with the measured values (section 5.2).
+3. The ratio q = measured / B is recorded with the measured values and mapped
+   to the section 5.2 anchors (q ≤ 1 scores 3; 1 < q ≤ 1.5 scores 2;
+   1.5 < q ≤ 2 scores 1; q > 2 scores 0). Until B is set the input is
+   `NOT_YET_EVALUATED`, not 0.
 4. The measurement excludes tests and documentation, which are reported
    separately.
 
@@ -587,16 +632,17 @@ claimed.
 
 | Item | Status | Blocking | Needed to close |
 |---|---|---|---|
-| Candidate rule sets (DS-1..DS-7) | `NOT_YET_EVALUATED` | CS-1 | Written analysis per candidate in an appendix PR |
+| Candidate rule sets (DS-1..DS-7), uniform for GR, RC, RA, MVS and any proposed combination | `NOT_YET_EVALUATED` | CS-1; ranking | Written analysis per candidate in an appendix PR |
 | LLVM freestanding builds (EV-1) | `NOT_YET_EVALUATED` | CS-1 | Implementation authorization, then builds |
 | Profile floor tests (EV-2) | `NOT_YET_EVALUATED` | CS-1 | Implementation authorization, then tests |
 | Layout queries (EV-3) | `NOT_YET_EVALUATED` | CS-1 | `LayoutEngine` specification per candidate |
 | Diagnostic identities (EV-4) | `NOT_YET_EVALUATED` | CS-1 | OD-MEM-4 and catalog allocation |
 | Benchmark results (EV-5) | `PENDING_IMPLEMENTATION_AUTHORIZATION` | CS-2 | Implementation authorization, then A.4 |
 | Size results (EV-6) | `PENDING_IMPLEMENTATION_AUTHORIZATION` | CS-3 | OD-MEM-5 budget and implementation authorization |
-| OD-MEM-4 | Unresolved, blocking | HG-6, CS-1 | Owner decision |
+| OD-MEM-4 (= OD-RFP-1) | Unresolved, blocking | HG-6, CS-1 | Owner decision |
 | OD-MEM-5 | Unresolved, blocking | CS-3 | Owner decision |
 | OD-MEM-1 selection | Not selected | CS-4 | Owner decision after CS-1..CS-3 |
+| OD-MEM-6 prototype narrowing | Unresolved; deferred | none for design acceptance | Owner decision after the uniform screen is recorded |
 
 ### A.7 Traceability: criteria and evidence status
 
@@ -607,9 +653,9 @@ claimed.
 | HG-3 | sections 4, 5.1 | DS-3 | EV-2 | all `NOT_YET_EVALUATED` | Profile floor tests |
 | HG-4 | section 5.1 | DS-4 | EV-3 | all `NOT_YET_EVALUATED` | Layout queries |
 | HG-5 | section 5.1 | DS-5 | none (design-level) | all `NOT_YET_EVALUATED` | Candidate rule sets |
-| HG-6 | section 5.1 | DS-6 | EV-4 | all `NOT_YET_EVALUATED` | Diagnostic identities; OD-MEM-4 |
+| HG-6 | section 5.1 | DS-6 | EV-4 | all `NOT_YET_EVALUATED` | Diagnostic identities; OD-MEM-4 (= OD-RFP-1) |
 | HG-7 | section 5.1 | DS-7 | EV-6 | all `NOT_YET_EVALUATED` | Size results; OD-MEM-5 |
-| Section 6.1 comparison (qualitative; not evidence) | section 6.1 | DS-1..DS-7 (informs only) | none | unchanged: all `NOT_YET_EVALUATED` | Candidate rule sets; OD-MEM-4; OD-MEM-5 |
+| Section 6.1 uniform screen (qualitative; not evidence) | section 6.1 | DS-1..DS-7 (informs only) | none | unchanged: all `NOT_YET_EVALUATED` | Candidate rule sets; OD-MEM-4; OD-MEM-5 |
 | Evidence status `NOT_YET_EVALUATED` | A.1 | n/a | n/a | used in A.2, A.3, A.6 | A.6 |
 | Evidence status `PENDING_IMPLEMENTATION_AUTHORIZATION` | A.1 | n/a | EV-5, EV-6 | used in A.4, A.5, A.6 | Benchmark, size results |
 | Evidence status `PASS` / `FAIL` | A.1 | n/a | n/a | unused in this document | none (CS-1) |
