@@ -1,0 +1,96 @@
+{
+  "record_type": "LOGICODEX_STAGE_B_MEMORY_OWNER_DECISIONS_D1_D3",
+  "owner_identity": "adyabd79",
+  "owner_name": "Mohamad Supardi Abdul",
+  "decision_date": "2026-12-02",
+  "status": "OWNER_ACCEPTED_WITH_AMENDMENTS",
+  "proposal": "Logicodex Stage B Memory — Owner Decision Proposal D1–D3",
+  "proposal_status_before_record": "PROPOSED_NOT_ACCEPTED",
+  "baseline": {
+    "repository": "msa-studio/logicodex",
+    "origin_main": "c31d2aa545e7f6b63b4bbd16533fd88a800af16",
+    "source_of_truth": "origin/main",
+    "native_memory_evidence": "NONE"
+  },
+  "owner_verdicts": {
+    "D1": {
+      "decision_id": "OD-RFP-1",
+      "alias": ["OD-MEM-4", "OD-TEXT-2"],
+      "verdict": "ACCEPT_WITH_AMENDMENT",
+      "amendments": [
+        "Separate failure policy from target-specific implementation mechanism.",
+        "Hosted raw write plus exit 70 is Linux x86_64-specific; other targets require explicit per-target handling.",
+        "State that partial or failed emergency-record writes still terminate with status 70.",
+        "Defer detailed emergency-record encoding to OD-DIAG-7; Stage B minimum is numeric identity, decimal ASCII, one line, single write, no allocation.",
+        "Allocate or explicitly reserve the stable diagnostic identity required for dynamic bounds before D2 runtime bounds is claimed complete.",
+        "Trap-only freestanding behavior is accepted; no unwinding is introduced."
+      ],
+      "accepted_policy": {
+        "freestanding": "llvm.trap, noreturn, no mandatory runtime, identity not recoverable unless a later owner hook is defined",
+        "hosted_core": "fixed emergency record attempt to fd 2, then status 70; no renderer, serializer, allocation or unwinding",
+        "opt_in_runtime": "same as hosted core; richer runtime reporting deferred"
+      }
+    },
+    "D2": {
+      "decision_id": "SCOPED_FOUNDATION_FIXES",
+      "verdict": "ACCEPT_WITH_AMENDMENT",
+      "implementation_authorized": true,
+      "authorization_scope": "Only F-LO-001, F-LO-002 and F-ARR-001a/b plus required tests and deterministic failure identity wiring. No memory-model mechanism, ownership system, allocation policy, string ownership, F-REP-001, new syntax, CLI flag, or candidate selection.",
+      "amendments": [
+        "Include src/types.rs array-size multiplication or explicitly prove and record why it is outside the bounded arithmetic fix.",
+        "Define the 32-bit layout oracle explicitly and test both custom pointer-size and target data-layout cases without claiming unsupported parity.",
+        "Define constant-index coverage including negative, equal-to-length, in-range and folded/unary forms; cover unknown-type bypass.",
+        "Guard both index load and index store with an unsigned bounds comparison that rejects negative indices.",
+        "Add a codegen-level guard-dominance or IR-shape test; execution tests alone are insufficient to prove no unchecked inbounds GEP remains.",
+        "Record that LayoutEngine is not currently on the active codegen path; its fix is correctness groundwork, not native qualification proof.",
+        "Keep F-REP-001 excluded from implementation and mark affected byte-layout/ABI evidence as unresolved."
+      ],
+      "protected_exclusions": ["F-REP-001", "memory-model-selection", "ownership-mechanism", "allocation-policy", "string-ownership", "new-syntax", "new-cli-flag", "production-runtime-expansion"]
+    },
+    "D3": {
+      "decision_id": "OD-MEM-5",
+      "verdict": "ACCEPT_WITH_AMENDMENT",
+      "budget": {
+        "max_changed_source_files": 8,
+        "max_changed_source_lines_gross": 600,
+        "tests_and_documentation_excluded": true,
+        "new_hir_or_annotation_kinds_max": 3,
+        "generated_and_table_driven_code_full_weight": true
+      },
+      "amendments": [
+        "D2 foundation fixes are excluded from the first candidate slice budget.",
+        "Array-bounds work remaining after D2 must be counted explicitly; D2-owned bounds work is excluded.",
+        "Define whether .c runtime files, semantic.rs, tier2/pass.rs, lexer.rs and os files count as source files before candidate work.",
+        "Use gross added-plus-removed lines consistently; historical ratio wording is corrected."
+      ]
+    }
+  },
+  "implementation_entry_exception": {
+    "status": "OWNER_AUTHORIZED_BOUNDED_FOUNDATION_EXCEPTION",
+    "purpose": "Permit model-independent D2 foundation fixes before candidate selection without selecting a memory model.",
+    "conditions": [
+      "Separate decision record and bounded D2 implementation plan are committed first.",
+      "Only the listed D2 paths and tests may change.",
+      "semantic_gate remains sole meaning authority; HIR remains canonical; LLVM remains sole backend; LayoutEngine remains layout authority.",
+      "Every runtime failure path uses the accepted D1 policy and stable identity.",
+      "No production model selection, ownership mechanism, allocation policy, string ownership or Stage B closure is performed.",
+      "Owner merge authority remains unchanged."
+    ]
+  },
+  "still_unresolved": [
+    "OD-MEM-1 model selection",
+    "OD-MEM-2 rubric weights",
+    "OD-MEM-3 profile labels",
+    "OD-MEM-6 prototype narrowing",
+    "OD-DIAG-7 detailed emergency-record encoding",
+    "F-REP-001 integer-width representation",
+    "native HIR/LLVM/freestanding/bytes evidence"
+  ],
+  "review_evidence": {
+    "review_report": "operator-supplied advisory review retained outside repository",
+    "review_verdicts": {"D1": "ACCEPT_WITH_AMENDMENT", "D2": "ACCEPT_WITH_AMENDMENT", "D3": "ACCEPT_WITH_AMENDMENT"},
+    "reviewer": "Claude Sonnet 5.5 advisory review",
+    "review_confidence": "medium-high for source facts; medium for policy/platform inference; low-medium for budget realism"
+  },
+  "owner_statement": "I accept D1, D2 and D3 with the recorded amendments. This authorizes only the bounded model-independent D2 foundation work described here; it does not select a memory model or authorize broader production implementation, release, merge or Stage B closure."
+}
