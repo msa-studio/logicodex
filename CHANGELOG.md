@@ -2,6 +2,20 @@
 
 ### Governance
 
+- Recorded formal CPB-2S and Stage A closure (governance only, 2026-12-01).
+  CPB-2S closure: CLOSED; Stage A: CLOSED. Owner `adyabd79` decided
+  `CPB2S_AND_STAGE_A_CLOSED` at `2026-12-01T03:52:10Z` against baseline
+  `bf01548fe6a12d92ba155ea7ee2bee047a6c45f6`. Evidence:
+  `CLEAN_CHECKOUT_FULL_GATE_PASS`, `full_integrity=PASS` with
+  `enumerated_test_entries=656`; focused tests callable closure 10,
+  assignment/return 21, diagnostics 16, e2e pipeline 16, P0 hardening 1
+  (10/21/16/16/1), zero failures; macOS run `46549089867` QUALIFIED with
+  `publish=false` (Linux x86_64 PASS, macOS x86_64 PASS, macOS aarch64 PASS,
+  Create GitHub Release SKIPPED). CPB-2L/Stage B remains NOT CLOSED; overall
+  CPB-2 remains NOT CLOSED because CPB-2L is separate. Non-claims: no release
+  or publication, no Stage B implementation. Scope: `CHANGELOG.md`,
+  `docs/architecture/current-authority.md`, and
+  `docs/governance/cpb2s-stage-a-closure.json` only.
 - Recorded macOS qualification closure for the release-qualification workflow
   candidate (governance only, 2026-12-01). Owner `adyabd79`. PR #115 merged as
   `f43c3ed7be7678069a07e8be7b81e690b0cc2afe`; candidate head

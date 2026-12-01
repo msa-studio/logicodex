@@ -96,8 +96,13 @@ requires explicit maintainer approval and an update to this file.
 
 ### CPB-2S status record
 
-Status: `CPB-2S closure: BLOCKED/NOT CLOSED`. This record does not reorder the
-sequence above and does not close Stage A.
+Status: `CPB-2S closure: CLOSED`. Stage A status: `CLOSED`.
+
+Owner `adyabd79` decided `CPB2S_AND_STAGE_A_CLOSED` at `2026-12-01T03:52:10Z`
+against immutable baseline `bf01548fe6a12d92ba155ea7ee2bee047a6c45f6`;
+machine-readable record
+[`../governance/cpb2s-stage-a-closure.json`](../governance/cpb2s-stage-a-closure.json).
+This record does not reorder the sequence above.
 
 - Items 1–3 have merged component evidence from PRs #104, #105, and #109, with
   fallback evidence from PR #108.
@@ -105,27 +110,26 @@ sequence above and does not close Stage A.
   `9a162580b5dd8aa5c0ce083ea023ae721d840f48`; #108
   `b86597d913301524fbc089058ca2e64bf80dc2e1`; #109
   `4341a300011b064c8214e15f26785975647a3a98`.
-- PR #109 evidence: conformance suite, fail-fast inventory, 16 focused tests,
-  651 integrity entries, clean-checkout validation, runtime `join(0)=-104`, and
-  24/24 inventory classification.
-- Component evidence is not formal Stage A closure. Remaining blockers:
-  release/platform/artifact qualification, closure-record clean-checkout
-  reproducibility, and the unresolved independent-auditor governance decision.
-- CPB-2L/Stage B remains `NOT_STARTED`. HIR, `semantic_gate`, LLVM,
-  `LayoutEngine`, and `LegacyReferenceOnly` boundaries are unchanged.
-- Post-PR #109 evidence (historical record; status stays
-  `CPB-2S closure: BLOCKED/NOT CLOSED`): PR #111 is merged production evidence
-  on main. Hosted non-publishing run `46442557971` qualified exact source SHA
-  `347e24eee44125695a30eb7e6c17f3f01e93d2e6` with `publish=false`; Linux and
-  macOS artifact qualification PASS, GitHub Release SKIPPED. This is
-  historical/non-main evidence and did not authorize release. PR #112 was
-  closed without merge.
-- macOS development/qualification was `DEFERRED` (historical; see
-  [macOS qualification closure](#macos-qualification-closure) for the
-  superseding status). No Linux-only scope narrowing is made, and this record
-  does not narrow the platform qualification requirement.
-- CPB-2L/Stage B remains NOT_STARTED.
-- Later closure requires fresh evidence and owner authorization.
+- Closure evidence: `CLEAN_CHECKOUT_FULL_GATE_PASS` at the baseline;
+  `cargo fmt --all -- --check`, `cargo test --locked`, `make quick`, and
+  `make integrity` PASS with `full_integrity=PASS` and
+  `enumerated_test_entries=656`.
+- Focused tests, zero failures: callable closure 10, assignment/return 21,
+  diagnostics 16, e2e pipeline 16, P0 hardening 1 (10/21/16/16/1).
+- macOS qualification: run `46549089867` QUALIFIED with `publish=false`;
+  Linux x86_64, macOS x86_64, and macOS aarch64 PASS; `Create GitHub Release
+  SKIPPED`; see [macOS qualification closure](#macos-qualification-closure).
+- Superseding: this record supersedes the earlier
+  `CPB-2S closure: BLOCKED/NOT CLOSED` status, including the historical PR #111
+  evidence (run `46442557971`, source SHA
+  `347e24eee44125695a30eb7e6c17f3f01e93d2e6`, `publish=false`, release
+  skipped) and the `DEFERRED` macOS record. PR #112 was closed without merge.
+- CPB-2L/Stage B remains NOT CLOSED and `NOT_STARTED`; overall CPB-2 remains
+  NOT CLOSED because CPB-2L is separate
+  (`NOT_CLOSED_CPB2L_REMAINS_OPEN`).
+- Non-claims: no release or publication, and no Stage B implementation. HIR,
+  `semantic_gate`, LLVM, `LayoutEngine`, and `LegacyReferenceOnly` boundaries
+  are unchanged.
 
 ### Stage B transition exception
 
@@ -142,11 +146,14 @@ Owner `adyabd79` decided `IMPLEMENTATION_AUTHORIZED_WITH_PLATFORM_DEFERRED` at
 - Independent-auditor decision: `OWNER_RESOLVED_FOR_THIS_TRANSITION`. This
   resolves the auditor question only for this transition, not for formal
   closure.
-- Status preserved: CPB-2S closure: BLOCKED/NOT CLOSED. macOS qualification
-  remains DEFERRED.
+- Historical status: this deferred transition record is historical;
+  CPB-2S and Stage A are now closed by the superseding
+  [CPB-2S status record](#cpb-2s-status-record) and
+  `../governance/cpb2s-stage-a-closure.json`. The no-release/no-publication
+  and no-Stage-B-implementation boundaries below are preserved.
 - Explicit non-claims:
   no Section 8 release qualification;
-  no formal CPB-2S or Stage A closure;
+  no formal overall CPB-2 closure; CPB-2L/Stage B remains separate and not closed;
   no release or publication authorization;
   no macOS restart; no Stage B scope expansion beyond a separate bounded PR.
 - Scope: `CHANGELOG.md`, this file, and the JSON record only. The master
@@ -169,10 +176,11 @@ machine-readable record
 - Historical: PR #112 was closed without merge; PR #114 and
   `stage-b-transition-authorization.json` remain the historical deferred
   transition record and are not rewritten.
-- Status preserved: `CPB-2S closure: BLOCKED/NOT CLOSED`; the independent-auditor
-  and closure-record clean-checkout gates are not separately proven.
-- Explicit non-claims: no formal CPB-2S or Stage A closure; no release or
-  publication; no Stage B implementation.
+- Status superseded: the superseding [CPB-2S status record](#cpb-2s-status-record)
+  and `../governance/cpb2s-stage-a-closure.json` now record CPB-2S and Stage A
+  `CLOSED`; overall CPB-2 remains open because CPB-2L is separate.
+- Explicit non-claims: no formal overall CPB-2 closure; CPB-2L/Stage B remains
+  separate and not closed; no release or publication; no Stage B implementation.
 - Scope: `CHANGELOG.md`, this file, and the JSON record only.
 
 ## Residual debt disposition

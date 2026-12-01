@@ -1,0 +1,30 @@
+{
+  "decision": "CPB2S_AND_STAGE_A_CLOSED",
+  "owner_identity": "adyabd79",
+  "decision_utc": "2026-12-01T03:52:10Z",
+  "base_sha": "bf01548fe6a12d92ba155ea7ee2bee047a6c45f6",
+  "cpb2s_status": "CLOSED",
+  "stage_a_status": "CLOSED",
+  "cpb2l_status": "NOT_CLOSED",
+  "stage_b_status": "NOT_CLOSED",
+  "overall_cpb2_status": "NOT_CLOSED_CPB2L_REMAINS_OPEN",
+  "full_integrity_test_entries": 656,
+  "clean_checkout_marker": "CLEAN_CHECKOUT_FULL_GATE_PASS",
+  "focused_tests": {
+    "callable_closure": 10,
+    "assignment_return": 21,
+    "diagnostics": 16,
+    "e2e_pipeline": 16,
+    "p0_hardening": 1
+  },
+  "macos_run_id": "46549089867",
+  "macos_status": "QUALIFIED",
+  "no_release": true,
+  "no_publication": true,
+  "no_stage_b_implementation": true,
+  "mutable_manifest": [
+    "CHANGELOG.md",
+    "docs/architecture/current-authority.md",
+    "docs/governance/cpb2s-stage-a-closure.json"
+  ]
+}
