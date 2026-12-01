@@ -418,6 +418,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::FfiBoundaryViolation => ElsewhereCli("tests/cpb2_diagnostic_boundary_matrix.rs, tests/cpb2_ffi_span_propagation.rs"),
         D::CallableMetadataIntegrity => ElsewhereCli("tests/cpb2_callable_semantic_consumers.rs"),
         D::LayoutError => NotCheckReachable("no CLI fixture; owner decision"),
+        D::IndexOutOfBounds => NotCheckReachable("no CLI fixture here; covered by src/semantic_gate.rs unit tests"),
     }
 }
 
@@ -426,10 +427,10 @@ fn conf_census_every_diagnostic_code_is_classified() {
     use DiagnosticCode as D;
     #[rustfmt::skip]
     let all = [D::ParserUnsupportedFeature, D::UnknownName, D::UnknownFunction, D::UnknownType, D::UnknownEnumVariant, D::EnumTypeMismatch, D::TypeMismatch,
-               D::UnsafeBoundaryViolation, D::FfiBoundaryViolation, D::LayoutError, D::DuplicateDefinition, D::DivisionByZero, D::CallableMetadataIntegrity];
+               D::UnsafeBoundaryViolation, D::FfiBoundaryViolation, D::LayoutError, D::DuplicateDefinition, D::DivisionByZero, D::CallableMetadataIntegrity, D::IndexOutOfBounds];
     assert_eq!(
         all.iter().collect::<HashSet<_>>().len(),
-        13,
+        14,
         "variant list drifted"
     );
     let here: BTreeSet<String> = all
