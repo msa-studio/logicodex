@@ -1,0 +1,6 @@
+"""Host-side reference prototype for Stage B memory research (M13/M14/M15).
+
+HOST_REFERENCE_EXPERIMENT / NOT_NATIVE_LOGICODEX_EXECUTION. Not production code.
+"""
+
+EVIDENCE_CLASSES = ("HOST_REFERENCE_EXPERIMENT", "NOT_NATIVE_LOGICODEX_EXECUTION")
