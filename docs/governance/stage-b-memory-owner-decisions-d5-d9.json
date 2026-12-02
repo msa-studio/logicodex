@@ -188,6 +188,25 @@
     "ds_hg_pass_claimed": false,
     "merge_authority": "owner only; unchanged"
   },
+  "amendments": {
+    "A7-1": {
+      "title": "D7 scope amendment A7-1 and standing rule SR-1",
+      "status": "OWNER_APPROVED_FOR_AGENT_EXECUTION",
+      "source_document": "docs/governance/stage-b-memory-d7-scope-amendment-a7-1.md",
+      "baseline": "f7c1c2f2fd1e3cbaf060d1e4029b2a397d852321",
+      "applies_to": "PR-3 D7 passing modes and later D5-D9 PRs",
+      "mechanical_fixture_files": [
+        "tests/cpb2_callable_metadata_boundary.rs",
+        "tests/cpb2_diagnostic_span_propagation.rs",
+        "tests/cpb2_callable_closure.rs",
+        "tests/cpb2_callable_semantic_consumers.rs"
+      ],
+      "new_test_file": "tests/m13_pass_modes.rs",
+      "standing_rule": "Mechanical fixture updates in tests/ forced by a card-listed struct or enum field/variant are in scope when assertions, expected output, diagnostic text and test logic remain unchanged.",
+      "source_budget": "PR-3 remains <= 8 source files and <= 600 source lines; tests and docs are excluded from D3-A q.",
+      "owner_instruction": "Proceed with D7 implementation under A7-1; preserve all original stop conditions and do not authorize merge or release."
+    }
+  },
   "historical_evidence_note": "Probe evidence at baseline 02fbd7a (research/prototypes/m13_affine_probes/evidence.json) is historical and was observed against Stage 1 semantics where every struct and array is affine. It is not rewritten by this record.",
   "still_unresolved": [
     "OD-MEM-1 model selection (this record records direction D5–D9 only)",
