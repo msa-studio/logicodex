@@ -14,6 +14,12 @@
       "expected": {
         "code": "UseAfterMove",
         "count": 1
+      },
+      "governance_status": "PENDING_REEVALUATION_AFTER_PR2",
+      "governance_note": "Recorded result is historical: observed against Stage 1 semantics where every struct and array is affine (F-AFF-002/003). Under owner-accepted D5 (docs/governance/stage-b-memory-owner-decisions-d5-d9.json) this program is expected to be accepted, not rejected, after PR-2. Not re-evaluated; the expected block below is unchanged and no new evidence is recorded.",
+      "expected_after_d5": {
+        "outcome": "ACCEPTED",
+        "condition": "PR-2 merged and probe re-evaluated; unverified until then"
       }
     },
     {
@@ -25,6 +31,12 @@
       "expected": {
         "code": "UseAfterMove",
         "count": 2
+      },
+      "governance_status": "PENDING_REEVALUATION_AFTER_PR2",
+      "governance_note": "Recorded result is historical: observed against Stage 1 semantics where every struct and array is affine (F-AFF-002/003). Under owner-accepted D5 (docs/governance/stage-b-memory-owner-decisions-d5-d9.json) this program is expected to be accepted, not rejected, after PR-2. Not re-evaluated; the expected block below is unchanged and no new evidence is recorded.",
+      "expected_after_d5": {
+        "outcome": "ACCEPTED",
+        "condition": "PR-2 merged and probe re-evaluated; unverified until then"
       }
     },
     {
@@ -47,7 +59,9 @@
             "count": 1
           }
         }
-      ]
+      ],
+      "governance_status": "EVALUATED_CURRENT_STAGE1_ONLY",
+      "governance_note": "Evaluated only against current Stage 1 semantics (all structs and arrays affine). Not claimed to hold after D5 retargeting in PR-2; no re-evaluation is recorded."
     },
     {
       "id": "C0-D-04",
@@ -79,5 +93,11 @@
       "status": "DEFERRED_PENDING_STAGE",
       "reason": "Requires array capacity/allocation policy; not supported by Stage 1."
     }
-  ]
+  ],
+  "governance": {
+    "record": "docs/governance/stage-b-memory-owner-decisions-d5-d9.json",
+    "decisions": "D5-D9 OWNER_ACCEPTED 2026-12-02",
+    "re_evaluation": "C0-D-01 and C0-D-02 pending after PR-2; C0-D-03 remains Stage 1 only",
+    "note": "Annotations only; probe sources, hashes, expected blocks and baseline_sha are unchanged."
+  }
 }

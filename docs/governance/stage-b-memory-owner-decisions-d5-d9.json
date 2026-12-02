@@ -1,0 +1,199 @@
+{
+  "record_type": "LOGICODEX_STAGE_B_MEMORY_OWNER_DECISIONS_D5_D9",
+  "owner_identity": "adyabd79",
+  "decision_date": "2026-12-02",
+  "status": "OWNER_ACCEPTED",
+  "proposal": "Logicodex Stage B Memory — M13 Direction D5–D9 and Agent Execution Instructions",
+  "proposal_status_before_record": "SELECTED_AWAITING_OWNER_ACCEPT",
+  "source_document": {
+    "title": "Logicodex Stage B Memory — M13 Direction D5–D9 and Agent Execution Instructions",
+    "date": "2026-12-02",
+    "sha256": "f8cda4bf1d0336654da7ded288f972a8a3640e7d01487949a355ebf2c9aa5190",
+    "retained_outside_repository": true,
+    "verbatim_section": "2. Selected decisions D5–D9"
+  },
+  "baseline": {
+    "repository": "msa-studio/logicodex",
+    "origin_main": "e87034c9cb4c203bd2f85965e60c5b8a91ff3d2a",
+    "origin_main_short": "e87034c (#146)",
+    "source_of_truth": "origin/main",
+    "native_memory_evidence": "NONE",
+    "prior_accepted_records": [
+      "docs/governance/stage-b-memory-owner-decisions-d1-d3.json",
+      "docs/governance/stage-b-memory-owner-selection-m13-m00.json"
+    ]
+  },
+  "owner_verdicts": {
+    "D5": {
+      "verdict": "ACCEPT",
+      "amendments": []
+    },
+    "D6": {
+      "verdict": "ACCEPT",
+      "amendments": []
+    },
+    "D7": {
+      "verdict": "ACCEPT",
+      "amendments": []
+    },
+    "D8": {
+      "verdict": "ACCEPT",
+      "amendments": []
+    },
+    "D9": {
+      "verdict": "ACCEPT",
+      "amendments": []
+    }
+  },
+  "decisions_section_intro_verbatim": "The five decisions keep plain data as copyable values, keep the affine engine but aim it only at types that own storage, and deliver SCR through parameter passing modes instead of a reference type.",
+  "decisions_verbatim": {
+    "D5": {
+      "heading": "### D5 — Ownership classification: Copy vs Affine",
+      "text": "**Selected.** Every type has exactly one ownership class, decided only in `semantic_gate`:\n\n- **Copy:** all primitives (`I64`, `I32`, `U16`, `U32`, `F64`, `Bool`), enums, literal `STR` (static text view), `PTR<T>`, and any struct or fixed array whose every field or element is Copy. Assignment and `let b = a` copy; `a` stays usable.\n- **Affine:** types that own storage. In Stage B this is only the owned text type of D8, plus any struct or array that contains an Affine field or element (affinity propagates upward).\n\n**Justification.** M13 is Mutable Value Semantics: copying a plain value yields an independent value and is always safe, so rejecting `let b = a; a.x` is a false positive by construction (F-AFF-002/003). Affinity is needed only where a copy would duplicate ownership of storage. Propagation keeps the rule one line and compositional.\n\n**Rejected.** Keep all aggregates affine: breaks valid programs and contradicts MVS. Size-based rule (large values move): makes meaning depend on layout, violating the single-authority rule. User-declared Copy/Affine annotations: adds surface the slice does not need (HG-5)."
+    },
+    "D6": {
+      "heading": "### D6 — Status of the affine engine already in main",
+      "text": "**Selected.** Keep the #143 engine (3-state Owned / Moved / MaybeMoved, reachability-aware joins) and record it as owner-authorized retroactively, **on condition that PR-2 applies D5 first**. After PR-2 no existing type is Affine, so user programs return to pre-#143 behaviour until D8 lands.\n\n**Justification.** The engine is correct, tested (`tests/m13_affine_stage1.rs`) and needed by D7 and D8. Reverting it creates churn and loses the test investment; only its target set is wrong. Recording the authorization closes the governance gap (F-AFF-004) honestly instead of leaving production semantics unrecorded.\n\n**Rejected.** Revert #143: wasteful. Gate behind a research flag: needs an unauthorized CLI flag and leaves two semantics in one compiler."
+    },
+    "D7": {
+      "heading": "### D7 — SCR is delivered as parameter passing modes",
+      "text": "**Selected.** No reference type, no `&` borrow, no deref. Parameters get a passing mode:\n\n| Mode | Spelling (expert / primary\\_ms / alias) | Meaning in the callee | Effect on the caller's argument |\n| --- | --- | --- | --- |\n| let (default) | no keyword | Read-only; cannot be assigned or moved out | Unchanged |\n| inout | `INOUT` / `UBAH` / `INOUT` | Exclusive mutable access; cannot be moved out; must be valid on return | Must be a whole `Owned` local; still `Owned` after the call |\n| sink | `SINK` / `AMBIL` / `CONSUME` | Owned by the callee | Becomes `Moved` (Affine) or stays usable (Copy) |\n\nThe keyword comes before the parameter name: `FN append(UBAH t: STR[16], c: I64)`. Call sites carry no marker in Stage B; the mode is read from the callee signature.\n\nRules enforced in `semantic_gate`:\n\n1. An `inout` argument must be a whole local (no field, element, literal or call result) in state `Owned`.\n2. One call may not pass the same local to two parameters when either is `inout` (exclusivity).\n3. A `let` or `inout` parameter of Affine type cannot be moved out, returned by move, or passed to a `sink` parameter.\n4. A `sink` argument of Affine type sets the caller's local to `Moved` (closes the deferred \"moves via call arguments\").\n\nCodegen lowers `inout` to a pointer to the caller's storage. This is an ABI detail, never a user-visible type and never `TypeKind::Pointer` in HIR.\n\n**Justification.** In MVS, second-class references are parameter conventions, not values. Because a passing mode is not a type, it cannot be stored in a field, put in an array or returned, so the SCR property holds by construction and B1–B5 disappear. `PTR<T>` and FFI stay untouched, and the change is local: one enum on `Param`/`HirParam`, two dictionary tokens, four rules.\n\n**Rejected.** A distinct reference type kind with escape tracking: needs new syntax, a new type kind, provenance on returns and fields, and starts toward a borrow checker (HG-5 risk). Reinterpreting `PTR<T>`: breaks FFI and user code. Call-site markers (`UBAH x`): useful later but not needed for safety in Stage B."
+    },
+    "D8": {
+      "heading": "### D8 — Owned text: fixed-capacity, affine `STR[N]`",
+      "text": "**Selected.** `STR[N]` (Malay `TEKS[N]`) is an owned, fixed-capacity text value with inline storage, N a positive integer constant. It is Affine (D5). Layout `{ len, bytes[N] }` is owned by `LayoutEngine`. Unsized `STR` stays the existing static literal view (Copy).\n\nFirst-slice operations: construct from a literal (compile-time error if the literal exceeds N); length; append a literal or another text via an `inout` parameter, with capacity overflow rejected at compile time when constant and otherwise routed to the D1 failure action under a new registry code; equality. No heap, no growth, no slicing, no encoding commitment beyond bytes.\n\n**Justification.** It reuses the existing `STR`/`TEKS` token, needs no allocator (fits freestanding and the selected M00 storage policy), gives the affine engine its first real target, and covers HG-7 (string ownership, allocation policy, bounds) in one bounded type. Append via `inout` exercises D7 directly.\n\n**Rejected.** Heap strings: need an allocator and a failure story outside freestanding. Region-backed strings now: requires D9 work first. Copy strings: duplicating ownership defeats the purpose."
+    },
+    "D9": {
+      "heading": "### D9 — Regions deferred",
+      "text": "**Selected.** No region syntax or HIR in Stage B's first slice. Probes C0-D-04 and C0-D-05 stay deferred. Allocation policy for the slice is inline fixed capacity (M00). Regions are reconsidered only after PR-4 evidence shows a program the slice cannot express.\n\n**Justification.** No type in the slice needs a region; adding one now expands surface without evidence (HG-5) and was the main borrow-checker risk identified in #123.\n\n**Rejected.** Lexical regions now: speculative scope expansion."
+    }
+  },
+  "decisions_text_sha256": "257fc05df8ec69422151289f8ecfa3c533fb394eb967d0663b4a66415bf490e1",
+  "d6_retroactive_authorization": {
+    "subject": "M13 affine Stage 1 engine merged in #143 (3-state Owned / Moved / MaybeMoved, reachability-aware joins)",
+    "status": "CONDITIONAL_NOT_YET_EFFECTIVE",
+    "condition": "PR-2 applies D5 classification first; effective only once PR-2 is merged with its exit gate met",
+    "until_condition_met": "#143 production semantics remain unauthorized (F-AFF-004); no retroactive authorization is in force",
+    "closes_finding": "F-AFF-004"
+  },
+  "findings": {
+    "F-AFF-001": {
+      "finding": "Affine checking runs unconditionally in `main`: no flag, profile or branch gate",
+      "evidence": "#143 changed `src/semantic_gate.rs` (+403); `affine_states` added to every `SemanticContext` in `src/main.rs`"
+    },
+    "F-AFF-002": {
+      "finding": "Every `Struct` and `Array` is affine, including plain data such as `Point{I64, I64}` and `[I64; 2]`",
+      "evidence": "`is_affine_type`, `src/semantic_gate.rs:1138-1143`"
+    },
+    "F-AFF-003": {
+      "finding": "Previously valid value-copy programs are now rejected",
+      "evidence": "Probe C0-D-01 (`let b: Point = a; return a.x;` gives `UseAfterMove`, exit 1) and C0-D-02 in `research/prototypes/m13_affine_probes/evidence.json`"
+    },
+    "F-AFF-004": {
+      "finding": "No governance record authorizes production semantics for M13 affine",
+      "evidence": "M13+M00 record is `OWNER_DIRECTED_PLAN_ONLY` and lists production implementation as not authorized; D2 scope excludes ownership systems"
+    },
+    "F-SCR-001": {
+      "finding": "No reference syntax, no reference type distinct from `TypeKind::Pointer`, `AddressOf`/`Deref` unreachable, no escape metadata",
+      "evidence": "`research/prototypes/m13_scr_feasibility/README.md`, blockers B1–B6"
+    },
+    "F-PRM-001": {
+      "finding": "Parameters carry only name and type; there is no passing mode",
+      "evidence": "`ast::Param` `src/ast.rs:178-181`; `HirParam` `src/hir.rs:385-388`; parameter parsing `src/parser.rs:229`, `:345`, `:402`"
+    },
+    "F-DIC-001": {
+      "finding": "Keyword spellings come from `dict/core_map.json` (schema v2: `expert`, `primary_ms`, `aliases`)",
+      "evidence": "`dict/core_map.json`; `UBAH` and `AMBIL` are not used today"
+    }
+  },
+  "findings_note": "Findings are as of e87034c; line numbers must be re-verified before editing. Not verified: whether any file under examples/ fails because of F-AFF-002; PR-2 must run this check.",
+  "pr_sequence": [
+    {
+      "pr": "PR-1",
+      "content": "Governance: record D5–D9 verbatim; retroactive D6 authorization; update C1/C2 plan and probe expectations",
+      "entry_gate": "Owner ACCEPT in section 6",
+      "exit_gate": "Owner approves; 1 review",
+      "budget": "docs only",
+      "status": "THIS_RECORD"
+    },
+    {
+      "pr": "PR-2",
+      "content": "D5 classification in `semantic_gate`; affine engine retargeted; tests and probes updated",
+      "entry_gate": "PR-1 merged",
+      "exit_gate": "Full `cargo test` green; all `examples/` that compiled at `f89a066` compile again; 1 review",
+      "budget": "≤ 3 files, ≤ 200 lines",
+      "status": "NOT_STARTED"
+    },
+    {
+      "pr": "PR-3",
+      "content": "D7 passing modes: dictionary, lexer, parser, AST, HIR, `semantic_gate`, codegen",
+      "entry_gate": "PR-2 merged",
+      "exit_gate": "Rules 1–4 tested positive and negative; `PTR<T>`/FFI tests unchanged; 1 review",
+      "budget": "≤ 8 files, ≤ 600 lines",
+      "status": "NOT_STARTED"
+    },
+    {
+      "pr": "PR-4",
+      "content": "D8 owned `STR[N]`: type, layout, operations, capacity checks, registry code",
+      "entry_gate": "PR-3 merged",
+      "exit_gate": "Hosted and freestanding evidence for capacity overflow; probes C0-D-06/07/08 evaluated; 1 review",
+      "budget": "≤ 8 files, ≤ 600 lines",
+      "status": "NOT_STARTED"
+    },
+    {
+      "pr": "PR-5",
+      "content": "Native evidence: rerun C0 harness and M13 probes on the post-PR-4 commit; report q, acceptance rate, metadata bytes, checks/op, `.text` delta vs the `f89a066` baseline",
+      "entry_gate": "PR-4 merged",
+      "exit_gate": "Reproducible evidence JSON; 2 reviews; owner architecture review",
+      "budget": "research only",
+      "status": "NOT_STARTED"
+    }
+  ],
+  "pr_sequence_rules": "Five PRs run in order. PR-3 and PR-4 may be drafted in parallel, but PR-4 merges only after PR-3. If a PR exceeds its budget, record q and continue; budget is a score input (D3-A), never a reason to compress code.",
+  "scope": {
+    "this_record_pr": "PR-1 (card G1), docs only",
+    "files": [
+      "docs/governance/stage-b-memory-owner-decisions-d5-d9.json",
+      "docs/architecture/stage-b-memory-c1-c2-native-execution-plan.md",
+      "research/prototypes/m13_affine_probes/manifest.json",
+      "CHANGELOG.md"
+    ],
+    "invariants": [
+      "semantic_gate is the only meaning authority; HIR is canonical; LLVM is the only production backend; freestanding has no mandatory runtime",
+      "PTR<T> and FFI behaviour must not change in any PR in this plan",
+      "Agents change only the files in the task card; anything else is a new finding in the PR body"
+    ]
+  },
+  "stop_conditions": {
+    "pr1_card": "Stop if any source file would change.",
+    "all_agents": [
+      "Owner ACCEPT for the needed decision is not recorded, or PR-1 is not merged.",
+      "A change needs a file, keyword, CLI flag or runtime symbol not named in its card.",
+      "An existing test changes expected output (other than C0-D-01/02 in PR-2).",
+      "A reference type, `&`, deref, or `TypeKind::Pointer` appears as the representation of a passing mode.",
+      "A slice needs traits, generics, lifetime parameters or regions.",
+      "The freestanding object gains an undefined symbol or an allocator call.",
+      "Two reviewers disagree on a factual finding."
+    ]
+  },
+  "authorization": {
+    "owner_acceptance_of_d5_d9": true,
+    "pr1_governance_record": "AUTHORIZED_DOCS_ONLY",
+    "pr2_to_pr5": "SEQUENCED_NOT_STARTED; each entry gate in pr_sequence applies; PR-2 entry gate (PR-1 merged) is not satisfied by this record",
+    "production_implementation_by_this_record": false,
+    "merge_authorized": false,
+    "release_authorized": false,
+    "stage_b_closure_authorized": false,
+    "m13_complete_claimed": false,
+    "ds_hg_pass_claimed": false,
+    "merge_authority": "owner only; unchanged"
+  },
+  "historical_evidence_note": "Probe evidence at baseline 02fbd7a (research/prototypes/m13_affine_probes/evidence.json) is historical and was observed against Stage 1 semantics where every struct and array is affine. It is not rewritten by this record.",
+  "still_unresolved": [
+    "OD-MEM-1 model selection (this record records direction D5–D9 only)",
+    "native HIR/LLVM/freestanding/bytes evidence for the slice",
+    "whether any examples/ program fails because of F-AFF-002",
+    "F-REP-001 integer-width representation"
+  ],
+  "owner_statement": "I accept D5, D6, D7, D8 and D9 as selected, without amendment. This records the direction and the five-PR sequence and authorizes PR-1 (this governance record) only; D6 retroactive authorization of #143 is conditional on PR-2. It does not authorize merge, release, Stage B closure, or any claim that M13 is complete or that any DS/HG cell passes."
+}
