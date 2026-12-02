@@ -14,11 +14,12 @@ Owner record: [`stage-b-memory-owner-selection-m13-m00.json`](../governance/stag
 
 ## 2. Execution gate and live preflight
 
-PR #137 (SIGPIPE/target-routing repair) and PR #138 (this plan's direction
-record) are merged. Pinned baseline:
-`baseline_sha = 50aa37f1325292b04035816aff50bbca07feab28` (clean merged
-`origin/main` baseline). The current review worktree is not clean: it carries
-one intentional uncommitted documentation edit, this file, which is under review.
+PR #137 (SIGPIPE/target-routing repair), PR #138 (this plan's direction
+record), and PR #139 (C1/C2 preflight baseline reconciliation) are merged.
+Pinned baseline:
+`baseline_sha = 02fbd7a86ed86023be825f99ae06ef6e96ddc14f` (clean merged
+`origin/main` baseline, includes #139). The current worktree carries one
+intentional uncommitted documentation edit, this file, which is under review.
 
 Live verified facts at the pinned baseline:
 
@@ -41,9 +42,10 @@ without adding an unauthorized CLI flag, and write the metrics harness
 
 | Item | Status | Evidence |
 |---|---|---|
-| Baseline pin (`50aa37f1325292b04035816aff50bbca07feab28`, contains #137 and #138) | PASS | live `git rev-parse HEAD`; `50aa37f` is the clean merged `origin/main` baseline |
+| Baseline pin (`02fbd7a86ed86023be825f99ae06ef6e96ddc14f`, contains #137, #138, and #139) | PASS | live `git rev-parse HEAD`; `02fbd7a` is the clean merged `origin/main` baseline |
 | CLI contract (`-o`, `--emit-ir`, `--object-only`, `--target`, `--profile`) | PASS | `src/main.rs` clap definitions |
 | Toolchain recorded (rustc 1.100.0, llvm-config 18.1.3) | PASS | live `rustc --version`, `llvm-config --version` |
+| Command-contract probes (hosted, freestanding `--emit-ir`, default-target `--object-only`) | PASS | executed at `02fbd7a`; see section 7. Command-contract probes only, not M00/M13 evidence |
 | M00/M13 candidate selector | NOT_YET_VERIFIED | none found in production CLI |
 | C0 corpus | NOT_YET_VERIFIED | none present |
 | Metrics (`q`, metadata bytes, checks/op, `.text` delta) | NOT_YET_VERIFIED | no harness |
@@ -53,11 +55,10 @@ No M00 or M13 native candidate has been executed. No performance is claimed.
 
 ### Validation notes
 
-On the current candidate worktree (baseline `50aa37f` plus the single
-uncommitted edit to this file, no source changes), `make fmt`, `make lint`,
-`make build`, and `make test` were each executed and exited 0, and
-`git diff --check` reported no issues. This does not change the blocked C1/C2
-conclusion.
+On the current worktree (baseline `02fbd7a` plus the single uncommitted edit
+to this file, no source changes), `make fmt` and `git diff --check` were run
+for this update; results are reported with the change, not asserted here. This
+does not change the blocked C1/C2 conclusion.
 
 ## 3. Single pinned baseline
 
@@ -88,7 +89,7 @@ One common corpus, frozen before any candidate run, run identically under both
 candidates and the unmodified baseline.
 
 - Membership, file paths, and content hashes are `NOT_YET_DEFINED`. No C0
-  corpus is present in the repository at the pinned baseline `50aa37f`.
+  corpus is present in the repository at the pinned baseline `02fbd7a`.
 - Each program records expected result (exit code, stdout, stderr).
 - Must include: fixed-size aggregates, copy/move of aggregates, nested scopes,
   array indexing (in-range), and region-bounded temporaries.
@@ -111,7 +112,7 @@ separate, owner-approved benchmark protocol.
 
 ## 7. Command contracts
 
-Verified live at the pinned baseline `50aa37f` by reading `src/main.rs`
+Verified live at the pinned baseline `02fbd7a` by reading `src/main.rs`
 (clap definitions):
 `logicodex compile <FILE> [-o OUTPUT] [--emit-ir] [--object-only]
 [--target native|host|freestanding|wasm] [--profile bare|std|safe|actor|service]`.
@@ -120,14 +121,19 @@ The D2 evidence README exercised `compile`, `-o`, `--target freestanding`, and
 
 | Contract | Status |
 |---|---|
-| CLI flag surface listed above | PASS (definitions verified at `50aa37f`) |
-| `logicodex compile FILE -o OUT` (hosted build) | NOT_YET_VERIFIED by execution at pinned SHA |
-| `logicodex compile FILE --target freestanding --emit-ir -o OUT` | NOT_YET_VERIFIED by execution at pinned SHA |
-| `logicodex compile FILE --object-only -o OUT` for `.text` measurement | NOT_YET_VERIFIED |
+| CLI flag surface listed above | PASS (definitions verified at `02fbd7a`) |
+| `logicodex compile examples/00_sanity.ldx -o OUT` (hosted build) | PASS — executed at `02fbd7a`: exit 0; `OUT` is an executable ELF x86-64 |
+| `logicodex compile examples/freestanding/minimal.ldx --target freestanding --emit-ir -o OUT` | PASS — executed at `02fbd7a`: exit 0; `OUT` is LLVM IR |
+| `logicodex compile examples/00_sanity.ldx --object-only -o OUT` | PASS — executed at `02fbd7a` with default native target: exit 0; `OUT` is an ELF x86-64 relocatable object. Not yet used for `.text` measurement |
 | `--target` routing behavior after #137 | NOT_YET_VERIFIED by execution (#137 merged in baseline) |
 | Selector for M00/M13 candidate mode (flag, profile, or patch) | NOT_YET_VERIFIED — none exists; no new CLI flag is authorized |
 | `.text` extraction command | NOT_YET_VERIFIED |
 | Harness / corpus runner | NOT_YET_VERIFIED — not written |
+
+The three PASS rows above are command-contract probes only: they show that the
+command surface runs at the pinned SHA. They are not M00/M13 evidence, do not
+exercise any candidate, and do not make any `q`, metadata, check-count, or
+`.text` claim.
 
 Exact runnable command lines are added to this plan only after the contracts
 above are verified by execution at the pinned SHA. None are listed here to avoid presenting
