@@ -73,6 +73,10 @@ pub enum TypeKind {
         element: TypeId,
         len: usize,
     },
+    /// M13 D8: owned fixed-capacity text `{ len: U32, bytes: [U8; N] }`.
+    OwnedText {
+        capacity: u32,
+    },
     Function(CallableId),
     Never,
     Unknown,
@@ -420,6 +424,7 @@ impl TypeRegistry {
                 // Infallible legacy accessor; compile paths use `try_get_size`.
                 panic!("BUG: {error}; use try_get_size for fallible sizing")
             }),
+            TypeKind::OwnedText { capacity } => owned_text_size(*capacity),
             TypeKind::Function(_) => 8, // function pointer size
             TypeKind::Never => 0,
             TypeKind::Unknown => 0,
@@ -476,6 +481,7 @@ impl TypeRegistry {
             TypeKind::Result { .. } => 8, // transitional scalar ABI alignment
             TypeKind::Option { .. } => 8, // transitional scalar ABI alignment
             TypeKind::Array { element, .. } => self.get_align(*element),
+            TypeKind::OwnedText { .. } => OWNED_TEXT_ALIGN,
             TypeKind::Function(_) => 8,
             TypeKind::Never => 1,
             TypeKind::Unknown => 1,
@@ -723,6 +729,14 @@ pub fn checked_array_size(element_size: usize, len: usize) -> Result<usize, Layo
 }
 
 /// Round `value` up to a multiple of `alignment`, failing on overflow.
+/// Alignment of owned text (`len: U32` header), identical on every target.
+pub const OWNED_TEXT_ALIGN: usize = 4;
+
+/// Size of owned text `{ U32 len, [U8; N] }`: `align_to(4 + N, 4)`.
+pub fn owned_text_size(capacity: u32) -> usize {
+    (4 + capacity as usize).div_ceil(OWNED_TEXT_ALIGN) * OWNED_TEXT_ALIGN
+}
+
 pub fn checked_align_to(value: usize, alignment: usize) -> Result<usize, LayoutError> {
     if alignment <= 1 {
         return Ok(value);

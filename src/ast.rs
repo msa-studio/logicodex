@@ -374,6 +374,12 @@ pub enum Type {
         element: Box<Type>,
         len: usize,
     },
+    /// M13 D8: owned fixed-capacity text, `STR[N]`. `capacity` is the literal
+    /// `N`; the gate rejects values outside `1..=4096` (0 also encodes a
+    /// non-literal capacity).
+    OwnedText {
+        capacity: u32,
+    },
     Buffer {
         element: Box<Type>,
     },
@@ -536,6 +542,7 @@ impl fmt::Display for Type {
             Type::String => write!(f, "String"),
             Type::Slice { element } => write!(f, "[]{element}"),
             Type::Array { element, len } => write!(f, "[{element}; {len}]"),
+            Type::OwnedText { capacity } => write!(f, "STR[{capacity}]"),
             Type::Buffer { element } => write!(f, "Buffer<{element}>"),
             Type::Result { ok, err } => write!(f, "Result<{ok}, {err}>"),
             Type::Option { some } => write!(f, "Option<{some}>"),

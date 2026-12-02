@@ -203,6 +203,10 @@ pub enum TypeAst {
         element: Box<TypeAst>,
         len: usize,
     },
+    /// M13 D8: owned fixed-capacity text `STR[N]`.
+    OwnedText {
+        capacity: u32,
+    },
     /// Semantic Result identity. Codegen may still lower this to i64 ABI, but
     /// HIR keeps the meaning for match lowering and diagnostics.
     Result {
@@ -1004,6 +1008,30 @@ impl<'a> LoweringContext<'a> {
                 is_variadic,
                 HirCallableValueUse::StatementOnly,
             );
+        }
+
+        // M13 D8 owned-text intrinsics. They are monomorphic per call site, so
+        // they carry no fixed parameter types (like `print`); `semantic_gate`
+        // types each call. Only the canonical English names exist here.
+        let bool_type = self.types.primitive(PrimitiveType::Bool);
+        for (name, return_type, value_use, modes) in [
+            ("text_len", i64_type, HirCallableValueUse::Value, Vec::new()),
+            (
+                "text_append",
+                unit,
+                HirCallableValueUse::StatementOnly,
+                vec![ast::ParamMode::Inout, ast::ParamMode::Let],
+            ),
+            ("text_eq", bool_type, HirCallableValueUse::Value, Vec::new()),
+        ] {
+            let callable = self.symbols.define_callable(name.to_string());
+            self.symbols.set_callable_params(callable, Vec::new());
+            self.symbols.set_callable_param_enums(callable, Vec::new());
+            self.symbols.set_callable_param_modes(callable, modes);
+            self.symbols.set_callable_return(callable, return_type);
+            self.symbols.set_callable_return_enum(callable, None);
+            self.symbols
+                .set_callable_policy(callable, HirCallableKind::Builtin, true, value_use);
         }
     }
 
@@ -2255,6 +2283,7 @@ impl<'a> LoweringContext<'a> {
                     len,
                 })
             }
+            TypeAst::OwnedText { capacity } => self.types.intern(TypeKind::OwnedText { capacity }),
             TypeAst::Result { ok, err } => {
                 let ok = self.lower_type(*ok);
                 let err = self.lower_type(*err);
@@ -2404,6 +2433,7 @@ fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::Named(n) => TypeAst::Named(n),
         // Preserve semantic Result identity for diagnostics and future
         // match destructuring. Codegen currently maps this to scalar i64 ABI.
+        ast::Type::OwnedText { capacity } => TypeAst::OwnedText { capacity },
         ast::Type::Array { element, len } => TypeAst::Array {
             element: Box::new(lower_type_ast(*element)),
             len,

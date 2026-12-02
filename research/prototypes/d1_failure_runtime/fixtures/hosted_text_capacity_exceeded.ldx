@@ -1,0 +1,7 @@
+# Hosted owned-text overflow: appending 2 bytes to a 3-byte STR[4] exceeds capacity.
+# Expected (Linux x86_64 native): exit 70, stderr "logicodex-rt:1002\n".
+function main() -> I64 begin
+    let s: STR[4] = "abc";
+    text_append(s, "de");
+    return text_len(s);
+end

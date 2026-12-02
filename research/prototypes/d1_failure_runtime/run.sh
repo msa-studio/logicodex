@@ -24,4 +24,15 @@ check stderr-broken-fifo 70 $rc
 # Broken anonymous pipe: the reader exits at once; the writer starts after it is gone.
 rc=$(bash -c 'bash -c '"'"'sleep 0.3; "$0" 2>&1 >/dev/null; echo $? >&3'"'"' "$0" | true' "$T/oob" 3>&1)
 check stderr-broken-pipe 70 "$rc"
+# D8 owned text: capacity overflow exits 70 with record 1002 under the same stderr conditions.
+"$B" compile "$here/fixtures/hosted_text_capacity_exceeded.ldx" -o "$T/txt" || { echo "FAIL: compile text"; exit 1; }
+"$T/txt" 2>"$T/err"; check text-stderr-file 70 $?
+[ "$(cat "$T/err")" = "logicodex-rt:1002" ] || { echo "FAIL text stderr record"; fail=1; }
+"$T/txt" 2>&-; check text-stderr-closed 70 $?
+( exec 3<"$T/p"; exec 3<&- ) &
+exec 4>"$T/p"; wait
+"$T/txt" 2>&4; rc=$?; exec 4>&-
+check text-stderr-broken-fifo 70 $rc
+rc=$(bash -c 'bash -c '"'"'sleep 0.3; "$0" 2>&1 >/dev/null; echo $? >&3'"'"' "$0" | true' "$T/txt" 3>&1)
+check text-stderr-broken-pipe 70 "$rc"
 exit $fail

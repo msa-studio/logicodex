@@ -100,6 +100,12 @@ pub enum DiagnosticCode {
     /// M13 D7: a `let`/`inout` parameter of affine type is moved out,
     /// returned, reassigned (`let`) or passed to a `sink`/`inout` parameter.
     MoveOutOfBorrowedParam,
+    /// M13 D8: owned text capacity `N` outside `1..=4096` or not a literal.
+    TextCapacityInvalid,
+    /// M13 D8: string literal longer than the `STR[N]` capacity.
+    TextLiteralExceedsCapacity,
+    /// M13 D8: runtime `text_append` overflow (D1 failure action).
+    TextCapacityExceeded,
 }
 
 impl DiagnosticCode {
@@ -108,12 +114,16 @@ impl DiagnosticCode {
     pub const fn runtime_id(self) -> Option<u32> {
         match self {
             Self::IndexOutOfBounds => Some(Self::INDEX_OUT_OF_BOUNDS_RUNTIME_ID),
+            Self::TextCapacityExceeded => Some(Self::TEXT_CAPACITY_EXCEEDED_RUNTIME_ID),
             _ => None,
         }
     }
 
     /// Reserved runtime identity for `IndexOutOfBounds`. Never reuse or renumber.
     pub const INDEX_OUT_OF_BOUNDS_RUNTIME_ID: u32 = 1001;
+
+    /// Reserved runtime identity for `TextCapacityExceeded`. Never reuse or renumber.
+    pub const TEXT_CAPACITY_EXCEEDED_RUNTIME_ID: u32 = 1002;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
