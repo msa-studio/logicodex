@@ -162,6 +162,25 @@ impl<'a> LayoutEngine<'a> {
                     .map_err(|error| layout_overflow_diagnostic(span, &error))?;
                 Ok((size, element_align))
             }
+            Some(TypeKind::OwnedText { capacity }) => {
+                let payload = crate::types::checked_array_size(1, *capacity as usize)
+                    .and_then(|bytes| {
+                        crate::types::checked_array_size(1, 4)
+                            .map(|header| header.checked_add(bytes))
+                    })
+                    .map_err(|error| layout_overflow_diagnostic(span, &error))?;
+                let payload = payload.ok_or_else(|| {
+                    layout_overflow_diagnostic(
+                        span,
+                        &crate::types::LayoutError::SizeOverflow {
+                            operation: "owned text size",
+                        },
+                    )
+                })?;
+                let size = Self::align_to(payload, crate::types::OWNED_TEXT_ALIGN)
+                    .map_err(|error| layout_overflow_diagnostic(span, &error))?;
+                Ok((size, crate::types::OWNED_TEXT_ALIGN))
+            }
             Some(TypeKind::Struct(layout_id)) => {
                 // Lookup cached layout from TypeRegistry
                 match self.types.get_struct_layout(*layout_id) {

@@ -816,6 +816,22 @@ impl Parser {
             return Ok(Type::Bool);
         }
         if self.matches(TokenKind::TypeStr) {
+            if self.matches(TokenKind::LeftBracket) {
+                // Owned text `STR[N]`: only an integer literal is a valid
+                // capacity; anything else is encoded as 0 and rejected by
+                // the gate (`TextCapacityInvalid`).
+                let capacity = if self.check(TokenKind::Integer) {
+                    let literal = self.advance().lexeme.clone();
+                    literal.parse::<u32>().unwrap_or(u32::MAX)
+                } else {
+                    while !self.check(TokenKind::RightBracket) && !self.is_at_end() {
+                        self.advance();
+                    }
+                    0
+                };
+                self.consume(TokenKind::RightBracket, "']' after text capacity")?;
+                return Ok(Type::OwnedText { capacity });
+            }
             return Ok(Type::String);
         }
         if self.matches(TokenKind::Ptr) {

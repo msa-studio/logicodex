@@ -203,6 +203,10 @@ pub enum TypeAst {
         element: Box<TypeAst>,
         len: usize,
     },
+    /// M13 D8: owned fixed-capacity text `STR[N]`.
+    OwnedText {
+        capacity: u32,
+    },
     /// Semantic Result identity. Codegen may still lower this to i64 ABI, but
     /// HIR keeps the meaning for match lowering and diagnostics.
     Result {
@@ -2255,6 +2259,7 @@ impl<'a> LoweringContext<'a> {
                     len,
                 })
             }
+            TypeAst::OwnedText { capacity } => self.types.intern(TypeKind::OwnedText { capacity }),
             TypeAst::Result { ok, err } => {
                 let ok = self.lower_type(*ok);
                 let err = self.lower_type(*err);
@@ -2404,6 +2409,7 @@ fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::Named(n) => TypeAst::Named(n),
         // Preserve semantic Result identity for diagnostics and future
         // match destructuring. Codegen currently maps this to scalar i64 ABI.
+        ast::Type::OwnedText { capacity } => TypeAst::OwnedText { capacity },
         ast::Type::Array { element, len } => TypeAst::Array {
             element: Box::new(lower_type_ast(*element)),
             len,
