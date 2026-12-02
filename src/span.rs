@@ -93,6 +93,13 @@ pub enum DiagnosticCode {
     UseAfterMove,
     /// M13 Stage 1 affine: aggregate local read after a move on only some paths.
     MoveFromMaybeMovedValue,
+    /// M13 D7: an `inout` argument is not a whole, owned local.
+    InoutArgumentNotLocal,
+    /// M13 D7: one local is passed to several parameters and one is `inout`.
+    InoutAliasConflict,
+    /// M13 D7: a `let`/`inout` parameter of affine type is moved out,
+    /// returned, reassigned (`let`) or passed to a `sink`/`inout` parameter.
+    MoveOutOfBorrowedParam,
 }
 
 impl DiagnosticCode {

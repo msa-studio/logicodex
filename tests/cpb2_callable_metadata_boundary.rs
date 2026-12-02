@@ -71,6 +71,7 @@ fn main_program() -> Program {
         params: vec![Param {
             name: "value".to_string(),
             ty: Type::I64,
+            mode: logicodex::ast::ParamMode::Let,
         }],
         return_type: Some(Type::I64),
         body: vec![Stmt::Return {
@@ -88,6 +89,7 @@ fn module_program() -> Program {
         params: vec![Param {
             name: "value".to_string(),
             ty: Type::I64,
+            mode: logicodex::ast::ParamMode::Let,
         }],
         return_type: Some(Type::I64),
         body: vec![Stmt::Return {

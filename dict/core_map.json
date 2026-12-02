@@ -212,6 +212,20 @@
       ],
       "description": "Vocabulary marker for future explicit resource-release operations."
     },
+    "INOUT": {
+      "expert": "INOUT",
+      "primary_ms": "UBAH",
+      "aliases": [],
+      "description": "Parameter passing mode: exclusive mutable access to the caller's whole local."
+    },
+    "SINK": {
+      "expert": "SINK",
+      "primary_ms": "AMBIL",
+      "aliases": [
+        "CONSUME"
+      ],
+      "description": "Parameter passing mode: ownership of the argument passes to the callee."
+    },
     "UNSAFE": {
       "expert": "UNSAFE",
       "primary_ms": "BERISIKO",

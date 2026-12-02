@@ -174,10 +174,24 @@ pub struct ExternFnDecl {
     pub return_type: Option<Type>,
 }
 
+/// Parameter passing mode (M13 D7). A mode is a parameter convention, never a
+/// type: it cannot be stored, returned or placed in an aggregate.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ParamMode {
+    /// Read-only, non-movable (default).
+    #[default]
+    Let,
+    /// Exclusive mutable access to the caller's whole local.
+    Inout,
+    /// Ownership passes to the callee.
+    Sink,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Param {
     pub name: String,
     pub ty: Type,
+    pub mode: ParamMode,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

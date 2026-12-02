@@ -6,7 +6,7 @@
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
 use crate::ast::{
-    BinaryOp, Expr, ExternFnDecl, MatchArm, MatchPattern, Param, Program, Stmt, Type,
+    BinaryOp, Expr, ExternFnDecl, MatchArm, MatchPattern, Param, ParamMode, Program, Stmt, Type,
 };
 use crate::lexer::{Token, TokenKind};
 use crate::span::Span;
@@ -165,6 +165,7 @@ impl Parser {
             fields.push(Param {
                 name: field_name,
                 ty,
+                mode: ParamMode::Let,
             });
             self.consume_statement_terminator("; after field declaration", false)?;
             self.consume_newlines();
@@ -229,6 +230,7 @@ impl Parser {
                     params.push(Param {
                         name: param_name,
                         ty,
+                        mode: ParamMode::Let,
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;
@@ -336,6 +338,14 @@ impl Parser {
         let mut params = Vec::new();
         if !self.check(TokenKind::RightParen) {
             loop {
+                // Passing mode (M13 D7) is valid only on function parameters.
+                let mode = if self.matches(TokenKind::Inout) {
+                    ParamMode::Inout
+                } else if self.matches(TokenKind::Sink) {
+                    ParamMode::Sink
+                } else {
+                    ParamMode::Let
+                };
                 let param_name = self
                     .consume(TokenKind::Identifier, "parameter name")?
                     .lexeme
@@ -345,6 +355,7 @@ impl Parser {
                 params.push(Param {
                     name: param_name,
                     ty,
+                    mode,
                 });
                 if !self.matches(TokenKind::Comma) {
                     break;
@@ -402,6 +413,7 @@ impl Parser {
                     params.push(Param {
                         name: param_name,
                         ty,
+                        mode: ParamMode::Let,
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;

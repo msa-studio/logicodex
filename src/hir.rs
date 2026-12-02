@@ -47,6 +47,7 @@ pub struct FunctionAst {
 pub struct ParamAst {
     pub name: String,
     pub ty: TypeAst,
+    pub mode: ast::ParamMode,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -334,6 +335,9 @@ pub struct HirCallableSignature {
     pub kind: HirCallableKind,
     pub params: Vec<TypeId>,
     pub param_enums: Vec<Option<String>>,
+    /// Passing mode of each parameter; `Let` for builtin, extern and
+    /// constructor callables.
+    pub param_modes: Vec<ast::ParamMode>,
     pub return_type: TypeId,
     pub return_enum: Option<String>,
     pub is_variadic: bool,
@@ -385,6 +389,8 @@ pub struct HirFunction {
 pub struct HirParam {
     pub local: LocalId,
     pub ty: TypeRef,
+    /// Passing mode (M13 D7). A calling convention, never a type.
+    pub mode: ast::ParamMode,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -601,6 +607,7 @@ pub struct SymbolTable {
     callable_params: HashMap<CallableId, Vec<TypeId>>,
     callable_return_enums: HashMap<CallableId, Option<String>>,
     callable_param_enums: HashMap<CallableId, Vec<Option<String>>>,
+    callable_param_modes: HashMap<CallableId, Vec<ast::ParamMode>>,
     callable_policies: HashMap<CallableId, (HirCallableKind, bool, HirCallableValueUse)>,
     /// Mangled names of callables declared `public`. A qualified cross-module
     /// call is permitted only if its resolved (mangled) target is in this set.
@@ -760,6 +767,12 @@ impl SymbolTable {
                     param_enums.len()
                 ));
             }
+            // Only user functions record modes; every other callable is `Let`.
+            let param_modes = self
+                .callable_param_modes
+                .get(callable)
+                .cloned()
+                .unwrap_or_else(|| vec![ast::ParamMode::Let; params.len()]);
             let return_type = self
                 .callable_returns
                 .get(callable)
@@ -784,6 +797,7 @@ impl SymbolTable {
                         kind,
                         params,
                         param_enums,
+                        param_modes,
                         return_type,
                         return_enum,
                         is_variadic,
@@ -812,6 +826,10 @@ impl SymbolTable {
 
     pub fn set_callable_param_enums(&mut self, id: CallableId, params: Vec<Option<String>>) {
         self.callable_param_enums.insert(id, params);
+    }
+
+    pub fn set_callable_param_modes(&mut self, id: CallableId, modes: Vec<ast::ParamMode>) {
+        self.callable_param_modes.insert(id, modes);
     }
 
     pub fn callable_param_enums(&self, id: CallableId) -> Option<&[Option<String>]> {
@@ -1022,6 +1040,7 @@ impl<'a> LoweringContext<'a> {
                                 .map(|p| ParamAst {
                                     name: p.name,
                                     ty: lower_type_ast(p.ty),
+                                    mode: p.mode,
                                 })
                                 .collect(),
                             return_type: return_type.map(lower_type_ast),
@@ -1089,6 +1108,7 @@ impl<'a> LoweringContext<'a> {
                                         .map(|p| ParamAst {
                                             name: p.name,
                                             ty: lower_type_ast(p.ty),
+                                            mode: p.mode,
                                         })
                                         .collect(),
                                     return_type: f
@@ -1122,6 +1142,7 @@ impl<'a> LoweringContext<'a> {
                                 .map(|p| ParamAst {
                                     name: p.name,
                                     ty: lower_type_ast(p.ty),
+                                    mode: p.mode,
                                 })
                                 .collect(),
                             return_type: Some(TypeAst::Unit),
@@ -1212,6 +1233,7 @@ impl<'a> LoweringContext<'a> {
                                 .map(|p| ParamAst {
                                     name: p.name,
                                     ty: lower_type_ast(p.ty),
+                                    mode: p.mode,
                                 })
                                 .collect(),
                             return_type: return_type.map(lower_type_ast),
@@ -1383,8 +1405,10 @@ impl<'a> LoweringContext<'a> {
                             Some(t) => self.lower_type(t).id,
                             None => self.types.primitive(PrimitiveType::Unit),
                         };
+                        let param_modes = function.params.iter().map(|p| p.mode).collect();
                         self.symbols.set_callable_params(cid, params);
                         self.symbols.set_callable_param_enums(cid, param_enums);
+                        self.symbols.set_callable_param_modes(cid, param_modes);
                         self.symbols.set_callable_return(cid, ret);
                         self.symbols.set_callable_return_enum(cid, return_enum);
                         let value_use = if ret == self.types.primitive(PrimitiveType::Unit) {
@@ -1553,7 +1577,11 @@ impl<'a> LoweringContext<'a> {
                     .map(|param| {
                         let ty = self.lower_type(param.ty);
                         let local = self.symbols.define_local(param.name, ty);
-                        HirParam { local, ty }
+                        HirParam {
+                            local,
+                            ty,
+                            mode: param.mode,
+                        }
                     })
                     .collect();
                 let previous_return_enum = self.current_return_enum.clone();
@@ -2883,6 +2911,7 @@ mod tests {
                 params: vec![ParamAst {
                     name: "x".to_string(),
                     ty: TypeAst::Named("i64".to_string()),
+                    mode: ast::ParamMode::Let,
                 }],
                 return_type: Some(TypeAst::Named("i64".to_string())),
                 body: BlockAst {
@@ -2965,6 +2994,7 @@ mod tests {
                     params: vec![ParamAst {
                         name: "s".to_string(),
                         ty: TypeAst::Named("string".to_string()),
+                        mode: ast::ParamMode::Let,
                     }],
                     return_type: TypeAst::Named("i32".to_string()),
                     is_variadic: false,
