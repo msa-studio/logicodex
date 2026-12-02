@@ -1,9 +1,9 @@
 {
-  "schema": "m13-affine-probes/1",
+  "schema": "m13-affine-probes/2",
   "baseline_sha": "02fbd7a86ed86023be825f99ae06ef6e96ddc14f",
   "candidate_name": "M13",
   "stage": "affine-stage1",
-  "claim": "Partial C2 semantic evidence only (3/8 evaluated, 5/8 deferred); not full M13; not SCR/region/string/array evidence; no native performance claim.",
+  "claim": "Partial semantic and native-run evidence (6/8 evaluated, 2/8 deferred): C0-D-01..03 Stage 1 semantics (historical), C0-D-06..08 owned text STR[N] under A8-1. Not full M13; not region evidence (C0-D-04/05 stay deferred under D9); no performance claim.",
   "probes": [
     {
       "id": "C0-D-01",
@@ -78,26 +78,138 @@
     {
       "id": "C0-D-06",
       "probe": "scoped-reference-storage-return",
-      "status": "DEFERRED_PENDING_STAGE",
-      "reason": "Requires scoped references and borrow tracking; excluded from Stage 1."
+      "status": "EVALUATED",
+      "variants": [
+        {
+          "name": "a_inout_struct_field",
+          "source": "struct Holder begin\n    UBAH r: I64;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+          "source_sha256": "19ba045dafe36a7f5ea262b17b4a9315ecc9358ebbe7bcfb6c2b4e9b6cb0e8f1",
+          "expected": {
+            "kind": "check_rejected",
+            "code": null,
+            "count": 0
+          }
+        },
+        {
+          "name": "b_inout_return_type",
+          "source": "function f(x: I64) -> UBAH I64 begin\n    return x;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+          "source_sha256": "0dff04cebbd3b99b00d0d9b15076a87fc149842ac98a33f7bc9fbec4fcbcc479",
+          "expected": {
+            "kind": "check_rejected",
+            "code": null,
+            "count": 0
+          }
+        },
+        {
+          "name": "c_store_inout_param_by_move_ctor",
+          "source": "struct Box begin\n    name: STR[8];\nend\nfunction wrap(UBAH t: STR[8]) -> Box begin\n    let b: Box = Box(t);\n    return b;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+          "source_sha256": "3a8394a7f95e7af65dda1b81c73f1b37eb50c9d887cccb153cc6fa33997e0d3d",
+          "expected": {
+            "kind": "check_rejected",
+            "code": "MoveOutOfBorrowedParam",
+            "count": 1
+          }
+        },
+        {
+          "name": "c_store_inout_param_by_field_assign",
+          "source": "struct Box begin\n    name: STR[8];\nend\nfunction wrap(UBAH t: STR[8], UBAH b: Box) begin\n    b.name = t;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+          "source_sha256": "9faed02ce802ff76da52a60f7b29235e3a33486e64205c984b7704bf597305ba",
+          "expected": {
+            "kind": "check_rejected",
+            "code": "MoveOutOfBorrowedParam",
+            "count": 1
+          }
+        }
+      ]
     },
     {
       "id": "C0-D-07",
       "probe": "string-ownership-allocation",
-      "status": "DEFERRED_PENDING_STAGE",
-      "reason": "Requires string ownership and allocation model; String stays copy in Stage 1."
+      "status": "EVALUATED",
+      "variants": [
+        {
+          "name": "build_move_append_return_runs",
+          "source": "function build() -> STR[16] begin\n    let s: STR[16] = \"ab\";\n    text_append(s, \"cde\");\n    return s;\nend\nfunction main() -> I64 begin\n    let t: STR[16] = build();\n    let u: STR[16] = t;\n    return text_len(u);\nend\n",
+          "source_sha256": "add860c146ab83d76650b617e3fed39ee120ab4908221e91bd518601ab96ee01",
+          "expected": {
+            "kind": "run",
+            "exit_code": 5,
+            "stderr": ""
+          }
+        },
+        {
+          "name": "use_after_move_rejected",
+          "source": "function main() -> I64 begin\n    let a: STR[8] = \"ab\";\n    let b: STR[8] = a;\n    return text_len(a);\nend\n",
+          "source_sha256": "acb3165194af9a0a903114b1d7bab0962bc94e28655643d7c9386bf002188120",
+          "expected": {
+            "kind": "check_rejected",
+            "code": "UseAfterMove",
+            "count": 1
+          }
+        },
+        {
+          "name": "freestanding_no_allocator_no_undefined_symbols",
+          "source": "function build() -> STR[16] begin\n    let s: STR[16] = \"ab\";\n    text_append(s, \"cde\");\n    return s;\nend\nfunction add(INOUT t: STR[16]) begin\n    text_append(t, \"x\");\nend\nfunction main() -> I64 begin\n    let a: STR[16] = build();\n    let b: STR[8] = \"abc\";\n    add(a);\n    text_append(a, b);\n    if text_eq(a, b) begin return 1; end\n    return text_len(a);\nend\n",
+          "source_sha256": "bf56ed33639266ec6b32e6072bf74a312a89130e85d4eb096bcb6ec82f676cb9",
+          "expected": {
+            "kind": "freestanding_object",
+            "ir_contains": [
+              "__logicodex_text_capacity",
+              "llvm.trap"
+            ],
+            "ir_absent": [
+              "malloc",
+              "calloc",
+              "realloc",
+              "free",
+              "memcpy"
+            ],
+            "undefined_symbols": []
+          }
+        }
+      ]
     },
     {
       "id": "C0-D-08",
       "probe": "array-capacity-overflow",
-      "status": "DEFERRED_PENDING_STAGE",
-      "reason": "Requires array capacity/allocation policy; not supported by Stage 1."
+      "status": "EVALUATED",
+      "variants": [
+        {
+          "name": "hosted_text_append_overflow",
+          "source": "function main() -> I64 begin\n    let s: STR[4] = \"abc\";\n    text_append(s, \"de\");\n    return text_len(s);\nend\n",
+          "source_sha256": "ceac5be68f4c730cbfafeccd7ff5abd1fee5c90e05fb55f9a5536be2ee192e38",
+          "expected": {
+            "kind": "run",
+            "exit_code": 70,
+            "stderr": "logicodex-rt:1002\n"
+          }
+        },
+        {
+          "name": "freestanding_overflow_guard_and_trap",
+          "source": "function main() -> I64 begin\n    let s: STR[4] = \"abc\";\n    text_append(s, \"de\");\n    return text_len(s);\nend\n",
+          "source_sha256": "ceac5be68f4c730cbfafeccd7ff5abd1fee5c90e05fb55f9a5536be2ee192e38",
+          "expected": {
+            "kind": "freestanding_object",
+            "ir_contains": [
+              "__logicodex_text_capacity",
+              "llvm.trap",
+              "icmp ule"
+            ],
+            "ir_absent": [
+              "memcpy"
+            ],
+            "undefined_symbols": []
+          }
+        }
+      ],
+      "interpretation": "Interpreted for Stage B as text capacity overflow (A8-1 section 5): fixed arrays cannot grow and their overflow is index OOB, covered by runtime ID 1001."
     }
   ],
   "governance": {
     "record": "docs/governance/stage-b-memory-owner-decisions-d5-d9.json",
     "decisions": "D5-D9 OWNER_ACCEPTED 2026-12-02",
     "re_evaluation": "C0-D-01 and C0-D-02 pending after PR-2; C0-D-03 remains Stage 1 only",
-    "note": "Annotations only; probe sources, hashes, expected blocks and baseline_sha are unchanged."
+    "note": "Annotations only; probe sources, hashes, expected blocks and baseline_sha are unchanged.",
+    "d8": "C0-D-06, C0-D-07, C0-D-08 defined and evaluated for PR-4 per docs/governance/stage-b-memory-d8-amendment-a8-1.md section 5."
   }
 }
