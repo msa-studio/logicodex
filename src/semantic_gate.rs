@@ -40,6 +40,43 @@ impl AffineState {
 
 type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
 
+/// Private ownership classification of a type; see `ownership_class`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OwnershipClass {
+    Copy,
+    Affine,
+}
+
+/// Test-only override that makes every aggregate (`Struct` / `Array`) affine,
+/// so the affine engine stays covered before D8 introduces a real affine type.
+/// Thread-local and reset on drop; compiled out of production builds.
+#[cfg(test)]
+mod test_affine_override {
+    use std::cell::Cell;
+
+    thread_local! {
+        static ACTIVE: Cell<bool> = const { Cell::new(false) };
+    }
+
+    pub(super) fn is_active() -> bool {
+        ACTIVE.with(Cell::get)
+    }
+
+    pub(super) struct Guard(bool);
+
+    impl Guard {
+        pub(super) fn enable() -> Guard {
+            Guard(ACTIVE.with(|active| active.replace(true)))
+        }
+    }
+
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            ACTIVE.with(|active| active.set(self.0));
+        }
+    }
+}
+
 /// Internal reachability result of the affine-state analysis only. It does not
 /// influence semantic/type checking. `breaks`/`continues` carry the affine
 /// states captured at loop-control statements for the innermost enclosing loop.
@@ -1136,10 +1173,41 @@ impl SemanticContext {
     }
 
     fn is_affine_type(&self, id: crate::types::TypeId) -> bool {
-        matches!(
-            self.types.resolve(id),
-            crate::types::TypeKind::Struct(_) | crate::types::TypeKind::Array { .. }
-        )
+        self.ownership_class(id) == OwnershipClass::Affine
+    }
+
+    /// Ownership classification (M13 D5). Every currently representable type
+    /// is `Copy`: affine ownership starts with D8 `STR[N]`. Aggregates inherit
+    /// affinity from their fields/elements, so that once a type can be affine,
+    /// containing structs and arrays become affine without further changes here.
+    fn ownership_class(&self, id: crate::types::TypeId) -> OwnershipClass {
+        match self.types.resolve(id) {
+            crate::types::TypeKind::Struct(layout) => {
+                #[cfg(test)]
+                if test_affine_override::is_active() {
+                    return OwnershipClass::Affine;
+                }
+                let affine_field = self.types.get_struct_layout(*layout).is_some_and(|layout| {
+                    layout
+                        .fields
+                        .iter()
+                        .any(|field| self.ownership_class(field.ty) == OwnershipClass::Affine)
+                });
+                if affine_field {
+                    OwnershipClass::Affine
+                } else {
+                    OwnershipClass::Copy
+                }
+            }
+            crate::types::TypeKind::Array { element, .. } => {
+                #[cfg(test)]
+                if test_affine_override::is_active() {
+                    return OwnershipClass::Affine;
+                }
+                self.ownership_class(*element)
+            }
+            _ => OwnershipClass::Copy,
+        }
     }
 
     /// Join two branch-end states over the locals known before the branch.
@@ -2675,6 +2743,228 @@ mod tests {
         assert!(
             rendered.contains("Invalid cast") || rendered.contains("Cast tidak sah"),
             "expected invalid cast diagnostic, got:\n{rendered}"
+        );
+    }
+
+    // --- M13 affine engine coverage under the test-only affine override ---
+
+    const POINT: &str = "struct Point begin\n    x: I64;\n    y: I64;\nend\n";
+    const MAIN_A: &str =
+        "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let i: I64 = 0;\n";
+
+    fn main_with(body: &str) -> String {
+        format!("{MAIN_A}{body}end\n")
+    }
+
+    /// Lex, parse, lower, and semantic-check `source`; returns diagnostic codes.
+    fn check_source(source: &str) -> Vec<DiagnosticCode> {
+        use crate::lexer::{Lexer, Lexicon};
+        use crate::parser::{CompilerPipeline, Parser};
+
+        let lexicon = Lexicon::from_path(std::path::Path::new("dict/core_map.json"))
+            .expect("load dictionary");
+        let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+        let program = Parser::new(tokens)
+            .with_pipeline(CompilerPipeline::V130)
+            .parse()
+            .expect("parse");
+        let mut types = TypeRegistry::new();
+        let mut symbols = SymbolTable::default();
+        let lowered = crate::hir::LoweringContext {
+            symbols: &mut symbols,
+            types: &mut types,
+            diagnostics: Vec::new(),
+            current_module: String::new(),
+            current_return_enum: None,
+        }
+        .lower_program_with_metadata(program)
+        .expect("lower");
+        let mut ctx = base_context();
+        ctx.types = types;
+        ctx.symbols = symbols;
+        match ctx.check_lowered_module(&lowered) {
+            Ok(()) => Vec::new(),
+            Err(diagnostics) => diagnostics.iter().map(|d| d.code).collect(),
+        }
+    }
+
+    fn affine_ok(source: &str) {
+        let _guard = test_affine_override::Guard::enable();
+        assert_eq!(check_source(source), [], "{source}");
+    }
+
+    fn affine_codes(source: &str, code: DiagnosticCode, count: usize) {
+        let _guard = test_affine_override::Guard::enable();
+        assert_eq!(check_source(source), vec![code; count], "{source}");
+    }
+
+    #[test]
+    fn production_classification_makes_aggregates_copy() {
+        // Without the override, aggregate "moves" are plain copies (D5).
+        let source = format!(
+            "{POINT}function main() -> I64 begin\n    let a: Point = Point(1, 2);\n    let b: Point = a;\n    let d: Point = a;\n    let r: [I64; 2] = [1, 2];\n    let s: [I64; 2] = r;\n    return b.x + r[0];\nend\n"
+        );
+        assert_eq!(check_source(&source), []);
+    }
+
+    #[test]
+    fn affine_override_is_scoped_and_reset() {
+        assert!(!test_affine_override::is_active());
+        {
+            let _outer = test_affine_override::Guard::enable();
+            {
+                let _inner = test_affine_override::Guard::enable();
+                assert!(test_affine_override::is_active());
+            }
+            assert!(test_affine_override::is_active());
+        }
+        assert!(!test_affine_override::is_active());
+    }
+
+    #[test]
+    fn affine_aggregate_move_then_use_is_rejected() {
+        affine_codes(
+            &format!(
+                "{POINT}function main() -> I64 begin\n    let a: Point = Point(1, 2);\n    let b: Point = a;\n    let d: Point = a;\n    return b.x;\nend\n"
+            ),
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = a;\n    return a[0];\nend\n",
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_invalid_state_persists_after_diagnostic() {
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = a;\n    let x: I64 = a[0];\n    return a[1];\nend\n",
+            DiagnosticCode::UseAfterMove,
+            2,
+        );
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    if true begin\n        let b: [I64; 2] = a;\n    end\n    let x: I64 = a[0];\n    return a[1];\nend\n",
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            2,
+        );
+    }
+
+    #[test]
+    fn affine_assignment_move_then_use_is_rejected_and_reassign_restores() {
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = [3, 4];\n    b = a;\n    return a[0];\nend\n",
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+        affine_ok(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = a;\n    a = [5, 6];\n    return a[0] + b[0];\nend\n",
+        );
+    }
+
+    #[test]
+    fn affine_primitive_copy_and_field_index_reads_do_not_consume() {
+        affine_ok(
+            "function main() -> I64 begin\n    let a: I64 = 1;\n    let b: I64 = a;\n    let d: I64 = a;\n    return b + d;\nend\n",
+        );
+        affine_ok(&format!(
+            "{POINT}function main() -> I64 begin\n    let a: Point = Point(1, 2);\n    let x: I64 = a.x;\n    let y: I64 = a.y;\n    return x + y + a.x;\nend\n"
+        ));
+        affine_ok(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let x: I64 = a[0];\n    return x + a[1];\nend\n",
+        );
+    }
+
+    #[test]
+    fn affine_branch_disagreement_becomes_maybe_moved() {
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    if true begin\n        let b: [I64; 2] = a;\n    end else begin\n        let d: I64 = 0;\n    end\n    return a[0];\nend\n",
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            1,
+        );
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    if true begin\n        let b: [I64; 2] = a;\n    end\n    return a[0];\nend\n",
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            1,
+        );
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    if true begin\n        let b: [I64; 2] = a;\n    end else begin\n        let d: [I64; 2] = a;\n    end\n    return a[0];\nend\n",
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_loop_conservatively_joins() {
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let i: I64 = 0;\n    while i < 1 begin\n        let b: [I64; 2] = a;\n        i = i + 1;\n    end\n    return a[0];\nend\n",
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            2,
+        );
+        affine_codes(
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let i: I64 = 0;\n    while i < 2 begin\n        let b: [I64; 2] = a;\n        i = i + 1;\n    end\n    return 0;\nend\n",
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            1,
+        );
+        affine_ok(
+            "function main() -> I64 begin\n    let i: I64 = 0;\n    while i < 2 begin\n        let a: [I64; 2] = [1, 2];\n        let b: [I64; 2] = a;\n        i = i + 1;\n    end\n    return i;\nend\n",
+        );
+    }
+
+    #[test]
+    fn affine_return_terminated_branch_does_not_join() {
+        affine_ok(&main_with(
+            "    if i < 2 begin\n        let b: [I64; 2] = a;\n        return 0;\n    end\n    return a[0];\n",
+        ));
+        affine_codes(
+            &main_with("    if i < 2 begin\n        let b: [I64; 2] = a;\n        return 0;\n    end else begin\n        let d: [I64; 2] = a;\n    end\n    return a[0];\n"),
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+        affine_codes(
+            &main_with(
+                "    if i < 2 begin\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n",
+            ),
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_statements_after_terminator_have_no_effect() {
+        affine_ok(&main_with(
+            "    if i < 2 begin\n        return 0;\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n",
+        ));
+        affine_ok(&main_with(
+            "    let b: [I64; 2] = a;\n    return 0;\n    return a[0];\n",
+        ));
+    }
+
+    #[test]
+    fn affine_break_and_continue_stop_state_propagation() {
+        for term in ["break;", "continue;"] {
+            affine_ok(&main_with(&format!(
+                "    while i < 2 begin\n        i = i + 1;\n        {term}\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n"
+            )));
+        }
+        affine_codes(
+            &main_with("    loop begin\n        let b: [I64; 2] = a;\n        break;\n    end\n    return a[0];\n"),
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+        affine_codes(
+            &main_with("    while i < 2 begin\n        if i == 1 begin\n            let b: [I64; 2] = a;\n            break;\n        end\n        i = i + 1;\n    end\n    return a[0];\n"),
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            1,
+        );
+        affine_ok(&main_with(
+            "    while i < 2 begin\n        if i == 1 begin\n            let b: [I64; 2] = a;\n            return 0;\n        end\n        let x: I64 = a[0];\n        i = i + 1;\n    end\n    return a[0];\n",
+        ));
+        affine_codes(
+            &main_with("    while i < 2 begin\n        i = i + 1;\n        let x: I64 = a[0];\n        let b: [I64; 2] = a;\n        continue;\n    end\n    return 0;\n"),
+            DiagnosticCode::MoveFromMaybeMovedValue,
+            2,
         );
     }
 }
