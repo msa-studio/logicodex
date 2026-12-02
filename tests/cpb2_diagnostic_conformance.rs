@@ -419,6 +419,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::CallableMetadataIntegrity => ElsewhereCli("tests/cpb2_callable_semantic_consumers.rs"),
         D::LayoutError => NotCheckReachable("no CLI fixture; owner decision"),
         D::IndexOutOfBounds => NotCheckReachable("no CLI fixture here; covered by src/semantic_gate.rs unit tests"),
+        D::UseAfterMove | D::MoveFromMaybeMovedValue => ElsewhereCli("tests/m13_affine_stage1.rs"),
     }
 }
 
@@ -427,10 +428,10 @@ fn conf_census_every_diagnostic_code_is_classified() {
     use DiagnosticCode as D;
     #[rustfmt::skip]
     let all = [D::ParserUnsupportedFeature, D::UnknownName, D::UnknownFunction, D::UnknownType, D::UnknownEnumVariant, D::EnumTypeMismatch, D::TypeMismatch,
-               D::UnsafeBoundaryViolation, D::FfiBoundaryViolation, D::LayoutError, D::DuplicateDefinition, D::DivisionByZero, D::CallableMetadataIntegrity, D::IndexOutOfBounds];
+               D::UnsafeBoundaryViolation, D::FfiBoundaryViolation, D::LayoutError, D::DuplicateDefinition, D::DivisionByZero, D::CallableMetadataIntegrity, D::IndexOutOfBounds, D::UseAfterMove, D::MoveFromMaybeMovedValue];
     assert_eq!(
         all.iter().collect::<HashSet<_>>().len(),
-        14,
+        16,
         "variant list drifted"
     );
     let here: BTreeSet<String> = all

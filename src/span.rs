@@ -89,6 +89,10 @@ pub enum DiagnosticCode {
     /// Fixed-array index outside `[0, len)`: rejected at compile time for
     /// constant indices and by the runtime guard (D1 failure action) otherwise.
     IndexOutOfBounds,
+    /// M13 Stage 1 affine: aggregate local read after it was moved.
+    UseAfterMove,
+    /// M13 Stage 1 affine: aggregate local read after a move on only some paths.
+    MoveFromMaybeMovedValue,
 }
 
 impl DiagnosticCode {

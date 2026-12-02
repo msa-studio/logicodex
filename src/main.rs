@@ -823,6 +823,7 @@ fn compile_v130_pipeline(
         current_return_type: None,
         policy,
         extern_symbols: std::collections::HashSet::new(),
+        affine_states: Default::default(),
     };
     semantic
         .check_lowered_module(&lowered)
@@ -1119,6 +1120,7 @@ fn v130_validate_file(file: &Path, dict: &Path) -> Result<()> {
         current_return_type: None,
         policy,
         extern_symbols: std::collections::HashSet::new(),
+        affine_states: Default::default(),
     };
     semantic
         .check_lowered_module(&lowered)
@@ -1218,6 +1220,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
         current_return_type: None,
         policy: ffi::CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: std::collections::HashSet::new(),
+        affine_states: Default::default(),
     };
     semantic
         .check_lowered_module(&lowered)

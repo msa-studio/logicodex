@@ -199,6 +199,7 @@ fn gate(lowered: &LoweredModule, types: &TypeRegistry) -> Result<(), Vec<Diagnos
         current_return_type: None,
         policy: CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: HashSet::new(),
+        affine_states: Default::default(),
     };
     ctx.check_lowered_module(lowered)
 }

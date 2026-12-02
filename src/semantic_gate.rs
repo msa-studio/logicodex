@@ -18,6 +18,28 @@ use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
 use crate::types::{CallableId, TypeId, TypeRegistry};
 use std::collections::HashMap;
 
+/// Affine ownership state of an aggregate (`Struct` / `Array`) local.
+/// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AffineState {
+    Owned,
+    Moved,
+    /// Moved on some control-flow paths only; reads are rejected conservatively.
+    MaybeMoved,
+}
+
+impl AffineState {
+    fn join(self, other: AffineState) -> AffineState {
+        if self == other {
+            self
+        } else {
+            AffineState::MaybeMoved
+        }
+    }
+}
+
+type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
+
 /// Frozen language-level callable metadata carried by `LoweredModule`.
 type CallableSignatures = HashMap<CallableId, HirCallableSignature>;
 
@@ -40,6 +62,9 @@ pub struct SemanticContext {
     /// capability gate checks them here directly — a Call to one of these names
     /// is a foreign call and must satisfy the CapabilityPolicy.
     pub extern_symbols: std::collections::HashSet<String>,
+    /// Affine ownership state of aggregate locals, keyed by `LocalId`.
+    /// Cleared per function and per run.
+    pub affine_states: HashMap<crate::hir::LocalId, AffineState>,
 }
 
 impl SemanticContext {
@@ -73,6 +98,7 @@ impl SemanticContext {
         self.loop_depth = 0;
         self.safety_context = SafetyContext::Safe;
         self.current_return_type = None;
+        self.affine_states.clear();
     }
 
     fn check_module_with_signatures(
@@ -660,8 +686,15 @@ impl SemanticContext {
                 let previous_return_type = self.current_return_type;
                 self.safety_context = function.safety;
                 self.current_return_type = Some(function.return_type.id);
+                self.affine_states.clear();
+                for param in &function.params {
+                    if self.is_affine_type(param.ty.id) {
+                        self.affine_states.insert(param.local, AffineState::Owned);
+                    }
+                }
                 self.check_block(&function.body, signatures);
                 self.check_missing_return(function.return_type.id, &function.body, item.span);
+                self.affine_states.clear();
                 self.current_return_type = previous_return_type;
                 self.safety_context = previous_safety;
             }
@@ -842,9 +875,15 @@ impl SemanticContext {
 
     fn check_statement(&mut self, stmt: &Spanned<HirStmt>, signatures: &CallableSignatures) {
         match &stmt.node {
-            HirStmt::Let { ty, value, .. } => {
+            HirStmt::Let { local, ty, value } => {
+                if self.is_affine_type(ty.id) {
+                    self.affine_states.insert(*local, AffineState::Owned);
+                }
                 if let Some(value) = value {
                     self.check_expression(value, signatures);
+                    if self.is_affine_type(ty.id) {
+                        self.consume_local_source(value, Some(*local));
+                    }
                     if !self.is_unit_type(ty.id) {
                         self.check_call_result_used_as_value(
                             value, stmt.span, "binding", signatures,
@@ -870,9 +909,18 @@ impl SemanticContext {
                 }
             }
             HirStmt::Assign { target, value } => {
-                self.check_expression(target, signatures);
+                // A whole-local target is a (re)initialization, not a read.
+                if !matches!(target.kind, HirExprKind::Local(_)) {
+                    self.check_expression(target, signatures);
+                }
                 self.check_expression(value, signatures);
                 self.check_assignment_target(target, stmt.span);
+                if let HirExprKind::Local(dest) = target.kind {
+                    if self.is_affine_type(target.ty.id) {
+                        self.affine_states.insert(dest, AffineState::Owned);
+                        self.consume_local_source(value, Some(dest));
+                    }
+                }
                 if !self.types_compatible(target.ty.id, value.ty.id) {
                     self.push_error(
                         DiagnosticCode::TypeMismatch,
@@ -898,22 +946,23 @@ impl SemanticContext {
             } => {
                 self.check_expression(condition, signatures);
                 self.check_condition_type(condition, stmt.span, "if");
+                let before = self.affine_states.clone();
                 self.check_block(then_branch, signatures);
+                let after_then = std::mem::replace(&mut self.affine_states, before.clone());
                 if let Some(else_branch) = else_branch {
                     self.check_block(else_branch, signatures);
                 }
+                // Missing else: the else path is the pre-branch state.
+                let after_else = std::mem::take(&mut self.affine_states);
+                self.affine_states = Self::join_affine(&before, &after_then, &after_else);
             }
             HirStmt::While { condition, body } => {
                 self.check_expression(condition, signatures);
                 self.check_condition_type(condition, stmt.span, "while");
-                self.loop_depth += 1;
-                self.check_block(body, signatures);
-                self.loop_depth -= 1;
+                self.check_loop_body(body, signatures);
             }
             HirStmt::Loop { body } => {
-                self.loop_depth += 1;
-                self.check_block(body, signatures);
-                self.loop_depth -= 1;
+                self.check_loop_body(body, signatures);
             }
             HirStmt::Break { .. } | HirStmt::Continue { .. } if self.loop_depth == 0 => {
                 self.push_error(
@@ -1021,9 +1070,90 @@ impl SemanticContext {
         }
     }
 
+    fn is_affine_type(&self, id: crate::types::TypeId) -> bool {
+        matches!(
+            self.types.resolve(id),
+            crate::types::TypeKind::Struct(_) | crate::types::TypeKind::Array { .. }
+        )
+    }
+
+    /// Join two branch-end states over the locals known before the branch.
+    fn join_affine(before: &AffineStates, a: &AffineStates, b: &AffineStates) -> AffineStates {
+        before
+            .iter()
+            .map(|(local, pre)| {
+                let left = a.get(local).copied().unwrap_or(*pre);
+                let right = b.get(local).copied().unwrap_or(*pre);
+                (*local, left.join(right))
+            })
+            .collect()
+    }
+
+    /// A direct aggregate local-to-local bind/assign consumes the source.
+    fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
+        if let HirExprKind::Local(src) = value.kind {
+            if Some(src) != dest && self.affine_states.contains_key(&src) {
+                self.affine_states.insert(src, AffineState::Moved);
+            }
+        }
+    }
+
+    /// Analyze a loop body from a snapshot and conservatively join its effects
+    /// with the pre-loop state. The body is re-analyzed once from the joined
+    /// state so a move in one iteration is seen by the next; diagnostics
+    /// identical to earlier ones are not duplicated.
+    fn check_loop_body(&mut self, body: &HirBlock, signatures: &CallableSignatures) {
+        let before = self.affine_states.clone();
+        self.loop_depth += 1;
+        self.check_block(body, signatures);
+        let after_first = std::mem::replace(&mut self.affine_states, before.clone());
+        let joined = Self::join_affine(&before, &before, &after_first);
+        self.affine_states = joined.clone();
+        let known = self.diagnostics.len();
+        self.check_block(body, signatures);
+        let mut seen: Vec<Diagnostic> = self.diagnostics[..known].to_vec();
+        let second: Vec<Diagnostic> = self.diagnostics.split_off(known);
+        for diagnostic in second {
+            if !seen.contains(&diagnostic) {
+                seen.push(diagnostic.clone());
+                self.diagnostics.push(diagnostic);
+            }
+        }
+        self.loop_depth -= 1;
+        let after_second = std::mem::take(&mut self.affine_states);
+        self.affine_states = Self::join_affine(&before, &joined, &after_second);
+    }
+
+    /// Reading a moved aggregate local is rejected; field/index reads reach
+    /// here through their base and are non-consuming.
+    fn check_affine_read(&mut self, local: crate::hir::LocalId, span: Span) {
+        match self.affine_states.get(&local).copied() {
+            Some(AffineState::Moved) => {
+                self.push_error(
+                    DiagnosticCode::UseAfterMove,
+                    span,
+                    "Ralat: Nilai agregat digunakan selepas dipindahkan".to_string(),
+                    "Error: Aggregate value used after move".to_string(),
+                );
+            }
+            Some(AffineState::MaybeMoved) => {
+                self.push_error(
+                    DiagnosticCode::MoveFromMaybeMovedValue,
+                    span,
+                    "Ralat: Nilai agregat mungkin telah dipindahkan pada sebahagian laluan kawalan"
+                        .to_string(),
+                    "Error: Aggregate value may have been moved on some control-flow paths"
+                        .to_string(),
+                );
+            }
+            _ => {}
+        }
+    }
+
     fn check_expression(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
         match &expr.kind {
-            HirExprKind::Literal(_) | HirExprKind::Local(_) | HirExprKind::Global(_) => {}
+            HirExprKind::Literal(_) | HirExprKind::Global(_) => {}
+            HirExprKind::Local(local) => self.check_affine_read(*local, expr.span),
             HirExprKind::Binary { left, op, right } => {
                 self.check_expression(left, signatures);
                 self.check_expression(right, signatures);
@@ -1869,6 +1999,7 @@ mod tests {
             current_return_type: None,
             policy: crate::ffi::CapabilityPolicy::with_runtime_builtins(),
             extern_symbols: std::collections::HashSet::new(),
+            affine_states: HashMap::new(),
         }
     }
 
@@ -2466,6 +2597,7 @@ pub fn validate_module(module: &HirModule, types: TypeRegistry) -> Result<(), Ve
         current_return_type: None,
         policy: crate::ffi::CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: std::collections::HashSet::new(),
+        affine_states: HashMap::new(),
     };
     ctx.check_module(module)
 }
@@ -2490,6 +2622,7 @@ pub fn validate_lowered_module(
         current_return_type: None,
         policy,
         extern_symbols: std::collections::HashSet::new(),
+        affine_states: HashMap::new(),
     };
     ctx.check_lowered_module(lowered)
 }
