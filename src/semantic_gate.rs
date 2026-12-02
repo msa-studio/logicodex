@@ -26,6 +26,10 @@ pub enum AffineState {
     Moved,
     /// Moved on some control-flow paths only; reads are rejected conservatively.
     MaybeMoved,
+    /// Affine `let` parameter (D7): readable, never assigned or moved out.
+    Borrowed,
+    /// Affine `inout` parameter (D7): writable in place, never moved out.
+    BorrowedMut,
 }
 
 impl AffineState {
@@ -260,6 +264,25 @@ impl SemanticContext {
                     ),
                 );
             }
+            // A missing mode reads as `Let`; only user functions may declare others.
+            if signature.kind != HirCallableKind::Function
+                && signature
+                    .param_modes
+                    .iter()
+                    .any(|mode| *mode != crate::ast::ParamMode::Let)
+            {
+                self.push_callable_metadata_error(
+                    Span::unknown(),
+                    format!(
+                        "Ralat: metadata callable `{}` rosak: mod parameter tidak konsisten",
+                        signature.name
+                    ),
+                    format!(
+                        "Error: corrupt callable metadata for `{}`: inconsistent parameter modes",
+                        signature.name
+                    ),
+                );
+            }
             if let Some(previous) = by_name.insert(signature.name.as_str(), *key) {
                 if previous != *key {
                     self.push_callable_metadata_error(
@@ -388,6 +411,22 @@ impl SemanticContext {
                             ),
                             format!(
                                 "Error: callable metadata for function '{name}' has parameter enum annotations inconsistent with the declaration"
+                            ),
+                        );
+                    }
+                    let declared: Vec<_> = function.params.iter().map(|param| param.mode).collect();
+                    let width = signature.param_modes.len().max(declared.len());
+                    if (0..width).any(|idx| {
+                        signature.param_modes.get(idx).copied().unwrap_or_default()
+                            != declared.get(idx).copied().unwrap_or_default()
+                    }) {
+                        self.push_callable_metadata_error(
+                            Span::unknown(),
+                            format!(
+                                "Ralat: metadata callable untuk fungsi '{name}' mempunyai mod parameter yang tidak konsisten dengan deklarasi"
+                            ),
+                            format!(
+                                "Error: callable metadata for function '{name}' has parameter modes inconsistent with the declaration"
                             ),
                         );
                     }
@@ -750,7 +789,12 @@ impl SemanticContext {
                 self.affine_states.clear();
                 for param in &function.params {
                     if self.is_affine_type(param.ty.id) {
-                        self.affine_states.insert(param.local, AffineState::Owned);
+                        let state = match param.mode {
+                            crate::ast::ParamMode::Let => AffineState::Borrowed,
+                            crate::ast::ParamMode::Inout => AffineState::BorrowedMut,
+                            crate::ast::ParamMode::Sink => AffineState::Owned,
+                        };
+                        self.affine_states.insert(param.local, state);
                     }
                 }
                 self.check_block(&function.body, signatures);
@@ -995,7 +1039,19 @@ impl SemanticContext {
                 self.check_assignment_target(target, stmt.span);
                 if let HirExprKind::Local(dest) = target.kind {
                     if self.is_affine_type(target.ty.id) {
-                        self.affine_states.insert(dest, AffineState::Owned);
+                        match self.affine_states.get(&dest) {
+                            Some(AffineState::Borrowed) => self.push_move_out_of_borrowed(
+                                stmt.span,
+                                "ditugaskan semula",
+                                "reassigned",
+                            ),
+                            // An `inout` parameter is rewritten in place and
+                            // stays borrowed.
+                            Some(AffineState::BorrowedMut) => {}
+                            _ => {
+                                self.affine_states.insert(dest, AffineState::Owned);
+                            }
+                        }
                         self.consume_local_source(value, Some(dest));
                     }
                 }
@@ -1093,6 +1149,15 @@ impl SemanticContext {
                 match expr {
                     Some(expr) => {
                         self.check_expression(expr, signatures);
+                        if let HirExprKind::Local(local) = expr.kind {
+                            if self.is_borrowed_param(local) {
+                                self.push_move_out_of_borrowed(
+                                    expr.span,
+                                    "dipulangkan",
+                                    "returned",
+                                );
+                            }
+                        }
                         if let Some(expected) = self.current_return_type {
                             if !self.is_unit_type(expected) {
                                 self.check_call_result_used_as_value(
@@ -1238,7 +1303,95 @@ impl SemanticContext {
     fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
         if let HirExprKind::Local(src) = value.kind {
             if Some(src) != dest && self.affine_states.contains_key(&src) {
-                self.affine_states.insert(src, AffineState::Moved);
+                if self.is_borrowed_param(src) {
+                    self.push_move_out_of_borrowed(value.span, "dipindahkan", "moved out");
+                } else {
+                    self.affine_states.insert(src, AffineState::Moved);
+                }
+            }
+        }
+    }
+
+    fn is_borrowed_param(&self, local: crate::hir::LocalId) -> bool {
+        matches!(
+            self.affine_states.get(&local),
+            Some(AffineState::Borrowed | AffineState::BorrowedMut)
+        )
+    }
+
+    fn push_move_out_of_borrowed(&mut self, span: Span, action_ms: &str, action_en: &str) {
+        self.push_error(
+            DiagnosticCode::MoveOutOfBorrowedParam,
+            span,
+            format!("Ralat: Parameter `let`/`inout` berjenis afin tidak boleh {action_ms}"),
+            format!("Error: Affine `let`/`inout` parameter cannot be {action_en}"),
+        );
+    }
+
+    /// D7 call-site rules over the callee's declared passing modes: `inout`
+    /// arguments must be whole locals (1), a local may not alias an `inout`
+    /// argument (2), borrowed parameters cannot feed `inout`/`sink` (3), and a
+    /// `sink` argument of affine type becomes `Moved` (4). Argument reads were
+    /// already checked, so a moved or maybe-moved `inout` source is rejected there.
+    fn check_call_pass_modes(&mut self, modes: &[crate::ast::ParamMode], args: &[HirExpr]) {
+        use crate::ast::ParamMode;
+        if modes.iter().all(|mode| *mode == ParamMode::Let) {
+            return;
+        }
+        for (arg, mode) in args.iter().zip(modes) {
+            if *mode != ParamMode::Inout {
+                continue;
+            }
+            match arg.kind {
+                HirExprKind::Local(local) => {
+                    if self.affine_states.get(&local) == Some(&AffineState::Borrowed) {
+                        self.push_move_out_of_borrowed(arg.span, "diubah", "mutated");
+                    }
+                }
+                _ => self.push_error(
+                    DiagnosticCode::InoutArgumentNotLocal,
+                    arg.span,
+                    "Ralat: Argumen `inout` mestilah pembolehubah tempatan yang lengkap"
+                        .to_string(),
+                    "Error: An `inout` argument must be a whole local variable".to_string(),
+                ),
+            }
+        }
+        let mut reported = Vec::new();
+        for (idx, arg) in args.iter().enumerate().take(modes.len()) {
+            let HirExprKind::Local(local) = arg.kind else {
+                continue;
+            };
+            let conflicts = args
+                .iter()
+                .zip(modes)
+                .take(idx)
+                .any(|(earlier, earlier_mode)| {
+                    matches!(earlier.kind, HirExprKind::Local(other) if other == local)
+                        && (*earlier_mode == ParamMode::Inout || modes[idx] == ParamMode::Inout)
+                });
+            if conflicts && !reported.contains(&local) {
+                reported.push(local);
+                self.push_error(
+                    DiagnosticCode::InoutAliasConflict,
+                    arg.span,
+                    "Ralat: Pembolehubah yang sama dihantar ke beberapa parameter dan satu ialah `inout`"
+                        .to_string(),
+                    "Error: The same local is passed to several parameters and one is `inout`"
+                        .to_string(),
+                );
+            }
+        }
+        for (arg, mode) in args.iter().zip(modes) {
+            if *mode != ParamMode::Sink {
+                continue;
+            }
+            if let HirExprKind::Local(local) = arg.kind {
+                if self.is_borrowed_param(local) {
+                    self.push_move_out_of_borrowed(arg.span, "dipindahkan", "moved out");
+                } else if self.affine_states.contains_key(&local) {
+                    self.affine_states.insert(local, AffineState::Moved);
+                }
             }
         }
     }
@@ -1433,6 +1586,10 @@ impl SemanticContext {
                             );
                         }
                     }
+                }
+
+                if !wrong_arity {
+                    self.check_call_pass_modes(&callable.param_modes, args);
                 }
 
                 // Only a frozen UserExtern has foreign-call provenance. Function,
@@ -2625,6 +2782,7 @@ mod tests {
                 name: name.to_string(),
                 kind,
                 param_enums: vec![None; params.len()],
+                param_modes: vec![crate::ast::ParamMode::Let; params.len()],
                 params,
                 return_type,
                 return_enum: None,
@@ -2966,6 +3124,142 @@ mod tests {
             DiagnosticCode::MoveFromMaybeMovedValue,
             2,
         );
+    }
+
+    // --- M13 D7 passing modes under the test-only affine override ---
+
+    const ARR: &str = "[I64; 2]";
+
+    /// `prelude` declares callees; `body` is the body of `main`.
+    fn modes(prelude: &str, body: &str) -> String {
+        format!(
+            "{prelude}function main() -> I64 begin\n    let a: {ARR} = [1, 2];\n    let d: {ARR} = [3, 4];\n{body}    return 0;\nend\n"
+        )
+    }
+
+    #[test]
+    fn affine_sink_argument_marks_caller_local_moved() {
+        let eat = format!("function eat(SINK x: {ARR}) -> I64 begin\n    return x[0];\nend\n");
+        affine_ok(&modes(&eat, "    let r: I64 = eat(a);\n"));
+        affine_codes(
+            &modes(&eat, "    let r: I64 = eat(a);\n    let s: I64 = a[0];\n"),
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+        // Malay spelling is the same mode.
+        let ambil = eat.replace("SINK", "AMBIL");
+        affine_codes(
+            &modes(&ambil, "    let r: I64 = eat(a);\n    let s: I64 = a[0];\n"),
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_inout_argument_stays_owned_and_must_be_owned() {
+        let bump = format!("function bump(INOUT x: {ARR}) begin\n    x[0] = 9;\nend\n");
+        affine_ok(&modes(
+            &bump,
+            "    bump(a);\n    bump(a);\n    let r: I64 = a[0];\n",
+        ));
+        affine_codes(
+            &modes(&bump, &format!("    let b: {ARR} = a;\n    bump(a);\n")),
+            DiagnosticCode::UseAfterMove,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_inout_argument_must_be_a_whole_local() {
+        let bump = format!("function bump(INOUT x: {ARR}) begin\n    x[0] = 9;\nend\n");
+        let prelude = format!("{bump}function pick() -> {ARR} begin\n    return [5, 6];\nend\n");
+        affine_codes(
+            &modes(&prelude, "    bump(pick());\n"),
+            DiagnosticCode::InoutArgumentNotLocal,
+            1,
+        );
+        affine_codes(
+            &modes(&prelude, "    bump([7, 8]);\n"),
+            DiagnosticCode::InoutArgumentNotLocal,
+            1,
+        );
+        affine_codes(
+            &format!(
+                "{bump}function main() -> I64 begin\n    let g: [[I64; 2]; 1] = [[1, 2]];\n    bump(g[0]);\n    return 0;\nend\n"
+            ),
+            DiagnosticCode::InoutArgumentNotLocal,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_inout_alias_conflict_is_rejected() {
+        let two = format!("function two(INOUT x: {ARR}, y: {ARR}) begin\n    x[0] = y[0];\nend\n");
+        affine_codes(
+            &modes(&two, "    two(a, a);\n"),
+            DiagnosticCode::InoutAliasConflict,
+            1,
+        );
+        affine_ok(&modes(&two, "    two(a, d);\n"));
+        let reads = format!(
+            "function two(x: {ARR}, y: {ARR}) -> I64 begin\n    return x[0] + y[0];\nend\n"
+        );
+        affine_ok(&modes(&reads, "    let r: I64 = two(a, a);\n"));
+    }
+
+    #[test]
+    fn affine_let_parameter_cannot_move_out_or_be_reassigned() {
+        let eat = format!("function eat(SINK x: {ARR}) -> I64 begin\n    return x[0];\nend\n");
+        let bump = format!("function bump(INOUT x: {ARR}) begin\n    x[0] = 1;\nend\n");
+        let cases = [
+            format!("function f(p: {ARR}) -> I64 begin\n    let b: {ARR} = p;\n    return b[0];\nend\n"),
+            format!("function f(p: {ARR}) -> {ARR} begin\n    return p;\nend\n"),
+            format!("function f(p: {ARR}) -> I64 begin\n    let q: {ARR} = [1, 2];\n    p = q;\n    return 0;\nend\n"),
+            format!("{eat}function f(p: {ARR}) -> I64 begin\n    return eat(p);\nend\n"),
+            format!("{bump}function f(p: {ARR}) -> I64 begin\n    bump(p);\n    return 0;\nend\n"),
+        ];
+        for source in cases {
+            let source = format!("{source}function main() -> I64 begin\n    return 0;\nend\n");
+            affine_codes(&source, DiagnosticCode::MoveOutOfBorrowedParam, 1);
+        }
+        // Reading a `let` parameter stays fine.
+        affine_ok(&format!(
+            "function f(p: {ARR}) -> I64 begin\n    return p[0] + p[1];\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"
+        ));
+    }
+
+    #[test]
+    fn affine_inout_parameter_cannot_move_out_but_can_be_rewritten() {
+        let eat = format!("function eat(SINK x: {ARR}) -> I64 begin\n    return x[0];\nend\n");
+        let bump = format!("function bump(INOUT x: {ARR}) begin\n    x[0] = 1;\nend\n");
+        let cases = [
+            format!("function f(INOUT p: {ARR}) -> I64 begin\n    let b: {ARR} = p;\n    return b[0];\nend\n"),
+            format!("function f(INOUT p: {ARR}) -> {ARR} begin\n    return p;\nend\n"),
+            format!("{eat}function f(INOUT p: {ARR}) -> I64 begin\n    return eat(p);\nend\n"),
+        ];
+        for source in cases {
+            let source = format!("{source}function main() -> I64 begin\n    return 0;\nend\n");
+            affine_codes(&source, DiagnosticCode::MoveOutOfBorrowedParam, 1);
+        }
+        // Rewriting in place and re-lending to another `inout` are allowed, and
+        // rewriting does not make the parameter movable afterwards.
+        affine_ok(&format!(
+            "{bump}function f(INOUT p: {ARR}) -> I64 begin\n    let q: {ARR} = [1, 2];\n    p = q;\n    bump(p);\n    return p[0];\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"
+        ));
+        affine_codes(
+            &format!(
+                "function f(INOUT p: {ARR}) -> I64 begin\n    let q: {ARR} = [1, 2];\n    p = q;\n    let b: {ARR} = p;\n    return 0;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"
+            ),
+            DiagnosticCode::MoveOutOfBorrowedParam,
+            1,
+        );
+    }
+
+    #[test]
+    fn affine_sink_parameter_is_owned_and_movable() {
+        affine_ok(&format!(
+            "function f(SINK p: {ARR}) -> {ARR} begin\n    let b: {ARR} = p;\n    return b;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"
+        ));
     }
 }
 

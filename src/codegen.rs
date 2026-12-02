@@ -689,8 +689,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
         // 1. Determine LLVM parameter types
         let mut param_types: Vec<BasicTypeEnum<'ctx>> = Vec::new();
+        // `inout` is an ABI detail: a pointer to the caller's storage. It is
+        // never a HIR type.
         for param in &function.params {
-            param_types.push(self.hir_type_to_llvm(param.ty)?);
+            if param.mode == crate::ast::ParamMode::Inout {
+                param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+            } else {
+                param_types.push(self.hir_type_to_llvm(param.ty)?);
+            }
         }
 
         // 1b. Struct-return ABI (sret): a struct-returning function takes a
@@ -745,10 +751,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.hir_local_allocs.clear();
 
         // 5. Allocate parameters as local variables
-        for (idx, HirParam { local, ty, .. }) in function.params.iter().enumerate() {
+        for (idx, HirParam { local, ty, mode }) in function.params.iter().enumerate() {
             let param_val = func
                 .get_nth_param((idx + param_offset) as u32)
                 .ok_or_else(|| anyhow!("function param {} out of range", idx))?;
+            if *mode == crate::ast::ParamMode::Inout {
+                // The incoming pointer is the caller's alloca: bind it as this
+                // local's storage so reads and writes go through it.
+                self.hir_local_types.insert(local.0, *ty);
+                self.hir_local_allocs
+                    .insert(local.0, param_val.into_pointer_value());
+                continue;
+            }
             // Fixed-width: wrap an incoming narrow-typed parameter to its width.
             let param_val = match param_val {
                 BasicValueEnum::IntValue(iv) => {
@@ -1914,7 +1928,23 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if let Some(buf) = sret_buf {
             llvm_args.push(buf.into());
         }
-        for arg in args {
+        for (idx, arg) in args.iter().enumerate() {
+            let mode = signature
+                .param_modes
+                .get(idx)
+                .copied()
+                .unwrap_or(crate::ast::ParamMode::Let);
+            if mode == crate::ast::ParamMode::Inout {
+                // Pass the caller's own alloca; semantic_gate guarantees a whole local.
+                let crate::hir::HirExprKind::Local(local) = &arg.kind else {
+                    return Err(anyhow!(
+                        "[InoutArgumentNotLocal] inout argument to '{}' is not a whole local at LLVM entry",
+                        signature.name
+                    ));
+                };
+                llvm_args.push(self.local_ptr(local.0)?.into());
+                continue;
+            }
             let val = self.emit_hir_expr(arg, func)?;
             llvm_args.push(val.into());
         }
@@ -2859,6 +2889,7 @@ mod tests {
             kind: HirCallableKind::Function,
             params: Vec::new(),
             param_enums: Vec::new(),
+            param_modes: Vec::new(),
             return_type,
             return_enum: None,
             is_variadic: false,
