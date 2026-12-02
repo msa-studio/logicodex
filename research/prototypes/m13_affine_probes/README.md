@@ -15,6 +15,15 @@ candidate `M13`, stage `affine-stage1`.
   diagnostics are observed; nothing is compiled or run.
 - The frozen C0 corpus (`research/prototypes/c0_corpus`) is not modified.
 
+## Historical status (D5)
+
+The recorded rejection results (`UseAfterMove`, `MoveFromMaybeMovedValue`) are
+**historical**: they were observed under Stage 1 semantics where every struct
+and array is affine. Under owner-accepted D5 every currently representable type
+is `Copy`, so these programs are expected to be accepted after PR-2. They are
+**pending PR-2 re-evaluation**; no rerun has been performed and `evidence.json`
+is unchanged. See `governance_status` in `manifest.json`.
+
 ## Probes
 
 | ID | Probe | Status | Expected |
