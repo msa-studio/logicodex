@@ -1,0 +1,131 @@
+{
+  "schema": "m13-affine-probes/1",
+  "baseline_sha": "02fbd7a86ed86023be825f99ae06ef6e96ddc14f",
+  "candidate_name": "M13",
+  "stage": "affine-stage1",
+  "claim": "Partial C2 semantic evidence only (3/8 evaluated, 5/8 deferred); not full M13; not SCR/region/string/array evidence; no native performance claim.",
+  "candidate_head": "35194483a33fafe460c58bdafa90643d226cc6c3",
+  "compiler": "/home/msastudio/logicodex-stage-b-m13-affine-probes-20261202/target/debug/logicodex",
+  "repetitions": 3,
+  "summary": {
+    "evaluated": 3,
+    "deferred": 5,
+    "total": 8
+  },
+  "probes": [
+    {
+      "id": "C0-D-01",
+      "probe": "move",
+      "status": "EVALUATED",
+      "source": "struct Point begin\n    x: I64;\n    y: I64;\nend\nfunction main() -> I64 begin\n    let a: Point = Point(1, 2);\n    let b: Point = a;\n    return a.x;\nend\n",
+      "source_sha256": "7b3efc5f8acb7b589c7bb0417a429387e45fbf89954a147f2f5ccae1b6bf1c90",
+      "expected": {
+        "code": "UseAfterMove",
+        "count": 1
+      },
+      "observed": {
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "387019c734b6f4138853417ba84aa72c07fa735d7f6d3560f755a45c9704b60d",
+        "code": "UseAfterMove",
+        "code_count": 1
+      },
+      "repetitions": 3,
+      "deterministic": true,
+      "rerun_status": "DETERMINISTIC"
+    },
+    {
+      "id": "C0-D-02",
+      "probe": "use-after-move",
+      "status": "EVALUATED",
+      "source": "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = a;\n    let x: I64 = a[0];\n    return a[1];\nend\n",
+      "source_sha256": "1a60f086c94764261261dfda879d3ba71c78d395a1a238e445071477629cbbd0",
+      "expected": {
+        "code": "UseAfterMove",
+        "count": 2
+      },
+      "observed": {
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "5ead65c97f1ff728ea263cf824374cd61ee402406c3db87dbff99b638aebed42",
+        "code": "UseAfterMove",
+        "code_count": 2
+      },
+      "repetitions": 3,
+      "deterministic": true,
+      "rerun_status": "DETERMINISTIC"
+    },
+    {
+      "id": "C0-D-03",
+      "probe": "maybe-moved-branch-loop",
+      "status": "EVALUATED",
+      "source": "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    if true begin\n        let b: [I64; 2] = a;\n    end\n    return a[0];\nend\n",
+      "source_sha256": "f4ea0fc1a76c3efe9e43ff30a37480094539be861c3e98a7b8205c058879c85b",
+      "expected": {
+        "code": "MoveFromMaybeMovedValue",
+        "count": 1
+      },
+      "observed": {
+        "exit_code": 1,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "9b123a01fe760dbbc0facddaf49e5be1337f9f9925fa14bae20ecb461eeb7897",
+        "code": "MoveFromMaybeMovedValue",
+        "code_count": 1
+      },
+      "repetitions": 3,
+      "deterministic": true,
+      "rerun_status": "DETERMINISTIC",
+      "variants": [
+        {
+          "name": "loop",
+          "source": "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let i: I64 = 0;\n    while i < 2 begin\n        let b: [I64; 2] = a;\n        i = i + 1;\n    end\n    return 0;\nend\n",
+          "source_sha256": "6d4b2ad417f423b7a2bd1aa558a4953420850d411ba65c04a6724805eca13ee1",
+          "expected": {
+            "code": "MoveFromMaybeMovedValue",
+            "count": 1
+          },
+          "observed": {
+            "exit_code": 1,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "4071f981901c578c88823bc510324d684a30c6a82147dbe5b7e4828c4f8f4aee",
+            "code": "MoveFromMaybeMovedValue",
+            "code_count": 1
+          },
+          "repetitions": 3,
+          "deterministic": true,
+          "rerun_status": "DETERMINISTIC"
+        }
+      ]
+    },
+    {
+      "id": "C0-D-04",
+      "probe": "nested-region",
+      "status": "DEFERRED_PENDING_STAGE",
+      "reason": "Requires region syntax/semantics; Stage 1 has no regions."
+    },
+    {
+      "id": "C0-D-05",
+      "probe": "temporary-region-escape",
+      "status": "DEFERRED_PENDING_STAGE",
+      "reason": "Requires SCR/region escape analysis; excluded from Stage 1."
+    },
+    {
+      "id": "C0-D-06",
+      "probe": "scoped-reference-storage-return",
+      "status": "DEFERRED_PENDING_STAGE",
+      "reason": "Requires scoped references and borrow tracking; excluded from Stage 1."
+    },
+    {
+      "id": "C0-D-07",
+      "probe": "string-ownership-allocation",
+      "status": "DEFERRED_PENDING_STAGE",
+      "reason": "Requires string ownership and allocation model; String stays copy in Stage 1."
+    },
+    {
+      "id": "C0-D-08",
+      "probe": "array-capacity-overflow",
+      "status": "DEFERRED_PENDING_STAGE",
+      "reason": "Requires array capacity/allocation policy; not supported by Stage 1."
+    }
+  ]
+}
