@@ -1,8 +1,18 @@
 # Diagnostic Message Catalog Foundation
 
-Status: `DRAFT_DESIGN_PROPOSAL` — design only. Owner design approval: not yet
-recorded. Implementation authorization: not granted. No compiler code is
-added or changed by this document.
+Status: `SUBSET_APPROVED_STAGE_B` — owner design approval recorded 2026-12-01
+([`../governance/stage-b-rfc-design-approval.json`](../governance/stage-b-rfc-design-approval.json));
+a subset is approved for Stage B on 2026-12-02 as decisions DG-1..DG-7 (section
+7) by owner `adyabd79`, section 12 of
+[`../governance/stage-b-master-decisions-and-pr-plan.md`](../governance/stage-b-master-decisions-and-pr-plan.md)
+(section 4.6; machine-readable in
+[`../governance/stage-b-decisions-final.json`](../governance/stage-b-decisions-final.json)).
+Only that subset is approved; the rest of this document stays design-only and
+deferred (see section 7). Implementation is authorized only through plan cards
+PR-05, PR-19, PR-20, PR-21 and PR-22; this document adds or changes no compiler
+code. The NR-2 owner copy is
+[`../governance/naming-rule-nr2-message-catalog.md`](../governance/naming-rule-nr2-message-catalog.md).
+Diagnostic catalog foundation closure: NOT recorded.
 
 Document ID: `RFC-B-DIAG`. Gate: Stage B B-01 docs-only RFC gate.
 
@@ -315,7 +325,22 @@ Design-only recommendation; storage format and location are OD-DIAG-5.
 - `rfc-f64-typed-input-foundation.md` (existing, unmodified): its diagnostic
   contract would consume this catalog later; no change made here.
 
-## 7. Open owner decisions
+## 7. Owner decisions (Stage B subset, DG-1..DG-7)
+
+Resolved 2026-12-02. In the table below, where DG-n differs from the
+originally proposed text in sections 3 and 8, DG-n governs.
+
+| ID | Resolution | Covers |
+|---|---|---|
+| DG-1 | NR-2: all message text in `dict/messages.json`, embedded with `include_str!` | OD-DIAG-5 for templates |
+| DG-2 | Catalog entries hold a map of languages; `ms` and `en` mandatory; adding a language is catalog data, not a compiler change | D-3 |
+| DG-3 | Default output = Malay then English; CLI `--lang ms\|en\|both` added in PR-21; precedence: option > default; project/locale inputs deferred | OD-DIAG-3 |
+| DG-4 | `Diagnostic` gains `template: &'static str` and `fields: Vec<(String, String)>`; text rendered at output | D-2 |
+| DG-5 | F-DIAG-001 fixed in Stage B: `main.rs` span recovery reads structured fields, not prose (PR-21) | — |
+| DG-6 | Identity = frozen `DiagnosticCode` names (D17), registry `docs/governance/stage-b-diagnostic-identities.json` (PR-22); `LDX-` numbering deferred | OD-DIAG-1, OD-DIAG-2 |
+| DG-7 | Machine-readable output, version window and emergency encoding: deferred | OD-DIAG-4, OD-DIAG-6, OD-DIAG-7 |
+
+Original design-stage table (historical; rows resolved above are superseded):
 
 | ID | Decision | Default if undecided |
 |---|---|---|

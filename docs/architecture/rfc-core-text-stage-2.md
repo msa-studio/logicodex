@@ -1,7 +1,22 @@
 # RFC: `core.text` Stage 2
 
-Status: `DRAFT_DESIGN_PROPOSAL` — design only. Owner design approval: not yet
-recorded. Implementation authorization: not granted.
+Status: `APPROVED_WITH_RESOLUTIONS_TX_1_TX_10` — owner design approval recorded
+2026-12-01
+([`../governance/stage-b-rfc-design-approval.json`](../governance/stage-b-rfc-design-approval.json));
+approved on 2026-12-02 with resolutions TX-1..TX-10 (section 9) by owner
+`adyabd79`, section 12 of
+[`../governance/stage-b-master-decisions-and-pr-plan.md`](../governance/stage-b-master-decisions-and-pr-plan.md)
+(section 4.1; machine-readable in
+[`../governance/stage-b-decisions-final.json`](../governance/stage-b-decisions-final.json)).
+Implementation is authorized only through plan cards PR-07 (text operations),
+PR-08 (`PAPAR` text output) and PR-18 (`std.path`); none is implemented by this
+document. `core.text` Stage 2 closure: NOT recorded.
+
+Historical text: sections 1–8 and 10–13 are the original design proposal and
+are preserved. Where they say "unresolved", "BLOCKING" or "not selected"
+(OD-TEXT-1..5, OD-RFP-1, OD-MEM-1), section 9 below and the decision records
+govern. Where the original `concat`/`slice` signatures differ from TX-6, TX-6
+governs (in-place forms).
 
 Document ID: `RFC-B-TEXT`. Gate: Stage B B-01 docs-only RFC gate.
 
@@ -244,7 +259,28 @@ tests in the repository's test-entry accounting.
    [`../governance/architecture-change-control.md`](../governance/architecture-change-control.md).
 6. Roadmap rule: no start unless authority names it and the RFC is approved.
 
-## 9. Open owner decisions
+## 9. Owner decisions and resolutions TX-1..TX-10
+
+Resolved 2026-12-02. These resolutions amend sections 3 and 8 where they differ.
+
+| ID | Resolution |
+|---|---|
+| TX-1 (OD-TEXT-1) | `length` = bytes. Scalar count is separate: `text_scalar_count(t) -> I64` |
+| TX-2 (OD-TEXT-2) | = D1 failure policy (`INV-RFP-1`). Runtime IDs: 1002 capacity, 1003 range, 1004 not on a UTF-8 scalar boundary, 1005 invalid byte for text |
+| TX-3 (OD-TEXT-3) | Moot: OD-MEM-1 is decided (D10); all operations may ship |
+| TX-4 (OD-TEXT-4) | No new literal escapes in Stage B |
+| TX-5 (OD-TEXT-5) | Abstract ABI accepted. Physical layouts: literal `String` = existing pointer form (Copy, static); `STR[N]` = `{U32 len, bytes[N]}` via `LayoutEngine` |
+| TX-6 | The RFC's value-returning `concat`/`slice` are realised in place under D7: `text_append(UBAH dst, src)`, `text_slice(UBAH dst, src, start, end)` with half-open byte offsets `[start, end)` |
+| TX-7 | UTF-8 invariant holds for every `STR[N]`: literals validated by the lexer; `text_append` preserves validity; `text_slice` checks scalar boundaries (1004); `text_push_byte` accepts only ASCII 0–127 (1005 otherwise); I/O input validated (`IoError::InvalidUtf8`) |
+| TX-8 | `==` and `!=` supported between text values (`STR[N]` with `STR[M]` or with a literal), lowered to the same code as `text_eq`; ordering `<`/`>` stays out of scope |
+| TX-9 | Stage B intrinsic set (English names in code; Malay aliases only in `dict/core_map.json`): `text_len`, `text_eq`, `text_append`, `text_copy`, `text_clear`, `text_slice`, `text_byte_at`, `text_push_byte`, `text_append_i64`, `text_scalar_count` |
+| TX-10 | `core.text` Stage 2 API = these intrinsics; `lib/core/text.std.toml` documents them; the Stage 1 emptiness helpers stay |
+
+Memory-relevant rules (D12): no borrowed views; results written into an
+`UBAH dst: STR[N]`; every capacity overflow → 1002; every range or boundary
+violation → 1003/1004.
+
+Original design-stage table (historical; superseded by the resolutions above):
 
 | ID | Decision | Default if undecided |
 |---|---|---|
