@@ -90,6 +90,7 @@ fn gate(
         current_return_type: None,
         policy: policy(allowed),
         extern_symbols: HashSet::new(),
+        affine_states: Default::default(),
     };
     ctx.check_lowered_module(lowered)
 }
@@ -1323,6 +1324,7 @@ fn semantic_context_is_reset_between_runs() {
         current_return_type: None,
         policy: policy(&["first", "second"]),
         extern_symbols: HashSet::new(),
+        affine_states: Default::default(),
     };
     ctx.check_lowered_module(&bad)
         .expect_err("corrupt artifact fails");

@@ -32,6 +32,7 @@ fn direct_context() -> SemanticContext {
         current_return_type: None,
         policy: CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: HashSet::new(),
+        affine_states: Default::default(),
     }
 }
 
