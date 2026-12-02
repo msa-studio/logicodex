@@ -1,0 +1,274 @@
+{
+  "baseline_sha": "02fbd7a86ed86023be825f99ae06ef6e96ddc14f",
+  "cases": [
+    {
+      "baseline_command": "logicodex compile examples/00_sanity.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "42\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-00",
+      "memory_intent_tags": [
+        "none"
+      ],
+      "path": "examples/00_sanity.ldx",
+      "sha256": "fc42d31ed031600bebe7aea4e047dfcd2be3926dfb1014ce40098c88bfb93292",
+      "source_category": "scalar-literal"
+    },
+    {
+      "baseline_command": "logicodex compile examples/01a_variables.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "5\n10\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-01A",
+      "memory_intent_tags": [
+        "reassignment",
+        "scalar-copy"
+      ],
+      "path": "examples/01a_variables.ldx",
+      "sha256": "7d63cf645eaffd683bb1e77755507e17341fe4d91c4f3ed4d1d2de37d1716f9f",
+      "source_category": "variables"
+    },
+    {
+      "baseline_command": "logicodex compile examples/01b_arithmetic.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "13\n26\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-01B",
+      "memory_intent_tags": [
+        "scalar-copy"
+      ],
+      "path": "examples/01b_arithmetic.ldx",
+      "sha256": "bf4d2d51353256f7a9a8eaeb10f2cd9f674461bb0cbf4522c78beef669a1ce12",
+      "source_category": "arithmetic"
+    },
+    {
+      "baseline_command": "logicodex compile examples/01c_boolean.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "0\n257\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-01C",
+      "memory_intent_tags": [
+        "scalar-copy"
+      ],
+      "path": "examples/01c_boolean.ldx",
+      "sha256": "0988b8ee30b2f336f620e18d3ae0d65cbb422f422188add27b36940cd3b13f0d",
+      "source_category": "boolean"
+    },
+    {
+      "baseline_command": "logicodex compile examples/02a_if_then_else.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "10\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-02A",
+      "memory_intent_tags": [
+        "branch",
+        "nested-scope"
+      ],
+      "path": "examples/02a_if_then_else.ldx",
+      "sha256": "094a17b1d2857c7fff2190e13cc82094d8b9dbbf38c5d37d0cc1c04c2543489a",
+      "source_category": "control-flow"
+    },
+    {
+      "baseline_command": "logicodex compile examples/02b_while_loop.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "0\n1\n2\n3\n4\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-02B",
+      "memory_intent_tags": [
+        "loop",
+        "nested-scope",
+        "reassignment"
+      ],
+      "path": "examples/02b_while_loop.ldx",
+      "sha256": "5834676aef7df5466e310f3dcd1a1f1e25a550f0e1a0635cf4851f5edf76bf17",
+      "source_category": "control-flow"
+    },
+    {
+      "baseline_command": "logicodex compile examples/02c_loop_break_continue.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "3\n4\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-02C",
+      "memory_intent_tags": [
+        "early-exit",
+        "loop",
+        "nested-scope"
+      ],
+      "path": "examples/02c_loop_break_continue.ldx",
+      "sha256": "91c4bc9e8b8bcf9e05714afccbd48c80f24e74ac74c860995936497d428d497b",
+      "source_category": "control-flow"
+    },
+    {
+      "baseline_command": "logicodex compile examples/03a_functions.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "7\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-03A",
+      "memory_intent_tags": [
+        "call-boundary",
+        "scalar-copy"
+      ],
+      "path": "examples/03a_functions.ldx",
+      "sha256": "47ab95d2299771444a99bc5750a0a88de96bd79c897af8a32f4e7596ed47cc97",
+      "source_category": "functions"
+    },
+    {
+      "baseline_command": "logicodex compile examples/03b_recursion.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "120\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-03B",
+      "memory_intent_tags": [
+        "call-boundary",
+        "recursion",
+        "scalar-copy"
+      ],
+      "path": "examples/03b_recursion.ldx",
+      "sha256": "1f5ddc2034e321cfb6c978d2171e96c196528a21d78e03b76a4c19fa6e2518b2",
+      "source_category": "functions"
+    },
+    {
+      "baseline_command": "logicodex compile examples/04a_struct.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "3\n4\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-04A",
+      "memory_intent_tags": [
+        "aggregate-construction",
+        "field-access",
+        "fixed-size-aggregate"
+      ],
+      "path": "examples/04a_struct.ldx",
+      "sha256": "53f56eb20c90e743dce37bd42acd016a2e7f23a64f02a2f29b65f1add752e661",
+      "source_category": "aggregates"
+    },
+    {
+      "baseline_command": "logicodex compile examples/04b_bitwise.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "8\n14\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-04B",
+      "memory_intent_tags": [
+        "scalar-copy"
+      ],
+      "path": "examples/04b_bitwise.ldx",
+      "sha256": "00b544b4c181c6705f0e29e8887a97ecfc08206ed1408b77898a3a0b73a776b3",
+      "source_category": "arithmetic"
+    },
+    {
+      "baseline_command": "logicodex compile examples/05_comprehensive.ldx -o OUT && OUT",
+      "expected": {
+        "compile_exit": 0,
+        "run_exit": 0,
+        "stderr": "",
+        "stdout": "30\n"
+      },
+      "expected_provenance": "observed hosted Linux x86_64 build of unmodified baseline; not endorsement of semantics",
+      "id": "C0-B-05",
+      "memory_intent_tags": [
+        "call-boundary",
+        "loop",
+        "nested-scope",
+        "scalar-copy"
+      ],
+      "path": "examples/05_comprehensive.ldx",
+      "sha256": "fe4dc4a3acc81e3ef6bf837ee03094dcc12fcaa056d634649c84a583bc76c1d6",
+      "source_category": "mixed"
+    }
+  ],
+  "claim": "Frozen baseline subset only; not a claim that M13 is implemented; no candidate result.",
+  "deferred_cases": [
+    {
+      "id": "C0-D-01",
+      "probe": "move",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-02",
+      "probe": "use-after-move",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-03",
+      "probe": "maybe-moved-branch-loop",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-04",
+      "probe": "nested-region",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-05",
+      "probe": "temporary-region-escape",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-06",
+      "probe": "scoped-reference-storage-return",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-07",
+      "probe": "string-ownership-allocation",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    },
+    {
+      "id": "C0-D-08",
+      "probe": "array-capacity-overflow",
+      "status": "DEFERRED_PENDING_M13_SYNTAX_OR_POLICY"
+    }
+  ],
+  "hg7_status": "NOT_YET_EVALUATED",
+  "kind": "FROZEN_BASELINE_SUBSET",
+  "reruns_minimum": 3,
+  "schema": "c0-corpus-manifest/1",
+  "toolchain": {
+    "llvm-config": "18.1.3",
+    "rustc": "1.100.0"
+  }
+}

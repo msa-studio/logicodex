@@ -5,6 +5,12 @@ Owner record: [`stage-b-memory-owner-selection-m13-m00.json`](../governance/stag
 
 ## 1. Owner direction (recorded, not re-decided)
 
+C1/C2 **validate** the owner-directed M13 core + M00 freestanding policy
+against a frozen corpus. They do not compare candidates, rank models, or
+select a model; the selection is already recorded in the owner record above.
+A C1/C2 failure is evidence about the direction's fitness on the C0 corpus,
+not a trigger to re-open selection inside this plan.
+
 - **M13** (MVS + Affine + Region + SCR) is the core semantic direction.
 - **M00** fixed-capacity is the freestanding storage policy.
 - **M14** generational handles and **M15** reference counting are deferred
@@ -29,8 +35,9 @@ Live verified facts at the pinned baseline:
 - Toolchain: `rustc 1.100.0` (`rust-toolchain.toml` channel `1.100.0`; the
   active toolchain is overridden by that file); `llvm-config 18.1.3`.
 - No M00/M13 candidate selector exists in the production CLI.
-- No C0 corpus exists in the repository.
-- No `q`/metadata/check/`.text` harness exists.
+- A frozen C0 *baseline subset* (12 existing examples) is recorded in
+  `research/prototypes/c0_corpus/` (section 5). It is not a candidate corpus.
+- No `acceptance_rate`/metadata/check/`.text`/`q` harness exists.
 
 Therefore C1/C2 native execution remains `BLOCKED_PENDING_CANDIDATE_HARNESS`.
 It is **not executed**. The unblock steps are: define and freeze the C0 corpus
@@ -47,8 +54,8 @@ without adding an unauthorized CLI flag, and write the metrics harness
 | Toolchain recorded (rustc 1.100.0, llvm-config 18.1.3) | PASS | live `rustc --version`, `llvm-config --version` |
 | Command-contract probes (hosted, freestanding `--emit-ir`, default-target `--object-only`) | PASS | executed at `02fbd7a`; see section 7. Command-contract probes only, not M00/M13 evidence |
 | M00/M13 candidate selector | NOT_YET_VERIFIED | none found in production CLI |
-| C0 corpus | NOT_YET_VERIFIED | none present |
-| Metrics (`q`, metadata bytes, checks/op, `.text` delta) | NOT_YET_VERIFIED | no harness |
+| C0 corpus | PARTIAL | baseline subset frozen in `research/prototypes/c0_corpus/manifest.json` (12 cases, validator PASS); 8 model-specific probes `DEFERRED_PENDING_M13_SYNTAX_OR_POLICY` |
+| Metrics (`acceptance_rate`, metadata bytes, checks/op, `.text` delta, `q`) | NOT_YET_VERIFIED | no harness |
 | Candidate execution (C1/C2) | BLOCKED | `BLOCKED_PENDING_CANDIDATE_HARNESS` |
 
 No M00 or M13 native candidate has been executed. No performance is claimed.
@@ -62,7 +69,7 @@ does not change the blocked C1/C2 conclusion.
 
 ## 3. Single pinned baseline
 
-Both candidates are built and measured from the same `baseline_sha`, same
+Baseline and candidate are built and measured from the same `baseline_sha`, same
 toolchain (rustc and LLVM versions recorded), same host, same C0 corpus. Any
 candidate delta is a patch on that SHA; the SHA is never moved mid-experiment.
 
@@ -85,14 +92,30 @@ C0 corpus and does not constitute the production design.
 
 ## 5. C0 corpus
 
-One common corpus, frozen before any candidate run, run identically under both
-candidates and the unmodified baseline.
+One common corpus, frozen before any candidate run, run identically under the
+candidate and the unmodified baseline.
 
-- Membership, file paths, and content hashes are `NOT_YET_DEFINED`. No C0
-  corpus is present in the repository at the pinned baseline `02fbd7a`.
+- **Baseline subset (frozen).** 12 existing repository examples with SHA-256,
+  expected baseline command and exit semantics, and memory-intent tags are
+  recorded in `research/prototypes/c0_corpus/manifest.json` and checked by
+  `validate_manifest.py`. Expected outputs were observed from a hosted build of
+  the unmodified baseline; they are baseline behavior, not endorsement. This is
+  a frozen baseline subset, **not** a claim that M13 is implemented.
+- **Deferred model-specific probes.** 8 probes (move, use-after-move,
+  maybe-moved branch/loop, nested region, temporary region escape, scoped
+  reference storage/return, string ownership/allocation, array-capacity
+  overflow) are listed with status `DEFERRED_PENDING_M13_SYNTAX_OR_POLICY`.
+  No production syntax or selector exists, so no source, hash, or result is
+  invented for them.
 - Each program records expected result (exit code, stdout, stderr).
-- Must include: fixed-size aggregates, copy/move of aggregates, nested scopes,
-  array indexing (in-range), and region-bounded temporaries.
+- Coverage must include: fixed-size aggregates, copy/move of aggregates, nested
+  scopes, array indexing (in-range), region-bounded temporaries, and, for
+  C0/HG-7, **string ownership, allocation policy, and array bounds**.
+- **String cases are deferred and HG-7 is `NOT_YET_EVALUATED`.** The current
+  compiler has no verified string-ownership candidate semantics, so string
+  ownership/allocation cases carry no expected result and HG-7 stays
+  `NOT_YET_EVALUATED` until the candidate stage. Array-bounds cases are
+  likewise only the in-range baseline subset plus the deferred capacity probe.
 - The corpus manifest (path, sha256, expected result) is committed before the
   first candidate run. Corpus changes after that invalidate prior results.
 
@@ -100,15 +123,33 @@ candidates and the unmodified baseline.
 
 | Metric | Definition | Tool |
 |---|---|---|
-| `q` | Fraction of C0 programs that compile and produce expected output under the candidate (acceptance quality). Report numerator and denominator; no rounding of small counts. | `NOT_YET_VERIFIED` harness |
+| `acceptance_rate` | Fraction of C0 programs that compile and produce expected output under the candidate (acceptance quality). Report numerator and denominator; no rounding of small counts. | `NOT_YET_VERIFIED` harness |
 | metadata bytes | Bytes of runtime-visible metadata per object and in total (counts, capacities, tags, generation fields). | `NOT_YET_VERIFIED` |
 | checks per operation | Dynamic checks emitted per memory operation, counted from emitted IR/disassembly and cross-checked by execution counters where available. | `NOT_YET_VERIFIED` |
 | `.text` delta | `.text` size of candidate object minus baseline object, per program and total. | `size`/`llvm-size` — `NOT_YET_VERIFIED` |
 | rejection rate | Fraction of C0 programs the candidate rejects at compile time, split into correct rejections (negative cases) and false rejections (valid programs). | harness |
 | deterministic reruns | Each program built and run N times (N fixed in manifest, minimum 3); object hashes and outputs must be identical. Any divergence is a recorded failure. | `NOT_YET_VERIFIED` |
 
+`q` is **not** an acceptance metric. It is reserved for the D3-A size budget:
+`q = max(gross_changed_source_lines / 600, changed_source_files / 8)`, with
+threshold `q <= 1.5`. It is measured on the candidate patch against the pinned
+baseline, with no harness yet (`NOT_YET_VERIFIED`).
+
 Timing is not a metric of this plan. Wall-clock or cycle counts require a
 separate, owner-approved benchmark protocol.
+
+## 6a. Falsification predicates (fixed before any run)
+
+Any one of these records a failure; none can be waived after results are seen.
+
+1. Every valid C0 program rejected by M13 requires a mechanically recorded
+   rewrite (the diff applied to reach acceptance); otherwise, or if no
+   rewrite is recorded, it counts as a false rejection.
+2. Candidate execution is invalid if the baseline and candidate corpus hashes
+   differ (manifest SHA-256 values must match on both sides).
+3. Any nondeterministic output or object hash across the fixed reruns is a
+   failure.
+4. `q > 1.5` is a budget failure.
 
 ## 7. Command contracts
 
@@ -132,7 +173,7 @@ The D2 evidence README exercised `compile`, `-o`, `--target freestanding`, and
 
 The three PASS rows above are command-contract probes only: they show that the
 command surface runs at the pinned SHA. They are not M00/M13 evidence, do not
-exercise any candidate, and do not make any `q`, metadata, check-count, or
+exercise any candidate, and do not make any `acceptance_rate`, `q`, metadata, check-count, or
 `.text` claim.
 
 Exact runnable command lines are added to this plan only after the contracts
@@ -148,6 +189,9 @@ with the expected diagnostic recorded:
   reference; copy of an affine value.
 - M00: capacity exceeded by constant initializer; constant out-of-range index;
   negative index; capacity overflow in arithmetic.
+- M13/M00 string cases (ownership, allocation, bounds on string storage):
+  deferred; no expected diagnostic is recorded because no verified string
+  ownership candidate semantics exist. HG-7 stays `NOT_YET_EVALUATED`.
 - Both: a valid program must not be rejected (feeds false-rejection rate and
   F3 ergonomics evidence).
 
@@ -165,7 +209,10 @@ label. Results from other hosts or targets are separate rows.
 
 This plan and its eventual results do **not**:
 
-- claim native candidate execution or native performance today;
+- claim native candidate execution or native performance today; native
+  benchmark data still does not exist;
+- claim M13 is implemented or that the frozen baseline subset exercises M13;
+- evaluate HG-7 or any string-ownership result;
 - select a production memory model or authorize implementation;
 - fix the production HIR/ABI/storage design;
 - resolve F3 ergonomics false positives;
