@@ -164,6 +164,84 @@ fn loop_conservatively_joins() {
     );
 }
 
+const MAIN_A: &str =
+    "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let i: I64 = 0;\n";
+
+fn main_with(body: &str) -> String {
+    format!("{MAIN_A}{body}end\n")
+}
+
+#[test]
+fn return_terminated_branch_does_not_join() {
+    // The moving branch returns, so the fallthrough state is still Owned.
+    assert_ok(
+        "return_branch",
+        &main_with("    if i < 2 begin\n        let b: [I64; 2] = a;\n        return 0;\n    end\n    return a[0];\n"),
+    );
+    // Moving branch returns; else path moves: only the else state survives.
+    assert_code(
+        "return_branch_else_moves",
+        &main_with("    if i < 2 begin\n        let b: [I64; 2] = a;\n        return 0;\n    end else begin\n        let d: [I64; 2] = a;\n    end\n    return a[0];\n"),
+        "UseAfterMove",
+    );
+    // A non-terminating moving branch still yields MaybeMoved.
+    assert_code(
+        "no_return_branch_still_maybe",
+        &main_with("    if i < 2 begin\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n"),
+        "MoveFromMaybeMovedValue",
+    );
+}
+
+#[test]
+fn statements_after_terminator_have_no_affine_effect() {
+    // Move after `return` is unreachable and must not poison later state.
+    assert_ok(
+        "after_return_move",
+        &main_with("    if i < 2 begin\n        return 0;\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n"),
+    );
+    // Reads of a moved local in dead code are not reported as affine errors.
+    assert_ok(
+        "after_return_dead_read",
+        &main_with("    let b: [I64; 2] = a;\n    return 0;\n    return a[0];\n"),
+    );
+}
+
+#[test]
+fn break_and_continue_stop_state_propagation() {
+    for (name, term) in [("break", "break;"), ("continue", "continue;")] {
+        assert_ok(
+            &format!("{name}_then_move"),
+            &main_with(&format!(
+                "    while i < 2 begin\n        i = i + 1;\n        {term}\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n"
+            )),
+        );
+    }
+    // Move before `break` is visible after the loop.
+    assert_code(
+        "move_then_break",
+        &main_with("    loop begin\n        let b: [I64; 2] = a;\n        break;\n    end\n    return a[0];\n"),
+        "UseAfterMove",
+    );
+    // Conditional break after a move: exit joins pre-loop and break states.
+    assert_code(
+        "conditional_move_break",
+        &main_with("    while i < 2 begin\n        if i == 1 begin\n            let b: [I64; 2] = a;\n            break;\n        end\n        i = i + 1;\n    end\n    return a[0];\n"),
+        "MoveFromMaybeMovedValue",
+    );
+    // A move that returns never reaches the next iteration or the loop exit.
+    assert_ok(
+        "move_return_in_loop",
+        &main_with("    while i < 2 begin\n        if i == 1 begin\n            let b: [I64; 2] = a;\n            return 0;\n        end\n        let x: I64 = a[0];\n        i = i + 1;\n    end\n    return a[0];\n"),
+    );
+    // A move before `continue` reaches the next iteration.
+    assert_code_count(
+        "move_continue_next_iteration",
+        &main_with("    while i < 2 begin\n        i = i + 1;\n        let x: I64 = a[0];\n        let b: [I64; 2] = a;\n        continue;\n    end\n    return 0;\n"),
+        "MoveFromMaybeMovedValue",
+        2,
+    );
+}
+
 #[test]
 fn shipped_aggregate_examples_still_check() {
     for example in ["04a_struct.ldx", "05_comprehensive.ldx"] {

@@ -40,6 +40,30 @@ impl AffineState {
 
 type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
 
+/// Internal reachability result of the affine-state analysis only. It does not
+/// influence semantic/type checking. `breaks`/`continues` carry the affine
+/// states captured at loop-control statements for the innermost enclosing loop.
+#[derive(Debug, Default)]
+struct AffineFlow {
+    terminated: bool,
+    breaks: Vec<AffineStates>,
+    continues: Vec<AffineStates>,
+}
+
+impl AffineFlow {
+    fn terminated() -> Self {
+        AffineFlow {
+            terminated: true,
+            ..Default::default()
+        }
+    }
+
+    fn absorb_exits(&mut self, other: &mut AffineFlow) {
+        self.breaks.append(&mut other.breaks);
+        self.continues.append(&mut other.continues);
+    }
+}
+
 /// Frozen language-level callable metadata carried by `LoweredModule`.
 type CallableSignatures = HashMap<CallableId, HirCallableSignature>;
 
@@ -867,13 +891,30 @@ impl SemanticContext {
         self.types_compatible(expected, self.expression_effective_type(expr))
     }
 
-    fn check_block(&mut self, block: &HirBlock, signatures: &CallableSignatures) {
+    fn check_block(&mut self, block: &HirBlock, signatures: &CallableSignatures) -> AffineFlow {
+        let mut flow = AffineFlow::default();
         for stmt in &block.statements {
-            self.check_statement(stmt, signatures);
+            if flow.terminated {
+                // Unreachable after break/continue/return: still type-checked,
+                // but with affine state masked so it has no affine effect.
+                let saved = std::mem::take(&mut self.affine_states);
+                self.check_statement(stmt, signatures);
+                self.affine_states = saved;
+                continue;
+            }
+            let mut stmt_flow = self.check_statement(stmt, signatures);
+            flow.absorb_exits(&mut stmt_flow);
+            flow.terminated = stmt_flow.terminated;
         }
+        flow
     }
 
-    fn check_statement(&mut self, stmt: &Spanned<HirStmt>, signatures: &CallableSignatures) {
+    fn check_statement(
+        &mut self,
+        stmt: &Spanned<HirStmt>,
+        signatures: &CallableSignatures,
+    ) -> AffineFlow {
+        let mut flow = AffineFlow::default();
         match &stmt.node {
             HirStmt::Let { local, ty, value } => {
                 if self.is_affine_type(ty.id) {
@@ -947,22 +988,34 @@ impl SemanticContext {
                 self.check_expression(condition, signatures);
                 self.check_condition_type(condition, stmt.span, "if");
                 let before = self.affine_states.clone();
-                self.check_block(then_branch, signatures);
+                let mut then_flow = self.check_block(then_branch, signatures);
                 let after_then = std::mem::replace(&mut self.affine_states, before.clone());
-                if let Some(else_branch) = else_branch {
-                    self.check_block(else_branch, signatures);
-                }
                 // Missing else: the else path is the pre-branch state.
+                let mut else_flow = AffineFlow::default();
+                if let Some(else_branch) = else_branch {
+                    else_flow = self.check_block(else_branch, signatures);
+                }
                 let after_else = std::mem::take(&mut self.affine_states);
-                self.affine_states = Self::join_affine(&before, &after_then, &after_else);
+                // Terminated branches do not contribute their post-state.
+                let live: Vec<&AffineStates> = [
+                    (!then_flow.terminated).then_some(&after_then),
+                    (!else_flow.terminated).then_some(&after_else),
+                ]
+                .into_iter()
+                .flatten()
+                .collect();
+                self.affine_states = Self::join_reachable(&before, &live);
+                flow.terminated = live.is_empty();
+                flow.absorb_exits(&mut then_flow);
+                flow.absorb_exits(&mut else_flow);
             }
             HirStmt::While { condition, body } => {
                 self.check_expression(condition, signatures);
                 self.check_condition_type(condition, stmt.span, "while");
-                self.check_loop_body(body, signatures);
+                flow.terminated = self.check_loop_body(body, signatures, true);
             }
             HirStmt::Loop { body } => {
-                self.check_loop_body(body, signatures);
+                flow.terminated = self.check_loop_body(body, signatures, false);
             }
             HirStmt::Break { .. } | HirStmt::Continue { .. } if self.loop_depth == 0 => {
                 self.push_error(
@@ -971,103 +1024,115 @@ impl SemanticContext {
                     "Ralat: Kawalan gelung digunakan di luar gelung".to_string(),
                     "Error: Loop control used outside a loop".to_string(),
                 );
+                flow.terminated = true;
             }
-            HirStmt::Break { .. } | HirStmt::Continue { .. } => {}
+            HirStmt::Break { .. } => {
+                flow.breaks.push(self.affine_states.clone());
+                flow.terminated = true;
+            }
+            HirStmt::Continue { .. } => {
+                flow.continues.push(self.affine_states.clone());
+                flow.terminated = true;
+            }
             HirStmt::UnsafeBlock(block) => {
                 let previous = self.safety_context;
                 self.safety_context = SafetyContext::Unsafe;
-                self.check_block(block, signatures);
+                flow = self.check_block(block, signatures);
                 self.safety_context = previous;
             }
             HirStmt::HardwareZone(block) => {
                 // MMIO zone: inherently unsafe context (volatile hardware access).
                 let previous = self.safety_context;
                 self.safety_context = SafetyContext::Unsafe;
-                self.check_block(block, signatures);
+                flow = self.check_block(block, signatures);
                 self.safety_context = previous;
             }
             HirStmt::HardwareDecl { .. } => {
                 // Hardware register declaration: no sub-expressions to check.
             }
             HirStmt::Expr(expr) => self.check_expression(expr, signatures),
-            HirStmt::Return(expr) => match expr {
-                Some(expr) => {
-                    self.check_expression(expr, signatures);
-                    if let Some(expected) = self.current_return_type {
-                        if !self.is_unit_type(expected) {
-                            self.check_call_result_used_as_value(
-                                expr, stmt.span, "return", signatures,
-                            );
-                        }
-                        let actual = self.expression_effective_type(expr);
-                        // A Unit function returning a value owns one
-                        // Unit-specific diagnostic; the generic mismatch below
-                        // would only duplicate it.
-                        let unit_return_value =
-                            self.is_unit_type(expected) && !self.is_unit_type(actual);
+            HirStmt::Return(expr) => {
+                flow.terminated = true;
+                match expr {
+                    Some(expr) => {
+                        self.check_expression(expr, signatures);
+                        if let Some(expected) = self.current_return_type {
+                            if !self.is_unit_type(expected) {
+                                self.check_call_result_used_as_value(
+                                    expr, stmt.span, "return", signatures,
+                                );
+                            }
+                            let actual = self.expression_effective_type(expr);
+                            // A Unit function returning a value owns one
+                            // Unit-specific diagnostic; the generic mismatch below
+                            // would only duplicate it.
+                            let unit_return_value =
+                                self.is_unit_type(expected) && !self.is_unit_type(actual);
 
-                        if unit_return_value {
-                            self.push_error(
-                                DiagnosticCode::TypeMismatch,
-                                stmt.span,
-                                format!(
-                                    "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis {}",
-                                    self.type_label(actual)
-                                ),
-                                format!(
-                                    "Error: Unit function cannot return a value of type {}",
-                                    self.type_label(actual)
-                                ),
-                            );
-                        }
+                            if unit_return_value {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    format!(
+                                        "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis {}",
+                                        self.type_label(actual)
+                                    ),
+                                    format!(
+                                        "Error: Unit function cannot return a value of type {}",
+                                        self.type_label(actual)
+                                    ),
+                                );
+                            }
 
-                        if self.is_unknown_type(expected) || self.is_unknown_type(actual) {
-                            self.push_error(
-                                DiagnosticCode::TypeMismatch,
-                                stmt.span,
-                                "Ralat: Jenis pulangan tidak diketahui".to_string(),
-                                "Error: Return type is unknown".to_string(),
-                            );
-                        }
+                            if self.is_unknown_type(expected) || self.is_unknown_type(actual) {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    "Ralat: Jenis pulangan tidak diketahui".to_string(),
+                                    "Error: Return type is unknown".to_string(),
+                                );
+                            }
 
-                        if !unit_return_value && !self.types_compatible(expected, actual) {
-                            self.push_error(
-                                DiagnosticCode::TypeMismatch,
-                                stmt.span,
-                                format!(
+                            if !unit_return_value && !self.types_compatible(expected, actual) {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    format!(
                                     "Ralat: Jenis pulangan tidak sepadan: dijangka {}, diterima {}",
                                     self.type_label(expected),
                                     self.type_label(actual)
                                 ),
-                                format!(
-                                    "Error: Return type mismatch: expected {}, got {}",
-                                    self.type_label(expected),
-                                    self.type_label(actual)
-                                ),
-                            );
+                                    format!(
+                                        "Error: Return type mismatch: expected {}, got {}",
+                                        self.type_label(expected),
+                                        self.type_label(actual)
+                                    ),
+                                );
+                            }
+                        }
+                    }
+                    None => {
+                        if let Some(expected) = self.current_return_type {
+                            if !self.is_unit_type(expected) && !self.is_unknown_type(expected) {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    format!(
+                                        "Ralat: Pulangan memerlukan nilai jenis {}",
+                                        self.type_label(expected)
+                                    ),
+                                    format!(
+                                        "Error: Return requires a value of type {}",
+                                        self.type_label(expected)
+                                    ),
+                                );
+                            }
                         }
                     }
                 }
-                None => {
-                    if let Some(expected) = self.current_return_type {
-                        if !self.is_unit_type(expected) && !self.is_unknown_type(expected) {
-                            self.push_error(
-                                DiagnosticCode::TypeMismatch,
-                                stmt.span,
-                                format!(
-                                    "Ralat: Pulangan memerlukan nilai jenis {}",
-                                    self.type_label(expected)
-                                ),
-                                format!(
-                                    "Error: Return requires a value of type {}",
-                                    self.type_label(expected)
-                                ),
-                            );
-                        }
-                    }
-                }
-            },
+            }
         }
+        flow
     }
 
     fn is_affine_type(&self, id: crate::types::TypeId) -> bool {
@@ -1089,6 +1154,18 @@ impl SemanticContext {
             .collect()
     }
 
+    /// Join the states of reachable paths only; no reachable path leaves the
+    /// pre-branch state (the continuation is unreachable and masked anyway).
+    fn join_reachable(before: &AffineStates, live: &[&AffineStates]) -> AffineStates {
+        let Some((first, rest)) = live.split_first() else {
+            return before.clone();
+        };
+        rest.iter()
+            .fold(Self::join_affine(before, first, first), |acc, next| {
+                Self::join_affine(before, &acc, next)
+            })
+    }
+
     /// A direct aggregate local-to-local bind/assign consumes the source.
     fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
         if let HirExprKind::Local(src) = value.kind {
@@ -1099,21 +1176,33 @@ impl SemanticContext {
     }
 
     /// Analyze a loop body from a snapshot and conservatively join its effects
-    /// with the pre-loop state. The body is re-analyzed once from the joined
-    /// state so a move in one iteration is seen by the next; diagnostics
-    /// identical to earlier ones are not duplicated.
-    fn check_loop_body(&mut self, body: &HirBlock, signatures: &CallableSignatures) {
+    /// with the pre-loop state. The body is re-analyzed once from the state
+    /// joined over the back edges (fallthrough and `continue`) so a move in one
+    /// iteration is seen by the next; diagnostics identical to earlier ones are
+    /// not duplicated. Returns whether code after the loop is unreachable
+    /// (only for `loop` without any reachable `break`).
+    fn check_loop_body(
+        &mut self,
+        body: &HirBlock,
+        signatures: &CallableSignatures,
+        conditional: bool,
+    ) -> bool {
         let before = self.affine_states.clone();
         self.loop_depth += 1;
-        self.check_block(body, signatures);
+        let first = self.check_block(body, signatures);
         let after_first = std::mem::replace(&mut self.affine_states, before.clone());
-        let joined = Self::join_affine(&before, &before, &after_first);
+        let mut entry: Vec<&AffineStates> = vec![&before];
+        if !first.terminated {
+            entry.push(&after_first);
+        }
+        entry.extend(first.continues.iter());
+        let joined = Self::join_reachable(&before, &entry);
         self.affine_states = joined.clone();
         let known = self.diagnostics.len();
-        self.check_block(body, signatures);
+        let second = self.check_block(body, signatures);
         let mut seen: Vec<Diagnostic> = self.diagnostics[..known].to_vec();
-        let second: Vec<Diagnostic> = self.diagnostics.split_off(known);
-        for diagnostic in second {
+        let later: Vec<Diagnostic> = self.diagnostics.split_off(known);
+        for diagnostic in later {
             if !seen.contains(&diagnostic) {
                 seen.push(diagnostic.clone());
                 self.diagnostics.push(diagnostic);
@@ -1121,7 +1210,18 @@ impl SemanticContext {
         }
         self.loop_depth -= 1;
         let after_second = std::mem::take(&mut self.affine_states);
-        self.affine_states = Self::join_affine(&before, &joined, &after_second);
+        // Loop exits: `break` states, plus the normal exit of a conditional
+        // loop (pre-loop, fallthrough and `continue` states).
+        let mut exits: Vec<&AffineStates> = second.breaks.iter().collect();
+        if conditional {
+            exits.push(&joined);
+            if !second.terminated {
+                exits.push(&after_second);
+            }
+            exits.extend(second.continues.iter());
+        }
+        self.affine_states = Self::join_reachable(&before, &exits);
+        exits.is_empty()
     }
 
     /// Reading a moved aggregate local is rejected; field/index reads reach
