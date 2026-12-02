@@ -1213,6 +1213,9 @@ impl SemanticContext {
                         }
                         self.consume_local_source(value, Some(dest));
                     }
+                } else if self.is_affine_type(value.ty.id) {
+                    // Storing an affine local into a field or element moves it.
+                    self.consume_local_source(value, None);
                 }
                 let value_ty = self.value_type_against(target.ty.id, value);
                 if !self.types_compatible(target.ty.id, value_ty) {
@@ -1746,6 +1749,16 @@ impl SemanticContext {
                                     self.type_label(actual_ty)
                                 ),
                             );
+                        }
+                    }
+                }
+
+                // A constructor stores its affine local arguments in the new
+                // aggregate: that moves them (and cannot move a borrowed parameter).
+                if callable.kind == HirCallableKind::Constructor {
+                    for arg in args {
+                        if self.is_affine_type(arg.ty.id) {
+                            self.consume_local_source(arg, None);
                         }
                     }
                 }

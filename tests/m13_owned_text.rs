@@ -419,6 +419,26 @@ fn affinity_propagates_to_aggregates_but_copy_structs_stay_copy() {
     assert_ok("propagate_copy", copy);
 }
 
+#[test]
+fn storing_affine_text_in_an_aggregate_moves_it() {
+    let boxed = "struct Box begin\n    name: STR[8];\nend\n";
+    assert_rejected(
+        "ctor_moves_local",
+        &format!("{boxed}function main() -> I64 begin\n    let t: STR[8] = \"ab\";\n    let b: Box = Box(t);\n    return text_len(t);\nend\n"),
+        "UseAfterMove",
+    );
+    assert_rejected(
+        "ctor_borrowed_param",
+        &format!("{boxed}function wrap(UBAH t: STR[8]) -> Box begin\n    let b: Box = Box(t);\n    return b;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"),
+        "MoveOutOfBorrowedParam",
+    );
+    assert_rejected(
+        "field_store_borrowed_param",
+        &format!("{boxed}function wrap(UBAH t: STR[8], UBAH b: Box) begin\n    b.name = t;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"),
+        "MoveOutOfBorrowedParam",
+    );
+}
+
 // 13. Layout ----------------------------------------------------------------------------------------------
 
 fn align4(value: usize) -> usize {
