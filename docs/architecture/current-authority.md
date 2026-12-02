@@ -205,7 +205,8 @@ the dates they carry. Nothing here reorders the
 | MEM-B (memory) | M13 core with M00 fixed-capacity storage; D1–D3, D5–D11 | [`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md): design approved, model selected (D10); implementation through PR cards; closure predicates plan section 8.1, `NOT CLOSED` (PR-29) |
 | Text | `core.text` Stage 2, `PAPAR` text output | [`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md): approved with TX-1..TX-10; PR-07, PR-08 |
 | Diagnostics | Catalog foundation subset | [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md): subset approved (DG-1..DG-7); PR-05, PR-19..PR-22 |
-| Generics, I/O, numerics, `std.path`, arrays | GN, IO, NU, PA, AR decisions | Decided in the plan (sections 4.2–4.5, 4.7); dedicated RFC or decision records are written by PR-02, PR-03, PR-04; implementation PR cards PR-11..PR-18 |
+| Generics | GN-1..GN-6, D13 | [`rfc-stage-b-generics.md`](rfc-stage-b-generics.md): decided, docs only (PR-02); implementation PR-11, PR-12, not started |
+| I/O, numerics, `std.path`, arrays | IO, NU, PA, AR decisions | Decided in the plan (sections 4.2, 4.4, 4.5, 4.7); dedicated RFC or decision records are written by PR-03, PR-04; implementation PR cards PR-13..PR-18 |
 | Quality and closure | V1/V2, test framework, CPB-3 freeze, exit proof | Plan sections 4.8 and 8; PR-23..PR-30; Stage B closes only under plan section 8.2 with two independent reviews and an owner-signed record |
 
 - Placement is not authorization beyond the plan: each PR still needs the
