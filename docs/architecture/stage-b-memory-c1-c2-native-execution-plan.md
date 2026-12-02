@@ -1,7 +1,45 @@
 # Stage B Memory — C1/C2 Native Execution Plan (M00 and M13)
 
-Status: PLAN ONLY — C1/C2 native execution `BLOCKED_PENDING_CANDIDATE_HARNESS` (not executed)
+Status: PLAN ONLY — C1/C2 native execution `BLOCKED_PENDING_CANDIDATE_HARNESS` (not executed); D5–D9 direction `OWNER_ACCEPTED`, five-PR sequence at PR-1 (section 0)
 Owner record: [`stage-b-memory-owner-selection-m13-m00.json`](../governance/stage-b-memory-owner-selection-m13-m00.json)
+Direction record (D5–D9, `OWNER_ACCEPTED` 2026-12-02): [`stage-b-memory-owner-decisions-d5-d9.json`](../governance/stage-b-memory-owner-decisions-d5-d9.json)
+
+## 0. D5–D9 direction and five-PR sequence (added 2026-12-02)
+
+The owner accepted D5–D9 (Copy vs Affine classification, conditional
+retroactive authorization of the #143 affine engine, SCR as parameter passing
+modes, owned fixed-capacity `STR[N]`, regions deferred). The verbatim text,
+findings F-AFF-001..004, F-SCR-001, F-PRM-001 and F-DIC-001, and stop
+conditions are recorded in the direction record above, against baseline
+`e87034c9cb4c203bd2f85965e60c5b8a91ff3d2a` (#146). Nothing below re-decides them.
+
+| PR | Content | Status |
+|---|---|---|
+| PR-1 | Governance record, this plan, probe expectations (docs only) | this change; not merged |
+| PR-2 | D5 classification in `semantic_gate` | not started; entry gate: PR-1 merged |
+| PR-3 | D7 passing modes | not started; entry gate: PR-2 merged |
+| PR-4 | D8 owned `STR[N]` | not started; entry gate: PR-3 merged |
+| PR-5 | Native evidence rerun (research only) | not started; entry gate: PR-4 merged |
+
+Probe expectations for this sequence:
+
+- C0-D-01 and C0-D-02 in `research/prototypes/m13_affine_probes/manifest.json`
+  record rejection observed against Stage 1 semantics, where every struct and
+  array is affine (F-AFF-002/003). That evidence stays historical. They are
+  marked pending re-evaluation after PR-2 and are expected to be accepted once
+  D5 applies; this is an expectation, not a result.
+- C0-D-03 stays evaluated only against current Stage 1 semantics; no claim is
+  made that it holds after PR-2.
+- C0-D-04 and C0-D-05 stay deferred (D9). Per the direction record, C0-D-06/07/08
+  are evaluated in PR-4 and PR-5 evidence; they carry no result today.
+- The D6 retroactive authorization of #143 is conditional on PR-2 and is not
+  yet in force.
+
+This sequence authorizes no merge, release, or Stage B closure. M13 is not
+complete and no DS/HG cell passes. The baseline-only evidence (the frozen C0
+baseline subset, section 5) and any later candidate evidence stay separate
+classes; the unmodified `02fbd7a` baseline pin of sections 2–3 is unchanged and
+PR-5 reports against its own named baseline commits.
 
 ## 1. Owner direction (recorded, not re-decided)
 
