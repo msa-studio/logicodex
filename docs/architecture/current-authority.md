@@ -183,6 +183,38 @@ machine-readable record
   separate and not closed; no release or publication; no Stage B implementation.
 - Scope: `CHANGELOG.md`, this file, and the JSON record only.
 
+## Stage B tracks and master plan
+
+Status: owner-accepted plan, baseline `7bb052e2f6d926e5d1b03ac79810c90741407c6e`
+(#150). Owner `adyabd79` signed `ACCEPT` with no amendments on `2026-12-02`
+(section 12 of the plan). Stage B / CPB-2L is in progress under the plan and is
+`NOT CLOSED`; the `NOT_STARTED` wording in the records above is historical for
+the dates they carry. Nothing here reorders the
+[Active owner-locked sequence](#active-owner-locked-sequence).
+
+- Plan (single work sequence for Stage B): [`../governance/stage-b-master-decisions-and-pr-plan.md`](../governance/stage-b-master-decisions-and-pr-plan.md).
+  Agents work only from its PR cards (section 7) in the order of its section 6,
+  under its standing rules (section 9). Anything it does not cover goes to its
+  future register (section 10) and the agent stops.
+- Decision register (machine-readable; D10–D19, TX, AR, GN, IO, PA, NU, OUT, DIC,
+  V2, TF, CPB3, EXIT `IN_FORCE`; D4 `SUPERSEDED`): [`../governance/stage-b-decisions-final.json`](../governance/stage-b-decisions-final.json).
+- Naming rule NR-2 owner copy: [`../governance/naming-rule-nr2-message-catalog.md`](../governance/naming-rule-nr2-message-catalog.md).
+
+| Track | Scope | Authority and status |
+|---|---|---|
+| MEM-B (memory) | M13 core with M00 fixed-capacity storage; D1–D3, D5–D11 | [`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md): design approved, model selected (D10); implementation through PR cards; closure predicates plan section 8.1, `NOT CLOSED` (PR-29) |
+| Text | `core.text` Stage 2, `PAPAR` text output | [`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md): approved with TX-1..TX-10; PR-07, PR-08 |
+| Diagnostics | Catalog foundation subset | [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md): subset approved (DG-1..DG-7); PR-05, PR-19..PR-22 |
+| Generics, I/O, numerics, `std.path`, arrays | GN, IO, NU, PA, AR decisions | Decided in the plan (sections 4.2–4.5, 4.7); dedicated RFC or decision records are written by PR-02, PR-03, PR-04; implementation PR cards PR-11..PR-18 |
+| Quality and closure | V1/V2, test framework, CPB-3 freeze, exit proof | Plan sections 4.8 and 8; PR-23..PR-30; Stage B closes only under plan section 8.2 with two independent reviews and an owner-signed record |
+
+- Placement is not authorization beyond the plan: each PR still needs the
+  owner's instruction to push or merge (plan rule 8).
+- Explicit non-claims: MEM-B not closed; Stage B / CPB-2L not closed; no
+  release or publication; no source or test change in PR-01. HIR,
+  `semantic_gate`, LLVM, `LayoutEngine`, and `LegacyReferenceOnly` boundaries
+  are unchanged.
+
 ## Residual debt disposition
 
 | Debt | Disposition | Blocking point |
@@ -203,6 +235,7 @@ blocks its stated semantic contract or is directly touched by its implementation
 |---|---|
 | [`master-roadmap.md`](master-roadmap.md) | Sole long-term roadmap: direction and stage placement only; not an execution sequence |
 | [`master-roadmap-adoption-report.md`](master-roadmap-adoption-report.md) | Adoption traceability, retained requirements, and recorded conflicts; not a roadmap |
+| [`../governance/stage-b-master-decisions-and-pr-plan.md`](../governance/stage-b-master-decisions-and-pr-plan.md) | Stage B decision register, PR plan and closure predicates; sequence inside Stage B only, subordinate to this file |
 | [`code-lifecycle-inventory.md`](code-lifecycle-inventory.md) | Suppressions, lifecycle status, orphan and legacy evidence |
 | [`semantic-lifecycle-status.md`](semantic-lifecycle-status.md) | Meaning Authority and semantic component lifecycle |
 | [`version-reference-classification.md`](version-reference-classification.md) | Current, historical, fixture, and archived version references |

@@ -1,0 +1,553 @@
+{
+  "record_type": "LOGICODEX_STAGE_B_DECISIONS_FINAL",
+  "owner_identity": "adyabd79",
+  "decision_date": "2026-12-02",
+  "status": "OWNER_ACCEPTED",
+  "owner_verdict": {
+    "verdict": "ACCEPT",
+    "amendments": [],
+    "signed_in": "docs/governance/stage-b-master-decisions-and-pr-plan.md section 12"
+  },
+  "source_document": {
+    "path": "docs/governance/stage-b-master-decisions-and-pr-plan.md",
+    "sections": "3 and 4",
+    "sha256": "409d354de6c325515f5618315a68285920559900435b00c3fdd082399646eb68"
+  },
+  "baseline": {
+    "repository": "msa-studio/logicodex",
+    "origin_main": "7bb052e2f6d926e5d1b03ac79810c90741407c6e",
+    "origin_main_short": "7bb052e (#150)"
+  },
+  "pr": "PR-01 Governance consolidation (docs only)",
+  "status_vocabulary": {
+    "IN_FORCE": "decision binding on Stage B work from the owner sign-off; earlier-committed decisions keep their original record",
+    "SUPERSEDED": "recorded for history only; replaced by the listed decisions"
+  },
+  "non_claims": [
+    "MEM-B not closed",
+    "Stage B / CPB-2L not closed",
+    "no release or publication",
+    "no push, merge or per-PR approval implied (plan rule 8)",
+    "no source or test change"
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Failure policy (OD-RFP-1 = OD-MEM-4 = OD-TEXT-2): freestanding `llvm.trap`; hosted Linux x86_64: block SIGPIPE, one best-effort `write(2, \"logicodex-rt:<id>\\n\")`, `exit_group(70)`; no unwinding; other hosted targets reject runtime-checked constructs at compile time",
+      "record": "`stage-b-memory-owner-decisions-d1-d3.json`",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D2",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Foundation fixes (layout target, checked layout arithmetic, array bounds static + dynamic, array length conversion); F-REP-001 audit",
+      "record": "same",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D3",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "OD-MEM-5 budget B = 8 source files / 600 lines; q = max(files/8, lines/600); score input only",
+      "record": "same",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "SEL",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "M13 core + M00 storage policy (owner direction)",
+      "record": "`stage-b-memory-owner-selection-m13-m00.json`",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D5",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Copy vs Affine; Affine = storage-owning types and aggregates containing them",
+      "record": "`stage-b-memory-owner-decisions-d5-d9.json`",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D6",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Keep affine engine (Owned / Moved / MaybeMoved)",
+      "record": "same",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D7",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Passing modes `let`, `INOUT`/`UBAH`, `SINK`/`AMBIL`/`CONSUME`; no reference types",
+      "record": "same",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D8",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Owned `STR[N]`/`TEKS[N]`/`STRING[N]`, N 1..4096, `{U32 len, bytes[N]}`; runtime ID 1002",
+      "record": "same; A8-1",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "D9",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Regions deferred",
+      "record": "same",
+      "committed_before_pr01": true
+    },
+    {
+      "id": "A7-1",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Scope amendment A7-1 and standing rule SR-1",
+      "record": "stage-b-memory-d7-scope-amendment-a7-1.md",
+      "committed_before_pr01": true,
+      "standing_rule": "SR-1"
+    },
+    {
+      "id": "A8-1",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Scope amendment A8-1 and standing rule NR-1",
+      "record": "stage-b-memory-d8-amendment-a8-1.md",
+      "committed_before_pr01": true,
+      "standing_rule": "NR-1"
+    },
+    {
+      "id": "A8-2",
+      "status": "IN_FORCE",
+      "section": "3.1",
+      "text": "Scope amendment A8-2 and standing rule SR-2",
+      "record": "stage-b-memory-d8-amendment-a8-2.md",
+      "committed_before_pr01": true,
+      "standing_rule": "SR-2"
+    },
+    {
+      "id": "D4",
+      "status": "SUPERSEDED",
+      "section": "3.2",
+      "text": "The native research authorization (isolated M00/M13 experiments) is recorded as superseded by D6 and the M13 implementation PRs #143–#150.",
+      "title": "Native research authorization",
+      "superseded_by": [
+        "D6",
+        "PR #143",
+        "PR #144",
+        "PR #145",
+        "PR #146",
+        "PR #147",
+        "PR #148",
+        "PR #149",
+        "PR #150"
+      ]
+    },
+    {
+      "id": "D10",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "M13 core with M00 fixed-capacity inline storage is the Stage B memory model. RFC-B-MEM §11 CS-1..CS-3 are replaced for Stage B by evidence set E-SEL: host research #123–#131 (M14/M15 identical to M13 on the 11 shared scenarios and only add runtime mechanisms; M15 fails freestanding; M14 retirement exhausts slots), native implementation #135–#150, and the native measurement PR-27. CS-4 (all hard gates PASS, owner records selection) stays mandatory. *Why:* a full ranking of candidates that need capabilities Stage B excludes has no decision value; recording the replacement keeps governance honest.",
+      "title": "Formal OD-MEM-1 selection"
+    },
+    {
+      "id": "D11",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "OD-MEM-2: rubric not used for the Stage B selection, kept for Stage C–D extensions. OD-MEM-3: profile labels *freestanding*, *hosted core*, *opt-in runtime*; floor confirmed. OD-MEM-6: narrowing to M13 + M00; M14, M15, regions to section 10.",
+      "title": "Remaining RFC-B-MEM decisions"
+    },
+    {
+      "id": "D12",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "See TX decisions in section 4.1; memory-relevant rules: no borrowed views; results written into an `UBAH dst: STR[N]`; every capacity overflow → 1002; every range or boundary violation → 1003/1004.",
+      "title": "Text operations (value semantics, in place)"
+    },
+    {
+      "id": "D13",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "`ownership_class` is computed per monomorphized instance (`Option<STR[8]>` Affine, `Option<I64>` Copy). Generic definitions carry no ownership bounds. A generic body that copies `T` is rejected at the Affine instance with a diagnostic naming the instance and the generic.",
+      "title": "Generic instances"
+    },
+    {
+      "id": "D14",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "Affine values may not be sent on channels or captured by actors in Stage B (compile-time rejection). Channel payloads stay `I64`.",
+      "title": "Actors and channels"
+    },
+    {
+      "id": "D15",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "File and stdin reads write into caller-provided `UBAH buf: STR[N]`; reads never exceed N. Details in section 4.4.",
+      "title": "I/O buffers"
+    },
+    {
+      "id": "D16",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "Moving an Affine field or element out of an aggregate is rejected (`PartialMoveNotSupported`). Reading through `let` is allowed; assigning a new value to an Affine field of an `Owned` local is allowed. `text_copy` extracts contents.",
+      "title": "No partial moves"
+    },
+    {
+      "id": "D17",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "Identity = `DiagnosticCode` variant name, frozen in `docs/governance/stage-b-diagnostic-identities.json` (never renamed, reused or removed). Runtime identities are the numeric runtime IDs (section 5.2). The RFC-B-DIAG `LDX-<area><number>` scheme (OD-DIAG-1/2) is deferred and will map from this list.",
+      "title": "Stable diagnostic identity (Stage B)"
+    },
+    {
+      "id": "D18",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "Separate `fuzz/` crate (cargo-fuzz layout), not a dependency of the compiler crate. Targets cover lexer, parser, HIR lowering, `semantic_gate` (roadmap V1) and the memory paths. A bounded CI smoke run is the closure evidence.",
+      "title": "V1 fuzzing"
+    },
+    {
+      "id": "D19",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "MEM-B closure and Stage B closure are recorded only by owner-signed records after their predicates hold and two independent reviews.",
+      "title": "Closure authority"
+    },
+    {
+      "id": "NR-2",
+      "status": "IN_FORCE",
+      "section": "3.2",
+      "text": "Message text lives in `dict/messages.json`; see section 4.6. The owner copy `naming-rule-nr2-message-catalog.md` is committed by PR-01 and its M1 card is PR-05."
+    },
+    {
+      "id": "TX-1",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "`length` = bytes. Scalar count is separate: `text_scalar_count(t) -> I64`",
+      "why": "As RFC proposes; O(1) length",
+      "aliases": [
+        "OD-TEXT-1"
+      ]
+    },
+    {
+      "id": "TX-2",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "= D1. Runtime IDs: 1002 capacity, 1003 range, 1004 not on a UTF-8 scalar boundary, 1005 invalid byte for text",
+      "why": "Shared failure policy",
+      "aliases": [
+        "OD-TEXT-2"
+      ]
+    },
+    {
+      "id": "TX-3",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "Moot: OD-MEM-1 decided (D10); all operations may ship",
+      "why": "—",
+      "aliases": [
+        "OD-TEXT-3"
+      ]
+    },
+    {
+      "id": "TX-4",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "No new literal escapes in Stage B",
+      "why": "Out of scope",
+      "aliases": [
+        "OD-TEXT-4"
+      ]
+    },
+    {
+      "id": "TX-5",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "Abstract ABI accepted. Physical layouts: literal `String` = existing pointer form (Copy, static); `STR[N]` = `{U32 len, bytes[N]}` via `LayoutEngine`",
+      "why": "Explicit length, NUL legal, matches D8",
+      "aliases": [
+        "OD-TEXT-5"
+      ]
+    },
+    {
+      "id": "TX-6",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "The RFC's value-returning `concat`/`slice` are realised in place under D7: `text_append(UBAH dst, src)`, `text_slice(UBAH dst, src, start, end)` with half-open byte offsets `[start, end)` as the RFC specifies",
+      "why": "No references or capacity arithmetic (HG-5)"
+    },
+    {
+      "id": "TX-7",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "UTF-8 invariant holds for every `STR[N]`: literals validated by the lexer; `text_append` preserves validity; `text_slice` checks scalar boundaries (1004); `text_push_byte` accepts only ASCII 0–127 (1005 otherwise); I/O input validated (`IoError::InvalidUtf8`)",
+      "why": "RFC T-1, T-6, T-9"
+    },
+    {
+      "id": "TX-8",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "`==` and `!=` are supported between text values (`STR[N]` with `STR[M]` or with a literal), lowered to the same code as `text_eq`; ordering `<`/`>` stays out of scope",
+      "why": "RFC T-3"
+    },
+    {
+      "id": "TX-9",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "Stage B text intrinsic set (English names in code; Malay aliases only in `dict/core_map.json`): `text_len`, `text_eq`, `text_append`, `text_copy`, `text_clear`, `text_slice`, `text_byte_at`, `text_push_byte`, `text_append_i64`, `text_scalar_count`",
+      "why": "Everything the exit proof and `std.path` need"
+    },
+    {
+      "id": "TX-10",
+      "status": "IN_FORCE",
+      "section": "4.1",
+      "text": "`core.text` Stage 2 API = these intrinsics; `lib/core/text.std.toml` documents them; the Stage 1 emptiness helpers stay",
+      "why": "Wrappers would need capacity generics"
+    },
+    {
+      "id": "AR-1",
+      "status": "IN_FORCE",
+      "section": "4.2",
+      "text": "Fixed arrays `[T; N]` pass by `let` (value) or `UBAH` (pointer to caller storage) under D7. No slice type in Stage B (a slice is a borrowed view; deferred)"
+    },
+    {
+      "id": "AR-2",
+      "status": "IN_FORCE",
+      "section": "4.2",
+      "text": "Bounds policy = D2 (1001)"
+    },
+    {
+      "id": "AR-3",
+      "status": "IN_FORCE",
+      "section": "4.2",
+      "text": "Intrinsic `array_len(a) -> I64` (compile-time constant N). Malay alias `tatasusunan_panjang`"
+    },
+    {
+      "id": "AR-4",
+      "status": "IN_FORCE",
+      "section": "4.2",
+      "text": "`core.array` Stage 1 = `array_len` + documented bounds contract in `lib/core/array.std.toml` (new) and tests through the normal import path"
+    },
+    {
+      "id": "GN-1",
+      "status": "IN_FORCE",
+      "section": "4.3",
+      "text": "Generic **enums** and **functions** only. No generic structs, traits, bounds, associated types, const generics, or capacity parameters"
+    },
+    {
+      "id": "GN-2",
+      "status": "IN_FORCE",
+      "section": "4.3",
+      "text": "Syntax: `enum Option<T> begin Some(T), None end`; `function first<T>(a: T, b: T) -> T begin … end`. Type parameter names are identifiers"
+    },
+    {
+      "id": "GN-3",
+      "status": "IN_FORCE",
+      "section": "4.3",
+      "text": "Type arguments are inferred from argument types only. If a parameter or return type cannot be inferred (e.g. `None`), the binding must carry a type annotation; otherwise compile error `GenericTypeNotInferred`"
+    },
+    {
+      "id": "GN-4",
+      "status": "IN_FORCE",
+      "section": "4.3",
+      "text": "Monomorphization happens in HIR lowering; every instance is a concrete HIR item named deterministically; `semantic_gate` checks every instance (D13). No generic code reaches codegen"
+    },
+    {
+      "id": "GN-5",
+      "status": "IN_FORCE",
+      "section": "4.3",
+      "text": "`Option<T>` and `Result<T, E>` become generic enums in `core.option` / `core.result`; existing `Option<I64>` / `Result<I64, I64>` programs keep working unchanged"
+    },
+    {
+      "id": "GN-6",
+      "status": "IN_FORCE",
+      "section": "4.3",
+      "text": "Instance limit: at most 256 distinct instances per program; exceeding it is a compile error (prevents unbounded expansion)"
+    },
+    {
+      "id": "IO-1",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "Available only on hosted Linux x86_64 under the existing capability gate (`Storage.Read`, `Storage.Write`, `UI.Papar` for console). Freestanding and other targets: compile-time rejection"
+    },
+    {
+      "id": "IO-2",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "`IoError` is a plain enum in `core.io_error`: `NotFound`, `PermissionDenied`, `TooLarge`, `InvalidUtf8`, `EndOfInput`, `Interrupted`, `Other`"
+    },
+    {
+      "id": "IO-3",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "No file handle type in Stage B (whole-file operations only), so no handle-lifetime policy is needed"
+    },
+    {
+      "id": "IO-4",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "Intrinsics (English in code; Malay aliases in dictionary): `file_read_text(path, UBAH buf: STR[N]) -> Result<I64, IoError>` reads the whole file or returns `Err(TooLarge)` without partial content; `file_write_text(path, text) -> Result<I64, IoError>` (create/truncate); `file_exists(path) -> Bool`; `stdin_read_line(UBAH buf: STR[N]) -> Result<I64, IoError>` (line without newline; `Err(EndOfInput)` at EOF; `Err(TooLarge)` if the line exceeds N); `stdout_write(text)`, `stderr_write(text)`"
+    },
+    {
+      "id": "IO-5",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "Every byte read is UTF-8 validated before it becomes text; failure → `Err(InvalidUtf8)`, buffer left empty"
+    },
+    {
+      "id": "IO-6",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "Lowered to raw syscalls (`open`, `read`, `write`, `close`) with verified Linux x86_64 numbers; no libc; `EINTR` retried a bounded number of times then `Err(Interrupted)`"
+    },
+    {
+      "id": "IO-7",
+      "status": "IN_FORCE",
+      "section": "4.4",
+      "text": "Paths are text values (`STR[N]` or literal); NUL bytes in a path → `Err(Other)`"
+    },
+    {
+      "id": "PA-1",
+      "status": "IN_FORCE",
+      "section": "4.5",
+      "text": "Paths use a fixed capacity `STR[1024]` in the library; functions are written in Logicodex (`lib/std/path.ldx`) on top of text intrinsics (dogfooding, no new compiler intrinsics)"
+    },
+    {
+      "id": "PA-2",
+      "status": "IN_FORCE",
+      "section": "4.5",
+      "text": "Functions: `path_join(UBAH dst, a, b)`, `path_normalize(UBAH dst, p)` (lexical: collapse `//`, remove `.`, resolve `..` lexically; never touches the filesystem), `path_basename(UBAH dst, p)`, `path_dirname(UBAH dst, p)`, `path_extension(UBAH dst, p)`, `path_is_absolute(p) -> Bool`. POSIX `/` separator only in Stage B"
+    },
+    {
+      "id": "PA-3",
+      "status": "IN_FORCE",
+      "section": "4.5",
+      "text": "Overflow of `dst` → runtime 1002 (no truncation)"
+    },
+    {
+      "id": "DG-1",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "NR-2: all message text in `dict/messages.json`, embedded with `include_str!` (decides OD-DIAG-5 for templates)"
+    },
+    {
+      "id": "DG-2",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "Catalog entries hold a map of languages; `ms` and `en` mandatory. Adding a language = adding catalog data, no compiler change (roadmap requirement)"
+    },
+    {
+      "id": "DG-3",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "Built-in default output = Malay then English, as today. CLI option `--lang ms|en|both` added in PR-21; precedence: option > default. Project/locale inputs deferred",
+      "aliases": [
+        "OD-DIAG-3"
+      ]
+    },
+    {
+      "id": "DG-4",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "**Structured fields:** `Diagnostic` gains `template: &'static str` and `fields: Vec<(String, String)>`; text is rendered from them at output. Required by the roadmap (\"identity and structured fields separated from text\")"
+    },
+    {
+      "id": "DG-5",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "F-DIAG-001 fixed in Stage B: `main.rs` span recovery reads structured fields, not prose (PR-21)"
+    },
+    {
+      "id": "DG-6",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "Identity = frozen `DiagnosticCode` names (D17). `LDX-` numbering deferred",
+      "aliases": [
+        "OD-DIAG-1",
+        "OD-DIAG-2"
+      ]
+    },
+    {
+      "id": "DG-7",
+      "status": "IN_FORCE",
+      "section": "4.6",
+      "text": "Machine-readable output, version window, emergency encoding: deferred",
+      "aliases": [
+        "OD-DIAG-4",
+        "OD-DIAG-6",
+        "OD-DIAG-7"
+      ]
+    },
+    {
+      "id": "NU-1",
+      "status": "IN_FORCE",
+      "section": "4.7",
+      "text": "F-REP-001 fixed first: integer types lower to their real LLVM widths (`I8..I64`, `U8..U64`) consistently with `LayoutEngine`"
+    },
+    {
+      "id": "NU-2",
+      "status": "IN_FORCE",
+      "section": "4.7",
+      "text": "Typed integer literals by suffix: `10i32`, `255u8`; unsuffixed literals default to `I64`; out-of-range literal → compile error"
+    },
+    {
+      "id": "NU-3",
+      "status": "IN_FORCE",
+      "section": "4.7",
+      "text": "Explicit cast `expr as Type` (Malay `SEBAGAI` in dictionary): integer→integer wraps/truncates two's-complement (defined); float→integer saturates, NaN→0; integer→float rounds to nearest. No implicit numeric conversions anywhere"
+    },
+    {
+      "id": "NU-4",
+      "status": "IN_FORCE",
+      "section": "4.7",
+      "text": "Integer arithmetic overflow in safe code: wraps (defined, documented) in Stage B; checked arithmetic deferred. Division by zero keeps existing behaviour (`DivisionByZero` for constants; document runtime behaviour)"
+    },
+    {
+      "id": "NU-5",
+      "status": "IN_FORCE",
+      "section": "4.7",
+      "text": "F32/F64 implemented per the approved `rfc-f64-typed-input-foundation.md`; implementation authorization granted by PR-01"
+    },
+    {
+      "id": "OUT-1",
+      "status": "IN_FORCE",
+      "section": "4.8",
+      "text": "`PAPAR`/`print` accepts literal `String` and `STR[N]` (by `let`) and prints UTF-8 text followed by newline, hosted only; existing integer printing unchanged"
+    },
+    {
+      "id": "DIC-1",
+      "status": "IN_FORCE",
+      "section": "4.8",
+      "text": "`dict/core_map.json` embedded with `include_str!` as the default lexicon; `--dict` still overrides. The compiler runs from any directory"
+    },
+    {
+      "id": "V2-1",
+      "status": "IN_FORCE",
+      "section": "4.8",
+      "text": "V2 identity test: for every program in a fixed corpus (`examples/` + `tests/fixtures/v2/`), an automatically generated Malay-spelling twin (via the dictionary reverse map) produces an identical canonical AST dump and HIR dump"
+    },
+    {
+      "id": "TF-1",
+      "status": "IN_FORCE",
+      "section": "4.8",
+      "text": "Native test framework first slice: `test function name() -> I64 begin … end` (Malay `UJI`); `logicodex test <file>` builds each test as a separate entry, runs it, reports pass when exit status is 0. Uses `core.assert`. No fixtures, filters or parallelism in Stage B"
+    },
+    {
+      "id": "CPB3-1",
+      "status": "IN_FORCE",
+      "section": "4.8",
+      "text": "CPB-3 freeze = documented public Rust API list (lexer input, parser entry, AST, HIR, `Diagnostic`, module loader, codegen handoff) in `docs/architecture/compiler-api-freeze.md`, plus `tests/cpb3_api_freeze.rs` that uses every listed item; any breaking change fails the test. No new dependency"
+    },
+    {
+      "id": "EXIT-1",
+      "status": "IN_FORCE",
+      "section": "4.8",
+      "text": "Exit proof program `examples/stage_b_exit_proof.ldx`: reads a path from stdin, reads the file, counts lines, words and bytes, builds an uppercase ASCII copy of the first line, prints a report; e2e test compares exact stdout with a golden file, including error paths (missing file, too large, invalid UTF-8)"
+    }
+  ]
+}

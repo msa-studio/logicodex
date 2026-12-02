@@ -1,14 +1,26 @@
 # RFC: Stage B Memory Model
 
-Status: `DRAFT_DESIGN_PROPOSAL` — design only. Owner design approval: not yet
-recorded. Implementation authorization: not recorded. Model selection: pending
-(OD-MEM-1).
+Status: `DESIGN_APPROVED_MODEL_SELECTED_STAGE_B` — owner design approval
+recorded 2026-12-01
+([`../governance/stage-b-rfc-design-approval.json`](../governance/stage-b-rfc-design-approval.json));
+OD-MEM-1 decided 2026-12-02 as M13 core with M00 fixed-capacity inline storage
+(decision D10 in
+[`../governance/stage-b-decisions-final.json`](../governance/stage-b-decisions-final.json)).
+Implementation authorized only through the bounded PRs of
+[`../governance/stage-b-master-decisions-and-pr-plan.md`](../governance/stage-b-master-decisions-and-pr-plan.md).
+MEM-B (memory track) closure: NOT recorded (plan section 8.1, PR-29).
+
+Historical text below the status block (sections 5, 6, 6.1 and Appendix A) is
+the original decision framework and research record; it is preserved as
+written. Where it says "not selected", "unresolved" or `NOT_YET_EVALUATED`, the
+decided state in sections 4.1, 10 and 11 below and the decision records govern.
 
 Document ID: `RFC-B-MEM`. Gate: Stage B B-01 docs-only RFC gate.
 
-Evidence status: no live implementation or benchmark evidence exists for any
-candidate. All empirical evidence is `NOT_YET_EVALUATED` (Appendix A). This
-document selects no model, records no scores, and claims no benchmark result.
+Evidence status (as written when the design was approved, historical):
+Appendix A records `NOT_YET_EVALUATED` empirical evidence and no scores. The
+selection recorded by D10 rests on evidence set E-SEL (section 11), not on the
+Appendix A rubric.
 
 Claim boundary: this document is a decision framework plus a recommended next
 research direction (section 6.1). It does not claim that any candidate is
@@ -113,7 +125,15 @@ Rules:
 reference it and must not restate or vary it. Its content is a design-only
 recommendation; the choices it leaves open are one owner decision,
 **OD-RFP-1**, which is the same decision as OD-MEM-4 and OD-TEXT-2 (not three
-decisions). OD-RFP-1 is unresolved and BLOCKING. This section resolves nothing.
+decisions).
+
+**Decided (D1, 2026-12-02 record
+[`../governance/stage-b-memory-owner-decisions-d1-d3.json`](../governance/stage-b-memory-owner-decisions-d1-d3.json)):**
+freestanding uses `llvm.trap`; hosted Linux x86_64 blocks SIGPIPE, makes one
+best-effort `write(2, "logicodex-rt:<id>\n")` and calls `exit_group(70)`; no
+unwinding; other hosted targets reject runtime-checked constructs at compile
+time. The options and "not decided" cells below are the original design
+framing, retained as history; the registry of runtime IDs is plan section 5.2.
 
 Invariant (recommended, awaiting owner decision): a failure detected at run
 time in safe code (an R cell of section 4, or a runtime-checked text operation)
@@ -351,6 +371,9 @@ is replaced by the owner-set value. OD-MEM-5 stays unresolved and blocking.
 
 #### 6.1.5 Status of the owner decisions after this subsection
 
+Historical (as of the design approval). The current status of every OD-MEM item
+is the table in section 10.
+
 - OD-MEM-1 (selection): unresolved; no selection.
 - OD-RFP-1 / OD-MEM-4 (runtime failure policy, section 4.1): unresolved,
   BLOCKING. Section 4.1 is a design recommendation only.
@@ -395,23 +418,32 @@ is replaced by the owner-set value. OD-MEM-5 stays unresolved and blocking.
 - Context: [`rfc-f64-typed-input-foundation.md`](rfc-f64-typed-input-foundation.md)
   (existing, unmodified; no dependency on this RFC).
 
-## 10. Open owner decisions
+## 10. Owner decisions (closed for Stage B)
 
-| ID | Decision | Default if undecided |
-|---|---|---|
-| OD-MEM-1 | Model selection (GR, RC, RA, MVS, or a stated combination) | No selection; no implementation |
-| OD-MEM-2 | Approve or amend rubric weights and anchors | Weights as in 5.2 apply to evaluation only |
-| OD-MEM-3 | Confirm profile names/labels and the guarantee floor in section 4 | Floor applies as a design requirement only |
-| OD-MEM-4 (= OD-RFP-1) | Cross-RFC runtime failure policy `INV-RFP-1` (section 4.1): per-profile failure action, diagnostic emission, exit status, unwinding, freestanding observability. One decision shared with OD-TEXT-2 and referenced by the diagnostic and assurance RFCs | Not selected; HG-6 not satisfiable until decided. **BLOCKING, UNRESOLVED** |
-| OD-MEM-5 | First-slice size budget B used by rubric row "Implementation size" | Not set; the row is `NOT_YET_EVALUATED`, ranking is blocked (5.0, 5.4), and the size protocol (A.5) cannot yield a verdict. **BLOCKING, UNRESOLVED** |
-| OD-MEM-6 | Prototype narrowing: whether and which candidates proceed to a prototype phase after the uniform screen (6.1.3) | No prototype; no narrowing. Decided only after the screen is recorded for all candidates |
+All OD-MEM items are decided. The original "default if undecided" column of the
+design-stage table is replaced by the recorded decision.
 
-OD-MEM-4 and OD-MEM-5 are blocking unresolved owner decisions. They block
-candidate selection and implementation entry (section 11), not design
-acceptance of this docs-only proposal. The recommendations in sections 4.1 and
-6.1.3 through 6.1.4 do not resolve any item in this table.
+| ID | Decision | Resolution | Record |
+|---|---|---|---|
+| OD-MEM-1 | Model selection | **Decided (D10):** M13 core (MVS + Affine + passing modes) with M00 fixed-capacity inline storage is the Stage B memory model | `stage-b-memory-owner-selection-m13-m00.json`; D10 in `stage-b-decisions-final.json` |
+| OD-MEM-2 | Rubric weights and anchors | **Decided (D11):** rubric not used for the Stage B selection; kept for Stage C–D extensions | D11 |
+| OD-MEM-3 | Profile labels and guarantee floor | **Decided (D11):** labels *freestanding*, *hosted core*, *opt-in runtime*; floor of section 4 confirmed; target table is plan section 5.1 | D11 |
+| OD-MEM-4 (= OD-RFP-1 = OD-TEXT-2) | Runtime failure policy `INV-RFP-1` | **Decided (D1)**, see section 4.1 | `stage-b-memory-owner-decisions-d1-d3.json` |
+| OD-MEM-5 | First-slice size budget B | **Decided (D3):** B = 8 source files / 600 lines; q = max(files/8, lines/600); score input only | `stage-b-memory-owner-decisions-d1-d3.json` |
+| OD-MEM-6 | Prototype narrowing | **Decided (D11):** narrowed to M13 + M00; M14, M15 and regions go to the plan's future register (section 10, FUT-01..FUT-03) | D11 |
+
+Related: D5–D9 (ownership classes, affine engine, passing modes, owned
+`STR[N]`, regions deferred) are in
+`stage-b-memory-owner-decisions-d5-d9.json`; D12–D19 are in
+`stage-b-decisions-final.json`.
 
 ## 11. Implementation-entry gates
+
+Status: gates 1–5 below were satisfied for the Stage B slice by the owner
+records listed in section 10, the plan (`stage-b-master-decisions-and-pr-plan.md`
+section 12) and `current-authority.md`. The M13 implementation PRs #143–#150 are
+already merged. The text below is the original gate list; the candidate-
+selection predicates are amended for Stage B by D10 (see "Amendment D10").
 
 These are later gates, not design-acceptance conditions. All must hold before
 any memory-related source change:
@@ -447,6 +479,23 @@ for design acceptance and not satisfied today):
   mechanically.
 - CS-4: the selected candidate passes all hard gates and the owner records the
   selection (OD-MEM-1).
+
+### Amendment D10 (2026-12-02)
+
+For Stage B, CS-1, CS-2 and CS-3 are **replaced** by evidence set **E-SEL**:
+
+- host research PRs #123–#131 (M14 and M15 identical to M13 on the 11 shared
+  scenarios and only add runtime mechanisms; M15 fails freestanding; M14
+  retirement exhausts slots);
+- native implementation PRs #135–#150;
+- the native measurement PR-27 of the plan (M13 vs M00 evidence), still to be
+  produced.
+
+**CS-4 stays mandatory:** the selected candidate must pass all hard gates
+(HG-1..HG-7) with recorded evidence, and the owner records the selection. The
+selection is recorded (D10); HG evidence is completed under plan section 8.1
+(MEM-B closure, PR-29), which is not yet recorded. Rationale: a full ranking of
+candidates that need capabilities Stage B excludes has no decision value.
 
 ## 12. Validation and acceptance predicates
 
