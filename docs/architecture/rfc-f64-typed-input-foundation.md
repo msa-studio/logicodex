@@ -1,6 +1,6 @@
 # RFC: F64 Typed Input Foundation
 
-**Status:** Owner-approved design; implementation authorization pending
+**Status:** `IMPLEMENTATION_AUTHORIZED` only as specified in [`stage-b-numeric-decisions.md`](stage-b-numeric-decisions.md) (NU-5, plan card PR-15; granted by PR-01, recorded by PR-04)
 **Baseline:** `origin/main` `e5b650168ef595376793897702bf784812d03099`
 **Related:** FFI-C1 libm runtime proof
 
@@ -19,7 +19,7 @@ Logicodex will support source-level decimal literals through a staged, governed 
 - `LayoutEngine` remains the target-sensitive layout authority.
 - Existing integer programs and field-access grammar must remain compatible.
 
-This document records the owner-approved design contract only. It does not authorize implementation, commit, push, merge, or release of production code.
+This document records the owner-approved design contract. Implementation is authorized only as specified in `stage-b-numeric-decisions.md` (NU-5) and plan card PR-15, within the staged boundary below; PR-04 itself changes no production code. Commit, push, merge, and release remain separately gated.
 
 ## Current baseline evidence
 
@@ -110,14 +110,14 @@ Each stage requires its own approved exact scope, focused validation, full integ
 
 ## Owner gate
 
-Required status transition before F64-1 production edits:
+Status transition (recorded by PR-04, authorization granted by PR-01 under NU-5):
 
 ```text
 OWNER_APPROVED_DESIGN_PENDING_IMPLEMENTATION_AUTHORIZATION
 → IMPLEMENTATION_AUTHORIZED
 ```
 
-Hermes plan approval alone does not grant this transition. Merge, release, and production deployment remain separately gated.
+The transition applies only as specified: PR-15 runs after PR-13 and PR-14, each F64 stage keeps its own exact scope, validation, and owner transition, and no later stage may be implemented early. Merge, release, and production deployment remain separately gated.
 
 ## Evidence references
 
