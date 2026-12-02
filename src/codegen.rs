@@ -79,6 +79,54 @@ pub const HOSTED_RUNTIME_FAILURE_STATUS: i64 = 70;
 /// Name of the per-module noreturn function every array bounds guard calls.
 pub const INDEX_OOB_FAILURE_FN: &str = "__logicodex_index_oob";
 
+const LINUX_X86_64_SYS_WRITE: u64 = 1;
+const LINUX_X86_64_SYS_RT_SIGPROCMASK: u64 = 14;
+const LINUX_X86_64_SYS_EXIT_GROUP: u64 = 231;
+const LINUX_SIG_BLOCK: u64 = 0;
+const LINUX_KERNEL_SIGSET_BYTES: u64 = 8;
+/// Bit for SIGPIPE (signal 13) in the kernel sigset: `1 << (13 - 1)`.
+const LINUX_X86_64_SIGPIPE_MASK: u64 = 1 << 12;
+
+/// D1 failure action selected for a codegen target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IndexFailureAction {
+    /// Freestanding: `llvm.trap`.
+    Trap,
+    /// Hosted Linux x86_64: block SIGPIPE, raw `write(2, ..)`, `exit_group(70)`.
+    LinuxX86_64Syscall,
+}
+
+/// Route the D1 failure action from the codegen target. `native_triple` is
+/// the LLVM triple of the hosted `Native` target; it, not Rust `cfg`, decides
+/// hosted support. Only Linux x86_64 is defined; every other hosted triple and
+/// wasm fail closed. This does not imply cross-compilation support.
+fn index_failure_action(
+    target: CompilationTarget,
+    native_triple: &str,
+) -> Result<IndexFailureAction> {
+    match target {
+        CompilationTarget::Freestanding { .. } => Ok(IndexFailureAction::Trap),
+        CompilationTarget::Native => {
+            let mut parts = native_triple.split('-');
+            let arch = parts.next().unwrap_or("");
+            let linux = parts.any(|p| p == "linux");
+            if arch == "x86_64" && linux {
+                Ok(IndexFailureAction::LinuxX86_64Syscall)
+            } else {
+                Err(anyhow!(
+                    "runtime array bounds failure action is not implemented for this hosted \
+                     target `{native_triple}` (only Linux x86_64 is defined by the D1 policy); \
+                     dynamic array indexing is rejected until a per-target policy exists"
+                ))
+            }
+        }
+        CompilationTarget::Wasm => Err(anyhow!(
+            "runtime array bounds failure action is not implemented for the wasm \
+             target; dynamic array indexing is rejected until a per-target policy exists"
+        )),
+    }
+}
+
 /// D1 minimum emergency record for an index failure: stable numeric identity
 /// in decimal ASCII, one line, written with a single `write` to fd 2. Detailed
 /// encoding is deferred to OD-DIAG-7.
@@ -2193,34 +2241,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Get or create the per-module noreturn index-failure function, applying
-    /// the accepted D1 action for the active target:
-    /// - freestanding (any arch): `llvm.trap`;
-    /// - hosted Linux x86_64: one raw `write(2, record, len)` then
-    ///   `exit_group(70)`, no allocation, status 70 even if the write fails;
-    /// - any other target: unimplemented until a target policy exists; fails
-    ///   closed with a precise error instead of inventing a mechanism.
+    /// the accepted D1 action for the active codegen target (see
+    /// [`index_failure_action`]). `Native` is the compiler's hosted target and
+    /// is described by the LLVM default triple the native object is emitted
+    /// for, never by Rust compiler `cfg`.
     fn index_oob_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
+        let triple = inkwell::targets::TargetMachine::get_default_triple();
+        let triple = triple.as_str().to_string_lossy().into_owned();
+        self.index_oob_failure_fn_for(&triple)
+    }
+
+    fn index_oob_failure_fn_for(&mut self, native_triple: &str) -> Result<FunctionValue<'ctx>> {
         if let Some(existing) = self.module.get_function(INDEX_OOB_FAILURE_FN) {
             return Ok(existing);
         }
-        let hosted_linux_x86_64 = cfg!(all(target_os = "linux", target_arch = "x86_64"));
-        match self.target {
-            CompilationTarget::Freestanding { .. } => {}
-            CompilationTarget::Native if hosted_linux_x86_64 => {}
-            CompilationTarget::Native => {
-                return Err(anyhow!(
-                    "runtime array bounds failure action is not implemented for this hosted \
-                     target (only Linux x86_64 is defined by the D1 policy); dynamic array \
-                     indexing is rejected until a per-target policy exists"
-                ))
-            }
-            CompilationTarget::Wasm => {
-                return Err(anyhow!(
-                    "runtime array bounds failure action is not implemented for the wasm \
-                     target; dynamic array indexing is rejected until a per-target policy exists"
-                ))
-            }
-        }
+        let action = index_failure_action(self.target, native_triple)?;
 
         let resume = self.builder.get_insert_block();
         let void_ty = self.context.void_type();
@@ -2241,7 +2276,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let entry = self.context.append_basic_block(func, "entry");
         self.builder.position_at_end(entry);
 
-        if self.target.is_freestanding() {
+        if action == IndexFailureAction::Trap {
             let trap = self.module.get_function("llvm.trap").unwrap_or_else(|| {
                 self.module
                     .add_function("llvm.trap", void_ty.fn_type(&[], false), None)
@@ -2261,6 +2296,46 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_ptr_to_int(msg, self.i64_type, "record_addr")
                 .context("record address")?;
             let i64_ty = self.i64_type;
+            // rt_sigprocmask(SIG_BLOCK, &{SIGPIPE}, NULL, 8): a closed or broken
+            // stderr must surface as a write error, never as a fatal signal.
+            let mask = self
+                .builder
+                .build_alloca(i64_ty, "sigpipe_mask")
+                .context("sigpipe mask slot")?;
+            self.builder
+                .build_store(mask, i64_ty.const_int(LINUX_X86_64_SIGPIPE_MASK, false))
+                .context("sigpipe mask store")?;
+            let mask = self
+                .builder
+                .build_ptr_to_int(mask, i64_ty, "sigpipe_mask_addr")
+                .context("sigpipe mask address")?;
+            let sigprocmask_ty = i64_ty.fn_type(&[i64_ty.into(); 5], false);
+            let sigprocmask_asm = self.context.create_inline_asm(
+                sigprocmask_ty,
+                "syscall".to_string(),
+                "={ax},{ax},{di},{si},{dx},{r10},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
+                    .to_string(),
+                true,
+                false,
+                None,
+                false,
+            );
+            self.builder
+                .build_indirect_call(
+                    sigprocmask_ty,
+                    sigprocmask_asm,
+                    &[
+                        i64_ty
+                            .const_int(LINUX_X86_64_SYS_RT_SIGPROCMASK, false)
+                            .into(),
+                        i64_ty.const_int(LINUX_SIG_BLOCK, false).into(),
+                        mask.into(),
+                        i64_ty.const_zero().into(),
+                        i64_ty.const_int(LINUX_KERNEL_SIGSET_BYTES, false).into(),
+                    ],
+                    "",
+                )
+                .context("index failure sigprocmask")?;
             let write_ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
             let write_asm = self.context.create_inline_asm(
                 write_ty,
@@ -2278,7 +2353,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     write_ty,
                     write_asm,
                     &[
-                        i64_ty.const_int(1, false).into(),
+                        i64_ty.const_int(LINUX_X86_64_SYS_WRITE, false).into(),
                         i64_ty.const_int(2, false).into(),
                         msg.into(),
                         i64_ty.const_int(record.len() as u64, false).into(),
@@ -2302,7 +2377,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     exit_ty,
                     exit_asm,
                     &[
-                        i64_ty.const_int(231, false).into(),
+                        i64_ty.const_int(LINUX_X86_64_SYS_EXIT_GROUP, false).into(),
                         i64_ty
                             .const_int(HOSTED_RUNTIME_FAILURE_STATUS as u64, false)
                             .into(),
@@ -2596,6 +2671,96 @@ impl<'ctx> LlvmCompiler<'ctx> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn failure_ir(target: CompilationTarget, triple: &str) -> Result<String> {
+        let context = Context::create();
+        let mut compiler = LlvmCompiler::new(&context, "d1_failure").with_target(target);
+        compiler.index_oob_failure_fn_for(triple)?;
+        compiler
+            .module
+            .verify()
+            .map_err(|e| anyhow!(e.to_string()))?;
+        Ok(compiler.module.print_to_string().to_string())
+    }
+
+    #[test]
+    fn hosted_failure_blocks_sigpipe_before_write_then_exits_70() {
+        let ir = failure_ir(CompilationTarget::Native, "x86_64-unknown-linux-gnu").unwrap();
+        let sig = ir
+            .find("i64 14, i64 0,")
+            .expect("rt_sigprocmask syscall 14 with SIG_BLOCK");
+        let write = ir.find("i64 1, i64 2,").expect("write to fd 2");
+        let exit = ir.find("i64 231, i64 70").expect("exit_group(70)");
+        assert!(sig < write && write < exit, "{ir}");
+        assert!(ir.contains("store i64 4096"), "SIGPIPE mask: {ir}");
+        assert!(ir.contains("i64 8)"), "sigset size 8: {ir}");
+        assert!(!ir.contains("llvm.trap"), "{ir}");
+        assert!(!ir.contains("@malloc"), "{ir}");
+    }
+
+    #[test]
+    fn hosted_routing_uses_triple_not_compiler_cfg() {
+        for ok in ["x86_64-unknown-linux-gnu", "x86_64-pc-linux-musl"] {
+            assert_eq!(
+                index_failure_action(CompilationTarget::Native, ok).unwrap(),
+                IndexFailureAction::LinuxX86_64Syscall
+            );
+        }
+        for bad in [
+            "aarch64-unknown-linux-gnu",
+            "x86_64-apple-darwin",
+            "x86_64-pc-windows-msvc",
+        ] {
+            let err = index_failure_action(CompilationTarget::Native, bad).unwrap_err();
+            assert!(
+                err.to_string().contains("not implemented for this hosted"),
+                "{bad}"
+            );
+            assert!(failure_ir(CompilationTarget::Native, bad).is_err());
+        }
+    }
+
+    #[test]
+    fn freestanding_failure_traps_without_syscall_for_every_arch() {
+        use crate::os::target::TargetArch;
+        for arch in [TargetArch::X86_64, TargetArch::Aarch64, TargetArch::Riscv64] {
+            // The hosted triple must be irrelevant for freestanding.
+            let ir = failure_ir(
+                CompilationTarget::Freestanding { arch },
+                "aarch64-apple-darwin",
+            )
+            .unwrap();
+            assert!(ir.contains("llvm.trap"), "{ir}");
+            assert!(!ir.contains("syscall"), "{ir}");
+            assert!(!ir.contains("sigpipe_mask"), "{ir}");
+        }
+    }
+
+    #[test]
+    fn wasm_failure_is_rejected() {
+        let err = failure_ir(CompilationTarget::Wasm, "x86_64-unknown-linux-gnu").unwrap_err();
+        assert!(err.to_string().contains("wasm"), "{err}");
+    }
+
+    #[test]
+    fn failure_function_is_cached() {
+        let context = Context::create();
+        let mut compiler =
+            LlvmCompiler::new(&context, "d1_cache").with_target(CompilationTarget::Native);
+        let a = compiler
+            .index_oob_failure_fn_for("x86_64-unknown-linux-gnu")
+            .unwrap();
+        let b = compiler
+            .index_oob_failure_fn_for("x86_64-unknown-linux-gnu")
+            .unwrap();
+        assert_eq!(a, b);
+        let count = compiler
+            .module
+            .get_functions()
+            .filter(|f| f.get_name().to_str() == Ok(INDEX_OOB_FAILURE_FN))
+            .count();
+        assert_eq!(count, 1);
+    }
 
     // Inkwell 0.11 added `BasicTypeEnum::ScalableVectorType`. Logicodex has no
     // scalable-vector semantics, so the compatibility arm must fail closed with
