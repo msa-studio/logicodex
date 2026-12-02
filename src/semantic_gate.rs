@@ -18,6 +18,9 @@ use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
 use crate::types::{CallableId, TypeId, TypeRegistry};
 use std::collections::HashMap;
 
+/// M13 D8: largest owned-text capacity accepted in Stage B.
+const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;
+
 /// Affine ownership state of an aggregate (`Struct` / `Array`) local.
 /// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,6 +196,7 @@ impl SemanticContext {
                 self.extern_symbols.insert(ext.name.clone());
             }
         }
+        self.check_owned_text_declarations(module);
         for item in &module.items {
             self.check_item(item, signatures);
         }
@@ -201,6 +205,147 @@ impl SemanticContext {
             Ok(())
         } else {
             Err(self.diagnostics.clone())
+        }
+    }
+
+    /// M13 D8: every interned owned-text capacity must be in `1..=4096`, and
+    /// owned text never crosses an `extern` declaration (Stage B).
+    fn check_owned_text_declarations(&mut self, module: &HirModule) {
+        for index in 0..self.types.len() {
+            if let Some(crate::types::TypeKind::OwnedText { capacity }) =
+                self.types.get(crate::types::TypeId(index as u32))
+            {
+                let capacity = *capacity;
+                if !(1..=MAX_OWNED_TEXT_CAPACITY).contains(&capacity) {
+                    // NR-2-PENDING: TextCapacityInvalid
+                    self.push_error(
+                        DiagnosticCode::TextCapacityInvalid,
+                        Span::unknown(),
+                        format!(
+                            "Ralat: Kapasiti teks mestilah literal integer antara 1 dan {MAX_OWNED_TEXT_CAPACITY}"
+                        ),
+                        format!(
+                            "Error: Text capacity must be an integer literal between 1 and {MAX_OWNED_TEXT_CAPACITY}"
+                        ),
+                    );
+                }
+            }
+        }
+        for item in &module.items {
+            let HirItem::ExternFunction(ext) = &item.node else {
+                continue;
+            };
+            let uses_text = ext
+                .params
+                .iter()
+                .chain(std::iter::once(&ext.return_type))
+                .any(|ty| self.text_capacity(*ty).is_some());
+            if uses_text {
+                let inspector = crate::semantic::registry::TypeInspector::new(&self.types);
+                let detail = ext
+                    .params
+                    .iter()
+                    .chain(std::iter::once(&ext.return_type))
+                    .filter(|ty| self.text_capacity(**ty).is_some())
+                    .find_map(|ty| inspector.validate_ffi_type(*ty).err())
+                    .unwrap_or_default();
+                self.push_error(
+                    DiagnosticCode::FfiBoundaryViolation,
+                    item.span,
+                    format!(
+                        "Ralat: Fungsi luar '{}' tidak boleh menggunakan jenis teks bermilik ({detail})",
+                        ext.name
+                    ),
+                    format!(
+                        "Error: Extern function '{}' cannot use owned text types: {detail}",
+                        ext.name
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Capacity `N` when `id` is owned text `STR[N]`.
+    fn text_capacity(&self, id: crate::types::TypeId) -> Option<u32> {
+        match self.types.get(id) {
+            Some(crate::types::TypeKind::OwnedText { capacity }) => Some(*capacity),
+            _ => None,
+        }
+    }
+
+    /// Value type used when checking `value` against `expected`. A string
+    /// literal where `STR[N]` is expected is the only construction form: it
+    /// is accepted as `expected` when its UTF-8 byte length fits `N`.
+    fn value_type_against(
+        &mut self,
+        expected: crate::types::TypeId,
+        value: &HirExpr,
+    ) -> crate::types::TypeId {
+        if let (Some(capacity), HirExprKind::Literal(crate::hir::LiteralAst::String(text))) =
+            (self.text_capacity(expected), &value.kind)
+        {
+            self.check_text_literal_fits(text.len(), capacity, value.span);
+            return expected;
+        }
+        self.expression_effective_type(value)
+    }
+
+    fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
+        if len > capacity as usize {
+            // NR-2-PENDING: TextLiteralExceedsCapacity
+            self.push_error(
+                DiagnosticCode::TextLiteralExceedsCapacity,
+                span,
+                format!("Ralat: Literal teks ({len} bait) melebihi kapasiti STR[{capacity}]"),
+                format!("Error: Text literal ({len} bytes) exceeds the STR[{capacity}] capacity"),
+            );
+        }
+    }
+
+    /// Typing of the `text_*` intrinsics, which are monomorphic per call site.
+    fn check_text_intrinsic(&mut self, name: &str, args: &[HirExpr], span: Span) {
+        let arity = if name == "text_len" { 1 } else { 2 };
+        if args.len() != arity {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                format!(
+                    "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {arity}, diterima {}",
+                    args.len()
+                ),
+                format!(
+                    "Error: Function `{name}` argument count mismatch: expected {arity}, got {}",
+                    args.len()
+                ),
+            );
+            return;
+        }
+        for (idx, arg) in args.iter().enumerate() {
+            let literal_src = name == "text_append" && idx == 1;
+            if let (true, HirExprKind::Literal(crate::hir::LiteralAst::String(text))) =
+                (literal_src, &arg.kind)
+            {
+                if let Some(capacity) = self.text_capacity(args[0].ty.id) {
+                    self.check_text_literal_fits(text.len(), capacity, arg.span);
+                }
+                continue;
+            }
+            if self.text_capacity(arg.ty.id).is_none() {
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    arg.span,
+                    format!(
+                        "Ralat: Argumen {} bagi `{name}` mestilah teks bermilik STR[N], diterima {}",
+                        idx + 1,
+                        self.type_label(arg.ty.id)
+                    ),
+                    format!(
+                        "Error: Argument {} of `{name}` must be owned text STR[N], got {}",
+                        idx + 1,
+                        self.type_label(arg.ty.id)
+                    ),
+                );
+            }
         }
     }
 
@@ -266,6 +411,7 @@ impl SemanticContext {
             }
             // A missing mode reads as `Let`; only user functions may declare others.
             if signature.kind != HirCallableKind::Function
+                && !(signature.kind == HirCallableKind::Builtin && signature.name == "text_append")
                 && signature
                     .param_modes
                     .iter()
@@ -568,10 +714,29 @@ impl SemanticContext {
 
     fn is_canonical_builtin_signature(&self, signature: &HirCallableSignature) -> bool {
         let ids = self.types.primitive_ids();
-        let common = signature.return_type == ids.unit
-            && signature.return_enum.is_none()
-            && signature.value_use == HirCallableValueUse::StatementOnly
-            && signature.param_enums.iter().all(Option::is_none);
+        let shape = |return_type, value_use| {
+            signature.return_type == return_type
+                && signature.return_enum.is_none()
+                && signature.value_use == value_use
+                && signature.param_enums.iter().all(Option::is_none)
+        };
+        let common = shape(ids.unit, HirCallableValueUse::StatementOnly);
+        let text_intrinsic = |modes: &[crate::ast::ParamMode]| {
+            signature.params.is_empty()
+                && signature.is_variadic
+                && signature.param_modes.as_slice() == modes
+        };
+        use crate::ast::ParamMode;
+        match signature.name.as_str() {
+            "text_len" => {
+                return shape(ids.i64_, HirCallableValueUse::Value) && text_intrinsic(&[])
+            }
+            "text_eq" => {
+                return shape(ids.bool_, HirCallableValueUse::Value) && text_intrinsic(&[])
+            }
+            "text_append" => return common && text_intrinsic(&[ParamMode::Inout, ParamMode::Let]),
+            _ => {}
+        }
         common
             && match signature.name.as_str() {
                 "print" => signature.params.is_empty() && signature.is_variadic,
@@ -1011,7 +1176,7 @@ impl SemanticContext {
                             value, stmt.span, "binding", signatures,
                         );
                     }
-                    let actual = self.expression_effective_type(value);
+                    let actual = self.value_type_against(ty.id, value);
                     if !self.types_compatible(ty.id, actual) {
                         self.push_error(
                             DiagnosticCode::TypeMismatch,
@@ -1055,19 +1220,20 @@ impl SemanticContext {
                         self.consume_local_source(value, Some(dest));
                     }
                 }
-                if !self.types_compatible(target.ty.id, value.ty.id) {
+                let value_ty = self.value_type_against(target.ty.id, value);
+                if !self.types_compatible(target.ty.id, value_ty) {
                     self.push_error(
                         DiagnosticCode::TypeMismatch,
                         stmt.span,
                         format!(
                             "Ralat: Jenis tugasan tidak sepadan: dijangka {}, diterima {}",
                             self.type_label(target.ty.id),
-                            self.type_label(value.ty.id)
+                            self.type_label(value_ty)
                         ),
                         format!(
                             "Error: Assignment type mismatch: expected {}, got {}",
                             self.type_label(target.ty.id),
-                            self.type_label(value.ty.id)
+                            self.type_label(value_ty)
                         ),
                     );
                 }
@@ -1164,7 +1330,7 @@ impl SemanticContext {
                                     expr, stmt.span, "return", signatures,
                                 );
                             }
-                            let actual = self.expression_effective_type(expr);
+                            let actual = self.value_type_against(expected, expr);
                             // A Unit function returning a value owns one
                             // Unit-specific diagnostic; the generic mismatch below
                             // would only duplicate it.
@@ -1271,6 +1437,8 @@ impl SemanticContext {
                 }
                 self.ownership_class(*element)
             }
+            // D8: owned text is the first affine leaf type.
+            crate::types::TypeKind::OwnedText { .. } => OwnershipClass::Affine,
             _ => OwnershipClass::Copy,
         }
     }
@@ -1566,7 +1734,7 @@ impl SemanticContext {
                                 signatures,
                             );
                         }
-                        let actual_ty = self.expression_effective_type(actual);
+                        let actual_ty = self.value_type_against(expected, actual);
                         if !self.types_compatible(expected, actual_ty) {
                             self.push_error(
                                 DiagnosticCode::TypeMismatch,
@@ -1585,6 +1753,29 @@ impl SemanticContext {
                                 ),
                             );
                         }
+                    }
+                }
+
+                if callable.kind == HirCallableKind::Builtin {
+                    match name.as_str() {
+                        "text_len" | "text_append" | "text_eq" => {
+                            self.check_text_intrinsic(&name, args, expr.span)
+                        }
+                        // Owned text printing is out of scope in Stage B.
+                        "print" => {
+                            if let Some(arg) =
+                                args.iter().find(|a| self.text_capacity(a.ty.id).is_some())
+                            {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    arg.span,
+                                    "Ralat: `print` tidak menerima teks bermilik STR[N]"
+                                        .to_string(),
+                                    "Error: `print` does not accept owned text STR[N]".to_string(),
+                                );
+                            }
+                        }
+                        _ => {}
                     }
                 }
 

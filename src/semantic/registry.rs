@@ -202,7 +202,9 @@ impl<'a> TypeInspector<'a> {
                 "Option types in FFI require an explicit ABI contract before crossing FFI"
                     .to_string(),
             ),
-            TypeKind::OwnedText { .. } => Err("Owned text types (STR[N]) cannot cross FFI in Stage B".to_string()),
+            TypeKind::OwnedText { .. } => {
+                Err("Owned text types (STR[N]) cannot cross FFI in Stage B".to_string())
+            }
             TypeKind::Never => Err("Never type cannot be used in FFI".to_string()),
             TypeKind::Unknown => Err("Unknown type cannot be used in FFI".to_string()),
         }
