@@ -1677,6 +1677,7 @@ fn spawn_forms(
                 .enumerate()
                 .map(|(i, ty)| logicodex::hir::HirParam {
                     local: logicodex::hir::LocalId(9_000 + i as u32),
+                    mode: logicodex::ast::ParamMode::Let,
                     ty: TypeRef { id: *ty },
                 })
                 .collect();

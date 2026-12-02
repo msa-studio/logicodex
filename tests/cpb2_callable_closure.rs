@@ -24,6 +24,7 @@ fn lowered_artifact_freezes_local_signature_without_reindexing_callable() {
             params: vec![ParamAst {
                 name: "value".to_string(),
                 ty: TypeAst::Named("i64".to_string()),
+                mode: logicodex::ast::ParamMode::Let,
             }],
             return_type: Some(TypeAst::Named("i64".to_string())),
             body: BlockAst {
@@ -209,6 +210,7 @@ fn lowered_artifact_records_constructor_and_user_extern_policies() {
                     params: vec![ParamAst {
                         name: "value".to_string(),
                         ty: TypeAst::Named("i64".to_string()),
+                        mode: logicodex::ast::ParamMode::Let,
                     }],
                     return_type: TypeAst::Named("i64".to_string()),
                     is_variadic: true,
@@ -276,6 +278,7 @@ fn imported_module_artifact_preserves_mangled_signature_identity() {
             params: vec![ParamAst {
                 name: "value".to_string(),
                 ty: TypeAst::Named("i64".to_string()),
+                mode: logicodex::ast::ParamMode::Let,
             }],
             return_type: Some(TypeAst::Named("i64".to_string())),
             body: BlockAst {
