@@ -1,0 +1,81 @@
+{
+  "record_type": "LOGICODEX_STAGE_B_MEMORY_OWNER_SELECTION_M13_M00",
+  "owner_identity": "adyabd79",
+  "owner_name": "Mohamad Supardi Abdul",
+  "decision_date": "2026-12-02",
+  "status": "OWNER_DIRECTED_PLAN_ONLY",
+  "scope": "Governance and plan record only. No source, test, Cargo, workflow, or existing RFC change.",
+  "preceding_record": "docs/governance/stage-b-memory-owner-decisions-d1-d3.json",
+  "repository_state_observed": {
+    "branch": "research/stage-b-memory-selection-c1c2-plan-20261202",
+    "head": "fda7aa6b336daeab393e7cc1f77494a7b5686bcc",
+    "pr_137": {
+      "title": "fix: harden D1 bounds failure handling",
+      "state_observed": "OPEN",
+      "merged": false
+    }
+  },
+  "owner_decision": {
+    "M13": {
+      "name": "MVS + Affine + Region + SCR",
+      "role": "core semantic direction"
+    },
+    "M00": {
+      "name": "fixed-capacity",
+      "role": "freestanding storage policy"
+    },
+    "M14": {
+      "name": "generational handles",
+      "role": "deferred selective extension"
+    },
+    "M15": {
+      "name": "reference counting",
+      "role": "deferred selective extension"
+    }
+  },
+  "evidence_basis": {
+    "native_performance_evidence": "NONE",
+    "basis": "host simulation and cost analysis",
+    "is_benchmark": false,
+    "note": "The decision is not supported by native C1/C2 measurements."
+  },
+  "unresolved": [
+    "exact production HIR/ABI/storage design",
+    "F3 ergonomics false positives",
+    "M14/M15 trigger criteria",
+    "pool variant",
+    "native C1/C2 results",
+    "Stage B closure"
+  ],
+  "execution_gate": {
+    "blocked_until": "PR #137 merged",
+    "reason": "The pinned baseline must include the SIGPIPE/target-routing repair.",
+    "plan": "docs/architecture/stage-b-memory-c1-c2-native-execution-plan.md"
+  },
+  "authority_boundaries": {
+    "meaning_authority": "semantic_gate is the sole Meaning Authority.",
+    "canonical_ir": "HIR is canonical.",
+    "production_backend": "LLVM is the sole production backend.",
+    "layout_authority": "LayoutEngine is the layout authority.",
+    "package_does_not_authorize": [
+      "production implementation",
+      "native execution",
+      "merge",
+      "release",
+      "Stage B closure"
+    ]
+  },
+  "claims": {
+    "native_candidate_execution": false,
+    "native_performance": false,
+    "production_memory_model_implemented": false,
+    "stage_b_closed": false,
+    "m14_m15_rejected": false,
+    "implementation_authorized": false
+  },
+  "non_effects": [
+    "Does not authorize implementation of M13 or M00 in src/.",
+    "Does not edit the master roadmap, current-authority.md, or any RFC.",
+    "Does not close or advance any Stage B milestone."
+  ]
+}
