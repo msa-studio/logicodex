@@ -1,6 +1,11 @@
 # P1-B5a std.file / std.io Boundary Record
 
-Status: Active CPB blocker record
+Status: Superseded by [`rfc-stage-b-io.md`](rfc-stage-b-io.md) (RFC-B-IO,
+IO-1..IO-7 and D15; decisions in force 2026-12-02). Historical record of the
+pre-Stage-B boundary. The "Current facts" and the regression guard below stay
+accurate for the implemented surface until plan card PR-17 implements RFC-B-IO
+and replaces the negative guard; the "Decision" and "Required before
+implementation" sections are replaced by the RFC.
 
 ## Decision
 
