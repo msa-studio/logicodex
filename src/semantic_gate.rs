@@ -182,8 +182,8 @@ impl SemanticContext {
                     self.push_error(
                         DiagnosticCode::DuplicateDefinition,
                         item.span,
-                        format!("Ralat: Fungsi '{}' ditakrif lebih daripada sekali", f.name),
-                        format!("Error: Function '{}' is defined more than once", f.name),
+                        "semantic_gate.duplicate_function_definition",
+                        &[("name", f.name.to_string())],
                     );
                 }
             }
@@ -217,16 +217,11 @@ impl SemanticContext {
             {
                 let capacity = *capacity;
                 if !(1..=MAX_OWNED_TEXT_CAPACITY).contains(&capacity) {
-                    // NR-2-PENDING: TextCapacityInvalid
                     self.push_error(
                         DiagnosticCode::TextCapacityInvalid,
                         Span::unknown(),
-                        format!(
-                            "Ralat: Kapasiti teks mestilah literal integer antara 1 dan {MAX_OWNED_TEXT_CAPACITY}"
-                        ),
-                        format!(
-                            "Error: Text capacity must be an integer literal between 1 and {MAX_OWNED_TEXT_CAPACITY}"
-                        ),
+                        "semantic_gate.text_capacity_out_of_range",
+                        &[("max_capacity", MAX_OWNED_TEXT_CAPACITY.to_string())],
                     );
                 }
             }
@@ -246,14 +241,8 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::FfiBoundaryViolation,
                     item.span,
-                    format!(
-                        "Ralat: Fungsi luar '{}' tidak boleh menggunakan jenis teks bermilik STR[N]",
-                        ext.name
-                    ),
-                    format!(
-                        "Error: Extern function '{}' cannot use owned text types (STR[N]) in Stage B",
-                        ext.name
-                    ),
+                    "semantic_gate.extern_owned_text_type",
+                    &[("name", ext.name.to_string())],
                 );
             }
         }
@@ -286,12 +275,11 @@ impl SemanticContext {
 
     fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
         if len > capacity as usize {
-            // NR-2-PENDING: TextLiteralExceedsCapacity
             self.push_error(
                 DiagnosticCode::TextLiteralExceedsCapacity,
                 span,
-                format!("Ralat: Literal teks ({len} bait) melebihi kapasiti STR[{capacity}]"),
-                format!("Error: Text literal ({len} bytes) exceeds the STR[{capacity}] capacity"),
+                "semantic_gate.text_literal_exceeds_capacity",
+                &[("len", len.to_string()), ("capacity", capacity.to_string())],
             );
         }
     }
@@ -303,14 +291,12 @@ impl SemanticContext {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
-                format!(
-                    "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {arity}, diterima {}",
-                    args.len()
-                ),
-                format!(
-                    "Error: Function `{name}` argument count mismatch: expected {arity}, got {}",
-                    args.len()
-                ),
+                "semantic_gate.text_intrinsic_argument_count",
+                &[
+                    ("name", name.to_string()),
+                    ("arity", arity.to_string()),
+                    ("got", args.len().to_string()),
+                ],
             );
             return;
         }
@@ -328,16 +314,12 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
                     arg.span,
-                    format!(
-                        "Ralat: Argumen {} bagi `{name}` mestilah teks bermilik STR[N], diterima {}",
-                        idx + 1,
-                        self.type_label(arg.ty.id)
-                    ),
-                    format!(
-                        "Error: Argument {} of `{name}` must be owned text STR[N], got {}",
-                        idx + 1,
-                        self.type_label(arg.ty.id)
-                    ),
+                    "semantic_gate.text_intrinsic_argument_not_owned_text",
+                    &[
+                        ("position", (idx + 1).to_string()),
+                        ("name", name.to_string()),
+                        ("type", self.type_label(arg.ty.id)),
+                    ],
                 );
             }
         }
@@ -376,31 +358,22 @@ impl SemanticContext {
             if *key != signature.callable {
                 self.push_callable_metadata_error(
                     Span::unknown(),
-                    format!(
-                        "Ralat: metadata callable rosak: kekunci {key:?} tidak sepadan dengan identiti {:?}",
-                        signature.callable
-                    ),
-                    format!(
-                        "Error: corrupt callable metadata: key {key:?} does not match identity {:?}",
-                        signature.callable
-                    ),
+                    "semantic_gate.callable_metadata_key_mismatch",
+                    &[
+                        ("key", format!("{key:?}")),
+                        ("identity", format!("{:?}", signature.callable)),
+                    ],
                 );
             }
             if signature.params.len() != signature.param_enums.len() {
                 self.push_callable_metadata_error(
                     Span::unknown(),
-                    format!(
-                        "Ralat: metadata callable `{}` rosak: {} jenis parameter tetapi {} anotasi enum",
-                        signature.name,
-                        signature.params.len(),
-                        signature.param_enums.len()
-                    ),
-                    format!(
-                        "Error: corrupt callable metadata for `{}`: {} parameter types but {} enum annotations",
-                        signature.name,
-                        signature.params.len(),
-                        signature.param_enums.len()
-                    ),
+                    "semantic_gate.callable_metadata_param_enum_count",
+                    &[
+                        ("name", signature.name.to_string()),
+                        ("param_count", signature.params.len().to_string()),
+                        ("enum_count", signature.param_enums.len().to_string()),
+                    ],
                 );
             }
             // A missing mode reads as `Let`; only user functions may declare others.
@@ -413,28 +386,16 @@ impl SemanticContext {
             {
                 self.push_callable_metadata_error(
                     Span::unknown(),
-                    format!(
-                        "Ralat: metadata callable `{}` rosak: mod parameter tidak konsisten",
-                        signature.name
-                    ),
-                    format!(
-                        "Error: corrupt callable metadata for `{}`: inconsistent parameter modes",
-                        signature.name
-                    ),
+                    "semantic_gate.callable_metadata_param_modes_inconsistent",
+                    &[("name", signature.name.to_string())],
                 );
             }
             if let Some(previous) = by_name.insert(signature.name.as_str(), *key) {
                 if previous != *key {
                     self.push_callable_metadata_error(
                         Span::unknown(),
-                        format!(
-                            "Ralat: metadata callable rosak: nama `{}` mempunyai identiti berganda",
-                            signature.name
-                        ),
-                        format!(
-                            "Error: corrupt callable metadata: name `{}` has duplicate identities",
-                            signature.name
-                        ),
+                        "semantic_gate.callable_metadata_duplicate_identity",
+                        &[("name", signature.name.to_string())],
                     );
                 }
             }
@@ -446,14 +407,8 @@ impl SemanticContext {
                 if !provenance_matches || !self.is_canonical_builtin_signature(signature) {
                     self.push_callable_metadata_error(
                         Span::unknown(),
-                        format!(
-                            "Ralat: provenance atau bentuk builtin `{}` tidak sah",
-                            signature.name
-                        ),
-                        format!(
-                            "Error: builtin `{}` has invalid provenance or canonical shape",
-                            signature.name
-                        ),
+                        "semantic_gate.callable_builtin_invalid_shape",
+                        &[("name", signature.name.to_string())],
                     );
                 }
             } else if !declarations
@@ -462,14 +417,8 @@ impl SemanticContext {
             {
                 self.push_callable_metadata_error(
                     Span::unknown(),
-                    format!(
-                        "Ralat: metadata callable `{}` tiada deklarasi HIR yang sepadan",
-                        signature.name
-                    ),
-                    format!(
-                        "Error: callable metadata `{}` has no matching HIR declaration",
-                        signature.name
-                    ),
+                    "semantic_gate.callable_metadata_without_declaration",
+                    &[("name", signature.name.to_string())],
                 );
             }
         }
@@ -484,8 +433,8 @@ impl SemanticContext {
             ) {
                 self.push_callable_metadata_error(
                     Span::unknown(),
-                    format!("Ralat: provenance builtin `{name}` tidak sah"),
-                    format!("Error: builtin provenance `{name}` is invalid"),
+                    "semantic_gate.callable_builtin_provenance_invalid",
+                    &[("name", name.to_string())],
                 );
             }
         }
@@ -525,12 +474,8 @@ impl SemanticContext {
             let Some(signature) = signature else {
                 self.push_callable_metadata_error(
                     item.span,
-                    format!(
-                        "Ralat: metadata callable hilang atau tidak sepadan untuk deklarasi `{name}`"
-                    ),
-                    format!(
-                        "Error: callable metadata is missing or inconsistent for declaration `{name}`"
-                    ),
+                    "semantic_gate.callable_metadata_missing_or_inconsistent",
+                    &[("name", name.to_string())],
                 );
                 continue;
             };
@@ -546,12 +491,8 @@ impl SemanticContext {
                     if signature.param_enums != function.declaration_param_enums {
                         self.push_callable_metadata_error(
                             Span::unknown(),
-                            format!(
-                                "Ralat: metadata callable untuk fungsi '{name}' mempunyai anotasi enum parameter yang tidak konsisten dengan deklarasi"
-                            ),
-                            format!(
-                                "Error: callable metadata for function '{name}' has parameter enum annotations inconsistent with the declaration"
-                            ),
+                            "semantic_gate.callable_function_param_enums_inconsistent",
+                            &[("name", name.to_string())],
                         );
                     }
                     let declared: Vec<_> = function.params.iter().map(|param| param.mode).collect();
@@ -562,23 +503,15 @@ impl SemanticContext {
                     }) {
                         self.push_callable_metadata_error(
                             Span::unknown(),
-                            format!(
-                                "Ralat: metadata callable untuk fungsi '{name}' mempunyai mod parameter yang tidak konsisten dengan deklarasi"
-                            ),
-                            format!(
-                                "Error: callable metadata for function '{name}' has parameter modes inconsistent with the declaration"
-                            ),
+                            "semantic_gate.callable_function_param_modes_inconsistent",
+                            &[("name", name.to_string())],
                         );
                     }
                     if signature.return_enum != function.declaration_return_enum {
                         self.push_callable_metadata_error(
                             Span::unknown(),
-                            format!(
-                                "Ralat: metadata callable untuk fungsi '{name}' mempunyai anotasi enum pulangan yang tidak konsisten dengan deklarasi"
-                            ),
-                            format!(
-                                "Error: callable metadata for function '{name}' has return enum annotation inconsistent with the declaration"
-                            ),
+                            "semantic_gate.callable_function_return_enum_inconsistent",
+                            &[("name", name.to_string())],
                         );
                     }
                 }
@@ -586,24 +519,16 @@ impl SemanticContext {
                     if signature.param_enums != decl.declaration_field_enums {
                         self.push_callable_metadata_error(
                             Span::unknown(),
-                            format!(
-                                "Ralat: metadata callable untuk konstruktor '{name}' mempunyai anotasi enum medan yang tidak konsisten dengan deklarasi struct"
-                            ),
-                            format!(
-                                "Error: callable metadata for constructor '{name}' has field enum annotations inconsistent with the struct declaration"
-                            ),
+                            "semantic_gate.callable_constructor_field_enums_inconsistent",
+                            &[("name", name.to_string())],
                         );
                     }
                     // A constructor returns its struct, never an enum.
                     if signature.return_enum.is_some() {
                         self.push_callable_metadata_error(
                             Span::unknown(),
-                            format!(
-                                "Ralat: metadata callable untuk konstruktor '{name}' mempunyai anotasi enum pulangan yang tidak konsisten dengan deklarasi struct"
-                            ),
-                            format!(
-                                "Error: callable metadata for constructor '{name}' has an enum return annotation inconsistent with the struct declaration"
-                            ),
+                            "semantic_gate.callable_constructor_return_enum_inconsistent",
+                            &[("name", name.to_string())],
                         );
                     }
                 }
@@ -650,12 +575,8 @@ impl SemanticContext {
             if !shape_matches {
                 self.push_callable_metadata_error(
                     item.span,
-                    format!(
-                        "Ralat: bentuk metadata callable `{name}` tidak sepadan dengan deklarasi HIR"
-                    ),
-                    format!(
-                        "Error: callable metadata shape for `{name}` does not match its HIR declaration"
-                    ),
+                    "semantic_gate.callable_shape_mismatch",
+                    &[("name", name.to_string())],
                 );
             }
             // Struct-by-value FFI signatures have no supported foreign ABI;
@@ -672,12 +593,8 @@ impl SemanticContext {
                     self.push_error(
                         DiagnosticCode::FfiBoundaryViolation,
                         item.span,
-                        format!(
-                            "Ralat: extern `{name}` menggunakan jenis struct mengikut nilai, yang tidak disokong oleh sempadan FFI"
-                        ),
-                        format!(
-                            "Error: extern `{name}` uses a struct type by value, which the FFI boundary does not support"
-                        ),
+                        "semantic_gate.extern_struct_by_value",
+                        &[("name", name.to_string())],
                     );
                 }
             }
@@ -799,15 +716,7 @@ impl SemanticContext {
                     None => self.push_missing_callable_metadata(*callee, expr.span),
                     Some(signature) if expr.ty.id != signature.return_type => {
                         let name = signature.name.clone();
-                        self.push_callable_metadata_error(
-                            expr.span,
-                            format!(
-                                "Ralat: cap jenis hasil panggilan `{name}` tidak sepadan dengan metadata beku"
-                            ),
-                            format!(
-                                "Error: call result type stamp for `{name}` does not match frozen metadata"
-                            ),
-                        );
+                        self.push_callable_metadata_error(expr.span, "semantic_gate.callable_result_stamp_mismatch", &[("name", name.to_string())]);
                     }
                     Some(_) => {}
                 }
@@ -886,12 +795,11 @@ impl SemanticContext {
         let Some(signature) = signatures.get(&actor_callable) else {
             self.push_callable_metadata_error(
                 span,
-                format!(
-                    "Ralat: metadata callable actor {actor_callable:?} hilang untuk spawn `{actor_name}`"
-                ),
-                format!(
-                    "Error: frozen actor callable {actor_callable:?} is missing for spawn `{actor_name}`"
-                ),
+                "semantic_gate.actor_callable_missing",
+                &[
+                    ("actor_callable", format!("{actor_callable:?}")),
+                    ("actor_name", actor_name.to_string()),
+                ],
             );
             return;
         };
@@ -911,12 +819,11 @@ impl SemanticContext {
         if !shape_matches {
             self.push_callable_metadata_error(
                 span,
-                format!(
-                    "Ralat: spawn `{actor_name}` tidak sepadan dengan callable actor beku {actor_callable:?}"
-                ),
-                format!(
-                    "Error: spawn `{actor_name}` does not match its frozen actor callable {actor_callable:?}"
-                ),
+                "semantic_gate.actor_callable_shape_mismatch",
+                &[
+                    ("actor_name", actor_name.to_string()),
+                    ("actor_callable", format!("{actor_callable:?}")),
+                ],
             );
         }
     }
@@ -924,18 +831,13 @@ impl SemanticContext {
     fn push_missing_callable_metadata(&mut self, callee: CallableId, span: Span) {
         self.push_callable_metadata_error(
             span,
-            format!("Ralat: metadata callable hilang untuk rujukan {callee:?}"),
-            format!("Error: callable metadata is missing for reference {callee:?}"),
+            "semantic_gate.callable_metadata_missing_reference",
+            &[("callee", format!("{callee:?}"))],
         );
     }
 
-    fn push_callable_metadata_error(&mut self, span: Span, message_ms: String, message_en: String) {
-        self.push_error(
-            DiagnosticCode::CallableMetadataIntegrity,
-            span,
-            message_ms,
-            message_en,
-        );
+    fn push_callable_metadata_error(&mut self, span: Span, id: &str, fields: &[(&str, String)]) {
+        self.push_error(DiagnosticCode::CallableMetadataIntegrity, span, id, fields);
     }
 
     fn check_item(&mut self, item: &Spanned<HirItem>, signatures: &CallableSignatures) {
@@ -977,14 +879,11 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::LayoutError,
                     span,
-                    format!(
-                        "Ralat: Medan struct `{}` diisytihar lebih daripada sekali dalam `{}`",
-                        field.name, struct_decl.name
-                    ),
-                    format!(
-                        "Error: Struct field `{}` is declared more than once in `{}`",
-                        field.name, struct_decl.name
-                    ),
+                    "semantic_gate.struct_field_duplicate",
+                    &[
+                        ("field", field.name.to_string()),
+                        ("struct", struct_decl.name.to_string()),
+                    ],
                 );
             }
 
@@ -992,14 +891,11 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::LayoutError,
                     span,
-                    format!(
-                        "Ralat: Medan struct `{}.{}` menggunakan jenis yang tidak diketahui",
-                        struct_decl.name, field.name
-                    ),
-                    format!(
-                        "Error: Struct field `{}.{}` uses an unknown type",
-                        struct_decl.name, field.name
-                    ),
+                    "semantic_gate.struct_field_unknown_type",
+                    &[
+                        ("struct", struct_decl.name.to_string()),
+                        ("field", field.name.to_string()),
+                    ],
                 );
                 continue;
             }
@@ -1011,14 +907,11 @@ impl SemanticContext {
                             self.push_error(
                                 DiagnosticCode::LayoutError,
                                 span,
-                                format!(
-                                    "Ralat: Struct `{}` mengandungi medan rekursif by-value `{}`",
-                                    struct_decl.name, field.name
-                                ),
-                                format!(
-                                    "Error: Struct `{}` contains recursive by-value field `{}`",
-                                    struct_decl.name, field.name
-                                ),
+                                "semantic_gate.struct_recursive_field",
+                                &[
+                                    ("struct", struct_decl.name.to_string()),
+                                    ("field", field.name.to_string()),
+                                ],
                             );
                         }
                     }
@@ -1027,14 +920,11 @@ impl SemanticContext {
                     self.push_error(
                         DiagnosticCode::LayoutError,
                         span,
-                        format!(
-                            "Ralat: Medan struct `{}.{}` menggunakan jenis Never yang tiada layout nilai",
-                            struct_decl.name, field.name
-                        ),
-                        format!(
-                            "Error: Struct field `{}.{}` uses Never, which has no value layout",
-                            struct_decl.name, field.name
-                        ),
+                        "semantic_gate.struct_field_never",
+                        &[
+                            ("struct", struct_decl.name.to_string()),
+                            ("field", field.name.to_string()),
+                        ],
                     );
                 }
                 _ => {}
@@ -1059,14 +949,8 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
-            format!(
-                "Ralat: Fungsi yang memulangkan {} mesti mempunyai laluan return yang dijamin",
-                self.type_label(return_type)
-            ),
-            format!(
-                "Error: Function returning {} must have a guaranteed return path",
-                self.type_label(return_type)
-            ),
+            "semantic_gate.missing_return_path",
+            &[("type", self.type_label(return_type))],
         );
     }
 
@@ -1175,16 +1059,11 @@ impl SemanticContext {
                         self.push_error(
                             DiagnosticCode::TypeMismatch,
                             stmt.span,
-                            format!(
-                                "Ralat: Jenis ikatan tidak sepadan: dijangka {}, diterima {}",
-                                self.type_label(ty.id),
-                                self.type_label(actual)
-                            ),
-                            format!(
-                                "Error: Binding type mismatch: expected {}, got {}",
-                                self.type_label(ty.id),
-                                self.type_label(actual)
-                            ),
+                            "semantic_gate.binding_type_mismatch",
+                            &[
+                                ("expected", self.type_label(ty.id)),
+                                ("actual", self.type_label(actual)),
+                            ],
                         );
                     }
                 }
@@ -1201,8 +1080,7 @@ impl SemanticContext {
                         match self.affine_states.get(&dest) {
                             Some(AffineState::Borrowed) => self.push_move_out_of_borrowed(
                                 stmt.span,
-                                "ditugaskan semula",
-                                "reassigned",
+                                "semantic_gate.borrowed_param_reassigned",
                             ),
                             // An `inout` parameter is rewritten in place and
                             // stays borrowed.
@@ -1222,16 +1100,11 @@ impl SemanticContext {
                     self.push_error(
                         DiagnosticCode::TypeMismatch,
                         stmt.span,
-                        format!(
-                            "Ralat: Jenis tugasan tidak sepadan: dijangka {}, diterima {}",
-                            self.type_label(target.ty.id),
-                            self.type_label(value_ty)
-                        ),
-                        format!(
-                            "Error: Assignment type mismatch: expected {}, got {}",
-                            self.type_label(target.ty.id),
-                            self.type_label(value_ty)
-                        ),
+                        "semantic_gate.assignment_type_mismatch",
+                        &[
+                            ("expected", self.type_label(target.ty.id)),
+                            ("actual", self.type_label(value_ty)),
+                        ],
                     );
                 }
             }
@@ -1277,8 +1150,8 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::UnsafeBoundaryViolation,
                     stmt.span,
-                    "Ralat: Kawalan gelung digunakan di luar gelung".to_string(),
-                    "Error: Loop control used outside a loop".to_string(),
+                    "semantic_gate.loop_control_outside_loop",
+                    &[],
                 );
                 flow.terminated = true;
             }
@@ -1316,8 +1189,7 @@ impl SemanticContext {
                             if self.is_borrowed_param(local) {
                                 self.push_move_out_of_borrowed(
                                     expr.span,
-                                    "dipulangkan",
-                                    "returned",
+                                    "semantic_gate.borrowed_param_returned",
                                 );
                             }
                         }
@@ -1338,14 +1210,8 @@ impl SemanticContext {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
                                     stmt.span,
-                                    format!(
-                                        "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis {}",
-                                        self.type_label(actual)
-                                    ),
-                                    format!(
-                                        "Error: Unit function cannot return a value of type {}",
-                                        self.type_label(actual)
-                                    ),
+                                    "semantic_gate.unit_function_returns_value",
+                                    &[("type", self.type_label(actual))],
                                 );
                             }
 
@@ -1353,8 +1219,8 @@ impl SemanticContext {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
                                     stmt.span,
-                                    "Ralat: Jenis pulangan tidak diketahui".to_string(),
-                                    "Error: Return type is unknown".to_string(),
+                                    "semantic_gate.return_type_unknown",
+                                    &[],
                                 );
                             }
 
@@ -1362,16 +1228,11 @@ impl SemanticContext {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
                                     stmt.span,
-                                    format!(
-                                    "Ralat: Jenis pulangan tidak sepadan: dijangka {}, diterima {}",
-                                    self.type_label(expected),
-                                    self.type_label(actual)
-                                ),
-                                    format!(
-                                        "Error: Return type mismatch: expected {}, got {}",
-                                        self.type_label(expected),
-                                        self.type_label(actual)
-                                    ),
+                                    "semantic_gate.return_type_mismatch",
+                                    &[
+                                        ("expected", self.type_label(expected)),
+                                        ("actual", self.type_label(actual)),
+                                    ],
                                 );
                             }
                         }
@@ -1382,14 +1243,8 @@ impl SemanticContext {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
                                     stmt.span,
-                                    format!(
-                                        "Ralat: Pulangan memerlukan nilai jenis {}",
-                                        self.type_label(expected)
-                                    ),
-                                    format!(
-                                        "Error: Return requires a value of type {}",
-                                        self.type_label(expected)
-                                    ),
+                                    "semantic_gate.return_requires_value",
+                                    &[("expected", self.type_label(expected))],
                                 );
                             }
                         }
@@ -1469,7 +1324,10 @@ impl SemanticContext {
         if let HirExprKind::Local(src) = value.kind {
             if Some(src) != dest && self.affine_states.contains_key(&src) {
                 if self.is_borrowed_param(src) {
-                    self.push_move_out_of_borrowed(value.span, "dipindahkan", "moved out");
+                    self.push_move_out_of_borrowed(
+                        value.span,
+                        "semantic_gate.borrowed_param_moved_out",
+                    );
                 } else {
                     self.affine_states.insert(src, AffineState::Moved);
                 }
@@ -1484,13 +1342,8 @@ impl SemanticContext {
         )
     }
 
-    fn push_move_out_of_borrowed(&mut self, span: Span, action_ms: &str, action_en: &str) {
-        self.push_error(
-            DiagnosticCode::MoveOutOfBorrowedParam,
-            span,
-            format!("Ralat: Parameter `let`/`inout` berjenis afin tidak boleh {action_ms}"),
-            format!("Error: Affine `let`/`inout` parameter cannot be {action_en}"),
-        );
+    fn push_move_out_of_borrowed(&mut self, span: Span, id: &str) {
+        self.push_error(DiagnosticCode::MoveOutOfBorrowedParam, span, id, &[]);
     }
 
     /// D7 call-site rules over the callee's declared passing modes: `inout`
@@ -1510,15 +1363,17 @@ impl SemanticContext {
             match arg.kind {
                 HirExprKind::Local(local) => {
                     if self.affine_states.get(&local) == Some(&AffineState::Borrowed) {
-                        self.push_move_out_of_borrowed(arg.span, "diubah", "mutated");
+                        self.push_move_out_of_borrowed(
+                            arg.span,
+                            "semantic_gate.borrowed_param_mutated",
+                        );
                     }
                 }
                 _ => self.push_error(
                     DiagnosticCode::InoutArgumentNotLocal,
                     arg.span,
-                    "Ralat: Argumen `inout` mestilah pembolehubah tempatan yang lengkap"
-                        .to_string(),
-                    "Error: An `inout` argument must be a whole local variable".to_string(),
+                    "semantic_gate.inout_argument_not_local",
+                    &[],
                 ),
             }
         }
@@ -1540,10 +1395,8 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::InoutAliasConflict,
                     arg.span,
-                    "Ralat: Pembolehubah yang sama dihantar ke beberapa parameter dan satu ialah `inout`"
-                        .to_string(),
-                    "Error: The same local is passed to several parameters and one is `inout`"
-                        .to_string(),
+                    "semantic_gate.inout_alias_conflict",
+                    &[],
                 );
             }
         }
@@ -1553,7 +1406,10 @@ impl SemanticContext {
             }
             if let HirExprKind::Local(local) = arg.kind {
                 if self.is_borrowed_param(local) {
-                    self.push_move_out_of_borrowed(arg.span, "dipindahkan", "moved out");
+                    self.push_move_out_of_borrowed(
+                        arg.span,
+                        "semantic_gate.borrowed_param_moved_out",
+                    );
                 } else if self.affine_states.contains_key(&local) {
                     self.affine_states.insert(local, AffineState::Moved);
                 }
@@ -1618,18 +1474,16 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::UseAfterMove,
                     span,
-                    "Ralat: Nilai agregat digunakan selepas dipindahkan".to_string(),
-                    "Error: Aggregate value used after move".to_string(),
+                    "semantic_gate.aggregate_use_after_move",
+                    &[],
                 );
             }
             Some(AffineState::MaybeMoved) => {
                 self.push_error(
                     DiagnosticCode::MoveFromMaybeMovedValue,
                     span,
-                    "Ralat: Nilai agregat mungkin telah dipindahkan pada sebahagian laluan kawalan"
-                        .to_string(),
-                    "Error: Aggregate value may have been moved on some control-flow paths"
-                        .to_string(),
+                    "semantic_gate.aggregate_maybe_moved",
+                    &[],
                 );
             }
             _ => {}
@@ -1696,28 +1550,20 @@ impl SemanticContext {
                     args.len() != expected_params.len()
                 };
                 if wrong_arity {
-                    let (expected_ms, expected_en) = if callable.is_variadic {
-                        (
-                            format!("sekurang-kurangnya {}", expected_params.len()),
-                            format!("at least {}", expected_params.len()),
-                        )
+                    let id = if callable.is_variadic {
+                        "semantic_gate.function_argument_count_mismatch_variadic"
                     } else {
-                        (
-                            expected_params.len().to_string(),
-                            expected_params.len().to_string(),
-                        )
+                        "semantic_gate.function_argument_count_mismatch"
                     };
                     self.push_error(
                         DiagnosticCode::TypeMismatch,
                         expr.span,
-                        format!(
-                            "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {expected_ms}, diterima {}",
-                            args.len()
-                        ),
-                        format!(
-                            "Error: Function `{name}` argument count mismatch: expected {expected_en}, got {}",
-                            args.len()
-                        ),
+                        id,
+                        &[
+                            ("name", name.to_string()),
+                            ("expected", expected_params.len().to_string()),
+                            ("got", args.len().to_string()),
+                        ],
                     );
                 } else {
                     for (idx, (expected, actual)) in
@@ -1736,18 +1582,13 @@ impl SemanticContext {
                             self.push_error(
                                 DiagnosticCode::TypeMismatch,
                                 actual.span,
-                                format!(
-                                    "Ralat: Jenis argumen fungsi `{name}` tidak sepadan pada argumen {}: dijangka {}, diterima {}",
-                                    idx + 1,
-                                    self.type_label(expected),
-                                    self.type_label(actual_ty)
-                                ),
-                                format!(
-                                    "Error: Function `{name}` argument {} type mismatch: expected {}, got {}",
-                                    idx + 1,
-                                    self.type_label(expected),
-                                    self.type_label(actual_ty)
-                                ),
+                                "semantic_gate.function_argument_type_mismatch",
+                                &[
+                                    ("name", name.to_string()),
+                                    ("position", (idx + 1).to_string()),
+                                    ("expected", self.type_label(expected)),
+                                    ("actual", self.type_label(actual_ty)),
+                                ],
                             );
                         }
                     }
@@ -1776,9 +1617,8 @@ impl SemanticContext {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
                                     arg.span,
-                                    "Ralat: `print` tidak menerima teks bermilik STR[N]"
-                                        .to_string(),
-                                    "Error: `print` does not accept owned text STR[N]".to_string(),
+                                    "semantic_gate.print_owned_text",
+                                    &[],
                                 );
                             }
                         }
@@ -1866,18 +1706,12 @@ impl SemanticContext {
                 && binding.is_variadic == frozen.is_variadic
                 && binding.abi == frozen.abi;
             if !compatible {
-                self.diagnostics.push(Diagnostic {
-                    code: DiagnosticCode::FfiBoundaryViolation,
-                    severity: Severity::Error,
-                    message_ms: format!(
-                        "Ralat: binding FFI '{name}' tidak serasi dengan deklarasi extern beku"
-                    ),
-                    message_en: format!(
-                        "Error: FFI binding '{name}' is incompatible with its frozen extern declaration"
-                    ),
-                    primary_span: span,
-                    notes: Vec::new(),
-                });
+                self.push_error(
+                    DiagnosticCode::FfiBoundaryViolation,
+                    span,
+                    "semantic_gate.ffi_binding_incompatible",
+                    &[("name", name.to_string())],
+                );
                 return;
             }
         }
@@ -1920,37 +1754,20 @@ impl SemanticContext {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
-                format!(
-                    "Ralat: Panggilan `{name}` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam {context}"
-                ),
-                format!(
-                    "Error: Call `{name}` returns Unit and cannot be used as a value in {context}"
-                ),
+                "semantic_gate.unit_call_used_as_value",
+                &[("name", name.to_string()), ("context", context.to_string())],
             );
         } else if self.is_unknown_type(return_type) {
-            let metadata_missing = frozen.is_none();
-
+            let id = if frozen.is_none() {
+                "semantic_gate.call_result_type_unresolved"
+            } else {
+                "semantic_gate.call_result_type_unknown"
+            };
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
-                if metadata_missing {
-                    format!(
-                        "Ralat: Jenis hasil panggilan `{name}` tidak dapat diselesaikan untuk digunakan sebagai nilai dalam {context}"
-                    )
-                } else {
-                    format!(
-                        "Ralat: Jenis hasil panggilan `{name}` tidak diketahui untuk digunakan sebagai nilai dalam {context}"
-                    )
-                },
-                if metadata_missing {
-                    format!(
-                        "Error: Call `{name}` result type could not be resolved for value use in {context}"
-                    )
-                } else {
-                    format!(
-                        "Error: Call `{name}` result type is unknown for value use in {context}"
-                    )
-                },
+                id,
+                &[("name", name.to_string()), ("context", context.to_string())],
             );
         }
     }
@@ -1972,16 +1789,11 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
-            format!(
-                "Ralat: Cast tidak sah: tidak boleh cast {} kepada {}",
-                self.type_label(source.ty.id),
-                self.type_label(target.id)
-            ),
-            format!(
-                "Error: Invalid cast: cannot cast {} to {}",
-                self.type_label(source.ty.id),
-                self.type_label(target.id)
-            ),
+            "semantic_gate.invalid_cast",
+            &[
+                ("source", self.type_label(source.ty.id)),
+                ("target", self.type_label(target.id)),
+            ],
         );
     }
 
@@ -2014,16 +1826,11 @@ impl SemanticContext {
                     self.push_error(
                         DiagnosticCode::TypeMismatch,
                         span,
-                        format!(
-                            "Ralat: Medan struct `{}` tidak ditemui pada {}",
-                            field_name,
-                            self.type_label(base.ty.id)
-                        ),
-                        format!(
-                            "Error: Struct field `{}` was not found on {}",
-                            field_name,
-                            self.type_label(base.ty.id)
-                        ),
+                        "semantic_gate.struct_field_not_found",
+                        &[
+                            ("field", field_name.to_string()),
+                            ("base", self.type_label(base.ty.id)),
+                        ],
                     );
                 }
             }
@@ -2031,14 +1838,8 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
                     span,
-                    format!(
-                        "Ralat: Asas akses medan mesti struct, diterima {}",
-                        self.type_label(base.ty.id)
-                    ),
-                    format!(
-                        "Error: Field access base must be a struct, got {}",
-                        self.type_label(base.ty.id)
-                    ),
+                    "semantic_gate.field_access_base_not_struct",
+                    &[("base", self.type_label(base.ty.id))],
                 );
             }
         }
@@ -2051,8 +1852,8 @@ impl SemanticContext {
             self.push_error(
                 DiagnosticCode::UnknownType,
                 span,
-                "Ralat: Jenis asas atau indeks tatasusunan tidak diketahui".to_string(),
-                "Error: Array index base or index type is unknown".to_string(),
+                "semantic_gate.array_index_type_unknown",
+                &[],
             );
             return;
         }
@@ -2061,14 +1862,8 @@ impl SemanticContext {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
-                format!(
-                    "Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima {}",
-                    self.type_label(base.ty.id)
-                ),
-                format!(
-                    "Error: Index base must be a local fixed array, got {}",
-                    self.type_label(base.ty.id)
-                ),
+                "semantic_gate.index_base_not_local_array",
+                &[("base", self.type_label(base.ty.id))],
             );
         }
 
@@ -2076,14 +1871,8 @@ impl SemanticContext {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
-                format!(
-                    "Ralat: Indeks tatasusunan mesti integer, diterima {}",
-                    self.type_label(index.ty.id)
-                ),
-                format!(
-                    "Error: Array index must be an integer, got {}",
-                    self.type_label(index.ty.id)
-                ),
+                "semantic_gate.array_index_not_integer",
+                &[("index", self.type_label(index.ty.id))],
             );
         }
 
@@ -2105,10 +1894,8 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::IndexOutOfBounds,
             span,
-            format!(
-                "Ralat: Indeks tatasusunan {value} di luar had untuk tatasusunan panjang {len}"
-            ),
-            format!("Error: Array index {value} is out of bounds for array of length {len}"),
+            "semantic_gate.array_index_out_of_bounds",
+            &[("value", value.to_string()), ("len", len.to_string())],
         );
     }
 
@@ -2163,18 +1950,12 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
                     span,
-                    format!(
-                        "Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen {}: dijangka {}, diterima {}",
-                        idx + 1,
-                        self.type_label(expected),
-                        self.type_label(element.ty.id)
-                    ),
-                    format!(
-                        "Error: Array literal element {} type mismatch: expected {}, got {}",
-                        idx + 1,
-                        self.type_label(expected),
-                        self.type_label(element.ty.id)
-                    ),
+                    "semantic_gate.array_literal_element_mismatch",
+                    &[
+                        ("position", (idx + 1).to_string()),
+                        ("expected", self.type_label(expected)),
+                        ("actual", self.type_label(element.ty.id)),
+                    ],
                 );
             }
         }
@@ -2188,14 +1969,8 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
-            format!(
-                "Ralat: Sasaran tugasan tidak boleh ditulis: {}",
-                self.assignment_target_label(target)
-            ),
-            format!(
-                "Error: Assignment target is not writable: {}",
-                self.assignment_target_label(target)
-            ),
+            "semantic_gate.assignment_target_not_writable",
+            &[("target", self.assignment_target_label(target).to_string())],
         );
     }
 
@@ -2247,8 +2022,8 @@ impl SemanticContext {
                 self.push_error(
                     DiagnosticCode::DivisionByZero,
                     span,
-                    "Ralat: Pembahagian dengan sifar".to_string(),
-                    "Error: Division by zero".to_string(),
+                    "semantic_gate.division_by_zero",
+                    &[],
                 );
             }
         }
@@ -2325,18 +2100,12 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
-            format!(
-                "Ralat: Jenis operand operator binari tidak sah: dijangka {}, diterima {} dan {}",
-                expected,
-                self.type_label(left),
-                self.type_label(right)
-            ),
-            format!(
-                "Error: Invalid binary operator operand types: expected {}, got {} and {}",
-                expected,
-                self.type_label(left),
-                self.type_label(right)
-            ),
+            "semantic_gate.binary_operand_types",
+            &[
+                ("expected", expected.to_string()),
+                ("left", self.type_label(left)),
+                ("right", self.type_label(right)),
+            ],
         );
     }
 
@@ -2349,16 +2118,11 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
-            format!(
-                "Ralat: Jenis operand operator unari tidak sah: dijangka {}, diterima {}",
-                expected,
-                self.type_label(actual)
-            ),
-            format!(
-                "Error: Invalid unary operator operand type: expected {}, got {}",
-                expected,
-                self.type_label(actual)
-            ),
+            "semantic_gate.unary_operand_type",
+            &[
+                ("expected", expected.to_string()),
+                ("actual", self.type_label(actual)),
+            ],
         );
     }
 
@@ -2371,14 +2135,11 @@ impl SemanticContext {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
-            format!(
-                "Ralat: Jenis syarat {} tidak sepadan: dijangka Bool, diterima {}",
-                context, label
-            ),
-            format!(
-                "Error: {} condition type mismatch: expected Bool, got {}",
-                context, label
-            ),
+            "semantic_gate.condition_type_mismatch",
+            &[
+                ("context", context.to_string()),
+                ("label", label.to_string()),
+            ],
         );
     }
 
@@ -2473,9 +2234,10 @@ impl SemanticContext {
         &mut self,
         code: DiagnosticCode,
         span: Span,
-        message_ms: String,
-        message_en: String,
+        id: &str,
+        fields: &[(&str, String)],
     ) {
+        let (message_ms, message_en) = crate::messages::render(id, fields);
         self.diagnostics.push(Diagnostic {
             code,
             severity: Severity::Error,
