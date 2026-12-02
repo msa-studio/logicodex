@@ -1,0 +1,319 @@
+{
+  "schema": "m13-scr-feasibility/1",
+  "status": "BLOCKED_PENDING_REFERENCE_SYNTAX_AND_HIR",
+  "implementation_ready": false,
+  "native_performance_claim": false,
+  "acceptance_result": null,
+  "scope": "research-only feasibility; no production source changed",
+  "observed_anchors": [
+    {
+      "id": "A01",
+      "file": "src/lexer.rs",
+      "line": 721,
+      "pattern": "(\"ptr\", TokenKind::Ptr)",
+      "observation": "PTR/ptr is the only pointer-like type keyword."
+    },
+    {
+      "id": "A02",
+      "file": "src/parser.rs",
+      "line": 809,
+      "pattern": "if self.matches(TokenKind::Ptr)",
+      "observation": "parse_type accepts PTR<T>."
+    },
+    {
+      "id": "A03",
+      "file": "src/parser.rs",
+      "line": 813,
+      "pattern": "Type::Pointer(Box::new(inner))",
+      "observation": "PTR<T> parses to ast::Type::Pointer."
+    },
+    {
+      "id": "A04",
+      "file": "src/ast.rs",
+      "line": 351,
+      "pattern": "Pointer(Box<Type>)",
+      "observation": "AST has Pointer; no reference/borrow variant."
+    },
+    {
+      "id": "A05",
+      "file": "src/parser.rs",
+      "line": 1085,
+      "pattern": "fn unary(&mut self)",
+      "observation": "Unary parsing entry."
+    },
+    {
+      "id": "A06",
+      "file": "src/parser.rs",
+      "line": 1089,
+      "pattern": "op: \"-\".to_string()",
+      "observation": "Parser emits unary '-'."
+    },
+    {
+      "id": "A07",
+      "file": "src/parser.rs",
+      "line": 1095,
+      "pattern": "op: \"!\".to_string()",
+      "observation": "Parser emits unary '!'. No other unary operator is emitted."
+    },
+    {
+      "id": "A08",
+      "file": "src/lexer.rs",
+      "line": 822,
+      "pattern": "(\"&\", TokenKind::BitAnd)",
+      "observation": "'&' lexes only as BitAnd."
+    },
+    {
+      "id": "A09",
+      "file": "src/parser.rs",
+      "line": 996,
+      "pattern": "while self.matches(TokenKind::BitAnd)",
+      "observation": "BitAnd consumed only as a binary operator."
+    },
+    {
+      "id": "A10",
+      "file": "src/parser.rs",
+      "line": 1465,
+      "pattern": "if self.matches(TokenKind::Address)",
+      "observation": "'addr <int>' yields AddressOfLiteral (hardware address literal), not a borrow."
+    },
+    {
+      "id": "A11",
+      "file": "src/hir.rs",
+      "line": 244,
+      "pattern": "AddressOf,",
+      "observation": "HIR UnaryOpAst declares AddressOf."
+    },
+    {
+      "id": "A12",
+      "file": "src/hir.rs",
+      "line": 245,
+      "pattern": "Deref,",
+      "observation": "HIR UnaryOpAst declares Deref."
+    },
+    {
+      "id": "A13",
+      "file": "src/hir.rs",
+      "line": 2791,
+      "pattern": "\"-\" => UnaryOpAst::Negate",
+      "observation": "AST->HIR unary mapping covers only Negate..."
+    },
+    {
+      "id": "A14",
+      "file": "src/hir.rs",
+      "line": 2792,
+      "pattern": "\"!\" => UnaryOpAst::LogicalNot",
+      "observation": "...and LogicalNot; other ops lower to Unit, so AddressOf/Deref are not produced by the parser path."
+    },
+    {
+      "id": "A15",
+      "file": "src/hir.rs",
+      "line": 1822,
+      "pattern": "UnaryOpAst::AddressOf => {",
+      "observation": "AddressOf lowering interns TypeKind::Pointer (Immutable)."
+    },
+    {
+      "id": "A16",
+      "file": "src/hir.rs",
+      "line": 1831,
+      "pattern": "UnaryOpAst::Deref | UnaryOpAst::Negate => lowered.ty",
+      "observation": "Deref keeps operand type (no pointee unwrap)."
+    },
+    {
+      "id": "A17",
+      "file": "src/hir.rs",
+      "line": 2216,
+      "pattern": "TypeAst::Pointer(inner) =>",
+      "observation": "PTR<T> lowers to TypeKind::Pointer (Immutable)."
+    },
+    {
+      "id": "A18",
+      "file": "src/types.rs",
+      "line": 53,
+      "pattern": "Pointer {",
+      "observation": "TypeKind::Pointer{pointee,mutability} is the sole pointer-like kind."
+    },
+    {
+      "id": "A19",
+      "file": "src/codegen.rs",
+      "line": 1286,
+      "pattern": "UnaryOpAst::AddressOf => Err(anyhow!(",
+      "observation": "Codegen rejects address-of as unimplemented."
+    },
+    {
+      "id": "A20",
+      "file": "src/codegen.rs",
+      "line": 1289,
+      "pattern": "UnaryOpAst::Deref => Err(anyhow!(",
+      "observation": "Codegen rejects dereference as unimplemented."
+    },
+    {
+      "id": "A21",
+      "file": "src/semantic_gate.rs",
+      "line": 1891,
+      "pattern": "crate::hir::UnaryOpAst::AddressOf | crate::hir::UnaryOpAst::Deref => {}",
+      "observation": "Semantic gate performs no check on AddressOf/Deref."
+    },
+    {
+      "id": "A22",
+      "file": "src/ffi/raylib.rs",
+      "line": 558,
+      "pattern": "let c_string = registry.intern(crate::types::TypeKind::Pointer",
+      "observation": "FFI interns the same TypeKind::Pointer for C strings."
+    },
+    {
+      "id": "A23",
+      "file": "src/parser.rs",
+      "line": 164,
+      "pattern": "let ty = self.parse_type()?;",
+      "observation": "Struct fields accept any parse_type result (including PTR<T>)."
+    },
+    {
+      "id": "A24",
+      "file": "src/parser.rs",
+      "line": 344,
+      "pattern": "let ty = self.parse_type()?;",
+      "observation": "Function parameters accept any parse_type result."
+    },
+    {
+      "id": "A25",
+      "file": "src/parser.rs",
+      "line": 356,
+      "pattern": "Some(self.parse_type()?)",
+      "observation": "Function return types accept any parse_type result."
+    },
+    {
+      "id": "A26",
+      "file": "src/ast.rs",
+      "line": 54,
+      "pattern": "Return {",
+      "observation": "AST Return carries a value expr."
+    },
+    {
+      "id": "A27",
+      "file": "src/hir.rs",
+      "line": 483,
+      "pattern": "Return(Option<HirExpr>)",
+      "observation": "HIR Return carries an optional expr; no escape metadata."
+    }
+  ],
+  "observed_absences": [
+    {
+      "id": "X1",
+      "claim": "No pointer usage under lib/ (case-insensitive whole-word 'ptr' matches == 0)",
+      "path": "lib",
+      "pattern": "ptr",
+      "expected_matches": 0
+    },
+    {
+      "id": "X2",
+      "claim": "semantic_gate.rs has no pointer-kind handling (matches of 'Pointer' == 0)",
+      "path": "src/semantic_gate.rs",
+      "pattern": "Pointer",
+      "expected_matches": 0
+    }
+  ],
+  "blockers": [
+    {
+      "id": "B1_NO_REFERENCE_SURFACE_SYNTAX",
+      "summary": "No borrow/reference expression or type syntax: unary() emits only '-' and '!'; '&' is binary BitAnd only.",
+      "anchors": [
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A09"
+      ]
+    },
+    {
+      "id": "B2_NO_REFERENCE_TYPE_IN_AST_HIR",
+      "summary": "No scoped-reference type in ast::Type, hir TypeAst or types::TypeKind; only Pointer exists.",
+      "anchors": [
+        "A04",
+        "A17",
+        "A18"
+      ]
+    },
+    {
+      "id": "B3_ADDRESS_OF_DEREF_NOT_PARSER_REACHABLE",
+      "summary": "HIR declares AddressOf/Deref but the parser path never produces them; codegen errors; semantic gate no-ops.",
+      "anchors": [
+        "A11",
+        "A12",
+        "A13",
+        "A14",
+        "A19",
+        "A20",
+        "A21"
+      ]
+    },
+    {
+      "id": "B4_POINTER_KIND_SHARED_WITH_FFI_AND_USER_PTR",
+      "summary": "TypeKind::Pointer is shared by user PTR<T> and FFI C-string types; reinterpreting it as SCR would change both.",
+      "anchors": [
+        "A02",
+        "A03",
+        "A18",
+        "A22"
+      ]
+    },
+    {
+      "id": "B5_NO_ESCAPE_STORAGE_OR_RETURN_METADATA",
+      "summary": "Fields, params and returns accept arbitrary types and HIR Return carries no escape/scope data, so SCR storage/return rules have nothing to attach to without HIR changes.",
+      "anchors": [
+        "A23",
+        "A24",
+        "A25",
+        "A26",
+        "A27"
+      ]
+    },
+    {
+      "id": "B6_SCR_NOT_IMPLEMENTABLE_WITHOUT_PARSER_AND_HIR_CHANGES",
+      "summary": "SCR needs a reference syntax (parser/lexer) and a distinct reference type plus scope tracking (HIR/semantic_gate); both are out of research scope.",
+      "anchors": [
+        "A01",
+        "A15",
+        "A16"
+      ]
+    }
+  ],
+  "exclusions": [
+    "src/parser.rs",
+    "src/lexer.rs",
+    "src/ast.rs",
+    "src/hir.rs",
+    "src/semantic_gate.rs",
+    "src/main.rs",
+    ".github/workflows",
+    "research/prototypes/c0_corpus"
+  ],
+  "deferred_probes": [
+    {
+      "id": "C0-D-04",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "id": "C0-D-05",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "id": "C0-D-06",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "id": "C0-D-07",
+      "status": "NOT_EVALUATED"
+    },
+    {
+      "id": "C0-D-08",
+      "status": "NOT_EVALUATED"
+    }
+  ],
+  "rejected_shortcuts": [
+    "Treat TypeKind::Pointer as an SCR reference",
+    "Reuse AddressOf/Deref HIR ops as borrow syntax",
+    "Detect SCR by text/regex over source",
+    "Add SCR checks in codegen or legacy semantic.rs",
+    "Fabricate probe results or performance numbers"
+  ]
+}
