@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Baseline proxy metrics harness for the frozen C0 corpus (standard library only).
+"""Metrics harness for the frozen C0 corpus (standard library only).
 
-Research-only. Measures the unmodified baseline compiler; never M13/M00 candidates.
+Research-only. `baseline` mode measures the unmodified baseline compiler;
+`candidate-m13-affine-stage1` mode records C2 Stage 1 evidence for M13 over the
+same 12 executable C0 cases. Neither mode makes a native performance claim.
 """
 import argparse, hashlib, importlib.util, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 SCHEMA = "native-metrics-harness/1"
 EVIDENCE_CLASS = "BASELINE_ONLY_METRICS"
+CANDIDATE_EVIDENCE_CLASS = "CANDIDATE_M13_AFFINE_STAGE1_METRICS"
+BASELINE_MODE, CANDIDATE_MODE = "baseline", "candidate-m13-affine-stage1"
+MODES = [BASELINE_MODE, CANDIDATE_MODE]
 REPS = 3
 CLAIMS = {
     "candidate_execution": False,
@@ -15,6 +20,10 @@ CLAIMS = {
     "m13_implemented": False,
     "m00_candidate_selected": False,
 }
+CANDIDATE_CLAIMS = dict(CLAIMS, candidate_execution=True, m13_implemented=True)
+CANDIDATE_STAGE, CANDIDATE_NAME = "affine-stage1", "M13"
+EVIDENCE_BY_MODE = {BASELINE_MODE: EVIDENCE_CLASS, CANDIDATE_MODE: CANDIDATE_EVIDENCE_CLASS}
+SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 IR_KEYS = ["alloca", "load", "store", "array_in_bounds", "array_bounds_fail", "llvm.trap"]
 HASH_KEYS = ["executable_sha256", "object_sha256", "ir_sha256",
              "compile_stdout_sha256", "compile_stderr_sha256",
@@ -34,6 +43,25 @@ def load_validator(root):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def git_head(root):
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True)
+    head = r.stdout.strip()
+    if r.returncode != 0 or not SHA1_RE.match(head):
+        sys.exit(f"FAIL: cannot resolve git HEAD of {root}")
+    return head
+
+
+def candidate_fields(cases, m, execution_sha):
+    ok = sum(1 for c in cases if c["expected_match"] is True)
+    return {
+        "stage": CANDIDATE_STAGE, "candidate_name": CANDIDATE_NAME,
+        "execution_sha": execution_sha,
+        "acceptance_count": ok, "total_count": len(cases),
+        "acceptance_rate": ok / len(cases) if cases else 0.0,
+        "deferred_count": len(m["deferred_cases"]),
+    }
 
 
 def sh(cmd, cwd):
@@ -166,6 +194,8 @@ def collect(args):
         sys.exit("FAIL: output directory must be outside the repository")
     if out.exists() and any(out.iterdir()):
         sys.exit(f"FAIL: output directory not empty: {out}")
+    mode = args.mode or BASELINE_MODE
+    execution_sha = git_head(root) if mode == CANDIDATE_MODE else None
     manifest = root / "research/prototypes/c0_corpus/manifest.json"
     errs = load_validator(root).validate(manifest, root)
     if errs:
@@ -180,11 +210,15 @@ def collect(args):
         cases.append(r)
     if errs:
         sys.exit("FAIL:\n" + "\n".join(errs))
+    mode = args.mode or BASELINE_MODE
     doc = {
-        "schema_version": SCHEMA, "evidence_class": EVIDENCE_CLASS,
+        "schema_version": SCHEMA, "evidence_class": EVIDENCE_BY_MODE[mode],
         "baseline_sha": m["baseline_sha"], "compiler": str(compiler),
-        "repetitions": REPS, "cases": cases, "totals": totals(cases), "claims": dict(CLAIMS),
+        "repetitions": REPS, "cases": cases, "totals": totals(cases),
+        "claims": dict(CANDIDATE_CLAIMS if mode == CANDIDATE_MODE else CLAIMS),
     }
+    if mode == CANDIDATE_MODE:
+        doc.update(candidate_fields(cases, m, execution_sha))
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
     else:
@@ -194,7 +228,7 @@ def collect(args):
     return doc
 
 
-def validate(path, root):
+def validate(path, root, mode=None):
     root = Path(root).resolve()
     errs = []
     try:
@@ -208,12 +242,19 @@ def validate(path, root):
         errs.append("not canonical sorted serialization")
     if d.get("schema_version") != SCHEMA:
         errs.append("bad schema_version")
-    if d.get("evidence_class") != EVIDENCE_CLASS:
-        errs.append("bad evidence_class")
+    if mode is None:  # infer from the document; unknown classes fail strictly
+        mode = next((k for k, v in EVIDENCE_BY_MODE.items() if v == d.get("evidence_class")), None)
+        if mode is None:
+            errs.append("bad evidence_class")
+            return errs
+    elif d.get("evidence_class") != EVIDENCE_BY_MODE[mode]:
+        errs.append(f"bad evidence_class for mode {mode}")
+    cand = mode == CANDIDATE_MODE
     if d.get("repetitions") != REPS:
         errs.append("bad repetitions")
-    if d.get("claims") != CLAIMS:
-        errs.append(f"claims must equal {CLAIMS}")
+    want_claims = CANDIDATE_CLAIMS if cand else CLAIMS
+    if d.get("claims") != want_claims:
+        errs.append(f"claims must equal {want_claims}")
     for k in ("baseline_sha", "compiler"):
         if not isinstance(d.get(k), str) or not d[k]:
             errs.append(f"missing {k}")
@@ -268,6 +309,27 @@ def validate(path, root):
             errs.append("totals not computable from cases")
     if t.get("case_count") != 12 or t.get("executions") != 36:
         errs.append("totals count != 12 cases / 36 executions")
+    cfields = ("stage", "candidate_name", "execution_sha", "acceptance_count",
+               "total_count", "acceptance_rate", "deferred_count")
+    if not cand:
+        errs += [f"{k} not allowed in baseline mode" for k in cfields if k in d]
+    else:
+        if d.get("stage") != CANDIDATE_STAGE:
+            errs.append(f"stage must be {CANDIDATE_STAGE}")
+        if d.get("candidate_name") != CANDIDATE_NAME:
+            errs.append(f"candidate_name must be {CANDIDATE_NAME}")
+        if not SHA1_RE.match(str(d.get("execution_sha"))):
+            errs.append("bad execution_sha")
+        ok = sum(1 for c in cases if c.get("expected_match") is True)
+        for k, v in (("acceptance_count", ok), ("total_count", len(m["cases"])),
+                     ("deferred_count", len(m["deferred_cases"]))):
+            if type(d.get(k)) is not int or d[k] != v:
+                errs.append(f"{k} must be {v}")
+        if d.get("deferred_count") != 8:
+            errs.append("deferred_count must be 8")
+        rate = d.get("acceptance_rate")
+        if isinstance(rate, bool) or not isinstance(rate, (int, float)) or rate != ok / len(m["cases"]):
+            errs.append(f"acceptance_rate must be {ok / len(m['cases'])}")
     return errs
 
 
@@ -277,12 +339,15 @@ def main():
     ap.add_argument("--output-dir", help="empty scratch dir outside the repo (required to run)")
     ap.add_argument("--compiler", help="override compiler (default <repo-root>/target/debug/logicodex)")
     ap.add_argument("--json-out", help="metrics JSON path (default <output-dir>/metrics.json)")
+    ap.add_argument("--mode", choices=MODES,
+                    help=f"measurement mode (default {BASELINE_MODE} when running; when validating, "
+                         "inferred from evidence_class and enforced if given)")
     ap.add_argument("--validate", metavar="JSON", help="validate a metrics JSON instead of running")
     a = ap.parse_args()
     if a.validate:
         if not a.repo_root:
             ap.error("--validate requires --repo-root")
-        errs = validate(a.validate, a.repo_root)
+        errs = validate(a.validate, a.repo_root, a.mode)
         for e in errs:
             print("FAIL:", e)
         if errs:

@@ -45,4 +45,36 @@ comparison against the manifest applies to the produced program's run.
 - `--validate` checks schema, counts, claims, source hashes, determinism,
   expected results, and that totals match the cases. Exit 0 = PASS.
 
+## Candidate mode: C2 Stage 1 evidence
+
+`--mode` accepts `baseline` (default; output unchanged) and
+`candidate-m13-affine-stage1`. Candidate mode runs the same 12 executable C0
+cases with the same 3x determinism, source-hash, expected-result, executable/
+object/IR hash, `.text`, `nm` and IR-count checks, and writes:
+
+- `evidence_class=CANDIDATE_M13_AFFINE_STAGE1_METRICS`
+- `claims`: `candidate_execution=true`, `m13_implemented=true`,
+  `native_performance_claim=false`, `m00_candidate_selected=false`
+- `stage=affine-stage1`, `candidate_name=M13`, `execution_sha` (git HEAD of
+  `--repo-root`)
+- `acceptance_count`, `total_count` (12) and `acceptance_rate`
+  (`acceptance_count/total_count`), computed from the expected results; the 8
+  deferred cases stay out of the denominator and are recorded as
+  `deferred_count=8`.
+
+This is C2 Stage 1 evidence only. It is **not** full M13 evidence: SCR,
+regions, string and call-return probes remain deferred. It makes **no native
+performance claim** and does not select an M00 candidate.
+
+    python3 research/prototypes/native_metrics_harness/run.py \
+      --repo-root "$PWD" --mode candidate-m13-affine-stage1 \
+      --output-dir /abs/scratch/dir --json-out /abs/scratch/candidate.json
+    python3 research/prototypes/native_metrics_harness/run.py \
+      --repo-root "$PWD" --validate /abs/scratch/candidate.json
+
+`--validate` infers the mode from `evidence_class`; passing `--mode` enforces it.
+Each mode is validated strictly (claims, stage/name, counts, `acceptance_rate`,
+`baseline_sha` from the frozen manifest); baseline JSON must not carry candidate
+fields.
+
 Standard library only. Removal: delete this directory; nothing else references it.
