@@ -241,23 +241,17 @@ impl SemanticContext {
                 .chain(std::iter::once(&ext.return_type))
                 .any(|ty| self.text_capacity(*ty).is_some());
             if uses_text {
-                let inspector = crate::semantic::registry::TypeInspector::new(&self.types);
-                let detail = ext
-                    .params
-                    .iter()
-                    .chain(std::iter::once(&ext.return_type))
-                    .filter(|ty| self.text_capacity(**ty).is_some())
-                    .find_map(|ty| inspector.validate_ffi_type(*ty).err())
-                    .unwrap_or_default();
+                // Same rejection as `TypeInspector::validate_ffi_type`, which is
+                // FutureReserved and must stay unwired from production.
                 self.push_error(
                     DiagnosticCode::FfiBoundaryViolation,
                     item.span,
                     format!(
-                        "Ralat: Fungsi luar '{}' tidak boleh menggunakan jenis teks bermilik ({detail})",
+                        "Ralat: Fungsi luar '{}' tidak boleh menggunakan jenis teks bermilik STR[N]",
                         ext.name
                     ),
                     format!(
-                        "Error: Extern function '{}' cannot use owned text types: {detail}",
+                        "Error: Extern function '{}' cannot use owned text types (STR[N]) in Stage B",
                         ext.name
                     ),
                 );
