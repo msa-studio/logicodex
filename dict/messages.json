@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "messages": {
+    "semantic_gate.actor_callable_missing": {
+      "ms": "Ralat: metadata callable actor {actor_callable} hilang untuk spawn `{actor_name}`",
+      "en": "Error: frozen actor callable {actor_callable} is missing for spawn `{actor_name}`"
+    },
+    "semantic_gate.actor_callable_shape_mismatch": {
+      "ms": "Ralat: spawn `{actor_name}` tidak sepadan dengan callable actor beku {actor_callable}",
+      "en": "Error: spawn `{actor_name}` does not match its frozen actor callable {actor_callable}"
+    },
+    "semantic_gate.aggregate_maybe_moved": {
+      "ms": "Ralat: Nilai agregat mungkin telah dipindahkan pada sebahagian laluan kawalan",
+      "en": "Error: Aggregate value may have been moved on some control-flow paths"
+    },
+    "semantic_gate.aggregate_use_after_move": {
+      "ms": "Ralat: Nilai agregat digunakan selepas dipindahkan",
+      "en": "Error: Aggregate value used after move"
+    },
+    "semantic_gate.array_index_not_integer": {
+      "ms": "Ralat: Indeks tatasusunan mesti integer, diterima {index}",
+      "en": "Error: Array index must be an integer, got {index}"
+    },
+    "semantic_gate.array_index_out_of_bounds": {
+      "ms": "Ralat: Indeks tatasusunan {value} di luar had untuk tatasusunan panjang {len}",
+      "en": "Error: Array index {value} is out of bounds for array of length {len}"
+    },
+    "semantic_gate.array_index_type_unknown": {
+      "ms": "Ralat: Jenis asas atau indeks tatasusunan tidak diketahui",
+      "en": "Error: Array index base or index type is unknown"
+    },
+    "semantic_gate.array_literal_element_mismatch": {
+      "ms": "Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen {position}: dijangka {expected}, diterima {actual}",
+      "en": "Error: Array literal element {position} type mismatch: expected {expected}, got {actual}"
+    },
+    "semantic_gate.assignment_target_not_writable": {
+      "ms": "Ralat: Sasaran tugasan tidak boleh ditulis: {target}",
+      "en": "Error: Assignment target is not writable: {target}"
+    },
+    "semantic_gate.assignment_type_mismatch": {
+      "ms": "Ralat: Jenis tugasan tidak sepadan: dijangka {expected}, diterima {actual}",
+      "en": "Error: Assignment type mismatch: expected {expected}, got {actual}"
+    },
+    "semantic_gate.binary_operand_types": {
+      "ms": "Ralat: Jenis operand operator binari tidak sah: dijangka {expected}, diterima {left} dan {right}",
+      "en": "Error: Invalid binary operator operand types: expected {expected}, got {left} and {right}"
+    },
+    "semantic_gate.binding_type_mismatch": {
+      "ms": "Ralat: Jenis ikatan tidak sepadan: dijangka {expected}, diterima {actual}",
+      "en": "Error: Binding type mismatch: expected {expected}, got {actual}"
+    },
+    "semantic_gate.borrowed_param_moved_out": {
+      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh dipindahkan",
+      "en": "Error: Affine `let`/`inout` parameter cannot be moved out"
+    },
+    "semantic_gate.borrowed_param_mutated": {
+      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh diubah",
+      "en": "Error: Affine `let`/`inout` parameter cannot be mutated"
+    },
+    "semantic_gate.borrowed_param_reassigned": {
+      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh ditugaskan semula",
+      "en": "Error: Affine `let`/`inout` parameter cannot be reassigned"
+    },
+    "semantic_gate.borrowed_param_returned": {
+      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh dipulangkan",
+      "en": "Error: Affine `let`/`inout` parameter cannot be returned"
+    },
+    "semantic_gate.call_result_type_unknown": {
+      "ms": "Ralat: Jenis hasil panggilan `{name}` tidak diketahui untuk digunakan sebagai nilai dalam {context}",
+      "en": "Error: Call `{name}` result type is unknown for value use in {context}"
+    },
+    "semantic_gate.call_result_type_unresolved": {
+      "ms": "Ralat: Jenis hasil panggilan `{name}` tidak dapat diselesaikan untuk digunakan sebagai nilai dalam {context}",
+      "en": "Error: Call `{name}` result type could not be resolved for value use in {context}"
+    },
+    "semantic_gate.callable_builtin_invalid_shape": {
+      "ms": "Ralat: provenance atau bentuk builtin `{name}` tidak sah",
+      "en": "Error: builtin `{name}` has invalid provenance or canonical shape"
+    },
+    "semantic_gate.callable_builtin_provenance_invalid": {
+      "ms": "Ralat: provenance builtin `{name}` tidak sah",
+      "en": "Error: builtin provenance `{name}` is invalid"
+    },
+    "semantic_gate.callable_constructor_field_enums_inconsistent": {
+      "ms": "Ralat: metadata callable untuk konstruktor '{name}' mempunyai anotasi enum medan yang tidak konsisten dengan deklarasi struct",
+      "en": "Error: callable metadata for constructor '{name}' has field enum annotations inconsistent with the struct declaration"
+    },
+    "semantic_gate.callable_constructor_return_enum_inconsistent": {
+      "ms": "Ralat: metadata callable untuk konstruktor '{name}' mempunyai anotasi enum pulangan yang tidak konsisten dengan deklarasi struct",
+      "en": "Error: callable metadata for constructor '{name}' has an enum return annotation inconsistent with the struct declaration"
+    },
+    "semantic_gate.callable_function_param_enums_inconsistent": {
+      "ms": "Ralat: metadata callable untuk fungsi '{name}' mempunyai anotasi enum parameter yang tidak konsisten dengan deklarasi",
+      "en": "Error: callable metadata for function '{name}' has parameter enum annotations inconsistent with the declaration"
+    },
+    "semantic_gate.callable_function_param_modes_inconsistent": {
+      "ms": "Ralat: metadata callable untuk fungsi '{name}' mempunyai mod parameter yang tidak konsisten dengan deklarasi",
+      "en": "Error: callable metadata for function '{name}' has parameter modes inconsistent with the declaration"
+    },
+    "semantic_gate.callable_function_return_enum_inconsistent": {
+      "ms": "Ralat: metadata callable untuk fungsi '{name}' mempunyai anotasi enum pulangan yang tidak konsisten dengan deklarasi",
+      "en": "Error: callable metadata for function '{name}' has return enum annotation inconsistent with the declaration"
+    },
+    "semantic_gate.callable_metadata_duplicate_identity": {
+      "ms": "Ralat: metadata callable rosak: nama `{name}` mempunyai identiti berganda",
+      "en": "Error: corrupt callable metadata: name `{name}` has duplicate identities"
+    },
+    "semantic_gate.callable_metadata_key_mismatch": {
+      "ms": "Ralat: metadata callable rosak: kekunci {key} tidak sepadan dengan identiti {identity}",
+      "en": "Error: corrupt callable metadata: key {key} does not match identity {identity}"
+    },
+    "semantic_gate.callable_metadata_missing_or_inconsistent": {
+      "ms": "Ralat: metadata callable hilang atau tidak sepadan untuk deklarasi `{name}`",
+      "en": "Error: callable metadata is missing or inconsistent for declaration `{name}`"
+    },
+    "semantic_gate.callable_metadata_missing_reference": {
+      "ms": "Ralat: metadata callable hilang untuk rujukan {callee}",
+      "en": "Error: callable metadata is missing for reference {callee}"
+    },
+    "semantic_gate.callable_metadata_param_enum_count": {
+      "ms": "Ralat: metadata callable `{name}` rosak: {param_count} jenis parameter tetapi {enum_count} anotasi enum",
+      "en": "Error: corrupt callable metadata for `{name}`: {param_count} parameter types but {enum_count} enum annotations"
+    },
+    "semantic_gate.callable_metadata_param_modes_inconsistent": {
+      "ms": "Ralat: metadata callable `{name}` rosak: mod parameter tidak konsisten",
+      "en": "Error: corrupt callable metadata for `{name}`: inconsistent parameter modes"
+    },
+    "semantic_gate.callable_metadata_without_declaration": {
+      "ms": "Ralat: metadata callable `{name}` tiada deklarasi HIR yang sepadan",
+      "en": "Error: callable metadata `{name}` has no matching HIR declaration"
+    },
+    "semantic_gate.callable_result_stamp_mismatch": {
+      "ms": "Ralat: cap jenis hasil panggilan `{name}` tidak sepadan dengan metadata beku",
+      "en": "Error: call result type stamp for `{name}` does not match frozen metadata"
+    },
+    "semantic_gate.callable_shape_mismatch": {
+      "ms": "Ralat: bentuk metadata callable `{name}` tidak sepadan dengan deklarasi HIR",
+      "en": "Error: callable metadata shape for `{name}` does not match its HIR declaration"
+    },
+    "semantic_gate.condition_type_mismatch": {
+      "ms": "Ralat: Jenis syarat {context} tidak sepadan: dijangka Bool, diterima {label}",
+      "en": "Error: {context} condition type mismatch: expected Bool, got {label}"
+    },
+    "semantic_gate.division_by_zero": {
+      "ms": "Ralat: Pembahagian dengan sifar",
+      "en": "Error: Division by zero"
+    },
+    "semantic_gate.duplicate_function_definition": {
+      "ms": "Ralat: Fungsi '{name}' ditakrif lebih daripada sekali",
+      "en": "Error: Function '{name}' is defined more than once"
+    },
+    "semantic_gate.extern_owned_text_type": {
+      "ms": "Ralat: Fungsi luar '{name}' tidak boleh menggunakan jenis teks bermilik STR[N]",
+      "en": "Error: Extern function '{name}' cannot use owned text types (STR[N]) in Stage B"
+    },
+    "semantic_gate.extern_struct_by_value": {
+      "ms": "Ralat: extern `{name}` menggunakan jenis struct mengikut nilai, yang tidak disokong oleh sempadan FFI",
+      "en": "Error: extern `{name}` uses a struct type by value, which the FFI boundary does not support"
+    },
+    "semantic_gate.ffi_binding_incompatible": {
+      "ms": "Ralat: binding FFI '{name}' tidak serasi dengan deklarasi extern beku",
+      "en": "Error: FFI binding '{name}' is incompatible with its frozen extern declaration"
+    },
+    "semantic_gate.field_access_base_not_struct": {
+      "ms": "Ralat: Asas akses medan mesti struct, diterima {base}",
+      "en": "Error: Field access base must be a struct, got {base}"
+    },
+    "semantic_gate.function_argument_count_mismatch": {
+      "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {expected}, diterima {got}",
+      "en": "Error: Function `{name}` argument count mismatch: expected {expected}, got {got}"
+    },
+    "semantic_gate.function_argument_count_mismatch_variadic": {
+      "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka sekurang-kurangnya {expected}, diterima {got}",
+      "en": "Error: Function `{name}` argument count mismatch: expected at least {expected}, got {got}"
+    },
+    "semantic_gate.function_argument_type_mismatch": {
+      "ms": "Ralat: Jenis argumen fungsi `{name}` tidak sepadan pada argumen {position}: dijangka {expected}, diterima {actual}",
+      "en": "Error: Function `{name}` argument {position} type mismatch: expected {expected}, got {actual}"
+    },
+    "semantic_gate.index_base_not_local_array": {
+      "ms": "Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima {base}",
+      "en": "Error: Index base must be a local fixed array, got {base}"
+    },
+    "semantic_gate.inout_alias_conflict": {
+      "ms": "Ralat: Pembolehubah yang sama dihantar ke beberapa parameter dan satu ialah `inout`",
+      "en": "Error: The same local is passed to several parameters and one is `inout`"
+    },
+    "semantic_gate.inout_argument_not_local": {
+      "ms": "Ralat: Argumen `inout` mestilah pembolehubah tempatan yang lengkap",
+      "en": "Error: An `inout` argument must be a whole local variable"
+    },
+    "semantic_gate.invalid_cast": {
+      "ms": "Ralat: Cast tidak sah: tidak boleh cast {source} kepada {target}",
+      "en": "Error: Invalid cast: cannot cast {source} to {target}"
+    },
+    "semantic_gate.loop_control_outside_loop": {
+      "ms": "Ralat: Kawalan gelung digunakan di luar gelung",
+      "en": "Error: Loop control used outside a loop"
+    },
+    "semantic_gate.missing_return_path": {
+      "ms": "Ralat: Fungsi yang memulangkan {type} mesti mempunyai laluan return yang dijamin",
+      "en": "Error: Function returning {type} must have a guaranteed return path"
+    },
+    "semantic_gate.print_owned_text": {
+      "ms": "Ralat: `print` tidak menerima teks bermilik STR[N]",
+      "en": "Error: `print` does not accept owned text STR[N]"
+    },
+    "semantic_gate.return_requires_value": {
+      "ms": "Ralat: Pulangan memerlukan nilai jenis {expected}",
+      "en": "Error: Return requires a value of type {expected}"
+    },
+    "semantic_gate.return_type_mismatch": {
+      "ms": "Ralat: Jenis pulangan tidak sepadan: dijangka {expected}, diterima {actual}",
+      "en": "Error: Return type mismatch: expected {expected}, got {actual}"
+    },
+    "semantic_gate.return_type_unknown": {
+      "ms": "Ralat: Jenis pulangan tidak diketahui",
+      "en": "Error: Return type is unknown"
+    },
+    "semantic_gate.struct_field_duplicate": {
+      "ms": "Ralat: Medan struct `{field}` diisytihar lebih daripada sekali dalam `{struct}`",
+      "en": "Error: Struct field `{field}` is declared more than once in `{struct}`"
+    },
+    "semantic_gate.struct_field_never": {
+      "ms": "Ralat: Medan struct `{struct}.{field}` menggunakan jenis Never yang tiada layout nilai",
+      "en": "Error: Struct field `{struct}.{field}` uses Never, which has no value layout"
+    },
+    "semantic_gate.struct_field_not_found": {
+      "ms": "Ralat: Medan struct `{field}` tidak ditemui pada {base}",
+      "en": "Error: Struct field `{field}` was not found on {base}"
+    },
+    "semantic_gate.struct_field_unknown_type": {
+      "ms": "Ralat: Medan struct `{struct}.{field}` menggunakan jenis yang tidak diketahui",
+      "en": "Error: Struct field `{struct}.{field}` uses an unknown type"
+    },
+    "semantic_gate.struct_recursive_field": {
+      "ms": "Ralat: Struct `{struct}` mengandungi medan rekursif by-value `{field}`",
+      "en": "Error: Struct `{struct}` contains recursive by-value field `{field}`"
+    },
+    "semantic_gate.text_capacity_out_of_range": {
+      "ms": "Ralat: Kapasiti teks mestilah literal integer antara 1 dan {max_capacity}",
+      "en": "Error: Text capacity must be an integer literal between 1 and {max_capacity}"
+    },
+    "semantic_gate.text_intrinsic_argument_count": {
+      "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {arity}, diterima {got}",
+      "en": "Error: Function `{name}` argument count mismatch: expected {arity}, got {got}"
+    },
+    "semantic_gate.text_intrinsic_argument_not_owned_text": {
+      "ms": "Ralat: Argumen {position} bagi `{name}` mestilah teks bermilik STR[N], diterima {type}",
+      "en": "Error: Argument {position} of `{name}` must be owned text STR[N], got {type}"
+    },
+    "semantic_gate.text_literal_exceeds_capacity": {
+      "ms": "Ralat: Literal teks ({len} bait) melebihi kapasiti STR[{capacity}]",
+      "en": "Error: Text literal ({len} bytes) exceeds the STR[{capacity}] capacity"
+    },
+    "semantic_gate.unary_operand_type": {
+      "ms": "Ralat: Jenis operand operator unari tidak sah: dijangka {expected}, diterima {actual}",
+      "en": "Error: Invalid unary operator operand type: expected {expected}, got {actual}"
+    },
+    "semantic_gate.unit_call_used_as_value": {
+      "ms": "Ralat: Panggilan `{name}` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam {context}",
+      "en": "Error: Call `{name}` returns Unit and cannot be used as a value in {context}"
+    },
+    "semantic_gate.unit_function_returns_value": {
+      "ms": "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis {type}",
+      "en": "Error: Unit function cannot return a value of type {type}"
+    }
+  }
+}

@@ -14,6 +14,7 @@ mod hir;
 mod layout;
 mod lexer;
 mod lod;
+mod messages;
 mod module_loader;
 mod os;
 mod parser;
