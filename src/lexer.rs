@@ -152,6 +152,16 @@ impl Token {
 #[derive(Debug, Deserialize)]
 struct CoreMap {
     tokens: TokenDictionary,
+    #[serde(default)]
+    identifiers: HashMap<String, DictionaryIdentifier>,
+}
+
+#[derive(Debug, Deserialize)]
+struct DictionaryIdentifier {
+    canonical: String,
+    primary_ms: String,
+    #[serde(default)]
+    aliases: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -182,6 +192,7 @@ struct DictionaryTokenV1 {
 pub struct Lexicon {
     lexeme_to_kind: HashMap<String, TokenKind>,
     symbolic_lexemes: Vec<String>,
+    identifier_aliases: HashMap<String, String>,
 }
 
 #[derive(Debug, Error)]
@@ -202,6 +213,8 @@ pub enum LexError {
         "identiti token dictionary tidak diketahui `{0}` / unknown dictionary token identity `{0}`"
     )]
     UnknownIdentity(String),
+    #[error("alias identiti `{alias}` bertembung dengan kata kunci / identifier alias `{alias}` collides with a keyword")]
+    IdentifierAliasCollision { alias: String },
     #[error("aksara tidak dijangka `{ch}` pada {line}:{column} / unexpected character `{ch}` at {line}:{column}")]
     UnexpectedCharacter {
         ch: char,
@@ -389,9 +402,19 @@ impl Lexicon {
         }
         symbolic_lexemes.sort_by_key(|s| std::cmp::Reverse(s.len()));
         symbolic_lexemes.dedup();
+        let mut identifier_aliases = HashMap::new();
+        for entry in map.identifiers.into_values() {
+            for alias in std::iter::once(entry.primary_ms).chain(entry.aliases) {
+                if lexeme_to_kind.contains_key(&alias) {
+                    return Err(LexError::IdentifierAliasCollision { alias });
+                }
+                identifier_aliases.insert(alias, entry.canonical.clone());
+            }
+        }
         Ok(Self {
             lexeme_to_kind,
             symbolic_lexemes,
+            identifier_aliases,
         })
     }
 
@@ -409,6 +432,10 @@ impl Lexicon {
 
     fn keyword(&self, text: &str) -> Option<TokenKind> {
         self.lexeme_to_kind.get(text).copied()
+    }
+
+    fn identifier_alias(&self, text: &str) -> Option<&str> {
+        self.identifier_aliases.get(text).map(String::as_str)
     }
 }
 
@@ -559,11 +586,13 @@ impl<'a> Lexer<'a> {
             self.advance();
         }
         let lexeme: String = self.chars[start..self.index].iter().collect();
-        let kind = self
-            .lexicon
-            .keyword(&lexeme)
-            .unwrap_or(TokenKind::Identifier);
-        Token::new(kind, lexeme, line, column)
+        if let Some(kind) = self.lexicon.keyword(&lexeme) {
+            return Token::new(kind, lexeme, line, column);
+        }
+        if let Some(canonical) = self.lexicon.identifier_alias(&lexeme) {
+            return Token::new(TokenKind::Identifier, canonical, line, column);
+        }
+        Token::new(TokenKind::Identifier, lexeme, line, column)
     }
 
     fn symbolic(&mut self) -> Option<Token> {
