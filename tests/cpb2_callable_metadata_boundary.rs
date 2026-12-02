@@ -140,8 +140,15 @@ fn additive_artifact_preserves_callable_ids_and_names() {
         lower_module_additive("math", Program::new(Vec::new())).expect("module additive lowering");
 
     for artifact in [program_artifact, module_artifact] {
-        assert_eq!(artifact.builtin_provenance.len(), 3);
-        for (expected_id, name) in [(0, "print"), (1, "logicodex_sleep"), (2, "logicodex_yield")] {
+        assert_eq!(artifact.builtin_provenance.len(), 6);
+        for (expected_id, name) in [
+            (0, "print"),
+            (1, "logicodex_sleep"),
+            (2, "logicodex_yield"),
+            (3, "text_len"),
+            (4, "text_append"),
+            (5, "text_eq"),
+        ] {
             let callable = artifact
                 .builtin_provenance
                 .get(name)
