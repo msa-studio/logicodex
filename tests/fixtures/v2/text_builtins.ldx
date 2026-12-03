@@ -1,0 +1,9 @@
+LET s: STR[16] = "hello";
+LET d: STR[16] = "";
+text_append(s, " world");
+text_copy(d, s);
+text_push_byte(d, 33);
+PRINT text_len(d);
+PRINT text_eq(s, d);
+text_clear(d);
+PRINT d;

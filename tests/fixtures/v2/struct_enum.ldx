@@ -1,0 +1,12 @@
+STRUCT Point {
+    x: I32;
+    y: I32;
+}
+ENUM Color {
+    Red;
+    Green;
+}
+LET p: Point = Point(3, 4);
+LET col: Color = Color::Red;
+PRINT p.x;
+PRINT p.y;

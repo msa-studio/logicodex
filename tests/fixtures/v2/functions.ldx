@@ -1,0 +1,8 @@
+FN add(a: I64, b: I64) -> I64 {
+    RETURN a + b;
+}
+FN twice(n: I64) -> I64 {
+    RETURN add(n, n);
+}
+LET r: I64 = twice(add(1, 2));
+PRINT r;

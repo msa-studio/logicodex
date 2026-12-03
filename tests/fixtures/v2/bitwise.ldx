@@ -1,0 +1,6 @@
+LET x: U32 = 12;
+LET y: U32 = 10;
+PRINT x & y;
+PRINT x | y;
+PRINT x << 2;
+PRINT x >> 1;

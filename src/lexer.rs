@@ -349,16 +349,28 @@ fn strip_json_line_comments(input: &str) -> String {
         .join("\n")
 }
 
+/// Default lexicon, embedded so the compiler runs from any directory (DIC-1).
+const EMBEDDED_CORE_MAP: &str = include_str!("../dict/core_map.json");
+
 impl Lexicon {
     pub fn from_path(path: &Path) -> Result<Self, LexError> {
         let raw = fs::read_to_string(path).map_err(|source| LexError::DictionaryRead {
             path: path.display().to_string(),
             source,
         })?;
-        let sanitized = strip_json_line_comments(&raw);
+        Self::from_json(&raw, &path.display().to_string())
+    }
+
+    /// The default dictionary compiled into the binary; `--dict` overrides it.
+    pub fn embedded() -> Result<Self, LexError> {
+        Self::from_json(EMBEDDED_CORE_MAP, "<embedded dict/core_map.json>")
+    }
+
+    fn from_json(raw: &str, origin: &str) -> Result<Self, LexError> {
+        let sanitized = strip_json_line_comments(raw);
         let map: CoreMap =
             serde_json::from_str(&sanitized).map_err(|source| LexError::DictionaryParse {
-                path: path.display().to_string(),
+                path: origin.to_string(),
                 source,
             })?;
         let mut lexeme_to_kind = HashMap::new();
