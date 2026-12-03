@@ -310,19 +310,100 @@ fn is_prose(text: &str) -> bool {
     words >= 2 && text.contains(char::is_whitespace)
 }
 
+/// Return `(start, end, token)` ranges in character offsets.
+fn token_ranges(code: &str) -> Vec<(usize, usize, Token)> {
+    let mut offset = 0;
+    lex(code)
+        .into_iter()
+        .map(|token| {
+            let start = offset;
+            offset += token.raw.chars().count();
+            (start, offset, token)
+        })
+        .collect()
+}
+
+/// Find the closing `)` for an output/error form, ignoring string tokens.
+fn matching_paren(code: &[char], open: usize, ranges: &[(usize, usize, Token)]) -> Option<usize> {
+    let mut depth: usize = 0;
+    for (start, end, token) in ranges {
+        if *end <= open || token.kind != Kind::Code {
+            continue;
+        }
+        for (offset, ch) in code[*start..*end].iter().enumerate() {
+            let at = *start + offset;
+            if at < open {
+                continue;
+            }
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth = depth.checked_sub(1)?;
+                    if depth == 0 {
+                        return Some(at);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+/// Single-word literals are message sites only when structurally inside one of the
+/// authorized output/error forms. This also handles a marker and literal on different
+/// lines without treating return values, fields, constructors or helper calls as sites.
+fn output_literal_lines(code: &str) -> BTreeSet<usize> {
+    let chars: Vec<char> = code.chars().collect();
+    let ranges = token_ranges(code);
+    let mut lines = BTreeSet::new();
+    for marker in OUTPUT_MARKERS {
+        let marker_chars: Vec<char> = marker.chars().collect();
+        for (start, end, token) in &ranges {
+            if token.kind != Kind::Code || end - start < marker_chars.len() {
+                continue;
+            }
+            let raw: Vec<char> = token.raw.chars().collect();
+            for local in 0..=raw.len() - marker_chars.len() {
+                if raw[local..local + marker_chars.len()] != marker_chars[..] {
+                    continue;
+                }
+                let marker_at = start + local;
+                if marker_at > 0
+                    && (chars[marker_at - 1].is_alphanumeric() || chars[marker_at - 1] == '_')
+                {
+                    continue;
+                }
+                let open = marker_at + marker_chars.len() - 1;
+                let Some(close) = matching_paren(&chars, open, &ranges) else {
+                    continue;
+                };
+                for (literal_start, _, literal) in &ranges {
+                    if literal.kind == Kind::Str && *literal_start > open && *literal_start < close
+                    {
+                        lines.insert(literal.line);
+                    }
+                }
+            }
+        }
+    }
+    lines
+}
+
 /// Lines of `code` (comments already stripped) that are message sites.
 fn site_lines(code: &str) -> BTreeSet<usize> {
-    let mut lines: BTreeSet<usize> = string_literals(code)
+    let mut site_lines: BTreeSet<usize> = string_literals(code)
         .into_iter()
         .filter(|(_, text)| is_prose(text))
         .map(|(line, _)| line)
         .collect();
+    site_lines.extend(output_literal_lines(code));
     for (index, line) in code.lines().enumerate() {
         if OUTPUT_MARKERS.iter().any(|marker| line.contains(marker)) {
-            lines.insert(index + 1);
+            site_lines.insert(index + 1);
         }
     }
-    lines
+    site_lines
 }
 
 fn m3_site_lines(rel: &str) -> BTreeSet<usize> {
@@ -517,6 +598,37 @@ fn m3_coverage_checker_rejects_unclassified_and_stale_sites() {
 fn site_detector_finds_prose_literals_and_output_macros() {
     let code = "let a = \"two words\";\nlet b = \"single\";\nwrite!(f, \"x\")?;\n";
     assert_eq!(site_lines(code), BTreeSet::from([1usize, 3]));
+}
+
+#[test]
+fn site_detector_tracks_single_word_literals_in_multiline_output_and_error_forms() {
+    let code = r#"write!(
+    f,
+    "Ready",
+)?;
+#[error(
+    "Invalid",
+)]
+println!(
+    "Printed",
+);
+"#;
+    assert_eq!(site_lines(code), BTreeSet::from([1usize, 3, 5, 6, 8, 9]));
+}
+
+#[test]
+fn site_detector_rejects_single_word_literals_in_non_message_forms() {
+    let code = r#"return "Returned";
+let value = Widget { field: "Field" };
+helper(
+    "Helper",
+);
+some_macro(
+    "Macro",
+);
+"#;
+    let sites = site_lines(code);
+    assert!(sites.is_empty(), "unexpected sites: {sites:?}");
 }
 
 // ---------------------------------------------------------------------------
