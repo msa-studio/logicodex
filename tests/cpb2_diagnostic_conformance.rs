@@ -423,6 +423,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::PartialMoveNotSupported => ElsewhereCli("tests/m13_soundness_sweep.rs"),
         D::InoutArgumentNotLocal | D::InoutAliasConflict | D::MoveOutOfBorrowedParam => ElsewhereCli("tests/m13_pass_modes.rs"),
         D::TextCapacityInvalid | D::TextLiteralExceedsCapacity | D::TextCapacityExceeded => ElsewhereCli("tests/m13_owned_text.rs"),
+        D::TextRangeOutOfBounds | D::TextScalarBoundary | D::TextInvalidByte => ElsewhereCli("tests/text_stage2.rs"),
     }
 }
 
