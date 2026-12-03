@@ -880,12 +880,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
             };
             // Fixed-width parameters arrive and are stored at their real width.
             let alloca = match param_val {
-                BasicValueEnum::IntValue(iv) if self.narrow_int_primitive(*ty).is_some() => self
-                    .create_entry_alloca_typed(
+                BasicValueEnum::IntValue(iv)
+                    if self.narrow_int_primitive(*ty).is_some() || self.is_bool_type(*ty) =>
+                {
+                    self.create_entry_alloca_typed(
                         func,
                         &format!("param_{}", idx),
                         iv.get_type().into(),
-                    ),
+                    )
+                }
                 _ => self.create_entry_alloca(func, &format!("param_{}", idx)),
             };
             self.builder
@@ -1567,14 +1570,38 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
+    /// Whether a HIR type is `Bool`, which is stored as `i1` at every ABI and
+    /// storage boundary (F-BOOL-001).
+    fn is_bool_type(&self, ty: crate::types::TypeRef) -> bool {
+        matches!(
+            self.types.as_ref().map(|t| t.resolve(ty.id)),
+            Some(TypeKind::Primitive(PrimitiveType::Bool))
+        )
+    }
+
     /// Truncate an i64 working value to the real width of `ty` for a store,
     /// call argument or return. A no-op for 64-bit ints, non-integers and
-    /// values that already have the target width.
+    /// values that already have the target width. `Bool` narrows to `i1` by
+    /// compare-not-equal-zero so any non-zero working value is `true`.
     fn narrow_for_storage(
         &self,
         value: IntValue<'ctx>,
         ty: crate::types::TypeRef,
     ) -> Result<IntValue<'ctx>> {
+        if self.is_bool_type(ty) {
+            if value.get_type().get_bit_width() <= 1 {
+                return Ok(value);
+            }
+            return self
+                .builder
+                .build_int_compare(
+                    IntPredicate::NE,
+                    value,
+                    value.get_type().const_zero(),
+                    "bool_narrow",
+                )
+                .context("bool narrow");
+        }
         let Some(prim) = self.narrow_int_primitive(ty) else {
             return Ok(value);
         };
@@ -1588,12 +1615,22 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Extend a value loaded from narrow storage back to the i64 working width
-    /// (sign-extend signed, zero-extend unsigned). A no-op for 64-bit values.
+    /// (sign-extend signed, zero-extend unsigned and `Bool`). A no-op for 64-bit
+    /// values.
     fn widen_from_storage(
         &self,
         value: IntValue<'ctx>,
         ty: crate::types::TypeRef,
     ) -> Result<IntValue<'ctx>> {
+        if self.is_bool_type(ty) {
+            if value.get_type().get_bit_width() >= 64 {
+                return Ok(value);
+            }
+            return self
+                .builder
+                .build_int_z_extend(value, self.i64_type, "bool_widen")
+                .context("bool widen");
+        }
         let Some(prim) = self.narrow_int_primitive(ty) else {
             return Ok(value);
         };
@@ -1615,6 +1652,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// i64 access width.
     fn local_storage_type(&self, local_id: u32) -> BasicTypeEnum<'ctx> {
         if !self.hw_decl_addrs.contains_key(&local_id) {
+            if self
+                .hir_local_types
+                .get(&local_id)
+                .is_some_and(|ty| self.is_bool_type(*ty))
+            {
+                return self.bool_type.into();
+            }
             if let Some(prim) = self
                 .hir_local_types
                 .get(&local_id)
@@ -2482,9 +2526,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 (value, Some(inkwell::types::BasicMetadataTypeEnum::IntType(param_ty)))
                     if value.get_type().get_bit_width() > param_ty.get_bit_width() =>
                 {
-                    self.builder
-                        .build_int_truncate(value, param_ty, "arg_trunc")
-                        .context("call argument truncate")?
+                    if param_ty.get_bit_width() == 1 {
+                        // `Bool` parameter (F-BOOL-001): compare-ne-zero, not truncate.
+                        self.builder
+                            .build_int_compare(
+                                IntPredicate::NE,
+                                value,
+                                value.get_type().const_zero(),
+                                "arg_bool",
+                            )
+                            .context("call argument bool narrow")?
+                    } else {
+                        self.builder
+                            .build_int_truncate(value, param_ty, "arg_trunc")
+                            .context("call argument truncate")?
+                    }
                 }
                 (value, _) => value,
             };
