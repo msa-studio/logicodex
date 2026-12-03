@@ -706,7 +706,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         };
         let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
         for f in &layout.fields {
-            field_llvm.push(self.hir_type_to_llvm(crate::types::TypeRef { id: f.ty })?);
+            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
         }
         Ok(Some(self.context.struct_type(&field_llvm, false)))
     }
@@ -1096,6 +1096,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     self.emit_text_into(dst, capacity, value, func)?;
                     return Ok(());
                 }
+                if let (
+                    Some(capacity),
+                    crate::hir::HirExprKind::Field {
+                        base, field_index, ..
+                    },
+                ) = (self.text_capacity_of(target.ty.id), &target.kind)
+                {
+                    // Inline text field: rewrite the field bytes in place.
+                    let dst = self.struct_field_ptr(base, *field_index, func)?;
+                    self.emit_text_into(dst, capacity, value, func)?;
+                    return Ok(());
+                }
                 let val = self.emit_hir_expr(value, func)?;
                 match &target.kind {
                     crate::hir::HirExprKind::Local(local_id) => {
@@ -1141,7 +1153,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                                 Vec::with_capacity(layout.fields.len());
                             for f in &layout.fields {
                                 field_llvm.push(
-                                    self.hir_type_to_llvm(crate::types::TypeRef { id: f.ty })?,
+                                    self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?,
                                 );
                             }
                             let struct_type = self.context.struct_type(&field_llvm, false);
@@ -1269,6 +1281,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
                             let fty = struct_ty
                                 .get_field_type_at_index(i)
                                 .ok_or_else(|| anyhow!("sret field type"))?;
+                            if let BasicTypeEnum::StructType(text_ty) = fty {
+                                // Inline text field (the only struct-typed
+                                // aggregate field): copy len and bytes.
+                                self.emit_inline_text_copy(df, sf, text_ty, func)?;
+                                continue;
+                            }
                             let v = self
                                 .builder
                                 .build_load(fty, sf, "ret_fv")
@@ -1594,7 +1612,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let mut field_llvm: Vec<BasicTypeEnum<'ctx>> =
                     Vec::with_capacity(layout.fields.len());
                 for f in &layout.fields {
-                    field_llvm.push(self.hir_type_to_llvm(crate::types::TypeRef { id: f.ty })?);
+                    field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
                 }
                 let struct_type = self.context.struct_type(&field_llvm, false);
                 let field_ty = field_llvm
@@ -1614,13 +1632,20 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         .build_struct_gep(struct_type, ptr, *field_index as u32, "field_ptr")
                         .context("field gep")?
                 };
+                let field_ref = crate::types::TypeRef {
+                    id: layout.fields[*field_index].ty,
+                };
+                if self.text_capacity_of(field_ref.id).is_some() {
+                    // Inline text: the value is the address of the field storage.
+                    return self
+                        .builder
+                        .build_ptr_to_int(field_ptr, self.i64_type, "text_field_addr")
+                        .context("text field address");
+                }
                 let loaded = self
                     .builder
                     .build_load(field_ty, field_ptr, "field_val")
                     .context("field load")?;
-                let field_ref = crate::types::TypeRef {
-                    id: layout.fields[*field_index].ty,
-                };
                 self.widen_from_storage(loaded.into_int_value(), field_ref)
             }
             HirExprKind::Cast { expr, .. } => {
@@ -2751,6 +2776,17 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
+    /// LLVM type of one aggregate field. Owned text (`STR[N]`) is stored inline
+    /// as `{ i32 len, [N x i8] }` (A12-2.2), matching `LayoutEngine`; every other
+    /// field keeps its `hir_type_to_llvm` storage type. Plain locals, parameters
+    /// and returns keep the "text value = storage address" model.
+    fn aggregate_field_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
+        match self.text_capacity_of(type_ref.id) {
+            Some(capacity) => Ok(self.text_struct_type(capacity).into()),
+            None => self.hir_type_to_llvm(type_ref),
+        }
+    }
+
     fn unit_type_id(&self) -> TypeId {
         // Unit is represented as i8 (void)
         self.types
@@ -2785,19 +2821,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Register a HIR struct declaration, creating its LLVM struct type.
     fn register_hir_struct(&mut self, struct_decl: &crate::hir::HirStructDecl) -> Result<()> {
-        if struct_decl
-            .fields
-            .iter()
-            .any(|field| self.text_capacity_of(field.ty.id).is_some())
-        {
-            return Err(anyhow!(
-                "unsupported codegen path: owned text (STR[N]) fields in structs are not lowered in Stage B"
-            ));
-        }
         let field_types: Result<Vec<_>> = struct_decl
             .fields
             .iter()
-            .map(|f| self.hir_type_to_llvm(f.ty))
+            .map(|f| self.aggregate_field_llvm(f.ty))
             .collect();
         let field_types = field_types?;
         let struct_type = self.context.struct_type(&field_types, false);
@@ -2969,7 +2996,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let mut field_llvm: Vec<BasicTypeEnum<'ctx>> =
                     Vec::with_capacity(layout.fields.len());
                 for f in &layout.fields {
-                    field_llvm.push(self.hir_type_to_llvm(crate::types::TypeRef { id: f.ty })?);
+                    field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
                 }
                 let struct_type = self.context.struct_type(&field_llvm, false);
                 let alloca = self.create_entry_alloca_typed(
@@ -2978,6 +3005,24 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     struct_type.into(),
                 );
                 for (i, arg) in args.iter().enumerate() {
+                    if let Some(capacity) = layout
+                        .fields
+                        .get(i)
+                        .and_then(|field| self.text_capacity_of(field.ty))
+                    {
+                        // Inline text field: copy the contents into the aggregate.
+                        let field_ptr = self
+                            .builder
+                            .build_struct_gep(
+                                struct_type,
+                                alloca,
+                                i as u32,
+                                &format!("field_{}", i),
+                            )
+                            .context("struct text field gep")?;
+                        self.emit_text_into(field_ptr, capacity, arg, func)?;
+                        continue;
+                    }
                     let val = self.emit_hir_expr(arg, func)?;
                     let val = match layout.fields.get(i) {
                         Some(field) => {
@@ -3043,6 +3088,66 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.context
             .i8_type()
             .ptr_type(inkwell::AddressSpace::default())
+    }
+
+    /// Copy one inline text field `{ i32 len, [N x i8] }` with the explicit
+    /// byte loop (never `llvm.memcpy`).
+    fn emit_inline_text_copy(
+        &self,
+        dst: PointerValue<'ctx>,
+        src: PointerValue<'ctx>,
+        text_ty: inkwell::types::StructType<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let capacity = match text_ty.get_field_type_at_index(1) {
+            Some(BasicTypeEnum::ArrayType(bytes)) => bytes.len(),
+            _ => {
+                return Err(anyhow!(
+                    "aggregate struct field is not an inline text layout"
+                ))
+            }
+        };
+        let len = self.load_text_len(src, capacity)?;
+        let src_bytes = self.text_bytes_ptr(src, capacity)?;
+        let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
+        self.emit_byte_copy(dst_bytes, self.i64_type.const_zero(), src_bytes, len, func)?;
+        self.store_text_len(dst, capacity, len)
+    }
+
+    /// Address of field `field_index` of the struct value `base` (an i64 address).
+    fn struct_field_ptr(
+        &mut self,
+        base: &crate::hir::HirExpr,
+        field_index: usize,
+        func: FunctionValue<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
+        let base_val = self.emit_hir_expr(base, func)?;
+        let layout = match self.types.as_ref() {
+            Some(t) => match t.resolve(base.ty.id) {
+                crate::types::TypeKind::Struct(lid) => t.get_struct_layout(*lid).cloned(),
+                _ => None,
+            },
+            None => None,
+        }
+        .ok_or_else(|| {
+            anyhow!("unsupported codegen path: field access requires a resolved struct layout")
+        })?;
+        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
+        for f in &layout.fields {
+            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
+        }
+        let struct_type = self.context.struct_type(&field_llvm, false);
+        let ptr = self
+            .builder
+            .build_int_to_ptr(
+                base_val,
+                struct_type.ptr_type(AddressSpace::default()),
+                "field_base_ptr",
+            )
+            .context("field base int->ptr")?;
+        self.builder
+            .build_struct_gep(struct_type, ptr, field_index as u32, "field_ptr")
+            .context("field gep")
     }
 
     fn text_ptr_from_int(
