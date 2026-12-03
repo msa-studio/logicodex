@@ -2,7 +2,7 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Code head reviewed: `872ad5314283d45087b1b40be1867183fe7b6c89` (`test: structurally detect NR-3 message sites`)
+- Code head reviewed: `0d4b860997d0ae70df0a38c9b0d159738336518f` (`test: fail closed after cfg(test) modules`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
 - This record update follows the code-head repair candidate. It does not authorize push, merge, release, or Stage B closure.
 
@@ -22,6 +22,7 @@
 | `6ae48be` | test: verify transitive tier2 entry reachability |
 | `71e4456` | docs: bind PR-20 review to repaired candidate |
 | `872ad53` | test: structurally detect NR-3 message sites |
+| `0d4b860` | test: fail closed after cfg(test) modules |
 
 ## A20-1 scope
 
@@ -86,7 +87,7 @@ Each M3 file record carries two facts: `file_reachable` (code in the file can ex
 
 Evidence checks: `tier2_entry_points` (only `gate.rs` has code on the CLI path) and `tier2_parse_error_discarded` (`gate.rs` text is not user-visible). `reachability_problems` enforces the consistency of both fields with the evidence.
 
-## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, and review-state hardening (code commits `e8b66b2`, `6ae48be`, `872ad53`; candidate repair in the two NR-3 tests)
+## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, and review-state hardening (code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`)
 
 Findings from the latest external review, and the repair:
 
@@ -109,7 +110,7 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (code head `872ad5314283d45087b1b40be1867183fe7b6c89`; review-record update follows)
+## Validation (code head `0d4b860997d0ae70df0a38c9b0d159738336518f`; review-record update follows)
 
 | Command | Result |
 |---|---|
