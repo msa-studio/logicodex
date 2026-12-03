@@ -363,6 +363,30 @@ impl SemanticContext {
         }
     }
 
+    /// A decimal literal must round to a finite value of its type (overflow to
+    /// infinity is an error). Subnormal and underflow-to-zero results are
+    /// accepted as the correctly rounded IEEE-754 value.
+    fn check_float_literal_finite(
+        &mut self,
+        bits: u64,
+        ty: crate::types::PrimitiveType,
+        span: Span,
+    ) {
+        let finite = match ty {
+            crate::types::PrimitiveType::F32 => f32::from_bits(bits as u32).is_finite(),
+            _ => f64::from_bits(bits).is_finite(),
+        };
+        if !finite {
+            let id = self.types.primitive(ty);
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.float_literal_out_of_range",
+                &[("type", self.type_label(id))],
+            );
+        }
+    }
+
     fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
         if len > capacity as usize {
             self.push_error(
@@ -1710,6 +1734,9 @@ impl SemanticContext {
             HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => {
                 self.check_integer_literal_fits(*value, expr.ty.id, expr.span);
             }
+            HirExprKind::Literal(LiteralAst::Float { bits, ty }) => {
+                self.check_float_literal_finite(*bits, *ty, expr.span);
+            }
             HirExprKind::Literal(_) | HirExprKind::Global(_) => {}
             HirExprKind::Local(local) => self.check_affine_read(*local, expr.span),
             HirExprKind::Binary { left, op, right } => {
@@ -2013,6 +2040,9 @@ impl SemanticContext {
     fn is_allowed_cast(&self, source: crate::types::TypeId, target: crate::types::TypeId) -> bool {
         self.types.is_equivalent(source, target)
             || (self.is_integer_type(source) && self.is_integer_type(target))
+            // NU-3: integer -> float rounds, float -> integer saturates (NaN -> 0),
+            // float -> float converts between binary32 and binary64.
+            || (self.is_numeric_type(source) && self.is_numeric_type(target))
             || self.is_transitional_scalar_abi_cast(source, target)
     }
 
@@ -2295,6 +2325,18 @@ impl SemanticContext {
                     if !(self.is_text_operand(left) && self.is_text_operand(right)) {
                         self.push_binary_operator_error(span, "text", left.ty.id, right.ty.id);
                     }
+                } else if self.is_float_type(left.ty.id) || self.is_float_type(right.ty.id) {
+                    // Floating arithmetic and comparison are outside the PR-15
+                    // foundation; bitwise equality would be wrong for NaN and -0.0.
+                    self.push_error(
+                        DiagnosticCode::TypeMismatch,
+                        span,
+                        "semantic_gate.float_operation_unsupported",
+                        &[
+                            ("left", self.type_label(left.ty.id)),
+                            ("right", self.type_label(right.ty.id)),
+                        ],
+                    );
                 } else if self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id) {
                     if !self.integer_operands_match(left, right) {
                         self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
@@ -2424,6 +2466,18 @@ impl SemanticContext {
                     | PrimitiveType::U64
             )
         )
+    }
+
+    fn is_float_type(&self, id: crate::types::TypeId) -> bool {
+        use crate::types::{PrimitiveType, TypeKind};
+        matches!(
+            self.types.resolve(id),
+            TypeKind::Primitive(PrimitiveType::F32 | PrimitiveType::F64)
+        )
+    }
+
+    fn is_numeric_type(&self, id: crate::types::TypeId) -> bool {
+        self.is_integer_type(id) || self.is_float_type(id)
     }
 
     /// True if a TypeId is the not-yet-inferred Unknown type. Call results carry

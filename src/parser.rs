@@ -926,6 +926,9 @@ impl Parser {
         if self.matches(TokenKind::TypeU64) {
             return Ok(Type::U64);
         }
+        if self.matches(TokenKind::TypeF32) {
+            return Ok(Type::F32);
+        }
         if self.matches(TokenKind::TypeF64) {
             return Ok(Type::F64);
         }
@@ -1247,6 +1250,17 @@ impl Parser {
             self.advance();
             return self.typed_integer(true);
         }
+        if self.check(TokenKind::Minus)
+            && self
+                .tokens
+                .get(self.current + 1)
+                .map_or(false, |t| t.kind == TokenKind::Float)
+        {
+            // `-0.0`: fold the sign into the literal so signed zero is exact.
+            self.advance();
+            self.advance();
+            return self.float_literal(true);
+        }
         if self.matches(TokenKind::Minus) {
             let operand = self.unary()?;
             Ok(Expr::Unary {
@@ -1367,7 +1381,40 @@ impl Parser {
         Ok(Expr::TypedInteger { value, ty })
     }
 
+    /// Build a decimal literal from the just-consumed `Float` token. Unsuffixed
+    /// literals are `F64`. The decimal text is converted directly to the target
+    /// binary format (round-to-nearest, ties-to-even), never via `F64` for `F32`.
+    fn float_literal(&mut self, negative: bool) -> Result<Expr, ParseError> {
+        let token = self.previous();
+        let (text, ty) = match token.lexeme.strip_suffix("f32") {
+            Some(text) => (text, Type::F32),
+            None => (
+                token.lexeme.strip_suffix("f64").unwrap_or(&token.lexeme),
+                Type::F64,
+            ),
+        };
+        let invalid = || ParseError::InvalidInteger {
+            literal: token.lexeme.clone(),
+            line: token.line,
+            column: token.column,
+        };
+        let bits = match ty {
+            Type::F32 => {
+                let value = text.parse::<f32>().map_err(|_| invalid())?;
+                u64::from((if negative { -value } else { value }).to_bits())
+            }
+            _ => {
+                let value = text.parse::<f64>().map_err(|_| invalid())?;
+                (if negative { -value } else { value }).to_bits()
+            }
+        };
+        Ok(Expr::Float { bits, ty })
+    }
+
     fn primary(&mut self) -> Result<Expr, ParseError> {
+        if self.matches(TokenKind::Float) {
+            return self.float_literal(false);
+        }
         if self.matches(TokenKind::TypedInteger) {
             return self.typed_integer(false);
         }

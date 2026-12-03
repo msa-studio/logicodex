@@ -195,6 +195,12 @@ pub enum LiteralAst {
         value: i128,
         ty: PrimitiveType,
     },
+    /// Decimal literal as its IEEE-754 bit pattern (`F32` in the low 32 bits);
+    /// finiteness is checked by `semantic_gate`.
+    Float {
+        bits: u64,
+        ty: PrimitiveType,
+    },
     Boolean(bool),
     String(String),
     Unit,
@@ -2411,7 +2417,7 @@ fn literal_type(registry: &TypeRegistry, literal: &LiteralAst) -> TypeRef {
         LiteralAst::Integer(_) => TypeRef {
             id: registry.primitive(PrimitiveType::I64),
         },
-        LiteralAst::TypedInteger { ty, .. } => TypeRef {
+        LiteralAst::TypedInteger { ty, .. } | LiteralAst::Float { ty, .. } => TypeRef {
             id: registry.primitive(*ty),
         },
         LiteralAst::Boolean(_) => bool_ref(registry),
@@ -2470,6 +2476,7 @@ fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::I16 => TypeAst::Named("i16".to_string()),
         ast::Type::U8 => TypeAst::Named("u8".to_string()),
         ast::Type::U64 => TypeAst::Named("u64".to_string()),
+        ast::Type::F32 => TypeAst::Named("f32".to_string()),
         ast::Type::F64 => TypeAst::Named("f64".to_string()),
         ast::Type::Bool => TypeAst::Named("bool".to_string()),
         ast::Type::Pointer(inner) => TypeAst::Pointer(Box::new(lower_type_ast(*inner))),
@@ -2804,6 +2811,13 @@ fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
                 ast::Type::U64 => PrimitiveType::U64,
                 // The parser only builds suffixes for the eight integer widths.
                 _ => PrimitiveType::I64,
+            },
+        }),
+        ast::Expr::Float { bits, ty } => ExprAst::Literal(LiteralAst::Float {
+            bits,
+            ty: match ty {
+                ast::Type::F32 => PrimitiveType::F32,
+                _ => PrimitiveType::F64,
             },
         }),
         ast::Expr::Cast { expr, target } => ExprAst::Cast {
@@ -4022,7 +4036,7 @@ impl Monomorphizer {
         use ast::{BinaryOp, Expr, Type};
         match expr {
             Expr::Integer(_) => Some(Type::I64),
-            Expr::TypedInteger { ty, .. } => Some(ty.clone()),
+            Expr::TypedInteger { ty, .. } | Expr::Float { ty, .. } => Some(ty.clone()),
             Expr::Cast { expr, target } => {
                 self.walk_expr(expr, None);
                 Some(target.clone())

@@ -235,6 +235,13 @@ pub enum Expr {
         value: i128,
         ty: Type,
     },
+    /// Decimal literal; `bits` is the IEEE-754 pattern of the correctly rounded
+    /// value (binary32 in the low 32 bits for `F32`). A leading `-` is folded in
+    /// so `-0.0` keeps its sign. `semantic_gate` rejects non-finite results.
+    Float {
+        bits: u64,
+        ty: Type,
+    },
     /// Explicit numeric cast: `expr as Type`.
     Cast {
         expr: Box<Expr>,
@@ -411,6 +418,7 @@ pub enum Type {
     I16,
     U8,
     U64,
+    F32,
     F64,
     Bool,
     Pointer(Box<Type>),
@@ -593,6 +601,7 @@ impl fmt::Display for Type {
             Type::I16 => write!(f, "I16"),
             Type::U8 => write!(f, "U8"),
             Type::U64 => write!(f, "U64"),
+            Type::F32 => write!(f, "F32"),
             Type::F64 => write!(f, "F64"),
             Type::Bool => write!(f, "Bool"),
             Type::Pointer(inner) => write!(f, "PTR<{inner}>"),
