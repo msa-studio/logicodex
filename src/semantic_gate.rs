@@ -1711,19 +1711,6 @@ impl SemanticContext {
                         name if text_intrinsic_spec(name).is_some() => {
                             self.check_text_intrinsic(name, args, expr.span)
                         }
-                        // Owned text printing is out of scope in Stage B.
-                        "print" => {
-                            if let Some(arg) =
-                                args.iter().find(|a| self.text_capacity(a.ty.id).is_some())
-                            {
-                                self.push_error(
-                                    DiagnosticCode::TypeMismatch,
-                                    arg.span,
-                                    "semantic_gate.print_owned_text",
-                                    &[],
-                                );
-                            }
-                        }
                         _ => {}
                     }
                 }

@@ -508,11 +508,11 @@ fn layout_matches_formula_and_llvm_datalayout() {
 // 14. Fail closed ---------------------------------------------------------------------------------------------------
 
 #[test]
-fn print_of_owned_text_is_rejected() {
-    assert_rejected(
+fn print_of_owned_text_is_accepted_since_pr08() {
+    // Superseded by PR-08 (`tests/papar_text.rs` covers the output bytes).
+    assert_ok(
         "print_text",
         &main_fn("    let s: STR[8] = \"ab\";\n    print(s);\n    return 0;"),
-        "TypeMismatch",
     );
 }
 
