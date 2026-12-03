@@ -2,7 +2,7 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Code head reviewed: `0d4b860997d0ae70df0a38c9b0d159738336518f` (`test: fail closed after cfg(test) modules`)
+- Code head reviewed: `ea2d60f` (`test: make PR-20 scanners fail closed`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
 - This record update follows the code-head repair candidate. It does not authorize push, merge, release, or Stage B closure.
 
@@ -23,6 +23,7 @@
 | `71e4456` | docs: bind PR-20 review to repaired candidate |
 | `872ad53` | test: structurally detect NR-3 message sites |
 | `0d4b860` | test: fail closed after cfg(test) modules |
+| `ea2d60f` | test: make PR-20 scanners fail closed |
 
 ## A20-1 scope
 
@@ -107,19 +108,21 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 
 6. **Production scanner repair.** `production_code()` in both NR-3 integration tests now masks comments and string literals, structurally removes each `#[cfg(test)]` item with balanced delimiters, skips attached attributes, and continues scanning later production items. Whitespace variants such as `#[ cfg ( test ) ]` are covered. Regression tests prove production message and Malay content after test modules is retained while test-only content is removed.
 
+7. **Fail-closed scanner consolidation (`ea2d60f`).** `tests/nr3_scan.rs` is now the shared lossless lexer used by both enforcement targets. It handles nested block comments, normal/raw/byte/raw-byte/C/raw-C strings, char and byte-char literals, and malformed constructs without guessing. Output/error site matching is token-like across whitespace/newlines (`println !`, `write !`, `#[error (`), while Tier2 evidence resolves module declarations, `self::` paths, aliases/braced imports, and formatted `#[path]` literals; unknown or unbalanced syntax is rejected. Negative tests cover each cited form. No production runtime/API or protected file changed.
+
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (code head `0d4b860997d0ae70df0a38c9b0d159738336518f`; review-record update follows)
+## Validation (code head `ea2d60f`; review-record update follows)
 
 | Command | Result |
 |---|---|
-| `cargo test --locked --test nr3_enforcement -- --nocapture` | 25 passed, 0 failed |
+| `cargo test --locked --test nr3_enforcement -- --nocapture` | 27 passed, 0 failed |
 | `cargo test --locked --test nr3_language_catalog -- --nocapture` | 23 passed, 0 failed |
 | `cargo fmt --all -- --check` | exit 0 |
 | `git diff --check` | exit 0 |
 | `cargo test --locked` | exit 0; all test binaries and doc-tests passed |
 | `make quick` | `quick_integrity=PASS` |
-| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1137` |
+| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1139` |
 
-The focused enforcement run includes structural production scanning after `cfg(test)` modules, whitespace/attribute variants, and post-test message/Malay regression cases. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
+The focused enforcement run includes the shared lossless scanner, every cited literal and whitespace form, structural production scanning after `cfg(test)` modules, Tier2 module/import/path variants, and fail-closed malformed-syntax cases. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
