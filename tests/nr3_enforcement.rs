@@ -599,9 +599,58 @@ fn tier2_entry_files() -> BTreeSet<String> {
         .collect()
 }
 
+/// Conservative transitive closure of tier2 module dependencies from the allowed
+/// entry files. This is intentionally syntax-only and fails closed on a module
+/// reference that cannot be resolved to a tier2 source file.
+fn tier2_transitive_entry_files() -> Result<BTreeSet<String>, String> {
+    let modules: BTreeSet<String> = rust_files_in("src/tier2").into_iter().collect();
+    let mut reachable = tier2_entry_files();
+    let mut pending: Vec<String> = reachable.iter().cloned().collect();
+    while let Some(file) = pending.pop() {
+        let code = production_code(&file);
+        let t = tokens(&code);
+        for i in 0..t.len() {
+            let module = if t.get(i) == Some(&"super".to_string())
+                && t.get(i + 1) == Some(&"::".to_string())
+            {
+                t.get(i + 2).cloned()
+            } else if t.get(i) == Some(&"crate".to_string())
+                && t.get(i + 1) == Some(&"::".to_string())
+                && t.get(i + 2) == Some(&"tier2".to_string())
+                && t.get(i + 3) == Some(&"::".to_string())
+            {
+                t.get(i + 4).cloned()
+            } else {
+                None
+            };
+            let Some(module) = module else { continue };
+            if module == "self" || module == "super" {
+                continue;
+            }
+            let candidate = format!("src/tier2/{module}.rs");
+            if !modules.contains(&candidate) {
+                return Err(format!(
+                    "{file}: unresolved tier2 module reference `{module}`"
+                ));
+            }
+            if reachable.insert(candidate.clone()) {
+                pending.push(candidate);
+            }
+        }
+    }
+    Ok(reachable)
+}
+
 /// File reachability: `src/main.rs` is the only code outside tier2 that names it,
 /// and only through the allowed entry points.
 fn check_tier2_entry_points(_file: &str) -> Result<(), String> {
+    let transitive = tier2_transitive_entry_files()?;
+    let expected = tier2_entry_files();
+    if transitive != expected {
+        return Err(format!(
+            "tier2 transitive entry closure differs from allowed entries: {transitive:?}"
+        ));
+    }
     let mut seen = BTreeSet::new();
     // `src/net` is excluded: it is never compiled (see `not_compiled`).
     for (other, code) in outside_code(&|f| f.starts_with("src/tier2/") || f.starts_with("src/net/"))
