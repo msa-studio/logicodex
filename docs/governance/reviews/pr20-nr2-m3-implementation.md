@@ -2,12 +2,12 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Exact candidate head: `17e91f01d355f3b4e598e99fcdc9d8f55f2ee2a9` (`fix: reject non-ASCII byte string bodies`)
-- Validated implementation head: `aafb7e7d9f5afb5035c09e415003a6fb24a68eff` (`fix: harden PR-20 scanner escape validation`)
+- Exact candidate head: `7f41535957c513a5540ac1781cfd5d3197edbaa0` (`fix: close PR-20 scanner bypasses`)
+- Validated implementation head: `7f41535957c513a5540ac1781cfd5d3197edbaa0` (`fix: close PR-20 scanner bypasses`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
 - This record binds the exact candidate under review to the validated implementation head and the candidate-head documentation commit. It does not authorize push, merge, release, or Stage B closure.
 
-## Commits (baseline..exact candidate head `17e91f0`)
+## Commits (baseline..exact candidate head `7f41535`)
 
 | SHA | Subject |
 |---|---|
@@ -36,6 +36,7 @@
 | `daf9f69` | docs: bind PR-20 review to scanner repair head |
 | `aafb7e7` | fix: harden PR-20 scanner escape validation |
 | `17e91f0` | fix: reject non-ASCII byte string bodies |
+| `7f41535` | fix: close PR-20 scanner bypasses |
 | `9acbac9` | docs: distinguish PR-20 candidate and validated heads |
 
 ## A20-1 scope
@@ -48,7 +49,7 @@
 
 ## Changed files
 
-`git diff --shortstat 670983d..17e91f0` for the exact candidate: **28 files changed, 5536 insertions(+), 757 deletions(-)** (6293 changed lines). This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
+`git diff --shortstat 670983d..7f41535` for the exact candidate: **28 files changed, 5662 insertions(+), 757 deletions(-)** (6419 changed lines). This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
 
 | Group | Files | Insertions | Deletions |
 |---|---|---|---|
@@ -101,7 +102,7 @@ Each M3 file record carries two facts: `file_reachable` (code in the file can ex
 
 Evidence checks: `tier2_entry_points` (only `gate.rs` has code on the CLI path) and `tier2_parse_error_discarded` (`gate.rs` text is not user-visible). `reachability_problems` enforces the consistency of both fields with the evidence.
 
-## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, scanner-scope repair, and review-state hardening (candidate code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`, `ea2d60f`, `03af9f9`, `37f736e`, `431d058`; validated implementation `aafb7e7`)
+## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, scanner-scope repair, and review-state hardening (candidate code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`, `ea2d60f`, `03af9f9`, `37f736e`, `431d058`, `7f41535`; validated implementation `7f41535`)
 
 Findings from the latest external review, and the repair:
 
@@ -128,20 +129,21 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 9. **Validated escape-domain repair (`aafb7e7`).** Normal strings and ordinary character literals now reject `\\xNN` values above ASCII, while byte and C forms retain their valid byte escape behavior. Character `\\u{...}` escapes now require 1–6 hexadecimal digits and a Unicode scalar value, excluding values above `0x10FFFF` and UTF-16 surrogates. Regression tests cover `"\\xFF"`, `'\\xFF'`, `\\u{110000}`, `\\u{D800}`, excessive digits, valid byte/C forms, and fail-closed helper behavior.
 
 10. **Byte-string body repair (`17e91f0`).** The shared scanner now rejects non-ASCII body characters for both ordinary byte strings (`b"…"`) and raw byte strings (`br"…"`), while retaining valid byte escapes and ASCII raw bodies. The negative cases `b"é"` and `br"é"` assert both direct lexical rejection and fail-closed `production_code_source` behavior. No production runtime/API or protected file changed.
+11. **Final bypass repair (`7f41535`).** Language matching decodes valid `\\xNN` and `\\u{...}` bodies before word matching; output markers are recognized across comments; every identifier in braced Tier2 imports must resolve (aliases remain valid); and direct NUL characters in normal/raw C strings are rejected. Regression tests cover each bypass and preserve valid behavior. No production runtime/API or protected file changed.
 
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (validated implementation `aafb7e7`; exact candidate `17e91f0`)
+## Validation (validated implementation `7f41535`; exact candidate `7f41535`)
 
 | Command | Result |
 |---|---|
-| `cargo test --locked --test nr3_enforcement -- --nocapture` | 31 passed, 0 failed |
-| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 54 passed, 0 failed (includes the mechanically included authorized scanner support module) |
+| `cargo test --locked --test nr3_enforcement -- --nocapture` | 33 passed, 0 failed |
+| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 56 passed, 0 failed (includes the mechanically included authorized scanner support module) |
 | `cargo fmt --all -- --check` | exit 0 |
 | `git diff --check` | exit 0 |
 | `cargo test --locked` | exit 0; all test binaries and doc-tests passed |
 | `make quick` | `quick_integrity=PASS` |
-| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1174` |
+| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1178` |
 
 The focused enforcement run includes the shared lossless scanner, every cited literal and whitespace form, structural production scanning after `cfg(test)` modules, Tier2 module/import/path variants, and fail-closed malformed string and character syntax cases. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
