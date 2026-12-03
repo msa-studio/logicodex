@@ -239,7 +239,9 @@ def io_errors():
             100, native(w, program("    " + body))[0], "missing directory"
         )
         if os.geteuid() == 0:
-            cases["PermissionDenied"] = {"passed": True, "skipped": "running as root bypasses permissions"}
+            skip = "running as root bypasses permissions"
+            cases["PermissionDenied_read_write_create"] = {"passed": True, "skipped": skip}
+            cases["PermissionDenied_create_in_read_only_dir"] = {"passed": True, "skipped": skip}
         else:
             locked = data / "locked"
             locked.mkdir()
