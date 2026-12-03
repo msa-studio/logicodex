@@ -923,7 +923,9 @@ impl SemanticContext {
                         self.affine_states.insert(param.local, state);
                     }
                 }
+                let first_diagnostic = self.diagnostics.len();
                 self.check_block(&function.body, signatures);
+                self.check_generic_affine_copy(function, first_diagnostic);
                 self.check_missing_return(function.return_type.id, &function.body, item.span);
                 self.affine_states.clear();
                 self.current_return_type = previous_return_type;
@@ -933,6 +935,44 @@ impl SemanticContext {
                 self.check_struct_declaration(struct_decl, item.span);
             }
             HirItem::Enum(_) | HirItem::ExternFunction(_) => {}
+        }
+    }
+
+    /// D13: a generic function is checked at every concrete instance (HIR
+    /// names an instance `generic<Args>`). A use-after-move inside an instance
+    /// whose signature is affine means the generic body copies `T`; it is
+    /// reported as `GenericAffineCopy`, naming the instance and the generic.
+    /// The same body passes at a Copy instance because nothing moves there.
+    fn check_generic_affine_copy(&mut self, function: &crate::hir::HirFunction, first: usize) {
+        let Some((generic, _)) = function.name.split_once('<') else {
+            return;
+        };
+        let affine_signature = function
+            .params
+            .iter()
+            .any(|param| self.is_affine_type(param.ty.id))
+            || self.is_affine_type(function.return_type.id);
+        if !affine_signature {
+            return;
+        }
+        for index in first..self.diagnostics.len() {
+            let copied = matches!(
+                self.diagnostics[index].code,
+                DiagnosticCode::UseAfterMove | DiagnosticCode::MoveFromMaybeMovedValue
+            );
+            if copied {
+                let (message_ms, message_en) = crate::messages::render(
+                    "semantic_gate.generic_affine_copy",
+                    &[
+                        ("instance", function.name.clone()),
+                        ("generic", generic.to_string()),
+                    ],
+                );
+                let diagnostic = &mut self.diagnostics[index];
+                diagnostic.code = DiagnosticCode::GenericAffineCopy;
+                diagnostic.message_ms = message_ms;
+                diagnostic.message_en = message_en;
+            }
         }
     }
 
