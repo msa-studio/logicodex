@@ -39,7 +39,6 @@
     "codegen.array_literal_not_local_initializer",
     "codegen.text_array_element_unsupported",
     "codegen.color_constructor_literal_only",
-    "codegen.print_owned_text_needs_hosted_target",
-    "codegen.module_verification_failed"
+    "codegen.print_owned_text_needs_hosted_target"
   ]
 }
