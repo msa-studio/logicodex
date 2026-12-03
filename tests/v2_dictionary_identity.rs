@@ -143,3 +143,226 @@ fn embedded_dictionary_matches_shipped_file_token_for_token() {
     assert!(!embedded.is_empty());
     assert_eq!(embedded, tokens(&[Path::new("--dict"), &shipped]));
 }
+
+// ---------------------------------------------------------------------------
+// V2-1: Malay-twin identity harness.
+//
+// For every corpus program (`examples/` + `tests/fixtures/v2/`) a Malay twin is
+// generated from the dictionary reverse map (canonical keyword/identifier ->
+// `primary_ms`) and must give the same AST dump and HIR dump as the original.
+// Spans are masked in the dumps: Malay spellings change column widths by
+// design, and spans are not part of the language meaning being compared.
+// ---------------------------------------------------------------------------
+
+use logicodex::hir::{LoweringContext, SymbolTable};
+use logicodex::lexer::{Lexer, Lexicon, TokenKind};
+use logicodex::parser::{CompilerPipeline, Parser};
+use logicodex::types::TypeRegistry;
+use std::collections::HashMap;
+
+/// Reverse map from English spellings to the primary Malay spelling.
+struct MalayMap {
+    words: HashMap<String, String>,
+}
+
+fn is_word(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+impl MalayMap {
+    fn from_dictionary() -> Self {
+        let raw = std::fs::read_to_string(repo_root().join("dict/core_map.json"))
+            .expect("read shipped dictionary");
+        let dict: serde_json::Value = serde_json::from_str(&raw).expect("parse dictionary");
+        let mut words: HashMap<String, String> = HashMap::new();
+        let mut add = |english: &str, malay: &str| {
+            if !is_word(english) || !is_word(malay) || english.eq_ignore_ascii_case(malay) {
+                return;
+            }
+            let previous = words.insert(english.to_ascii_uppercase(), malay.to_string());
+            assert!(
+                previous.is_none() || previous.as_deref() == Some(malay),
+                "ambiguous reverse mapping for {english}"
+            );
+        };
+        for entry in dict["tokens"].as_object().expect("tokens").values() {
+            let malay = entry["primary_ms"].as_str().expect("primary_ms");
+            add(entry["expert"].as_str().expect("expert"), malay);
+            for alias in entry["aliases"].as_array().expect("aliases") {
+                add(alias.as_str().expect("alias"), malay);
+            }
+        }
+        let mut identifiers: HashMap<String, String> = HashMap::new();
+        for entry in dict["identifiers"]
+            .as_object()
+            .expect("identifiers")
+            .values()
+        {
+            identifiers.insert(
+                entry["canonical"].as_str().expect("canonical").to_string(),
+                entry["primary_ms"]
+                    .as_str()
+                    .expect("primary_ms")
+                    .to_string(),
+            );
+        }
+        let mut map = Self { words };
+        // Identifier canonical names are case-sensitive; keep them apart from
+        // the case-insensitive keyword words by prefixing the key.
+        for (canonical, malay) in identifiers {
+            map.words.insert(format!("id:{canonical}"), malay);
+        }
+        map
+    }
+
+    fn malay_for(&self, kind: TokenKind, lexeme: &str) -> Option<&str> {
+        let key = if kind == TokenKind::Identifier {
+            format!("id:{lexeme}")
+        } else {
+            lexeme.to_ascii_uppercase()
+        };
+        self.words.get(&key).map(String::as_str)
+    }
+}
+
+/// Rewrites every English keyword/identifier token into its Malay spelling,
+/// leaving literals, symbols, comments and user identifiers untouched.
+fn malay_twin(source: &str, map: &MalayMap, lexicon: &Lexicon) -> String {
+    let tokens = Lexer::new(source, lexicon).tokenize().expect("lex corpus");
+    let mut lines: Vec<Vec<char>> = source.split('\n').map(|l| l.chars().collect()).collect();
+    for token in tokens.iter().rev() {
+        let Some(malay) = map.malay_for(token.kind, &token.lexeme) else {
+            continue;
+        };
+        let line = &mut lines[token.line - 1];
+        let start = token.column - 1;
+        let end = start + token.lexeme.chars().count();
+        let found: String = line[start..end].iter().collect();
+        assert_eq!(
+            found, token.lexeme,
+            "token position drift at {}:{}",
+            token.line, token.column
+        );
+        line.splice(start..end, malay.chars());
+    }
+    lines
+        .into_iter()
+        .map(|l| l.into_iter().collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Removes every `Span { .. }` payload from a `{:?}` dump.
+fn mask_spans(dump: &str) -> String {
+    let mut out = String::new();
+    let mut rest = dump;
+    while let Some(at) = rest.find("Span { ") {
+        out.push_str(&rest[..at]);
+        out.push_str("Span");
+        let close = rest[at..].find('}').expect("unterminated Span dump");
+        rest = &rest[at + close + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Canonical (span-masked) AST and HIR dumps for one source text.
+fn dumps(source: &str, lexicon: &Lexicon) -> (String, String) {
+    let tokens = Lexer::new(source, lexicon).tokenize().expect("lex");
+    let program = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::V130)
+        .parse()
+        .expect("parse");
+    let ast = mask_spans(&format!("{program:?}"));
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let mut lowering = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    let hir = lowering.lower_program(program).expect("lower to HIR");
+    (ast, mask_spans(&format!("{hir:?}")))
+}
+
+fn corpus(dir: &str) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(repo_root().join(dir))
+        .expect("read corpus dir")
+        .map(|e| e.expect("dir entry").path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("ldx"))
+        .collect();
+    files.sort();
+    assert!(!files.is_empty(), "empty corpus {dir}");
+    files
+}
+
+#[test]
+fn mask_spans_removes_only_span_payloads() {
+    let dump = "Let { name: \"a\", span: Span { file_id: FileId(0), start_line: 1 }, n: 2 }";
+    assert_eq!(mask_spans(dump), "Let { name: \"a\", span: Span, n: 2 }");
+}
+
+#[test]
+fn malay_twin_rewrites_keywords_and_builtin_identifiers() {
+    let map = MalayMap::from_dictionary();
+    let lexicon = Lexicon::embedded().expect("embedded dictionary");
+    let twin = malay_twin(
+        "let x: I32 = 1;\nprint text_len(s); // let\n",
+        &map,
+        &lexicon,
+    );
+    assert_eq!(twin, "BINA x: I32 = 1;\nPAPAR teks_panjang(s); // let\n");
+}
+
+#[test]
+fn every_corpus_program_and_its_malay_twin_have_identical_ast_and_hir() {
+    let map = MalayMap::from_dictionary();
+    let lexicon = Lexicon::embedded().expect("embedded dictionary");
+    let mut checked = 0;
+    let mut changed_twins = 0;
+    for path in corpus("tests/fixtures/v2")
+        .into_iter()
+        .chain(corpus("examples"))
+    {
+        let source = std::fs::read_to_string(&path).expect("read corpus file");
+        let twin = malay_twin(&source, &map, &lexicon);
+        if path.starts_with(repo_root().join("tests/fixtures/v2")) {
+            assert_ne!(
+                source,
+                twin,
+                "{} twin must differ from its English source",
+                path.display()
+            );
+        }
+        changed_twins += usize::from(source != twin);
+        let original = dumps(&source, &lexicon);
+        let malay = dumps(&twin, &lexicon);
+        assert_eq!(
+            original.0,
+            malay.0,
+            "AST dump differs for {}",
+            path.display()
+        );
+        assert_eq!(
+            original.1,
+            malay.1,
+            "HIR dump differs for {}",
+            path.display()
+        );
+        checked += 1;
+    }
+    assert!(checked >= 6 + 1, "corpus too small: {checked}");
+    assert!(changed_twins >= 6, "too few real twins: {changed_twins}");
+}
+
+#[test]
+fn identity_check_detects_a_semantic_difference() {
+    let lexicon = Lexicon::embedded().expect("embedded dictionary");
+    let one = dumps("LET x: I32 = 1;\nPRINT x;\n", &lexicon);
+    let two = dumps("LET x: I32 = 2;\nPRINT x;\n", &lexicon);
+    assert!(!one.0.is_empty() && !one.1.is_empty());
+    assert_ne!(one.0, two.0);
+    assert_ne!(one.1, two.1);
+}

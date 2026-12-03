@@ -1,0 +1,19 @@
+LET i: I32 = 0;
+LOOP {
+    i = i + 1;
+    IF i < 3 {
+        CONTINUE;
+    }
+    IF i >= 5 {
+        BREAK;
+    }
+    PRINT i;
+}
+WHILE i > 0 {
+    i = i - 1;
+}
+IF i == 0 {
+    PRINT 1;
+} ELSE {
+    PRINT 0;
+}
