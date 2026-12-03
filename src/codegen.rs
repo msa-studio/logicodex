@@ -1988,6 +1988,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if builtin && name.as_deref() == Some("print") {
             let mut last = self.i64_type.const_int(0, false);
             for arg in args {
+                if let Some(len) = self.emit_print_text(arg, func)? {
+                    last = len;
+                    continue;
+                }
                 let val = self.emit_hir_expr(arg, func)?;
                 self.builder
                     .build_call(self.print_fn, &[val.into()], "printtmp")
@@ -3132,6 +3136,108 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.builder
             .build_ptr_to_int(temp, self.i64_type, "text_arg_addr")
             .context("text temp address")
+    }
+
+    /// Hosted `print` of text: the bytes followed by one `\n`, in a single
+    /// `write(1, ..)`. Returns the byte count (without the newline), or `None`
+    /// when `arg` is not text or the target has no hosted write: a literal then
+    /// keeps its previous lowering, owned text is rejected.
+    fn emit_print_text(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<Option<IntValue<'ctx>>> {
+        let literal = Self::string_literal_bytes(arg).map(<[u8]>::len);
+        let capacity = self.text_capacity_of(arg.ty.id);
+        if literal.is_none() && capacity.is_none() {
+            return Ok(None);
+        }
+        let triple = inkwell::targets::TargetMachine::get_default_triple();
+        let triple = triple.as_str().to_string_lossy().into_owned();
+        let hosted = matches!(
+            runtime_failure_action(self.target, &triple, RuntimeFailure::IndexOutOfBounds),
+            Ok(IndexFailureAction::LinuxX86_64Syscall)
+        );
+        if !hosted {
+            if capacity.is_some() {
+                return Err(anyhow!(
+                    "unsupported codegen path: `print` of owned text requires the hosted \
+                     Linux x86_64 target"
+                ));
+            }
+            return Ok(None);
+        }
+        let (buffer, len, total) = match (literal, capacity) {
+            (Some(len), _) => {
+                let crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::String(text)) =
+                    &arg.kind
+                else {
+                    unreachable!("literal length implies a string literal");
+                };
+                let line = self
+                    .builder
+                    .build_global_string_ptr(&format!("{text}\n"), "print_text")
+                    .context("print literal")?
+                    .as_pointer_value();
+                let total = self.i64_type.const_int(len as u64 + 1, false);
+                (line, self.i64_type.const_int(len as u64, false), total)
+            }
+            (None, Some(capacity)) => {
+                let src_int = self.emit_hir_expr(arg, func)?;
+                let src = self.text_ptr_from_int(src_int, capacity)?;
+                let len = self.load_text_len(src, capacity)?;
+                let src_bytes = self.text_bytes_ptr(src, capacity)?;
+                let line = self.create_entry_alloca_typed(
+                    func,
+                    "print_line",
+                    self.context.i8_type().array_type(capacity + 1).into(),
+                );
+                self.emit_byte_copy(line, self.i64_type.const_zero(), src_bytes, len, func)?;
+                self.builder
+                    .build_store(
+                        self.byte_at(line, len)?,
+                        self.context.i8_type().const_int(10, false),
+                    )
+                    .context("print newline")?;
+                let total = self
+                    .builder
+                    .build_int_add(len, self.i64_type.const_int(1, false), "print_total")
+                    .context("print length")?;
+                (line, len, total)
+            }
+            (None, None) => unreachable!("checked above"),
+        };
+        let buffer = self
+            .builder
+            .build_ptr_to_int(buffer, self.i64_type, "print_addr")
+            .context("print address")?;
+        let i64_ty = self.i64_type;
+        let write_ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
+        let write_asm = self.context.create_inline_asm(
+            write_ty,
+            "syscall".to_string(),
+            "={ax},{ax},{di},{si},{dx},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
+                .to_string(),
+            true,
+            false,
+            None,
+            false,
+        );
+        // write(1, line, len + 1); like integer `print`, the result is ignored.
+        self.builder
+            .build_indirect_call(
+                write_ty,
+                write_asm,
+                &[
+                    i64_ty.const_int(LINUX_X86_64_SYS_WRITE, false).into(),
+                    i64_ty.const_int(1, false).into(),
+                    buffer.into(),
+                    total.into(),
+                ],
+                "",
+            )
+            .context("print write")?;
+        Ok(Some(len))
     }
 
     /// Lower `text_len`, `text_append` and `text_eq`; `None` for other names.

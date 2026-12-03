@@ -205,10 +205,6 @@
       "ms": "Ralat: Medan atau elemen berjenis afin tidak boleh dipindahkan keluar daripada agregat",
       "en": "Error: Affine field or element cannot be moved out of an aggregate"
     },
-    "semantic_gate.print_owned_text": {
-      "ms": "Ralat: `print` tidak menerima teks bermilik STR[N]",
-      "en": "Error: `print` does not accept owned text STR[N]"
-    },
     "semantic_gate.return_requires_value": {
       "ms": "Ralat: Pulangan memerlukan nilai jenis {expected}",
       "en": "Error: Return requires a value of type {expected}"
