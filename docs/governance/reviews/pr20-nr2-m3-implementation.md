@@ -2,12 +2,12 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Exact candidate head: `7f41535957c513a5540ac1781cfd5d3197edbaa0` (`fix: close PR-20 scanner bypasses`)
+- Exact candidate/review-record head: `8dc9858b63a3977e2d258f5236a685720e2878dd` (`docs: update PR-20 scanner review validation`)
 - Validated implementation head: `7f41535957c513a5540ac1781cfd5d3197edbaa0` (`fix: close PR-20 scanner bypasses`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
-- This record binds the exact candidate under review to the validated implementation head and the candidate-head documentation commit. It does not authorize push, merge, release, or Stage B closure.
+- This record binds the exact candidate/review-record head to the validated implementation head. The review-record head is docs-only; the validated implementation range is `670983d..7f41535`, while the exact candidate/review-record range is `670983d..8dc9858`. It does not authorize push, merge, release, or Stage B closure.
 
-## Commits (baseline..exact candidate head `7f41535`)
+## Commits (baseline..exact candidate/review-record head `8dc9858`; validated implementation head `7f41535`)
 
 | SHA | Subject |
 |---|---|
@@ -35,9 +35,12 @@
 | `431d058` | fix: validate PR-20 scanner escapes and lifetimes |
 | `daf9f69` | docs: bind PR-20 review to scanner repair head |
 | `aafb7e7` | fix: harden PR-20 scanner escape validation |
-| `17e91f0` | fix: reject non-ASCII byte string bodies |
-| `7f41535` | fix: close PR-20 scanner bypasses |
 | `9acbac9` | docs: distinguish PR-20 candidate and validated heads |
+| `7493800` | docs: bind PR-20 review to candidate 9acbac9 |
+| `17e91f0` | fix: reject non-ASCII byte string bodies |
+| `3ee9ef1` | docs: update PR-20 scanner review record |
+| `7f41535` | fix: close PR-20 scanner bypasses |
+| `8dc9858` | docs: update PR-20 scanner review validation |
 
 ## A20-1 scope
 
@@ -49,7 +52,7 @@
 
 ## Changed files
 
-`git diff --shortstat 670983d..7f41535` for the exact candidate: **28 files changed, 5662 insertions(+), 757 deletions(-)** (6419 changed lines). This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
+`git diff --shortstat 670983d..7f41535` for the validated implementation: **28 files changed, 5662 insertions(+), 757 deletions(-)** (6419 changed lines). The exact candidate/review-record range `670983d..8dc9858` is **28 files changed, 5664 insertions(+), 757 deletions(-)** (6421 changed lines); its two additional lines are docs-only review-record updates. This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
 
 | Group | Files | Insertions | Deletions |
 |---|---|---|---|
@@ -134,7 +137,7 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (validated implementation `7f41535`; exact candidate `7f41535`)
+## Validation (validated implementation `7f41535`; exact candidate/review-record head `8dc9858`)
 
 | Command | Result |
 |---|---|
