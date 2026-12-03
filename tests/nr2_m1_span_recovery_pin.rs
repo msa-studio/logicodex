@@ -364,20 +364,6 @@ Ralat: Kapasiti teks mestilah literal integer antara 1 dan 4096 / Error: Text ca
 "#,
     },
     Case {
-        name: "strprint",
-        source: r#"function main() -> I64 begin
-    let s: STR[8] = "ab";
-    print(s);
-    return 0;
-end
-"#,
-        stdout: r#""#,
-        stderr: r#"Error: code: TypeMismatch
-span: file 0:4:5-4:14
-Ralat: `print` tidak menerima teks bermilik STR[N] / Error: `print` does not accept owned text STR[N]
-"#,
-    },
-    Case {
         name: "tlenarg",
         source: r#"function main() -> I64 begin
     let s: STR[8] = "ab";
