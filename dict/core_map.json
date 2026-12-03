@@ -531,6 +531,12 @@
     }
   },
   "identifiers": {
+    "array_len": {
+      "canonical": "array_len",
+      "primary_ms": "tatasusunan_panjang",
+      "aliases": [],
+      "description": "Compile-time length N of a fixed array [T; N]."
+    },
     "text_len": {
       "canonical": "text_len",
       "primary_ms": "teks_panjang",

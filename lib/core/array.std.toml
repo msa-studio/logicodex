@@ -1,0 +1,81 @@
+[contract]
+version = 0
+
+[module]
+name = "core.array"
+layer = "core"
+stage = 1
+profile = "core"
+pure = true
+extern = false
+
+[validation]
+metadata = true
+static = true
+compile = true
+run = true
+stress = false
+
+[limits]
+compile_timeout_ms = 10000
+run_timeout_ms = 2000
+stdout_limit_bytes = 65536
+max_cases = 50
+
+[exports]
+functions = [
+  "index_in_bounds_i64",
+]
+
+# Stage B `core.array` Stage 1 API (AR-1..AR-4). Fixed arrays `[T; N]` only:
+# no slice type, no heap or dynamic arrays, no arrays of `STR[N]` (FUT-29).
+# `array_len` is a compiler intrinsic, not an exported library function, so the
+# strict contract schema does not list it. The module's one exported function
+# is the pure predicate `index_in_bounds_i64(index, len) -> I64`, which states
+# the bounds rule below as `0 <= index < len` (1 inside, 0 outside). English name only; the Malay alias
+# alias lives in `dict/core_map.json`.
+#
+#   array_len(a) -> I64        compile-time constant N of the local array `a`
+#
+# Passing (AR-1): by `let` a fixed array is a value local; to let a callee read
+# or write the caller's elements pass it as an `UBAH` parameter (pointer to the
+# caller storage, D7). Passing an array by value is not lowered yet.
+#
+# Bounds contract (AR-2, D2): a dynamic index `i` is checked as `0 <= i < N`
+# before every element read or write, for locals and `UBAH` parameters alike.
+# A failure runs the D1 failure action with runtime id 1001 (exit code 70,
+# stderr record `logicodex-rt:1001`). Constant indexes outside `0..N` are
+# rejected at compile time. Integer element widths are preserved.
+
+[constraints]
+allowed_imports = ["core.*"]
+forbidden_imports = ["std.*", "framework.*"]
+forbidden_features = ["extern", "malloc", "free", "file", "network", "syscall"]
+
+[capabilities]
+requires = []
+
+[[cases]]
+name = "first index in bounds"
+expr = "core.array.index_in_bounds_i64(0, 3)"
+expect_i64 = 1
+
+[[cases]]
+name = "last index in bounds"
+expr = "core.array.index_in_bounds_i64(2, 3)"
+expect_i64 = 1
+
+[[cases]]
+name = "index equal to len out of bounds"
+expr = "core.array.index_in_bounds_i64(3, 3)"
+expect_i64 = 0
+
+[[cases]]
+name = "negative index out of bounds"
+expr = "core.array.index_in_bounds_i64(0 - 1, 3)"
+expect_i64 = 0
+
+[[cases]]
+name = "empty length rejects zero"
+expr = "core.array.index_in_bounds_i64(0, 0)"
+expect_i64 = 0
