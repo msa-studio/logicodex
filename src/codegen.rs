@@ -335,9 +335,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         })?;
         match types.resolve(type_id) {
             TypeKind::Primitive(PrimitiveType::Bool) => Ok(self.bool_type.into()),
-            TypeKind::Primitive(PrimitiveType::I32) => Ok(self.context.i32_type().into()),
-            TypeKind::Primitive(PrimitiveType::I64) => Ok(self.i64_type.into()),
-            TypeKind::Primitive(PrimitiveType::U32) => Ok(self.context.i32_type().into()),
+            TypeKind::Primitive(prim) if prim.int_bits().is_some() => {
+                Ok(self.int_llvm_type(*prim)?.into())
+            }
             TypeKind::Primitive(PrimitiveType::F32) => Ok(self.context.f32_type().into()),
             TypeKind::Primitive(PrimitiveType::F64) => Ok(self.context.f64_type().into()),
             TypeKind::Primitive(PrimitiveType::Unit) => Ok(self.context.i8_type().into()), // void represented as i8
@@ -839,14 +839,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .insert(local.0, param_val.into_pointer_value());
                 continue;
             }
-            // Fixed-width: wrap an incoming narrow-typed parameter to its width.
-            let param_val = match param_val {
-                BasicValueEnum::IntValue(iv) => {
-                    BasicValueEnum::IntValue(self.wrap_to_width(iv, *ty)?)
-                }
-                other => other,
+            // Fixed-width parameters arrive and are stored at their real width.
+            let alloca = match param_val {
+                BasicValueEnum::IntValue(iv) if self.narrow_int_primitive(*ty).is_some() => self
+                    .create_entry_alloca_typed(
+                        func,
+                        &format!("param_{}", idx),
+                        iv.get_type().into(),
+                    ),
+                _ => self.create_entry_alloca(func, &format!("param_{}", idx)),
             };
-            let alloca = self.create_entry_alloca(func, &format!("param_{}", idx));
             self.builder
                 .build_store(alloca, param_val)
                 .context("failed to store parameter")?;
@@ -1068,6 +1070,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     } else {
                         let val = self.emit_hir_expr(val_expr, func)?;
                         let val = self.wrap_to_width(val, *ty)?;
+                        let val = self.narrow_for_storage(val, *ty)?;
                         self.builder
                             .build_store(alloca, val)
                             .context("failed to store let value")?;
@@ -1097,7 +1100,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 match &target.kind {
                     crate::hir::HirExprKind::Local(local_id) => {
                         let val = match self.hir_local_types.get(&local_id.0).copied() {
-                            Some(lty) => self.wrap_to_width(val, lty)?,
+                            Some(lty) => {
+                                let wrapped = self.wrap_to_width(val, lty)?;
+                                if self.hw_decl_addrs.contains_key(&local_id.0) {
+                                    wrapped
+                                } else {
+                                    self.narrow_for_storage(wrapped, lty)?
+                                }
+                            }
                             None => val,
                         };
                         let ptr = self.local_ptr(local_id.0)?;
@@ -1157,6 +1167,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                                 id: layout.fields[*field_index].ty,
                             };
                             let val = self.wrap_to_width(val, fty)?;
+                            let val = self.narrow_for_storage(val, fty)?;
                             self.builder
                                 .build_store(field_ptr, val)
                                 .context("field assign store")?;
@@ -1275,7 +1286,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
                             .context("failed to build sret return")?;
                     } else {
                         let val = match self.current_return_ty {
-                            Some(rty) => self.wrap_to_width(val, rty)?,
+                            Some(rty) => {
+                                let wrapped = self.wrap_to_width(val, rty)?;
+                                self.narrow_for_storage(wrapped, rty)?
+                            }
                             None => val,
                         };
                         self.builder
@@ -1290,6 +1304,84 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(())
             }
         }
+    }
+
+    /// Real LLVM integer type of an integer primitive (`I8..U64`).
+    fn int_llvm_type(&self, prim: PrimitiveType) -> Result<IntType<'ctx>> {
+        let bits = prim
+            .int_bits()
+            .ok_or_else(|| anyhow!("int_llvm_type: {:?} is not an integer primitive", prim))?;
+        wrap_width_int_type(self.context, bits)
+    }
+
+    /// Integer primitive of a HIR type, when it is narrower than the i64
+    /// working width (`None` for i64/u64 and every non-integer type).
+    fn narrow_int_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
+        match self.types.as_ref()?.resolve(ty.id) {
+            TypeKind::Primitive(p) if p.int_bits().is_some_and(|b| b < 64) => Some(*p),
+            _ => None,
+        }
+    }
+
+    /// Truncate an i64 working value to the real width of `ty` for a store,
+    /// call argument or return. A no-op for 64-bit ints, non-integers and
+    /// values that already have the target width.
+    fn narrow_for_storage(
+        &self,
+        value: IntValue<'ctx>,
+        ty: crate::types::TypeRef,
+    ) -> Result<IntValue<'ctx>> {
+        let Some(prim) = self.narrow_int_primitive(ty) else {
+            return Ok(value);
+        };
+        let narrow_ty = self.int_llvm_type(prim)?;
+        if value.get_type().get_bit_width() <= narrow_ty.get_bit_width() {
+            return Ok(value);
+        }
+        self.builder
+            .build_int_truncate(value, narrow_ty, "narrow_trunc")
+            .context("narrow truncate")
+    }
+
+    /// Extend a value loaded from narrow storage back to the i64 working width
+    /// (sign-extend signed, zero-extend unsigned). A no-op for 64-bit values.
+    fn widen_from_storage(
+        &self,
+        value: IntValue<'ctx>,
+        ty: crate::types::TypeRef,
+    ) -> Result<IntValue<'ctx>> {
+        let Some(prim) = self.narrow_int_primitive(ty) else {
+            return Ok(value);
+        };
+        if value.get_type().get_bit_width() >= 64 {
+            return Ok(value);
+        }
+        if prim.is_unsigned_int() {
+            self.builder
+                .build_int_z_extend(value, self.i64_type, "widen_zext")
+                .context("widen zext")
+        } else {
+            self.builder
+                .build_int_s_extend(value, self.i64_type, "widen_sext")
+                .context("widen sext")
+        }
+    }
+
+    /// LLVM type a local is stored as. Hardware (MMIO) registers keep their
+    /// i64 access width.
+    fn local_storage_type(&self, local_id: u32) -> BasicTypeEnum<'ctx> {
+        if !self.hw_decl_addrs.contains_key(&local_id) {
+            if let Some(prim) = self
+                .hir_local_types
+                .get(&local_id)
+                .and_then(|ty| self.narrow_int_primitive(*ty))
+            {
+                if let Ok(int_ty) = self.int_llvm_type(prim) {
+                    return int_ty.into();
+                }
+            }
+        }
+        self.i64_type.into()
     }
 
     /// Emulate fixed-width integer semantics on the uniform i64 working value:
@@ -1347,14 +1439,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
             HirExprKind::Local(local_id) => {
                 let ptr = self.local_ptr(local_id.0)?;
                 let name = format!("local_{}", local_id.0);
+                let storage_ty = self.local_storage_type(local_id.0);
                 let loaded = if self.hw_zone_depth > 0 {
-                    self.emit_mmio_volatile_read(self.i64_type.into(), ptr, &name)?
+                    self.emit_mmio_volatile_read(storage_ty, ptr, &name)?
                 } else {
                     self.builder
-                        .build_load(self.i64_type, ptr, &name)
+                        .build_load(storage_ty, ptr, &name)
                         .context("failed to load local")?
                 };
-                Ok(loaded.into_int_value())
+                let loaded = loaded.into_int_value();
+                match self.hir_local_types.get(&local_id.0).copied() {
+                    Some(lty) => self.widen_from_storage(loaded, lty),
+                    None => Ok(loaded),
+                }
             }
             HirExprKind::Global(_symbol_id) => Err(anyhow!(
                 "unsupported codegen path: global symbol expressions are not implemented yet"
@@ -1521,7 +1618,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .builder
                     .build_load(field_ty, field_ptr, "field_val")
                     .context("field load")?;
-                Ok(loaded.into_int_value())
+                let field_ref = crate::types::TypeRef {
+                    id: layout.fields[*field_index].ty,
+                };
+                self.widen_from_storage(loaded.into_int_value(), field_ref)
             }
             HirExprKind::Cast { expr, .. } => {
                 // For now, emit the inner expression (casts are no-ops at LLVM level for compatible types)
@@ -2098,6 +2198,24 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Some(capacity) => self.emit_text_temp(capacity, arg, func)?,
                 None => self.emit_hir_expr(arg, func)?,
             };
+            // Narrow the i64 working value to the callee's real parameter width.
+            let val = match (
+                val,
+                llvm_func
+                    .get_type()
+                    .get_param_types()
+                    .get(llvm_args.len())
+                    .copied(),
+            ) {
+                (value, Some(inkwell::types::BasicMetadataTypeEnum::IntType(param_ty)))
+                    if value.get_type().get_bit_width() > param_ty.get_bit_width() =>
+                {
+                    self.builder
+                        .build_int_truncate(value, param_ty, "arg_trunc")
+                        .context("call argument truncate")?
+                }
+                (value, _) => value,
+            };
             llvm_args.push(val.into());
         }
         let label = name.as_deref().unwrap_or("call");
@@ -2114,7 +2232,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .with_context(|| format!("failed to build call to '{}'", label))?;
 
         match call_site.try_as_basic_value().basic() {
-            Some(BasicValueEnum::IntValue(iv)) => self.wrap_to_width(iv, ret_ty),
+            Some(BasicValueEnum::IntValue(iv)) => {
+                let widened = self.widen_from_storage(iv, ret_ty)?;
+                self.wrap_to_width(widened, ret_ty)
+            }
             _ => Ok(self.i64_type.const_int(0, false)),
         }
     }
@@ -2317,6 +2438,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             };
             let value = self.emit_hir_expr(element, func)?;
             let value = self.wrap_to_width(value, element_ref)?;
+            let value = self.narrow_for_storage(value, element_ref)?;
             self.builder
                 .build_store(slot, value)
                 .context("array literal element store")?;
@@ -2331,7 +2453,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (array_ty, element_ty, _element_ref, ptr) = self.local_array_info(base)?;
+        let (array_ty, element_ty, element_ref, ptr) = self.local_array_info(base)?;
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
         self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
@@ -2344,7 +2466,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .builder
             .build_load(element_ty, slot, "array_index_load")
             .context("array index load")?;
-        Ok(loaded.into_int_value())
+        self.widen_from_storage(loaded.into_int_value(), element_ref)
     }
 
     fn emit_hir_index_store(
@@ -2364,6 +2486,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .context("array assign gep")?
         };
         let value = self.wrap_to_width(value, element_ref)?;
+        let value = self.narrow_for_storage(value, element_ref)?;
         self.builder
             .build_store(slot, value)
             .context("array assign store")?;
@@ -2602,13 +2725,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .types
             .as_ref()
             .ok_or_else(|| anyhow!("hir_type_to_llvm: TypeRegistry not attached"))?;
-        // Codegen uses a uniform i64 integer model: every HIR expression
-        // produces an i64, so all integer-typed params/returns are i64 too. This
-        // keeps call args, returns and arithmetic consistent. (Fixed-width int
-        // semantics — true 32-bit wrapping — would require trunc/extend at each
-        // boundary and is deferred.)
+        // Storage and ABI positions (locals, params, returns, struct fields,
+        // array elements) use the real LLVM integer width (NU-1). Expression
+        // values stay a uniform i64 working value; `narrow_for_storage` and
+        // `widen_from_storage` convert at those boundaries.
         match types.resolve(type_ref.id) {
             TypeKind::Primitive(PrimitiveType::Bool) => Ok(self.bool_type.into()),
+            TypeKind::Primitive(prim) if prim.int_bits().is_some() => {
+                Ok(self.int_llvm_type(*prim)?.into())
+            }
             TypeKind::Primitive(PrimitiveType::F32) => Ok(self.context.f32_type().into()),
             TypeKind::Primitive(PrimitiveType::F64) => Ok(self.context.f64_type().into()),
             TypeKind::Array { element, len } => {
@@ -2621,7 +2746,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(element_ty.array_type(*len as u32).into())
             }
             TypeKind::Primitive(PrimitiveType::Unit) => Ok(self.context.i8_type().into()),
-            // All integer widths (I8..U64) collapse to i64 in this model.
+            // Non-integer aggregates and handles keep the i64 working model.
             _ => Ok(self.i64_type.into()),
         }
     }
@@ -2854,6 +2979,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 );
                 for (i, arg) in args.iter().enumerate() {
                     let val = self.emit_hir_expr(arg, func)?;
+                    let val = match layout.fields.get(i) {
+                        Some(field) => {
+                            let field_ref = crate::types::TypeRef { id: field.ty };
+                            let wrapped = self.wrap_to_width(val, field_ref)?;
+                            self.narrow_for_storage(wrapped, field_ref)?
+                        }
+                        None => val,
+                    };
                     let field_ptr = unsafe {
                         self.builder
                             .build_struct_gep(
