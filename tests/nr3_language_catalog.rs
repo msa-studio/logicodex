@@ -64,13 +64,176 @@ fn embedded() -> Catalog {
 // Source scanning helpers
 // ---------------------------------------------------------------------------
 
-/// Non-test code of `rel` (everything before the first `#[cfg(test)]`).
-fn production_code(rel: &str) -> String {
-    let source = read(rel);
-    match source.find("\n#[cfg(test)]") {
-        Some(end) => source[..end].to_string(),
-        None => source,
+/// Return source with `#[cfg(test)]` items removed, including items after them.
+fn production_code_source(source: &str) -> String {
+    let chars: Vec<char> = source.chars().collect();
+    let mut masked = chars.clone();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '/' && chars.get(i + 1) == Some(&'/') {
+            let start = i;
+            i += 2;
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+            for c in &mut masked[start..i] {
+                *c = ' ';
+            }
+        } else if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+            let start = i;
+            let mut depth = 1;
+            i += 2;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                    i += 2;
+                } else if chars[i] == '*' && chars.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+            for c in &mut masked[start..i] {
+                if *c != '\n' {
+                    *c = ' ';
+                }
+            }
+        } else if chars[i] == '"' {
+            let quote = chars[i];
+            let start = i;
+            i += 1;
+            while i < chars.len() {
+                if chars[i] == '\\' {
+                    i += 2;
+                } else if chars[i] == quote {
+                    i += 1;
+                    break;
+                } else {
+                    i += 1;
+                }
+            }
+            for c in &mut masked[start..i] {
+                if *c != '\n' {
+                    *c = ' ';
+                }
+            }
+        } else {
+            i += 1;
+        }
     }
+
+    let mut removed = vec![false; chars.len()];
+    let mut i = 0;
+    while i < masked.len() {
+        if masked[i] != '#' {
+            i += 1;
+            continue;
+        }
+        let attr_start = i;
+        i += 1;
+        while i < masked.len() && masked[i].is_whitespace() {
+            i += 1;
+        }
+        if masked.get(i) != Some(&'[') {
+            continue;
+        }
+        i += 1;
+        let mut depth = 1;
+        while i < masked.len() && depth > 0 {
+            if masked[i] == '[' {
+                depth += 1;
+            }
+            if masked[i] == ']' {
+                depth -= 1;
+            }
+            i += 1;
+        }
+        if depth != 0 {
+            break;
+        }
+        let normalized: String = masked[attr_start..i]
+            .iter()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+        if normalized != "#[cfg(test)]" {
+            continue;
+        }
+
+        let mut item_start = i;
+        loop {
+            while item_start < masked.len() && masked[item_start].is_whitespace() {
+                item_start += 1;
+            }
+            if masked.get(item_start) != Some(&'#') {
+                break;
+            }
+            let mut attr_end = item_start + 1;
+            while attr_end < masked.len() && masked[attr_end].is_whitespace() {
+                attr_end += 1;
+            }
+            if masked.get(attr_end) != Some(&'[') {
+                break;
+            }
+            attr_end += 1;
+            let mut attr_depth = 1;
+            while attr_end < masked.len() && attr_depth > 0 {
+                if masked[attr_end] == '[' {
+                    attr_depth += 1;
+                }
+                if masked[attr_end] == ']' {
+                    attr_depth -= 1;
+                }
+                attr_end += 1;
+            }
+            item_start = attr_end;
+        }
+        let mut j = item_start;
+        let mut parens: usize = 0;
+        let mut brackets: usize = 0;
+        let item_end = loop {
+            if j >= masked.len() {
+                break masked.len();
+            }
+            match masked[j] {
+                '(' => parens += 1,
+                ')' => parens = parens.saturating_sub(1),
+                '[' => brackets += 1,
+                ']' => brackets = brackets.saturating_sub(1),
+                ';' if parens == 0 && brackets == 0 => break j + 1,
+                '{' if parens == 0 && brackets == 0 => {
+                    let mut braces = 1;
+                    j += 1;
+                    while j < masked.len() && braces > 0 {
+                        if masked[j] == '{' {
+                            braces += 1;
+                        }
+                        if masked[j] == '}' {
+                            braces -= 1;
+                        }
+                        j += 1;
+                    }
+                    break j;
+                }
+                _ => {}
+            }
+            j += 1;
+        };
+        for flag in &mut removed[attr_start..item_end] {
+            *flag = true;
+        }
+        i = item_end;
+    }
+
+    chars
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, c)| (!removed[i]).then_some(c))
+        .collect()
+}
+
+fn production_code(rel: &str) -> String {
+    production_code_source(&read(rel))
 }
 
 /// `code` with `//` comments and block comments blanked, line structure kept.
@@ -777,4 +940,26 @@ fn malay_review_is_reviewed_with_no_pending_keys() {
             "M1 keys are not new drafts: {key}"
         );
     }
+}
+
+#[test]
+fn language_scan_keeps_prohibited_content_after_cfg_test_variants() {
+    let source = r#"
+#[cfg(test)]
+mod tests { const HIDDEN: &str = "ralat"; }
+#[cfg( test )]
+mod more_tests { const HIDDEN_TOO: &str = "salah"; }
+fn production_after_tests() { let message = "ralat selepas ujian"; }
+"#;
+    let code = strip_comments(&production_code_source(source));
+    let literals: Vec<String> = string_literals(&code)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect();
+    assert!(literals
+        .iter()
+        .any(|text| text.contains("ralat selepas ujian")));
+    assert!(!literals
+        .iter()
+        .any(|text| text == "ralat" || text == "salah"));
 }

@@ -2,9 +2,9 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Code head reviewed: `6ae48be094bc92d94ef0f1bd24b0e781097b5c97` (`test: verify transitive tier2 entry reachability`)
+- Code head reviewed: `872ad5314283d45087b1b40be1867183fe7b6c89` (`test: structurally detect NR-3 message sites`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
-- This record update follows the code-head repair commit. It does not authorize push, merge, release, or Stage B closure.
+- This record update follows the code-head repair candidate. It does not authorize push, merge, release, or Stage B closure.
 
 ## Commits (baseline..head)
 
@@ -20,6 +20,8 @@
 | `0576621` | fix: harden tier2 GateRef::parse evidence and remove Ketuk headings (PR-20, A20-1) |
 | `e8b66b2` | test: harden PR-20 NR-3 enforcement |
 | `6ae48be` | test: verify transitive tier2 entry reachability |
+| `71e4456` | docs: bind PR-20 review to repaired candidate |
+| `872ad53` | test: structurally detect NR-3 message sites |
 
 ## A20-1 scope
 
@@ -31,13 +33,13 @@
 
 ## Changed files
 
-`git diff --shortstat 670983d 0576621`: **28 files changed, 4124 insertions(+), 655 deletions(-)** (4779 changed lines). This count includes the previous version of this record; the record commit after `0576621` changes only this file.
+`git diff --shortstat 670983d` for the current candidate: **28 files changed, 5096 insertions(+), 667 deletions(-)** (5763 changed lines). This includes the structural production scanner repair and its regression tests in the two NR-3 integration tests; the final review-record commit changes only this file.
 
 | Group | Files | Insertions | Deletions |
 |---|---|---|---|
-| Rust source (`src/net/*` 10, `src/tier2/*` 6, `src/semantic.rs`, `src/semantic/type_checker.rs`) | 18 | 589 | 606 |
-| Tests and fixtures (`tests/nr3_enforcement.rs`, `tests/nr3_language_catalog.rs`, `tests/fixtures/nr3_allowlist.txt`, `tests/fixtures/nr3_m3/malay_words_extra.txt`) | 4 | 1522 | 7 |
-| Governance docs (`stage-b-pr20-amendment-a20-1.md`, `reviews/malay-review-w19-1.md`, `reviews/pr20-nr2-m3-implementation.md`, `nr2-message-classification.json`) | 4 | 2010 | 1 |
+| Rust source (`src/net/*` 10, `src/tier2/*` 6, `src/semantic.rs`, `src/semantic/type_checker.rs`) | 18 | 605 | 612 |
+| Tests and fixtures (`tests/nr3_enforcement.rs`, `tests/nr3_language_catalog.rs`, `tests/fixtures/nr3_allowlist.txt`, `tests/fixtures/nr3_m3/malay_words_extra.txt`) | 4 | 2469 | 13 |
+| Governance docs (`stage-b-pr20-amendment-a20-1.md`, `reviews/malay-review-w19-1.md`, `reviews/pr20-nr2-m3-implementation.md`, `nr2-message-classification.json`) | 4 | 2021 | 1 |
 | Dictionary (`dict/lang/ms.json`, `dict/lang/ms.review.json`) | 2 | 3 | 41 |
 
 All 28 paths fall inside the A20-1.6 file scope.
@@ -53,7 +55,7 @@ The PR is above 500 changed lines and needs `size-exception`. The scope is cohes
 
 ## Protected-path proof
 
-`git diff --name-only 670983d 0576621 -- <paths>` returned no files for each of:
+`git diff --name-only 670983d -- <paths>` returned no files for each of the following protected-path groups in the current candidate:
 
 - `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`
 - `docs/architecture/` (including `current-authority.md` and `master-roadmap.md`)
@@ -84,7 +86,7 @@ Each M3 file record carries two facts: `file_reachable` (code in the file can ex
 
 Evidence checks: `tier2_entry_points` (only `gate.rs` has code on the CLI path) and `tier2_parse_error_discarded` (`gate.rs` text is not user-visible). `reachability_problems` enforces the consistency of both fields with the evidence.
 
-## Repair: `GateRef::parse` call-site proof, lexical coverage, and review-state hardening (code commits `e8b66b2`, `6ae48be`)
+## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, and review-state hardening (code commits `e8b66b2`, `6ae48be`, `872ad53`; candidate repair in the two NR-3 tests)
 
 Findings from the latest external review, and the repair:
 
@@ -102,20 +104,21 @@ Tests added or hardened: `gate_parse_call_sites_are_enumerated_and_structurally_
 
 Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`, `docs/architecture/`, class totals (203 I, 0 U, 0 R).
 
-## Known limitation
+6. **Production scanner repair.** `production_code()` in both NR-3 integration tests now masks comments and string literals, structurally removes each `#[cfg(test)]` item with balanced delimiters, skips attached attributes, and continues scanning later production items. Whitespace variants such as `#[ cfg ( test ) ]` are covered. Regression tests prove production message and Malay content after test modules is retained while test-only content is removed.
 
+## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (code head `6ae48be094bc92d94ef0f1bd24b0e781097b5c97`; review-record update follows)
+## Validation (code head `872ad5314283d45087b1b40be1867183fe7b6c89`; review-record update follows)
 
 | Command | Result |
 |---|---|
-| `cargo test --locked --test nr3_enforcement -- --nocapture` | 22 passed, 0 failed |
-| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 22 passed, 0 failed |
+| `cargo test --locked --test nr3_enforcement -- --nocapture` | 25 passed, 0 failed |
+| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 23 passed, 0 failed |
 | `cargo fmt --all -- --check` | exit 0 |
 | `git diff --check` | exit 0 |
 | `cargo test --locked` | exit 0; all test binaries and doc-tests passed |
 | `make quick` | `quick_integrity=PASS` |
-| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1133` |
+| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1137` |
 
-The focused enforcement run includes the repaired `Self::parse` regression case. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
+The focused enforcement run includes structural production scanning after `cfg(test)` modules, whitespace/attribute variants, and post-test message/Malay regression cases. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
