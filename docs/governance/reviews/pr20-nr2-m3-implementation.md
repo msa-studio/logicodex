@@ -2,12 +2,12 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Exact candidate/review-record head: `88658ac` (`docs: bind PR-20 review record to exact head`)
-- Validated implementation head: `7f41535957c513a5540ac1781cfd5d3197edbaa0` (`fix: close PR-20 scanner bypasses`)
+- Exact candidate/review-record head: `HEAD` (this resulting docs-only review-record commit; parent `7bf37bc`)
+- Validated implementation/code head: `7bf37bc8122f4e78fcbb81f10b114c2c8b2f9499` (`fix: close remaining PR-20 review blockers`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
-- This record distinguishes the exact candidate/review-record head from the validated implementation head. The review-record head is docs-only; the validated implementation range is `670983d..7f41535`, while the exact candidate/review-record range is `670983d..88658ac`. It does not authorize push, merge, release, or Stage B closure.
+- This record distinguishes the resulting exact candidate/review-record head from the validated implementation/code head. The review-record head is docs-only; the validated implementation range is `670983d..7bf37bc`, while the exact candidate/review-record range is `670983d..HEAD`. It does not authorize push, merge, release, or Stage B closure.
 
-## Commits (baseline..exact candidate/review-record head `88658ac`; validated implementation head `7f41535`)
+## Commits (baseline..exact candidate/review-record head `HEAD`; validated implementation/code head `7bf37bc`)
 
 | SHA | Subject |
 |---|---|
@@ -41,6 +41,8 @@
 | `3ee9ef1` | docs: update PR-20 scanner review record |
 | `7f41535` | fix: close PR-20 scanner bypasses |
 | `88658ac` | docs: bind PR-20 review record to exact head |
+| `7bf37bc` | fix: close remaining PR-20 review blockers |
+| `HEAD` | docs: distinguish validated implementation and review-record heads |
 
 ## A20-1 scope
 
@@ -52,13 +54,13 @@
 
 ## Changed files
 
-`git diff --shortstat 670983d..7f41535` for the validated implementation: **28 files changed, 5662 insertions(+), 757 deletions(-)** (6419 changed lines). The exact candidate/review-record range `670983d..88658ac` is **28 files changed, 5667 insertions(+), 757 deletions(-)** (6424 changed lines); its five additional lines are docs-only review-record updates. This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
+`git diff --shortstat 670983d..7bf37bc` for the validated implementation/code: **28 files changed, 5685 insertions(+), 757 deletions(-)** (6442 changed lines). The exact candidate/review-record range `670983d..HEAD` is **28 files changed, 5687 insertions(+), 757 deletions(-)** (6444 changed lines); its two additional lines are docs-only review-record updates. This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
 
 | Group | Files | Insertions | Deletions |
 |---|---|---|---|
 | Rust source (`src/net/*` 10, `src/tier2/*` 6, `src/semantic.rs`, `src/semantic/type_checker.rs`) | 18 | 605 | 612 |
-| Tests and fixtures (`tests/nr3_enforcement.rs`, `tests/nr3_language_catalog.rs`, `tests/fixtures/nr3_allowlist.txt`, `tests/fixtures/nr3_m3/malay_words_extra.txt`) | 4 | 2886 | 103 |
-| Governance docs (`stage-b-pr20-amendment-a20-1.md`, `reviews/malay-review-w19-1.md`, `reviews/pr20-nr2-m3-implementation.md`, `nr2-message-classification.json`) | 4 | 2042 | 1 |
+| Tests and fixtures (`tests/nr3_enforcement.rs`, `tests/nr3_language_catalog.rs`, `tests/fixtures/nr3_allowlist.txt`, `tests/fixtures/nr3_m3/malay_words_extra.txt`) | 4 | 3027 | 103 |
+| Governance docs (`stage-b-pr20-amendment-a20-1.md`, `reviews/malay-review-w19-1.md`, `reviews/pr20-nr2-m3-implementation.md`, `nr2-message-classification.json`) | 4 | 2050 | 1 |
 | Dictionary (`dict/lang/ms.json`, `dict/lang/ms.review.json`) | 2 | 3 | 41 |
 
 All 28 paths fall inside the A20-1.6 file scope.
@@ -105,7 +107,7 @@ Each M3 file record carries two facts: `file_reachable` (code in the file can ex
 
 Evidence checks: `tier2_entry_points` (only `gate.rs` has code on the CLI path) and `tier2_parse_error_discarded` (`gate.rs` text is not user-visible). `reachability_problems` enforces the consistency of both fields with the evidence.
 
-## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, scanner-scope repair, and review-state hardening (candidate code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`, `ea2d60f`, `03af9f9`, `37f736e`, `431d058`, `7f41535`; validated implementation `7f41535`)
+## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, scanner-scope repair, and review-state hardening (candidate code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`, `ea2d60f`, `03af9f9`, `37f736e`, `431d058`, `7f41535`, `7bf37bc`; validated implementation/code head `7bf37bc`)
 
 Findings from the latest external review, and the repair:
 
@@ -137,7 +139,7 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (validated implementation `7f41535`; exact candidate/review-record head `88658ac`)
+## Validation (validated implementation/code `7bf37bc`; exact candidate/review-record head `HEAD`)
 
 | Command | Result |
 |---|---|
