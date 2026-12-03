@@ -1,0 +1,5 @@
+fn main() -> I64 begin
+    puts(1);
+    return 0;
+end
+extern "C" fn puts(value: I64);

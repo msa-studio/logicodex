@@ -1,0 +1,3 @@
+function main() -> I64 begin
+    return MissingEnum::MissingVariant;
+end

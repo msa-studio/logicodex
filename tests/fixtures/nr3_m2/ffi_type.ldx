@@ -1,0 +1,5 @@
+fn main() -> I64 begin
+    add(1, false);
+    return 0;
+end
+extern "C" fn add(a: I64, b: I64);

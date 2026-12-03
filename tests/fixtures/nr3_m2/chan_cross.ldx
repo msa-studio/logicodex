@@ -1,0 +1,5 @@
+BINA ch: Channel<Penghantar, Penerima, I64> = Channel::baru(2);
+ACTOR pengeluar MULA
+    ch.send(10);
+TAMAT
+SPAWN pengeluar();

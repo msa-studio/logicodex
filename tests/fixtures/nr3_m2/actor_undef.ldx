@@ -1,0 +1,4 @@
+function main() -> I64 begin
+    SPAWN nosuch();
+    return 0;
+end

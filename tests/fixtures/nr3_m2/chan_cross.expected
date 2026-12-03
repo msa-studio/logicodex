@@ -1,0 +1,4 @@
+Error: HIR lowering failed:
+code: ParserUnsupportedFeature
+span: file 0:0:0-0:0
+Ralat: penangkapan saluran rentas-pelakon belum disokong. Saluran 'ch' tidak wujud dalam skop ini (mungkin diisytihar di luar pelakon). Guna saluran skop-sama sahaja, atau tunggu B.1b (actor capture). / Cross-actor channel capture is not implemented yet. Channel 'ch' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).
