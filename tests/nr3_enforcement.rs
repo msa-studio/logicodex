@@ -20,386 +20,15 @@ fn read(rel: &str) -> String {
     std::fs::read_to_string(root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// Return source with `#[cfg(test)]` items removed, including items after them.
-fn production_code_source(source: &str) -> String {
-    let chars: Vec<char> = source.chars().collect();
-    let mut masked = chars.clone();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i] == '/' && chars.get(i + 1) == Some(&'/') {
-            let start = i;
-            i += 2;
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
-            }
-            for c in &mut masked[start..i] {
-                *c = ' ';
-            }
-        } else if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
-            let start = i;
-            let mut depth = 1;
-            i += 2;
-            while i < chars.len() && depth > 0 {
-                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
-                    depth += 1;
-                    i += 2;
-                } else if chars[i] == '*' && chars.get(i + 1) == Some(&'/') {
-                    depth -= 1;
-                    i += 2;
-                } else {
-                    i += 1;
-                }
-            }
-            for c in &mut masked[start..i] {
-                if *c != '\n' {
-                    *c = ' ';
-                }
-            }
-        } else if chars[i] == '"' {
-            let quote = chars[i];
-            let start = i;
-            i += 1;
-            while i < chars.len() {
-                if chars[i] == '\\' {
-                    i += 2;
-                } else if chars[i] == quote {
-                    i += 1;
-                    break;
-                } else {
-                    i += 1;
-                }
-            }
-            for c in &mut masked[start..i] {
-                if *c != '\n' {
-                    *c = ' ';
-                }
-            }
-        } else {
-            i += 1;
-        }
-    }
-
-    let mut removed = vec![false; chars.len()];
-    let mut i = 0;
-    while i < masked.len() {
-        if masked[i] != '#' {
-            i += 1;
-            continue;
-        }
-        let attr_start = i;
-        i += 1;
-        while i < masked.len() && masked[i].is_whitespace() {
-            i += 1;
-        }
-        if masked.get(i) != Some(&'[') {
-            continue;
-        }
-        let open = i;
-        i += 1;
-        let mut depth = 1;
-        while i < masked.len() && depth > 0 {
-            if masked[i] == '[' {
-                depth += 1;
-            }
-            if masked[i] == ']' {
-                depth -= 1;
-            }
-            i += 1;
-        }
-        if depth != 0 {
-            break;
-        }
-        let normalized: String = masked[attr_start..i]
-            .iter()
-            .filter(|c| !c.is_whitespace())
-            .collect();
-        if normalized != "#[cfg(test)]" {
-            let _ = open;
-            continue;
-        }
-
-        let mut item_start = i;
-        loop {
-            while item_start < masked.len() && masked[item_start].is_whitespace() {
-                item_start += 1;
-            }
-            if masked.get(item_start) != Some(&'#') {
-                break;
-            }
-            let mut attr_end = item_start + 1;
-            while attr_end < masked.len() && masked[attr_end].is_whitespace() {
-                attr_end += 1;
-            }
-            if masked.get(attr_end) != Some(&'[') {
-                break;
-            }
-            attr_end += 1;
-            let mut attr_depth = 1;
-            while attr_end < masked.len() && attr_depth > 0 {
-                if masked[attr_end] == '[' {
-                    attr_depth += 1;
-                }
-                if masked[attr_end] == ']' {
-                    attr_depth -= 1;
-                }
-                attr_end += 1;
-            }
-            item_start = attr_end;
-        }
-        let mut j = item_start;
-        let mut parens: usize = 0;
-        let mut brackets: usize = 0;
-        let item_end = loop {
-            if j >= masked.len() {
-                break masked.len();
-            }
-            match masked[j] {
-                '(' => parens += 1,
-                ')' => parens = parens.saturating_sub(1),
-                '[' => brackets += 1,
-                ']' => brackets = brackets.saturating_sub(1),
-                ';' if parens == 0 && brackets == 0 => break j + 1,
-                '{' if parens == 0 && brackets == 0 => {
-                    let mut braces = 1;
-                    j += 1;
-                    while j < masked.len() && braces > 0 {
-                        if masked[j] == '{' {
-                            braces += 1;
-                        }
-                        if masked[j] == '}' {
-                            braces -= 1;
-                        }
-                        j += 1;
-                    }
-                    break j;
-                }
-                _ => {}
-            }
-            j += 1;
-        };
-        for flag in &mut removed[attr_start..item_end] {
-            *flag = true;
-        }
-        i = item_end;
-    }
-
-    chars
-        .into_iter()
-        .enumerate()
-        .filter_map(|(i, c)| (!removed[i]).then_some(c))
-        .collect()
-}
+#[path = "nr3_scan.rs"]
+mod nr3_scan;
+use nr3_scan::{
+    comments, lex, mask_literals, production_code_source, string_literals, strip_comments, Kind,
+    Token,
+};
 
 fn production_code(rel: &str) -> String {
     production_code_source(&read(rel))
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    Code,
-    /// `//`, `///`, `//!`, `/* */`, `/** */`, `/*! */`, nested block comments.
-    Comment,
-    /// Normal, raw, byte, raw-byte and C string literals.
-    Str,
-    /// Char and byte-char literals.
-    Char,
-}
-
-#[derive(Debug, Clone)]
-struct Token {
-    kind: Kind,
-    /// Exact source slice, delimiters and prefixes included.
-    raw: String,
-    /// Line (1-based) on which the token starts.
-    line: usize,
-    /// For `Str`: the literal body between its delimiters (raw: verbatim, normal: escapes
-    /// kept as written except `\"` and `\\`).
-    body: String,
-}
-
-/// Length in chars of a string-literal opener at `i` (prefix, hashes and quote), with
-/// the number of `#` for raw strings. `None` when `i` does not open a string literal.
-fn string_open(chars: &[char], i: usize) -> Option<(usize, Option<usize>)> {
-    if i > 0 && (chars[i - 1].is_alphanumeric() || chars[i - 1] == '_') {
-        return None;
-    }
-    let mut j = i;
-    let mut raw = false;
-    for prefix in ["br", "cr", "r", "b", "c"] {
-        let p: Vec<char> = prefix.chars().collect();
-        if chars.get(j..j + p.len()) == Some(&p[..]) {
-            raw = prefix.ends_with('r');
-            j += p.len();
-            break;
-        }
-    }
-    if raw {
-        let mut hashes = 0;
-        while chars.get(j) == Some(&'#') {
-            hashes += 1;
-            j += 1;
-        }
-        (chars.get(j) == Some(&'"')).then_some((j + 1 - i, Some(hashes)))
-    } else {
-        (chars.get(j) == Some(&'"')).then_some((j + 1 - i, None))
-    }
-}
-
-/// Splits Rust source into code, comment, string and char tokens. Total: every input
-/// char lands in exactly one token, so concatenating `raw` rebuilds the input.
-fn lex(code: &str) -> Vec<Token> {
-    let chars: Vec<char> = code.chars().collect();
-    let mut tokens: Vec<Token> = Vec::new();
-    let mut line = 1;
-    let mut i = 0;
-    let mut code_start = 0;
-    let flush = |tokens: &mut Vec<Token>, from: usize, to: usize, line_at: usize| {
-        if from < to {
-            tokens.push(Token {
-                kind: Kind::Code,
-                raw: chars[from..to].iter().collect(),
-                line: line_at,
-                body: String::new(),
-            });
-        }
-    };
-    let mut code_line = 1;
-    while i < chars.len() {
-        let start = i;
-        let start_line = line;
-        let mut token: Option<(Kind, String)> = None;
-        if chars[i] == '/' && chars.get(i + 1) == Some(&'/') {
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
-            }
-            token = Some((Kind::Comment, String::new()));
-        } else if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
-            let mut depth = 1;
-            i += 2;
-            while i < chars.len() && depth > 0 {
-                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
-                    depth += 1;
-                    i += 2;
-                } else if chars[i] == '*' && chars.get(i + 1) == Some(&'/') {
-                    depth -= 1;
-                    i += 2;
-                } else {
-                    i += 1;
-                }
-            }
-            token = Some((Kind::Comment, String::new()));
-        } else if let Some((open, hashes)) = string_open(&chars, i) {
-            i += open;
-            let body_start = i;
-            let body_end;
-            match hashes {
-                Some(h) => loop {
-                    if i >= chars.len() {
-                        body_end = i;
-                        break;
-                    }
-                    if chars[i] == '"' && (0..h).all(|k| chars.get(i + 1 + k) == Some(&'#')) {
-                        body_end = i;
-                        i += 1 + h;
-                        break;
-                    }
-                    i += 1;
-                },
-                None => loop {
-                    if i >= chars.len() {
-                        body_end = i;
-                        break;
-                    }
-                    if chars[i] == '\\' {
-                        i += 2;
-                    } else if chars[i] == '"' {
-                        body_end = i;
-                        i += 1;
-                        break;
-                    } else {
-                        i += 1;
-                    }
-                },
-            }
-            i = i.min(chars.len());
-            token = Some((
-                Kind::Str,
-                chars[body_start..body_end.min(chars.len())]
-                    .iter()
-                    .collect(),
-            ));
-        } else if chars[i] == '\'' {
-            // A char literal closes within a few chars; a lifetime or label never does.
-            let end = if chars.get(i + 1) == Some(&'\\') {
-                (i + 3..(i + 14).min(chars.len())).find(|&k| chars[k] == '\'')
-            } else if chars.get(i + 2) == Some(&'\'') {
-                Some(i + 2)
-            } else {
-                None
-            };
-            if let Some(end) = end {
-                i = end + 1;
-                token = Some((Kind::Char, String::new()));
-            }
-        }
-        match token {
-            Some((kind, body)) => {
-                flush(&mut tokens, code_start, start, code_line);
-                let raw: String = chars[start..i].iter().collect();
-                line += raw.matches('\n').count();
-                tokens.push(Token {
-                    kind,
-                    raw,
-                    line: start_line,
-                    body,
-                });
-                code_start = i;
-                code_line = line;
-            }
-            None => {
-                if chars[i] == '\n' {
-                    line += 1;
-                }
-                i += 1;
-            }
-        }
-    }
-    flush(&mut tokens, code_start, chars.len(), code_line);
-    tokens
-}
-
-/// `code` with every comment blanked (line structure kept); literals untouched.
-fn strip_comments(code: &str) -> String {
-    lex(code)
-        .into_iter()
-        .map(|t| {
-            if t.kind == Kind::Comment {
-                t.raw.chars().filter(|c| *c == '\n').collect()
-            } else {
-                t.raw
-            }
-        })
-        .collect()
-}
-
-/// `(line, text)` of every comment, each line of a block comment included.
-fn comments(code: &str) -> Vec<(usize, String)> {
-    let mut found = Vec::new();
-    for token in lex(code).into_iter().filter(|t| t.kind == Kind::Comment) {
-        for (offset, text) in token.raw.split('\n').enumerate() {
-            found.push((token.line + offset, text.to_string()));
-        }
-    }
-    found
-}
-
-/// `(line, body)` of every string literal (normal, raw, byte, raw-byte, C).
-fn string_literals(code: &str) -> Vec<(usize, String)> {
-    lex(code)
-        .into_iter()
-        .filter(|t| t.kind == Kind::Str)
-        .map(|t| (t.line, t.body))
-        .collect()
 }
 
 const M3_FIXED: &[&str] = &["src/semantic.rs", "src/semantic/type_checker.rs"];
@@ -515,6 +144,39 @@ fn matching_paren(code: &[char], open: usize, ranges: &[(usize, usize, Token)]) 
     None
 }
 
+fn marker_opens(raw: &[char], marker: &str) -> Vec<usize> {
+    let wanted: Vec<char> = marker.chars().collect();
+    let mut opens = Vec::new();
+    for start in 0..raw.len() {
+        let mut at = start;
+        let mut matched = true;
+        let mut open = None;
+        for ch in &wanted {
+            while at < raw.len() && raw[at].is_whitespace() {
+                at += 1;
+            }
+            if raw.get(at) != Some(ch) {
+                matched = false;
+                break;
+            }
+            if *ch == '(' {
+                open = Some(at);
+            }
+            at += 1;
+        }
+        if matched {
+            let boundary_ok =
+                start == 0 || (!raw[start - 1].is_alphanumeric() && raw[start - 1] != '_');
+            if boundary_ok {
+                if let Some(open) = open {
+                    opens.push(open);
+                }
+            }
+        }
+    }
+    opens
+}
+
 /// Single-word literals are message sites only when structurally inside one of the
 /// authorized output/error forms. This also handles a marker and literal on different
 /// lines without treating return values, fields, constructors or helper calls as sites.
@@ -523,23 +185,13 @@ fn output_literal_lines(code: &str) -> BTreeSet<usize> {
     let ranges = token_ranges(code);
     let mut lines = BTreeSet::new();
     for marker in OUTPUT_MARKERS {
-        let marker_chars: Vec<char> = marker.chars().collect();
-        for (start, end, token) in &ranges {
-            if token.kind != Kind::Code || end - start < marker_chars.len() {
+        for (start, _, token) in &ranges {
+            if token.kind != Kind::Code {
                 continue;
             }
             let raw: Vec<char> = token.raw.chars().collect();
-            for local in 0..=raw.len() - marker_chars.len() {
-                if raw[local..local + marker_chars.len()] != marker_chars[..] {
-                    continue;
-                }
-                let marker_at = start + local;
-                if marker_at > 0
-                    && (chars[marker_at - 1].is_alphanumeric() || chars[marker_at - 1] == '_')
-                {
-                    continue;
-                }
-                let open = marker_at + marker_chars.len() - 1;
+            for local_open in marker_opens(&raw, marker) {
+                let open = start + local_open;
                 let Some(close) = matching_paren(&chars, open, &ranges) else {
                     continue;
                 };
@@ -564,7 +216,11 @@ fn site_lines(code: &str) -> BTreeSet<usize> {
         .collect();
     site_lines.extend(output_literal_lines(code));
     for (index, line) in code.lines().enumerate() {
-        if OUTPUT_MARKERS.iter().any(|marker| line.contains(marker)) {
+        let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+        if OUTPUT_MARKERS
+            .iter()
+            .any(|marker| compact.contains(&squash(marker)))
+        {
             site_lines.insert(index + 1);
         }
     }
@@ -834,24 +490,26 @@ fn path_refs(code: &str, prefix: &str) -> BTreeSet<String> {
 fn check_not_compiled(file: &str) -> Result<(), String> {
     let module = file.split('/').nth(1).unwrap();
     for entry in ["src/lib.rs", "src/main.rs"] {
-        let code = strip_comments(&production_code(entry));
-        for line in code.lines() {
-            let line = line.trim();
-            if line.starts_with(&format!("mod {module}"))
-                || line.starts_with(&format!("pub mod {module}"))
-            {
+        let code = production_code(entry);
+        let t = tokens(&code);
+        for i in 0..t.len() {
+            if t.get(i) == Some(&"mod".to_string()) && t.get(i + 1) == Some(&module.to_string()) {
                 return Err(format!("{entry} declares module `{module}`"));
             }
         }
     }
     for (other, code) in outside_code(&|f| f.starts_with(&format!("src/{module}/"))) {
-        if !path_refs(&code, &format!("{module}::")).is_empty()
-            && code.contains(&format!("crate::{module}::"))
+        let squashed = squash(&code);
+        if squashed.contains(&format!("crate::{module}::"))
+            || squashed.contains(&format!("self::{module}::"))
+            || squashed.contains(&format!("super::{module}::"))
         {
-            return Err(format!("{other} references crate::{module}::"));
+            return Err(format!("{other} references `{module}`"));
         }
-        if code.contains(&format!("#[path = \"{module}/")) {
-            return Err(format!("{other} includes {module} through #[path]"));
+        for (_, literal) in string_literals(&code) {
+            if literal.starts_with(&format!("{module}/")) {
+                return Err(format!("{other} includes {module} through #[path]"));
+            }
         }
     }
     Ok(())
@@ -876,40 +534,126 @@ fn tier2_entry_files() -> BTreeSet<String> {
         .collect()
 }
 
+fn tier2_dependency_modules(
+    file: &str,
+    code: &str,
+    modules: &BTreeSet<String>,
+) -> Result<BTreeSet<String>, String> {
+    let t = tokens(code);
+    let mut aliases: BTreeMap<String, String> = BTreeMap::new();
+    let mut found = BTreeSet::new();
+    let candidate = |name: &str| {
+        let direct = format!("src/tier2/{name}.rs");
+        let nested = format!("src/tier2/{name}/mod.rs");
+        [direct, nested]
+            .into_iter()
+            .find(|path| modules.contains(path))
+    };
+    let mut add = |name: &str, found: &mut BTreeSet<String>| -> Result<(), String> {
+        if name == "self" || name == "super" || name == "tier2" {
+            return Ok(());
+        }
+        let Some(path) = candidate(name) else {
+            return Err(format!(
+                "{file}: unresolved tier2 module reference `{name}`"
+            ));
+        };
+        found.insert(path);
+        Ok(())
+    };
+    for i in 0..t.len() {
+        if t.get(i) == Some(&"mod".to_string()) {
+            let Some(name) = t.get(i + 1) else {
+                return Err(format!("{file}: incomplete mod declaration"));
+            };
+            if !t.get(i + 2).is_some_and(|x| x == ";" || x == "{") {
+                return Err(format!("{file}: unparseable mod declaration"));
+            }
+            add(name, &mut found)?;
+        }
+        if t.get(i) == Some(&"use".to_string()) {
+            let mut j = i + 1;
+            while j + 3 < t.len() {
+                if t[j] == "crate" && t[j + 1] == "::" && t[j + 2] == "tier2" && t[j + 3] == "::" {
+                    if let Some(name) = t.get(j + 4) {
+                        if name == "{" {
+                            j += 5;
+                            while j < t.len() && t[j] != "}" {
+                                if t[j].chars().all(|c| c.is_alphanumeric() || c == '_') {
+                                    if candidate(&t[j]).is_some() {
+                                        add(&t[j], &mut found)?;
+                                    }
+                                }
+                                j += 1;
+                            }
+                        } else if candidate(name).is_some() {
+                            add(name, &mut found)?;
+                            if t.get(j + 1).is_some_and(|x| x == "as") {
+                                if let Some(alias) = t.get(j + 2) {
+                                    aliases.insert(alias.clone(), name.clone());
+                                }
+                            }
+                        } else {
+                            return Err(format!("{file}: unresolved tier2 import `{name}`"));
+                        }
+                    }
+                    break;
+                }
+                if t[j] == "super" && t[j + 1] == "::" {
+                    if let Some(name) = t.get(j + 2) {
+                        if name == "{" {
+                            j += 3;
+                            while j < t.len() && t[j] != "}" {
+                                if t[j].chars().all(|c| c.is_alphanumeric() || c == '_')
+                                    && candidate(&t[j]).is_some()
+                                {
+                                    add(&t[j], &mut found)?;
+                                }
+                                j += 1;
+                            }
+                        } else if candidate(name).is_some() {
+                            add(name, &mut found)?;
+                        }
+                    }
+                    break;
+                }
+                if t[j] == ";" {
+                    break;
+                }
+                j += 1;
+            }
+        }
+        let name = if t.get(i + 1) == Some(&"::".to_string()) {
+            if t[i] == "crate"
+                && t.get(i + 2) == Some(&"tier2".to_string())
+                && t.get(i + 3) == Some(&"::".to_string())
+            {
+                t.get(i + 4).filter(|name| *name != "{").cloned()
+            } else if t[i] == "super" || t[i] == "self" {
+                t.get(i + 2)
+                    .filter(|name| candidate(name).is_some())
+                    .cloned()
+            } else {
+                aliases.get(&t[i]).cloned()
+            }
+        } else {
+            None
+        };
+        if let Some(name) = name {
+            add(&name, &mut found)?;
+        }
+    }
+    Ok(found)
+}
+
 /// Conservative transitive closure of tier2 module dependencies from the allowed
-/// entry files. This is intentionally syntax-only and fails closed on a module
-/// reference that cannot be resolved to a tier2 source file.
+/// entry files. Unknown syntax or unresolved module references fail closed.
 fn tier2_transitive_entry_files() -> Result<BTreeSet<String>, String> {
     let modules: BTreeSet<String> = rust_files_in("src/tier2").into_iter().collect();
     let mut reachable = tier2_entry_files();
     let mut pending: Vec<String> = reachable.iter().cloned().collect();
     while let Some(file) = pending.pop() {
-        let code = production_code(&file);
-        let t = tokens(&code);
-        for i in 0..t.len() {
-            let module = if t.get(i) == Some(&"super".to_string())
-                && t.get(i + 1) == Some(&"::".to_string())
-            {
-                t.get(i + 2).cloned()
-            } else if t.get(i) == Some(&"crate".to_string())
-                && t.get(i + 1) == Some(&"::".to_string())
-                && t.get(i + 2) == Some(&"tier2".to_string())
-                && t.get(i + 3) == Some(&"::".to_string())
-            {
-                t.get(i + 4).cloned()
-            } else {
-                None
-            };
-            let Some(module) = module else { continue };
-            if module == "self" || module == "super" {
-                continue;
-            }
-            let candidate = format!("src/tier2/{module}.rs");
-            if !modules.contains(&candidate) {
-                return Err(format!(
-                    "{file}: unresolved tier2 module reference `{module}`"
-                ));
-            }
+        for candidate in tier2_dependency_modules(&file, &production_code(&file), &modules)? {
             if reachable.insert(candidate.clone()) {
                 pending.push(candidate);
             }
@@ -981,18 +725,6 @@ fn repo_rust_code() -> Vec<(String, String)> {
 /// Whitespace removed, so `GateRef :: parse` and `GateRef::parse` look alike.
 fn squash(code: &str) -> String {
     code.split_whitespace().collect()
-}
-
-/// `code` with string and char literals replaced by `x` runs (same byte length), so
-/// braces and commas inside literals never affect structure scanning.
-fn mask_literals(code: &str) -> String {
-    lex(code)
-        .into_iter()
-        .map(|t| match t.kind {
-            Kind::Str | Kind::Char => "x".repeat(t.raw.len()),
-            _ => t.raw,
-        })
-        .collect()
 }
 
 /// Index of the delimiter closing the one at `open` in masked code.
@@ -2154,17 +1886,89 @@ fn language_scan_sees_malay_in_every_comment_form() {
 }
 
 #[test]
-fn production_scan_keeps_production_after_cfg_test_variants() {
-    let source = r#"
+fn scanner_rejects_or_handles_every_cited_literal_and_spacing_form() {
+    let source = r####"
+/* outer /* nested */ comment */
+let normal = "ralat";
+let raw = r#"ralat"#;
+let byte = b"ralat";
+let raw_byte = br##"ralat"##;
+let c_string = c"ralat";
+let raw_c = cr###"ralat"###;
+let one = 'x';
+let escaped = '\\'';
+let byte_char = b'x';
+println ! (
+    "Ready",
+);
+write /* ignored */ !
+(
+    "Written",
+);
+#[error (
+    "Invalid",
+)]
+"####;
+    let literals: Vec<String> = string_literals(source)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect();
+    assert_eq!(literals.len(), 9);
+    assert!(literals
+        .iter()
+        .all(|text| text == "ralat" || text == "Ready" || text == "Written" || text == "Invalid"));
+    assert_eq!(
+        lex(source)
+            .iter()
+            .map(|t| t.raw.as_str())
+            .collect::<String>(),
+        source
+    );
+}
+
+#[test]
+fn production_removal_is_literal_aware_and_fail_closed() {
+    let source = r####"
 #[cfg(test)]
-mod tests { const HIDDEN: &str = "hidden"; }
-#[ cfg ( test ) ]
-mod more_tests { const HIDDEN_TOO: &str = "hidden too"; }
-fn production_after_tests() { render_pair("prohibited.message", "Aduh"); }
-"#;
+mod tests {
+    const HIDDEN: &str = r#"not production #[cfg(test)]"#;
+    /* nested /* cfg(test) */ text */
+}
+#[ cfg (
+    test
+) ]
+fn hidden() {
+    let x = cr#"also hidden"#;
+}
+fn production() { let x = "kept"; }
+"####;
     let code = production_code_source(source);
-    assert!(code.contains("production_after_tests"));
-    assert!(code.contains("prohibited.message"));
+    assert!(code.contains("fn production"));
     assert!(!code.contains("HIDDEN"));
-    assert!(!code.contains("HIDDEN_TOO"));
+    assert!(!code.contains("fn hidden"));
+    assert!(code.contains("kept"));
+    let malformed = "#[cfg(test)] fn not_removed( { let x = r#\"cfg\"#;";
+    assert!(production_code_source(malformed).contains("not_removed"));
+}
+
+#[test]
+fn output_checker_accepts_token_like_whitespace_and_rejects_unknown_forms() {
+    let spaced = "println ! (\"Ready\"); write ! (f, \"Written\"); #[error (\"Invalid\")]";
+    assert_eq!(site_lines(spaced), BTreeSet::from([1usize]));
+    assert!(tier2_dependency_modules(
+        "src/tier2/gate.rs",
+        "mod net; use crate :: tier2 :: { pass as p }; self :: pass(); p :: run();",
+        &BTreeSet::from([
+            "src/tier2/gate.rs".to_string(),
+            "src/tier2/net.rs".to_string(),
+            "src/tier2/pass.rs".to_string(),
+        ]),
+    )
+    .is_ok());
+    assert!(tier2_dependency_modules(
+        "src/tier2/gate.rs",
+        "mod ???;",
+        &BTreeSet::from(["src/tier2/gate.rs".to_string()]),
+    )
+    .is_err());
 }
