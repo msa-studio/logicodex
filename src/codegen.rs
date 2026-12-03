@@ -587,17 +587,18 @@ pub fn compile_v130_lowered_with_gate(
         io_gate,
     )
     .map_err(|diagnostics| {
-        // Class R (LG-001). The exact text is pinned by
-        // `tests/cpb2_assignment_return_compatibility.rs`, so it is not moved into the
-        // catalog; `RenderedDiagnostics` keeps it a user failure for `main`.
-        anyhow::Error::new(crate::messages::RenderedDiagnostics(format!(
-            "semantic gate rejected lowered codegen input:\n{}",
-            diagnostics
-                .iter()
-                .map(|d| format!("[{:?}] {}", d.code, d.message_en))
-                .collect::<Vec<_>>()
-                .join("\n")
-        )))
+        // Class R (LG-001). The English header is unchanged; the catalog adds the
+        // Malay half (A19-2 1.2, pinned by the cpb2 codegen-gate tests).
+        anyhow::Error::new(
+            crate::messages::CatalogError::new("codegen.semantic_gate_rejected_lowered_input", &[])
+                .with_detail(
+                    diagnostics
+                        .iter()
+                        .map(|d| format!("[{:?}] {}", d.code, d.message_en))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                ),
+        )
     })?;
     let hir_module = &lowered.module;
 

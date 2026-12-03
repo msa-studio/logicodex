@@ -1136,6 +1136,11 @@
       "en": "LLVM module verification failed:",
       "params": [],
       "class": "R"
+    },
+    "codegen.semantic_gate_rejected_lowered_input": {
+      "en": "semantic gate rejected lowered codegen input:",
+      "params": [],
+      "class": "R"
     }
   }
 }

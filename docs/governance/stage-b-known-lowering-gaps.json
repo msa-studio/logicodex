@@ -13,13 +13,8 @@
       "site": "src/codegen.rs (LLVM module verification after lowering; HirExprKind::ArrayLiteral arm of emit_hir_expr; semantic-gate re-check at compile entry)",
       "catalog_keys": [
         "codegen.module_verification_failed",
-        "codegen.array_literal_not_local_initializer"
-      ],
-      "uncataloged_sites": [
-        {
-          "text": "semantic gate rejected lowered codegen input:",
-          "reason": "exact text pinned by tests/cpb2_assignment_return_compatibility.rs (assert_eq on the error string); catalog migration needs an owner decision to update that pin"
-        }
+        "codegen.array_literal_not_local_initializer",
+        "codegen.semantic_gate_rejected_lowered_input"
       ],
       "probe": "function len3(xs: [I64; 3]) -> I64 begin return 3; end; main calls len3 with a [I64; 3] local",
       "check": "PASS",
