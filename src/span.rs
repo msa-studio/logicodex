@@ -108,6 +108,12 @@ pub enum DiagnosticCode {
     TextLiteralExceedsCapacity,
     /// M13 D8: runtime `text_append` overflow (D1 failure action).
     TextCapacityExceeded,
+    /// Stage B TX-2: runtime text range violation (D1 failure action).
+    TextRangeOutOfBounds,
+    /// Stage B TX-2: runtime slice not on a UTF-8 scalar boundary.
+    TextScalarBoundary,
+    /// Stage B TX-7: runtime `text_push_byte` of a non-ASCII byte.
+    TextInvalidByte,
 }
 
 impl DiagnosticCode {
@@ -117,6 +123,9 @@ impl DiagnosticCode {
         match self {
             Self::IndexOutOfBounds => Some(Self::INDEX_OUT_OF_BOUNDS_RUNTIME_ID),
             Self::TextCapacityExceeded => Some(Self::TEXT_CAPACITY_EXCEEDED_RUNTIME_ID),
+            Self::TextRangeOutOfBounds => Some(Self::TEXT_RANGE_OUT_OF_BOUNDS_RUNTIME_ID),
+            Self::TextScalarBoundary => Some(Self::TEXT_SCALAR_BOUNDARY_RUNTIME_ID),
+            Self::TextInvalidByte => Some(Self::TEXT_INVALID_BYTE_RUNTIME_ID),
             _ => None,
         }
     }
@@ -126,6 +135,15 @@ impl DiagnosticCode {
 
     /// Reserved runtime identity for `TextCapacityExceeded`. Never reuse or renumber.
     pub const TEXT_CAPACITY_EXCEEDED_RUNTIME_ID: u32 = 1002;
+
+    /// Reserved runtime identity for `TextRangeOutOfBounds`. Never reuse or renumber.
+    pub const TEXT_RANGE_OUT_OF_BOUNDS_RUNTIME_ID: u32 = 1003;
+
+    /// Reserved runtime identity for `TextScalarBoundary`. Never reuse or renumber.
+    pub const TEXT_SCALAR_BOUNDARY_RUNTIME_ID: u32 = 1004;
+
+    /// Reserved runtime identity for `TextInvalidByte`. Never reuse or renumber.
+    pub const TEXT_INVALID_BYTE_RUNTIME_ID: u32 = 1005;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

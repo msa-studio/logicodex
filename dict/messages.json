@@ -249,6 +249,10 @@
       "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {arity}, diterima {got}",
       "en": "Error: Function `{name}` argument count mismatch: expected {arity}, got {got}"
     },
+    "semantic_gate.text_intrinsic_argument_not_integer": {
+      "ms": "Ralat: Argumen {position} bagi `{name}` mestilah integer, diterima {type}",
+      "en": "Error: Argument {position} of `{name}` must be an integer, got {type}"
+    },
     "semantic_gate.text_intrinsic_argument_not_owned_text": {
       "ms": "Ralat: Argumen {position} bagi `{name}` mestilah teks bermilik STR[N], diterima {type}",
       "en": "Error: Argument {position} of `{name}` must be owned text STR[N], got {type}"

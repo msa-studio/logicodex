@@ -1,0 +1,7 @@
+# Hosted invalid text byte: text_push_byte accepts ASCII 0..127 only.
+# Expected (Linux x86_64 native): exit 70, stderr "logicodex-rt:1005\n".
+function main() -> I64 begin
+    let d: STR[4] = "";
+    text_push_byte(d, 200);
+    return text_len(d);
+end
