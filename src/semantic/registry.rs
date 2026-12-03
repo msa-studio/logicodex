@@ -188,25 +188,34 @@ impl<'a> TypeInspector<'a> {
                     .try_c_abi_info(id)
                     .map_err(|error| error.to_string())
             }
-            TypeKind::Struct(_) => {
-                Err("Struct types in FFI require explicit layout (Sprint 3)".to_string())
-            }
-            TypeKind::Enum(_) => {
-                Err("Enum types in FFI require explicit representation (Sprint 3)".to_string())
-            }
-            TypeKind::Result { .. } => Err(
-                "Result types in FFI require an explicit ABI contract before crossing FFI"
-                    .to_string(),
-            ),
-            TypeKind::Option { .. } => Err(
-                "Option types in FFI require an explicit ABI contract before crossing FFI"
-                    .to_string(),
-            ),
-            TypeKind::OwnedText { .. } => {
-                Err("Owned text types (STR[N]) cannot cross FFI in Stage B".to_string())
-            }
-            TypeKind::Never => Err("Never type cannot be used in FFI".to_string()),
-            TypeKind::Unknown => Err("Unknown type cannot be used in FFI".to_string()),
+            TypeKind::Struct(_) => Err(crate::messages::render_pair(
+                "registry.ffi_struct_needs_layout",
+                &[],
+            )),
+            TypeKind::Enum(_) => Err(crate::messages::render_pair(
+                "registry.ffi_enum_needs_representation",
+                &[],
+            )),
+            TypeKind::Result { .. } => Err(crate::messages::render_pair(
+                "registry.ffi_result_needs_abi_contract",
+                &[],
+            )),
+            TypeKind::Option { .. } => Err(crate::messages::render_pair(
+                "registry.ffi_option_needs_abi_contract",
+                &[],
+            )),
+            TypeKind::OwnedText { .. } => Err(crate::messages::render_pair(
+                "registry.ffi_owned_text_rejected",
+                &[],
+            )),
+            TypeKind::Never => Err(crate::messages::render_pair(
+                "registry.ffi_never_rejected",
+                &[],
+            )),
+            TypeKind::Unknown => Err(crate::messages::render_pair(
+                "registry.ffi_unknown_rejected",
+                &[],
+            )),
         }
     }
 

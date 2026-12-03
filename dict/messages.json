@@ -1,345 +1,1165 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "messages": {
     "hir.generic_capacity_parameter": {
-      "ms": "Ralat: Kapasiti teks `STR[...]` dalam pengisytiharan generik `{generic}` mestilah literal; parameter kapasiti tidak disokong",
-      "en": "Error: Text capacity `STR[...]` in generic declaration `{generic}` must be a literal; capacity parameters are not supported"
+      "en": "Error: Text capacity `STR[...]` in generic declaration `{generic}` must be a literal; capacity parameters are not supported",
+      "params": [
+        "generic"
+      ],
+      "class": "U"
     },
     "hir.generic_instance_limit": {
-      "ms": "Ralat: Instans generik `{instance}` melebihi had {limit} instans berbeza bagi satu program",
-      "en": "Error: Generic instance `{instance}` exceeds the limit of {limit} distinct instances per program"
+      "en": "Error: Generic instance `{instance}` exceeds the limit of {limit} distinct instances per program",
+      "params": [
+        "instance",
+        "limit"
+      ],
+      "class": "U"
     },
     "hir.generic_not_generic": {
-      "ms": "Ralat: `{name}` bukan enum generik",
-      "en": "Error: `{name}` is not a generic enum"
+      "en": "Error: `{name}` is not a generic enum",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "hir.generic_pattern_unsupported": {
-      "ms": "Ralat: Corak ini tidak disokong dalam padanan enum generik `{enum_name}`",
-      "en": "Error: This pattern is not supported when matching generic enum `{enum_name}`"
+      "en": "Error: This pattern is not supported when matching generic enum `{enum_name}`",
+      "params": [
+        "enum_name"
+      ],
+      "class": "U"
     },
     "hir.generic_payload_unsupported": {
-      "ms": "Ralat: Varian `{enum_name}::{variant}` membawa jenis tanpa nilai lalai yang disokong",
-      "en": "Error: Variant `{enum_name}::{variant}` carries a type with no supported default value"
+      "en": "Error: Variant `{enum_name}::{variant}` carries a type with no supported default value",
+      "params": [
+        "enum_name",
+        "variant"
+      ],
+      "class": "U"
     },
     "hir.generic_type_argument_count": {
-      "ms": "Ralat: `{generic}` mengambil {expected} argumen jenis tetapi {found} diberikan",
-      "en": "Error: `{generic}` takes {expected} type arguments but {found} were given"
+      "en": "Error: `{generic}` takes {expected} type arguments but {found} were given",
+      "params": [
+        "generic",
+        "expected",
+        "found"
+      ],
+      "class": "U"
     },
     "hir.generic_type_mismatch": {
-      "ms": "Ralat: Parameter jenis `{parameter}` bagi `{generic}` disimpulkan sebagai `{first}` dan `{second}`",
-      "en": "Error: Type parameter `{parameter}` of `{generic}` is inferred as both `{first}` and `{second}`"
+      "en": "Error: Type parameter `{parameter}` of `{generic}` is inferred as both `{first}` and `{second}`",
+      "params": [
+        "parameter",
+        "generic",
+        "first",
+        "second"
+      ],
+      "class": "U"
     },
     "hir.generic_type_not_inferred": {
-      "ms": "Ralat: Parameter jenis `{parameter}` bagi `{generic}` tidak dapat disimpulkan; tambah anotasi jenis pada ikatan",
-      "en": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding"
+      "en": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
+      "params": [
+        "parameter",
+        "generic"
+      ],
+      "class": "U"
     },
     "hir.generic_unknown_variant": {
-      "ms": "Ralat: Varian `{enum_name}::{variant}` tidak ditemui",
-      "en": "Error: Variant `{enum_name}::{variant}` was not found"
+      "en": "Error: Variant `{enum_name}::{variant}` was not found",
+      "params": [
+        "enum_name",
+        "variant"
+      ],
+      "class": "U"
     },
     "hir.generic_variant_payload_arity": {
-      "ms": "Ralat: Varian `{enum_name}::{variant}` menerima {expected} nilai tetapi {found} diberikan",
-      "en": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given"
+      "en": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
+      "params": [
+        "enum_name",
+        "variant",
+        "expected",
+        "found"
+      ],
+      "class": "U"
     },
     "hir.builtin_redeclared": {
-      "ms": "Ralat: `{name}` ialah jenis terbina dalam pengkompil dan tidak boleh diisytiharkan semula",
-      "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared"
+      "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.actor_callable_missing": {
-      "ms": "Ralat: metadata callable actor {actor_callable} hilang untuk spawn `{actor_name}`",
-      "en": "Error: frozen actor callable {actor_callable} is missing for spawn `{actor_name}`"
+      "en": "Error: frozen actor callable {actor_callable} is missing for spawn `{actor_name}`",
+      "params": [
+        "actor_callable",
+        "actor_name"
+      ],
+      "class": "U"
     },
     "semantic_gate.actor_callable_shape_mismatch": {
-      "ms": "Ralat: spawn `{actor_name}` tidak sepadan dengan callable actor beku {actor_callable}",
-      "en": "Error: spawn `{actor_name}` does not match its frozen actor callable {actor_callable}"
+      "en": "Error: spawn `{actor_name}` does not match its frozen actor callable {actor_callable}",
+      "params": [
+        "actor_name",
+        "actor_callable"
+      ],
+      "class": "U"
     },
     "semantic_gate.aggregate_maybe_moved": {
-      "ms": "Ralat: Nilai agregat mungkin telah dipindahkan pada sebahagian laluan kawalan",
-      "en": "Error: Aggregate value may have been moved on some control-flow paths"
+      "en": "Error: Aggregate value may have been moved on some control-flow paths",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.aggregate_use_after_move": {
-      "ms": "Ralat: Nilai agregat digunakan selepas dipindahkan",
-      "en": "Error: Aggregate value used after move"
+      "en": "Error: Aggregate value used after move",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.array_index_not_integer": {
-      "ms": "Ralat: Indeks tatasusunan mesti integer, diterima {index}",
-      "en": "Error: Array index must be an integer, got {index}"
+      "en": "Error: Array index must be an integer, got {index}",
+      "params": [
+        "index"
+      ],
+      "class": "U"
     },
     "semantic_gate.array_index_out_of_bounds": {
-      "ms": "Ralat: Indeks tatasusunan {value} di luar had untuk tatasusunan panjang {len}",
-      "en": "Error: Array index {value} is out of bounds for array of length {len}"
+      "en": "Error: Array index {value} is out of bounds for array of length {len}",
+      "params": [
+        "value",
+        "len"
+      ],
+      "class": "U"
     },
     "semantic_gate.array_index_type_unknown": {
-      "ms": "Ralat: Jenis asas atau indeks tatasusunan tidak diketahui",
-      "en": "Error: Array index base or index type is unknown"
+      "en": "Error: Array index base or index type is unknown",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.array_literal_element_mismatch": {
-      "ms": "Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen {position}: dijangka {expected}, diterima {actual}",
-      "en": "Error: Array literal element {position} type mismatch: expected {expected}, got {actual}"
+      "en": "Error: Array literal element {position} type mismatch: expected {expected}, got {actual}",
+      "params": [
+        "position",
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.assignment_target_not_writable": {
-      "ms": "Ralat: Sasaran tugasan tidak boleh ditulis: {target}",
-      "en": "Error: Assignment target is not writable: {target}"
+      "en": "Error: Assignment target is not writable: {target}",
+      "params": [
+        "target"
+      ],
+      "class": "U"
     },
     "semantic_gate.assignment_type_mismatch": {
-      "ms": "Ralat: Jenis tugasan tidak sepadan: dijangka {expected}, diterima {actual}",
-      "en": "Error: Assignment type mismatch: expected {expected}, got {actual}"
+      "en": "Error: Assignment type mismatch: expected {expected}, got {actual}",
+      "params": [
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.binary_operand_types": {
-      "ms": "Ralat: Jenis operand operator binari tidak sah: dijangka {expected}, diterima {left} dan {right}",
-      "en": "Error: Invalid binary operator operand types: expected {expected}, got {left} and {right}"
+      "en": "Error: Invalid binary operator operand types: expected {expected}, got {left} and {right}",
+      "params": [
+        "expected",
+        "left",
+        "right"
+      ],
+      "class": "U"
     },
     "semantic_gate.binding_type_mismatch": {
-      "ms": "Ralat: Jenis ikatan tidak sepadan: dijangka {expected}, diterima {actual}",
-      "en": "Error: Binding type mismatch: expected {expected}, got {actual}"
+      "en": "Error: Binding type mismatch: expected {expected}, got {actual}",
+      "params": [
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.borrowed_param_moved_out": {
-      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh dipindahkan",
-      "en": "Error: Affine `let`/`inout` parameter cannot be moved out"
+      "en": "Error: Affine `let`/`inout` parameter cannot be moved out",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.borrowed_param_mutated": {
-      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh diubah",
-      "en": "Error: Affine `let`/`inout` parameter cannot be mutated"
+      "en": "Error: Affine `let`/`inout` parameter cannot be mutated",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.borrowed_param_reassigned": {
-      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh ditugaskan semula",
-      "en": "Error: Affine `let`/`inout` parameter cannot be reassigned"
+      "en": "Error: Affine `let`/`inout` parameter cannot be reassigned",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.borrowed_param_returned": {
-      "ms": "Ralat: Parameter `let`/`inout` berjenis afin tidak boleh dipulangkan",
-      "en": "Error: Affine `let`/`inout` parameter cannot be returned"
+      "en": "Error: Affine `let`/`inout` parameter cannot be returned",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.call_result_type_unknown": {
-      "ms": "Ralat: Jenis hasil panggilan `{name}` tidak diketahui untuk digunakan sebagai nilai dalam {context}",
-      "en": "Error: Call `{name}` result type is unknown for value use in {context}"
+      "en": "Error: Call `{name}` result type is unknown for value use in {context}",
+      "params": [
+        "name",
+        "context"
+      ],
+      "class": "U"
     },
     "semantic_gate.call_result_type_unresolved": {
-      "ms": "Ralat: Jenis hasil panggilan `{name}` tidak dapat diselesaikan untuk digunakan sebagai nilai dalam {context}",
-      "en": "Error: Call `{name}` result type could not be resolved for value use in {context}"
+      "en": "Error: Call `{name}` result type could not be resolved for value use in {context}",
+      "params": [
+        "name",
+        "context"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_builtin_invalid_shape": {
-      "ms": "Ralat: provenance atau bentuk builtin `{name}` tidak sah",
-      "en": "Error: builtin `{name}` has invalid provenance or canonical shape"
+      "en": "Error: builtin `{name}` has invalid provenance or canonical shape",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_builtin_provenance_invalid": {
-      "ms": "Ralat: provenance builtin `{name}` tidak sah",
-      "en": "Error: builtin provenance `{name}` is invalid"
+      "en": "Error: builtin provenance `{name}` is invalid",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_constructor_field_enums_inconsistent": {
-      "ms": "Ralat: metadata callable untuk konstruktor '{name}' mempunyai anotasi enum medan yang tidak konsisten dengan deklarasi struct",
-      "en": "Error: callable metadata for constructor '{name}' has field enum annotations inconsistent with the struct declaration"
+      "en": "Error: callable metadata for constructor '{name}' has field enum annotations inconsistent with the struct declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_constructor_return_enum_inconsistent": {
-      "ms": "Ralat: metadata callable untuk konstruktor '{name}' mempunyai anotasi enum pulangan yang tidak konsisten dengan deklarasi struct",
-      "en": "Error: callable metadata for constructor '{name}' has an enum return annotation inconsistent with the struct declaration"
+      "en": "Error: callable metadata for constructor '{name}' has an enum return annotation inconsistent with the struct declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_function_param_enums_inconsistent": {
-      "ms": "Ralat: metadata callable untuk fungsi '{name}' mempunyai anotasi enum parameter yang tidak konsisten dengan deklarasi",
-      "en": "Error: callable metadata for function '{name}' has parameter enum annotations inconsistent with the declaration"
+      "en": "Error: callable metadata for function '{name}' has parameter enum annotations inconsistent with the declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_function_param_modes_inconsistent": {
-      "ms": "Ralat: metadata callable untuk fungsi '{name}' mempunyai mod parameter yang tidak konsisten dengan deklarasi",
-      "en": "Error: callable metadata for function '{name}' has parameter modes inconsistent with the declaration"
+      "en": "Error: callable metadata for function '{name}' has parameter modes inconsistent with the declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_function_return_enum_inconsistent": {
-      "ms": "Ralat: metadata callable untuk fungsi '{name}' mempunyai anotasi enum pulangan yang tidak konsisten dengan deklarasi",
-      "en": "Error: callable metadata for function '{name}' has return enum annotation inconsistent with the declaration"
+      "en": "Error: callable metadata for function '{name}' has return enum annotation inconsistent with the declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_duplicate_identity": {
-      "ms": "Ralat: metadata callable rosak: nama `{name}` mempunyai identiti berganda",
-      "en": "Error: corrupt callable metadata: name `{name}` has duplicate identities"
+      "en": "Error: corrupt callable metadata: name `{name}` has duplicate identities",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_key_mismatch": {
-      "ms": "Ralat: metadata callable rosak: kekunci {key} tidak sepadan dengan identiti {identity}",
-      "en": "Error: corrupt callable metadata: key {key} does not match identity {identity}"
+      "en": "Error: corrupt callable metadata: key {key} does not match identity {identity}",
+      "params": [
+        "key",
+        "identity"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_missing_or_inconsistent": {
-      "ms": "Ralat: metadata callable hilang atau tidak sepadan untuk deklarasi `{name}`",
-      "en": "Error: callable metadata is missing or inconsistent for declaration `{name}`"
+      "en": "Error: callable metadata is missing or inconsistent for declaration `{name}`",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_missing_reference": {
-      "ms": "Ralat: metadata callable hilang untuk rujukan {callee}",
-      "en": "Error: callable metadata is missing for reference {callee}"
+      "en": "Error: callable metadata is missing for reference {callee}",
+      "params": [
+        "callee"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_param_enum_count": {
-      "ms": "Ralat: metadata callable `{name}` rosak: {param_count} jenis parameter tetapi {enum_count} anotasi enum",
-      "en": "Error: corrupt callable metadata for `{name}`: {param_count} parameter types but {enum_count} enum annotations"
+      "en": "Error: corrupt callable metadata for `{name}`: {param_count} parameter types but {enum_count} enum annotations",
+      "params": [
+        "name",
+        "param_count",
+        "enum_count"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_param_modes_inconsistent": {
-      "ms": "Ralat: metadata callable `{name}` rosak: mod parameter tidak konsisten",
-      "en": "Error: corrupt callable metadata for `{name}`: inconsistent parameter modes"
+      "en": "Error: corrupt callable metadata for `{name}`: inconsistent parameter modes",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_metadata_without_declaration": {
-      "ms": "Ralat: metadata callable `{name}` tiada deklarasi HIR yang sepadan",
-      "en": "Error: callable metadata `{name}` has no matching HIR declaration"
+      "en": "Error: callable metadata `{name}` has no matching HIR declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_result_stamp_mismatch": {
-      "ms": "Ralat: cap jenis hasil panggilan `{name}` tidak sepadan dengan metadata beku",
-      "en": "Error: call result type stamp for `{name}` does not match frozen metadata"
+      "en": "Error: call result type stamp for `{name}` does not match frozen metadata",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.callable_shape_mismatch": {
-      "ms": "Ralat: bentuk metadata callable `{name}` tidak sepadan dengan deklarasi HIR",
-      "en": "Error: callable metadata shape for `{name}` does not match its HIR declaration"
+      "en": "Error: callable metadata shape for `{name}` does not match its HIR declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.condition_type_mismatch": {
-      "ms": "Ralat: Jenis syarat {context} tidak sepadan: dijangka Bool, diterima {label}",
-      "en": "Error: {context} condition type mismatch: expected Bool, got {label}"
+      "en": "Error: {context} condition type mismatch: expected Bool, got {label}",
+      "params": [
+        "context",
+        "label"
+      ],
+      "class": "U"
     },
     "semantic_gate.division_by_zero": {
-      "ms": "Ralat: Pembahagian dengan sifar",
-      "en": "Error: Division by zero"
+      "en": "Error: Division by zero",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.duplicate_function_definition": {
-      "ms": "Ralat: Fungsi '{name}' ditakrif lebih daripada sekali",
-      "en": "Error: Function '{name}' is defined more than once"
+      "en": "Error: Function '{name}' is defined more than once",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.extern_owned_text_type": {
-      "ms": "Ralat: Fungsi luar '{name}' tidak boleh menggunakan jenis teks bermilik STR[N]",
-      "en": "Error: Extern function '{name}' cannot use owned text types (STR[N]) in Stage B"
+      "en": "Error: Extern function '{name}' cannot use owned text types (STR[N]) in Stage B",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.extern_struct_by_value": {
-      "ms": "Ralat: extern `{name}` menggunakan jenis struct mengikut nilai, yang tidak disokong oleh sempadan FFI",
-      "en": "Error: extern `{name}` uses a struct type by value, which the FFI boundary does not support"
+      "en": "Error: extern `{name}` uses a struct type by value, which the FFI boundary does not support",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.ffi_binding_incompatible": {
-      "ms": "Ralat: binding FFI '{name}' tidak serasi dengan deklarasi extern beku",
-      "en": "Error: FFI binding '{name}' is incompatible with its frozen extern declaration"
+      "en": "Error: FFI binding '{name}' is incompatible with its frozen extern declaration",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     },
     "semantic_gate.field_access_base_not_struct": {
-      "ms": "Ralat: Asas akses medan mesti struct, diterima {base}",
-      "en": "Error: Field access base must be a struct, got {base}"
+      "en": "Error: Field access base must be a struct, got {base}",
+      "params": [
+        "base"
+      ],
+      "class": "U"
     },
     "semantic_gate.function_argument_count_mismatch": {
-      "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {expected}, diterima {got}",
-      "en": "Error: Function `{name}` argument count mismatch: expected {expected}, got {got}"
+      "en": "Error: Function `{name}` argument count mismatch: expected {expected}, got {got}",
+      "params": [
+        "name",
+        "expected",
+        "got"
+      ],
+      "class": "U"
     },
     "semantic_gate.function_argument_count_mismatch_variadic": {
-      "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka sekurang-kurangnya {expected}, diterima {got}",
-      "en": "Error: Function `{name}` argument count mismatch: expected at least {expected}, got {got}"
+      "en": "Error: Function `{name}` argument count mismatch: expected at least {expected}, got {got}",
+      "params": [
+        "name",
+        "expected",
+        "got"
+      ],
+      "class": "U"
     },
     "semantic_gate.function_argument_type_mismatch": {
-      "ms": "Ralat: Jenis argumen fungsi `{name}` tidak sepadan pada argumen {position}: dijangka {expected}, diterima {actual}",
-      "en": "Error: Function `{name}` argument {position} type mismatch: expected {expected}, got {actual}"
+      "en": "Error: Function `{name}` argument {position} type mismatch: expected {expected}, got {actual}",
+      "params": [
+        "name",
+        "position",
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.generic_affine_copy": {
-      "ms": "Ralat: Badan generik `{generic}` menyalin `T` pada instans afin `{instance}`",
-      "en": "Error: Generic body `{generic}` copies `T` at affine instance `{instance}`"
+      "en": "Error: Generic body `{generic}` copies `T` at affine instance `{instance}`",
+      "params": [
+        "generic",
+        "instance"
+      ],
+      "class": "U"
     },
     "semantic_gate.implicit_integer_conversion": {
-      "ms": "Ralat: Penukaran integer tersirat tidak dibenarkan: dijangka {expected}, diterima {actual}; gunakan `as`",
-      "en": "Error: Implicit integer conversion is not allowed: expected {expected}, got {actual}; use `as`"
+      "en": "Error: Implicit integer conversion is not allowed: expected {expected}, got {actual}; use `as`",
+      "params": [
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.index_base_not_local_array": {
-      "ms": "Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima {base}",
-      "en": "Error: Index base must be a local fixed array, got {base}"
+      "en": "Error: Index base must be a local fixed array, got {base}",
+      "params": [
+        "base"
+      ],
+      "class": "U"
     },
     "semantic_gate.inout_alias_conflict": {
-      "ms": "Ralat: Pembolehubah yang sama dihantar ke beberapa parameter dan satu ialah `inout`",
-      "en": "Error: The same local is passed to several parameters and one is `inout`"
+      "en": "Error: The same local is passed to several parameters and one is `inout`",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.inout_argument_not_local": {
-      "ms": "Ralat: Argumen `inout` mestilah pembolehubah tempatan yang lengkap",
-      "en": "Error: An `inout` argument must be a whole local variable"
+      "en": "Error: An `inout` argument must be a whole local variable",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.invalid_cast": {
-      "ms": "Ralat: Cast tidak sah: tidak boleh cast {source} kepada {target}",
-      "en": "Error: Invalid cast: cannot cast {source} to {target}"
+      "en": "Error: Invalid cast: cannot cast {source} to {target}",
+      "params": [
+        "source",
+        "target"
+      ],
+      "class": "U"
     },
     "semantic_gate.float_literal_out_of_range": {
-      "ms": "Ralat: Literal perpuluhan di luar julat terhingga jenis {type}",
-      "en": "Error: Decimal literal is outside the finite range of type {type}"
+      "en": "Error: Decimal literal is outside the finite range of type {type}",
+      "params": [
+        "type"
+      ],
+      "class": "U"
     },
     "semantic_gate.float_operation_unsupported": {
-      "ms": "Ralat: Perbandingan nombor titik terapung ({left} dan {right}) belum disokong",
-      "en": "Error: Floating-point comparison ({left} and {right}) is not supported yet"
+      "en": "Error: Floating-point comparison ({left} and {right}) is not supported yet",
+      "params": [
+        "left",
+        "right"
+      ],
+      "class": "U"
     },
     "semantic_gate.io_capability_denied": {
-      "ms": "Ralat: Intrinsik I/O `{name}` memerlukan keupayaan `{capability}`; berikan dengan `--grant {capability}` atau `[capabilities] {manifest_key} = true` dalam logicodex.toml",
-      "en": "Error: I/O intrinsic `{name}` requires capability `{capability}`; grant it with `--grant {capability}` or `[capabilities] {manifest_key} = true` in logicodex.toml"
+      "en": "Error: I/O intrinsic `{name}` requires capability `{capability}`; grant it with `--grant {capability}` or `[capabilities] {manifest_key} = true` in logicodex.toml",
+      "params": [
+        "name",
+        "capability",
+        "manifest_key"
+      ],
+      "class": "U"
     },
     "semantic_gate.io_unavailable_on_target": {
-      "ms": "Ralat: Intrinsik I/O `{name}` tidak tersedia pada kelas sasaran `{target}`; I/O hanya tersedia pada Linux x86_64 berhos",
-      "en": "Error: I/O intrinsic `{name}` is unavailable on target class `{target}`; I/O exists only on hosted Linux x86_64"
+      "en": "Error: I/O intrinsic `{name}` is unavailable on target class `{target}`; I/O exists only on hosted Linux x86_64",
+      "params": [
+        "name",
+        "target"
+      ],
+      "class": "U"
     },
     "semantic_gate.literal_out_of_range": {
-      "ms": "Ralat: Literal integer {value} di luar julat jenis {type}",
-      "en": "Error: Integer literal {value} is out of range for type {type}"
+      "en": "Error: Integer literal {value} is out of range for type {type}",
+      "params": [
+        "value",
+        "type"
+      ],
+      "class": "U"
     },
     "semantic_gate.loop_control_outside_loop": {
-      "ms": "Ralat: Kawalan gelung digunakan di luar gelung",
-      "en": "Error: Loop control used outside a loop"
+      "en": "Error: Loop control used outside a loop",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.missing_return_path": {
-      "ms": "Ralat: Fungsi yang memulangkan {type} mesti mempunyai laluan return yang dijamin",
-      "en": "Error: Function returning {type} must have a guaranteed return path"
+      "en": "Error: Function returning {type} must have a guaranteed return path",
+      "params": [
+        "type"
+      ],
+      "class": "U"
     },
     "semantic_gate.partial_move_not_supported": {
-      "ms": "Ralat: Medan atau elemen berjenis afin tidak boleh dipindahkan keluar daripada agregat",
-      "en": "Error: Affine field or element cannot be moved out of an aggregate"
+      "en": "Error: Affine field or element cannot be moved out of an aggregate",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.return_requires_value": {
-      "ms": "Ralat: Pulangan memerlukan nilai jenis {expected}",
-      "en": "Error: Return requires a value of type {expected}"
+      "en": "Error: Return requires a value of type {expected}",
+      "params": [
+        "expected"
+      ],
+      "class": "U"
     },
     "semantic_gate.return_type_mismatch": {
-      "ms": "Ralat: Jenis pulangan tidak sepadan: dijangka {expected}, diterima {actual}",
-      "en": "Error: Return type mismatch: expected {expected}, got {actual}"
+      "en": "Error: Return type mismatch: expected {expected}, got {actual}",
+      "params": [
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.return_type_unknown": {
-      "ms": "Ralat: Jenis pulangan tidak diketahui",
-      "en": "Error: Return type is unknown"
+      "en": "Error: Return type is unknown",
+      "params": [],
+      "class": "U"
     },
     "semantic_gate.struct_field_duplicate": {
-      "ms": "Ralat: Medan struct `{field}` diisytihar lebih daripada sekali dalam `{struct}`",
-      "en": "Error: Struct field `{field}` is declared more than once in `{struct}`"
+      "en": "Error: Struct field `{field}` is declared more than once in `{struct}`",
+      "params": [
+        "field",
+        "struct"
+      ],
+      "class": "U"
     },
     "semantic_gate.struct_field_never": {
-      "ms": "Ralat: Medan struct `{struct}.{field}` menggunakan jenis Never yang tiada layout nilai",
-      "en": "Error: Struct field `{struct}.{field}` uses Never, which has no value layout"
+      "en": "Error: Struct field `{struct}.{field}` uses Never, which has no value layout",
+      "params": [
+        "struct",
+        "field"
+      ],
+      "class": "U"
     },
     "semantic_gate.struct_field_not_found": {
-      "ms": "Ralat: Medan struct `{field}` tidak ditemui pada {base}",
-      "en": "Error: Struct field `{field}` was not found on {base}"
+      "en": "Error: Struct field `{field}` was not found on {base}",
+      "params": [
+        "field",
+        "base"
+      ],
+      "class": "U"
     },
     "semantic_gate.struct_field_unknown_type": {
-      "ms": "Ralat: Medan struct `{struct}.{field}` menggunakan jenis yang tidak diketahui",
-      "en": "Error: Struct field `{struct}.{field}` uses an unknown type"
+      "en": "Error: Struct field `{struct}.{field}` uses an unknown type",
+      "params": [
+        "struct",
+        "field"
+      ],
+      "class": "U"
     },
     "semantic_gate.struct_recursive_field": {
-      "ms": "Ralat: Struct `{struct}` mengandungi medan rekursif by-value `{field}`",
-      "en": "Error: Struct `{struct}` contains recursive by-value field `{field}`"
+      "en": "Error: Struct `{struct}` contains recursive by-value field `{field}`",
+      "params": [
+        "struct",
+        "field"
+      ],
+      "class": "U"
     },
     "semantic_gate.text_capacity_out_of_range": {
-      "ms": "Ralat: Kapasiti teks mestilah literal integer antara 1 dan {max_capacity}",
-      "en": "Error: Text capacity must be an integer literal between 1 and {max_capacity}"
+      "en": "Error: Text capacity must be an integer literal between 1 and {max_capacity}",
+      "params": [
+        "max_capacity"
+      ],
+      "class": "U"
     },
     "semantic_gate.text_intrinsic_argument_count": {
-      "ms": "Ralat: Bilangan argumen fungsi `{name}` tidak sepadan: dijangka {arity}, diterima {got}",
-      "en": "Error: Function `{name}` argument count mismatch: expected {arity}, got {got}"
+      "en": "Error: Function `{name}` argument count mismatch: expected {arity}, got {got}",
+      "params": [
+        "name",
+        "arity",
+        "got"
+      ],
+      "class": "U"
     },
     "semantic_gate.text_intrinsic_argument_not_integer": {
-      "ms": "Ralat: Argumen {position} bagi `{name}` mestilah integer, diterima {type}",
-      "en": "Error: Argument {position} of `{name}` must be an integer, got {type}"
+      "en": "Error: Argument {position} of `{name}` must be an integer, got {type}",
+      "params": [
+        "position",
+        "name",
+        "type"
+      ],
+      "class": "U"
     },
     "semantic_gate.text_intrinsic_argument_not_owned_text": {
-      "ms": "Ralat: Argumen {position} bagi `{name}` mestilah teks bermilik STR[N], diterima {type}",
-      "en": "Error: Argument {position} of `{name}` must be owned text STR[N], got {type}"
+      "en": "Error: Argument {position} of `{name}` must be owned text STR[N], got {type}",
+      "params": [
+        "position",
+        "name",
+        "type"
+      ],
+      "class": "U"
     },
     "semantic_gate.text_literal_exceeds_capacity": {
-      "ms": "Ralat: Literal teks ({len} bait) melebihi kapasiti STR[{capacity}]",
-      "en": "Error: Text literal ({len} bytes) exceeds the STR[{capacity}] capacity"
+      "en": "Error: Text literal ({len} bytes) exceeds the STR[{capacity}] capacity",
+      "params": [
+        "len",
+        "capacity"
+      ],
+      "class": "U"
     },
     "semantic_gate.unary_operand_type": {
-      "ms": "Ralat: Jenis operand operator unari tidak sah: dijangka {expected}, diterima {actual}",
-      "en": "Error: Invalid unary operator operand type: expected {expected}, got {actual}"
+      "en": "Error: Invalid unary operator operand type: expected {expected}, got {actual}",
+      "params": [
+        "expected",
+        "actual"
+      ],
+      "class": "U"
     },
     "semantic_gate.unit_call_used_as_value": {
-      "ms": "Ralat: Panggilan `{name}` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam {context}",
-      "en": "Error: Call `{name}` returns Unit and cannot be used as a value in {context}"
+      "en": "Error: Call `{name}` returns Unit and cannot be used as a value in {context}",
+      "params": [
+        "name",
+        "context"
+      ],
+      "class": "U"
     },
     "semantic_gate.unit_function_returns_value": {
-      "ms": "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis {type}",
-      "en": "Error: Unit function cannot return a value of type {type}"
+      "en": "Error: Unit function cannot return a value of type {type}",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "hir.enum_variant_mismatch": {
+      "en": "Error: Enum variant `{enum_name}::{variant}` does not match expected enum `{expected}` in {context}",
+      "params": [
+        "enum_name",
+        "variant",
+        "expected",
+        "context"
+      ],
+      "class": "U"
+    },
+    "hir.call_returns_wrong_enum": {
+      "en": "Error: Call returns enum `{actual}` but enum `{expected}` is expected in {context}",
+      "params": [
+        "actual",
+        "expected",
+        "context"
+      ],
+      "class": "U"
+    },
+    "hir.module_unsupported_construct": {
+      "en": "module `{module_name}` contains a construct not supported in Stage 0 (modules currently support only `function` definitions; cross-module struct/enum/extern/actor is not built yet)",
+      "params": [
+        "module_name"
+      ],
+      "class": "U"
+    },
+    "hir.callable_metadata_incomplete": {
+      "en": "{details}",
+      "params": [
+        "details"
+      ],
+      "class": "U"
+    },
+    "hir.callable_prepass_identity_missing": {
+      "en": "Error: function `{name}` has no pre-pass callable identity",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "hir.cross_actor_channel_capture": {
+      "en": "Cross-actor channel capture is not implemented yet. Channel '{name}' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "hir.name_not_found": {
+      "en": "Error: Name '{name}' was not found",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "hir.function_not_found": {
+      "en": "Error: Function '{name}' was not found",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "hir.dynamic_callee_unsupported": {
+      "en": "Error: Dynamic callee expressions are not supported yet",
+      "params": [],
+      "class": "U"
+    },
+    "hir.qualified_function_not_found": {
+      "en": "Error: Function `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)",
+      "params": [
+        "module",
+        "function"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_function_private": {
+      "en": "Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`",
+      "params": [
+        "module",
+        "function"
+      ],
+      "class": "U"
+    },
+    "hir.enum_variant_not_found": {
+      "en": "Error: Enum variant `{enum_name}::{variant}` was not found",
+      "params": [
+        "enum_name",
+        "variant"
+      ],
+      "class": "U"
+    },
+    "hir.actor_not_defined": {
+      "en": "Error: Actor `{actor_name}` is not defined",
+      "params": [
+        "actor_name"
+      ],
+      "class": "U"
+    },
+    "hir.type_not_found": {
+      "en": "Error: Type `{name}` was not found",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "hir.reserved_prefix": {
+      "en": "name `{name}` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "ffi.extern_call_needs_unsafe": {
+      "en": "Error: External function call '{name}' requires an unsafe block",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "ffi.argument_count_mismatch": {
+      "en": "Error: Function '{name}' expects {expected} argument(s) but received {found}",
+      "params": [
+        "name",
+        "expected",
+        "found"
+      ],
+      "class": "U"
+    },
+    "ffi.variadic_argument_count": {
+      "en": "Error: Variadic function '{name}' expects at least {expected} argument(s)",
+      "params": [
+        "name",
+        "expected"
+      ],
+      "class": "U"
+    },
+    "ffi.argument_type_mismatch": {
+      "en": "Error: Argument {position} for function '{name}' has an incompatible type (expected: {expected}, got: {found})",
+      "params": [
+        "position",
+        "name",
+        "expected",
+        "found"
+      ],
+      "class": "U"
+    },
+    "ffi.extern_denied_by_policy": {
+      "en": "Error: extern call '{name}' denied by FFI capability policy. Declare it in ffi.allow before use.",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "layout.struct_layout_not_cached": {
+      "en": "Error: StructLayoutId({id}) not found in layout cache. Register struct with intern_struct() first.",
+      "params": [
+        "id"
+      ],
+      "class": "U"
+    },
+    "layout.no_valid_layout": {
+      "en": "Error: Type '{ty}' does not have a valid memory layout yet",
+      "params": [
+        "ty"
+      ],
+      "class": "U"
+    },
+    "layout.arithmetic_overflow": {
+      "en": "Error: Memory layout arithmetic overflow: {error}",
+      "params": [
+        "error"
+      ],
+      "class": "U"
+    },
+    "registry.ffi_struct_needs_layout": {
+      "en": "Struct types in FFI require explicit layout (Sprint 3)",
+      "params": [],
+      "class": "U"
+    },
+    "registry.ffi_enum_needs_representation": {
+      "en": "Enum types in FFI require explicit representation (Sprint 3)",
+      "params": [],
+      "class": "U"
+    },
+    "registry.ffi_result_needs_abi_contract": {
+      "en": "Result types in FFI require an explicit ABI contract before crossing FFI",
+      "params": [],
+      "class": "U"
+    },
+    "registry.ffi_option_needs_abi_contract": {
+      "en": "Option types in FFI require an explicit ABI contract before crossing FFI",
+      "params": [],
+      "class": "U"
+    },
+    "registry.ffi_owned_text_rejected": {
+      "en": "Owned text types (STR[N]) cannot cross FFI in Stage B",
+      "params": [],
+      "class": "U"
+    },
+    "registry.ffi_never_rejected": {
+      "en": "Never type cannot be used in FFI",
+      "params": [],
+      "class": "U"
+    },
+    "registry.ffi_unknown_rejected": {
+      "en": "Unknown type cannot be used in FFI",
+      "params": [],
+      "class": "U"
+    },
+    "lexer.dictionary_read": {
+      "en": "failed to read dictionary {path}: {source}",
+      "params": [
+        "path",
+        "source"
+      ],
+      "class": "U"
+    },
+    "lexer.dictionary_parse": {
+      "en": "failed to parse dictionary {path}: {source}",
+      "params": [
+        "path",
+        "source"
+      ],
+      "class": "U"
+    },
+    "lexer.unknown_identity": {
+      "en": "unknown dictionary token identity `{identity}`",
+      "params": [
+        "identity"
+      ],
+      "class": "U"
+    },
+    "lexer.identifier_alias_collision": {
+      "en": "identifier alias `{alias}` collides with a keyword",
+      "params": [
+        "alias"
+      ],
+      "class": "U"
+    },
+    "lexer.unexpected_character": {
+      "en": "unexpected character `{ch}` at {line}:{column}",
+      "params": [
+        "ch",
+        "line",
+        "column"
+      ],
+      "class": "U"
+    },
+    "lexer.integer_overflow": {
+      "en": "integer literal `{literal}` at {line}:{column} does not fit in i64",
+      "params": [
+        "literal",
+        "line",
+        "column"
+      ],
+      "class": "U"
+    },
+    "lexer.unterminated_string": {
+      "en": "unterminated string literal at {line}:{column}",
+      "params": [
+        "line",
+        "column"
+      ],
+      "class": "U"
+    },
+    "parser.unrecognized_pipeline": {
+      "en": "unrecognized pipeline: {pipeline}. Expected: v1.30",
+      "params": [
+        "pipeline"
+      ],
+      "class": "U"
+    },
+    "parser.expected_token": {
+      "en": "expected {expected} at {line}:{column}, found `{found}`",
+      "params": [
+        "expected",
+        "line",
+        "column",
+        "found"
+      ],
+      "class": "U"
+    },
+    "parser.unexpected_token": {
+      "en": "unexpected token `{found}` at {line}:{column}",
+      "params": [
+        "found",
+        "line",
+        "column"
+      ],
+      "class": "U"
+    },
+    "parser.invalid_integer": {
+      "en": "invalid integer literal `{literal}` at {line}:{column}",
+      "params": [
+        "literal",
+        "line",
+        "column"
+      ],
+      "class": "U"
+    },
+    "cli.internal_compiler_error": {
+      "en": "Internal compiler error: this is a defect in the Logicodex compiler, not in your program. Please report it and include the detail line below.",
+      "params": [],
+      "class": "U"
+    },
+    "cli.unknown_profile": {
+      "en": "unknown profile `{profile}` (expected: bare, std, safe, actor, service)",
+      "params": [
+        "profile"
+      ],
+      "class": "U"
+    },
+    "cli.profile_safe_not_implemented": {
+      "en": "the `safe` profile (capability enforcement) is not implemented yet; capability types exist but are not enforced at runtime. Use `--profile std` (print + sleep + yield) or `--profile bare`. See docs/runtime/PROFILES.md for current profile readiness.",
+      "params": [],
+      "class": "U"
+    },
+    "cli.profile_service_not_implemented": {
+      "en": "the `service` profile (local reactor/health/metrics) is not implemented yet. Use `--profile std` (print + sleep + yield) or `--profile bare`. See docs/runtime/PROFILES.md for current profile readiness.",
+      "params": [],
+      "class": "U"
+    },
+    "cli.unknown_grant_capability": {
+      "en": "unknown capability `{capability}` for --grant; expected one of: console, storage.read, storage.write",
+      "params": [
+        "capability"
+      ],
+      "class": "U"
+    },
+    "cli.manifest_error": {
+      "en": "manifest error: {error}",
+      "params": [
+        "error"
+      ],
+      "class": "U"
+    },
+    "cli.write_runtime_assembly_failed": {
+      "en": "failed to write runtime assembly {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.write_actor_runtime_failed": {
+      "en": "failed to write actor runtime source {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.module_loading_failed": {
+      "en": "module loading failed: {error}",
+      "params": [
+        "error"
+      ],
+      "class": "U"
+    },
+    "cli.hir_lowering_failed": {
+      "en": "HIR lowering failed: {details}",
+      "params": [
+        "details"
+      ],
+      "class": "U"
+    },
+    "cli.hir_lowering_frame": {
+      "en": "HIR lowering failed:",
+      "params": [],
+      "class": "U"
+    },
+    "cli.actor_runtime_unavailable": {
+      "en": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
+      "params": [
+        "op"
+      ],
+      "class": "U"
+    },
+    "cli.wasm_raylib_unsupported": {
+      "en": "WASM target does not support Raylib graphics functions ({count} found: {names}). Use WebGL or Canvas API via the WASM host instead.",
+      "params": [
+        "count",
+        "names"
+      ],
+      "class": "U"
+    },
+    "cli.write_security_plan_failed": {
+      "en": "failed to write security attestation plan {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.write_freestanding_plan_failed": {
+      "en": "failed to write freestanding target plan {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.read_source_failed": {
+      "en": "failed to read Logicodex source file {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.load_dictionary_failed": {
+      "en": "failed to load dictionary {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.source_extension_required": {
+      "en": "Logicodex source files must use the official .ldx extension: {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.linker_invoke_failed": {
+      "en": "failed to invoke linker `{linker}`",
+      "params": [
+        "linker"
+      ],
+      "class": "U"
+    },
+    "cli.linker_failed": {
+      "en": "linker `{linker}` failed with status {status}",
+      "params": [
+        "linker",
+        "status"
+      ],
+      "class": "U"
+    },
+    "cli.capability_check_failed": {
+      "en": "capability check failed:\n  {errors}",
+      "params": [
+        "errors"
+      ],
+      "class": "U"
+    },
+    "cli.capability_malformed": {
+      "en": "service '{service}' has a malformed capability '{capability}' (expected Domain.Operation)",
+      "params": [
+        "service",
+        "capability"
+      ],
+      "class": "U"
+    },
+    "cli.capability_not_standard": {
+      "en": "warning: service '{service}' requires '{capability}', which is not in the standard capability vocabulary",
+      "params": [
+        "service",
+        "capability"
+      ],
+      "class": "U"
+    },
+    "codegen.failure_action_unsupported_hosted_target": {
+      "en": "runtime {what} failure action is not implemented for this hosted target `{native_triple}` (only Linux x86_64 is defined by the D1 policy); {feature} is rejected until a per-target policy exists",
+      "params": [
+        "what",
+        "native_triple",
+        "feature"
+      ],
+      "class": "R"
+    },
+    "codegen.failure_action_unsupported_wasm": {
+      "en": "runtime {what} failure action is not implemented for the wasm target; {feature} is rejected until a per-target policy exists",
+      "params": [
+        "what",
+        "feature"
+      ],
+      "class": "R"
+    },
+    "codegen.callable_signature_type_unsupported": {
+      "en": "unsupported codegen path: type {kind} is not lowered in callable signatures yet",
+      "params": [
+        "kind"
+      ],
+      "class": "R"
+    },
+    "codegen.global_symbol_unsupported": {
+      "en": "unsupported codegen path: global symbol expressions are not implemented yet",
+      "params": [],
+      "class": "R"
+    },
+    "codegen.array_literal_not_local_initializer": {
+      "en": "unsupported codegen path: array literals are only supported as typed local initializers",
+      "params": [],
+      "class": "R"
+    },
+    "codegen.text_array_element_unsupported": {
+      "en": "unsupported codegen path: owned text (STR[N]) array elements are not lowered in Stage B",
+      "params": [],
+      "class": "R"
+    },
+    "codegen.color_constructor_literal_only": {
+      "en": "unsupported codegen path: Color constructor currently requires literal byte arguments",
+      "params": [],
+      "class": "R"
+    },
+    "codegen.print_owned_text_needs_hosted_target": {
+      "en": "unsupported codegen path: `print` of owned text requires the hosted Linux x86_64 target",
+      "params": [],
+      "class": "R"
+    },
+    "codegen.semantic_gate_rejected_lowered_input": {
+      "en": "semantic gate rejected lowered codegen input:",
+      "params": [],
+      "class": "R"
+    },
+    "codegen.emit_object_failed": {
+      "en": "failed to emit object file {path}: {os_error}",
+      "params": [
+        "path",
+        "os_error"
+      ],
+      "class": "U"
+    },
+    "codegen.emit_wasm_failed": {
+      "en": "failed to emit wasm file {path}: {os_error}",
+      "params": [
+        "path",
+        "os_error"
+      ],
+      "class": "U"
+    },
+    "codegen.write_ir_failed": {
+      "en": "failed to write LLVM IR {path}: {os_error}",
+      "params": [
+        "path",
+        "os_error"
+      ],
+      "class": "U"
     }
   }
 }

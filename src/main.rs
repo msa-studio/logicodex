@@ -37,7 +37,7 @@ use parser::{CompilerPipeline, Parser};
 // - selected semantic types remain imported by non-canonical subsystems.
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, ExitCode};
 
 const LOGICODEX_LOGO: &str = concat!(
     r#"=========================================================
@@ -113,25 +113,23 @@ impl Profile {
             "safe" => Ok(Profile::Safe),
             "actor" => Ok(Profile::Actor),
             "service" => Ok(Profile::Service),
-            other => Err(anyhow::anyhow!(
-                "unknown profile `{other}` (expected: bare, std, safe, actor, service)"
+            other => Err(catalog_error(
+                "cli.unknown_profile",
+                &[("profile", other.to_string())],
             )),
         }
     }
 
-    /// Profiles whose runtime is not yet implemented return Some(reason).
-    /// bare/std are fully real today; the rest are reserved with honest status.
-    fn pending_reason(self) -> Option<&'static str> {
+    /// Profiles whose runtime is not yet implemented return the catalog key of
+    /// their message. bare/std are fully real today; the rest are reserved with
+    /// honest status.
+    fn pending_message(self) -> Option<&'static str> {
         match self {
             // bare/std: real today. actor: real now too — the pthread runtime
             // (runtime_actor.c) provides spawn/join. safe/service remain pending.
             Profile::Bare | Profile::Std | Profile::Actor => None,
-            Profile::Safe => Some(
-                "the `safe` profile (capability enforcement) is not implemented yet;                  capability types exist but are not enforced at runtime",
-            ),
-            Profile::Service => Some(
-                "the `service` profile (local reactor/health/metrics) is not implemented yet",
-            ),
+            Profile::Safe => Some("cli.profile_safe_not_implemented"),
+            Profile::Service => Some("cli.profile_service_not_implemented"),
         }
     }
 }
@@ -218,7 +216,46 @@ enum Commands {
     },
 }
 
-fn main() -> Result<()> {
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            report_failure(&error);
+            // Same status the default `Result` return used for a failed compile.
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Catalog failures print as before (`Error: <chain>`); anything else is an
+/// internal compiler error under the bilingual catalog header (A19-1 2.3).
+fn report_failure(error: &anyhow::Error) {
+    if messages::is_catalog_failure(error) {
+        eprintln!("Error: {error:?}");
+    } else {
+        eprintln!("{}", messages::render_internal_error(error));
+    }
+}
+
+/// An error whose bilingual message comes from the NR-3 catalog.
+fn catalog_error(id: &str, fields: &[(&str, String)]) -> anyhow::Error {
+    anyhow::Error::new(messages::CatalogError::new(id, fields))
+}
+
+/// Context for a failed file operation, rendered from the catalog.
+fn field_context(id: &str, field: &str, value: &str) -> messages::CatalogError {
+    messages::CatalogError::new(id, &[(field, value.to_string())])
+}
+
+fn path_error(id: &str, path: &Path) -> anyhow::Error {
+    anyhow::Error::new(path_context(id, path))
+}
+
+fn path_context(id: &str, path: &Path) -> messages::CatalogError {
+    messages::CatalogError::new(id, &[("path", path.display().to_string())])
+}
+
+fn run() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
         Some(Commands::Logo) => {
@@ -239,7 +276,7 @@ fn main() -> Result<()> {
         }) => {
             let pipeline = pipeline
                 .parse::<CompilerPipeline>()
-                .map_err(anyhow::Error::msg)?;
+                .map_err(|rendered| anyhow::Error::new(messages::RenderedDiagnostics(rendered)))?;
             let profile = Profile::parse(&profile)?;
             compile(
                 &file,
@@ -291,8 +328,9 @@ fn parse_grant_flags(grant: &[String]) -> Result<semantic_gate::IoGrants> {
             "storage.write" => grants.storage_write = true,
             "console" => grants.console = true,
             other => {
-                return Err(anyhow::anyhow!(
-                    "unknown capability `{other}` for --grant; expected one of: console, storage.read, storage.write"
+                return Err(catalog_error(
+                    "cli.unknown_grant_capability",
+                    &[("capability", other.to_string())],
                 ))
             }
         }
@@ -331,7 +369,7 @@ fn io_gate_for(
 ) -> Result<semantic_gate::IoGate> {
     let mut grants = parse_grant_flags(grant)?;
     let (manifest_read, manifest_write) =
-        lod::storage_grants_for_source(file).map_err(|e| anyhow::anyhow!("{e}"))?;
+        lod::storage_grants_for_source(file).map_err(manifest_error)?;
     grants.storage_read |= manifest_read;
     grants.storage_write |= manifest_write;
     let triple = inkwell::targets::TargetMachine::get_default_triple();
@@ -339,6 +377,15 @@ fn io_gate_for(
     let target = target_class_for_triple(target, &triple);
     grants.console |= target == semantic_gate::TargetClass::HostedLinuxX86_64;
     Ok(semantic_gate::IoGate { target, grants })
+}
+
+/// Already-rendered catalog diagnostics, printed unchanged.
+fn rendered_diagnostics(rendered: String) -> anyhow::Error {
+    anyhow::Error::new(messages::RenderedDiagnostics(rendered))
+}
+
+fn manifest_error<E: std::fmt::Display>(error: E) -> anyhow::Error {
+    catalog_error("cli.manifest_error", &[("error", error.to_string())])
 }
 
 fn compile(
@@ -357,10 +404,8 @@ fn compile(
     // Profiles whose runtime is not implemented yet fail early with an honest,
     // actionable message (consistent with the actor/channel compile guard).
     // bare/std proceed normally.
-    if let Some(reason) = profile.pending_reason() {
-        return Err(anyhow::anyhow!(
-            "{reason}. Use `--profile std` (print + sleep + yield) or `--profile bare`.              See docs/runtime/PROFILES.md for current profile readiness."
-        ));
+    if let Some(message) = profile.pending_message() {
+        return Err(catalog_error(message, &[]));
     }
     let target = CompilationTarget::parse(target_name)?;
     let output_path = output.unwrap_or_else(|| default_output(file, object_only));
@@ -422,7 +467,7 @@ fn compile(
 
     let runtime_asm = output_path.with_extension("runtime.s");
     fs::write(&runtime_asm, os::runtime_assembly())
-        .with_context(|| format!("failed to write runtime assembly {}", runtime_asm.display()))?;
+        .with_context(|| path_context("cli.write_runtime_assembly_failed", &runtime_asm))?;
     // Build the link spec from the runtime profile. bare/std need nothing extra.
     // actor needs the audited pthread runtime (runtime_actor.c) + -lpthread,
     // both Logicodex-decided (runtime_libs channel), never user-requested.
@@ -433,9 +478,8 @@ fn compile(
         // binary (include_str!), written to a temp file next to the output so cc
         // can compile+link it. The user cannot substitute or inject this C.
         let rt_src = output_path.with_extension("runtime_actor.c");
-        fs::write(&rt_src, include_str!("runtime/runtime_actor.c")).with_context(|| {
-            format!("failed to write actor runtime source {}", rt_src.display())
-        })?;
+        fs::write(&rt_src, include_str!("runtime/runtime_actor.c"))
+            .with_context(|| path_context("cli.write_actor_runtime_failed", &rt_src))?;
         link_spec.extra_sources.push(rt_src.clone());
         link_spec.runtime_libs.push("pthread".to_string());
         _actor_rt_tmp = Some(rt_src);
@@ -443,9 +487,7 @@ fn compile(
     // lod Stage 0: pull external C libraries to link from logicodex.toml
     // ([dependencies.c.*].link). These go in the user_libs channel (explicit,
     // user-requested) -- never auto-linked. No manifest -> nothing added.
-    if let Some((manifest, _)) =
-        lod::Manifest::discover(file).map_err(|e| anyhow::anyhow!("{e}"))?
-    {
+    if let Some((manifest, _)) = lod::Manifest::discover(file).map_err(manifest_error)? {
         link_spec.user_libs.extend(manifest.user_libs());
     }
     link_executable(
@@ -614,17 +656,17 @@ fn source_span_for_first_line_keyword(source: &str, keyword: &str) -> Option<spa
 fn semantic_type_mismatch_span(source: &str, diagnostic: &span::Diagnostic) -> Option<span::Span> {
     let msg = format!("{} {}", diagnostic.message_ms, diagnostic.message_en).to_lowercase();
 
-    if msg.contains("return") || msg.contains("pulangan") {
+    if msg.contains("return") {
         return source_span_for_first_line_keyword(source, "return")
             .or_else(|| source_span_for_first_line_keyword(source, "function"))
             .or_else(|| source_span_for_first_line_keyword(source, "let"));
     }
 
-    if msg.contains("condition") || msg.contains("syarat") || msg.contains("if condition") {
+    if msg.contains("condition") || msg.contains("if condition") {
         return source_span_for_first_line_keyword(source, "if");
     }
 
-    if msg.contains("index") || msg.contains("indeks") {
+    if msg.contains("index") {
         if let Some(start) = source.find('[') {
             if let Some(end_rel) = source[start..].find(']') {
                 let needle = &source[start..start + end_rel + 1];
@@ -633,7 +675,7 @@ fn semantic_type_mismatch_span(source: &str, diagnostic: &span::Diagnostic) -> O
         }
     }
 
-    if msg.contains("argument") || msg.contains("argumen") || msg.contains("parameter") {
+    if msg.contains("argument") || msg.contains("parameter") {
         if let Some(call_start) = source.rfind('(') {
             if let Some(call_end_rel) = source[call_start..].find(')') {
                 let needle = &source[call_start..call_start + call_end_rel + 1];
@@ -642,11 +684,7 @@ fn semantic_type_mismatch_span(source: &str, diagnostic: &span::Diagnostic) -> O
         }
     }
 
-    if msg.contains("assignment")
-        || msg.contains("penetapan")
-        || msg.contains("binding")
-        || msg.contains("let")
-    {
+    if msg.contains("assignment") || msg.contains("binding") || msg.contains("let") {
         if let Some(span) = source_span_for_first_line_keyword(source, "let") {
             return Some(span);
         }
@@ -705,14 +743,16 @@ fn semantic_diagnostics_error(
     mut diagnostics: Vec<span::Diagnostic>,
 ) -> anyhow::Error {
     recover_semantic_diagnostic_spans(source, &mut diagnostics);
-    anyhow::anyhow!(format_v130_diagnostics(&diagnostics))
+    rendered_diagnostics(format_v130_diagnostics(&diagnostics))
 }
 
 fn hir_lowering_error(source: &str, mut diagnostics: Vec<span::Diagnostic>) -> anyhow::Error {
     recover_hir_lowering_spans(source, &mut diagnostics);
-    anyhow::anyhow!(
-        "HIR lowering failed:\n{}",
-        format_v130_diagnostics(&diagnostics)
+    // The English frame text is unchanged; the catalog adds the Malay half
+    // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
+    anyhow::Error::new(
+        messages::CatalogError::new("cli.hir_lowering_frame", &[])
+            .with_detail(format_v130_diagnostics(&diagnostics)),
     )
 }
 
@@ -757,7 +797,7 @@ fn lower_with_modules(
     };
 
     let graph = module_loader::load_graph(file, &parse)
-        .map_err(|e| anyhow::anyhow!("module loading failed: {e}"))?;
+        .map_err(|e| catalog_error("cli.module_loading_failed", &[("error", e.to_string())]))?;
 
     // The loader emits dependencies first and the root ("") last, which is the
     // exact lowering order we want.
@@ -774,7 +814,12 @@ fn lower_with_modules(
             // Imported module: function-only, mangled, no main-wrap.
             lowering
                 .lower_module_program_with_metadata(&module.name, module.program)
-                .map_err(|diags| anyhow::anyhow!("HIR lowering failed: {:?}", diags))?
+                .map_err(|diags| {
+                    catalog_error(
+                        "cli.hir_lowering_failed",
+                        &[("details", format!("{diags:?}"))],
+                    )
+                })?
         };
         merged.extend(lowered.module.items);
         for (callable, signature) in lowered.callable_signatures {
@@ -813,8 +858,8 @@ fn compile_v130_pipeline(
     grant: &[String],
 ) -> Result<codegen::CodegenArtifact> {
     // Step 1: Parse source to AST
-    let source = fs::read_to_string(file)
-        .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
+    let source =
+        fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
@@ -846,8 +891,9 @@ fn compile_v130_pipeline(
     // syntactically and semantically valid; only its runtime is missing.
     if profile != Profile::Actor {
         if let Some(op) = first_pending_actor_op(&lowered.module) {
-            return Err(anyhow::anyhow!(
-            "actor/channel runtime not available yet: this program uses `{op}`,              which is parsed and code-generated but has no runtime backend in              this build (reserved for Phase B, pthread-based). It type-checks              (`check` passes), but cannot be linked into a runnable executable.                  See docs/runtime/PROFILES.md (actor profile: runtime-pending)."
+            return Err(catalog_error(
+                "cli.actor_runtime_unavailable",
+                &[("op", op.to_string())],
             ));
         }
     }
@@ -868,11 +914,12 @@ fn compile_v130_pipeline(
             .map(|sig| sig.name.clone())
             .collect();
         if !raylib_names.is_empty() {
-            return Err(anyhow::anyhow!(
-                "WASM target does not support Raylib graphics functions ({} found: {}). \
-                 Use WebGL or Canvas API via the WASM host instead.",
-                raylib_names.len(),
-                raylib_names.join(", ")
+            return Err(catalog_error(
+                "cli.wasm_raylib_unsupported",
+                &[
+                    ("count", raylib_names.len().to_string()),
+                    ("names", raylib_names.join(", ")),
+                ],
             ));
         }
         // Remove all Raylib functions from the callable registry
@@ -887,9 +934,7 @@ fn compile_v130_pipeline(
     // declared externs can pass the FfiGatekeeper. No manifest -> default-deny
     // stays fully in force (the common case).
     let mut policy = ffi::CapabilityPolicy::with_runtime_builtins();
-    if let Some((manifest, _)) =
-        lod::Manifest::discover(file).map_err(|e| anyhow::anyhow!("{e}"))?
-    {
+    if let Some((manifest, _)) = lod::Manifest::discover(file).map_err(manifest_error)? {
         for sym in manifest.allowed_symbols() {
             policy.allow_symbol(sym);
         }
@@ -1007,12 +1052,8 @@ fn write_security_attestation_plan(output_path: &Path) -> Result<()> {
         module_hash,
         MemoryIntegrityPlan::hardened_default()
     );
-    fs::write(&plan_path, content).with_context(|| {
-        format!(
-            "failed to write security attestation plan {}",
-            plan_path.display()
-        )
-    })?;
+    fs::write(&plan_path, content)
+        .with_context(|| path_context("cli.write_security_plan_failed", &plan_path))?;
     println!(
         "Security attestation plan written to {} (module hash: {:x})",
         plan_path.display(),
@@ -1073,12 +1114,8 @@ fn write_freestanding_plan(output_path: &Path) -> Result<()> {
         features,
         access_plan
     );
-    fs::write(&plan_path, content).with_context(|| {
-        format!(
-            "failed to write freestanding target plan {}",
-            plan_path.display()
-        )
-    })?;
+    fs::write(&plan_path, content)
+        .with_context(|| path_context("cli.write_freestanding_plan_failed", &plan_path))?;
     println!(
         "Freestanding target plan written to {} (arch: {:?}, triple: {})",
         plan_path.display(),
@@ -1134,14 +1171,23 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
                 Ok(g) => {
                     if !known.contains(&(g.domain.clone(), g.operation.clone())) {
                         eprintln!(
-                            "warning: service '{}' requires '{}', which is not in the standard capability vocabulary",
-                            name, req
+                            "{}",
+                            messages::render_pair(
+                                "cli.capability_not_standard",
+                                &[
+                                    ("service", name.to_string()),
+                                    ("capability", req.to_string())
+                                ]
+                            )
                         );
                     }
                 }
-                Err(_) => errors.push(format!(
-                    "service '{}' has a malformed capability '{}' (expected Domain.Operation)",
-                    name, req
+                Err(_) => errors.push(messages::render_pair(
+                    "cli.capability_malformed",
+                    &[
+                        ("service", name.to_string()),
+                        ("capability", req.to_string()),
+                    ],
                 )),
             }
         }
@@ -1149,9 +1195,15 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
     if errors.is_empty() {
         Ok(())
     } else {
-        Err(anyhow::anyhow!(
-            "capability check failed:\n  {}",
-            errors.join("\n  ")
+        Err(catalog_error(
+            "cli.capability_check_failed",
+            &[(
+                "errors",
+                errors.join(
+                    "
+  ",
+                ),
+            )],
         ))
     }
 }
@@ -1159,8 +1211,8 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
 fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Result<()> {
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
     // This is `check`'s validation pass (the legacy Analyzer was retired).
-    let source = fs::read_to_string(file)
-        .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
+    let source =
+        fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
@@ -1190,9 +1242,7 @@ fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Res
     // lod Stage 0: `check` honours the same logicodex.toml allow-list as compile,
     // so a denied/allowed extern reports identically in both paths.
     let mut policy = ffi::CapabilityPolicy::with_runtime_builtins();
-    if let Some((manifest, _)) =
-        lod::Manifest::discover(file).map_err(|e| anyhow::anyhow!("{e}"))?
-    {
+    if let Some((manifest, _)) = lod::Manifest::discover(file).map_err(manifest_error)? {
         for sym in manifest.allowed_symbols() {
             policy.allow_symbol(sym);
         }
@@ -1258,7 +1308,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
                 attributes: Vec::new(),
                 span: span::Span::unknown(),
             })
-            .map_err(|diagnostic| anyhow::anyhow!(format_v130_diagnostic(&diagnostic)))?;
+            .map_err(|diagnostic| rendered_diagnostics(format_v130_diagnostic(&diagnostic)))?;
     }
 
     let mut symbols = hir::SymbolTable::default();
@@ -1297,7 +1347,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
     };
     let lowered = lowering
         .lower_module_with_metadata(module_ast)
-        .map_err(|diagnostics| anyhow::anyhow!(format_v130_diagnostics(&diagnostics)))?;
+        .map_err(|diagnostics| rendered_diagnostics(format_v130_diagnostics(&diagnostics)))?;
 
     let mut semantic = semantic_gate::SemanticContext {
         types,
@@ -1314,7 +1364,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
     };
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| anyhow::anyhow!(format_v130_diagnostics(&diagnostics)))?;
+        .map_err(|diagnostics| rendered_diagnostics(format_v130_diagnostics(&diagnostics)))?;
 
     Ok(())
 }
@@ -1373,8 +1423,8 @@ fn parse_and_analyze_for_target(
     pipeline: CompilerPipeline,
 ) -> Result<ast::Program> {
     ensure_ldx_source(file)?;
-    let source = fs::read_to_string(file)
-        .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
+    let source =
+        fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let mut parser = Parser::new(tokens).with_pipeline(pipeline);
@@ -1386,8 +1436,8 @@ fn parse_and_analyze_for_target(
 
 fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
     ensure_ldx_source(file)?;
-    let source = fs::read_to_string(file)
-        .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
+    let source =
+        fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     for token in Lexer::new(&source, &lexicon).tokenize()? {
         println!(
@@ -1402,7 +1452,7 @@ fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
 fn load_lexicon(dict: Option<&Path>) -> Result<Lexicon> {
     match dict {
         Some(path) => Lexicon::from_path(path)
-            .with_context(|| format!("failed to load dictionary {}", path.display())),
+            .with_context(|| path_context("cli.load_dictionary_failed", path)),
         None => Ok(Lexicon::embedded()?),
     }
 }
@@ -1411,10 +1461,7 @@ fn ensure_ldx_source(file: &Path) -> Result<()> {
     if file.extension().and_then(|e| e.to_str()) == Some("ldx") {
         Ok(())
     } else {
-        anyhow::bail!(
-            "Logicodex source files must use the official .ldx extension: {}",
-            file.display()
-        )
+        Err(path_error("cli.source_extension_required", file))
     }
 }
 
@@ -1509,11 +1556,17 @@ fn link_executable(
     }
     let status = cmd
         .status()
-        .with_context(|| format!("failed to invoke linker `{linker}`"))?;
+        .with_context(|| field_context("cli.linker_invoke_failed", "linker", &linker))?;
     if status.success() {
         Ok(())
     } else {
-        anyhow::bail!("linker `{linker}` failed with status {status}")
+        Err(catalog_error(
+            "cli.linker_failed",
+            &[
+                ("linker", linker.to_string()),
+                ("status", status.to_string()),
+            ],
+        ))
     }
 }
 

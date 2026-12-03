@@ -33,8 +33,9 @@ impl std::str::FromStr for CompilerPipeline {
             "v1.30" | "V130" | "130" => Ok(CompilerPipeline::V130),
             // `v1.21` is a deprecated alias; there is now a single engine.
             "v1.21" | "V121" | "121" => Ok(CompilerPipeline::V130),
-            _ => Err(format!(
-                "pipeline tidak dikenali: {s} / unrecognized pipeline: {s}. Expected: v1.30"
+            _ => Err(crate::messages::render_pair(
+                "parser.unrecognized_pipeline",
+                &[("pipeline", s.to_string())],
             )),
         }
     }
@@ -42,20 +43,20 @@ impl std::str::FromStr for CompilerPipeline {
 
 #[derive(Debug, Error)]
 pub enum ParseError {
-    #[error("dijangka {expected} pada {line}:{column}, ditemui `{found}` / expected {expected} at {line}:{column}, found `{found}`")]
+    #[error("{}", crate::messages::render_pair("parser.expected_token", &[("expected", .expected.clone()), ("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     Expected {
         expected: String,
         found: String,
         line: usize,
         column: usize,
     },
-    #[error("token tidak dijangka `{found}` pada {line}:{column} / unexpected token `{found}` at {line}:{column}")]
+    #[error("{}", crate::messages::render_pair("parser.unexpected_token", &[("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     Unexpected {
         found: String,
         line: usize,
         column: usize,
     },
-    #[error("literal integer tidak sah `{literal}` pada {line}:{column} / invalid integer literal `{literal}` at {line}:{column}")]
+    #[error("{}", crate::messages::render_pair("parser.invalid_integer", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     InvalidInteger {
         literal: String,
         line: usize,
@@ -1614,7 +1615,7 @@ impl Parser {
                     }
                 }
                 let close = self
-                    .consume(TokenKind::RightParen, "')' selepas argumen")?
+                    .consume(TokenKind::RightParen, "')' after arguments")?
                     .clone();
                 return Ok(Expr::Call {
                     callee: Box::new(Expr::Variable(name)),
@@ -1627,7 +1628,7 @@ impl Parser {
             if self.check(TokenKind::LeftBracket) {
                 self.advance(); // consume '['
                 let index = self.expression()?;
-                self.consume(TokenKind::RightBracket, "']' selepas indeks")?;
+                self.consume(TokenKind::RightBracket, "']' after index")?;
                 return Ok(Expr::Index {
                     base: Box::new(Expr::Variable(name)),
                     index: Box::new(index),

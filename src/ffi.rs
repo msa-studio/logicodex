@@ -205,14 +205,8 @@ impl<'a> FfiGatekeeper<'a> {
         {
             return Err(ffi_error(
                 call_span,
-                format!(
-                    "Ralat: Panggilan fungsi luar '{}' memerlukan blok unsafe",
-                    signature.name
-                ),
-                format!(
-                    "Error: External function call '{}' requires an unsafe block",
-                    signature.name
-                ),
+                "ffi.extern_call_needs_unsafe",
+                &[("name", signature.name.to_string())],
             ));
         }
 
@@ -220,34 +214,23 @@ impl<'a> FfiGatekeeper<'a> {
         if !signature.is_variadic && args.len() != signature.params.len() {
             return Err(ffi_error(
                 call_span,
-                format!(
-                    "Ralat: Fungsi '{}' memerlukan {} argumen tetapi menerima {}",
-                    signature.name,
-                    signature.params.len(),
-                    args.len()
-                ),
-                format!(
-                    "Error: Function '{}' expects {} argument(s) but received {}",
-                    signature.name,
-                    signature.params.len(),
-                    args.len()
-                ),
+                "ffi.argument_count_mismatch",
+                &[
+                    ("name", signature.name.to_string()),
+                    ("expected", signature.params.len().to_string()),
+                    ("found", args.len().to_string()),
+                ],
             ));
         }
 
         if signature.is_variadic && args.len() < signature.params.len() {
             return Err(ffi_error(
                 call_span,
-                format!(
-                    "Ralat: Fungsi variadik '{}' memerlukan sekurang-kurangnya {} argumen",
-                    signature.name,
-                    signature.params.len()
-                ),
-                format!(
-                    "Error: Variadic function '{}' expects at least {} argument(s)",
-                    signature.name,
-                    signature.params.len()
-                ),
+                "ffi.variadic_argument_count",
+                &[
+                    ("name", signature.name.to_string()),
+                    ("expected", signature.params.len().to_string()),
+                ],
             ));
         }
 
@@ -259,20 +242,19 @@ impl<'a> FfiGatekeeper<'a> {
             if !self.is_compatible_with_coercion(actual.ty.id, *expected) {
                 return Err(ffi_error(
                     actual.span,
-                    format!(
-                        "Ralat: Argumen {} untuk fungsi '{}' mempunyai jenis yang tidak sepadan (diperlukan: {}, diterima: {})",
-                        index + 1,
-                        signature.name,
-                        self.types.type_name(*expected).unwrap_or_default(),
-                        self.types.type_name(actual.ty.id).unwrap_or_default(),
-                    ),
-                    format!(
-                        "Error: Argument {} for function '{}' has an incompatible type (expected: {}, got: {})",
-                        index + 1,
-                        signature.name,
-                        self.types.type_name(*expected).unwrap_or_default(),
-                        self.types.type_name(actual.ty.id).unwrap_or_default(),
-                    ),
+                    "ffi.argument_type_mismatch",
+                    &[
+                        ("position", (index + 1).to_string()),
+                        ("name", signature.name.to_string()),
+                        (
+                            "expected",
+                            self.types.type_name(*expected).unwrap_or_default(),
+                        ),
+                        (
+                            "found",
+                            self.types.type_name(actual.ty.id).unwrap_or_default(),
+                        ),
+                    ],
                 ));
             }
         }
@@ -287,16 +269,8 @@ impl<'a> FfiGatekeeper<'a> {
                 if !policy.is_symbol_allowed(&signature.name) {
                     return Err(ffi_error(
                         call_span,
-                        format!(
-                            "Ralat: panggilan extern '{}' ditolak oleh polisi keupayaan FFI. \
-                             Isytiharkannya dalam ffi.allow sebelum guna.",
-                            signature.name
-                        ),
-                        format!(
-                            "Error: extern call '{}' denied by FFI capability policy. \
-                             Declare it in ffi.allow before use.",
-                            signature.name
-                        ),
+                        "ffi.extern_denied_by_policy",
+                        &[("name", signature.name.to_string())],
                     ));
                 }
             }
@@ -348,13 +322,14 @@ impl<'a> FfiGatekeeper<'a> {
     }
 }
 
-/// Helper: create an FFI diagnostic with dual messages.
-fn ffi_error(span: Span, mus_msg: String, eng_msg: String) -> Diagnostic {
+/// Helper: create an FFI diagnostic whose bilingual message comes from the NR-3 catalog.
+fn ffi_error(span: Span, id: &str, fields: &[(&str, String)]) -> Diagnostic {
+    let (message_ms, message_en) = crate::messages::render(id, fields);
     Diagnostic {
         code: DiagnosticCode::FfiBoundaryViolation,
         severity: Severity::Error,
-        message_ms: mus_msg,
-        message_en: eng_msg,
+        message_ms,
+        message_en,
         primary_span: span,
         notes: Vec::new(),
     }

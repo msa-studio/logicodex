@@ -153,6 +153,13 @@ enum IndexFailureAction {
     LinuxX86_64Syscall,
 }
 
+/// A reachable lowering rejection (class R, A19-1): a catalog-backed error that
+/// `main` prints as a user failure. Each key is listed in
+/// `docs/governance/stage-b-known-lowering-gaps.json`.
+fn catalog_error(id: &str, fields: &[(&str, String)]) -> anyhow::Error {
+    anyhow::Error::new(crate::messages::CatalogError::new(id, fields))
+}
+
 /// Route the D1 failure action from the codegen target. `native_triple` is
 /// the LLVM triple of the hosted `Native` target; it, not Rust `cfg`, decides
 /// hosted support. Only Linux x86_64 is defined; every other hosted triple and
@@ -179,16 +186,19 @@ fn runtime_failure_action(
             if arch == "x86_64" && linux {
                 Ok(IndexFailureAction::LinuxX86_64Syscall)
             } else {
-                Err(anyhow!(
-                    "runtime {what} failure action is not implemented for this hosted \
-                     target `{native_triple}` (only Linux x86_64 is defined by the D1 policy); \
-                     {feature} is rejected until a per-target policy exists"
+                Err(catalog_error(
+                    "codegen.failure_action_unsupported_hosted_target",
+                    &[
+                        ("what", what.to_string()),
+                        ("native_triple", native_triple.to_string()),
+                        ("feature", feature.to_string()),
+                    ],
                 ))
             }
         }
-        CompilationTarget::Wasm => Err(anyhow!(
-            "runtime {what} failure action is not implemented for the wasm \
-             target; {feature} is rejected until a per-target policy exists"
+        CompilationTarget::Wasm => Err(catalog_error(
+            "codegen.failure_action_unsupported_wasm",
+            &[("what", what.to_string()), ("feature", feature.to_string())],
         )),
     }
 }
@@ -346,9 +356,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .i8_type()
                 .ptr_type(inkwell::AddressSpace::default())
                 .into()),
-            other => Err(anyhow!(
-                "type_id_to_llvm: unsupported type kind: {:?}",
-                other
+            other => Err(catalog_error(
+                "codegen.callable_signature_type_unsupported",
+                &[("kind", format!("{other:?}"))],
             )),
         }
     }
@@ -577,13 +587,17 @@ pub fn compile_v130_lowered_with_gate(
         io_gate,
     )
     .map_err(|diagnostics| {
-        anyhow!(
-            "semantic gate rejected lowered codegen input:\n{}",
-            diagnostics
-                .iter()
-                .map(|d| format!("[{:?}] {}", d.code, d.message_en))
-                .collect::<Vec<_>>()
-                .join("\n")
+        // Class R (LG-001). The English header is unchanged; the catalog adds the
+        // Malay half (A19-2 1.2, pinned by the cpb2 codegen-gate tests).
+        anyhow::Error::new(
+            crate::messages::CatalogError::new("codegen.semantic_gate_rejected_lowered_input", &[])
+                .with_detail(
+                    diagnostics
+                        .iter()
+                        .map(|d| format!("[{:?}] {}", d.code, d.message_en))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                ),
         )
     })?;
     let hir_module = &lowered.module;
@@ -642,10 +656,12 @@ pub fn compile_v130_lowered_with_gate(
         compiler.wrap_native_entry_point()?;
     }
 
+    // Class I (A19-2 1.3): invalid IR for a checked program is a compiler defect,
+    // reported under the ICE header. Known reproducer: LG-001.
     compiler
         .module
         .verify()
-        .map_err(|e| anyhow!("LLVM module verification failed: {e}"))?;
+        .map_err(|e| anyhow!("LLVM module verification failed:\n{e}"))?;
 
     let output_kind = if options.target.is_freestanding() {
         OutputKind::FreestandingObject
@@ -660,23 +676,18 @@ pub fn compile_v130_lowered_with_gate(
     } else {
         build_target_machine(output_kind)?
     };
+    let emit_key = if options.target.is_wasm() {
+        "codegen.emit_wasm_failed"
+    } else {
+        "codegen.emit_object_failed"
+    };
     target_machine
         .write_to_file(
             &compiler.module,
             inkwell::targets::FileType::Object,
             object_path,
         )
-        .map_err(|e| {
-            anyhow!(
-                "failed to emit {} file {}: {e}",
-                if options.target.is_wasm() {
-                    "wasm"
-                } else {
-                    "object"
-                },
-                object_path.display()
-            )
-        })?;
+        .map_err(|e| output_write_error(emit_key, object_path, &e.to_string()))?;
 
     let ir_path = if options.emit_ir {
         let mut ir_path = object_path.to_path_buf();
@@ -684,7 +695,7 @@ pub fn compile_v130_lowered_with_gate(
         compiler
             .module
             .print_to_file(&ir_path)
-            .map_err(|e| anyhow!("failed to write LLVM IR {}: {e}", ir_path.display()))?;
+            .map_err(|e| output_write_error("codegen.write_ir_failed", &ir_path, &e.to_string()))?;
         Some(ir_path)
     } else {
         None
@@ -694,6 +705,19 @@ pub fn compile_v130_lowered_with_gate(
         object_path: object_path.to_path_buf(),
         ir_path,
     })
+}
+
+/// Class U (A19-2 1.3): an output file the environment would not let us write
+/// (read-only or missing directory, full disk). The OS error text is passed
+/// as a field and is not translated.
+fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
+    anyhow::Error::new(crate::messages::CatalogError::new(
+        key,
+        &[
+            ("path", path.display().to_string()),
+            ("os_error", os_error.to_string()),
+        ],
+    ))
 }
 
 // =========================================================================
@@ -1749,9 +1773,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     None => Ok(loaded),
                 }
             }
-            HirExprKind::Global(_symbol_id) => Err(anyhow!(
-                "unsupported codegen path: global symbol expressions are not implemented yet"
-            )),
+            HirExprKind::Global(_symbol_id) => {
+                Err(catalog_error("codegen.global_symbol_unsupported", &[]))
+            }
             HirExprKind::Binary { left, op, right } => {
                 if matches!(op, BinaryOpAst::Eq | BinaryOpAst::NotEq)
                     && [left, right]
@@ -1870,7 +1894,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(encoded)
             }
             HirExprKind::OptionNone => Ok(self.i64_type.const_int(0, false)),
-            HirExprKind::Field { base, field_index, .. } => {
+            HirExprKind::Field {
+                base, field_index, ..
+            } => {
                 let base_val = self.emit_hir_expr(base, func)?;
                 let layout = match self.types.as_ref() {
                     Some(t) => match t.resolve(base.ty.id) {
@@ -1932,7 +1958,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 // (sign- or zero-extend by the target's signedness). 64-bit targets
                 // and the transitional Option/Result ABI casts are bit-identical.
                 let value = self.emit_hir_expr(expr, func)?;
-                if self.float_primitive(expr.ty).is_some() || self.float_primitive(*target).is_some()
+                if self.float_primitive(expr.ty).is_some()
+                    || self.float_primitive(*target).is_some()
                 {
                     return self.emit_float_cast(value, expr.ty, *target);
                 }
@@ -2362,8 +2389,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
             }
             HirExprKind::Index { base, index } => self.emit_hir_index_load(base, index, func),
-            HirExprKind::ArrayLiteral { .. } => Err(anyhow!(
-                "unsupported codegen path: array literals are only supported as typed local initializers"
+            HirExprKind::ArrayLiteral { .. } => Err(catalog_error(
+                "codegen.array_literal_not_local_initializer",
+                &[],
             )),
         }
     }
@@ -3083,9 +3111,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             TypeKind::Primitive(PrimitiveType::F64) => Ok(self.context.f64_type().into()),
             TypeKind::Array { element, len } => {
                 if self.text_capacity_of(*element).is_some() {
-                    return Err(anyhow!(
-                        "unsupported codegen path: owned text (STR[N]) array elements are not lowered in Stage B"
-                    ));
+                    return Err(catalog_error("codegen.text_array_element_unsupported", &[]));
                 }
                 let element_ty = self.hir_type_to_llvm(crate::types::TypeRef { id: *element })?;
                 Ok(element_ty.array_type(*len as u32).into())
@@ -3181,8 +3207,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         }
                         _ => {
                             let _val = self.emit_hir_expr(arg, func)?;
-                            return Err(anyhow!(
-                                "unsupported codegen path: Color constructor currently requires literal byte arguments"
+                            return Err(catalog_error(
+                                "codegen.color_constructor_literal_only",
+                                &[],
                             ));
                         }
                     }
@@ -3718,9 +3745,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         );
         if !hosted {
             if capacity.is_some() {
-                return Err(anyhow!(
-                    "unsupported codegen path: `print` of owned text requires the hosted \
-                     Linux x86_64 target"
+                return Err(catalog_error(
+                    "codegen.print_owned_text_needs_hosted_target",
+                    &[],
                 ));
             }
             return Ok(None);

@@ -937,31 +937,30 @@ impl<'a> LoweringContext<'a> {
     ) {
         match expr {
             ExprAst::EnumVariant { enum_name, variant } if enum_name != expected => {
-                self.push_lowering_diagnostic(DiagnosticCode::EnumTypeMismatch,
+                self.push_lowering_diagnostic(
+                    DiagnosticCode::EnumTypeMismatch,
                     span,
-                    format!(
-                        "Ralat: Varian enum `{}::{}` tidak sepadan dengan enum dijangka `{}` dalam {}",
-                        enum_name, variant, expected, context
-                    ),
-                    format!(
-                        "Error: Enum variant `{}::{}` does not match expected enum `{}` in {}",
-                        enum_name, variant, expected, context
-                    ),
+                    "hir.enum_variant_mismatch",
+                    &[
+                        ("enum_name", enum_name.to_string()),
+                        ("variant", variant.to_string()),
+                        ("expected", expected.to_string()),
+                        ("context", context.to_string()),
+                    ],
                 );
             }
             ExprAst::Call { .. } | ExprAst::QualifiedCall { .. } => {
                 if let Some(actual) = self.callable_return_enum_for_expr(expr) {
                     if actual != expected {
-                        self.push_lowering_diagnostic(DiagnosticCode::EnumTypeMismatch,
+                        self.push_lowering_diagnostic(
+                            DiagnosticCode::EnumTypeMismatch,
                             span,
-                            format!(
-                                "Ralat: Panggilan memulangkan enum `{}` tetapi enum `{}` dijangka dalam {}",
-                                actual, expected, context
-                            ),
-                            format!(
-                                "Error: Call returns enum `{}` but enum `{}` is expected in {}",
-                                actual, expected, context
-                            ),
+                            "hir.call_returns_wrong_enum",
+                            &[
+                                ("actual", actual.to_string()),
+                                ("expected", expected.to_string()),
+                                ("context", context.to_string()),
+                            ],
                         );
                     }
                 }
@@ -1396,18 +1395,12 @@ impl<'a> LoweringContext<'a> {
                 Stmt::Use { .. } => {}
                 // Everything else is not part of Stage 0's cross-module surface.
                 _ => {
-                    errors.push(Diagnostic {
-                        code: DiagnosticCode::ParserUnsupportedFeature,
-                        severity: Severity::Error,
-                        message_ms: format!(
-                            "modul `{module_name}` mengandungi pembinaan yang tidak disokong dalam Stage 0 (modul setakat ini menyokong takrifan `function` sahaja; struct/enum/extern/aktor merentas modul belum dibina)"
-                        ),
-                        message_en: format!(
-                            "module `{module_name}` contains a construct not supported in Stage 0 (modules currently support only `function` definitions; cross-module struct/enum/extern/actor is not built yet)"
-                        ),
-                        primary_span: Span::unknown(),
-                        notes: Vec::new(),
-                    });
+                    errors.push(catalog_diagnostic(
+                        DiagnosticCode::ParserUnsupportedFeature,
+                        Span::unknown(),
+                        "hir.module_unsupported_construct",
+                        &[("module_name", module_name.to_string())],
+                    ));
                 }
             }
         }
@@ -1654,14 +1647,12 @@ impl<'a> LoweringContext<'a> {
         let callable_signatures = match self.symbols.callable_signatures_snapshot() {
             Ok(signatures) => signatures,
             Err(details) => {
-                self.diagnostics.push(Diagnostic {
-                    code: DiagnosticCode::TypeMismatch,
-                    severity: Severity::Error,
-                    message_ms: format!("metadata callable dalaman tidak lengkap: {details}"),
-                    message_en: details,
-                    primary_span: Span::unknown(),
-                    notes: Vec::new(),
-                });
+                self.diagnostics.push(catalog_diagnostic(
+                    DiagnosticCode::TypeMismatch,
+                    Span::unknown(),
+                    "hir.callable_metadata_incomplete",
+                    &[("details", details)],
+                ));
                 return Err(std::mem::take(&mut self.diagnostics));
             }
         };
@@ -1688,8 +1679,8 @@ impl<'a> LoweringContext<'a> {
                     self.push_lowering_diagnostic(
                         DiagnosticCode::CallableMetadataIntegrity,
                         span,
-                        format!("Ralat: fungsi `{name}` tiada identiti callable pra-laluan"),
-                        format!("Error: function `{name}` has no pre-pass callable identity"),
+                        "hir.callable_prepass_identity_missing",
+                        &[("name", name.clone())],
                     );
                     CallableId(u32::MAX)
                 });
@@ -1907,18 +1898,8 @@ impl<'a> LoweringContext<'a> {
             // would deadlock at runtime), we fail honestly at compile time.
             self.push_lowering_error(
                 span,
-                format!(
-                    "Ralat: penangkapan saluran rentas-pelakon belum disokong. \
-                     Saluran '{name}' tidak wujud dalam skop ini (mungkin \
-                     diisytihar di luar pelakon). Guna saluran skop-sama sahaja, \
-                     atau tunggu B.1b (actor capture)."
-                ),
-                format!(
-                    "Cross-actor channel capture is not implemented yet. Channel \
-                     '{name}' is not in scope here (likely declared outside the \
-                     actor). Use a same-scope channel only, or wait for B.1b \
-                     (actor capture)."
-                ),
+                "hir.cross_actor_channel_capture",
+                &[("name", name.to_string())],
             );
             // Emit handle 0 so the rest of lowering proceeds; the diagnostic
             // above makes the build fail, so this never reaches runtime.
@@ -1954,8 +1935,8 @@ impl<'a> LoweringContext<'a> {
                     self.push_lowering_diagnostic(
                         DiagnosticCode::UnknownName,
                         span,
-                        format!("Ralat: Nama '{name}' tidak ditemui"),
-                        format!("Error: Name '{name}' was not found"),
+                        "hir.name_not_found",
+                        &[("name", name.to_string())],
                     );
                     HirExpr {
                         kind: HirExprKind::Global(SymbolId(u32::MAX)),
@@ -2022,19 +2003,15 @@ impl<'a> LoweringContext<'a> {
                             self.push_lowering_diagnostic(
                                 DiagnosticCode::UnknownFunction,
                                 call_span,
-                                format!("Ralat: Fungsi '{name}' tidak ditemui"),
-                                format!("Error: Function '{name}' was not found"),
+                                "hir.function_not_found",
+                                &[("name", name.to_string())],
                             );
                             CallableId(u32::MAX)
                         })
                     }
                     other => {
                         let _ = self.lower_expr(other, call_span);
-                        self.push_lowering_error(
-                            call_span,
-                            "Ralat: Ekspresi callee dinamik belum disokong".to_string(),
-                            "Error: Dynamic callee expressions are not supported yet".to_string(),
-                        );
+                        self.push_lowering_error(call_span, "hir.dynamic_callee_unsupported", &[]);
                         CallableId(u32::MAX)
                     }
                 };
@@ -2069,14 +2046,14 @@ impl<'a> LoweringContext<'a> {
                 // same-module case plain Call uses.
                 let mangled = crate::module_loader::mangle_symbol(&module, &function);
                 let callee_id = self.symbols.lookup_callable(&mangled).unwrap_or_else(|| {
-                    self.push_lowering_diagnostic(DiagnosticCode::UnknownFunction,
+                    self.push_lowering_diagnostic(
+                        DiagnosticCode::UnknownFunction,
                         span,
-                        format!(
-                            "Ralat: Fungsi `{module}.{function}` tidak ditemui (mungkin tidak diisytiharkan `public`, atau modul tidak diimport)"
-                        ),
-                        format!(
-                            "Error: Function `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)"
-                        ),
+                        "hir.qualified_function_not_found",
+                        &[
+                            ("module", module.to_string()),
+                            ("function", function.to_string()),
+                        ],
                     );
                     CallableId(u32::MAX)
                 });
@@ -2088,12 +2065,11 @@ impl<'a> LoweringContext<'a> {
                 if callee_id != CallableId(u32::MAX) && !self.symbols.is_public_callable(&mangled) {
                     self.push_lowering_error(
                         span,
-                        format!(
-                            "Ralat: Fungsi `{module}.{function}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh dipanggil dari luar modul `{module}`"
-                        ),
-                        format!(
-                            "Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`"
-                        ),
+                        "hir.qualified_function_private",
+                        &[
+                            ("module", module.to_string()),
+                            ("function", function.to_string()),
+                        ],
                     );
                 }
                 self.check_call_argument_enum_qualifiers(callee_id, &raw_args, span);
@@ -2155,14 +2131,11 @@ impl<'a> LoweringContext<'a> {
                         self.push_lowering_diagnostic(
                             DiagnosticCode::UnknownEnumVariant,
                             span,
-                            format!(
-                                "Ralat: Varian enum `{}::{}` tidak ditemui",
-                                enum_name, variant
-                            ),
-                            format!(
-                                "Error: Enum variant `{}::{}` was not found",
-                                enum_name, variant
-                            ),
+                            "hir.enum_variant_not_found",
+                            &[
+                                ("enum_name", enum_name.to_string()),
+                                ("variant", variant.to_string()),
+                            ],
                         );
                         0
                     }
@@ -2265,8 +2238,8 @@ impl<'a> LoweringContext<'a> {
                         self.push_lowering_diagnostic(
                             DiagnosticCode::UnknownFunction,
                             span,
-                            format!("Ralat: Actor `{actor_name}` tidak ditakrifkan"),
-                            format!("Error: Actor `{actor_name}` is not defined"),
+                            "hir.actor_not_defined",
+                            &[("actor_name", actor_name.to_string())],
                         );
                         CallableId(u32::MAX)
                     });
@@ -2364,14 +2337,12 @@ impl<'a> LoweringContext<'a> {
                         self.types.resolve(lowered_id),
                         crate::types::TypeKind::Unknown
                     ) {
-                        self.diagnostics.push(Diagnostic {
-                            code: DiagnosticCode::UnknownType,
-                            severity: Severity::Error,
-                            message_ms: format!("Ralat: Jenis `{name}` tidak ditemui"),
-                            message_en: format!("Error: Type `{name}` was not found"),
-                            primary_span: Span::unknown(),
-                            notes: Vec::new(),
-                        });
+                        self.diagnostics.push(catalog_diagnostic(
+                            DiagnosticCode::UnknownType,
+                            Span::unknown(),
+                            "hir.type_not_found",
+                            &[("name", name.to_string())],
+                        ));
                     }
                     lowered_id
                 }
@@ -2412,26 +2383,15 @@ impl<'a> LoweringContext<'a> {
         &mut self,
         code: DiagnosticCode,
         span: Span,
-        message_ms: String,
-        message_en: String,
+        id: &str,
+        fields: &[(&str, String)],
     ) {
-        self.diagnostics.push(Diagnostic {
-            code,
-            severity: Severity::Error,
-            message_ms,
-            message_en,
-            primary_span: span,
-            notes: Vec::new(),
-        });
+        self.diagnostics
+            .push(catalog_diagnostic(code, span, id, fields));
     }
 
-    fn push_lowering_error(&mut self, span: Span, message_ms: String, message_en: String) {
-        self.push_lowering_diagnostic(
-            DiagnosticCode::ParserUnsupportedFeature,
-            span,
-            message_ms,
-            message_en,
-        );
+    fn push_lowering_error(&mut self, span: Span, id: &str, fields: &[(&str, String)]) {
+        self.push_lowering_diagnostic(DiagnosticCode::ParserUnsupportedFeature, span, id, fields);
     }
 }
 
@@ -3282,15 +3242,27 @@ fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
 /// The existing reserved-prefix diagnostic (`__ldx_`), shared by functions
 /// (module lowering) and by locals, parameters and match bindings (A12-2.3).
 fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
+    catalog_diagnostic(
+        DiagnosticCode::ParserUnsupportedFeature,
+        span,
+        "hir.reserved_prefix",
+        &[("name", name.to_string())],
+    )
+}
+
+/// An error diagnostic whose bilingual message comes from the NR-3 catalog.
+fn catalog_diagnostic(
+    code: DiagnosticCode,
+    span: Span,
+    id: &str,
+    fields: &[(&str, String)],
+) -> Diagnostic {
+    let (message_ms, message_en) = crate::messages::render(id, fields);
     Diagnostic {
-        code: DiagnosticCode::ParserUnsupportedFeature,
+        code,
         severity: Severity::Error,
-        message_ms: format!(
-            "nama `{name}` guna awalan terpelihara `__ldx_` yang dikhaskan untuk simbol modul dalaman"
-        ),
-        message_en: format!(
-            "name `{name}` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols"
-        ),
+        message_ms,
+        message_en,
         primary_span: span,
         notes: Vec::new(),
     }

@@ -1,0 +1,6 @@
+Error: code: TypeMismatch
+span: file 0:2:5-2:11
+Ralat: Bilangan argumen fungsi `puts` tidak sepadan: dijangka 1, diterima 0 / Error: Function `puts` argument count mismatch: expected 1, got 0
+code: FfiBoundaryViolation
+span: file 0:2:5-2:11
+Ralat: Panggilan fungsi luar 'puts' memerlukan blok unsafe / Error: External function call 'puts' requires an unsafe block

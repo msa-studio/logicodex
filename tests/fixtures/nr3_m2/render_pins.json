@@ -1,0 +1,303 @@
+{
+  "comment": "Byte-identical ms/en output of every message migrated from an in-source bilingual pair (PR-19, A19-1). Template text verified against 25b0fc7 source.",
+  "pins": [
+    {
+      "key": "hir.enum_variant_mismatch",
+      "fields": {
+        "enum_name": "<enum_name>",
+        "variant": "<variant>",
+        "expected": "<expected>",
+        "context": "<context>"
+      },
+      "ms": "Ralat: Varian enum `<enum_name>::<variant>` tidak sepadan dengan enum dijangka `<expected>` dalam <context>",
+      "en": "Error: Enum variant `<enum_name>::<variant>` does not match expected enum `<expected>` in <context>"
+    },
+    {
+      "key": "hir.call_returns_wrong_enum",
+      "fields": {
+        "actual": "<actual>",
+        "expected": "<expected>",
+        "context": "<context>"
+      },
+      "ms": "Ralat: Panggilan memulangkan enum `<actual>` tetapi enum `<expected>` dijangka dalam <context>",
+      "en": "Error: Call returns enum `<actual>` but enum `<expected>` is expected in <context>"
+    },
+    {
+      "key": "hir.module_unsupported_construct",
+      "fields": {
+        "module_name": "<module_name>"
+      },
+      "ms": "modul `<module_name>` mengandungi pembinaan yang tidak disokong dalam Stage 0 (modul setakat ini menyokong takrifan `function` sahaja; struct/enum/extern/aktor merentas modul belum dibina)",
+      "en": "module `<module_name>` contains a construct not supported in Stage 0 (modules currently support only `function` definitions; cross-module struct/enum/extern/actor is not built yet)"
+    },
+    {
+      "key": "hir.callable_metadata_incomplete",
+      "fields": {
+        "details": "<details>"
+      },
+      "ms": "metadata callable dalaman tidak lengkap: <details>",
+      "en": "<details>"
+    },
+    {
+      "key": "hir.callable_prepass_identity_missing",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: fungsi `<name>` tiada identiti callable pra-laluan",
+      "en": "Error: function `<name>` has no pre-pass callable identity"
+    },
+    {
+      "key": "hir.cross_actor_channel_capture",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: penangkapan saluran rentas-pelakon belum disokong. Saluran '<name>' tidak wujud dalam skop ini (mungkin diisytihar di luar pelakon). Guna saluran skop-sama sahaja, atau tunggu B.1b (actor capture).",
+      "en": "Cross-actor channel capture is not implemented yet. Channel '<name>' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture)."
+    },
+    {
+      "key": "hir.name_not_found",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: Nama '<name>' tidak ditemui",
+      "en": "Error: Name '<name>' was not found"
+    },
+    {
+      "key": "hir.function_not_found",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: Fungsi '<name>' tidak ditemui",
+      "en": "Error: Function '<name>' was not found"
+    },
+    {
+      "key": "hir.dynamic_callee_unsupported",
+      "fields": {},
+      "ms": "Ralat: Ekspresi callee dinamik belum disokong",
+      "en": "Error: Dynamic callee expressions are not supported yet"
+    },
+    {
+      "key": "hir.qualified_function_not_found",
+      "fields": {
+        "module": "<module>",
+        "function": "<function>"
+      },
+      "ms": "Ralat: Fungsi `<module>.<function>` tidak ditemui (mungkin tidak diisytiharkan `public`, atau modul tidak diimport)",
+      "en": "Error: Function `<module>.<function>` was not found (it may not be declared `public`, or the module is not imported)"
+    },
+    {
+      "key": "hir.qualified_function_private",
+      "fields": {
+        "module": "<module>",
+        "function": "<function>"
+      },
+      "ms": "Ralat: Fungsi `<module>.<function>` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh dipanggil dari luar modul `<module>`",
+      "en": "Error: Function `<module>.<function>` is private (not declared `public`); it cannot be called from outside module `<module>`"
+    },
+    {
+      "key": "hir.enum_variant_not_found",
+      "fields": {
+        "enum_name": "<enum_name>",
+        "variant": "<variant>"
+      },
+      "ms": "Ralat: Varian enum `<enum_name>::<variant>` tidak ditemui",
+      "en": "Error: Enum variant `<enum_name>::<variant>` was not found"
+    },
+    {
+      "key": "hir.actor_not_defined",
+      "fields": {
+        "actor_name": "<actor_name>"
+      },
+      "ms": "Ralat: Actor `<actor_name>` tidak ditakrifkan",
+      "en": "Error: Actor `<actor_name>` is not defined"
+    },
+    {
+      "key": "hir.type_not_found",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: Jenis `<name>` tidak ditemui",
+      "en": "Error: Type `<name>` was not found"
+    },
+    {
+      "key": "hir.reserved_prefix",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "nama `<name>` guna awalan terpelihara `__ldx_` yang dikhaskan untuk simbol modul dalaman",
+      "en": "name `<name>` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols"
+    },
+    {
+      "key": "ffi.extern_call_needs_unsafe",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: Panggilan fungsi luar '<name>' memerlukan blok unsafe",
+      "en": "Error: External function call '<name>' requires an unsafe block"
+    },
+    {
+      "key": "ffi.argument_count_mismatch",
+      "fields": {
+        "name": "<name>",
+        "expected": "<expected>",
+        "found": "<found>"
+      },
+      "ms": "Ralat: Fungsi '<name>' memerlukan <expected> argumen tetapi menerima <found>",
+      "en": "Error: Function '<name>' expects <expected> argument(s) but received <found>"
+    },
+    {
+      "key": "ffi.variadic_argument_count",
+      "fields": {
+        "name": "<name>",
+        "expected": "<expected>"
+      },
+      "ms": "Ralat: Fungsi variadik '<name>' memerlukan sekurang-kurangnya <expected> argumen",
+      "en": "Error: Variadic function '<name>' expects at least <expected> argument(s)"
+    },
+    {
+      "key": "ffi.argument_type_mismatch",
+      "fields": {
+        "position": "<position>",
+        "name": "<name>",
+        "expected": "<expected>",
+        "found": "<found>"
+      },
+      "ms": "Ralat: Argumen <position> untuk fungsi '<name>' mempunyai jenis yang tidak sepadan (diperlukan: <expected>, diterima: <found>)",
+      "en": "Error: Argument <position> for function '<name>' has an incompatible type (expected: <expected>, got: <found>)"
+    },
+    {
+      "key": "ffi.extern_denied_by_policy",
+      "fields": {
+        "name": "<name>"
+      },
+      "ms": "Ralat: panggilan extern '<name>' ditolak oleh polisi keupayaan FFI. Isytiharkannya dalam ffi.allow sebelum guna.",
+      "en": "Error: extern call '<name>' denied by FFI capability policy. Declare it in ffi.allow before use."
+    },
+    {
+      "key": "layout.struct_layout_not_cached",
+      "fields": {
+        "id": "<id>"
+      },
+      "ms": "Ralat: StructLayoutId(<id>) tidak ditemui dalam cache",
+      "en": "Error: StructLayoutId(<id>) not found in layout cache. Register struct with intern_struct() first."
+    },
+    {
+      "key": "layout.no_valid_layout",
+      "fields": {
+        "ty": "<ty>"
+      },
+      "ms": "Ralat: Jenis '<ty>' belum mempunyai layout memori yang sah",
+      "en": "Error: Type '<ty>' does not have a valid memory layout yet"
+    },
+    {
+      "key": "layout.arithmetic_overflow",
+      "fields": {
+        "error": "<error>"
+      },
+      "ms": "Ralat: Limpahan pengiraan layout memori: <error>",
+      "en": "Error: Memory layout arithmetic overflow: <error>"
+    },
+    {
+      "key": "lexer.dictionary_read",
+      "fields": {
+        "path": "<path>",
+        "source": "<source>"
+      },
+      "ms": "gagal membaca dictionary <path>: <source>",
+      "en": "failed to read dictionary <path>: <source>"
+    },
+    {
+      "key": "lexer.dictionary_parse",
+      "fields": {
+        "path": "<path>",
+        "source": "<source>"
+      },
+      "ms": "gagal menghuraikan dictionary <path>: <source>",
+      "en": "failed to parse dictionary <path>: <source>"
+    },
+    {
+      "key": "lexer.unknown_identity",
+      "fields": {
+        "identity": "<identity>"
+      },
+      "ms": "identiti token dictionary tidak diketahui `<identity>`",
+      "en": "unknown dictionary token identity `<identity>`"
+    },
+    {
+      "key": "lexer.identifier_alias_collision",
+      "fields": {
+        "alias": "<alias>"
+      },
+      "ms": "alias identiti `<alias>` bertembung dengan kata kunci",
+      "en": "identifier alias `<alias>` collides with a keyword"
+    },
+    {
+      "key": "lexer.unexpected_character",
+      "fields": {
+        "ch": "<ch>",
+        "line": "<line>",
+        "column": "<column>"
+      },
+      "ms": "aksara tidak dijangka `<ch>` pada <line>:<column>",
+      "en": "unexpected character `<ch>` at <line>:<column>"
+    },
+    {
+      "key": "lexer.integer_overflow",
+      "fields": {
+        "literal": "<literal>",
+        "line": "<line>",
+        "column": "<column>"
+      },
+      "ms": "literal integer `<literal>` pada <line>:<column> tidak muat dalam i64",
+      "en": "integer literal `<literal>` at <line>:<column> does not fit in i64"
+    },
+    {
+      "key": "lexer.unterminated_string",
+      "fields": {
+        "line": "<line>",
+        "column": "<column>"
+      },
+      "ms": "literal string tidak ditutup pada <line>:<column>",
+      "en": "unterminated string literal at <line>:<column>"
+    },
+    {
+      "key": "parser.unrecognized_pipeline",
+      "fields": {
+        "pipeline": "<pipeline>"
+      },
+      "ms": "pipeline tidak dikenali: <pipeline>",
+      "en": "unrecognized pipeline: <pipeline>. Expected: v1.30"
+    },
+    {
+      "key": "parser.expected_token",
+      "fields": {
+        "expected": "<expected>",
+        "line": "<line>",
+        "column": "<column>",
+        "found": "<found>"
+      },
+      "ms": "dijangka <expected> pada <line>:<column>, ditemui `<found>`",
+      "en": "expected <expected> at <line>:<column>, found `<found>`"
+    },
+    {
+      "key": "parser.unexpected_token",
+      "fields": {
+        "found": "<found>",
+        "line": "<line>",
+        "column": "<column>"
+      },
+      "ms": "token tidak dijangka `<found>` pada <line>:<column>",
+      "en": "unexpected token `<found>` at <line>:<column>"
+    },
+    {
+      "key": "parser.invalid_integer",
+      "fields": {
+        "literal": "<literal>",
+        "line": "<line>",
+        "column": "<column>"
+      },
+      "ms": "literal integer tidak sah `<literal>` pada <line>:<column>",
+      "en": "invalid integer literal `<literal>` at <line>:<column>"
+    }
+  ]
+}

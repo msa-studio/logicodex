@@ -1,0 +1,4 @@
+Error: penurunan HIR gagal: / HIR lowering failed:
+code: EnumTypeMismatch
+span: file 0:9:5-9:34
+Ralat: Varian enum `Other::Ready` tidak sepadan dengan enum dijangka `Status` dalam binding / Error: Enum variant `Other::Ready` does not match expected enum `Status` in binding

@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "record": "stage-b-known-lowering-gaps",
+  "authority": "docs/governance/stage-b-pr19-amendment-a19-1.md (A19-1 2.2, class R), docs/governance/stage-b-audit-response-aud-1.md (B-Q1) and docs/governance/stage-b-pr19-decisions-a19-2-and-aud2-response.md (A19-2 1.3)",
+  "invariant": "Every program accepted by `logicodex check` must compile, or be listed here with a gap ID and its owning PR. This file must be empty for Stage B closure (PR-29/PR-30).",
+  "created_by": "PR-19 / NR-2 M2",
+  "classification_record": "docs/governance/nr2-message-classification.json",
+  "gaps": [
+    {
+      "id": "LG-001",
+      "summary": "By-value array parameters and array return values pass `check` but are rejected when compiling",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs (HirExprKind::ArrayLiteral arm of emit_hir_expr; semantic-gate re-check at compile entry)",
+      "catalog_keys": [
+        "codegen.array_literal_not_local_initializer",
+        "codegen.semantic_gate_rejected_lowered_input"
+      ],
+      "class_i_reproducer": "The by-value array parameter probe below also reaches LLVM module verification, which is class I (A19-2 1.3): it is reported as an internal compiler error, not as a class R rejection, and is the known defect reproducer for that path. PR-26b removes the defect; PR-25's B-Q1 property test is the systematic guard.",
+      "probe": "function len3(xs: [I64; 3]) -> I64 begin return 3; end; main calls len3 with a [I64; 3] local",
+      "check": "PASS",
+      "compile": "FAIL: LLVM module verification failed: Call parameter type does not match function signature (parameter); array literals are only supported as typed local initializers (return)",
+      "evidence": "tests/p1b3_array_codegen_barrier.rs"
+    },
+    {
+      "id": "LG-002",
+      "summary": "A bare function or global name used as a value (`let x = main;`) passes `check` but has no lowering",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs HirExprKind::Global arm of emit_hir_expr",
+      "catalog_keys": [
+        "codegen.global_symbol_unsupported"
+      ],
+      "probe": "function main() -> I64 begin let x = main; return 0; end",
+      "check": "PASS",
+      "compile": "FAIL: global symbol expressions are not implemented yet"
+    },
+    {
+      "id": "LG-003",
+      "summary": "Arrays whose element type is owned text `STR[N]` pass `check` but are not lowered",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs hir_type_to_llvm (TypeKind::Array arm)",
+      "catalog_keys": [
+        "codegen.text_array_element_unsupported"
+      ],
+      "probe": "function f(xs: [STR[4]; 2]) -> I64 begin return 1; end; function main() -> I64 begin return 0; end",
+      "check": "PASS",
+      "compile": "FAIL: owned text (STR[N]) array elements are not lowered in Stage B"
+    },
+    {
+      "id": "LG-004",
+      "summary": "A user struct named `Color` constructed with a non-literal argument passes `check` but hits the Raylib packed-color path",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs emit_hir_struct_constructor (\"Color\" arm)",
+      "catalog_keys": [
+        "codegen.color_constructor_literal_only"
+      ],
+      "probe": "struct Color with four I64 fields; let col = Color(a, 1, 2, 3) with a a non-literal local",
+      "check": "PASS",
+      "compile": "FAIL: Color constructor currently requires literal byte arguments"
+    },
+    {
+      "id": "LG-005",
+      "summary": "`print` of owned text passes `check` (which always checks as hosted native) but is rejected when compiling for wasm or freestanding",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs print lowering (hosted-target guard)",
+      "catalog_keys": [
+        "codegen.print_owned_text_needs_hosted_target"
+      ],
+      "probe": "let s: STR[4] = \"ab\"; print(s); compiled with --target wasm and with --target freestanding",
+      "check": "PASS",
+      "compile": "FAIL: `print` of owned text requires the hosted Linux x86_64 target"
+    },
+    {
+      "id": "LG-006",
+      "summary": "Dynamic array indexing and text runtime-failure paths pass `check` but have no per-target failure action for wasm or for non-Linux-x86_64 hosted targets",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs runtime_failure_action",
+      "catalog_keys": [
+        "codegen.failure_action_unsupported_wasm",
+        "codegen.failure_action_unsupported_hosted_target"
+      ],
+      "probe": "let xs: [I64; 3] = [1, 2, 3]; let i: I64 = 1; return xs[i]; compiled with --target wasm (the hosted non-Linux-x86_64 arm is the same rejection and was not probed: the probe host is Linux x86_64)",
+      "check": "PASS",
+      "compile": "FAIL: runtime array bounds failure action is not implemented for the wasm target",
+      "exit_path": "A19-2 1.3: intended D1 behaviour, but the rejection happens in codegen, so `check` accepts what `compile` rejects. PR-26b moves it into `semantic_gate` using the target class PR-17 already passes in (`IoGate.target`; may be renamed to a general `TargetClass` field). It then becomes class U and this entry leaves the gaps file."
+    },
+    {
+      "id": "LG-007",
+      "summary": "Extern signatures that use array, Option/Result, or `String` types pass `check` but cannot be lowered to an LLVM signature",
+      "owning_pr": "PR-26b",
+      "site": "src/codegen.rs type_id_to_llvm",
+      "catalog_keys": [
+        "codegen.callable_signature_type_unsupported"
+      ],
+      "probe": "extern \"C\" fn f(xs: [I64; 3]) -> I64; (also -> Option<I64>, -> STR)",
+      "check": "PASS",
+      "compile": "FAIL: type Array { .. } is not lowered in callable signatures yet"
+    }
+  ],
+  "classification_rule": "R = a known, intentional `not supported in Stage B` rejection that lives in codegen; I = anything that indicates a compiler defect; U = anything the user or environment can cause. Only R entries are listed here (LG-001..LG-007)."
+}

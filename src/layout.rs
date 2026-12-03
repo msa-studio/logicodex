@@ -187,15 +187,8 @@ impl<'a> LayoutEngine<'a> {
                     Some(layout) => Ok((layout.total_size_bytes, layout.alignment_bytes)),
                     None => Err(layout_error(
                         span,
-                        format!(
-                            "Ralat: StructLayoutId({}) tidak ditemui dalam cache",
-                            layout_id.0
-                        ),
-                        format!(
-                            "Error: StructLayoutId({}) not found in layout cache. \
-                             Register struct with intern_struct() first.",
-                            layout_id.0
-                        ),
+                        "layout.struct_layout_not_cached",
+                        &[("id", layout_id.0.to_string())],
                     )),
                 }
             }
@@ -205,8 +198,8 @@ impl<'a> LayoutEngine<'a> {
             }
             Some(TypeKind::Never) | Some(TypeKind::Unknown) | None => Err(layout_error(
                 span,
-                format!("Ralat: Jenis '{ty:?}' belum mempunyai layout memori yang sah"),
-                format!("Error: Type '{ty:?}' does not have a valid memory layout yet"),
+                "layout.no_valid_layout",
+                &[("ty", format!("{ty:?}"))],
             )),
         }
     }
@@ -236,12 +229,13 @@ impl<'a> LayoutEngine<'a> {
 fn layout_overflow_diagnostic(span: Span, error: &LayoutError) -> Diagnostic {
     layout_error(
         span,
-        format!("Ralat: Limpahan pengiraan layout memori: {error}"),
-        format!("Error: Memory layout arithmetic overflow: {error}"),
+        "layout.arithmetic_overflow",
+        &[("error", error.to_string())],
     )
 }
 
-fn layout_error(span: Span, message_ms: String, message_en: String) -> Diagnostic {
+fn layout_error(span: Span, id: &str, fields: &[(&str, String)]) -> Diagnostic {
+    let (message_ms, message_en) = crate::messages::render(id, fields);
     Diagnostic {
         code: DiagnosticCode::LayoutError,
         severity: Severity::Error,

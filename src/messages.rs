@@ -1,78 +1,235 @@
-//! NR-2 message catalog (`dict/messages.json`, embedded with `include_str!`).
+//! NR-3 message catalog.
 //!
-//! Every catalog entry maps a message ID to a language map (DG-2). `ms` and
-//! `en` are mandatory; any further language is catalog data only. Templates use
-//! `{field}` placeholders that [`render`] fills from caller-supplied fields.
+//! The canonical catalog `dict/messages.json` holds one English template per
+//! stable key, with its named placeholders (`params`) and its class (`U` user
+//! diagnostic, `R` reachable lowering rejection). Each language is a separate
+//! template file `dict/lang/<code>.json` that maps keys to templates. Malay
+//! (`dict/lang/ms.json`) is mandatory and complete; any further language is data
+//! only. Both embedded files are validated on first use. Templates use `{field}`
+//! placeholders that [`render`] fills from caller-supplied fields.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use std::sync::OnceLock;
 
 const CATALOG_JSON: &str = include_str!("../dict/messages.json");
+const MS_JSON: &str = include_str!("../dict/lang/ms.json");
 
-/// Mandatory catalog languages (DG-2).
+/// Mandatory catalog languages (NR-3).
 pub const LANG_MS: &str = "ms";
 pub const LANG_EN: &str = "en";
+
+/// Catalog key of the bilingual header printed above every internal compiler error.
+pub const ICE_HEADER_ID: &str = "cli.internal_compiler_error";
 
 /// Language code to template text.
 pub type Templates = BTreeMap<String, String>;
 
-/// Parsed catalog: message ID to its language map.
+/// Class of a catalog message (A19-1 2.2). Class `I` is never catalog data.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessageClass {
+    /// User diagnostic.
+    U,
+    /// Reachable lowering rejection (temporary; tracked in the known-gaps file).
+    R,
+}
+
+/// One canonical entry: English template, named placeholders, class.
+#[derive(Debug, Clone)]
+pub struct Entry {
+    pub en: String,
+    pub params: Vec<String>,
+    pub class: MessageClass,
+}
+
+/// Parsed catalog: canonical entries plus every loaded language template file.
 pub struct Catalog {
-    messages: BTreeMap<String, Templates>,
+    entries: BTreeMap<String, Entry>,
+    languages: BTreeMap<String, Templates>,
+}
+
+/// Named placeholders of `text`, or an error for an unterminated `{`.
+pub fn placeholders(text: &str) -> Result<BTreeSet<String>, String> {
+    let mut found = BTreeSet::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        let after = &rest[open + 1..];
+        let close = after
+            .find('}')
+            .ok_or_else(|| format!("unterminated placeholder in `{text}`"))?;
+        found.insert(after[..close].to_string());
+        rest = &after[close + 1..];
+    }
+    Ok(found)
+}
+
+fn parse_object(
+    json: &str,
+    what: &str,
+) -> Result<serde_json::Map<String, serde_json::Value>, String> {
+    let root: serde_json::Value =
+        serde_json::from_str(json).map_err(|error| format!("invalid {what}: {error}"))?;
+    root.as_object()
+        .cloned()
+        .ok_or_else(|| format!("{what} is not a JSON object"))
 }
 
 impl Catalog {
-    /// Parse catalog JSON of the form `{"schema_version": 1, "messages": {id: {lang: text}}}`.
-    pub fn parse(json: &str) -> Result<Self, String> {
-        let root: serde_json::Value = serde_json::from_str(json)
-            .map_err(|error| format!("invalid message catalog: {error}"))?;
-        let entries = root
+    /// Parse the canonical catalog (schema 2) and the mandatory Malay language file.
+    pub fn parse(canonical: &str, ms: &str) -> Result<Self, String> {
+        let root = parse_object(canonical, "message catalog")?;
+        if root
+            .get("schema_version")
+            .and_then(serde_json::Value::as_u64)
+            != Some(2)
+        {
+            return Err("message catalog `schema_version` must be 2".to_string());
+        }
+        let messages = root
             .get("messages")
             .and_then(serde_json::Value::as_object)
             .ok_or_else(|| "message catalog has no `messages` object".to_string())?;
-        let mut messages = BTreeMap::new();
-        for (id, languages) in entries {
-            let languages = languages
+        let mut entries = BTreeMap::new();
+        for (id, entry) in messages {
+            let entry = entry
                 .as_object()
-                .ok_or_else(|| format!("message `{id}` is not a language map"))?;
-            let mut templates = Templates::new();
-            for (language, text) in languages {
-                let text = text
-                    .as_str()
-                    .ok_or_else(|| format!("message `{id}` language `{language}` is not text"))?;
-                templates.insert(language.clone(), text.to_string());
+                .ok_or_else(|| format!("message `{id}` is not an entry object"))?;
+            let en = entry
+                .get("en")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| format!("message `{id}` has no `en` template"))?;
+            let params = entry
+                .get("params")
+                .and_then(serde_json::Value::as_array)
+                .ok_or_else(|| format!("message `{id}` has no `params` list"))?
+                .iter()
+                .map(|param| {
+                    param
+                        .as_str()
+                        .map(str::to_string)
+                        .ok_or_else(|| format!("message `{id}` has a non-text param"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let class = match entry.get("class").and_then(serde_json::Value::as_str) {
+                Some("U") => MessageClass::U,
+                Some("R") => MessageClass::R,
+                other => return Err(format!("message `{id}` has unknown class {other:?}")),
+            };
+            let declared: BTreeSet<String> = params.iter().cloned().collect();
+            if declared != placeholders(en)? {
+                return Err(format!(
+                    "message `{id}`: `params` do not match the `en` placeholders"
+                ));
             }
-            for required in [LANG_MS, LANG_EN] {
-                if !templates.contains_key(required) {
-                    return Err(format!("message `{id}` has no `{required}` template"));
-                }
-            }
-            messages.insert(id.clone(), templates);
+            entries.insert(
+                id.clone(),
+                Entry {
+                    en: en.to_string(),
+                    params,
+                    class,
+                },
+            );
         }
-        Ok(Self { messages })
+        let mut catalog = Self {
+            entries,
+            languages: BTreeMap::new(),
+        };
+        catalog = catalog.with_language(ms)?;
+        if catalog.languages.get(LANG_MS).is_none() {
+            return Err("message catalog has no Malay language file".to_string());
+        }
+        for id in catalog.entries.keys() {
+            if !catalog.languages[LANG_MS].contains_key(id) {
+                return Err(format!("message `{id}` has no `ms` template"));
+            }
+        }
+        Ok(catalog)
+    }
+
+    /// Add one language template file `{"schema_version": 1, "language": code, "messages": {id: text}}`.
+    /// A language file may not name an unknown key, change a placeholder set, or copy the English text.
+    pub fn with_language(mut self, json: &str) -> Result<Self, String> {
+        let root = parse_object(json, "language template")?;
+        if root
+            .get("schema_version")
+            .and_then(serde_json::Value::as_u64)
+            != Some(1)
+        {
+            return Err("language template `schema_version` must be 1".to_string());
+        }
+        let code = root
+            .get("language")
+            .and_then(serde_json::Value::as_str)
+            .filter(|code| !code.is_empty() && *code != LANG_EN)
+            .ok_or_else(|| "language template needs a `language` code other than `en`".to_string())?
+            .to_string();
+        let messages = root
+            .get("messages")
+            .and_then(serde_json::Value::as_object)
+            .ok_or_else(|| format!("language `{code}` has no `messages` object"))?;
+        let mut templates = Templates::new();
+        for (id, text) in messages {
+            let entry = self
+                .entries
+                .get(id)
+                .ok_or_else(|| format!("language `{code}` has unknown key `{id}`"))?;
+            let text = text
+                .as_str()
+                .ok_or_else(|| format!("language `{code}` key `{id}` is not text"))?;
+            let declared: BTreeSet<String> = entry.params.iter().cloned().collect();
+            if placeholders(text)? != declared {
+                return Err(format!("language `{code}` key `{id}`: placeholder drift"));
+            }
+            if text == entry.en {
+                return Err(format!(
+                    "language `{code}` key `{id}` copies the English text"
+                ));
+            }
+            templates.insert(id.clone(), text.to_string());
+        }
+        self.languages.insert(code, templates);
+        Ok(self)
     }
 
     pub fn ids(&self) -> impl Iterator<Item = &str> {
-        self.messages.keys().map(String::as_str)
+        self.entries.keys().map(String::as_str)
     }
 
-    pub fn templates(&self, id: &str) -> Option<&Templates> {
-        self.messages.get(id)
+    pub fn entry(&self, id: &str) -> Option<&Entry> {
+        self.entries.get(id)
+    }
+
+    /// Template of `id` in `language` (`en` is the canonical template).
+    pub fn template(&self, id: &str, language: &str) -> Option<&str> {
+        if language == LANG_EN {
+            return self.entries.get(id).map(|entry| entry.en.as_str());
+        }
+        self.languages
+            .get(language)
+            .and_then(|templates| templates.get(id))
+            .map(String::as_str)
+    }
+
+    /// Render `id` in one language. An unknown ID or language renders as the ID.
+    pub fn render_language(&self, id: &str, language: &str, fields: &[(&str, String)]) -> String {
+        match self.template(id, language) {
+            Some(text) => fill(text, fields),
+            None => id.to_string(),
+        }
     }
 }
 
-/// The embedded catalog. Parsed once; the embedded file is validated by tests.
+/// The embedded catalog. Parsed once; the embedded files are validated by tests.
 pub fn catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();
-    CATALOG.get_or_init(|| Catalog::parse(CATALOG_JSON).unwrap_or_else(|error| panic!("{error}")))
+    CATALOG.get_or_init(|| {
+        Catalog::parse(CATALOG_JSON, MS_JSON).unwrap_or_else(|error| panic!("{error}"))
+    })
 }
 
 /// Template text for `id` in `language`, if the catalog has it.
 pub fn template(id: &str, language: &str) -> Option<&'static str> {
-    catalog()
-        .templates(id)
-        .and_then(|languages| languages.get(language))
-        .map(String::as_str)
+    catalog().template(id, language)
 }
 
 /// Fill `{field}` placeholders of `template`. A placeholder with no matching
@@ -108,10 +265,7 @@ pub fn fill(template: &str, fields: &[(&str, String)]) -> String {
 
 /// Render `id` in one language. An unknown ID or language renders as the ID.
 pub fn render_language(id: &str, language: &str, fields: &[(&str, String)]) -> String {
-    match template(id, language) {
-        Some(text) => fill(text, fields),
-        None => id.to_string(),
-    }
+    catalog().render_language(id, language, fields)
 }
 
 /// Render `id` as `(ms, en)`, the pair current `Diagnostic` callers consume.
@@ -120,6 +274,94 @@ pub fn render(id: &str, fields: &[(&str, String)]) -> (String, String) {
         render_language(id, LANG_MS, fields),
         render_language(id, LANG_EN, fields),
     )
+}
+
+/// Render `id` as the single bilingual line `ms / en` used by CLI and tool errors.
+pub fn render_pair(id: &str, fields: &[(&str, String)]) -> String {
+    let (ms, en) = render(id, fields);
+    format!("{ms} / {en}")
+}
+
+/// A catalog-backed error (class U or R). It renders as `ms / en` and is what
+/// `main` recognises as a user-facing failure rather than an internal compiler error.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogError {
+    id: String,
+    message_ms: String,
+    message_en: String,
+    detail: Option<String>,
+}
+
+impl CatalogError {
+    pub fn new(id: &str, fields: &[(&str, String)]) -> Self {
+        let (message_ms, message_en) = render(id, fields);
+        Self {
+            id: id.to_string(),
+            message_ms,
+            message_en,
+            detail: None,
+        }
+    }
+
+    /// Append pre-rendered text (already-catalog diagnostics) on its own lines.
+    pub fn with_detail(mut self, detail: String) -> Self {
+        self.detail = Some(detail);
+        self
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn message_ms(&self) -> &str {
+        &self.message_ms
+    }
+
+    pub fn message_en(&self) -> &str {
+        &self.message_en
+    }
+}
+
+impl fmt::Display for CatalogError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} / {}", self.message_ms, self.message_en)?;
+        if let Some(detail) = &self.detail {
+            write!(f, "\n{detail}")?;
+        }
+        Ok(())
+    }
+}
+
+impl std::error::Error for CatalogError {}
+
+/// Already-rendered catalog diagnostics (`span::Diagnostic` lists formatted by the CLI).
+/// Display is the rendered text unchanged, so the printed output is byte-identical.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RenderedDiagnostics(pub String);
+
+impl fmt::Display for RenderedDiagnostics {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for RenderedDiagnostics {}
+
+/// `true` when `error` (or any cause in its chain) is a catalog-backed failure.
+pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
+    error.downcast_ref::<CatalogError>().is_some()
+        || error.chain().any(|cause| {
+            cause.is::<CatalogError>()
+                || cause.is::<RenderedDiagnostics>()
+                || cause.is::<crate::lexer::LexError>()
+                || cause.is::<crate::parser::ParseError>()
+        })
+}
+
+/// Bilingual header plus English developer detail for an internal compiler error.
+pub fn render_internal_error(error: &anyhow::Error) -> String {
+    let (ms, en) = render(ICE_HEADER_ID, &[]);
+    format!("{ms}\n{en}\ndetail (developer, English): {error:?}")
 }
 
 #[cfg(test)]
@@ -159,21 +401,34 @@ mod tests {
         assert_eq!(fill("open {", &[]), "open {");
     }
 
+    const CANON: &str =
+        r#"{"schema_version":2,"messages":{"t.x":{"en":"b {n}","params":["n"],"class":"U"}}}"#;
+    const MS: &str = r#"{"schema_version":1,"language":"ms","messages":{"t.x":"a {n}"}}"#;
+
     #[test]
     fn extra_language_is_catalog_data_only() {
-        let catalog = Catalog::parse(
-            r#"{"schema_version":1,"messages":{"t.x":{"ms":"a {n}","en":"b {n}","fr":"c {n}"}}}"#,
-        )
-        .expect("parse");
-        let templates = catalog.templates("t.x").expect("entry");
-        assert_eq!(fill(&templates["fr"], &fields(&[("n", "1")])), "c 1");
+        let catalog = Catalog::parse(CANON, MS)
+            .expect("parse")
+            .with_language(r#"{"schema_version":1,"language":"fr","messages":{"t.x":"c {n}"}}"#)
+            .expect("fr");
+        assert_eq!(
+            catalog.render_language("t.x", "fr", &fields(&[("n", "1")])),
+            "c 1"
+        );
+        assert_eq!(
+            catalog.render_language("t.x", "ms", &fields(&[("n", "1")])),
+            "a 1"
+        );
     }
 
     #[test]
-    fn missing_mandatory_language_is_rejected() {
-        let error = Catalog::parse(r#"{"schema_version":1,"messages":{"t.x":{"ms":"a"}}}"#)
-            .err()
-            .expect("rejected");
-        assert!(error.contains("no `en` template"), "{error}");
+    fn missing_malay_template_is_rejected() {
+        let error = Catalog::parse(
+            CANON,
+            r#"{"schema_version":1,"language":"ms","messages":{}}"#,
+        )
+        .err()
+        .expect("rejected");
+        assert!(error.contains("no `ms` template"), "{error}");
     }
 }

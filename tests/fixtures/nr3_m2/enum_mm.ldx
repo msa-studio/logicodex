@@ -1,0 +1,11 @@
+enum Status begin
+    Ready;
+    Done;
+end
+enum Other begin
+    Ready;
+end
+function main() -> I64 begin
+    let s: Status = Other::Ready;
+    return 1;
+end

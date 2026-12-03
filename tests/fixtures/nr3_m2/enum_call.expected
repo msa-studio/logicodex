@@ -1,0 +1,4 @@
+Error: penurunan HIR gagal: / HIR lowering failed:
+code: EnumTypeMismatch
+span: file 0:12:5-12:29
+Ralat: Panggilan memulangkan enum `Other` tetapi enum `Status` dijangka dalam binding / Error: Call returns enum `Other` but enum `Status` is expected in binding
