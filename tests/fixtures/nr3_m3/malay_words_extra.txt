@@ -59,3 +59,4 @@ padam
 papar
 rakam
 blok
+ketuk

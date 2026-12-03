@@ -3579,7 +3579,7 @@
      },
      {
       "check": "tier2_parse_error_discarded",
-      "note": "`GateRef::parse` returns `GateParseError` (its `Display` text is in `gate.rs`), but `validate_capabilities` discards it with `Err(_)` and `main.rs` never names `GateParseError`. The user sees the catalog key `cli.capability_malformed`, so no `gate.rs` message text is user-visible."
+      "note": "`GateRef::parse` returns `GateParseError` (its `Display` text is in `gate.rs`). Every `GateRef::parse` call site in the repository is enumerated (all `.rs` files outside `target/`) and must match an expected list, with no alias, glob or qualified-path use and no `GateParseError` mention outside `src/tier2/gate.rs` and `src/tier2/mod.rs`: `src/main.rs` (1 call) and `tests/capability_fabric.rs` (4 calls). The `main.rs` call is the sole scrutinee of a two-arm `match` in `validate_capabilities` whose error arm is exactly `Err(_)` (the error is never bound) and whose body renders catalog key `cli.capability_malformed`, so no `gate.rs` message text is user-visible on a CLI path. The `capability_fabric.rs` calls sit in `#[test]` functions of an integration-test target that no other source names, so they are not a CLI path. `GateParseError` is public library API (`pub mod tier2`); A20-1 defines U by `logicodex` CLI command paths, so a library consumer printing it is outside this classification."
      }
     ]
    },

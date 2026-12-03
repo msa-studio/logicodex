@@ -504,18 +504,327 @@ fn check_tier2_entry_points(_file: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Message-site visibility: the `GateRef::parse` error never reaches the user.
-fn check_tier2_parse_error_discarded(_file: &str) -> Result<(), String> {
-    let main = strip_comments(&production_code("src/main.rs"));
-    let arm = main
-        .find("GateRef::parse(req)")
-        .ok_or("GateRef::parse call not found")?;
-    let tail = &main[arm..];
-    if !tail[..tail.len().min(1500)].contains("Err(_)") {
-        return Err("GateRef::parse error is not discarded with `Err(_)`".into());
+/// Every repository `.rs` file (outside `target/` and this file, whose literals
+/// name the patterns), comments stripped, test modules included.
+fn repo_rust_code() -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    let mut stack = vec![root()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap().flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            if path.is_dir() {
+                if name != "target" && !name.starts_with('.') {
+                    stack.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let rel = path
+                    .strip_prefix(root())
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                if rel != "tests/nr3_enforcement.rs" {
+                    let code = strip_comments(&read(&rel));
+                    found.push((rel, code));
+                }
+            }
+        }
     }
-    if main.contains("GateParseError") {
-        return Err("main.rs names GateParseError".into());
+    found.sort();
+    found
+}
+
+/// Whitespace removed, so `GateRef :: parse` and `GateRef::parse` look alike.
+fn squash(code: &str) -> String {
+    code.split_whitespace().collect()
+}
+
+/// `code` with string-literal contents replaced by `x` (same byte length), so
+/// braces and commas inside literals never affect structure scanning.
+fn mask_literals(code: &str) -> String {
+    let mut out = String::with_capacity(code.len());
+    let mut in_str = false;
+    let mut escaped = false;
+    for c in code.chars() {
+        if in_str {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_str = false;
+                out.push(c);
+                continue;
+            }
+            out.extend(std::iter::repeat('x').take(c.len_utf8()));
+        } else {
+            in_str = c == '"';
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Index of the delimiter closing the one at `open` in masked code.
+fn matching_close(masked: &str, open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, c) in masked.char_indices().skip_while(|(i, _)| *i < open) {
+        match c {
+            '(' | '[' | '{' => depth += 1,
+            ')' | ']' | '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Top-level match arms of the block opening at `open`: (pattern, body) pairs.
+fn match_arms(code: &str, masked: &str, open: usize) -> Option<Vec<(String, String)>> {
+    let close = matching_close(masked, open)?;
+    let mut arms = Vec::new();
+    let mut pos = open + 1;
+    while masked[pos..close].trim().len() > 0 {
+        let rest = &masked[pos..close];
+        let mut depth = 0usize;
+        let mut arrow = None;
+        for (i, c) in rest.char_indices() {
+            match c {
+                '(' | '[' | '{' => depth += 1,
+                ')' | ']' | '}' => depth = depth.checked_sub(1)?,
+                '=' if depth == 0 && rest[i..].starts_with("=>") => {
+                    arrow = Some(i);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let arrow = arrow?;
+        let pattern = code[pos..pos + arrow].trim().to_string();
+        let mut body_start = pos + arrow + 2;
+        while masked[body_start..].starts_with(char::is_whitespace) {
+            body_start += 1;
+        }
+        let body_end = if masked[body_start..].starts_with('{') {
+            matching_close(masked, body_start)? + 1
+        } else {
+            let mut depth = 0usize;
+            let mut end = close;
+            for (i, c) in masked[body_start..close].char_indices() {
+                match c {
+                    '(' | '[' | '{' => depth += 1,
+                    ')' | ']' | '}' => depth = depth.checked_sub(1)?,
+                    ',' if depth == 0 => {
+                        end = body_start + i;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            end
+        };
+        arms.push((pattern, code[body_start..body_end].trim().to_string()));
+        pos = body_end;
+        if masked[pos..close].starts_with(',') {
+            pos += 1;
+        }
+    }
+    Some(arms)
+}
+
+/// Every way a file can call `GateRef::parse`, found in comment-stripped code.
+/// Returns (direct call count, alias or indirect-use findings).
+fn gate_parse_uses(code: &str) -> (usize, Vec<String>) {
+    let squashed = squash(code);
+    let spaced = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    let calls = squashed.matches("GateRef::parse").count();
+    let mut findings = Vec::new();
+    let indirect: &[(&str, &str)] = &[
+        ("<GateRef>::parse", "qualified call"),
+        ("GateRef>::parse", "qualified call"),
+        ("parse::<GateRef>", "turbofish parse"),
+        ("GateRef::{", "braced import of GateRef items"),
+        ("gate::*", "glob import of gate"),
+        ("tier2::*", "glob import of tier2"),
+        ("Self::parse(", "Self::parse call"),
+    ];
+    for (needle, what) in indirect {
+        if squashed.contains(needle) {
+            findings.push(format!("{what}: `{needle}`"));
+        }
+    }
+    for alias in ["GateRef as ", "GateParseError as ", "gate as ", "tier2 as "] {
+        if spaced.contains(alias) {
+            findings.push(format!("alias: `{alias}`"));
+        }
+    }
+    if squashed.contains("=GateRef;") || squashed.contains("=gate::GateRef;") {
+        findings.push("type alias of GateRef".to_string());
+    }
+    (calls, findings)
+}
+
+/// Expected `GateRef::parse` call sites in the repository, by file, with how each
+/// is kept away from users. `main.rs` is proven structurally (see
+/// `check_validate_capabilities`); `test_target` files are integration-test
+/// targets, never compiled into the `logicodex` binary.
+const GATE_PARSE_SITES: &[(&str, usize, &str)] = &[
+    ("src/main.rs", 1, "catalog_rendered_error_discarded"),
+    ("tests/capability_fabric.rs", 4, "test_target"),
+];
+
+/// Inventory problems for `files` (path, comment-stripped code): any call site,
+/// alias, or `GateParseError` mention beyond `GATE_PARSE_SITES`.
+fn gate_parse_inventory_problems(files: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, code) in files {
+        let (calls, findings) = gate_parse_uses(code);
+        let expected = GATE_PARSE_SITES
+            .iter()
+            .find(|(f, _, _)| f == file)
+            .map_or(0, |(_, n, _)| *n);
+        if calls != expected {
+            problems.push(format!(
+                "{file}: {calls} GateRef::parse call(s), expected {expected}"
+            ));
+        }
+        for finding in findings {
+            problems.push(format!("{file}: {finding}"));
+        }
+        let names_error = squash(code).contains("GateParseError");
+        if names_error && file != "src/tier2/gate.rs" && file != "src/tier2/mod.rs" {
+            problems.push(format!("{file}: names GateParseError"));
+        }
+    }
+    for (file, _, _) in GATE_PARSE_SITES {
+        if !files.iter().any(|(f, _)| f == file) {
+            problems.push(format!("{file}: expected call-site file is missing"));
+        }
+    }
+    problems
+}
+
+/// A `test_target` call site must sit directly in a `#[test]` function of a file
+/// under `tests/` that no other source file includes.
+fn test_target_problems(file: &str, code: &str, others: &[(String, String)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !file.starts_with("tests/") || file[6..].contains('/') {
+        problems.push(format!("{file}: not a top-level integration test target"));
+    }
+    let stem = file.trim_start_matches("tests/").trim_end_matches(".rs");
+    for (other, other_code) in others {
+        if other != file && other_code.contains(stem) {
+            problems.push(format!("{other}: names test target `{stem}`"));
+        }
+    }
+    let mut rest = 0;
+    while let Some(at) = code[rest..].find("GateRef::parse") {
+        let at = rest + at;
+        rest = at + 1;
+        let head = &code[..at];
+        let Some(fn_at) = head.rfind("fn ") else {
+            problems.push(format!("{file}: call outside a function"));
+            continue;
+        };
+        let item_start = head[..fn_at].rfind('}').map_or(0, |i| i + 1);
+        if !head[item_start..fn_at].contains("#[test]") {
+            problems.push(format!("{file}: call outside a #[test] function"));
+        }
+    }
+    problems
+}
+
+/// Structural proof for the one production call site: the call is the sole
+/// scrutinee of a two-arm `match` inside `validate_capabilities`; the `Err` arm
+/// is exactly `Err(_)` (the error is discarded, never bound) and its body is the
+/// catalog render `cli.capability_malformed`.
+fn check_validate_capabilities(
+    main_code: &str,
+    catalog_has: &dyn Fn(&str) -> bool,
+) -> Result<(), String> {
+    let masked = mask_literals(main_code);
+    let fn_at = masked
+        .find("fn validate_capabilities")
+        .ok_or("fn validate_capabilities not found")?;
+    let body_open = fn_at + masked[fn_at..].find('{').ok_or("no function body")?;
+    let body_close = matching_close(&masked, body_open).ok_or("unbalanced function body")?;
+    let call = "logicodex::tier2::gate::GateRef::parse(req)";
+    if squash(&masked).matches("GateRef").count() != 1 {
+        return Err("main.rs mentions GateRef other than the single parse call".into());
+    }
+    let call_at = masked
+        .find(call)
+        .ok_or("GateRef::parse(req) call not found")?;
+    if !(body_open..body_close).contains(&call_at) {
+        return Err("GateRef::parse call is outside validate_capabilities".into());
+    }
+    let before = masked[..call_at].trim_end();
+    if !before.ends_with("match") || !before[..before.len() - 5].ends_with(char::is_whitespace) {
+        return Err("GateRef::parse call is not a match scrutinee".into());
+    }
+    let after = masked[call_at + call.len()..].trim_start();
+    if !after.starts_with('{') {
+        return Err("GateRef::parse scrutinee is followed by more than the match block".into());
+    }
+    let block_open = masked.len() - after.len();
+    let arms = match_arms(main_code, &masked, block_open).ok_or("cannot parse match arms")?;
+    if arms.len() != 2 {
+        return Err(format!("parse match has {} arms, expected 2", arms.len()));
+    }
+    let ok_pattern = arms[0]
+        .0
+        .strip_prefix("Ok(")
+        .and_then(|p| p.strip_suffix(')'));
+    if !ok_pattern.is_some_and(|b| {
+        !b.is_empty() && b.chars().all(|c| c.is_alphanumeric() || c == '_') && b != "_"
+    }) {
+        return Err(format!(
+            "first arm is `{}`, expected `Ok(<binding>)`",
+            arms[0].0
+        ));
+    }
+    if arms[1].0 != "Err(_)" {
+        return Err(format!("error arm is `{}`, expected `Err(_)`", arms[1].0));
+    }
+    let err_body = squash(&arms[1].1);
+    let render = "errors.push(messages::render_pair(\"cli.capability_malformed\",";
+    if !err_body.starts_with(render) || !err_body.ends_with("))") {
+        return Err("Err(_) arm is not a catalog render of cli.capability_malformed".into());
+    }
+    if !catalog_has("cli.capability_malformed") {
+        return Err("catalog key cli.capability_malformed is missing".into());
+    }
+    Ok(())
+}
+
+/// Message-site visibility: the `GateRef::parse` error never reaches the user.
+/// Enumerates every call site in the repository, requires it to match
+/// `GATE_PARSE_SITES`, and structurally proves each class.
+fn check_tier2_parse_error_discarded(_file: &str) -> Result<(), String> {
+    let files = repo_rust_code();
+    let problems = gate_parse_inventory_problems(&files);
+    if !problems.is_empty() {
+        return Err(problems.join("; "));
+    }
+    for (file, _, kind) in GATE_PARSE_SITES {
+        let code = &files.iter().find(|(f, _)| f == file).unwrap().1;
+        match *kind {
+            "catalog_rendered_error_discarded" => {
+                let catalog = read("dict/messages.json");
+                check_validate_capabilities(code, &|key| catalog.contains(&format!("\"{key}\"")))?;
+            }
+            "test_target" => {
+                let problems = test_target_problems(file, code, &files);
+                if !problems.is_empty() {
+                    return Err(problems.join("; "));
+                }
+            }
+            other => return Err(format!("{file}: unknown call-site kind `{other}`")),
+        }
     }
     Ok(())
 }
@@ -699,6 +1008,137 @@ fn reachability_checker_rejects_inconsistent_records() {
     assert!(!reachability_problems(&old, &entry_files).is_empty());
     // No evidence at all.
     assert!(!reachability_problems(&rec(false.into(), false.into(), &[]), &entry_files).is_empty());
+}
+
+const GOOD_MAIN: &str = r#"
+fn validate_capabilities(program: &Program) -> Result<()> {
+    let mut errors: Vec<String> = Vec::new();
+    for stmt in &program.statements {
+        match logicodex::tier2::gate::GateRef::parse(req) {
+            Ok(g) => {
+                eprintln!("{}", messages::render_pair("cli.capability_not_standard", &[]));
+            }
+            Err(_) => errors.push(messages::render_pair(
+                "cli.capability_malformed",
+                &[("service", name.to_string())],
+            )),
+        }
+    }
+    Ok(())
+}
+"#;
+
+fn main_problem(src: &str) -> Result<(), String> {
+    check_validate_capabilities(&strip_comments(src), &|k| k == "cli.capability_malformed")
+}
+
+#[test]
+fn gate_parse_call_sites_are_enumerated_and_structurally_proven() {
+    let files = repo_rust_code();
+    let problems = gate_parse_inventory_problems(&files);
+    assert!(problems.is_empty(), "{problems:?}");
+    for (file, count, kind) in GATE_PARSE_SITES {
+        let code = &files.iter().find(|(f, _)| f == file).unwrap().1;
+        assert_eq!(gate_parse_uses(code).0, *count, "{file} ({kind})");
+    }
+    assert_eq!(GATE_PARSE_SITES.iter().map(|(_, n, _)| n).sum::<usize>(), 5);
+    assert_eq!(
+        check_tier2_parse_error_discarded("src/tier2/gate.rs"),
+        Ok(())
+    );
+}
+
+#[test]
+fn gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows() {
+    assert_eq!(main_problem(GOOD_MAIN), Ok(()));
+    let bad = |from: &str, to: &str| main_problem(&GOOD_MAIN.replace(from, to));
+    // Error bound and rendered: the library error text would reach the user.
+    assert!(bad(
+        "Err(_) => errors.push(",
+        "Err(e) => errors.push(format!(\"{e}\"), //"
+    )
+    .is_err());
+    assert!(bad("Err(_) =>", "Err(e) =>").is_err());
+    // Error arm not the catalog render.
+    assert!(bad("\"cli.capability_malformed\"", "\"cli.other\"").is_err());
+    assert!(bad("Err(_) => errors.push(", "Err(_) => eprintln!(").is_err());
+    // Extra or wildcard arm.
+    assert!(bad("Err(_) =>", "_ => ()\n            , Err(_) =>").is_err());
+    // Propagated with `?` instead of matched.
+    assert!(bad(
+        "match logicodex::tier2::gate::GateRef::parse(req) {",
+        "let _ = logicodex::tier2::gate::GateRef::parse(req)?; match x {"
+    )
+    .is_err());
+    // Aliased call: no longer the exact scrutinee.
+    assert!(bad(
+        "logicodex::tier2::gate::GateRef::parse(req)",
+        "G::parse(req)"
+    )
+    .is_err());
+    // A nearby, unrelated `Err(_)` must not satisfy the check (the old window test did).
+    let window = GOOD_MAIN.replace(
+        "Err(_) => errors.push(",
+        "Err(e) => errors.push(format!(\"{e}\")),\n            _ => (),\n        }\n        match other() {\n            Err(_) => errors.push(",
+    );
+    assert!(main_problem(&window).is_err());
+    // A second mention of GateRef.
+    assert!(bad("let mut errors", "let _t: GateRef; let mut errors").is_err());
+    // Missing catalog key.
+    assert!(check_validate_capabilities(&strip_comments(GOOD_MAIN), &|_| false).is_err());
+    // Call outside validate_capabilities.
+    assert!(main_problem(&GOOD_MAIN.replace("fn validate_capabilities", "fn other")).is_err());
+
+    // Inventory: aliases, additional call sites and error mentions.
+    let file = |name: &str, code: &str| (name.to_string(), strip_comments(code));
+    let base = || {
+        vec![
+            file("src/main.rs", "GateRef::parse(req)"),
+            file(
+                "tests/capability_fabric.rs",
+                "GateRef::parse(a);GateRef::parse(b);GateRef::parse(c);GateRef::parse(d);",
+            ),
+        ]
+    };
+    assert!(gate_parse_inventory_problems(&base()).is_empty());
+    for (name, code) in [
+        (
+            "src/other.rs",
+            "use logicodex::tier2::gate::GateRef as G; G::parse(x);",
+        ),
+        ("src/other.rs", "GateRef::parse(x)"),
+        ("src/other.rs", "GateRef :: parse(x)"),
+        ("src/other.rs", "<GateRef>::parse(x)"),
+        ("src/other.rs", "let g = x.parse::<GateRef>();"),
+        (
+            "src/other.rs",
+            "use logicodex::tier2::gate::GateRef::{parse};",
+        ),
+        ("src/other.rs", "use logicodex::tier2 as t;"),
+        ("src/other.rs", "use logicodex::tier2::gate::*;"),
+        ("src/other.rs", "type G = GateRef;"),
+        ("src/other.rs", "fn f(e: GateParseError) {}"),
+        ("src/tier2/pass.rs", "Self::parse(x)"),
+    ] {
+        let mut files = base();
+        files.push(file(name, code));
+        assert!(!gate_parse_inventory_problems(&files).is_empty(), "{code}");
+    }
+    let mut more = base();
+    more[0] = file("src/main.rs", "GateRef::parse(a); GateRef::parse(b);");
+    assert!(!gate_parse_inventory_problems(&more).is_empty());
+    let mut fewer = base();
+    fewer.pop();
+    assert!(!gate_parse_inventory_problems(&fewer).is_empty());
+
+    // Test-target proof: call outside `#[test]`, nested path, or included elsewhere.
+    let t = |f: &str, code: &str| test_target_problems(f, code, &[]);
+    assert!(t("tests/x.rs", "#[test]\nfn a() { GateRef::parse(s); }").is_empty());
+    assert!(!t("tests/x.rs", "fn helper() { GateRef::parse(s); }").is_empty());
+    assert!(!t("tests/sub/x.rs", "#[test]\nfn a() { GateRef::parse(s); }").is_empty());
+    assert!(!t("src/x.rs", "#[test]\nfn a() { GateRef::parse(s); }").is_empty());
+    let others = [file("src/main.rs", "mod x;")];
+    assert!(!test_target_problems("tests/x.rs", "#[test]\nfn a() {}", &others).is_empty());
 }
 
 #[test]

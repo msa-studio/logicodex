@@ -86,7 +86,7 @@ pub enum SemanticError {
     BreakOutsideLoop,
     #[error("continue statement is outside a loop")]
     ContinueOutsideLoop,
-    // ─── Ketuk 1: Core Memory Model ───
+    // ─── Core Memory Model ───
     #[error("CRITICAL: Index {index} exceeds buffer `{name}` capacity ({capacity})")]
     BufferOverflow {
         name: String,
@@ -103,12 +103,12 @@ pub enum SemanticError {
     },
     #[error("CRITICAL: Variable `{name}` is not a registered Buffer — must be declared with `let {name}: Buffer<T>`")]
     NotABuffer { name: String },
-    // ─── Ketuk 2: Result Abstraction ───
+    // ─── Result Abstraction ───
     #[error("CRITICAL: `match` can only be used on `Result<T, E>`, but received `{ty}`")]
     MatchOnNonResult { ty: Type },
     #[error("CRITICAL: `match` is non-exhaustive — must handle `{missing}`")]
     NonExhaustiveMatch { missing: String },
-    // ─── Ketuk 3: File Handle ABI ───
+    // ─── File Handle ABI ───
     #[error("CRITICAL: File handle `{name}` has not been opened")]
     HandleNotOpen { name: String },
     #[error(
@@ -160,12 +160,12 @@ pub struct Analyzer {
     loop_depth: u32,
     hw_zone_depth: u32,
     policy: SeverityPolicy,
-    // Ketuk 1: Core Memory Model — Buffer ownership + provenance tracking
+    // Core Memory Model — Buffer ownership + provenance tracking
     /// Tracks which variables have been moved (ownership transferred).
     moved_vars: HashSet<String>,
     /// Buffer provenance: variable name → (element_type, declared_capacity)
     buffer_registry: HashMap<String, (Type, i64)>,
-    // Ketuk 3: File Handle ABI — Handle lifecycle tracking
+    // File Handle ABI — Handle lifecycle tracking
     /// Tracks open file handles: variable name → (handle_type, is_open)
     handle_registry: HashMap<String, (Type, bool)>,
     /// Tracks handle permissions: variable name → mode (Read/Write/ReadWrite)
@@ -312,7 +312,7 @@ impl Analyzer {
                     // Future: Buffer<f32, 1024> syntax for compile-time capacity
                     self.register_buffer(name, *element.clone(), 0);
                 }
-                // Ketuk 3: Register FileHandle types in handle_registry
+                // Register FileHandle types in handle_registry
                 if let Type::Opaque { name: type_name } = &ty {
                     if type_name == "FileHandle" {
                         // Detect mode from value — default to ReadWrite if not clear
@@ -612,7 +612,7 @@ impl Analyzer {
         Ok(())
     }
 
-    // ─── Ketuk 1: Core Memory Model — Buffer ownership & provenance ───
+    // ─── Core Memory Model — Buffer ownership & provenance ───
 
     /// Register a buffer variable with its provenance (element type + capacity).
     fn register_buffer(&mut self, name: &str, element_type: Type, capacity: i64) {
@@ -631,7 +631,7 @@ impl Analyzer {
     }
 
     /// Validate buffer index access: check against declared capacity.
-    // ─── Ketuk 3: File Handle ABI ───
+    // ─── File Handle ABI ───
 
     fn register_handle(&mut self, name: &str, mode: &str) {
         self.handle_registry.insert(
@@ -724,7 +724,7 @@ impl Analyzer {
                 }
                 Ok(Type::Pointer(Box::new(Type::U16)))
             }
-            // Ketuk 2: Result constructors
+            // Result constructors
             Expr::Ok { value } => {
                 let inner = self.expression(value)?;
                 Ok(Type::Result {
@@ -740,7 +740,7 @@ impl Analyzer {
                 })
             }
             Expr::Index { base, index } => {
-                // Ketuk 1: Buffer/Slice indexing — buf[idx]
+                // Buffer/Slice indexing — buf[idx]
                 let base_ty = self.expression(base)?;
                 let idx_ty = self.expression(index)?;
 
@@ -776,7 +776,7 @@ impl Analyzer {
                 method,
                 args,
             } => {
-                // Ketuk 3: File Handle ABI — method call on opaque type
+                // File Handle ABI — method call on opaque type
                 // Validate handle is open
                 if !self.is_handle_open(object) {
                     return Err(SemanticError::HandleNotOpen {
