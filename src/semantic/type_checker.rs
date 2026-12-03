@@ -250,8 +250,8 @@ impl TypeChecker<'_> {
     }
 
     /// Generate an error message for a type mismatch.
-    /// Returns (primary_message, english_message). Both carry the same
-    /// English developer text; Malay text is not kept in Rust source (NR-3).
+    /// Returns (primary, english), the same English text twice: this legacy path is
+    /// unreachable (class I, A20-1), so no Malay text is kept in Rust source (NR-3).
     pub fn format_error(&self, name: &str, result: &TypeCheckResult) -> (String, String) {
         let en = match result {
             TypeCheckResult::Ok | TypeCheckResult::ImplicitWidening { .. } => String::new(),
@@ -391,20 +391,30 @@ mod tests {
     fn error_message_is_english_and_names_the_variable() {
         let checker = make_checker();
         let result = checker.check_assignment(&Type::I32, &Type::I64);
-        let (_, en) = checker.format_error("x", &result);
+        let (primary, en) = checker.format_error("x", &result);
         assert!(en.contains("Error"), "English error should contain 'Error'");
         assert!(en.contains("x"), "Error should mention variable name");
+        // Both tuple values are checked: the primary slot is the same English text, not
+        // a second language (A20-1: legacy, unreachable, so duplicate English is correct).
+        assert!(primary.contains("Error"), "primary should contain 'Error'");
+        assert!(
+            primary.contains("x"),
+            "primary should mention variable name"
+        );
+        assert_eq!(primary, en, "both tuple values carry the same English text");
     }
 
     #[test]
     fn cast_suggestion_includes_as_syntax() {
         let checker = make_checker();
         let result = checker.check_assignment(&Type::I32, &Type::I64);
-        let (_, en) = checker.format_error("x", &result);
-        assert!(
-            en.contains("as"),
-            "Cast suggestion should mention 'as' syntax: {}",
-            en
-        );
+        let (primary, en) = checker.format_error("x", &result);
+        for text in [&primary, &en] {
+            assert!(
+                text.contains("as"),
+                "Cast suggestion should mention 'as' syntax: {}",
+                text
+            );
+        }
     }
 }

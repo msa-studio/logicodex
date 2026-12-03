@@ -29,94 +29,212 @@ fn production_code(rel: &str) -> String {
     }
 }
 
-/// `code` with `//` comments and block comments blanked, line structure kept.
-fn strip_comments(code: &str) -> String {
-    let bytes: Vec<char> = code.chars().collect();
-    let mut out = String::with_capacity(code.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let c = bytes[i];
-        if c == '"' {
-            out.push(c);
-            i += 1;
-            while i < bytes.len() && bytes[i] != '"' {
-                if bytes[i] == '\\' && i + 1 < bytes.len() {
-                    out.push(bytes[i]);
-                    i += 1;
-                }
-                out.push(bytes[i]);
-                i += 1;
-            }
-            if i < bytes.len() {
-                out.push('"');
-                i += 1;
-            }
-        } else if c == '/' && bytes.get(i + 1) == Some(&'/') {
-            while i < bytes.len() && bytes[i] != '\n' {
-                i += 1;
-            }
-        } else if c == '/' && bytes.get(i + 1) == Some(&'*') {
-            i += 2;
-            while i + 1 < bytes.len() && !(bytes[i] == '*' && bytes[i + 1] == '/') {
-                if bytes[i] == '\n' {
-                    out.push('\n');
-                }
-                i += 1;
-            }
-            i += 2;
-        } else if c == '\'' {
-            // char literal such as '"' or '\n'; a lifetime has no closing quote.
-            let plain = bytes.get(i + 2) == Some(&'\'');
-            let escaped = bytes.get(i + 1) == Some(&'\\') && bytes.get(i + 3) == Some(&'\'');
-            if plain {
-                i += 3;
-            } else if escaped {
-                i += 4;
-            } else {
-                out.push(c);
-                i += 1;
-            }
-        } else {
-            out.push(c);
-            i += 1;
-        }
-    }
-    out
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Code,
+    /// `//`, `///`, `//!`, `/* */`, `/** */`, `/*! */`, nested block comments.
+    Comment,
+    /// Normal, raw, byte, raw-byte and C string literals.
+    Str,
+    /// Char and byte-char literals.
+    Char,
 }
 
-/// `(line, content)` of every string literal in comment-stripped `code`.
-fn string_literals(code: &str) -> Vec<(usize, String)> {
+#[derive(Debug, Clone)]
+struct Token {
+    kind: Kind,
+    /// Exact source slice, delimiters and prefixes included.
+    raw: String,
+    /// Line (1-based) on which the token starts.
+    line: usize,
+    /// For `Str`: the literal body between its delimiters (raw: verbatim, normal: escapes
+    /// kept as written except `\"` and `\\`).
+    body: String,
+}
+
+/// Length in chars of a string-literal opener at `i` (prefix, hashes and quote), with
+/// the number of `#` for raw strings. `None` when `i` does not open a string literal.
+fn string_open(chars: &[char], i: usize) -> Option<(usize, Option<usize>)> {
+    if i > 0 && (chars[i - 1].is_alphanumeric() || chars[i - 1] == '_') {
+        return None;
+    }
+    let mut j = i;
+    let mut raw = false;
+    for prefix in ["br", "cr", "r", "b", "c"] {
+        let p: Vec<char> = prefix.chars().collect();
+        if chars.get(j..j + p.len()) == Some(&p[..]) {
+            raw = prefix.ends_with('r');
+            j += p.len();
+            break;
+        }
+    }
+    if raw {
+        let mut hashes = 0;
+        while chars.get(j) == Some(&'#') {
+            hashes += 1;
+            j += 1;
+        }
+        (chars.get(j) == Some(&'"')).then_some((j + 1 - i, Some(hashes)))
+    } else {
+        (chars.get(j) == Some(&'"')).then_some((j + 1 - i, None))
+    }
+}
+
+/// Splits Rust source into code, comment, string and char tokens. Total: every input
+/// char lands in exactly one token, so concatenating `raw` rebuilds the input.
+fn lex(code: &str) -> Vec<Token> {
     let chars: Vec<char> = code.chars().collect();
-    let mut found = Vec::new();
+    let mut tokens: Vec<Token> = Vec::new();
     let mut line = 1;
     let mut i = 0;
+    let mut code_start = 0;
+    let flush = |tokens: &mut Vec<Token>, from: usize, to: usize, line_at: usize| {
+        if from < to {
+            tokens.push(Token {
+                kind: Kind::Code,
+                raw: chars[from..to].iter().collect(),
+                line: line_at,
+                body: String::new(),
+            });
+        }
+    };
+    let mut code_line = 1;
     while i < chars.len() {
-        match chars[i] {
-            '\n' => {
-                line += 1;
+        let start = i;
+        let start_line = line;
+        let mut token: Option<(Kind, String)> = None;
+        if chars[i] == '/' && chars.get(i + 1) == Some(&'/') {
+            while i < chars.len() && chars[i] != '\n' {
                 i += 1;
             }
-            '"' => {
-                let start_line = line;
-                let mut text = String::new();
-                i += 1;
-                while i < chars.len() && chars[i] != '"' {
-                    if chars[i] == '\\' && i + 1 < chars.len() {
-                        i += 1;
-                    }
-                    if chars[i] == '\n' {
-                        line += 1;
-                    }
-                    text.push(chars[i]);
+            token = Some((Kind::Comment, String::new()));
+        } else if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+            let mut depth = 1;
+            i += 2;
+            while i < chars.len() && depth > 0 {
+                if chars[i] == '/' && chars.get(i + 1) == Some(&'*') {
+                    depth += 1;
+                    i += 2;
+                } else if chars[i] == '*' && chars.get(i + 1) == Some(&'/') {
+                    depth -= 1;
+                    i += 2;
+                } else {
                     i += 1;
                 }
-                i += 1;
-                found.push((start_line, text));
             }
-            _ => i += 1,
+            token = Some((Kind::Comment, String::new()));
+        } else if let Some((open, hashes)) = string_open(&chars, i) {
+            i += open;
+            let body_start = i;
+            let body_end;
+            match hashes {
+                Some(h) => loop {
+                    if i >= chars.len() {
+                        body_end = i;
+                        break;
+                    }
+                    if chars[i] == '"' && (0..h).all(|k| chars.get(i + 1 + k) == Some(&'#')) {
+                        body_end = i;
+                        i += 1 + h;
+                        break;
+                    }
+                    i += 1;
+                },
+                None => loop {
+                    if i >= chars.len() {
+                        body_end = i;
+                        break;
+                    }
+                    if chars[i] == '\\' {
+                        i += 2;
+                    } else if chars[i] == '"' {
+                        body_end = i;
+                        i += 1;
+                        break;
+                    } else {
+                        i += 1;
+                    }
+                },
+            }
+            i = i.min(chars.len());
+            token = Some((
+                Kind::Str,
+                chars[body_start..body_end.min(chars.len())]
+                    .iter()
+                    .collect(),
+            ));
+        } else if chars[i] == '\'' {
+            // A char literal closes within a few chars; a lifetime or label never does.
+            let end = if chars.get(i + 1) == Some(&'\\') {
+                (i + 3..(i + 14).min(chars.len())).find(|&k| chars[k] == '\'')
+            } else if chars.get(i + 2) == Some(&'\'') {
+                Some(i + 2)
+            } else {
+                None
+            };
+            if let Some(end) = end {
+                i = end + 1;
+                token = Some((Kind::Char, String::new()));
+            }
+        }
+        match token {
+            Some((kind, body)) => {
+                flush(&mut tokens, code_start, start, code_line);
+                let raw: String = chars[start..i].iter().collect();
+                line += raw.matches('\n').count();
+                tokens.push(Token {
+                    kind,
+                    raw,
+                    line: start_line,
+                    body,
+                });
+                code_start = i;
+                code_line = line;
+            }
+            None => {
+                if chars[i] == '\n' {
+                    line += 1;
+                }
+                i += 1;
+            }
+        }
+    }
+    flush(&mut tokens, code_start, chars.len(), code_line);
+    tokens
+}
+
+/// `code` with every comment blanked (line structure kept); literals untouched.
+fn strip_comments(code: &str) -> String {
+    lex(code)
+        .into_iter()
+        .map(|t| {
+            if t.kind == Kind::Comment {
+                t.raw.chars().filter(|c| *c == '\n').collect()
+            } else {
+                t.raw
+            }
+        })
+        .collect()
+}
+
+/// `(line, text)` of every comment, each line of a block comment included.
+fn comments(code: &str) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    for token in lex(code).into_iter().filter(|t| t.kind == Kind::Comment) {
+        for (offset, text) in token.raw.split('\n').enumerate() {
+            found.push((token.line + offset, text.to_string()));
         }
     }
     found
+}
+
+/// `(line, body)` of every string literal (normal, raw, byte, raw-byte, C).
+fn string_literals(code: &str) -> Vec<(usize, String)> {
+    lex(code)
+        .into_iter()
+        .filter(|t| t.kind == Kind::Str)
+        .map(|t| (t.line, t.body))
+        .collect()
 }
 
 const M3_FIXED: &[&str] = &["src/semantic.rs", "src/semantic/type_checker.rs"];
@@ -539,30 +657,16 @@ fn squash(code: &str) -> String {
     code.split_whitespace().collect()
 }
 
-/// `code` with string-literal contents replaced by `x` (same byte length), so
+/// `code` with string and char literals replaced by `x` runs (same byte length), so
 /// braces and commas inside literals never affect structure scanning.
 fn mask_literals(code: &str) -> String {
-    let mut out = String::with_capacity(code.len());
-    let mut in_str = false;
-    let mut escaped = false;
-    for c in code.chars() {
-        if in_str {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == '"' {
-                in_str = false;
-                out.push(c);
-                continue;
-            }
-            out.extend(std::iter::repeat('x').take(c.len_utf8()));
-        } else {
-            in_str = c == '"';
-            out.push(c);
-        }
-    }
-    out
+    lex(code)
+        .into_iter()
+        .map(|t| match t.kind {
+            Kind::Str | Kind::Char => "x".repeat(t.raw.len()),
+            _ => t.raw,
+        })
+        .collect()
 }
 
 /// Index of the delimiter closing the one at `open` in masked code.
@@ -636,34 +740,170 @@ fn match_arms(code: &str, masked: &str, open: usize) -> Option<Vec<(String, Stri
     Some(arms)
 }
 
-/// Every way a file can call `GateRef::parse`, found in comment-stripped code.
-/// Returns (direct call count, alias or indirect-use findings).
+/// Syntax-level tokens of `code` (comments dropped): identifiers, `::`, single
+/// punctuation chars; every string literal is the one token `"` and every char literal
+/// the one token `'`. Whitespace never matters, so `GateRef :: parse` equals
+/// `GateRef::parse`.
+fn tokens(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for token in lex(code) {
+        match token.kind {
+            Kind::Comment => {}
+            Kind::Str => out.push("\"".to_string()),
+            Kind::Char => out.push("'".to_string()),
+            Kind::Code => {
+                let chars: Vec<char> = token.raw.chars().collect();
+                let mut i = 0;
+                while i < chars.len() {
+                    let c = chars[i];
+                    if c.is_whitespace() {
+                        i += 1;
+                    } else if c.is_alphanumeric() || c == '_' {
+                        let start = i;
+                        while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
+                            i += 1;
+                        }
+                        out.push(chars[start..i].iter().collect());
+                    } else if c == ':' && chars.get(i + 1) == Some(&':') {
+                        out.push("::".to_string());
+                        i += 2;
+                    } else {
+                        out.push(c.to_string());
+                        i += 1;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Index of the token closing the delimiter opened at `open` (`(`, `[` or `{`).
+fn close_token(t: &[String], open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, tok) in t.iter().enumerate().skip(open) {
+        match tok.as_str() {
+            "(" | "[" | "{" => depth += 1,
+            ")" | "]" | "}" => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// `impl` blocks whose self type is `GateRef`: (trait name or "", body open, body close).
+/// `None` when an `impl` header cannot be parsed (fail closed).
+fn gate_ref_impls(t: &[String]) -> Option<Vec<(String, usize, usize)>> {
+    let mut found = Vec::new();
+    for (i, tok) in t.iter().enumerate() {
+        if tok != "impl" {
+            continue;
+        }
+        let open = i + t[i..].iter().position(|x| x == "{")?;
+        let header = &t[i + 1..open];
+        let header = &header[..header
+            .iter()
+            .position(|x| x == "where")
+            .unwrap_or(header.len())];
+        let (trait_part, owner) = match header.iter().rposition(|x| x == "for") {
+            Some(at) => (&header[..at], &header[at + 1..]),
+            None => (&header[..0], header),
+        };
+        if owner.iter().any(|x| x == "GateRef") {
+            let name = trait_part
+                .iter()
+                .rev()
+                .find(|x| x.chars().all(|c| c.is_alphanumeric() || c == '_'))
+                .cloned()
+                .unwrap_or_default();
+            found.push((name, open, close_token(t, open)?));
+        }
+    }
+    Some(found)
+}
+
+/// Every way a file can reach `GateRef::parse`, found in comment-stripped code.
+/// Returns (direct call count, findings). A direct call is exactly the token run
+/// `GateRef :: parse (` not followed by `?` after its closing paren; everything else
+/// that could reach `parse` or rename `GateRef` is a finding.
 fn gate_parse_uses(code: &str) -> (usize, Vec<String>) {
-    let squashed = squash(code);
-    let spaced = code.split_whitespace().collect::<Vec<_>>().join(" ");
-    let calls = squashed.matches("GateRef::parse").count();
+    let t = tokens(code);
+    let is = |i: usize, s: &str| t.get(i).is_some_and(|x| x == s);
+    let mut calls = 0;
     let mut findings = Vec::new();
-    let indirect: &[(&str, &str)] = &[
-        ("<GateRef>::parse", "qualified call"),
-        ("GateRef>::parse", "qualified call"),
-        ("parse::<GateRef>", "turbofish parse"),
-        ("GateRef::{", "braced import of GateRef items"),
-        ("gate::*", "glob import of gate"),
-        ("tier2::*", "glob import of tier2"),
-        ("Self::parse(", "Self::parse call"),
-    ];
-    for (needle, what) in indirect {
-        if squashed.contains(needle) {
-            findings.push(format!("{what}: `{needle}`"));
+    for i in 0..t.len() {
+        match t[i].as_str() {
+            "GateRef" | "GateParseError" if is(i + 1, "as") => {
+                findings.push(format!("alias: `{} as`", t[i]));
+            }
+            "gate" | "tier2" if is(i + 1, "as") => {
+                findings.push(format!("alias: `{} as`", t[i]));
+            }
+            "gate" | "tier2" if is(i + 1, "::") && is(i + 2, "*") => {
+                findings.push(format!("glob import of {}", t[i]));
+            }
+            "type" => {
+                let end = t[i..]
+                    .iter()
+                    .position(|x| x == ";")
+                    .map_or(t.len(), |e| i + e);
+                if t[i..end].iter().any(|x| x == "GateRef") {
+                    findings.push("type alias of GateRef".to_string());
+                }
+            }
+            "parse" if is(i + 1, "::") && is(i + 2, "<") => {
+                if t[i + 2..t.len().min(i + 12)].iter().any(|x| x == "GateRef") {
+                    findings.push("turbofish parse of GateRef".to_string());
+                }
+            }
+            "GateRef" => {
+                if is(i + 1, ">") && is(i + 2, "::") {
+                    findings.push("qualified path `<GateRef>::`".to_string());
+                }
+                if is(i + 1, "::") {
+                    if is(i + 2, "parse") {
+                        if !is(i + 3, "(") {
+                            findings.push("indirect reference to GateRef::parse".to_string());
+                        } else {
+                            calls += 1;
+                            match close_token(&t, i + 3) {
+                                Some(end) if is(end + 1, "?") => {
+                                    findings.push("`?` propagation of GateRef::parse".to_string());
+                                }
+                                Some(_) => {}
+                                None => findings.push("unbalanced GateRef::parse call".to_string()),
+                            }
+                        }
+                    } else if is(i + 2, "{") || is(i + 2, "*") {
+                        findings.push("braced or glob import of GateRef items".to_string());
+                    }
+                }
+            }
+            "Self" if is(i + 1, "::") && is(i + 2, "parse") => {
+                findings.push("indirect reference to GateRef::parse via Self".to_string());
+            }
+            _ => {}
         }
     }
-    for alias in ["GateRef as ", "GateParseError as ", "gate as ", "tier2 as "] {
-        if spaced.contains(alias) {
-            findings.push(format!("alias: `{alias}`"));
+    match gate_ref_impls(&t) {
+        None => findings.push("unparseable impl header".to_string()),
+        Some(impls) => {
+            for (trait_name, open, close) in impls {
+                if !matches!(trait_name.as_str(), "" | "Debug" | "Display") {
+                    findings.push(format!("`impl {trait_name} for GateRef` can reach parse"));
+                }
+                for i in open..close {
+                    if is(i, "Self") && is(i + 1, "::") && is(i + 2, "parse") {
+                        findings.push("Self::parse call inside impl GateRef".to_string());
+                    }
+                }
+            }
         }
-    }
-    if squashed.contains("=GateRef;") || squashed.contains("=gate::GateRef;") {
-        findings.push("type alias of GateRef".to_string());
     }
     (calls, findings)
 }
@@ -695,7 +935,14 @@ fn gate_parse_inventory_problems(files: &[(String, String)]) -> Vec<String> {
         for finding in findings {
             problems.push(format!("{file}: {finding}"));
         }
-        let names_error = squash(code).contains("GateParseError");
+        if file != "src/tier2/gate.rs" {
+            if let Some(impls) = gate_ref_impls(&tokens(code)) {
+                if !impls.is_empty() {
+                    problems.push(format!("{file}: impl on GateRef outside src/tier2/gate.rs"));
+                }
+            }
+        }
+        let names_error = tokens(code).iter().any(|x| x == "GateParseError");
         if names_error && file != "src/tier2/gate.rs" && file != "src/tier2/mod.rs" {
             problems.push(format!("{file}: names GateParseError"));
         }
@@ -721,18 +968,35 @@ fn test_target_problems(file: &str, code: &str, others: &[(String, String)]) -> 
             problems.push(format!("{other}: names test target `{stem}`"));
         }
     }
-    let mut rest = 0;
-    while let Some(at) = code[rest..].find("GateRef::parse") {
-        let at = rest + at;
-        rest = at + 1;
-        let head = &code[..at];
-        let Some(fn_at) = head.rfind("fn ") else {
+    let t = tokens(code);
+    for i in 0..t.len() {
+        if !(t[i] == "GateRef"
+            && t.get(i + 1).is_some_and(|x| x == "::")
+            && t.get(i + 2).is_some_and(|x| x == "parse"))
+        {
+            continue;
+        }
+        let Some(fn_at) = t[..i].iter().rposition(|x| x == "fn") else {
             problems.push(format!("{file}: call outside a function"));
             continue;
         };
-        let item_start = head[..fn_at].rfind('}').map_or(0, |i| i + 1);
-        if !head[item_start..fn_at].contains("#[test]") {
+        let item_start = t[..fn_at]
+            .iter()
+            .rposition(|x| x == "}" || x == ";")
+            .map_or(0, |p| p + 1);
+        let attrs = t[item_start..fn_at].join(" ");
+        if !attrs.contains("# [ test ]") {
             problems.push(format!("{file}: call outside a #[test] function"));
+        }
+        let in_body = t[fn_at..]
+            .iter()
+            .position(|x| x == "{")
+            .and_then(|o| close_token(&t, fn_at + o).map(|c| (fn_at + o, c)))
+            .is_some_and(|(o, c)| o < i && i < c);
+        if !in_body {
+            problems.push(format!(
+                "{file}: call is not inside the body of its #[test] function"
+            ));
         }
     }
     problems
@@ -1118,12 +1382,52 @@ fn gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows() {
         ("src/other.rs", "use logicodex::tier2::gate::*;"),
         ("src/other.rs", "type G = GateRef;"),
         ("src/other.rs", "fn f(e: GateParseError) {}"),
+        // Type and qualified aliases, indirect references, `?` propagation.
+        (
+            "src/other.rs",
+            "type G = logicodex::tier2::gate::GateRef; G::parse(x)",
+        ),
+        ("src/other.rs", "pub type G = Option<GateRef>;"),
+        ("src/other.rs", "use logicodex::tier2::gate::GateRef as G;"),
+        ("src/other.rs", "let f = <GateRef as Tr>::parse(x);"),
+        ("src/other.rs", "let f = <GateRef>::parse(x);"),
+        ("src/other.rs", "let v = xs.iter().map(GateRef::parse);"),
+        ("src/other.rs", "let f: fn(&str) -> _ = GateRef::parse;"),
+        ("src/other.rs", "let g = GateRef::parse(x)?;"),
+        (
+            "src/other.rs",
+            "let g = GateRef\n    ::\n    parse\n    (x)\n    ?;",
+        ),
+        ("src/other.rs", "impl std::str::FromStr for GateRef { }"),
+        (
+            "src/other.rs",
+            "impl GateRef { fn p(s: &str) { Self::parse(s); } }",
+        ),
+        ("src/other.rs", "use logicodex::tier2::gate::GateRef::*;"),
         ("src/tier2/pass.rs", "Self::parse(x)"),
     ] {
         let mut files = base();
         files.push(file(name, code));
         assert!(!gate_parse_inventory_problems(&files).is_empty(), "{code}");
     }
+    // Strings and comments never count as call sites or hide them.
+    let mut quiet = base();
+    quiet.push(file(
+        "src/other.rs",
+        "// GateRef::parse(x)\nlet s = \"GateRef::parse(x)\"; let r = r#\"GateRef as G\"#;",
+    ));
+    assert!(gate_parse_inventory_problems(&quiet).is_empty());
+    // Type uses and gate.rs's own Debug/Display impls are fine; a hidden `?` is not.
+    let mut used = base();
+    used.push(file(
+        "src/tier2/gate.rs",
+        "impl fmt::Display for GateRef { fn fmt() {} } impl GateRef { fn new() {} }",
+    ));
+    used.push(file(
+        "src/net/x.rs",
+        "struct S { g: Vec<GateRef> } use super::gate::{GateRef, GateType};",
+    ));
+    assert!(gate_parse_inventory_problems(&used).is_empty());
     let mut more = base();
     more[0] = file("src/main.rs", "GateRef::parse(a); GateRef::parse(b);");
     assert!(!gate_parse_inventory_problems(&more).is_empty());
@@ -1337,33 +1641,46 @@ fn allowlist() -> BTreeSet<(String, String)> {
 }
 
 /// `(file, line, word)` for Malay words in literals (all of `src/`, lexer alias
-/// rows excepted) and in comments (M3 files).
+/// rows excepted) and in every comment form (M3 files).
 fn language_hits(list: &BTreeSet<String>) -> BTreeSet<(String, usize, String)> {
     let mut hits = BTreeSet::new();
     let m3 = m3_files();
     for file in rust_files_in("src") {
-        let raw = production_code(&file);
-        let stripped = strip_comments(&raw);
-        for (line, text) in string_literals(&stripped) {
-            let source = stripped.lines().nth(line - 1).unwrap_or("");
-            if file == "src/lexer.rs" && is_alias_table_row(source) {
-                continue;
-            }
-            for word in malay_hits(&text, list) {
-                hits.insert((file.clone(), line, word));
-            }
+        language_hits_in(
+            &file,
+            &production_code(&file),
+            list,
+            m3.contains(&file),
+            &mut hits,
+        );
+    }
+    hits
+}
+
+fn language_hits_in(
+    file: &str,
+    raw: &str,
+    list: &BTreeSet<String>,
+    scan_comments: bool,
+    hits: &mut BTreeSet<(String, usize, String)>,
+) {
+    let stripped = strip_comments(raw);
+    for (line, text) in string_literals(&stripped) {
+        let source = stripped.lines().nth(line - 1).unwrap_or("");
+        if file == "src/lexer.rs" && is_alias_table_row(source) {
+            continue;
         }
-        if m3.contains(&file) {
-            for (index, line) in raw.lines().enumerate() {
-                if let Some(at) = line.find("//") {
-                    for word in malay_hits(&line[at..], list) {
-                        hits.insert((file.clone(), index + 1, word));
-                    }
-                }
+        for word in malay_hits(&text, list) {
+            hits.insert((file.to_string(), line, word));
+        }
+    }
+    if scan_comments {
+        for (line, text) in comments(raw) {
+            for word in malay_hits(&text, list) {
+                hits.insert((file.to_string(), line, word));
             }
         }
     }
-    hits
 }
 
 #[test]
@@ -1415,4 +1732,97 @@ fn language_checker_detects_malay_and_ignores_english() {
     assert!(malay_hits("plain English text", &list).is_empty());
     assert!(is_alias_table_row("(\"x\", TokenKind::Let),"));
     assert!(!is_alias_table_row("let x = \"y\";"));
+}
+
+#[test]
+fn lexer_handles_every_comment_and_string_form() {
+    let src = r####"
+// line
+/// doc
+//! inner doc
+/* block /* nested */ still */
+/** doc block */
+/*! inner block */
+let a = "normal \" quote // not a comment";
+let b = r#"raw "quoted" // not a comment"#;
+let c = b"byte /* not */";
+let d = br##"raw "# byte"##;
+let e = c"cstr";
+let f = '"';
+let g = '\'';
+fn h<'a>(x: &'a str) {}
+let after = 1; // tail
+"####;
+    let literals: Vec<String> = string_literals(src).into_iter().map(|(_, t)| t).collect();
+    assert_eq!(
+        literals,
+        vec![
+            "normal \\\" quote // not a comment",
+            "raw \"quoted\" // not a comment",
+            "byte /* not */",
+            "raw \"# byte",
+            "cstr",
+        ]
+    );
+    let all = comments(src);
+    let texts: Vec<&str> = all.iter().map(|(_, t)| t.as_str()).collect();
+    assert_eq!(texts[0], "// line");
+    assert_eq!(texts[1], "/// doc");
+    assert_eq!(texts[2], "//! inner doc");
+    assert!(texts.contains(&"/* block /* nested */ still */"));
+    assert!(texts.contains(&"/** doc block */"));
+    assert!(texts.contains(&"/*! inner block */"));
+    assert_eq!(texts.last(), Some(&"// tail"));
+    assert_eq!(all.len(), 7);
+    // Lossless, and comment blanking keeps line structure and every literal.
+    assert_eq!(
+        lex(src).iter().map(|t| t.raw.as_str()).collect::<String>(),
+        src
+    );
+    let stripped = strip_comments(src);
+    assert_eq!(stripped.lines().count(), src.lines().count());
+    assert!(!stripped.contains("nested") && !stripped.contains("inner doc"));
+    assert!(stripped.contains("let after = 1;"));
+    assert_eq!(string_literals(&stripped).len(), 5);
+    assert!(mask_literals(&stripped).contains("fn h<'a>(x: &'a str) {}"));
+}
+
+#[test]
+fn language_scan_sees_malay_in_every_comment_form() {
+    let list = BTreeSet::from(["ralat".to_string()]);
+    for (src, line) in [
+        ("// ralat\n", 1),
+        ("/// ralat\n", 1),
+        ("//! ralat\n", 1),
+        ("let x = 1;\n/* ralat */\n", 2),
+        ("/*\n * ralat\n */\n", 2),
+        ("/** ralat */\n", 1),
+        ("/* a /* nested ralat */ b */\n", 1),
+    ] {
+        let mut hits = BTreeSet::new();
+        language_hits_in("src/x.rs", src, &list, true, &mut hits);
+        assert_eq!(
+            hits,
+            BTreeSet::from([("src/x.rs".to_string(), line, "ralat".to_string())]),
+            "{src}"
+        );
+    }
+    // Literal forms, including ones the old scanner mishandled.
+    for src in [
+        "let a = \"ralat\";",
+        "let a = r#\"say \"ralat\" now\"#;",
+        "let a = b\"ralat\";",
+        "let a = br#\"ralat\"#;",
+        "let a = 'x'; let b = \"ralat\";",
+    ] {
+        let mut hits = BTreeSet::new();
+        language_hits_in("src/x.rs", src, &list, false, &mut hits);
+        assert_eq!(hits.len(), 1, "{src}");
+    }
+    // Comments are scanned only for M3 files; a `//` inside a string is a literal hit.
+    let mut hits = BTreeSet::new();
+    language_hits_in("src/x.rs", "// ralat\n", &list, false, &mut hits);
+    assert!(hits.is_empty());
+    language_hits_in("src/x.rs", "let u = \"http://ok\";", &list, true, &mut hits);
+    assert!(hits.is_empty());
 }

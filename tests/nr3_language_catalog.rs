@@ -746,17 +746,21 @@ fn gaps_file_lists_every_r_key_with_an_owner() {
 }
 
 #[test]
-fn malay_review_list_names_real_keys_and_matches_the_review_status() {
+fn malay_review_is_reviewed_with_no_pending_keys() {
     let review = json("dict/lang/ms.review.json");
     assert_eq!(review["language"], LANG_MS);
     let catalog = embedded();
+    // A19-1 2.5 / A20-1.2: the owner review is recorded; draft state is not accepted.
+    assert_eq!(
+        review["status"], "REVIEWED",
+        "Malay review must be REVIEWED"
+    );
+    assert_eq!(
+        review["pending"],
+        serde_json::json!([]),
+        "Malay review must have no pending keys"
+    );
     let pending = review["pending"].as_array().unwrap();
-    // A19-1 2.5 / A20-1.2: the list is empty exactly when the owner review is recorded.
-    match review["status"].as_str().unwrap() {
-        "REVIEWED" => assert!(pending.is_empty(), "REVIEWED with pending keys"),
-        "DRAFT_NOT_REVIEWED" => assert!(!pending.is_empty(), "draft status without pending keys"),
-        other => panic!("unknown review status {other}"),
-    }
     let mut seen = BTreeSet::new();
     for key in pending {
         let key = key.as_str().unwrap();
