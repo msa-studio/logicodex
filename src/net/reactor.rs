@@ -6,7 +6,7 @@
 //
 // Semua stubs diganti dengan implementasi sebenar:
 //   - epoll_create1, epoll_ctl, epoll_wait via direct syscall
-//   - SYS_RECV / SYS_SEND untuk socket I/O
+//   - SYS_RECVFROM / SYS_SENDTO untuk socket I/O
 //   - clock_gettime(CLOCK_MONOTONIC) untuk timestamp
 //   - Event loop berterusan sehingga stop() dipanggil
 //   - EPOLLIN/EPOLLOUT/EPOLLERR/EPOLLHUP dispatch
