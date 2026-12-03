@@ -3136,10 +3136,9 @@
   {
    "file": "src/main.rs",
    "line": 754,
-   "text": "HIR lowering failed:\n{diagnostics}",
+   "text": "HIR lowering failed:",
    "class": "U",
-   "key": "none",
-   "pinned_exception": "English frame is pinned byte-for-byte by tests/nr2_m1_span_recovery_pin.rs (case recst: stderr starts `Error: HIR lowering failed:`). Moving it into the catalog changes that exact assertion, so it stays until the owner approves updating the pin. Diagnostics inside the frame are already catalog messages."
+   "key": "cli.hir_lowering_frame"
   },
   {
    "file": "src/main.rs",

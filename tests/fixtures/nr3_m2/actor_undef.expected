@@ -1,4 +1,4 @@
-Error: HIR lowering failed:
+Error: penurunan HIR gagal: / HIR lowering failed:
 code: UnknownFunction
 span: file 0:0:0-0:0
 Ralat: Actor `nosuch` tidak ditakrifkan / Error: Actor `nosuch` is not defined

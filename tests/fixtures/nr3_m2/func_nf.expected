@@ -1,4 +1,4 @@
-Error: HIR lowering failed:
+Error: penurunan HIR gagal: / HIR lowering failed:
 code: UnknownFunction
 span: file 0:2:5-2:10
 Ralat: Fungsi 'foo' tidak ditemui / Error: Function 'foo' was not found

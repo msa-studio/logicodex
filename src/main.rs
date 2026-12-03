@@ -748,12 +748,12 @@ fn semantic_diagnostics_error(
 
 fn hir_lowering_error(source: &str, mut diagnostics: Vec<span::Diagnostic>) -> anyhow::Error {
     recover_hir_lowering_spans(source, &mut diagnostics);
-    // The `HIR lowering failed:` frame is pinned byte-for-byte by
-    // `tests/nr2_m1_span_recovery_pin.rs`, so it stays as is (see the PR-19 report).
-    rendered_diagnostics(format!(
-        "HIR lowering failed:\n{}",
-        format_v130_diagnostics(&diagnostics)
-    ))
+    // The English frame text is unchanged; the catalog adds the Malay half
+    // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
+    anyhow::Error::new(
+        messages::CatalogError::new("cli.hir_lowering_frame", &[])
+            .with_detail(format_v130_diagnostics(&diagnostics)),
+    )
 }
 
 /// HIR compilation pipeline with CallableRegistry + Raylib FFI.

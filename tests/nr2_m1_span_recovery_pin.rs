@@ -306,7 +306,7 @@ function main() -> I64 begin
 end
 "#,
         stdout: r#""#,
-        stderr: r#"Error: HIR lowering failed:
+        stderr: r#"Error: penurunan HIR gagal: / HIR lowering failed:
 code: UnknownType
 span: file 0:1:8-1:9
 Ralat: Jenis `R` tidak ditemui / Error: Type `R` was not found

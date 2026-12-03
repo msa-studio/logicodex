@@ -990,6 +990,11 @@
       ],
       "class": "U"
     },
+    "cli.hir_lowering_frame": {
+      "en": "HIR lowering failed:",
+      "params": [],
+      "class": "U"
+    },
     "cli.actor_runtime_unavailable": {
       "en": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
       "params": [

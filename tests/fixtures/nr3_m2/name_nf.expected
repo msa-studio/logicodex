@@ -1,4 +1,4 @@
-Error: HIR lowering failed:
+Error: penurunan HIR gagal: / HIR lowering failed:
 code: UnknownName
 span: file 0:2:5-2:16
 Ralat: Nama 'zzz' tidak ditemui / Error: Name 'zzz' was not found

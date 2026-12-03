@@ -138,6 +138,7 @@
     "cli.write_actor_runtime_failed": "gagal menulis sumber masa larian actor {path}",
     "cli.module_loading_failed": "pemuatan modul gagal: {error}",
     "cli.hir_lowering_failed": "penurunan HIR gagal: {details}",
+    "cli.hir_lowering_frame": "penurunan HIR gagal:",
     "cli.actor_runtime_unavailable": "masa larian actor/saluran belum tersedia: program ini menggunakan `{op}`, yang dihuraikan dan dijana kodnya tetapi tiada bahagian belakang masa larian dalam binaan ini (dikhaskan untuk Phase B, berasaskan pthread). Ia lulus semakan jenis (`check` lulus), tetapi tidak boleh dipautkan menjadi fail boleh laku. Lihat docs/runtime/PROFILES.md (profil actor: menunggu masa larian).",
     "cli.wasm_raylib_unsupported": "sasaran WASM tidak menyokong fungsi grafik Raylib ({count} ditemui: {names}). Gunakan WebGL atau Canvas API melalui hos WASM sebagai gantinya.",
     "cli.write_security_plan_failed": "gagal menulis pelan pengesahan keselamatan {path}",

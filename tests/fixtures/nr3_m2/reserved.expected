@@ -1,4 +1,4 @@
-Error: HIR lowering failed:
+Error: penurunan HIR gagal: / HIR lowering failed:
 code: ParserUnsupportedFeature
 span: file 0:1:1-1:35
 nama `__ldx_evil` guna awalan terpelihara `__ldx_` yang dikhaskan untuk simbol modul dalaman / name `__ldx_evil` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols
