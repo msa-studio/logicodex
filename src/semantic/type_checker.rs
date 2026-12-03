@@ -249,10 +249,11 @@ impl TypeChecker<'_> {
         ))
     }
 
-    /// Generate an English developer message for a type mismatch.
-    /// Returns an empty string when there is no error.
-    pub fn format_error(&self, name: &str, result: &TypeCheckResult) -> String {
-        match result {
+    /// Generate an error message for a type mismatch.
+    /// Returns (primary_message, english_message). Both carry the same
+    /// English developer text; Malay text is not kept in Rust source (NR-3).
+    pub fn format_error(&self, name: &str, result: &TypeCheckResult) -> (String, String) {
+        let en = match result {
             TypeCheckResult::Ok | TypeCheckResult::ImplicitWidening { .. } => String::new(),
             TypeCheckResult::RequiresExplicitCast { from, to, suggestion } => format!(
                 "Error: Variable '{}' is declared as {} but the value is {}. This conversion requires an explicit cast: {}",
@@ -262,7 +263,8 @@ impl TypeChecker<'_> {
                 "Error: Variable '{}' is declared as {} but the value is {}. {}",
                 name, to, from, reason
             ),
-        }
+        };
+        (en.clone(), en)
     }
 
     // ─── Internal helpers ───
@@ -389,7 +391,7 @@ mod tests {
     fn error_message_is_english_and_names_the_variable() {
         let checker = make_checker();
         let result = checker.check_assignment(&Type::I32, &Type::I64);
-        let en = checker.format_error("x", &result);
+        let (_, en) = checker.format_error("x", &result);
         assert!(en.contains("Error"), "English error should contain 'Error'");
         assert!(en.contains("x"), "Error should mention variable name");
     }
@@ -398,7 +400,7 @@ mod tests {
     fn cast_suggestion_includes_as_syntax() {
         let checker = make_checker();
         let result = checker.check_assignment(&Type::I32, &Type::I64);
-        let en = checker.format_error("x", &result);
+        let (_, en) = checker.format_error("x", &result);
         assert!(
             en.contains("as"),
             "Cast suggestion should mention 'as' syntax: {}",

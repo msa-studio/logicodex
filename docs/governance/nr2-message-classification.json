@@ -4459,63 +4459,63 @@
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 258,
+    "line": 259,
     "text": "Error: Variable '{}' is declared as {} but the value is {}. This conversion requires an explicit cast: {}"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 262,
+    "line": 263,
     "text": "Error: Variable '{}' is declared as {} but the value is {}. {}"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 271,
+    "line": 273,
     "text": "use 'as {:?}'"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 277,
+    "line": 279,
     "text": "Boolean types cannot be converted to other types"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 280,
+    "line": 282,
     "text": "String types cannot be directly converted"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 283,
+    "line": 285,
     "text": "Pointer types require valid provenance"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 286,
+    "line": 288,
     "text": "Float to integer conversion requires explicit cast"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 289,
+    "line": 291,
     "text": "{:?} to {:?} conversion requires 'as {:?}'"
    },
    {
     "class": "I",
     "file": "src/semantic/type_checker.rs",
     "key": "ice",
-    "line": 291,
+    "line": 293,
     "text": "Types are incompatible"
    },
    {
