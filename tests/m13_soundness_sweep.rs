@@ -350,7 +350,7 @@ fn f_rep_001_integer_widths_still_collapse_to_i64_in_codegen() {
     let ir = fs::read_to_string(dir.join("main.ll")).expect("read IR");
     let _ = fs::remove_dir_all(&dir);
     assert!(
-        ir.contains("alloca { i64, i64, i64 }"),
-        "F-REP-001 pin: expected the collapsed 24-byte lowering\n{ir}"
+        ir.contains("alloca { i8, i16, i64 }"),
+        "F-REP-001 fixed: codegen field widths match LayoutEngine\n{ir}"
     );
 }
