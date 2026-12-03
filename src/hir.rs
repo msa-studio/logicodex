@@ -1023,6 +1023,53 @@ impl<'a> LoweringContext<'a> {
                 vec![ast::ParamMode::Inout, ast::ParamMode::Let],
             ),
             ("text_eq", bool_type, HirCallableValueUse::Value, Vec::new()),
+            (
+                "text_copy",
+                unit,
+                HirCallableValueUse::StatementOnly,
+                vec![ast::ParamMode::Inout, ast::ParamMode::Let],
+            ),
+            (
+                "text_clear",
+                unit,
+                HirCallableValueUse::StatementOnly,
+                vec![ast::ParamMode::Inout],
+            ),
+            (
+                "text_slice",
+                unit,
+                HirCallableValueUse::StatementOnly,
+                vec![
+                    ast::ParamMode::Inout,
+                    ast::ParamMode::Let,
+                    ast::ParamMode::Let,
+                    ast::ParamMode::Let,
+                ],
+            ),
+            (
+                "text_byte_at",
+                i64_type,
+                HirCallableValueUse::Value,
+                Vec::new(),
+            ),
+            (
+                "text_push_byte",
+                unit,
+                HirCallableValueUse::StatementOnly,
+                vec![ast::ParamMode::Inout, ast::ParamMode::Let],
+            ),
+            (
+                "text_append_i64",
+                unit,
+                HirCallableValueUse::StatementOnly,
+                vec![ast::ParamMode::Inout, ast::ParamMode::Let],
+            ),
+            (
+                "text_scalar_count",
+                i64_type,
+                HirCallableValueUse::Value,
+                Vec::new(),
+            ),
         ] {
             let callable = self.symbols.define_callable(name.to_string());
             self.symbols.set_callable_params(callable, Vec::new());

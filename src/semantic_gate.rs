@@ -84,6 +84,33 @@ mod test_affine_override {
     }
 }
 
+/// Argument shape of a `text_*` intrinsic (RFC-B-TEXT TX-9).
+#[derive(Clone, Copy)]
+enum TextArg {
+    /// Owned text value.
+    Text,
+    /// Owned text value or a string literal that must fit the destination.
+    Source,
+    /// Integer value.
+    Integer,
+}
+
+/// Parameter shapes of the Stage B text intrinsics; the destination of every
+/// in-place form is the first argument (`INOUT`, enforced by the D7 modes).
+fn text_intrinsic_spec(name: &str) -> Option<&'static [TextArg]> {
+    use TextArg::{Integer, Source, Text};
+    Some(match name {
+        "text_len" | "text_scalar_count" => &[Text],
+        "text_eq" => &[Text, Text],
+        "text_append" | "text_copy" => &[Text, Source],
+        "text_clear" => &[Text],
+        "text_slice" => &[Text, Text, Integer, Integer],
+        "text_byte_at" => &[Text, Integer],
+        "text_push_byte" | "text_append_i64" => &[Text, Integer],
+        _ => return None,
+    })
+}
+
 /// Internal reachability result of the affine-state analysis only. It does not
 /// influence semantic/type checking. `breaks`/`continues` carry the affine
 /// states captured at loop-control statements for the innermost enclosing loop.
@@ -286,41 +313,63 @@ impl SemanticContext {
 
     /// Typing of the `text_*` intrinsics, which are monomorphic per call site.
     fn check_text_intrinsic(&mut self, name: &str, args: &[HirExpr], span: Span) {
-        let arity = if name == "text_len" { 1 } else { 2 };
-        if args.len() != arity {
+        let Some(spec) = text_intrinsic_spec(name) else {
+            return;
+        };
+        if args.len() != spec.len() {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
                 "semantic_gate.text_intrinsic_argument_count",
                 &[
                     ("name", name.to_string()),
-                    ("arity", arity.to_string()),
+                    ("arity", spec.len().to_string()),
                     ("got", args.len().to_string()),
                 ],
             );
             return;
         }
-        for (idx, arg) in args.iter().enumerate() {
-            let literal_src = name == "text_append" && idx == 1;
-            if let (true, HirExprKind::Literal(crate::hir::LiteralAst::String(text))) =
-                (literal_src, &arg.kind)
-            {
-                if let Some(capacity) = self.text_capacity(args[0].ty.id) {
-                    self.check_text_literal_fits(text.len(), capacity, arg.span);
+        for (idx, (arg, kind)) in args.iter().zip(spec).enumerate() {
+            let params = [
+                ("position", (idx + 1).to_string()),
+                ("name", name.to_string()),
+                ("type", self.type_label(arg.ty.id)),
+            ];
+            match kind {
+                TextArg::Integer => {
+                    if !self.is_integer_type(arg.ty.id) && !self.is_unknown_type(arg.ty.id) {
+                        self.push_error(
+                            DiagnosticCode::TypeMismatch,
+                            arg.span,
+                            "semantic_gate.text_intrinsic_argument_not_integer",
+                            &params,
+                        );
+                    }
                 }
-                continue;
-            }
-            if self.text_capacity(arg.ty.id).is_none() {
-                self.push_error(
-                    DiagnosticCode::TypeMismatch,
-                    arg.span,
-                    "semantic_gate.text_intrinsic_argument_not_owned_text",
-                    &[
-                        ("position", (idx + 1).to_string()),
-                        ("name", name.to_string()),
-                        ("type", self.type_label(arg.ty.id)),
-                    ],
-                );
+                TextArg::Source => {
+                    if let HirExprKind::Literal(crate::hir::LiteralAst::String(text)) = &arg.kind {
+                        if let Some(capacity) = self.text_capacity(args[0].ty.id) {
+                            self.check_text_literal_fits(text.len(), capacity, arg.span);
+                        }
+                    } else if self.text_capacity(arg.ty.id).is_none() {
+                        self.push_error(
+                            DiagnosticCode::TypeMismatch,
+                            arg.span,
+                            "semantic_gate.text_intrinsic_argument_not_owned_text",
+                            &params,
+                        );
+                    }
+                }
+                TextArg::Text => {
+                    if self.text_capacity(arg.ty.id).is_none() {
+                        self.push_error(
+                            DiagnosticCode::TypeMismatch,
+                            arg.span,
+                            "semantic_gate.text_intrinsic_argument_not_owned_text",
+                            &params,
+                        );
+                    }
+                }
             }
         }
     }
@@ -378,7 +427,8 @@ impl SemanticContext {
             }
             // A missing mode reads as `Let`; only user functions may declare others.
             if signature.kind != HirCallableKind::Function
-                && !(signature.kind == HirCallableKind::Builtin && signature.name == "text_append")
+                && !(signature.kind == HirCallableKind::Builtin
+                    && text_intrinsic_spec(&signature.name).is_some())
                 && signature
                     .param_modes
                     .iter()
@@ -645,7 +695,22 @@ impl SemanticContext {
             "text_eq" => {
                 return shape(ids.bool_, HirCallableValueUse::Value) && text_intrinsic(&[])
             }
-            "text_append" => return common && text_intrinsic(&[ParamMode::Inout, ParamMode::Let]),
+            "text_byte_at" | "text_scalar_count" => {
+                return shape(ids.i64_, HirCallableValueUse::Value) && text_intrinsic(&[])
+            }
+            "text_append" | "text_copy" | "text_push_byte" | "text_append_i64" => {
+                return common && text_intrinsic(&[ParamMode::Inout, ParamMode::Let])
+            }
+            "text_clear" => return common && text_intrinsic(&[ParamMode::Inout]),
+            "text_slice" => {
+                return common
+                    && text_intrinsic(&[
+                        ParamMode::Inout,
+                        ParamMode::Let,
+                        ParamMode::Let,
+                        ParamMode::Let,
+                    ])
+            }
             _ => {}
         }
         common
@@ -1643,8 +1708,8 @@ impl SemanticContext {
 
                 if callable.kind == HirCallableKind::Builtin {
                     match name.as_str() {
-                        "text_len" | "text_append" | "text_eq" => {
-                            self.check_text_intrinsic(&name, args, expr.span)
+                        name if text_intrinsic_spec(name).is_some() => {
+                            self.check_text_intrinsic(name, args, expr.span)
                         }
                         // Owned text printing is out of scope in Stage B.
                         "print" => {
@@ -2100,11 +2165,27 @@ impl SemanticContext {
                 }
             }
             BinaryOpAst::Eq | BinaryOpAst::NotEq => {
-                if !self.types_compatible(left.ty.id, right.ty.id) {
+                if self.text_capacity(left.ty.id).is_some()
+                    || self.text_capacity(right.ty.id).is_some()
+                {
+                    // TX-8: text equality across capacities and with a literal.
+                    if !(self.is_text_operand(left) && self.is_text_operand(right)) {
+                        self.push_binary_operator_error(span, "text", left.ty.id, right.ty.id);
+                    }
+                } else if !self.types_compatible(left.ty.id, right.ty.id) {
                     self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
                 }
             }
         }
+    }
+
+    /// Owned text value or string literal, as accepted by `==` and `!=`.
+    fn is_text_operand(&self, expr: &HirExpr) -> bool {
+        self.text_capacity(expr.ty.id).is_some()
+            || matches!(
+                &expr.kind,
+                HirExprKind::Literal(crate::hir::LiteralAst::String(_))
+            )
     }
 
     fn check_unary_operator(&mut self, op: &crate::hir::UnaryOpAst, operand: &HirExpr, span: Span) {
