@@ -1236,6 +1236,17 @@ impl Parser {
     }
 
     fn unary(&mut self) -> Result<Expr, ParseError> {
+        if self.check(TokenKind::Minus)
+            && self
+                .tokens
+                .get(self.current + 1)
+                .map_or(false, |t| t.kind == TokenKind::TypedInteger)
+        {
+            // `-128i8`: fold the sign into the literal so its own range is checked.
+            self.advance();
+            self.advance();
+            return self.typed_integer(true);
+        }
         if self.matches(TokenKind::Minus) {
             let operand = self.unary()?;
             Ok(Expr::Unary {
@@ -1254,8 +1265,21 @@ impl Parser {
         }
     }
 
-    fn factor(&mut self) -> Result<Expr, ParseError> {
+    /// `expr as Type` binds tighter than `*` and looser than unary operators.
+    fn cast(&mut self) -> Result<Expr, ParseError> {
         let mut expr = self.unary()?;
+        while self.matches(TokenKind::As) {
+            let target = self.parse_type()?;
+            expr = Expr::Cast {
+                expr: Box::new(expr),
+                target,
+            };
+        }
+        Ok(expr)
+    }
+
+    fn factor(&mut self) -> Result<Expr, ParseError> {
+        let mut expr = self.cast()?;
         while self.matches(TokenKind::Star)
             || self.matches(TokenKind::Slash)
             || self.matches(TokenKind::Modulo)
@@ -1267,7 +1291,7 @@ impl Parser {
             } else {
                 BinaryOp::Modulo
             };
-            let right = self.unary()?;
+            let right = self.cast()?;
             expr = Expr::Binary {
                 left: Box::new(expr),
                 op,
@@ -1317,7 +1341,36 @@ impl Parser {
             })
     }
 
+    /// Build a typed integer literal from the just-consumed `TypedInteger` token.
+    fn typed_integer(&mut self, negative: bool) -> Result<Expr, ParseError> {
+        let token = self.previous();
+        let invalid = || ParseError::InvalidInteger {
+            literal: token.lexeme.clone(),
+            line: token.line,
+            column: token.column,
+        };
+        let split = token.lexeme.find(['i', 'u']).ok_or_else(invalid)?;
+        let (digits, suffix) = token.lexeme.split_at(split);
+        let magnitude = digits.parse::<u64>().map_err(|_| invalid())? as i128;
+        let ty = match suffix {
+            "i8" => Type::I8,
+            "i16" => Type::I16,
+            "i32" => Type::I32,
+            "i64" => Type::I64,
+            "u8" => Type::U8,
+            "u16" => Type::U16,
+            "u32" => Type::U32,
+            "u64" => Type::U64,
+            _ => return Err(invalid()),
+        };
+        let value = if negative { -magnitude } else { magnitude };
+        Ok(Expr::TypedInteger { value, ty })
+    }
+
     fn primary(&mut self) -> Result<Expr, ParseError> {
+        if self.matches(TokenKind::TypedInteger) {
+            return self.typed_integer(false);
+        }
         if self.matches(TokenKind::Integer) {
             let token = self.previous();
             let value = token

@@ -229,6 +229,17 @@ pub struct Param {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Expr {
     Integer(i64),
+    /// Integer literal with a type suffix (`10i32`); `ty` is the suffix type and
+    /// `value` keeps a leading `-` folded in so `-128i8` is representable.
+    TypedInteger {
+        value: i128,
+        ty: Type,
+    },
+    /// Explicit numeric cast: `expr as Type`.
+    Cast {
+        expr: Box<Expr>,
+        target: Type,
+    },
     /// Unary operation: op expr
     Unary {
         op: String,

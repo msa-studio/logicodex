@@ -190,6 +190,11 @@ pub enum ExprAst {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LiteralAst {
     Integer(i64),
+    /// Suffixed integer literal (`10i32`); range-checked by `semantic_gate`.
+    TypedInteger {
+        value: i128,
+        ty: PrimitiveType,
+    },
     Boolean(bool),
     String(String),
     Unit,
@@ -2406,6 +2411,9 @@ fn literal_type(registry: &TypeRegistry, literal: &LiteralAst) -> TypeRef {
         LiteralAst::Integer(_) => TypeRef {
             id: registry.primitive(PrimitiveType::I64),
         },
+        LiteralAst::TypedInteger { ty, .. } => TypeRef {
+            id: registry.primitive(*ty),
+        },
         LiteralAst::Boolean(_) => bool_ref(registry),
         LiteralAst::String(_) => TypeRef {
             id: registry.primitive(PrimitiveType::String),
@@ -2784,6 +2792,24 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
 fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
     match expr {
         ast::Expr::Integer(v) => ExprAst::Literal(LiteralAst::Integer(v)),
+        ast::Expr::TypedInteger { value, ty } => ExprAst::Literal(LiteralAst::TypedInteger {
+            value,
+            ty: match ty {
+                ast::Type::I8 => PrimitiveType::I8,
+                ast::Type::I16 => PrimitiveType::I16,
+                ast::Type::I32 => PrimitiveType::I32,
+                ast::Type::U8 => PrimitiveType::U8,
+                ast::Type::U16 => PrimitiveType::U16,
+                ast::Type::U32 => PrimitiveType::U32,
+                ast::Type::U64 => PrimitiveType::U64,
+                // The parser only builds suffixes for the eight integer widths.
+                _ => PrimitiveType::I64,
+            },
+        }),
+        ast::Expr::Cast { expr, target } => ExprAst::Cast {
+            expr: Box::new(lower_expr_ast(*expr)),
+            target: lower_type_ast(target),
+        },
         ast::Expr::Boolean(v) => ExprAst::Literal(LiteralAst::Boolean(v)),
         ast::Expr::StringLiteral(s) => ExprAst::Literal(LiteralAst::String(s)),
         ast::Expr::Variable(name) => ExprAst::Variable(name),
@@ -3996,6 +4022,11 @@ impl Monomorphizer {
         use ast::{BinaryOp, Expr, Type};
         match expr {
             Expr::Integer(_) => Some(Type::I64),
+            Expr::TypedInteger { ty, .. } => Some(ty.clone()),
+            Expr::Cast { expr, target } => {
+                self.walk_expr(expr, None);
+                Some(target.clone())
+            }
             Expr::Boolean(_) => Some(Type::Bool),
             Expr::Variable(name) => self.lookup(name),
             Expr::Grouped(inner) => self.walk_expr(inner, expected),
