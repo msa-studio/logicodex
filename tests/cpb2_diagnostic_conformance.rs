@@ -420,6 +420,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::LayoutError => NotCheckReachable("no CLI fixture; owner decision"),
         D::IndexOutOfBounds => NotCheckReachable("no CLI fixture here; covered by src/semantic_gate.rs unit tests"),
         D::UseAfterMove | D::MoveFromMaybeMovedValue => ElsewhereCli("tests/m13_affine_stage1.rs"),
+        D::PartialMoveNotSupported => ElsewhereCli("tests/m13_soundness_sweep.rs"),
         D::InoutArgumentNotLocal | D::InoutAliasConflict | D::MoveOutOfBorrowedParam => ElsewhereCli("tests/m13_pass_modes.rs"),
         D::TextCapacityInvalid | D::TextLiteralExceedsCapacity | D::TextCapacityExceeded => ElsewhereCli("tests/m13_owned_text.rs"),
     }

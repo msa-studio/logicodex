@@ -1192,6 +1192,8 @@ impl SemanticContext {
                                     "semantic_gate.borrowed_param_returned",
                                 );
                             }
+                        } else {
+                            self.consume_local_source(expr, None);
                         }
                         if let Some(expected) = self.current_return_type {
                             if !self.is_unit_type(expected) {
@@ -1321,6 +1323,20 @@ impl SemanticContext {
 
     /// A direct aggregate local-to-local bind/assign consumes the source.
     fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
+        // D16: moving an affine field or element out of an aggregate is rejected.
+        if matches!(
+            value.kind,
+            HirExprKind::Field { .. } | HirExprKind::Index { .. }
+        ) && self.is_affine_type(value.ty.id)
+        {
+            self.push_error(
+                DiagnosticCode::PartialMoveNotSupported,
+                value.span,
+                "semantic_gate.partial_move_not_supported",
+                &[],
+            );
+            return;
+        }
         if let HirExprKind::Local(src) = value.kind {
             if Some(src) != dest && self.affine_states.contains_key(&src) {
                 if self.is_borrowed_param(src) {
@@ -1333,6 +1349,27 @@ impl SemanticContext {
                 }
             }
         }
+    }
+
+    /// Move one of several values stored or passed by a single construct. A
+    /// local that an earlier value of the same construct already moved is a
+    /// second move of the same text and is rejected as a use after move.
+    fn consume_sequential(&mut self, value: &HirExpr, moved: &mut Vec<crate::hir::LocalId>) {
+        if let HirExprKind::Local(src) = value.kind {
+            if self.affine_states.contains_key(&src) {
+                if moved.contains(&src) {
+                    self.push_error(
+                        DiagnosticCode::UseAfterMove,
+                        value.span,
+                        "semantic_gate.aggregate_use_after_move",
+                        &[],
+                    );
+                    return;
+                }
+                moved.push(src);
+            }
+        }
+        self.consume_local_source(value, None);
     }
 
     fn is_borrowed_param(&self, local: crate::hir::LocalId) -> bool {
@@ -1400,20 +1437,12 @@ impl SemanticContext {
                 );
             }
         }
+        let mut sunk = Vec::new();
         for (arg, mode) in args.iter().zip(modes) {
-            if *mode != ParamMode::Sink {
+            if *mode != ParamMode::Sink || !self.is_affine_type(arg.ty.id) {
                 continue;
             }
-            if let HirExprKind::Local(local) = arg.kind {
-                if self.is_borrowed_param(local) {
-                    self.push_move_out_of_borrowed(
-                        arg.span,
-                        "semantic_gate.borrowed_param_moved_out",
-                    );
-                } else if self.affine_states.contains_key(&local) {
-                    self.affine_states.insert(local, AffineState::Moved);
-                }
-            }
+            self.consume_sequential(arg, &mut sunk);
         }
     }
 
@@ -1526,6 +1555,13 @@ impl SemanticContext {
                     self.check_expression(element, signatures);
                 }
                 self.check_array_literal_elements(elements, expr.span);
+                // An array literal stores its affine elements: that moves them.
+                let mut moved = Vec::new();
+                for element in elements {
+                    if self.is_affine_type(element.ty.id) {
+                        self.consume_sequential(element, &mut moved);
+                    }
+                }
             }
             HirExprKind::Call { callee, args } => {
                 for arg in args {
@@ -1597,9 +1633,10 @@ impl SemanticContext {
                 // A constructor stores its affine local arguments in the new
                 // aggregate: that moves them (and cannot move a borrowed parameter).
                 if callable.kind == HirCallableKind::Constructor {
+                    let mut moved = Vec::new();
                     for arg in args {
                         if self.is_affine_type(arg.ty.id) {
-                            self.consume_local_source(arg, None);
+                            self.consume_sequential(arg, &mut moved);
                         }
                     }
                 }

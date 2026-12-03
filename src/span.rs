@@ -100,6 +100,8 @@ pub enum DiagnosticCode {
     /// M13 D7: a `let`/`inout` parameter of affine type is moved out,
     /// returned, reassigned (`let`) or passed to a `sink`/`inout` parameter.
     MoveOutOfBorrowedParam,
+    /// Stage B D16: an affine field or element is moved out of an aggregate.
+    PartialMoveNotSupported,
     /// M13 D8: owned text capacity `N` outside `1..=4096` or not a literal.
     TextCapacityInvalid,
     /// M13 D8: string literal longer than the `STR[N]` capacity.
