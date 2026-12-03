@@ -93,6 +93,25 @@ pub enum Stmt {
         name: String,
         variants: Vec<String>,
     },
+    /// Stage B GN-1/GN-2: `function name<T, ...>(...)`. Expanded into concrete
+    /// `Function` items by HIR monomorphization; never reaches lowering as-is.
+    GenericFunction {
+        name: String,
+        type_params: Vec<String>,
+        params: Vec<Param>,
+        return_type: Option<Type>,
+        body: Vec<Stmt>,
+        /// Source span of the complete function declaration.
+        span: Span,
+    },
+    /// Stage B GN-1/GN-2: `enum name<T, ...> begin Variant(T); Other; end`.
+    GenericEnumDecl {
+        name: String,
+        type_params: Vec<String>,
+        variants: Vec<GenericVariant>,
+        /// Source span of the `enum` keyword and name.
+        span: Span,
+    },
     UnsafeBlock {
         body: Vec<Stmt>,
     },
@@ -139,6 +158,13 @@ pub enum Stmt {
     },
 }
 
+/// One variant of a generic enum; a variant carries at most one payload type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GenericVariant {
+    pub name: String,
+    pub payload: Option<Type>,
+}
+
 /// Match arm: pattern => body
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatchArm {
@@ -165,6 +191,12 @@ pub enum MatchPattern {
     Identifier(String),
     /// Tuple pattern: (a, b, c)
     Tuple(Vec<MatchPattern>),
+    /// Generic enum variant pattern: `Enum::Variant` or `Enum::Variant(name)`.
+    Variant {
+        enum_name: String,
+        variant: String,
+        binding: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -270,6 +302,14 @@ pub enum Expr {
         enum_name: String,
         variant: String,
     },
+    /// Generic enum variant construction: `Maybe::Just(value)`. Rewritten to a
+    /// concrete instance constructor by HIR monomorphization.
+    EnumConstruct {
+        enum_name: String,
+        variant: String,
+        args: Vec<Expr>,
+        span: Span,
+    },
     /// Spawn a Kotak (create OS thread).
     /// Syntax: `lahirkan SensorSuhu()`
     /// Create a channel: `Channel::baru(capacity)`. Capacity is an expression
@@ -366,6 +406,12 @@ pub enum Type {
     String,
     /// User-defined named type (struct/enum), resolved during lowering.
     Named(String),
+    /// Generic type application `Name<A, B>`; replaced by the concrete
+    /// instance name during HIR monomorphization.
+    Generic {
+        name: String,
+        args: Vec<Type>,
+    },
     // ─── Ketuk 1: Core Memory Model ───
     Slice {
         element: Box<Type>,
@@ -548,6 +594,16 @@ impl fmt::Display for Type {
             Type::Option { some } => write!(f, "Option<{some}>"),
             Type::Opaque { name } => write!(f, "{name}"),
             Type::Named(name) => write!(f, "{name}"),
+            Type::Generic { name, args } => {
+                write!(f, "{name}<")?;
+                for (index, arg) in args.iter().enumerate() {
+                    if index > 0 {
+                        write!(f, ",")?;
+                    }
+                    write!(f, "{arg}")?;
+                }
+                write!(f, ">")
+            }
             Type::Channel {
                 from,
                 to,

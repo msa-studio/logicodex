@@ -114,6 +114,12 @@ pub enum DiagnosticCode {
     TextScalarBoundary,
     /// Stage B TX-7: runtime `text_push_byte` of a non-ASCII byte.
     TextInvalidByte,
+    /// Stage B GN-3: a generic type parameter has no argument type to infer from.
+    GenericTypeNotInferred,
+    /// Stage B GN-6: more than 256 distinct generic instances in one program.
+    GenericInstanceLimit,
+    /// Stage B D13: a generic body copies `T` at an affine instance.
+    GenericAffineCopy,
 }
 
 impl DiagnosticCode {

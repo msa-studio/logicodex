@@ -1,6 +1,46 @@
 {
   "schema_version": 1,
   "messages": {
+    "hir.generic_capacity_parameter": {
+      "ms": "Ralat: Kapasiti teks `STR[...]` dalam pengisytiharan generik `{generic}` mestilah literal; parameter kapasiti tidak disokong",
+      "en": "Error: Text capacity `STR[...]` in generic declaration `{generic}` must be a literal; capacity parameters are not supported"
+    },
+    "hir.generic_instance_limit": {
+      "ms": "Ralat: Instans generik `{instance}` melebihi had {limit} instans berbeza bagi satu program",
+      "en": "Error: Generic instance `{instance}` exceeds the limit of {limit} distinct instances per program"
+    },
+    "hir.generic_not_generic": {
+      "ms": "Ralat: `{name}` bukan enum generik",
+      "en": "Error: `{name}` is not a generic enum"
+    },
+    "hir.generic_pattern_unsupported": {
+      "ms": "Ralat: Corak ini tidak disokong dalam padanan enum generik `{enum_name}`",
+      "en": "Error: This pattern is not supported when matching generic enum `{enum_name}`"
+    },
+    "hir.generic_payload_unsupported": {
+      "ms": "Ralat: Varian `{enum_name}::{variant}` membawa jenis tanpa nilai lalai yang disokong",
+      "en": "Error: Variant `{enum_name}::{variant}` carries a type with no supported default value"
+    },
+    "hir.generic_type_argument_count": {
+      "ms": "Ralat: `{generic}` mengambil {expected} argumen jenis tetapi {found} diberikan",
+      "en": "Error: `{generic}` takes {expected} type arguments but {found} were given"
+    },
+    "hir.generic_type_mismatch": {
+      "ms": "Ralat: Parameter jenis `{parameter}` bagi `{generic}` disimpulkan sebagai `{first}` dan `{second}`",
+      "en": "Error: Type parameter `{parameter}` of `{generic}` is inferred as both `{first}` and `{second}`"
+    },
+    "hir.generic_type_not_inferred": {
+      "ms": "Ralat: Parameter jenis `{parameter}` bagi `{generic}` tidak dapat disimpulkan; tambah anotasi jenis pada ikatan",
+      "en": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding"
+    },
+    "hir.generic_unknown_variant": {
+      "ms": "Ralat: Varian `{enum_name}::{variant}` tidak ditemui",
+      "en": "Error: Variant `{enum_name}::{variant}` was not found"
+    },
+    "hir.generic_variant_payload_arity": {
+      "ms": "Ralat: Varian `{enum_name}::{variant}` menerima {expected} nilai tetapi {found} diberikan",
+      "en": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given"
+    },
     "semantic_gate.actor_callable_missing": {
       "ms": "Ralat: metadata callable actor {actor_callable} hilang untuk spawn `{actor_name}`",
       "en": "Error: frozen actor callable {actor_callable} is missing for spawn `{actor_name}`"
@@ -176,6 +216,10 @@
     "semantic_gate.function_argument_type_mismatch": {
       "ms": "Ralat: Jenis argumen fungsi `{name}` tidak sepadan pada argumen {position}: dijangka {expected}, diterima {actual}",
       "en": "Error: Function `{name}` argument {position} type mismatch: expected {expected}, got {actual}"
+    },
+    "semantic_gate.generic_affine_copy": {
+      "ms": "Ralat: Badan generik `{generic}` menyalin `T` pada instans afin `{instance}`",
+      "en": "Error: Generic body `{generic}` copies `T` at affine instance `{instance}`"
     },
     "semantic_gate.index_base_not_local_array": {
       "ms": "Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima {base}",
