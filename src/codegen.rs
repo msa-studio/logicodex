@@ -3713,7 +3713,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(Some(len))
     }
 
-    /// Lower `text_len`, `text_append` and `text_eq`; `None` for other names.
+    /// Lower `array_len`, `text_len`, `text_append` and `text_eq`; `None` for other names.
     fn emit_text_intrinsic(
         &mut self,
         name: &str,
@@ -3721,6 +3721,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<Option<IntValue<'ctx>>> {
         match name {
+            "array_len" => {
+                // AR-3: the length is the compile-time constant `N` of the
+                // argument's array type; the argument is not evaluated.
+                let (array_ty, ..) = self.local_array_info(&args[0])?;
+                Ok(Some(
+                    self.i64_type.const_int(u64::from(array_ty.len()), false),
+                ))
+            }
             "text_len" => {
                 let capacity = self.text_arg_capacity(name, args, 0)?;
                 let text_int = self.emit_hir_expr(&args[0], func)?;

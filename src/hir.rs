@@ -1021,7 +1021,7 @@ impl<'a> LoweringContext<'a> {
             );
         }
 
-        // M13 D8 owned-text intrinsics. They are monomorphic per call site, so
+        // M13 D8 owned-text intrinsics and AR-3 `array_len`. They are monomorphic per call site, so
         // they carry no fixed parameter types (like `print`); `semantic_gate`
         // types each call. Only the canonical English names exist here.
         let bool_type = self.types.primitive(PrimitiveType::Bool);
@@ -1077,6 +1077,14 @@ impl<'a> LoweringContext<'a> {
             ),
             (
                 "text_scalar_count",
+                i64_type,
+                HirCallableValueUse::Value,
+                Vec::new(),
+            ),
+            // AR-3 `core.array` Stage 1: compile-time length of a fixed array.
+            // Same call-site typing as the text intrinsics above.
+            (
+                "array_len",
                 i64_type,
                 HirCallableValueUse::Value,
                 Vec::new(),

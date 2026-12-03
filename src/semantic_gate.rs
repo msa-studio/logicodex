@@ -461,6 +461,53 @@ impl SemanticContext {
         }
     }
 
+    /// Typing of `array_len(a)` (AR-3): exactly one argument that is a local
+    /// fixed array whose elements are not owned text (FUT-29 keeps text
+    /// element arrays rejected). The length is the compile-time constant `N`.
+    fn check_array_len(&mut self, args: &[HirExpr], span: Span) {
+        if args.len() != 1 {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.function_argument_count_mismatch",
+                &[
+                    ("name", "array_len".to_string()),
+                    ("expected", "1".to_string()),
+                    ("got", args.len().to_string()),
+                ],
+            );
+            return;
+        }
+        let arg = &args[0];
+        if self.is_unknown_type(arg.ty.id) {
+            return;
+        }
+        if !self.is_supported_index_base(arg) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                arg.span,
+                "semantic_gate.index_base_not_local_array",
+                &[("base", self.type_label(arg.ty.id))],
+            );
+            return;
+        }
+        if let crate::types::TypeKind::Array { element, .. } = self.types.resolve(arg.ty.id) {
+            if self.text_capacity(*element).is_some() {
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    arg.span,
+                    "semantic_gate.function_argument_type_mismatch",
+                    &[
+                        ("name", "array_len".to_string()),
+                        ("position", "1".to_string()),
+                        ("expected", "fixed array of non-text elements".to_string()),
+                        ("actual", self.type_label(arg.ty.id)),
+                    ],
+                );
+            }
+        }
+    }
+
     /// Fail closed on missing, duplicate, stale, inconsistent, or
     /// provenance-invalid frozen callable metadata before any other semantic
     /// check (and therefore before any LLVM construction) runs.
@@ -515,7 +562,8 @@ impl SemanticContext {
             // A missing mode reads as `Let`; only user functions may declare others.
             if signature.kind != HirCallableKind::Function
                 && !(signature.kind == HirCallableKind::Builtin
-                    && text_intrinsic_spec(&signature.name).is_some())
+                    && (text_intrinsic_spec(&signature.name).is_some()
+                        || signature.name == "array_len"))
                 && signature
                     .param_modes
                     .iter()
@@ -776,7 +824,7 @@ impl SemanticContext {
         };
         use crate::ast::ParamMode;
         match signature.name.as_str() {
-            "text_len" => {
+            "text_len" | "array_len" => {
                 return shape(ids.i64_, HirCallableValueUse::Value) && text_intrinsic(&[])
             }
             "text_eq" => {
@@ -1862,6 +1910,7 @@ impl SemanticContext {
                         name if text_intrinsic_spec(name).is_some() => {
                             self.check_text_intrinsic(name, args, expr.span)
                         }
+                        "array_len" => self.check_array_len(args, expr.span),
                         _ => {}
                     }
                 }
