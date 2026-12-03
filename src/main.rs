@@ -145,8 +145,8 @@ enum Commands {
         file: PathBuf,
         #[arg(short, long, value_name = "OUTPUT")]
         output: Option<PathBuf>,
-        #[arg(long, default_value = "dict/core_map.json")]
-        dict: PathBuf,
+        #[arg(long, help = "Override the embedded default dictionary")]
+        dict: Option<PathBuf>,
         #[arg(long)]
         emit_ir: bool,
         #[arg(long, help = "Stop after generating the native object file")]
@@ -176,8 +176,8 @@ enum Commands {
     Check {
         #[arg(value_name = "FILE")]
         file: PathBuf,
-        #[arg(long, default_value = "dict/core_map.json")]
-        dict: PathBuf,
+        #[arg(long, help = "Override the embedded default dictionary")]
+        dict: Option<PathBuf>,
         #[arg(
             long,
             default_value = "v1.30",
@@ -193,14 +193,14 @@ enum Commands {
     V130Check {
         #[arg(value_name = "FILE")]
         file: PathBuf,
-        #[arg(long, default_value = "dict/core_map.json")]
-        dict: PathBuf,
+        #[arg(long, help = "Override the embedded default dictionary")]
+        dict: Option<PathBuf>,
     },
     Tokens {
         #[arg(value_name = "FILE")]
         file: PathBuf,
-        #[arg(long, default_value = "dict/core_map.json")]
-        dict: PathBuf,
+        #[arg(long, help = "Override the embedded default dictionary")]
+        dict: Option<PathBuf>,
     },
 }
 
@@ -229,7 +229,7 @@ fn main() -> Result<()> {
             compile(
                 &file,
                 output,
-                &dict,
+                dict.as_deref(),
                 emit_ir,
                 object_only,
                 secure,
@@ -245,13 +245,13 @@ fn main() -> Result<()> {
         }) => {
             {
                 let _ = pipeline;
-                v130_validate_file(&file, &dict)?;
+                v130_validate_file(&file, dict.as_deref())?;
             }
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
         }
-        Some(Commands::V130Check { file, dict }) => v130_check(&file, &dict),
-        Some(Commands::Tokens { file, dict }) => print_tokens(&file, &dict),
+        Some(Commands::V130Check { file, dict }) => v130_check(&file, dict.as_deref()),
+        Some(Commands::Tokens { file, dict }) => print_tokens(&file, dict.as_deref()),
         None => {
             println!("{LOGICODEX_LOGO}\n");
             Cli::command().print_help()?;
@@ -264,7 +264,7 @@ fn main() -> Result<()> {
 fn compile(
     file: &Path,
     output: Option<PathBuf>,
-    dict: &Path,
+    dict: Option<&Path>,
     emit_ir: bool,
     object_only: bool,
     secure: bool,
@@ -651,7 +651,7 @@ fn hir_lowering_error(source: &str, mut diagnostics: Vec<span::Diagnostic>) -> a
 fn lower_with_modules(
     lowering: &mut hir::LoweringContext,
     file: &Path,
-    dict: &Path,
+    dict: Option<&Path>,
     root_source: &str,
     root_program: ast::Program,
 ) -> Result<hir::LoweredModule> {
@@ -665,10 +665,9 @@ fn lower_with_modules(
     // Multi-module path. Parsing is injected into the loader as a closure so the
     // loader stays a pure graph/ordering unit; here it runs the canonical HIR
     // lexer+parser against the shared dictionary.
-    let dict_owned = dict.to_path_buf();
+    let dict_owned = dict.map(Path::to_path_buf);
     let parse = move |source: &str, _path: &Path| -> std::result::Result<ast::Program, String> {
-        let lexicon = Lexicon::from_path(&dict_owned)
-            .map_err(|e| format!("failed to load dictionary {}: {e}", dict_owned.display()))?;
+        let lexicon = load_lexicon(dict_owned.as_deref()).map_err(|e| format!("{e:#}"))?;
         let tokens = Lexer::new(source, &lexicon)
             .tokenize()
             .map_err(|e| format!("{e}"))?;
@@ -725,7 +724,7 @@ fn lower_with_modules(
 
 fn compile_v130_pipeline(
     file: &Path,
-    dict: &Path,
+    dict: Option<&Path>,
     object_path: &Path,
     emit_ir: bool,
     target: CompilationTarget,
@@ -734,8 +733,7 @@ fn compile_v130_pipeline(
     // Step 1: Parse source to AST
     let source = fs::read_to_string(file)
         .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
-    let lexicon = Lexicon::from_path(dict)
-        .with_context(|| format!("failed to load dictionary {}", dict.display()))?;
+    let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
     let program = parser.parse()?;
@@ -1019,7 +1017,11 @@ fn detect_host_arch() -> logicodex::os::target::TargetArch {
     }
 }
 
-fn parse_and_analyze(file: &Path, dict: &Path, pipeline: CompilerPipeline) -> Result<ast::Program> {
+fn parse_and_analyze(
+    file: &Path,
+    dict: Option<&Path>,
+    pipeline: CompilerPipeline,
+) -> Result<ast::Program> {
     parse_and_analyze_for_target(file, dict, "native", false, pipeline)
 }
 
@@ -1069,13 +1071,12 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
     }
 }
 
-fn v130_validate_file(file: &Path, dict: &Path) -> Result<()> {
+fn v130_validate_file(file: &Path, dict: Option<&Path>) -> Result<()> {
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
     // This is `check`'s validation pass (the legacy Analyzer was retired).
     let source = fs::read_to_string(file)
         .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
-    let lexicon = Lexicon::from_path(dict)
-        .with_context(|| format!("failed to load dictionary {}", dict.display()))?;
+    let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
     let program = parser.parse()?;
@@ -1129,7 +1130,7 @@ fn v130_validate_file(file: &Path, dict: &Path) -> Result<()> {
     Ok(())
 }
 
-fn v130_check(file: &Path, dict: &Path) -> Result<()> {
+fn v130_check(file: &Path, dict: Option<&Path>) -> Result<()> {
     parse_and_analyze(file, dict, CompilerPipeline::V130)?;
     run_v130_subsystem_self_check()?;
     println!(
@@ -1278,7 +1279,7 @@ fn format_v130_diagnostic(diagnostic: &span::Diagnostic) -> String {
 
 fn parse_and_analyze_for_target(
     file: &Path,
-    dict: &Path,
+    dict: Option<&Path>,
     target_name: &str,
     secure: bool,
     pipeline: CompilerPipeline,
@@ -1286,8 +1287,7 @@ fn parse_and_analyze_for_target(
     ensure_ldx_source(file)?;
     let source = fs::read_to_string(file)
         .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
-    let lexicon = Lexicon::from_path(dict)
-        .with_context(|| format!("failed to load dictionary {}", dict.display()))?;
+    let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let mut parser = Parser::new(tokens).with_pipeline(pipeline);
     let program = parser.parse()?;
@@ -1296,12 +1296,11 @@ fn parse_and_analyze_for_target(
     Ok(program)
 }
 
-fn print_tokens(file: &Path, dict: &Path) -> Result<()> {
+fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
     ensure_ldx_source(file)?;
     let source = fs::read_to_string(file)
         .with_context(|| format!("failed to read Logicodex source file {}", file.display()))?;
-    let lexicon = Lexicon::from_path(dict)
-        .with_context(|| format!("failed to load dictionary {}", dict.display()))?;
+    let lexicon = load_lexicon(dict)?;
     for token in Lexer::new(&source, &lexicon).tokenize()? {
         println!(
             "{:?}\t{}\t{}:{}",
@@ -1309,6 +1308,15 @@ fn print_tokens(file: &Path, dict: &Path) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// Loads the `--dict` override when given, otherwise the embedded default.
+fn load_lexicon(dict: Option<&Path>) -> Result<Lexicon> {
+    match dict {
+        Some(path) => Lexicon::from_path(path)
+            .with_context(|| format!("failed to load dictionary {}", path.display())),
+        None => Ok(Lexicon::embedded()?),
+    }
 }
 
 fn ensure_ldx_source(file: &Path) -> Result<()> {

@@ -100,3 +100,46 @@ fn missing_explicit_dict_is_an_error() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("nope.json"));
 }
+
+#[test]
+fn embedded_default_dictionary_works_from_another_directory() {
+    let dir = scratch_dir("other_cwd_default");
+    let src = dir.join("a.ldx");
+    std::fs::write(&src, "BINA x: I32 = 1;\nPAPAR x;\n").unwrap();
+    let out = check_in(&dir, &[&src]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn embedded_dictionary_matches_shipped_file_token_for_token() {
+    let dir = scratch_dir("embedded_identity");
+    let src = dir.join("a.ldx");
+    std::fs::write(
+        &src,
+        "FUNGSI f(a: I64) -> I64 MULA PULANG a + 1; TAMAT\nBINA t: TEKS[8] = \"x\";\nPAPAR teks_panjang(t);\n",
+    )
+    .unwrap();
+    let tokens = |extra: &[&Path]| {
+        let out = Command::new(bin())
+            .arg("tokens")
+            .arg(&src)
+            .args(extra)
+            .current_dir(&dir)
+            .output()
+            .expect("spawn logicodex tokens");
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let shipped = repo_root().join("dict/core_map.json");
+    let embedded = tokens(&[]);
+    assert!(!embedded.is_empty());
+    assert_eq!(embedded, tokens(&[Path::new("--dict"), &shipped]));
+}
