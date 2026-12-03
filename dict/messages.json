@@ -41,6 +41,10 @@
       "ms": "Ralat: Varian `{enum_name}::{variant}` menerima {expected} nilai tetapi {found} diberikan",
       "en": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given"
     },
+    "hir.builtin_redeclared": {
+      "ms": "Ralat: `{name}` ialah jenis terbina dalam pengkompil dan tidak boleh diisytiharkan semula",
+      "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared"
+    },
     "semantic_gate.actor_callable_missing": {
       "ms": "Ralat: metadata callable actor {actor_callable} hilang untuk spawn `{actor_name}`",
       "en": "Error: frozen actor callable {actor_callable} is missing for spawn `{actor_name}`"

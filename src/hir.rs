@@ -1389,20 +1389,8 @@ impl<'a> LoweringContext<'a> {
                     // symbol in the mangling namespace, which is what keeps a
                     // user name and a mangled module name from ever colliding.
                     if crate::module_loader::is_reserved_symbol(&function.name) {
-                        self.diagnostics.push(Diagnostic {
-                            code: DiagnosticCode::ParserUnsupportedFeature,
-                            severity: Severity::Error,
-                            message_ms: format!(
-                                "nama `{}` guna awalan terpelihara `__ldx_` yang dikhaskan untuk simbol modul dalaman",
-                                function.name
-                            ),
-                            message_en: format!(
-                                "name `{}` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols",
-                                function.name
-                            ),
-                            primary_span: item.span,
-                            notes: Vec::new(),
-                        });
+                        self.diagnostics
+                            .push(reserved_prefix_diagnostic(&function.name, item.span));
                     }
                     // Define the function under its module-mangled name (root
                     // modules mangle to the raw name, so this is a no-op there).
@@ -2638,6 +2626,16 @@ fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
                     mk_body_block(arm.body),
                 ));
             }
+            // A12-2.5: a payload-less `Enum::Variant` arm of a plain enum
+            // (user enums and the built-in `IoError`) is an i64 tag test.
+            ast::MatchPattern::Variant {
+                enum_name,
+                variant,
+                binding: None,
+            } => {
+                let pat = ExprAst::EnumVariant { enum_name, variant };
+                conditional.push((eq(value_ast.clone(), pat), mk_body_block(arm.body)));
+            }
             ast::MatchPattern::Tuple(_) | ast::MatchPattern::Variant { .. } => {}
         }
     }
@@ -2980,6 +2978,17 @@ struct Monomorphizer {
     enums: HashMap<String, GenericEnumDef>,
     signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
     structs: std::collections::HashSet<String>,
+    /// Declared field types of every struct, for expected-type propagation.
+    struct_fields: HashMap<String, Vec<(String, ast::Type)>>,
+    /// Unit-only enums (user declared and the built-in `IoError`) with their
+    /// variants, used to default unselected payload slots.
+    plain_enums: HashMap<String, Vec<String>>,
+    /// The built-in `IoError` is emitted only when the program names it.
+    io_error_used: bool,
+    /// Set while walking a direct argument of a module-qualified call, whose
+    /// parameter types the monomorphizer cannot see: an untyped `None` then
+    /// keeps its scalar-ABI form for `semantic_gate` to check, as before PR-12.
+    scalar_fallback: bool,
     instances: std::collections::HashSet<String>,
     enum_instances: HashMap<String, EnumInstance>,
     enum_items: Vec<ast::Stmt>,
@@ -2998,20 +3007,15 @@ struct Monomorphizer {
 /// A program without generic declarations is returned unchanged.
 pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnostic>> {
     use ast::Stmt;
-    let has_generics = program.statements.iter().any(|stmt| {
-        matches!(
-            stmt,
-            Stmt::GenericFunction { .. } | Stmt::GenericEnumDecl { .. }
-        )
-    });
-    if !has_generics {
-        return Ok(program);
-    }
     let mut mono = Monomorphizer {
         fns: HashMap::new(),
-        enums: HashMap::new(),
+        enums: builtin_generic_enums(),
         signatures: HashMap::new(),
         structs: Default::default(),
+        struct_fields: HashMap::new(),
+        plain_enums: HashMap::new(),
+        io_error_used: false,
+        scalar_fallback: false,
         instances: Default::default(),
         enum_instances: HashMap::new(),
         enum_items: Vec::new(),
@@ -3036,6 +3040,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                 body,
                 span,
             } => {
+                mono.reject_builtin_redeclaration(&name, span);
                 mono.fns.insert(
                     name,
                     GenericFnDef {
@@ -3051,8 +3056,11 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                 name,
                 type_params,
                 variants,
-                ..
+                span,
             } => {
+                if mono.reject_builtin_redeclaration(&name, span) {
+                    continue;
+                }
                 mono.enums.insert(
                     name,
                     GenericEnumDef {
@@ -3067,8 +3075,10 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                         name,
                         params,
                         return_type,
+                        span,
                         ..
                     } => {
+                        mono.reject_builtin_redeclaration(name, *span);
                         mono.signatures.insert(
                             name.clone(),
                             (
@@ -3077,8 +3087,20 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                             ),
                         );
                     }
-                    Stmt::StructDecl { name, .. } => {
+                    Stmt::StructDecl { name, fields } => {
+                        mono.reject_builtin_redeclaration(name, Span::unknown());
                         mono.structs.insert(name.clone());
+                        mono.struct_fields.insert(
+                            name.clone(),
+                            fields
+                                .iter()
+                                .map(|f| (f.name.clone(), f.ty.clone()))
+                                .collect(),
+                        );
+                    }
+                    Stmt::EnumDecl { name, variants } => {
+                        mono.reject_builtin_redeclaration(name, Span::unknown());
+                        mono.plain_enums.insert(name.clone(), variants.clone());
                     }
                     _ => {}
                 }
@@ -3094,32 +3116,108 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
     if !mono.diagnostics.is_empty() {
         return Err(mono.diagnostics);
     }
-    let mut statements = mono.enum_items;
+    let mut statements = Vec::new();
+    if mono.io_error_used {
+        statements.push(ast::Stmt::EnumDecl {
+            name: IO_ERROR.to_string(),
+            variants: IO_ERROR_VARIANTS.iter().map(|v| v.to_string()).collect(),
+        });
+    }
+    statements.extend(mono.enum_items);
     statements.extend(kept);
     statements.extend(mono.fn_items);
     Ok(ast::Program::new(statements))
 }
 
+/// A12-1.3: the IO-2 variants, in declaration order.
+const IO_ERROR: &str = "IoError";
+const IO_ERROR_VARIANTS: [&str; 7] = [
+    "NotFound",
+    "PermissionDenied",
+    "TooLarge",
+    "InvalidUtf8",
+    "EndOfInput",
+    "Interrupted",
+    "Other",
+];
+
+/// A12-1.1: the compiler-provided generic enums, registered before user items.
+fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
+    let param = || Some(ast::Type::Named("T".to_string()));
+    let variant = |name: &str, payload: Option<ast::Type>| ast::GenericVariant {
+        name: name.to_string(),
+        payload,
+    };
+    HashMap::from([
+        (
+            "Option".to_string(),
+            GenericEnumDef {
+                type_params: vec!["T".to_string()],
+                variants: vec![variant("Some", param()), variant("None", None)],
+            },
+        ),
+        (
+            "Result".to_string(),
+            GenericEnumDef {
+                type_params: vec!["T".to_string(), "E".to_string()],
+                variants: vec![
+                    variant("Ok", param()),
+                    variant("Err", Some(ast::Type::Named("E".to_string()))),
+                ],
+            },
+        ),
+    ])
+}
+
+/// The existing reserved-prefix diagnostic (`__ldx_`), shared by functions
+/// (module lowering) and by locals, parameters and match bindings (A12-2.3).
+fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
+    Diagnostic {
+        code: DiagnosticCode::ParserUnsupportedFeature,
+        severity: Severity::Error,
+        message_ms: format!(
+            "nama `{name}` guna awalan terpelihara `__ldx_` yang dikhaskan untuk simbol modul dalaman"
+        ),
+        message_en: format!(
+            "name `{name}` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols"
+        ),
+        primary_span: span,
+        notes: Vec::new(),
+    }
+}
+
+/// Payload field of an enum instance. HIR locals carry no names, so the
+/// reserved `__ldx_match_` prefix of the generated match temporary (A12-2.3) is
+/// carried by the payload field it is extracted through. The `#` cannot be
+/// spelled in source and user names with the `__ldx_` prefix are rejected, so
+/// only generated code can name it: `semantic_gate` reads a payload extraction
+/// from a local as the whole-value move of a `match` temporary (A12-1.2).
+fn payload_field(index: usize) -> String {
+    format!("{MATCH_PAYLOAD_PREFIX}{index}")
+}
+
+pub const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
+
+/// Name prefix of the monomorphizer's generated `match` temporaries.
+const MATCH_TEMP_PREFIX: &str = "__ldx_match_";
+
+fn is_builtin_name(name: &str) -> bool {
+    matches!(name, "Option" | "Result" | IO_ERROR)
+}
+
+/// Representation rule (A12-1.1): only these two forms keep the transitional
+/// 8-byte scalar ABI; every other instantiation becomes an enum instance.
+fn is_scalar_abi_option(some: &ast::Type) -> bool {
+    matches!(some, ast::Type::I64)
+}
+
+fn is_scalar_abi_result(ok: &ast::Type, err: &ast::Type) -> bool {
+    matches!((ok, err), (ast::Type::I64, ast::Type::I64))
+}
+
 fn instance_name(generic: &str, args: &[ast::Type]) -> String {
     let rendered: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
     format!("{generic}<{}>", rendered.join(","))
-}
-
-fn default_value(ty: &ast::Type) -> Option<ast::Expr> {
-    use ast::Type;
-    match ty {
-        Type::I8
-        | Type::I16
-        | Type::I32
-        | Type::I64
-        | Type::U8
-        | Type::U16
-        | Type::U32
-        | Type::U64 => Some(ast::Expr::Integer(0)),
-        Type::Bool => Some(ast::Expr::Boolean(false)),
-        Type::OwnedText { .. } => Some(ast::Expr::StringLiteral(String::new())),
-        _ => None,
-    }
 }
 
 impl Monomorphizer {
@@ -3135,11 +3233,84 @@ impl Monomorphizer {
         });
     }
 
+    /// A12-1.1/A12-1.3: `Option`, `Result` and `IoError` belong to the
+    /// compiler. `true` when `name` is one of them (and an error was raised).
+    fn reject_builtin_redeclaration(&mut self, name: &str, span: Span) -> bool {
+        if !is_builtin_name(name) {
+            return false;
+        }
+        self.span = span;
+        self.error(
+            DiagnosticCode::DuplicateDefinition,
+            "hir.builtin_redeclared",
+            &[("name", name.to_string())],
+        );
+        true
+    }
+
+    /// Value used to fill a payload slot the constructed variant does not use.
+    fn default_value(&mut self, ty: &ast::Type, depth: usize) -> Option<ast::Expr> {
+        use ast::Type;
+        match ty {
+            Type::I8
+            | Type::I16
+            | Type::I32
+            | Type::I64
+            | Type::U8
+            | Type::U16
+            | Type::U32
+            | Type::U64 => Some(ast::Expr::Integer(0)),
+            Type::Bool => Some(ast::Expr::Boolean(false)),
+            Type::OwnedText { .. } => Some(ast::Expr::StringLiteral(String::new())),
+            Type::Option { .. } => Some(ast::Expr::None),
+            Type::Result { .. } => Some(ast::Expr::Ok {
+                value: Box::new(ast::Expr::Integer(0)),
+            }),
+            Type::Named(name) if depth < 16 => {
+                if let Some(variant) = self.plain_enums.get(name).and_then(|v| v.first()) {
+                    return Some(ast::Expr::EnumVariant {
+                        enum_name: name.clone(),
+                        variant: variant.clone(),
+                    });
+                }
+                if name == IO_ERROR {
+                    self.io_error_used = true;
+                    return Some(ast::Expr::EnumVariant {
+                        enum_name: name.clone(),
+                        variant: IO_ERROR_VARIANTS[0].to_string(),
+                    });
+                }
+                let payloads = self.enum_instances.get(name)?.payloads.clone();
+                let mut args = vec![ast::Expr::Integer(0)];
+                for payload in payloads.iter().flatten() {
+                    args.push(self.default_value(payload, depth + 1)?);
+                }
+                let arg_spans = vec![self.span; args.len()];
+                Some(ast::Expr::Call {
+                    callee: Box::new(ast::Expr::Variable(name.clone())),
+                    args,
+                    span: self.span,
+                    arg_spans,
+                })
+            }
+            _ => None,
+        }
+    }
+
     fn lookup(&self, name: &str) -> Option<ast::Type> {
         self.scopes
             .iter()
             .rev()
             .find_map(|scope| scope.get(name).cloned())
+    }
+
+    /// A12-2.3: user locals, parameters and match bindings may not use the
+    /// reserved `__ldx_` prefix (generated temporaries are never walked here).
+    fn reject_reserved_name(&mut self, name: &str) {
+        if crate::module_loader::is_reserved_symbol(name) {
+            self.diagnostics
+                .push(reserved_prefix_diagnostic(name, self.span));
+        }
     }
 
     fn define(&mut self, name: &str, ty: Option<ast::Type>) {
@@ -3209,10 +3380,15 @@ impl Monomorphizer {
         use ast::Type;
         let mut inner = |this: &mut Self, t: &Type| Box::new(this.resolve_with(t, bindings));
         match ty {
-            Type::Named(name) => bindings
-                .get(name)
-                .cloned()
-                .unwrap_or_else(|| Type::Named(name.clone())),
+            Type::Named(name) => {
+                if name == IO_ERROR {
+                    self.io_error_used = true;
+                }
+                bindings
+                    .get(name)
+                    .cloned()
+                    .unwrap_or_else(|| Type::Named(name.clone()))
+            }
             Type::Generic { name, args } => {
                 let args: Vec<Type> = args
                     .iter()
@@ -3234,15 +3410,47 @@ impl Monomorphizer {
             Type::Buffer { element } => Type::Buffer {
                 element: inner(self, element),
             },
-            Type::Result { ok, err } => Type::Result {
-                ok: inner(self, ok),
-                err: inner(self, err),
-            },
-            Type::Option { some } => Type::Option {
-                some: inner(self, some),
-            },
+            Type::Result { ok, err } => {
+                let ok = self.resolve_with(ok, bindings);
+                let err = self.resolve_with(err, bindings);
+                if is_scalar_abi_result(&ok, &err) {
+                    return Type::Result {
+                        ok: Box::new(ok),
+                        err: Box::new(err),
+                    };
+                }
+                self.builtin_instance_type("Result", vec![ok, err])
+            }
+            Type::Option { some } => {
+                let some = self.resolve_with(some, bindings);
+                if is_scalar_abi_option(&some) {
+                    return Type::Option {
+                        some: Box::new(some),
+                    };
+                }
+                self.builtin_instance_type("Option", vec![some])
+            }
             other => other.clone(),
         }
+    }
+
+    /// The concrete instance type of a built-in generic enum.
+    fn builtin_instance_type(&mut self, generic: &str, args: Vec<ast::Type>) -> ast::Type {
+        let name = match self.request_enum(generic, &args) {
+            Some(instance) => instance,
+            None => instance_name(generic, &args),
+        };
+        ast::Type::Named(name)
+    }
+
+    /// The generic (`Option` or `Result`) an instance type belongs to.
+    fn builtin_generic_of(&self, ty: Option<&ast::Type>) -> Option<(String, Vec<ast::Type>)> {
+        let Some(ast::Type::Named(name)) = ty else {
+            return None;
+        };
+        let info = self.enum_instances.get(name)?;
+        matches!(info.generic.as_str(), "Option" | "Result")
+            .then(|| (info.generic.clone(), info.args.clone()))
     }
 
     /// Bind type parameters by matching a parameter type against an argument
@@ -3272,6 +3480,23 @@ impl Monomorphizer {
                         for (p, a) in args.iter().zip(&info.args) {
                             self.unify(p, a, params, bindings)?;
                         }
+                    }
+                }
+                Ok(())
+            }
+            (Type::Option { some: p }, Type::Named(instance)) => {
+                if let Some(info) = self.enum_instances.get(instance) {
+                    if info.generic == "Option" && info.args.len() == 1 {
+                        self.unify(p, &info.args[0], params, bindings)?;
+                    }
+                }
+                Ok(())
+            }
+            (Type::Result { ok, err }, Type::Named(instance)) => {
+                if let Some(info) = self.enum_instances.get(instance) {
+                    if info.generic == "Result" && info.args.len() == 2 {
+                        self.unify(ok, &info.args[0], params, bindings)?;
+                        self.unify(err, &info.args[1], params, bindings)?;
                     }
                 }
                 Ok(())
@@ -3389,7 +3614,7 @@ impl Monomorphizer {
         for (index, payload) in payloads.iter().enumerate() {
             if let Some(ty) = payload {
                 fields.push(ast::Param {
-                    name: format!("v{index}"),
+                    name: payload_field(index),
                     ty: ty.clone(),
                     mode: ast::ParamMode::Let,
                 });
@@ -3425,6 +3650,7 @@ impl Monomorphizer {
         let return_type = return_type.map(|t| self.resolve_type(&t));
         let mut scope = HashMap::new();
         for param in &params {
+            self.reject_reserved_name(&param.name);
             scope.insert(param.name.clone(), param.ty.clone());
         }
         self.scopes = vec![scope];
@@ -3474,6 +3700,7 @@ impl Monomorphizer {
         let mut scope = HashMap::new();
         for param in params.iter_mut() {
             param.ty = self.resolve_type(&param.ty);
+            self.reject_reserved_name(&param.name);
             scope.insert(param.name.clone(), param.ty.clone());
         }
         if let Some(ty) = return_type.as_mut() {
@@ -3503,6 +3730,7 @@ impl Monomorphizer {
                 }
                 let inferred = self.walk_expr(value, expected.as_ref());
                 let name = name.clone();
+                self.reject_reserved_name(&name);
                 self.define(&name, expected.or(inferred));
             }
             Stmt::Print { value } | Stmt::ExprStmt { value } => {
@@ -3538,6 +3766,7 @@ impl Monomorphizer {
                 self.walk_expr(iterable, None);
                 self.scopes.push(HashMap::new());
                 let variable = variable.clone();
+                self.reject_reserved_name(&variable);
                 self.define(&variable, Some(ast::Type::I64));
                 self.walk_stmts(body);
                 self.scopes.pop();
@@ -3597,8 +3826,28 @@ impl Monomorphizer {
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None);
+        // On an enum instance the built-in patterns are ordinary variants.
+        if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
+            for arm in arms.iter_mut() {
+                let (enum_name, variant, binding) = match &arm.pattern {
+                    MatchPattern::Some { binding } => ("Option", "Some", Some(binding.clone())),
+                    MatchPattern::None => ("Option", "None", None),
+                    MatchPattern::Ok { binding } => ("Result", "Ok", Some(binding.clone())),
+                    MatchPattern::Err { binding } => ("Result", "Err", Some(binding.clone())),
+                    _ => continue,
+                };
+                arm.pattern = MatchPattern::Variant {
+                    enum_name: enum_name.to_string(),
+                    variant: variant.to_string(),
+                    binding,
+                };
+            }
+        }
+        // Variant patterns of non-generic enums keep their existing lowering.
         let variant_enum = arms.iter().find_map(|arm| match &arm.pattern {
-            MatchPattern::Variant { enum_name, .. } => Some(enum_name.clone()),
+            MatchPattern::Variant { enum_name, .. } if self.enums.contains_key(enum_name) => {
+                Some(enum_name.clone())
+            }
             _ => None,
         });
         let Some(enum_name) = variant_enum else {
@@ -3609,6 +3858,7 @@ impl Monomorphizer {
                 | MatchPattern::Some { binding } = &arm.pattern
                 {
                     let binding = binding.clone();
+                    self.reject_reserved_name(&binding);
                     self.define(&binding, Some(ast::Type::I64));
                 }
                 self.walk_stmts(&mut arm.body);
@@ -3629,7 +3879,7 @@ impl Monomorphizer {
         };
         let info = self.enum_instances[&instance].clone();
         let variants = self.enums[&info.generic].variants.clone();
-        let tmp = format!("__match{}", self.temp_counter);
+        let tmp = format!("{MATCH_TEMP_PREFIX}{}", self.temp_counter);
         self.temp_counter += 1;
         let tmp_expr = || Box::new(ast::Expr::Variable(tmp.clone()));
         let field = |name: String| ast::Expr::FieldAccess {
@@ -3661,11 +3911,12 @@ impl Monomorphizer {
                     let mut bound = Vec::new();
                     match (&binding, &info.payloads[index]) {
                         (Some(name), Some(ty)) => {
+                            self.reject_reserved_name(name);
                             self.define(name, Some(ty.clone()));
                             bound.push(Stmt::Let {
                                 name: name.clone(),
                                 declared_type: Some(ty.clone()),
-                                value: field(format!("v{index}")),
+                                value: field(payload_field(index)),
                                 span: self.span,
                             });
                         }
@@ -3763,7 +4014,11 @@ impl Monomorphizer {
                         self.span = *span;
                         return self.instantiate_call(&name, &types, callee);
                     }
-                    let signature = self.signatures.get(&name).cloned();
+                    let signature = self.signatures.get(&name).cloned().or_else(|| {
+                        self.struct_fields
+                            .get(&name)
+                            .map(|fields| (fields.iter().map(|f| f.1.clone()).collect(), None))
+                    });
                     for (index, arg) in args.iter_mut().enumerate() {
                         let expected = signature
                             .as_ref()
@@ -3795,6 +4050,9 @@ impl Monomorphizer {
                     _ => unreachable!("matched above"),
                 };
                 if !self.enums.contains_key(&enum_name) {
+                    if enum_name == IO_ERROR {
+                        self.io_error_used = true;
+                    }
                     *expr = if args.is_empty() {
                         Expr::EnumVariant {
                             enum_name: enum_name.clone(),
@@ -3811,13 +4069,13 @@ impl Monomorphizer {
                     return Some(Type::Named(enum_name));
                 }
                 let (built, ty) =
-                    self.construct(&enum_name, &variant, &mut args, expected, span)?;
+                    self.construct(&enum_name, &variant, &mut args, expected, span, None)?;
                 *expr = built;
                 Some(ty)
             }
             Expr::Binary { left, op, right } => {
                 let left_ty = self.walk_expr(left, None);
-                self.walk_expr(right, None);
+                self.walk_expr(right, left_ty.as_ref());
                 match op {
                     BinaryOp::Greater
                     | BinaryOp::GreaterEqual
@@ -3836,22 +4094,38 @@ impl Monomorphizer {
                 self.walk_expr(index, None);
                 None
             }
-            Expr::FieldAccess { base, .. } => {
-                self.walk_expr(base, None);
+            Expr::FieldAccess { base, field } => {
+                let base_ty = self.walk_expr(base, None);
+                let Some(Type::Named(owner)) = base_ty else {
+                    return None;
+                };
+                let ty = self
+                    .struct_fields
+                    .get(&owner)?
+                    .iter()
+                    .find(|(name, _)| name == field)?
+                    .1
+                    .clone();
+                Some(self.resolve_type(&ty))
+            }
+            Expr::QualifiedCall { args, .. } => {
+                for arg in args.iter_mut() {
+                    self.scalar_fallback = true;
+                    self.walk_expr(arg, None);
+                    self.scalar_fallback = false;
+                }
                 None
             }
             Expr::ArrayLiteral { elements: args }
-            | Expr::QualifiedCall { args, .. }
             | Expr::MethodCall { args, .. }
             | Expr::Spawn { args, .. } => {
                 self.walk_exprs(args);
                 None
             }
-            Expr::Ok { value }
-            | Expr::Err { value }
-            | Expr::Some { value }
-            | Expr::Send { value, .. }
-            | Expr::TrySend { value, .. } => {
+            Expr::Ok { .. } | Expr::Err { .. } | Expr::Some { .. } | Expr::None => {
+                self.walk_builtin_constructor(expr, expected)
+            }
+            Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
                 self.walk_expr(value, None);
                 None
             }
@@ -3869,12 +4143,128 @@ impl Monomorphizer {
             }
             Expr::StringLiteral(_)
             | Expr::AddressOfLiteral(_)
-            | Expr::None
             | Expr::Recv { .. }
             | Expr::Join { .. }
             | Expr::TryRecv { .. }
             | Expr::Yield => None,
         }
+    }
+
+    /// `Some(x)`, `None`, `Ok(x)` and `Err(e)` (A12-1.1). The expected type
+    /// picks the representation: the scalar ABI forms are left untouched,
+    /// every other instance is built through the generic enum machinery.
+    fn walk_builtin_constructor(
+        &mut self,
+        expr: &mut ast::Expr,
+        expected: Option<&ast::Type>,
+    ) -> Option<ast::Type> {
+        use ast::{Expr, Type};
+        let span = self.span;
+        let scalar_fallback = std::mem::take(&mut self.scalar_fallback);
+        let (generic, variant, payload) = match std::mem::replace(expr, Expr::None) {
+            Expr::Some { value } => ("Option", "Some", Some(*value)),
+            Expr::Ok { value } => ("Result", "Ok", Some(*value)),
+            Expr::Err { value } => ("Result", "Err", Some(*value)),
+            _ => ("Option", "None", None),
+        };
+        let restore = |payload: Option<Expr>| match (variant, payload) {
+            ("Some", Some(value)) => Expr::Some {
+                value: Box::new(value),
+            },
+            ("Ok", Some(value)) => Expr::Ok {
+                value: Box::new(value),
+            },
+            ("Err", Some(value)) => Expr::Err {
+                value: Box::new(value),
+            },
+            _ => Expr::None,
+        };
+        let mut payload = payload;
+        let scalar_slot = Type::I64;
+
+        let instance_args = match self.builtin_generic_of(expected) {
+            Some((found, args)) if found == generic => Some(args),
+            _ => None,
+        };
+        let type_args = if let Some(args) = instance_args {
+            args
+        } else if matches!(expected, Some(Type::Option { .. } | Type::Result { .. })) {
+            if let Some(value) = payload.as_mut() {
+                self.walk_expr(value, Some(&scalar_slot));
+            }
+            *expr = restore(payload);
+            return expected.cloned();
+        } else if expected.is_some() {
+            if let Some(value) = payload.as_mut() {
+                self.walk_expr(value, None);
+            }
+            *expr = restore(payload);
+            return None;
+        } else {
+            self.span = span;
+            let inferred = match payload.as_mut() {
+                Some(value) => self.walk_expr(value, None),
+                None => None,
+            };
+            let missing = match (variant, &inferred) {
+                ("None", _) if scalar_fallback => None,
+                ("None", _) => Some("T"),
+                ("Ok", Some(ty)) if !is_scalar_abi_option(ty) => Some("E"),
+                ("Err", Some(ty)) if !is_scalar_abi_option(ty) => Some("T"),
+                _ => None,
+            };
+            if let Some(parameter) = missing {
+                self.span = span;
+                self.error(
+                    DiagnosticCode::GenericTypeNotInferred,
+                    "hir.generic_type_not_inferred",
+                    &[
+                        ("generic", generic.to_string()),
+                        ("parameter", parameter.to_string()),
+                    ],
+                );
+                *expr = restore(payload);
+                return None;
+            }
+            match inferred {
+                // Unknown payload types and `I64` keep the scalar ABI form.
+                Some(ty) if variant == "Some" && !is_scalar_abi_option(&ty) => {
+                    let args = vec![ty.clone()];
+                    let instance = self.builtin_instance_type(generic, args);
+                    let mut values: Vec<Expr> = payload.take().into_iter().collect();
+                    let built = self.construct(
+                        generic,
+                        variant,
+                        &mut values,
+                        Some(&instance),
+                        span,
+                        Some(vec![Some(ty)]),
+                    );
+                    return match built {
+                        Some((built, ty)) => {
+                            *expr = built;
+                            Some(ty)
+                        }
+                        None => None,
+                    };
+                }
+                Some(ty) if variant == "Some" => {
+                    *expr = restore(payload);
+                    return Some(Type::Option { some: Box::new(ty) });
+                }
+                _ => {
+                    *expr = restore(payload);
+                    return None;
+                }
+            }
+        };
+
+        let instance = self.builtin_instance_type(generic, type_args);
+        let mut values: Vec<Expr> = payload.into_iter().collect();
+        let (built, ty) =
+            self.construct(generic, variant, &mut values, Some(&instance), span, None)?;
+        *expr = built;
+        Some(ty)
     }
 
     /// Infer the type arguments of a generic function call from its argument
@@ -3943,6 +4333,7 @@ impl Monomorphizer {
         args: &mut Vec<ast::Expr>,
         expected: Option<&ast::Type>,
         span: Span,
+        walked: Option<Vec<Option<ast::Type>>>,
     ) -> Option<(ast::Expr, ast::Type)> {
         let (type_params, variants) = {
             let def = &self.enums[enum_name];
@@ -3974,9 +4365,6 @@ impl Monomorphizer {
             );
             return None;
         }
-        let arg_types: Vec<Option<ast::Type>> =
-            args.iter_mut().map(|a| self.walk_expr(a, None)).collect();
-        self.span = span;
         let annotated = match expected {
             Some(ast::Type::Named(name)) => self
                 .enum_instances
@@ -3985,6 +4373,27 @@ impl Monomorphizer {
                 .map(|info| info.args.clone()),
             _ => None,
         };
+        // The annotation also types the payload, so `Some(None)` and
+        // `Ok(Err(..))` resolve their inner constructors.
+        let payload_expected = match (&payload, &annotated) {
+            (Some(pattern), Some(type_args)) => {
+                let bindings: Bindings = type_params
+                    .iter()
+                    .cloned()
+                    .zip(type_args.iter().cloned())
+                    .collect();
+                Some(self.resolve_with(pattern, &bindings))
+            }
+            _ => None,
+        };
+        let arg_types: Vec<Option<ast::Type>> = match walked {
+            Some(types) => types,
+            None => args
+                .iter_mut()
+                .map(|a| self.walk_expr(a, payload_expected.as_ref()))
+                .collect(),
+        };
+        self.span = span;
         let type_args = match annotated {
             Some(type_args) => type_args,
             None => {
@@ -4034,7 +4443,7 @@ impl Monomorphizer {
             let Some(ty) = slot else { continue };
             if position == index {
                 call_args.extend(supplied.next());
-            } else if let Some(default) = default_value(ty) {
+            } else if let Some(default) = self.default_value(ty, 0) {
                 call_args.push(default);
             } else {
                 self.error(

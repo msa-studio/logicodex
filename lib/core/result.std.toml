@@ -1,3 +1,13 @@
+# PR-12 (A12-1, A12-2): generic built-ins
+#   The `_i64` exports below use the transitional scalar ABI, unchanged:
+#   `Option<I64>` and `Result<I64, I64>` (one i64, no instance).
+#   `Option<T>` and `Result<T, E>` for every other instantiation, for example
+#   `Option<STR[8]>`, `Option<Option<I64>>` and `Result<I64, IoError>`, are
+#   compiler-provided generic enums lowered like PR-11 generic enums (tag plus
+#   payload struct). They are not defined in this module: library modules cannot
+#   export enums, so this manifest lists no generic definitions. A generic
+#   instance never coerces to or from I64. `IoError` is a compiler-provided enum.
+
 [contract]
 version = 0
 
