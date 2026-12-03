@@ -27,17 +27,24 @@ pub mod nr3_scan {
         pub body: String,
     }
 
-    fn string_open(chars: &[char], i: usize) -> Option<(usize, Option<usize>)> {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum StringFlavor {
+        Normal,
+        Byte,
+        C,
+    }
+
+    fn string_open(chars: &[char], i: usize) -> Option<(usize, Option<usize>, StringFlavor)> {
         if i > 0 && (chars[i - 1].is_alphanumeric() || chars[i - 1] == '_') {
             return None;
         }
-        for (prefix, raw) in [
-            ("br", true),
-            ("cr", true),
-            ("r", true),
-            ("b", false),
-            ("c", false),
-            ("", false),
+        for (prefix, raw, flavor) in [
+            ("br", true, StringFlavor::Byte),
+            ("cr", true, StringFlavor::C),
+            ("r", true, StringFlavor::Normal),
+            ("b", false, StringFlavor::Byte),
+            ("c", false, StringFlavor::C),
+            ("", false, StringFlavor::Normal),
         ] {
             let p: Vec<char> = prefix.chars().collect();
             if chars.get(i..i + p.len()) != Some(&p[..]) {
@@ -51,10 +58,10 @@ pub mod nr3_scan {
                     j += 1;
                 }
                 if chars.get(j) == Some(&'"') {
-                    return Some((j + 1 - i, Some(hashes)));
+                    return Some((j + 1 - i, Some(hashes), flavor));
                 }
             } else if chars.get(j) == Some(&'"') {
-                return Some((j + 1 - i, None));
+                return Some((j + 1 - i, None, flavor));
             }
         }
         None
@@ -62,6 +69,96 @@ pub mod nr3_scan {
 
     fn hex(c: char) -> bool {
         c.is_ascii_hexdigit()
+    }
+
+    fn hex_value(c: char) -> u32 {
+        c.to_digit(16).expect("validated hexadecimal digit")
+    }
+
+    fn string_escape_end(
+        chars: &[char],
+        escape_start: usize,
+        flavor: StringFlavor,
+    ) -> Result<usize, String> {
+        let Some(&escape) = chars.get(escape_start + 1) else {
+            return Err(format!(
+                "unterminated string escape at offset {escape_start}"
+            ));
+        };
+        if escape == '\n' || escape == '\r' {
+            let mut end = escape_start + 2;
+            if escape == '\r' && chars.get(end) == Some(&'\n') {
+                end += 1;
+            }
+            while chars.get(end).is_some_and(|c| c.is_whitespace()) {
+                end += 1;
+            }
+            return Ok(end);
+        }
+        let mut end = escape_start + 2;
+        match escape {
+            'n' | 'r' | 't' | '\\' | '\'' | '"' => {}
+            '0' => {
+                if flavor == StringFlavor::C {
+                    return Err(format!(
+                        "NUL escape is not valid in C string at offset {escape_start}"
+                    ));
+                }
+            }
+            'x' => {
+                if !chars.get(end).is_some_and(|c| hex(*c))
+                    || !chars.get(end + 1).is_some_and(|c| hex(*c))
+                {
+                    return Err(format!("malformed string escape at offset {escape_start}"));
+                }
+                if flavor == StringFlavor::C
+                    && hex_value(chars[end]) == 0
+                    && hex_value(chars[end + 1]) == 0
+                {
+                    return Err(format!(
+                        "NUL escape is not valid in C string at offset {escape_start}"
+                    ));
+                }
+                end += 2;
+            }
+            'u' => {
+                if flavor == StringFlavor::Byte {
+                    return Err(format!(
+                        "Unicode escape is not valid in byte string at offset {escape_start}"
+                    ));
+                }
+                if chars.get(end) != Some(&'{') {
+                    return Err(format!("malformed string escape at offset {escape_start}"));
+                }
+                end += 1;
+                let digits = end;
+                let mut value = 0u32;
+                while chars.get(end).is_some_and(|c| hex(*c)) {
+                    value = value
+                        .checked_mul(16)
+                        .and_then(|v| v.checked_add(hex_value(chars[end])))
+                        .ok_or_else(|| {
+                            format!("malformed string escape at offset {escape_start}")
+                        })?;
+                    end += 1;
+                }
+                if end == digits
+                    || chars.get(end) != Some(&'}')
+                    || value > 0x10ffff
+                    || (0xd800..=0xdfff).contains(&value)
+                    || (flavor == StringFlavor::C && value == 0)
+                {
+                    return Err(format!("malformed string escape at offset {escape_start}"));
+                }
+                end += 1;
+            }
+            _ => {
+                return Err(format!(
+                    "unsupported string escape at offset {escape_start}"
+                ));
+            }
+        }
+        Ok(end)
     }
 
     fn char_end(chars: &[char], start: usize, byte: bool) -> Result<Option<usize>, String> {
@@ -78,7 +175,37 @@ pub mod nr3_scan {
                 name_end += 1;
             }
             if chars.get(name_end) != Some(&'\'') {
-                return Ok(None);
+                let mut previous = start;
+                while previous > 0 && chars[previous - 1].is_whitespace() {
+                    previous -= 1;
+                }
+                let punctuation_context =
+                    previous > 0 && matches!(chars[previous - 1], '&' | '<' | ',' | '+' | ':');
+                let label_context = chars.get(name_end) == Some(&':')
+                    && (previous == 0 || matches!(chars[previous - 1], '{' | '}' | ';' | ':'));
+                let keyword_context = if previous >= 5 {
+                    let mut word_start = previous;
+                    while word_start > 0
+                        && (chars[word_start - 1].is_alphanumeric() || chars[word_start - 1] == '_')
+                    {
+                        word_start -= 1;
+                    }
+                    matches!(
+                        chars[word_start..previous]
+                            .iter()
+                            .collect::<String>()
+                            .as_str(),
+                        "break" | "continue"
+                    )
+                } else {
+                    false
+                };
+                if punctuation_context || label_context || keyword_context {
+                    return Ok(None);
+                }
+                return Err(format!(
+                    "malformed expression character literal at offset {start}"
+                ));
             }
         }
         let mut i = start + 1;
@@ -209,7 +336,7 @@ pub mod nr3_scan {
                 } else {
                     return Err(format!("unterminated block comment at {start_line}"));
                 }
-            } else if let Some((open, hashes)) = string_open(&chars, i) {
+            } else if let Some((open, hashes, flavor)) = string_open(&chars, i) {
                 i += open;
                 let body_start = i;
                 let mut body_end = None;
@@ -232,10 +359,10 @@ pub mod nr3_scan {
                             break false;
                         }
                         if chars[i] == '\\' {
-                            if i + 1 >= chars.len() {
-                                break false;
+                            match string_escape_end(&chars, i, flavor) {
+                                Ok(end) => i = end,
+                                Err(error) => return Err(format!("{error} at line {start_line}")),
                             }
-                            i += 2;
                         } else if chars[i] == '"' {
                             body_end = Some(i);
                             i += 1;
@@ -2489,6 +2616,34 @@ fn scanner_rejects_every_unterminated_string_form_fail_closed() {
         "let x = br##\"",
         "let x = c\"",
         "let x = cr###\"",
+    ] {
+        assert!(
+            lex(source).is_err(),
+            "accepted malformed string: {source:?}"
+        );
+        let rejected = std::panic::catch_unwind(|| production_code_source(source));
+        assert!(
+            rejected.is_err(),
+            "scanner helper did not fail closed: {source:?}"
+        );
+    }
+}
+
+#[test]
+fn scanner_rejects_invalid_escapes_in_normal_byte_and_c_strings() {
+    for source in [
+        r#"let x = "\q";"#,
+        r#"let x = b"\q";"#,
+        r#"let x = c"\q";"#,
+        "let x = \"\\",
+        "let x = b\"\\",
+        "let x = c\"\\",
+        r#"let x = "\x";"#,
+        r#"let x = b"\x0";"#,
+        r#"let x = c"\u{110000}";"#,
+        r#"let x = b"\u{41}";"#,
+        r#"let x = c"\0";"#,
+        r#"let x = c"\x00";"#,
     ] {
         assert!(
             lex(source).is_err(),
