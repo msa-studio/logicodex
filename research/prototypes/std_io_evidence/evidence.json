@@ -1,0 +1,1291 @@
+{
+  "amendment": "A17-2.3",
+  "claims": {
+    "mem_b_closed": false,
+    "runtime_sandbox": false,
+    "stage_b_closed": false
+  },
+  "scenarios": {
+    "capability_denied_and_granted": {
+      "console_granted_by_default_on_hosted_linux": {
+        "expect": "check passes with no grant",
+        "observed": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "passed": true
+      },
+      "file_exists_check": {
+        "denied_default": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "59b72fde4fa804d45065a1532401e378e73ceb94599e9a1694a428b7c0c1c206",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": "denied by default; granted by --grant and by manifest; the other storage grant does not cover it",
+        "granted_flag": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "storage.read",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "granted_manifest": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": "[capabilities]\nstorage_read = true\n",
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "passed": true,
+        "wrong_grant": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "storage.write",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "59b72fde4fa804d45065a1532401e378e73ceb94599e9a1694a428b7c0c1c206",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "file_exists_compile": {
+        "denied_default": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "59b72fde4fa804d45065a1532401e378e73ceb94599e9a1694a428b7c0c1c206",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": "denied by default; granted by --grant and by manifest; the other storage grant does not cover it",
+        "granted_flag": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.read",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "granted_manifest": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": "[capabilities]\nstorage_read = true\n",
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "passed": true,
+        "wrong_grant": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "59b72fde4fa804d45065a1532401e378e73ceb94599e9a1694a428b7c0c1c206",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "file_read_text_check": {
+        "denied_default": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "4e30d3f5eeb0eefe2aa127820e492de127c07e0e7c78480e4c400ffef52eace5",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": "denied by default; granted by --grant and by manifest; the other storage grant does not cover it",
+        "granted_flag": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "storage.read",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "granted_manifest": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": "[capabilities]\nstorage_read = true\n",
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "passed": true,
+        "wrong_grant": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "storage.write",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "4e30d3f5eeb0eefe2aa127820e492de127c07e0e7c78480e4c400ffef52eace5",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "file_read_text_compile": {
+        "denied_default": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "4e30d3f5eeb0eefe2aa127820e492de127c07e0e7c78480e4c400ffef52eace5",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": "denied by default; granted by --grant and by manifest; the other storage grant does not cover it",
+        "granted_flag": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.read",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "0060376fe32911c005656148309874333bcf574034765cbfb11061d36e972f66",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "granted_manifest": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": "[capabilities]\nstorage_read = true\n",
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "0060376fe32911c005656148309874333bcf574034765cbfb11061d36e972f66",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "passed": true,
+        "wrong_grant": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "4e30d3f5eeb0eefe2aa127820e492de127c07e0e7c78480e4c400ffef52eace5",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "file_write_text_check": {
+        "denied_default": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "7e475d988ef5ecb0fdf62257f7cdd28f6465c81ec775d7e954bf756c02c0bd3e",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": "denied by default; granted by --grant and by manifest; the other storage grant does not cover it",
+        "granted_flag": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "storage.write",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "granted_manifest": {
+          "command": [
+            "logicodex",
+            "check",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": "[capabilities]\nstorage_write = true\n",
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "f003fff4b842596a2b04873b8e6be8f20a0c5bc94b721557301704220246151f"
+        },
+        "passed": true,
+        "wrong_grant": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "storage.read",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "7e475d988ef5ecb0fdf62257f7cdd28f6465c81ec775d7e954bf756c02c0bd3e",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "file_write_text_compile": {
+        "denied_default": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "7e475d988ef5ecb0fdf62257f7cdd28f6465c81ec775d7e954bf756c02c0bd3e",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "expect": "denied by default; granted by --grant and by manifest; the other storage grant does not cover it",
+        "granted_flag": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "0060376fe32911c005656148309874333bcf574034765cbfb11061d36e972f66",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "granted_manifest": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": "[capabilities]\nstorage_write = true\n",
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "0060376fe32911c005656148309874333bcf574034765cbfb11061d36e972f66",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "passed": true,
+        "wrong_grant": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.read",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": true,
+          "stderr_sha256": "7e475d988ef5ecb0fdf62257f7cdd28f6465c81ec775d7e954bf756c02c0bd3e",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "grants_apply_to_check_and_compile_only": {
+        "commands": [
+          "check",
+          "compile",
+          "help",
+          "logo",
+          "tokens"
+        ],
+        "expect": "compile accepts --grant; there is no `run` subcommand",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--grant",
+            "storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "0060376fe32911c005656148309874333bcf574034765cbfb11061d36e972f66",
+          "stdout_sha256": "7a1f659ef26ecfc880942514cf08923d6499c3354a3a1f189b383cf83abe01cc"
+        },
+        "passed": true
+      },
+      "unknown_grant_rejected": {
+        "expect": "non-zero exit",
+        "observed": {
+          "command": [
+            "logicodex",
+            "check",
+            "--grant",
+            "unknown.cap",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "manifest": null,
+          "stderr_names_IoCapabilityDenied": false,
+          "stderr_sha256": "fc50c2b79292cc15fdfb21e75eb4fc4976c50e361967ec6a11ec18650cbfb830",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      }
+    },
+    "eintr_and_short_write": {
+      "unit_tests": {
+        "command": "cargo test --locked --lib <name>",
+        "expect": "EINTR retried at most 8 times then Interrupted; short writes continued; zero progress -> Other; progress not counted against the EINTR bound; errno mapping",
+        "passed": true,
+        "unit_tests": {
+          "codegen::tests::errno_mapping_follows_io_6": "ok",
+          "codegen::tests::injected_eintr_is_retried_at_most_eight_times_then_returned": "ok",
+          "codegen::tests::write_loop_continues_short_writes_and_does_not_count_progress_as_eintr": "ok",
+          "codegen::tests::write_loop_stops_on_zero_progress_and_on_persistent_eintr": "ok"
+        }
+      }
+    },
+    "fd_cleanup": {
+      "300_rounds_of_every_path_leave_no_open_descriptor": {
+        "expect": "exit 0 under ulimit -n 32: ok, TooLarge, InvalidUtf8, NotFound, write and probe release their fd; /proc/self/fd/3..15 absent afterwards; probe control (fd 0 present) holds",
+        "observed": {
+          "command": [
+            "sh",
+            "-c",
+            "ulimit -n 32; exec \"$0\" \"$@\"",
+            "./main"
+          ],
+          "exit_code": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      }
+    },
+    "invalid_utf8_and_capacity_n_n_plus_1": {
+      "exactly_n_invalid_is_invalid_utf8": {
+        "expect": "exit 103 (only the UTF-8 check applies at exactly N)",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "file_capacity_N_ok": {
+        "expect": "N=8: exit 8 = Ok(8), full content",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 8,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f",
+          "stdout_text": "12345678"
+        },
+        "passed": true
+      },
+      "file_capacity_N_plus_1_too_large": {
+        "expect": "N+1: exit 102 = TooLarge, buffer empty (no partial content)",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 102,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "precedence_too_large_over_invalid_utf8": {
+        "expect": "exit 102 = TooLarge when both apply",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 102,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "stdin_capacity_N_ok": {
+        "expect": "log 4:abcd|1:z|104:|",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 16,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "21f96aa941a1edc7ce57f9e590cbf15cbffc75a3e5c79b0df0e0517a88595b6e",
+          "stdout_text": "4:abcd|1:z|104:|"
+        },
+        "passed": true
+      },
+      "stdin_capacity_N_plus_1_too_large": {
+        "expect": "log 102:|1:f|2:xy| (TooLarge; later input left unread)",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 14,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "0910b183291c029039259711c17bc5f82da0e24efdcbdbff3948176d060a6d54",
+          "stdout_text": "102:|1:f|2:xy|"
+        },
+        "passed": true
+      },
+      "stdin_invalid_utf8": {
+        "expect": "log 103:|2:ok|104:| (later lines intact)",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 15,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "04e6c186a358ffe73ae5528e5108d6c79d55f937d3721798a74b0132aecc5168",
+          "stdout_text": "103:|2:ok|104:|"
+        },
+        "passed": true
+      },
+      "utf8_invalid_80_lone_continuation": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_c0_80_overlong_nul": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_c1_bf_overlong": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_e0_80_80_overlong_3": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_e2_82_truncated": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_ed_a0_80_surrogate": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_f0_80_80_80_overlong_4": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_f4_90_80_80_above_max": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_invalid_ff_never_valid": {
+        "expect": "exit 103 = InvalidUtf8, buffer empty",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "utf8_valid_2_3_4_byte_scalars": {
+        "expect": "exit 10 (Ok), buffer holds the bytes",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 10,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "730aa6be2ae229d36b38e7e0108a448cf38b72b4ee345a37ca3aeb046588b1cb",
+          "stdout_text": "a\u00e9\u20ac\ud83d\ude00"
+        },
+        "passed": true
+      }
+    },
+    "io_errors": {
+      "EndOfInput_stdin_empty": {
+        "expect": "exit 104 = IoError::EndOfInput (empty stdin); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 104,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "Interrupted": {
+        "note": "EINTR cannot be raised deterministically from a native run; the Interrupted result is observed by the eintr_and_short_write unit scenario",
+        "passed": true
+      },
+      "InvalidUtf8_read": {
+        "expect": "exit 103 = IoError::InvalidUtf8 (byte 0xFF); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 103,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "NotFound_read_missing_file": {
+        "expect": "exit 100 = IoError::NotFound (missing file); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 100,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "NotFound_write_missing_directory": {
+        "expect": "exit 100 = IoError::NotFound (missing directory); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 100,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "Other_read_directory": {
+        "expect": "exit 106 = IoError::Other (EISDIR); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 106,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "Other_write_to_closed_stdout": {
+        "expect": "exit 106 = IoError::Other (EBADF on closed fd 1); buffer empty on error",
+        "observed": {
+          "command": [
+            "sh",
+            "-c",
+            ">&- exec \"$0\" \"$@\"",
+            "./main"
+          ],
+          "exit_code": 106,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "PermissionDenied_create_in_read_only_dir": {
+        "expect": "exit 101 = IoError::PermissionDenied (read-only directory); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 101,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "PermissionDenied_read_write_create": {
+        "expect": "exit 101 = IoError::PermissionDenied (mode 000 file); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 101,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "TooLarge_read_n_plus_one": {
+        "expect": "exit 102 = IoError::TooLarge (9 bytes into STR[8]); buffer empty on error",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 102,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      }
+    },
+    "io_success": {
+      "file_exists_true_and_false": {
+        "expect": "exit 0 (present true, absent false)",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_text": ""
+        },
+        "passed": true
+      },
+      "file_write_text_then_file_read_text": {
+        "expect": "exit 0, stdout and file content 'hello'",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "stdout_text": "hello"
+        },
+        "passed": true
+      },
+      "stdin_read_line_two_lines": {
+        "expect": "exit 34 (3 and 4 bytes, newline stripped), stdout 'abcdefg'",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 34,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_text": "",
+          "stdout_sha256": "7d1a54127b222502f5b79b5fb0803061152a44f92b37e23c6527baf665d4da9a",
+          "stdout_text": "abcdefg"
+        },
+        "passed": true
+      },
+      "stdout_write_stderr_write_no_grant": {
+        "expect": "exit 35 (3 and 5 bytes), stdout 'out', stderr 'error'",
+        "observed": {
+          "command": [
+            "./main"
+          ],
+          "exit_code": 35,
+          "stderr_sha256": "ca00fccfb408989eddc401062c4d1219a6aceb6b9b55412357f1790862e8f178",
+          "stderr_text": "error",
+          "stdout_sha256": "762069bc07a6e1b5df123a5ae7bd91c10daa04694fbaa17fba0cd6a8dcce8f22",
+          "stdout_text": "out"
+        },
+        "passed": true
+      }
+    },
+    "object_symbols": {
+      "freestanding_nm_undefined_is_empty": {
+        "expect": "empty `nm -u`",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8e4f61de436fee85dc89ec7eed9fefafa4fdf93d6ea197e48131dcb39fff128b"
+        },
+        "passed": true,
+        "undefined_symbols": []
+      },
+      "hosted_io_object_has_no_libc_io_or_allocator_symbol": {
+        "expect": "none of the forbidden symbols is undefined",
+        "forbidden": [
+          "malloc",
+          "free",
+          "memcpy",
+          "memset",
+          "read",
+          "write",
+          "open",
+          "close"
+        ],
+        "passed": true,
+        "undefined_symbols": []
+      },
+      "hosted_undefined_symbols_unchanged_by_io": {
+        "baseline_command": [
+          "logicodex",
+          "compile",
+          "--object-only",
+          "-o",
+          "main.o",
+          "main.ldx"
+        ],
+        "baseline_undefined_symbols": [],
+        "expect": "`nm -u` of an object using all six intrinsics equals the I/O-free baseline",
+        "io_command": [
+          "logicodex",
+          "compile",
+          "--grant",
+          "storage.read,storage.write",
+          "--object-only",
+          "-o",
+          "main.o",
+          "main.ldx"
+        ],
+        "io_undefined_symbols": [],
+        "passed": true
+      }
+    },
+    "std_io_stage_b_suite": {
+      "cargo_test": {
+        "command": "cargo test --locked --test std_io_stage_b",
+        "passed": 38,
+        "test_count": 38,
+        "tests": {
+          "buffer_is_usable_after_ok_and_err_and_text_is_not_consumed": "ok",
+          "console_intrinsics_need_no_grant_on_hosted_linux": "ok",
+          "directory_paths_fail_with_other_and_exist_for_the_probe": "ok",
+          "empty_text_writes_zero_bytes": "ok",
+          "file_exists_reports_presence": "ok",
+          "file_read_empty_file_is_ok_zero": "ok",
+          "file_write_then_read_round_trips": "ok",
+          "file_write_truncates_and_creates_mode_0644": "ok",
+          "freestanding_and_wasm_compile_of_every_intrinsic_is_rejected": "ok",
+          "freestanding_object_without_io_is_unchanged": "ok",
+          "hosted_io_object_gains_no_undefined_symbol_allocator_or_libc_call": "ok",
+          "known_grants_are_accepted_by_check_and_compile": "ok",
+          "large_writes_to_a_slowly_drained_pipe_arrive_complete": "ok",
+          "malay_aliases_lower_to_the_same_program": "ok",
+          "manifest_storage_keys_are_accepted": "ok",
+          "nul_in_a_path_and_an_over_long_path_are_other_without_a_syscall": "ok",
+          "only_the_four_syscall_numbers_of_io_6_are_emitted_and_through_one_asm_site": "ok",
+          "permission_denied_maps_for_read_write_and_probe": "ok",
+          "read_buffer_must_be_a_mutable_text_place_not_a_literal_or_rvalue": "ok",
+          "read_of_a_missing_file_is_not_found_and_buf_is_empty": "ok",
+          "read_of_exactly_n_bytes_succeeds_and_n_plus_one_is_too_large": "ok",
+          "read_of_zero_capacity_buffer": "ok",
+          "read_validates_utf8_and_too_large_takes_precedence": "ok",
+          "same_place_as_buf_and_path_is_rejected": "ok",
+          "stdin_empty_input_is_end_of_input": "ok",
+          "stdin_exact_n_succeeds_and_n_plus_one_is_too_large_leaving_later_lines": "ok",
+          "stdin_final_line_without_newline_is_a_line": "ok",
+          "stdin_invalid_utf8_is_reported_and_leaves_later_lines": "ok",
+          "stdin_reads_lines_without_the_newline": "ok",
+          "stdout_and_stderr_write_report_the_byte_count_without_any_grant": "ok",
+          "storage_intrinsics_need_a_grant_from_the_flag_or_the_manifest": "ok",
+          "text_buffers_are_written_and_not_consumed": "ok",
+          "unannotated_call_and_match_forms_work": "ok",
+          "unknown_grant_is_a_cli_error": "ok",
+          "unknown_manifest_capability_key_is_a_manifest_error": "ok",
+          "write_into_a_missing_directory_is_not_found": "ok",
+          "write_to_a_closed_descriptor_is_other_not_a_failure": "ok",
+          "wrong_arity_and_wrong_argument_types_are_rejected": "ok"
+        }
+      }
+    },
+    "target_rejection": {
+      "file_exists_freestanding": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "c765c91a4c5d8271d1fb8b07047613bb384a4db369a969a473dbcaaf1b30adb8",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "file_exists_wasm": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "wasm",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "2abdb426fd51b070e6ac2d567f4259bd422a2acd48a83bd03c8298d8fb2caf24",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "file_read_text_freestanding": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "aa1421e4f33a1c3e6abbd537e08091e2301a4b4bbb5dbacacaf827dbe8004ff1",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "file_read_text_wasm": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "wasm",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "995af87a4408a256e59bce8c857c5afc0932d6b2eeb7393782502930a2072ec0",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "file_write_text_freestanding": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "5c16af932c093333cd0606e108ffca76a6f7552ea8724abfa9f1e1fda058f105",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "file_write_text_wasm": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "wasm",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "8bfb517658a56115fd32d6a240b86f6a39968b52b645f50a6ab230f0397369c6",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "stderr_write_freestanding": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "7c23a6da77a7a3ca35930e964d4a1d7ad460a592c5dd2ed593a55b219c250c1d",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "stderr_write_wasm": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "wasm",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "2c1cea1f49c34ed65d6510b3dcabf4db75c3f1a48384c26379ba4302ff037927",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "stdin_read_line_freestanding": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "4967279a82e8386de17d51b7354152a28422f0e01622a3dc5e2d10c79aa66834",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "stdin_read_line_wasm": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "wasm",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "ff15c7879f2fe8042485bbf5079071eebe86c35429ad83a51c89c3499e1b71f4",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "stdout_write_freestanding": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "freestanding",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "65a3e9b23494610170b5586262e80d68a7a156cc25e8fdf27a37d8a4108b617b",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      },
+      "stdout_write_wasm": {
+        "expect": "non-zero exit, IoUnavailableOnTarget (target first, even when granted)",
+        "observed": {
+          "command": [
+            "logicodex",
+            "compile",
+            "--target",
+            "wasm",
+            "--grant",
+            "storage.read,storage.write",
+            "--object-only",
+            "-o",
+            "main.o",
+            "main.ldx"
+          ],
+          "exit_code": 1,
+          "stderr_names_IoUnavailableOnTarget": true,
+          "stderr_sha256": "0af53c1b7a2f4721d0d4d4191ae2b42b51db75da21b51aca47b30cec320ad04c",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "passed": true
+      }
+    }
+  },
+  "schema_version": 1,
+  "summary": {
+    "all_passed": true,
+    "failed": 0,
+    "scenario_count": 58
+  }
+}
