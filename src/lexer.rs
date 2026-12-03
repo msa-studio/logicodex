@@ -39,6 +39,7 @@ pub enum TokenKind {
     Drop,
     Inout,
     Sink,
+    As,
     Unsafe,
     Extern,
     Struct,
@@ -126,6 +127,8 @@ pub enum TokenKind {
     StringLiteral,
     Identifier,
     Integer,
+    /// Integer literal with a type suffix (`10i32`); the lexeme keeps the suffix.
+    TypedInteger,
     Newline,
     Eof,
 }
@@ -260,6 +263,7 @@ impl TryFrom<&str> for TokenKind {
             "DROP" => Ok(TokenKind::Drop),
             "INOUT" => Ok(TokenKind::Inout),
             "SINK" => Ok(TokenKind::Sink),
+            "AS" => Ok(TokenKind::As),
             "UNSAFE" => Ok(TokenKind::Unsafe),
             "EXTERN" => Ok(TokenKind::Extern),
             "STRUCT" => Ok(TokenKind::Struct),
@@ -560,6 +564,13 @@ impl<'a> Lexer<'a> {
         while !self.is_at_end() && self.peek().is_ascii_digit() {
             self.advance();
         }
+        if let Some(suffix_len) = self.integer_suffix_len() {
+            for _ in 0..suffix_len {
+                self.advance();
+            }
+            let literal: String = self.chars[start..self.index].iter().collect();
+            return Ok(Token::new(TokenKind::TypedInteger, literal, line, column));
+        }
         let literal: String = self.chars[start..self.index].iter().collect();
         literal
             .parse::<i64>()
@@ -569,6 +580,21 @@ impl<'a> Lexer<'a> {
                 column,
             })?;
         Ok(Token::new(TokenKind::Integer, literal, line, column))
+    }
+
+    /// Length of an integer type suffix (`i8`..`u64`) at the cursor, if one is
+    /// present and ends the word (`10i32`, not `10i32x`).
+    fn integer_suffix_len(&self) -> Option<usize> {
+        let rest = &self.chars[self.index..];
+        let len = match rest {
+            ['i' | 'u', '8', ..] => 2,
+            ['i' | 'u', '1', '6', ..] | ['i' | 'u', '3', '2', ..] | ['i' | 'u', '6', '4', ..] => 3,
+            _ => return None,
+        };
+        match rest.get(len) {
+            Some(c) if c.is_alphanumeric() || *c == '_' => None,
+            _ => Some(len),
+        }
     }
 
     fn string_literal(&mut self) -> Result<Token, LexError> {
@@ -717,6 +743,9 @@ fn default_aliases() -> &'static [(&'static str, TokenKind)] {
         ("SINK", TokenKind::Sink),
         ("AMBIL", TokenKind::Sink),
         ("CONSUME", TokenKind::Sink),
+        ("AS", TokenKind::As),
+        ("SEBAGAI", TokenKind::As),
+        ("as", TokenKind::As),
         ("BERISIKO", TokenKind::Unsafe),
         ("berisiko", TokenKind::Unsafe),
         ("unsafe", TokenKind::Unsafe),
@@ -936,6 +965,7 @@ impl fmt::Display for TokenKind {
             TokenKind::Drop => write!(f, "DROP"),
             TokenKind::Inout => write!(f, "INOUT"),
             TokenKind::Sink => write!(f, "SINK"),
+            TokenKind::As => write!(f, "AS"),
             TokenKind::Unsafe => write!(f, "UNSAFE"),
             TokenKind::Extern => write!(f, "EXTERN"),
             TokenKind::Struct => write!(f, "STRUCT"),
@@ -1017,6 +1047,7 @@ impl fmt::Display for TokenKind {
             TokenKind::StringLiteral => write!(f, "STRING_LITERAL"),
             TokenKind::Identifier => write!(f, "IDENTIFIER"),
             TokenKind::Integer => write!(f, "INTEGER"),
+            TokenKind::TypedInteger => write!(f, "TYPED_INTEGER"),
             TokenKind::Newline => write!(f, "NEWLINE"),
             TokenKind::Eof => write!(f, "EOF"),
         }

@@ -297,7 +297,70 @@ impl SemanticContext {
             self.check_text_literal_fits(text.len(), capacity, value.span);
             return expected;
         }
+        if Self::is_explicit_integer_typed(value)
+            && self.is_integer_type(expected)
+            && self.is_integer_type(value.ty.id)
+            && !self.types.is_equivalent(expected, value.ty.id)
+        {
+            self.push_implicit_integer_conversion(expected, value.ty.id, value.span);
+            return expected;
+        }
         self.expression_effective_type(value)
+    }
+
+    fn push_implicit_integer_conversion(
+        &mut self,
+        expected: crate::types::TypeId,
+        actual: crate::types::TypeId,
+        span: Span,
+    ) {
+        self.push_error(
+            DiagnosticCode::TypeMismatch,
+            span,
+            "semantic_gate.implicit_integer_conversion",
+            &[
+                ("expected", self.type_label(expected)),
+                ("actual", self.type_label(actual)),
+            ],
+        );
+    }
+
+    /// New numeric surface: a suffixed literal or an explicit cast carries a
+    /// type that no implicit conversion may change (NU-3).
+    fn is_explicit_integer_typed(expr: &HirExpr) -> bool {
+        matches!(
+            &expr.kind,
+            HirExprKind::Literal(LiteralAst::TypedInteger { .. }) | HirExprKind::Cast { .. }
+        )
+    }
+
+    /// Inclusive value range of an integer type.
+    fn integer_range(&self, id: crate::types::TypeId) -> Option<(i128, i128)> {
+        let crate::types::TypeKind::Primitive(prim) = self.types.resolve(id) else {
+            return None;
+        };
+        let bits = prim.int_bits()?;
+        Some(if prim.is_unsigned_int() {
+            (0, (1i128 << bits) - 1)
+        } else {
+            (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
+        })
+    }
+
+    fn integer_literal_fits(&self, value: i128, id: crate::types::TypeId) -> bool {
+        self.integer_range(id)
+            .map_or(true, |(low, high)| (low..=high).contains(&value))
+    }
+
+    fn check_integer_literal_fits(&mut self, value: i128, id: crate::types::TypeId, span: Span) {
+        if !self.integer_literal_fits(value, id) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.literal_out_of_range",
+                &[("value", value.to_string()), ("type", self.type_label(id))],
+            );
+        }
     }
 
     fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
@@ -1644,6 +1707,9 @@ impl SemanticContext {
 
     fn check_expression(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
         match &expr.kind {
+            HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => {
+                self.check_integer_literal_fits(*value, expr.ty.id, expr.span);
+            }
             HirExprKind::Literal(_) | HirExprKind::Global(_) => {}
             HirExprKind::Local(local) => self.check_affine_read(*local, expr.span),
             HirExprKind::Binary { left, op, right } => {
@@ -2165,7 +2231,11 @@ impl SemanticContext {
         span: Span,
     ) {
         if matches!(op, BinaryOpAst::Div | BinaryOpAst::Mod) {
-            if let HirExprKind::Literal(LiteralAst::Integer(0)) = &right.kind {
+            if matches!(
+                &right.kind,
+                HirExprKind::Literal(LiteralAst::Integer(0))
+                    | HirExprKind::Literal(LiteralAst::TypedInteger { value: 0, .. })
+            ) {
                 self.push_error(
                     DiagnosticCode::DivisionByZero,
                     span,
@@ -2192,6 +2262,12 @@ impl SemanticContext {
             | BinaryOpAst::ShiftRight => {
                 if !(self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id)) {
                     self.push_binary_operator_error(span, "integer", left.ty.id, right.ty.id);
+                } else if !matches!(op, BinaryOpAst::ShiftLeft | BinaryOpAst::ShiftRight)
+                    && !self.integer_operands_match(left, right)
+                {
+                    // NU-3: no implicit conversion for suffixed/cast operands. A shift
+                    // count is not an operand conversion and keeps its type.
+                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
                 }
             }
             BinaryOpAst::Lt | BinaryOpAst::Lte | BinaryOpAst::Gt | BinaryOpAst::Gte => {
@@ -2202,6 +2278,8 @@ impl SemanticContext {
                         left.ty.id,
                         right.ty.id,
                     );
+                } else if !self.integer_operands_match(left, right) {
+                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
                 }
             }
             BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr => {
@@ -2217,11 +2295,22 @@ impl SemanticContext {
                     if !(self.is_text_operand(left) && self.is_text_operand(right)) {
                         self.push_binary_operator_error(span, "text", left.ty.id, right.ty.id);
                     }
+                } else if self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id) {
+                    if !self.integer_operands_match(left, right) {
+                        self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    }
                 } else if !self.types_compatible(left.ty.id, right.ty.id) {
                     self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
                 }
             }
         }
+    }
+
+    /// Operands that carry new-surface types (suffixed literal, cast) must match
+    /// exactly. Legacy integer operands keep their pinned lenient behaviour.
+    fn integer_operands_match(&self, left: &HirExpr, right: &HirExpr) -> bool {
+        self.types.is_equivalent(left.ty.id, right.ty.id)
+            || !(Self::is_explicit_integer_typed(left) || Self::is_explicit_integer_typed(right))
     }
 
     /// Owned text value or string literal, as accepted by `==` and `!=`.

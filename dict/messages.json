@@ -225,6 +225,10 @@
       "ms": "Ralat: Badan generik `{generic}` menyalin `T` pada instans afin `{instance}`",
       "en": "Error: Generic body `{generic}` copies `T` at affine instance `{instance}`"
     },
+    "semantic_gate.implicit_integer_conversion": {
+      "ms": "Ralat: Penukaran integer tersirat tidak dibenarkan: dijangka {expected}, diterima {actual}; gunakan `as`",
+      "en": "Error: Implicit integer conversion is not allowed: expected {expected}, got {actual}; use `as`"
+    },
     "semantic_gate.index_base_not_local_array": {
       "ms": "Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima {base}",
       "en": "Error: Index base must be a local fixed array, got {base}"
@@ -240,6 +244,10 @@
     "semantic_gate.invalid_cast": {
       "ms": "Ralat: Cast tidak sah: tidak boleh cast {source} kepada {target}",
       "en": "Error: Invalid cast: cannot cast {source} to {target}"
+    },
+    "semantic_gate.literal_out_of_range": {
+      "ms": "Ralat: Literal integer {value} di luar julat jenis {type}",
+      "en": "Error: Integer literal {value} is out of range for type {type}"
     },
     "semantic_gate.loop_control_outside_loop": {
       "ms": "Ralat: Kawalan gelung digunakan di luar gelung",

@@ -1448,6 +1448,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
         match &expr.kind {
             HirExprKind::Literal(lit) => match lit {
                 LiteralAst::Integer(v) => Ok(self.i64_type.const_int(*v as u64, true)),
+                // The gate has range-checked `value` for `ty`; the uniform i64
+                // working value is its two's-complement bit pattern.
+                LiteralAst::TypedInteger { value, .. } => {
+                    Ok(self.i64_type.const_int(*value as u64, true))
+                }
                 LiteralAst::Boolean(v) => {
                     Ok(self.bool_to_i64(self.bool_type.const_int(*v as u64, false)))
                 }
@@ -1648,9 +1653,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .context("field load")?;
                 self.widen_from_storage(loaded.into_int_value(), field_ref)
             }
-            HirExprKind::Cast { expr, .. } => {
-                // For now, emit the inner expression (casts are no-ops at LLVM level for compatible types)
-                self.emit_hir_expr(expr, func)
+            HirExprKind::Cast { expr, target } => {
+                // NU-3: integer -> integer wraps in two's complement. The working
+                // value is i64, so a narrow target truncates then re-extends
+                // (sign- or zero-extend by the target's signedness). 64-bit targets
+                // and the transitional Option/Result ABI casts are bit-identical.
+                let value = self.emit_hir_expr(expr, func)?;
+                self.wrap_to_width(value, *target)
             }
             // ─── Threading expressions — LLVM codegen ───
             HirExprKind::Spawn {

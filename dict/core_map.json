@@ -226,6 +226,14 @@
       ],
       "description": "Parameter passing mode: ownership of the argument passes to the callee."
     },
+    "AS": {
+      "expert": "AS",
+      "primary_ms": "SEBAGAI",
+      "aliases": [
+        "as"
+      ],
+      "description": "Explicit numeric cast: expr AS Type."
+    },
     "UNSAFE": {
       "expert": "UNSAFE",
       "primary_ms": "BERISIKO",
