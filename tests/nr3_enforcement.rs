@@ -111,10 +111,13 @@ pub mod nr3_scan {
                 {
                     return Err(format!("malformed string escape at offset {escape_start}"));
                 }
-                if flavor == StringFlavor::C
-                    && hex_value(chars[end]) == 0
-                    && hex_value(chars[end + 1]) == 0
-                {
+                let value = (hex_value(chars[end]) << 4) | hex_value(chars[end + 1]);
+                if flavor == StringFlavor::Normal && value > 0x7f {
+                    return Err(format!(
+                        "non-ASCII byte escape is not valid in normal string at offset {escape_start}"
+                    ));
+                }
+                if flavor == StringFlavor::C && value == 0 {
                     return Err(format!(
                         "NUL escape is not valid in C string at offset {escape_start}"
                     ));
@@ -143,6 +146,7 @@ pub mod nr3_scan {
                     end += 1;
                 }
                 if end == digits
+                    || end - digits > 6
                     || chars.get(end) != Some(&'}')
                     || value > 0x10ffff
                     || (0xd800..=0xdfff).contains(&value)
@@ -233,6 +237,12 @@ pub mod nr3_scan {
                                 "malformed character escape at offset {escape_start}"
                             ));
                         }
+                        let value = (hex_value(chars[i + 1]) << 4) | hex_value(chars[i + 2]);
+                        if !byte && value > 0x7f {
+                            return Err(format!(
+                                "non-ASCII byte escape is not valid in character at offset {escape_start}"
+                            ));
+                        }
                         i += 3;
                     }
                     'u' => {
@@ -243,10 +253,22 @@ pub mod nr3_scan {
                         }
                         i += 2;
                         let digits = i;
+                        let mut value = 0u32;
                         while chars.get(i).is_some_and(|c| hex(*c)) {
+                            value = value
+                                .checked_mul(16)
+                                .and_then(|v| v.checked_add(hex_value(chars[i])))
+                                .ok_or_else(|| {
+                                    format!("malformed character escape at offset {escape_start}")
+                                })?;
                             i += 1;
                         }
-                        if i == digits || chars.get(i) != Some(&'}') {
+                        if i == digits
+                            || i - digits > 6
+                            || chars.get(i) != Some(&'}')
+                            || value > 0x10ffff
+                            || (0xd800..=0xdfff).contains(&value)
+                        {
                             return Err(format!(
                                 "malformed character escape at offset {escape_start}"
                             ));
@@ -2654,6 +2676,33 @@ fn scanner_rejects_invalid_escapes_in_normal_byte_and_c_strings() {
             rejected.is_err(),
             "scanner helper did not fail closed: {source:?}"
         );
+    }
+}
+
+#[test]
+fn scanner_rejects_non_ascii_x_and_invalid_unicode_character_escapes_fail_closed() {
+    for source in [
+        r#"let x = "\xFF";"#,
+        r#"let x = '\xFF';"#,
+        r#"let x = '\u{110000}';"#,
+        r#"let x = '\u{D800}';"#,
+        r#"let x = '\u{1234567}';"#,
+    ] {
+        assert!(lex(source).is_err(), "accepted invalid escape: {source:?}");
+        let rejected = std::panic::catch_unwind(|| production_code_source(source));
+        assert!(
+            rejected.is_err(),
+            "scanner helper did not fail closed: {source:?}"
+        );
+    }
+    for source in [
+        r#"let x = b"\xFF";"#,
+        r#"let x = c"\xFF";"#,
+        r#"let x = b'\xFF';"#,
+        r#"let x = "\x7F";"#,
+        r#"let x = '\x7F';"#,
+    ] {
+        assert!(lex(source).is_ok(), "rejected valid escape: {source:?}");
     }
 }
 
