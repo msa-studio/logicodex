@@ -194,3 +194,37 @@ An implementing agent stops and reports through the PR body when:
 | D5, D6, D7, D14, D16 | Plan sections 3.1 and 3.2 |
 | Implementation | PR-11 (GN-1..GN-4, GN-6), PR-12 (GN-5, D13 tests) |
 | Risk | Plan section 11: generics interact badly with Affine |
+
+## 14. Amendments A12-1 and A12-2 (PR-12)
+
+Source: [`../governance/stage-b-pr12-amendment-a12-1.md`](../governance/stage-b-pr12-amendment-a12-1.md)
+and [`../governance/stage-b-amendments-a12-2-a13-1.md`](../governance/stage-b-amendments-a12-2-a13-1.md)
+(owner decisions). Implemented by PR-12; Stage B / CPB-2L and MEM-B closure are
+not recorded.
+
+- **A12-1.1 built-in generic enums.** The compiler registers `Option<T>`
+  (`Some`, `None`) and `Result<T, E>` (`Ok`, `Err`) in the monomorphizer before
+  user items; users cannot redeclare them (`DuplicateDefinition`). `Option<I64>`
+  and `Result<I64, I64>` keep the transitional scalar ABI unchanged; every other
+  instantiation lowers as a PR-11 generic enum instance (tag plus payload
+  struct). A generic instance never coerces to or from `I64`. `None` needs an
+  expected type (`GenericTypeNotInferred`).
+- **A12-1.2 `match` consumes an Affine scrutinee.** The scrutinee is moved by the
+  match; a payload binding takes ownership (not a partial move). `match` on a
+  `let` or `UBAH` Affine parameter is `MoveOutOfBorrowedParam`.
+- **A12-2.2 inline owned text in aggregates.** `STR[N]` inside a struct or enum
+  instance is stored inline as `{ i32 len, [N x i8] }`, matching `LayoutEngine`.
+  Construction, field write and return copies use the explicit byte loop (no
+  `llvm.memcpy`, no allocator). Plain locals keep the "text value = storage
+  address" model; text array elements stay rejected (FUT-29).
+- **A12-2.3 reserved match temporaries.** Generated `match` temporaries are named
+  `__ldx_match_<n>`. `semantic_gate` reads one payload extraction from such a
+  temporary as the whole-value move; HIR locals carry no names, so the marker is
+  the generated payload field `__ldx_match_v#<i>` (the `#` cannot be spelled in
+  source). User locals, parameters and match bindings named `__ldx_*` are
+  rejected with the existing reserved-prefix diagnostic.
+- **A12-2.4 `>>` split.** In generic type-argument position (`Option<Option<I64>>`)
+  a `>>` token closes two levels. Expressions are unchanged: `a >> 1` stays a shift.
+- **A12-2.5 `IoError`.** A non-generic built-in enum matched like a user enum
+  (i64 tag). Payload-less `Enum::Variant` match arms of plain enums lower to a
+  tag comparison; previously such an arm was dropped without a diagnostic.

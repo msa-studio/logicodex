@@ -49,7 +49,17 @@ libc call from this feature.
 
 ### IO-2 — `IoError`
 
-`IoError` is a plain enum in `core.io_error` (`lib/core/io_error.ldx`, PR-17)
+> **Amendment A12-1.3 (PR-12).** `IoError` is a compiler-provided built-in enum,
+> registered by the compiler next to `Option` and `Result`; it is **not** defined
+> in `lib/core/io_error.ldx`, because Module System Stage 0 cannot export enums
+> and the PR-17 intrinsics must return a type the compiler already knows. The
+> type itself moves from PR-17 to PR-12 (PR-12 adds no I/O intrinsic); users
+> cannot redeclare it (`DuplicateDefinition`). PR-17 keeps the I/O intrinsics and
+> replaces the legacy `lib/core/io_error.ldx` by a documentation-only stub (or
+> removes it). Variants below are unchanged. See
+> [`../governance/stage-b-pr12-amendment-a12-1.md`](../governance/stage-b-pr12-amendment-a12-1.md).
+
+`IoError` is a plain enum, provided by the compiler (see the amendment above),
 with exactly these variants, in this order:
 
 | Variant | Meaning |
