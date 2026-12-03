@@ -43,6 +43,7 @@ pub mod hir;
 pub mod layout;
 pub mod lexer;
 pub mod lod;
+pub mod messages;
 pub mod module_loader;
 pub mod os;
 pub mod package;
