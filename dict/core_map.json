@@ -596,6 +596,42 @@
       "primary_ms": "teks_kiraan_skalar",
       "aliases": [],
       "description": "Number of UTF-8 scalar values in a text."
+    },
+    "file_read_text": {
+      "canonical": "file_read_text",
+      "primary_ms": "fail_baca_teks",
+      "aliases": [],
+      "description": "Read a whole file into an owned bounded text value; returns Result<I64, IoError>."
+    },
+    "file_write_text": {
+      "canonical": "file_write_text",
+      "primary_ms": "fail_tulis_teks",
+      "aliases": [],
+      "description": "Create or truncate a file and write a text into it; returns Result<I64, IoError>."
+    },
+    "file_exists": {
+      "canonical": "file_exists",
+      "primary_ms": "fail_wujud",
+      "aliases": [],
+      "description": "True when a file can be opened for reading."
+    },
+    "stdin_read_line": {
+      "canonical": "stdin_read_line",
+      "primary_ms": "stdin_baca_baris",
+      "aliases": [],
+      "description": "Read one line from standard input into an owned bounded text value; returns Result<I64, IoError>."
+    },
+    "stdout_write": {
+      "canonical": "stdout_write",
+      "primary_ms": "stdout_tulis",
+      "aliases": [],
+      "description": "Write a text to standard output; returns Result<I64, IoError>."
+    },
+    "stderr_write": {
+      "canonical": "stderr_write",
+      "primary_ms": "stderr_tulis",
+      "aliases": [],
+      "description": "Write a text to standard error; returns Result<I64, IoError>."
     }
   },
   "__version": "v1.30.1-uppercase-all"

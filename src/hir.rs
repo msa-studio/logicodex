@@ -1099,6 +1099,56 @@ impl<'a> LoweringContext<'a> {
             self.symbols
                 .set_callable_policy(callable, HirCallableKind::Builtin, true, value_use);
         }
+
+        // Stage B PR-17 I/O intrinsics (RFC-B-IO IO-4). Call-site typed like the
+        // text intrinsics. The `Result<I64, IoError>` return type is only known
+        // once the monomorphizer's instance struct is interned, so it is set by
+        // `set_io_result_returns`; `file_exists` returns `Bool`.
+        for (name, return_type, modes) in [
+            (
+                "file_read_text",
+                i64_type,
+                vec![ast::ParamMode::Let, ast::ParamMode::Inout],
+            ),
+            (
+                "file_write_text",
+                i64_type,
+                vec![ast::ParamMode::Let, ast::ParamMode::Let],
+            ),
+            ("file_exists", bool_type, vec![ast::ParamMode::Let]),
+            ("stdin_read_line", i64_type, vec![ast::ParamMode::Inout]),
+            ("stdout_write", i64_type, vec![ast::ParamMode::Let]),
+            ("stderr_write", i64_type, vec![ast::ParamMode::Let]),
+        ] {
+            let callable = self.symbols.define_callable(name.to_string());
+            self.symbols.set_callable_params(callable, Vec::new());
+            self.symbols.set_callable_param_enums(callable, Vec::new());
+            self.symbols.set_callable_param_modes(callable, modes);
+            self.symbols.set_callable_return(callable, return_type);
+            self.symbols.set_callable_return_enum(callable, None);
+            self.symbols.set_callable_policy(
+                callable,
+                HirCallableKind::Builtin,
+                true,
+                HirCallableValueUse::Value,
+            );
+        }
+    }
+
+    /// Point the `Result<I64, IoError>`-returning I/O intrinsics at the
+    /// instance struct the monomorphizer forced (A17-1 / AUD-1 extension). A
+    /// program that calls no I/O intrinsic has no such instance and keeps the
+    /// placeholder, which nothing can reference.
+    fn set_io_result_returns(&mut self) {
+        let Some((layout, _)) = self.types.find_struct_by_name(IO_RESULT_INSTANCE) else {
+            return;
+        };
+        let result_type = self.types.intern(crate::types::TypeKind::Struct(layout));
+        for name in IO_RESULT_INTRINSICS {
+            if let Some(callable) = self.symbols.lookup_callable(name) {
+                self.symbols.set_callable_return(callable, result_type);
+            }
+        }
     }
 
     /// Convert an AST Program to HIR ModuleAst and lower it.
@@ -1568,6 +1618,8 @@ impl<'a> LoweringContext<'a> {
                 ItemAst::Enum(_) => {}
             }
         }
+
+        self.set_io_result_returns();
 
         let mut items = Vec::with_capacity(module.items.len());
         for item in module.items {
@@ -3179,6 +3231,16 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
 
 /// A12-1.3: the IO-2 variants, in declaration order.
 const IO_ERROR: &str = "IoError";
+/// Instance name of the built-in `Result<I64, IoError>` (see `instance_name`).
+pub(crate) const IO_RESULT_INSTANCE: &str = "Result<I64,IoError>";
+/// I/O intrinsics that return `Result<I64, IoError>` (`file_exists` returns `Bool`).
+const IO_RESULT_INTRINSICS: [&str; 5] = [
+    "file_read_text",
+    "file_write_text",
+    "stdin_read_line",
+    "stdout_write",
+    "stderr_write",
+];
 const IO_ERROR_VARIANTS: [&str; 7] = [
     "NotFound",
     "PermissionDenied",
@@ -3480,6 +3542,28 @@ impl Monomorphizer {
             }
             other => other.clone(),
         }
+    }
+
+    /// A17-1/AUD-1 monomorphizer extension: a call of an I/O intrinsic forces
+    /// the built-in `Result<I64, IoError>` instance (and the `IoError` enum) so
+    /// the unannotated `match`/call forms work, without any scalar-ABI, codegen,
+    /// types or layout change. `file_exists` returns `Bool`. A user function of
+    /// the same name is not an intrinsic call.
+    fn io_intrinsic_return(&mut self, name: &str) -> Option<ast::Type> {
+        if self.signatures.contains_key(name) || self.structs.contains(name) {
+            return None;
+        }
+        if name == "file_exists" {
+            return Some(ast::Type::Bool);
+        }
+        if !IO_RESULT_INTRINSICS.contains(&name) {
+            return None;
+        }
+        self.io_error_used = true;
+        Some(self.builtin_instance_type(
+            "Result",
+            vec![ast::Type::I64, ast::Type::Named(IO_ERROR.to_string())],
+        ))
     }
 
     /// The concrete instance type of a built-in generic enum.
@@ -4066,6 +4150,11 @@ impl Monomorphizer {
                             args.iter_mut().map(|a| self.walk_expr(a, None)).collect();
                         self.span = *span;
                         return self.instantiate_call(&name, &types, callee);
+                    }
+                    if let Some(result) = self.io_intrinsic_return(&name) {
+                        self.scalar_fallback = false;
+                        self.walk_exprs(args);
+                        return Some(result);
                     }
                     let signature = self.signatures.get(&name).cloned().or_else(|| {
                         self.struct_fields

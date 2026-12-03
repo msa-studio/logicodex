@@ -577,6 +577,53 @@ impl SemanticContext {
         }
     }
 
+    /// Argument typing of the I/O intrinsics (RFC-B-IO IO-4, D15): a path or
+    /// text argument is a string literal or owned text; `buf` is owned text
+    /// (the D7 `UBAH` mode checks make it a mutable whole local).
+    fn check_io_arguments(&mut self, name: &str, args: &[HirExpr], span: Span) {
+        // `true` = destination buffer (owned text only), `false` = read-only text.
+        let spec: &[bool] = match name {
+            "file_read_text" => &[false, true],
+            "file_write_text" => &[false, false],
+            "stdin_read_line" => &[true],
+            _ => &[false],
+        };
+        if args.len() != spec.len() {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.text_intrinsic_argument_count",
+                &[
+                    ("name", name.to_string()),
+                    ("arity", spec.len().to_string()),
+                    ("got", args.len().to_string()),
+                ],
+            );
+            return;
+        }
+        for (idx, (arg, is_buffer)) in args.iter().zip(spec).enumerate() {
+            let literal = matches!(
+                &arg.kind,
+                HirExprKind::Literal(crate::hir::LiteralAst::String(_))
+            );
+            if self.is_unknown_type(arg.ty.id) {
+                continue;
+            }
+            if self.text_capacity(arg.ty.id).is_none() && (*is_buffer || !literal) {
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    arg.span,
+                    "semantic_gate.text_intrinsic_argument_not_owned_text",
+                    &[
+                        ("position", (idx + 1).to_string()),
+                        ("name", name.to_string()),
+                        ("type", self.type_label(arg.ty.id)),
+                    ],
+                );
+            }
+        }
+    }
+
     /// A17-1 2.4: target class first, then the required grant. This is the
     /// only place I/O availability is decided.
     fn check_io_gate(&mut self, name: &str, span: Span) {
@@ -706,6 +753,7 @@ impl SemanticContext {
             if signature.kind != HirCallableKind::Function
                 && !(signature.kind == HirCallableKind::Builtin
                     && (text_intrinsic_spec(&signature.name).is_some()
+                        || io_intrinsic_capability(&signature.name).is_some()
                         || signature.name == "array_len"))
                 && signature
                     .param_modes
@@ -988,6 +1036,37 @@ impl SemanticContext {
                         ParamMode::Let,
                         ParamMode::Let,
                     ])
+            }
+            "file_exists" => {
+                return shape(ids.bool_, HirCallableValueUse::Value)
+                    && text_intrinsic(&[ParamMode::Let])
+            }
+            "file_read_text" | "file_write_text" | "stdin_read_line" | "stdout_write"
+            | "stderr_write" => {
+                let modes: &[ParamMode] = match signature.name.as_str() {
+                    "file_read_text" => &[ParamMode::Let, ParamMode::Inout],
+                    "file_write_text" => &[ParamMode::Let, ParamMode::Let],
+                    "stdin_read_line" => &[ParamMode::Inout],
+                    _ => &[ParamMode::Let],
+                };
+                // The return type is the built-in `Result<I64, IoError>` instance.
+                // A program without an I/O call has no instance; the callable
+                // then keeps its `I64` placeholder, which nothing can reference.
+                let returns_result = match self
+                    .types
+                    .find_struct_by_name(crate::hir::IO_RESULT_INSTANCE)
+                {
+                    Some((layout, _)) => matches!(
+                        self.types.get(signature.return_type),
+                        Some(crate::types::TypeKind::Struct(id)) if *id == layout
+                    ),
+                    None => signature.return_type == ids.i64_,
+                };
+                return returns_result
+                    && signature.return_enum.is_none()
+                    && signature.value_use == HirCallableValueUse::Value
+                    && signature.param_enums.iter().all(Option::is_none)
+                    && text_intrinsic(modes);
             }
             _ => {}
         }
@@ -2055,7 +2134,8 @@ impl SemanticContext {
                         }
                         "array_len" => self.check_array_len(args, expr.span),
                         name if io_intrinsic_capability(name).is_some() => {
-                            self.check_io_gate(name, expr.span)
+                            self.check_io_gate(name, expr.span);
+                            self.check_io_arguments(name, args, expr.span);
                         }
                         _ => {}
                     }
