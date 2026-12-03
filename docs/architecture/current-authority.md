@@ -207,7 +207,8 @@ the dates they carry. Nothing here reorders the
 | Diagnostics | Catalog foundation subset | [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md): subset approved (DG-1..DG-7); PR-05, PR-19..PR-22 |
 | Generics | GN-1..GN-6, D13 | [`rfc-stage-b-generics.md`](rfc-stage-b-generics.md): decided, docs only (PR-02); implementation PR-11, PR-12, not started |
 | I/O | IO-1..IO-7, D15 | [`rfc-stage-b-io.md`](rfc-stage-b-io.md): decided, docs only (PR-03); supersedes [`std-file-io-boundary.md`](std-file-io-boundary.md); implementation PR-17, not started |
-| Numerics, `std.path`, arrays | NU, PA, AR decisions | Decided in the plan (sections 4.2, 4.5, 4.7); dedicated RFC/decision records are written by PR-04; implementation PR cards PR-13..PR-16 and PR-18 |
+| Numerics | NU-1..NU-5, D12 | [`stage-b-numeric-decisions.md`](stage-b-numeric-decisions.md): decided, docs only (PR-04); [`rfc-f64-typed-input-foundation.md`](rfc-f64-typed-input-foundation.md) implementation authorized only as specified; implementation PR-13..PR-15, not started |
+| `std.path`, arrays | PA, AR decisions | Decided in the plan (sections 4.2, 4.5); implementation PR cards PR-16 and PR-18 |
 | Quality and closure | V1/V2, test framework, CPB-3 freeze, exit proof | Plan sections 4.8 and 8; PR-23..PR-30; Stage B closes only under plan section 8.2 with two independent reviews and an owner-signed record |
 
 - Placement is not authorization beyond the plan: each PR still needs the
