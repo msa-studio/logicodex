@@ -2,8 +2,8 @@
 //!
 //! Every test runs through the production CLI (source -> HIR -> `semantic_gate`
 //! -> LLVM); native-run tests observe real exit codes and compile-fail tests
-//! observe the catalog diagnostics. F32/F64 values are PR-15: float casts are
-//! rejected here, not implemented.
+//! observe the catalog diagnostics. Float casts are covered by
+//! `tests/numeric_floats.rs` (PR-15).
 
 use std::fs;
 use std::path::PathBuf;
@@ -362,32 +362,4 @@ fn non_numeric_casts_are_rejected() {
         &main_returning("    let a: I64 = 1;\n    let b: Bool = a as Bool;\n    return 0;"),
         "nvalid cast",
     );
-}
-
-#[test]
-fn float_casts_are_deferred_to_pr15() {
-    // F32/F64 values and float conversion lowering are PR-15; PR-14 keeps them
-    // rejected rather than guessing host float semantics.
-    assert_rejected(
-        "int_to_f64",
-        &main_returning("    let a: I64 = 1;\n    let b: F64 = a as F64;\n    return 0;"),
-        "nvalid cast",
-    );
-    assert_rejected(
-        "f64_to_int",
-        "function f(v: F64) -> I64 begin\n    return v as I64;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
-        "nvalid cast",
-    );
-}
-
-#[test]
-#[ignore = "PR-15: needs F32/F64 values (NU-3 float->int saturates, NaN -> 0)"]
-fn float_to_integer_saturates_and_nan_is_zero() {
-    unreachable!("blocked on PR-15 float value lowering");
-}
-
-#[test]
-#[ignore = "PR-15: needs F32/F64 values (NU-3 integer->float rounds to nearest)"]
-fn integer_to_float_rounds_to_nearest() {
-    unreachable!("blocked on PR-15 float value lowering");
 }

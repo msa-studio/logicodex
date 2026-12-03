@@ -333,6 +333,12 @@
       ],
       "description": "String type marker for future typed string declarations."
     },
+    "F32": {
+      "expert": "F32",
+      "primary_ms": "F32",
+      "aliases": [],
+      "description": "32-bit floating-point type marker."
+    },
     "F64": {
       "expert": "F64",
       "primary_ms": "F64",

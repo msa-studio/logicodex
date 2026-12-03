@@ -55,6 +55,7 @@ pub enum TokenKind {
     TypeU8,
     TypeU64,
     TypeStr,
+    TypeF32,
     TypeF64,
     TypeBool,
     Ptr,
@@ -129,6 +130,9 @@ pub enum TokenKind {
     Integer,
     /// Integer literal with a type suffix (`10i32`); the lexeme keeps the suffix.
     TypedInteger,
+    /// Decimal literal `DIGITS.DIGITS` with an optional `f32`/`f64` suffix; the
+    /// lexeme keeps the suffix.
+    Float,
     Newline,
     Eof,
 }
@@ -279,6 +283,7 @@ impl TryFrom<&str> for TokenKind {
             "U8" => Ok(TokenKind::TypeU8),
             "U64" => Ok(TokenKind::TypeU64),
             "STR" | "STRING" => Ok(TokenKind::TypeStr),
+            "F32" => Ok(TokenKind::TypeF32),
             "F64" => Ok(TokenKind::TypeF64),
             "BOOL" => Ok(TokenKind::TypeBool),
             "PTR" => Ok(TokenKind::Ptr),
@@ -509,7 +514,11 @@ impl<'a> Lexer<'a> {
                     self.skip_comment();
                 }
                 '"' => tokens.push(self.string_literal()?),
-                c if c.is_ascii_digit() => tokens.push(self.integer()?),
+                c if c.is_ascii_digit() => {
+                    // `a.0.1` is field access, not the decimal `0.1`.
+                    let after_dot = tokens.last().is_some_and(|t| t.kind == TokenKind::Dot);
+                    tokens.push(self.integer(after_dot)?)
+                }
                 c if is_ident_start(c) => tokens.push(self.identifier_or_keyword()),
                 _ => {
                     if let Some(token) = self.symbolic() {
@@ -557,12 +566,30 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn integer(&mut self) -> Result<Token, LexError> {
+    fn integer(&mut self, after_dot: bool) -> Result<Token, LexError> {
         let start = self.index;
         let line = self.line;
         let column = self.column;
         while !self.is_at_end() && self.peek().is_ascii_digit() {
             self.advance();
+        }
+        // Decimal literal: `.` must be followed immediately by a digit, so
+        // `9.field` and `9.` keep their field-access meaning.
+        if !after_dot
+            && self.chars.get(self.index) == Some(&'.')
+            && self.peek_next().is_some_and(|c| c.is_ascii_digit())
+        {
+            self.advance();
+            while !self.is_at_end() && self.peek().is_ascii_digit() {
+                self.advance();
+            }
+            if let Some(suffix_len) = self.float_suffix_len() {
+                for _ in 0..suffix_len {
+                    self.advance();
+                }
+            }
+            let literal: String = self.chars[start..self.index].iter().collect();
+            return Ok(Token::new(TokenKind::Float, literal, line, column));
         }
         if let Some(suffix_len) = self.integer_suffix_len() {
             for _ in 0..suffix_len {
@@ -580,6 +607,18 @@ impl<'a> Lexer<'a> {
                 column,
             })?;
         Ok(Token::new(TokenKind::Integer, literal, line, column))
+    }
+
+    /// Length of a `f32`/`f64` suffix at the cursor when it ends the word.
+    fn float_suffix_len(&self) -> Option<usize> {
+        let rest = &self.chars[self.index..];
+        match rest {
+            ['f', '3', '2', ..] | ['f', '6', '4', ..] => match rest.get(3) {
+                Some(c) if c.is_alphanumeric() || *c == '_' => None,
+                _ => Some(3),
+            },
+            _ => None,
+        }
     }
 
     /// Length of an integer type suffix (`i8`..`u64`) at the cursor, if one is
@@ -793,6 +832,7 @@ fn default_aliases() -> &'static [(&'static str, TokenKind)] {
         ("TEKS", TokenKind::TypeStr),
         ("str", TokenKind::TypeStr),
         ("STRING", TokenKind::TypeStr),
+        ("F32", TokenKind::TypeF32),
         ("F64", TokenKind::TypeF64),
         ("Bool", TokenKind::TypeBool),
         ("BOOL", TokenKind::TypeBool),
@@ -981,6 +1021,7 @@ impl fmt::Display for TokenKind {
             TokenKind::TypeU8 => write!(f, "U8"),
             TokenKind::TypeU64 => write!(f, "U64"),
             TokenKind::TypeStr => write!(f, "STR"),
+            TokenKind::TypeF32 => write!(f, "F32"),
             TokenKind::TypeF64 => write!(f, "F64"),
             TokenKind::TypeBool => write!(f, "BOOL"),
             TokenKind::Ptr => write!(f, "PTR"),
@@ -1048,6 +1089,7 @@ impl fmt::Display for TokenKind {
             TokenKind::Identifier => write!(f, "IDENTIFIER"),
             TokenKind::Integer => write!(f, "INTEGER"),
             TokenKind::TypedInteger => write!(f, "TYPED_INTEGER"),
+            TokenKind::Float => write!(f, "FLOAT"),
             TokenKind::Newline => write!(f, "NEWLINE"),
             TokenKind::Eof => write!(f, "EOF"),
         }

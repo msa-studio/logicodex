@@ -839,6 +839,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .insert(local.0, param_val.into_pointer_value());
                 continue;
             }
+            // Float parameters arrive as native floats and are kept as their bit pattern.
+            let param_val = match param_val {
+                BasicValueEnum::FloatValue(fv) => {
+                    let bits = if fv.get_type() == self.context.f32_type() {
+                        self.builder
+                            .build_bit_cast(fv, self.context.i32_type(), "param_f32_bits")
+                    } else {
+                        self.builder
+                            .build_bit_cast(fv, self.i64_type, "param_f64_bits")
+                    }
+                    .context("float parameter bits")?;
+                    bits
+                }
+                other => other,
+            };
             // Fixed-width parameters arrive and are stored at their real width.
             let alloca = match param_val {
                 BasicValueEnum::IntValue(iv) if self.narrow_int_primitive(*ty).is_some() => self
@@ -1306,9 +1321,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         let val = match self.current_return_ty {
                             Some(rty) => {
                                 let wrapped = self.wrap_to_width(val, rty)?;
-                                self.narrow_for_storage(wrapped, rty)?
+                                let narrowed = self.narrow_for_storage(wrapped, rty)?;
+                                self.bits_to_abi_value(narrowed, rty)?
                             }
-                            None => val,
+                            None => val.into(),
                         };
                         self.builder
                             .build_return(Some(&val))
@@ -1337,7 +1353,193 @@ impl<'ctx> LlvmCompiler<'ctx> {
     fn narrow_int_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
         match self.types.as_ref()?.resolve(ty.id) {
             TypeKind::Primitive(p) if p.int_bits().is_some_and(|b| b < 64) => Some(*p),
+            // `F32` is stored as its 32-bit pattern, zero-extended like a `U32`.
+            TypeKind::Primitive(PrimitiveType::F32) => Some(PrimitiveType::U32),
             _ => None,
+        }
+    }
+
+    /// `F32`/`F64` primitive of a HIR type.
+    fn float_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
+        match self.types.as_ref()?.resolve(ty.id) {
+            TypeKind::Primitive(p @ (PrimitiveType::F32 | PrimitiveType::F64)) => Some(*p),
+            _ => None,
+        }
+    }
+
+    /// Same-width integer type for a float storage type, so a float slot loads
+    /// as its bit pattern; other types are returned unchanged.
+    fn bits_storage_type(&self, ty: BasicTypeEnum<'ctx>) -> BasicTypeEnum<'ctx> {
+        match ty {
+            BasicTypeEnum::FloatType(f) if f == self.context.f32_type() => {
+                self.context.i32_type().into()
+            }
+            BasicTypeEnum::FloatType(_) => self.i64_type.into(),
+            other => other,
+        }
+    }
+
+    /// A narrowed working value in its ABI register type: floats are bitcast
+    /// from their bit pattern, everything else is unchanged.
+    fn bits_to_abi_value(
+        &self,
+        bits: IntValue<'ctx>,
+        ty: crate::types::TypeRef,
+    ) -> Result<BasicValueEnum<'ctx>> {
+        match self.float_primitive(ty) {
+            Some(PrimitiveType::F32) => Ok(self
+                .builder
+                .build_bit_cast(bits, self.context.f32_type(), "f32_abi")
+                .context("f32 bitcast")?),
+            Some(_) => Ok(self
+                .builder
+                .build_bit_cast(bits, self.context.f64_type(), "f64_abi")
+                .context("f64 bitcast")?),
+            None => Ok(bits.into()),
+        }
+    }
+
+    /// An ABI float value as its bit pattern in the i64 working value.
+    fn float_abi_to_working(
+        &self,
+        value: inkwell::values::FloatValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        if value.get_type() == self.context.f32_type() {
+            let bits = self
+                .builder
+                .build_bit_cast(value, self.context.i32_type(), "f32_bits")
+                .context("f32 bits")?
+                .into_int_value();
+            self.builder
+                .build_int_z_extend(bits, self.i64_type, "f32_bits_zext")
+                .context("f32 bits widen")
+        } else {
+            Ok(self
+                .builder
+                .build_bit_cast(value, self.i64_type, "f64_bits")
+                .context("f64 bits")?
+                .into_int_value())
+        }
+    }
+
+    /// Working float bits of `ty` as a native LLVM float value.
+    fn working_to_float(
+        &self,
+        bits: IntValue<'ctx>,
+        prim: PrimitiveType,
+    ) -> Result<inkwell::values::FloatValue<'ctx>> {
+        let value = if prim == PrimitiveType::F32 {
+            let narrow = self
+                .builder
+                .build_int_truncate(bits, self.context.i32_type(), "f32_bits_trunc")
+                .context("f32 bits truncate")?;
+            self.builder
+                .build_bit_cast(narrow, self.context.f32_type(), "f32_val")
+                .context("f32 from bits")?
+        } else {
+            self.builder
+                .build_bit_cast(bits, self.context.f64_type(), "f64_val")
+                .context("f64 from bits")?
+        };
+        Ok(value.into_float_value())
+    }
+
+    /// NU-3 casts involving a float on either side. Integer -> float rounds to
+    /// nearest (`sitofp`/`uitofp`); float -> integer saturates and maps NaN to 0
+    /// (`llvm.fpto[su]i.sat`, lowered inline without libm); `F32` <-> `F64`
+    /// uses `fpext`/`fptrunc`.
+    fn emit_float_cast(
+        &self,
+        value: IntValue<'ctx>,
+        source: crate::types::TypeRef,
+        target: crate::types::TypeRef,
+    ) -> Result<IntValue<'ctx>> {
+        let prim_of = |ty: crate::types::TypeRef| match self.types.as_ref()?.resolve(ty.id) {
+            TypeKind::Primitive(p) => Some(*p),
+            _ => None,
+        };
+        match (prim_of(source), prim_of(target)) {
+            (Some(from), Some(to)) => self.lower_numeric_cast(value, from, to),
+            _ => Ok(value),
+        }
+    }
+
+    /// Primitive-level lowering of a cast where at least one side is a float.
+    fn lower_numeric_cast(
+        &self,
+        value: IntValue<'ctx>,
+        from: PrimitiveType,
+        to: PrimitiveType,
+    ) -> Result<IntValue<'ctx>> {
+        let is_float = |p: PrimitiveType| matches!(p, PrimitiveType::F32 | PrimitiveType::F64);
+        let float_type = |p: PrimitiveType| {
+            if p == PrimitiveType::F32 {
+                self.context.f32_type()
+            } else {
+                self.context.f64_type()
+            }
+        };
+        match (is_float(from), is_float(to)) {
+            (false, true) => {
+                let converted = if from.is_unsigned_int() {
+                    self.builder
+                        .build_unsigned_int_to_float(value, float_type(to), "uint_to_float")
+                } else {
+                    self.builder
+                        .build_signed_int_to_float(value, float_type(to), "int_to_float")
+                }
+                .context("integer to float cast")?;
+                self.float_abi_to_working(converted)
+            }
+            (true, false) => {
+                let bits = to
+                    .int_bits()
+                    .ok_or_else(|| anyhow!("float cast target {:?} is not an integer", to))?;
+                let unsigned = to.is_unsigned_int();
+                let float = self.working_to_float(value, from)?;
+                let int_ty = wrap_width_int_type(self.context, bits)?;
+                let intrinsic = if unsigned {
+                    "llvm.fptoui.sat"
+                } else {
+                    "llvm.fptosi.sat"
+                };
+                let decl = inkwell::intrinsics::Intrinsic::find(intrinsic)
+                    .ok_or_else(|| anyhow!("missing LLVM intrinsic {intrinsic}"))?
+                    .get_declaration(&self.module, &[int_ty.into(), float.get_type().into()])
+                    .ok_or_else(|| anyhow!("cannot declare LLVM intrinsic {intrinsic}"))?;
+                let saturated = self
+                    .builder
+                    .build_call(decl, &[float.into()], "float_to_int_sat")
+                    .context("float to integer cast")?
+                    .try_as_basic_value()
+                    .basic()
+                    .ok_or_else(|| anyhow!("saturating cast returned no value"))?
+                    .into_int_value();
+                if bits >= 64 {
+                    Ok(saturated)
+                } else if unsigned {
+                    self.builder
+                        .build_int_z_extend(saturated, self.i64_type, "sat_zext")
+                        .context("saturating cast widen")
+                } else {
+                    self.builder
+                        .build_int_s_extend(saturated, self.i64_type, "sat_sext")
+                        .context("saturating cast widen")
+                }
+            }
+            (true, true) if from != to => {
+                let float = self.working_to_float(value, from)?;
+                let converted = if to == PrimitiveType::F64 {
+                    self.builder
+                        .build_float_ext(float, self.context.f64_type(), "f32_to_f64")
+                } else {
+                    self.builder
+                        .build_float_trunc(float, self.context.f32_type(), "f64_to_f32")
+                }
+                .context("float width cast")?;
+                self.float_abi_to_working(converted)
+            }
+            _ => Ok(value),
         }
     }
 
@@ -1453,6 +1655,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 LiteralAst::TypedInteger { value, .. } => {
                     Ok(self.i64_type.const_int(*value as u64, true))
                 }
+                // Floats travel as their IEEE-754 bit pattern in the i64 working
+                // value (`F32` zero-extended); no float arithmetic exists yet.
+                LiteralAst::Float { bits, .. } => Ok(self.i64_type.const_int(*bits, false)),
                 LiteralAst::Boolean(v) => {
                     Ok(self.bool_to_i64(self.bool_type.const_int(*v as u64, false)))
                 }
@@ -1649,7 +1854,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
                 let loaded = self
                     .builder
-                    .build_load(field_ty, field_ptr, "field_val")
+                    .build_load(self.bits_storage_type(field_ty), field_ptr, "field_val")
                     .context("field load")?;
                 self.widen_from_storage(loaded.into_int_value(), field_ref)
             }
@@ -1659,6 +1864,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 // (sign- or zero-extend by the target's signedness). 64-bit targets
                 // and the transitional Option/Result ABI casts are bit-identical.
                 let value = self.emit_hir_expr(expr, func)?;
+                if self.float_primitive(expr.ty).is_some() || self.float_primitive(*target).is_some()
+                {
+                    return self.emit_float_cast(value, expr.ty, *target);
+                }
                 self.wrap_to_width(value, *target)
             }
             // ─── Threading expressions — LLVM codegen ───
@@ -2250,7 +2459,23 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
                 (value, _) => value,
             };
-            llvm_args.push(val.into());
+            let val: BasicValueEnum<'ctx> = match llvm_func
+                .get_type()
+                .get_param_types()
+                .get(llvm_args.len())
+                .copied()
+            {
+                Some(inkwell::types::BasicMetadataTypeEnum::FloatType(float_ty)) => {
+                    let prim = if float_ty == self.context.f32_type() {
+                        PrimitiveType::F32
+                    } else {
+                        PrimitiveType::F64
+                    };
+                    self.working_to_float(val, prim)?.into()
+                }
+                _ => val.into(),
+            };
+            llvm_args.push(val);
         }
         let label = name.as_deref().unwrap_or("call");
         let call_site = self
@@ -2270,6 +2495,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let widened = self.widen_from_storage(iv, ret_ty)?;
                 self.wrap_to_width(widened, ret_ty)
             }
+            Some(BasicValueEnum::FloatValue(fv)) => self.float_abi_to_working(fv),
             _ => Ok(self.i64_type.const_int(0, false)),
         }
     }
@@ -2498,7 +2724,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         };
         let loaded = self
             .builder
-            .build_load(element_ty, slot, "array_index_load")
+            .build_load(self.bits_storage_type(element_ty), slot, "array_index_load")
             .context("array index load")?;
         self.widen_from_storage(loaded.into_int_value(), element_ref)
     }
@@ -4273,6 +4499,90 @@ mod tests {
         assert_eq!(first.to_string(), expected);
         assert_eq!(second.to_string(), expected);
         assert_eq!(compiler.module.get_functions().count(), functions_before);
+    }
+
+    /// Lower `cast(bits)` for a float constant and fold it with LLVM; returns the
+    /// folded return value. Non-finite inputs cannot be written in source (the
+    /// gate rejects such literals), so NaN and infinity are exercised here.
+    fn folded_float_cast(from: PrimitiveType, to: PrimitiveType, bits: u64) -> String {
+        use inkwell::passes::PassBuilderOptions;
+        use inkwell::targets::{CodeModel, InitializationConfig, RelocMode, Target, TargetMachine};
+        let context = Context::create();
+        let compiler = LlvmCompiler::new(&context, "float_cast_fold");
+        let func =
+            compiler
+                .module
+                .add_function("probe", compiler.i64_type.fn_type(&[], false), None);
+        let entry = context.append_basic_block(func, "entry");
+        compiler.builder.position_at_end(entry);
+        let input = compiler.i64_type.const_int(bits, false);
+        let result = compiler
+            .lower_numeric_cast(input, from, to)
+            .expect("float cast lowers");
+        compiler.builder.build_return(Some(&result)).unwrap();
+        compiler.module.verify().expect("verified module");
+        Target::initialize_native(&InitializationConfig::default()).unwrap();
+        let triple = TargetMachine::get_default_triple();
+        let machine = Target::from_triple(&triple)
+            .unwrap()
+            .create_target_machine(
+                &triple,
+                "generic",
+                "",
+                inkwell::OptimizationLevel::None,
+                RelocMode::Default,
+                CodeModel::Default,
+            )
+            .unwrap();
+        compiler
+            .module
+            .run_passes("instcombine", &machine, PassBuilderOptions::create())
+            .unwrap();
+        compiler.module.print_to_string().to_string()
+    }
+
+    #[test]
+    fn float_to_integer_cast_maps_nan_to_zero_and_saturates() {
+        let nan = f64::NAN.to_bits();
+        let ir = folded_float_cast(PrimitiveType::F64, PrimitiveType::I32, nan);
+        assert!(ir.contains("ret i64 0"), "NaN -> I32 must fold to 0:\n{ir}");
+        let ir = folded_float_cast(PrimitiveType::F64, PrimitiveType::U64, nan);
+        assert!(ir.contains("ret i64 0"), "NaN -> U64 must fold to 0:\n{ir}");
+        let ir = folded_float_cast(
+            PrimitiveType::F32,
+            PrimitiveType::I8,
+            u64::from(f32::NAN.to_bits()),
+        );
+        assert!(
+            ir.contains("ret i64 0"),
+            "F32 NaN -> I8 must fold to 0:\n{ir}"
+        );
+
+        let inf = f64::INFINITY.to_bits();
+        let ir = folded_float_cast(PrimitiveType::F64, PrimitiveType::I32, inf);
+        assert!(ir.contains("ret i64 2147483647"), "+inf -> I32 max:\n{ir}");
+        let ir = folded_float_cast(
+            PrimitiveType::F64,
+            PrimitiveType::I32,
+            f64::NEG_INFINITY.to_bits(),
+        );
+        assert!(ir.contains("ret i64 -2147483648"), "-inf -> I32 min:\n{ir}");
+        let ir = folded_float_cast(
+            PrimitiveType::F64,
+            PrimitiveType::U8,
+            f64::NEG_INFINITY.to_bits(),
+        );
+        assert!(ir.contains("ret i64 0"), "-inf -> U8 clamps to 0:\n{ir}");
+        let ir = folded_float_cast(PrimitiveType::F64, PrimitiveType::U64, inf);
+        assert!(
+            ir.contains("ret i64 -1"),
+            "+inf -> U64 max (all ones):\n{ir}"
+        );
+        let ir = folded_float_cast(PrimitiveType::F64, PrimitiveType::I64, inf);
+        assert!(
+            ir.contains("ret i64 9223372036854775807"),
+            "+inf -> I64 max:\n{ir}"
+        );
     }
 
     #[test]

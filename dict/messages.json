@@ -245,6 +245,14 @@
       "ms": "Ralat: Cast tidak sah: tidak boleh cast {source} kepada {target}",
       "en": "Error: Invalid cast: cannot cast {source} to {target}"
     },
+    "semantic_gate.float_literal_out_of_range": {
+      "ms": "Ralat: Literal perpuluhan di luar julat terhingga jenis {type}",
+      "en": "Error: Decimal literal is outside the finite range of type {type}"
+    },
+    "semantic_gate.float_operation_unsupported": {
+      "ms": "Ralat: Perbandingan nombor titik terapung ({left} dan {right}) belum disokong",
+      "en": "Error: Floating-point comparison ({left} and {right}) is not supported yet"
+    },
     "semantic_gate.literal_out_of_range": {
       "ms": "Ralat: Literal integer {value} di luar julat jenis {type}",
       "en": "Error: Integer literal {value} is out of range for type {type}"
