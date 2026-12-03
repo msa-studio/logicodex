@@ -19,8 +19,8 @@ pub mod linux {
     pub const SYS_FSTAT: u64 = 5;
 
     // Network runtime syscalls
-    pub const SYS_RECV: u64 = 17; // recvfrom on some arch, but recv=17 on x86_64
-    pub const SYS_SEND: u64 = 16; // sendto on some arch, but send=16 on x86_64
+    pub const SYS_RECVFROM: u64 = 45;
+    pub const SYS_SENDTO: u64 = 44;
     pub const SYS_SOCKET: u64 = 41;
     pub const SYS_ACCEPT: u64 = 43;
     pub const SYS_BIND: u64 = 49;
@@ -109,6 +109,19 @@ pub mod linux {
             "syscall",
             inlateout("rax") n => ret,
             in("rdi") a1, in("rsi") a2, in("rdx") a3, in("r10") a4,
+            out("rcx") _, out("r11") _,
+            options(nostack, preserves_flags)
+        );
+        ret
+    }
+
+    #[inline(always)]
+    pub unsafe fn syscall6(n: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64) -> i64 {
+        let ret: i64;
+        core::arch::asm!(
+            "syscall",
+            inlateout("rax") n => ret,
+            in("rdi") a1, in("rsi") a2, in("rdx") a3, in("r10") a4, in("r8") a5, in("r9") a6,
             out("rcx") _, out("r11") _,
             options(nostack, preserves_flags)
         );
@@ -227,16 +240,19 @@ pub fn epoll_wait(epoll_fd: i32, events: *mut u8, maxevents: i32, timeout_ms: i3
     }
 }
 
-/// SYS_RECV — receive data from a socket.
+/// SYS_RECVFROM — receive data from a socket.
 pub fn sys_recv(fd: i32, buf: *mut u8, count: usize, flags: i32) -> isize {
     #[cfg(target_os = "linux")]
     unsafe {
-        linux::syscall4(
-            linux::SYS_RECV,
+        // recvfrom(fd, buf, len, flags, src_addr = NULL, addrlen = NULL)
+        linux::syscall6(
+            linux::SYS_RECVFROM,
             fd as u64,
             buf as u64,
             count as u64,
             flags as u64,
+            0,
+            0,
         ) as isize
     }
     #[cfg(not(target_os = "linux"))]
@@ -246,16 +262,19 @@ pub fn sys_recv(fd: i32, buf: *mut u8, count: usize, flags: i32) -> isize {
     }
 }
 
-/// SYS_SEND — send data to a socket.
+/// SYS_SENDTO — send data to a socket.
 pub fn sys_send(fd: i32, buf: *const u8, count: usize, flags: i32) -> isize {
     #[cfg(target_os = "linux")]
     unsafe {
-        linux::syscall4(
-            linux::SYS_SEND,
+        // sendto(fd, buf, len, flags, dest_addr = NULL, addrlen = 0)
+        linux::syscall6(
+            linux::SYS_SENDTO,
             fd as u64,
             buf as u64,
             count as u64,
             flags as u64,
+            0,
+            0,
         ) as isize
     }
     #[cfg(not(target_os = "linux"))]
@@ -307,5 +326,56 @@ pub fn sys_close(fd: i32) -> i32 {
     {
         let _ = fd;
         -1
+    }
+}
+
+#[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
+mod tests {
+    use super::linux::*;
+
+    /// Canonical Linux x86_64 numbers (asm/unistd_64.h).
+    #[test]
+    fn syscall_table_matches_linux_x86_64() {
+        let table: [(&str, u64, u64); 21] = [
+            ("read", SYS_READ, 0),
+            ("write", SYS_WRITE, 1),
+            ("open", SYS_OPEN, 2),
+            ("close", SYS_CLOSE, 3),
+            ("fstat", SYS_FSTAT, 5),
+            ("lseek", SYS_LSEEK, 8),
+            ("mmap", SYS_MMAP, 9),
+            ("munmap", SYS_MUNMAP, 11),
+            ("socket", SYS_SOCKET, 41),
+            ("accept", SYS_ACCEPT, 43),
+            ("sendto", SYS_SENDTO, 44),
+            ("recvfrom", SYS_RECVFROM, 45),
+            ("bind", SYS_BIND, 49),
+            ("listen", SYS_LISTEN, 50),
+            ("exit", SYS_EXIT, 60),
+            ("sched_setaffinity", SYS_SCHED_SETAFFINITY, 203),
+            ("clock_gettime", SYS_CLOCK_GETTIME, 228),
+            ("epoll_wait", SYS_EPOLL_WAIT, 232),
+            ("epoll_ctl", SYS_EPOLL_CTL, 233),
+            ("epoll_create1", SYS_EPOLL_CREATE1, 291),
+            ("getcpu", SYS_SCHED_GETCPU, 309),
+        ];
+        for (name, actual, expected) in table {
+            assert_eq!(actual, expected, "syscall {name}");
+        }
+    }
+
+    #[test]
+    fn socket_io_roundtrip_uses_sendto_recvfrom() {
+        let mut fds = [0i32; 2];
+        // socketpair(AF_UNIX, SOCK_STREAM, 0, fds) = syscall 53
+        let rc = unsafe { syscall4(53, 1, 1, 0, fds.as_mut_ptr() as u64) };
+        assert_eq!(rc, 0);
+        let msg = *b"ping";
+        assert_eq!(super::sys_send(fds[0], msg.as_ptr(), msg.len(), 0), 4);
+        let mut out = [0u8; 4];
+        assert_eq!(super::sys_recv(fds[1], out.as_mut_ptr(), out.len(), 0), 4);
+        assert_eq!(out, msg);
+        super::sys_close(fds[0]);
+        super::sys_close(fds[1]);
     }
 }

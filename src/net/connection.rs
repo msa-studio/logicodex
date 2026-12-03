@@ -112,7 +112,7 @@ impl Connection {
     }
 
     /// Baca data dari koneksi. Mengembalikan bytes yang dibaca.
-    /// Uses SYS_RECV syscall directly (no libc).
+    /// Uses SYS_RECVFROM syscall directly (no libc).
     pub fn read(&mut self, buf: &mut [u8]) -> Result<usize, ConnectionError> {
         if !self.taint.is_active() {
             return Err(ConnectionError::ConnectionClosed);
@@ -140,7 +140,7 @@ impl Connection {
     }
 
     /// Tulis data ke koneksi.
-    /// Uses SYS_SEND syscall directly (no libc).
+    /// Uses SYS_SENDTO syscall directly (no libc).
     pub fn write(&mut self, buf: &[u8]) -> Result<usize, ConnectionError> {
         if !self.taint.is_active() {
             return Err(ConnectionError::ConnectionClosed);
