@@ -34,16 +34,28 @@ output (PR-08).
 The I/O intrinsics exist only when both hold:
 
 1. the target is hosted Linux x86_64;
-2. the existing capability gate grants the required capability:
-   `Storage.Read` (`file_read_text`, `file_exists`), `Storage.Write`
-   (`file_write_text`), `UI.Papar` (`stdin_read_line`, `stdout_write`,
-   `stderr_write`).
+2. the A17-1 I/O gate grants the required capability (amendment A17-1, see
+   [`../governance/stage-b-pr17-amendment-a17-1.md`](../governance/stage-b-pr17-amendment-a17-1.md);
+   it replaces the earlier reference to an "existing capability gate", which did
+   not exist). The gate is a target class plus three grants: `console`
+   (`stdin_read_line`, `stdout_write`, `stderr_write`; granted by default on
+   hosted Linux x86_64), `storage.read` (`file_read_text`, `file_exists`) and
+   `storage.write` (`file_write_text`), both denied by default and granted by
+   `[capabilities] storage_read/storage_write = true` in `logicodex.toml` or by
+   `--grant storage.read,storage.write`. The target class is derived in
+   `main.rs` from the real LLVM triple.
+
+`--grant` is supported on `check` and `compile` only; there is no `run`
+subcommand in PR-17 (amendment A17-2.2; `logicodex run` is FUT-36). Grants
+authorize I/O at compile time, checked by `semantic_gate`. They are not a
+runtime sandbox: a compiled program performs the I/O its source contains, and
+the executable performs no grant check when it runs.
 
 Freestanding targets and every other target (including other hosted targets)
 are rejected at compile time with the planned diagnostic
 `IoUnavailableOnTarget` (plan section 5.3; allocated by PR-17). A missing
-capability is rejected by the existing capability-denied path. `semantic_gate`
-performs both checks; codegen's defensive invocation does not create a second
+capability is rejected with `IoCapabilityDenied`. `semantic_gate` performs both
+checks, target first, then grant; codegen's defensive invocation does not create a second
 authority. A freestanding object must gain no undefined symbol, allocator or
 libc call from this feature.
 
@@ -219,10 +231,47 @@ runtime-library call, a syscall outside section IO-6, an `IoError` variant not
 in IO-2, a file, keyword, flag, or dependency outside its card, an existing
 assertion or pinned span to change, or a plan section 10 concept.
 
+## 5a. Implementation notes (PR-17)
+
+Implemented under amendment A17-1 and audit response AUD-1
+([`../governance/stage-b-audit-response-aud-1.md`](../governance/stage-b-audit-response-aud-1.md)).
+These notes record choices the decisions above leave open; none changes a
+decision.
+
+- **Result instance.** The monomorphizer forces the built-in
+  `Result<I64, IoError>` instance (and the `IoError` enum) whenever an I/O
+  intrinsic is called, so an unannotated `match stdout_write(t) begin ... end`
+  and `let r = ...` work. This is the owner-authorized bounded monomorphizer
+  extension of 2026-12-03. It adds no scalar-ABI, codegen, types or layout
+  change: the result is the existing `{ tag, Ok payload, Err payload }` instance
+  struct, and a program that calls no I/O intrinsic has no instance and an
+  unchanged HIR. A user function with the same name as an intrinsic is not an
+  intrinsic call.
+- **Lowering.** Each intrinsic calls one module-internal helper
+  (`__ldx_io_*`, internal linkage) built on first use; one `syscall` asm site
+  (`__ldx_io_syscall`) issues `read`/`write`/`open`/`close` (0/1/2/3) and
+  `__ldx_io_retry` applies the IO-6 bound (8 retries, nine attempts). A helper
+  returns the byte count or `-(tag + 1)` for the IO-2 variant index.
+- **Short writes.** The write loop continues until all bytes are written; a
+  zero-byte result for a non-empty range cannot progress and is `Other`.
+- **`file_exists` on a directory.** `open(dir, O_RDONLY)` succeeds, so the probe
+  returns `true`; `file_read_text` of a directory fails at `read` (`EISDIR`) and
+  `file_write_text` of a directory fails at `open` (`EISDIR`), both `Other`.
+- **Path limit (IO-7).** The scratch is 4096 bytes including the NUL: a path of
+  4096 bytes or more is `Other`, as is a path with a NUL byte; both before any
+  syscall. `STR[N]` allows N up to 4096.
+- **`stdin_read_line` `TooLarge`.** Detected on byte N + 1 of the line; that byte
+  is consumed and the rest of the input is left unread (the unread remainder of
+  the over-long line is the next line).
+- **Closed descriptors.** A closed stdout or stdin is `EBADF`, mapped to `Other`
+  (never `EndOfInput`).
+- **Defensive codegen error.** Codegen refuses an I/O call on a non-hosted
+  target with an internal error; it does not decide availability.
+
 ## 6. Non-claims
 
-Design only. No source, test, dictionary or library change; no I/O intrinsic
-exists yet. Not claimed: MEM-B closed, Stage B / CPB-2L closed, release.
+Implemented by PR-17 on its branch; this becomes current only when PR-17
+merges. Not claimed: MEM-B closed, Stage B / CPB-2L closed, release.
 
 ## 7. Traceability
 

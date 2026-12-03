@@ -546,11 +546,35 @@ pub fn compile_v130_lowered(
     types: TypeRegistry,
     policy: crate::ffi::CapabilityPolicy,
 ) -> Result<CodegenArtifact> {
-    crate::semantic_gate::validate_lowered_module(
+    compile_v130_lowered_with_gate(
+        lowered,
+        object_path,
+        options,
+        callables,
+        types,
+        policy,
+        crate::semantic_gate::IoGate::deny_all(),
+    )
+}
+
+/// `compile_v130_lowered` with the I/O gate the production check used (A17-1).
+/// The gate is only forwarded to the defensive revalidation; codegen decides
+/// nothing about I/O availability.
+pub fn compile_v130_lowered_with_gate(
+    lowered: &crate::hir::LoweredModule,
+    object_path: &Path,
+    options: &CodegenOptions,
+    callables: CallableRegistry,
+    types: TypeRegistry,
+    policy: crate::ffi::CapabilityPolicy,
+    io_gate: crate::semantic_gate::IoGate,
+) -> Result<CodegenArtifact> {
+    crate::semantic_gate::validate_lowered_module_with_gate(
         lowered,
         types.clone(),
         callables.clone(),
         policy,
+        io_gate,
     )
     .map_err(|diagnostics| {
         anyhow!(
@@ -2346,6 +2370,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
         if builtin {
             if let Some(value) = self.emit_text_intrinsic(signature.name.as_str(), args, func)? {
+                return Ok(value);
+            }
+        }
+        if builtin {
+            if let Some(value) = self.emit_io_intrinsic(signature.name.as_str(), args, func)? {
                 return Ok(value);
             }
         }
@@ -4391,6 +4420,965 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 }
 
+// =========================================================================
+// Stage B PR-17 files and I/O lowering (RFC-B-IO IO-3..IO-7, D15).
+//
+// Raw Linux x86_64 syscalls only (`read`, `write`, `open`, `close`), no libc,
+// no heap, no handle. Each intrinsic calls one module-internal helper, built
+// on first use, that returns the byte count `n >= 0` or `-(tag + 1)` where
+// `tag` is the `IoError` variant index (IO-2). Helpers carry internal
+// linkage, so a program without I/O gains no symbol and a freestanding object
+// gains no undefined symbol. Availability is decided by `semantic_gate` only;
+// the target test below is a defensive internal error, not a second authority.
+// =========================================================================
+const LINUX_X86_64_SYS_READ: u64 = 0;
+const LINUX_X86_64_SYS_OPEN: u64 = 2;
+const LINUX_X86_64_SYS_CLOSE: u64 = 3;
+/// IO-6: consecutive `EINTR` results retried per syscall before `Interrupted`.
+const IO_EINTR_RETRIES: u64 = 8;
+/// IO-7: path scratch (including the NUL) built on the stack inside `open`.
+const IO_PATH_SCRATCH: u64 = 4096;
+/// IO-6: `O_WRONLY | O_CREAT | O_TRUNC` and mode 0644.
+const IO_OPEN_WRITE_FLAGS: u64 = 0x241;
+const IO_OPEN_WRITE_MODE: u64 = 0o644;
+/// `IoError` variant indices (IO-2 order).
+const IO_TAG_NOT_FOUND: i64 = 0;
+const IO_TAG_PERMISSION_DENIED: i64 = 1;
+const IO_TAG_TOO_LARGE: i64 = 2;
+const IO_TAG_INVALID_UTF8: i64 = 3;
+const IO_TAG_END_OF_INPUT: i64 = 4;
+const IO_TAG_INTERRUPTED: i64 = 5;
+const IO_TAG_OTHER: i64 = 6;
+const IO_NAMES: [&str; 6] = [
+    "file_read_text",
+    "file_write_text",
+    "file_exists",
+    "stdin_read_line",
+    "stdout_write",
+    "stderr_write",
+];
+
+/// The helper return that encodes `IoError` variant `tag`.
+const fn io_code(tag: i64) -> i64 {
+    -(tag + 1)
+}
+
+impl<'ctx> LlvmCompiler<'ctx> {
+    fn io_const(&self, value: i64) -> IntValue<'ctx> {
+        self.i64_type.const_int(value as u64, true)
+    }
+
+    fn io_cmp(
+        &self,
+        pred: IntPredicate,
+        a: IntValue<'ctx>,
+        b: IntValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        self.builder
+            .build_int_compare(pred, a, b, "io_cmp")
+            .context("io compare")
+    }
+
+    fn io_add(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+        self.builder.build_int_add(a, b, "io_add").context("io add")
+    }
+
+    fn io_sub(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+        self.builder.build_int_sub(a, b, "io_sub").context("io sub")
+    }
+
+    fn io_select(
+        &self,
+        cond: IntValue<'ctx>,
+        yes: IntValue<'ctx>,
+        no: IntValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        self.builder
+            .build_select(cond, yes, no, "io_select")
+            .context("io select")
+            .map(|value| value.into_int_value())
+    }
+
+    fn io_and(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+        self.builder.build_and(a, b, "io_and").context("io and")
+    }
+
+    fn io_or(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+        self.builder.build_or(a, b, "io_or").context("io or")
+    }
+
+    fn io_call(
+        &self,
+        callee: FunctionValue<'ctx>,
+        args: &[IntValue<'ctx>],
+    ) -> Result<IntValue<'ctx>> {
+        let args: Vec<inkwell::values::BasicMetadataValueEnum<'ctx>> =
+            args.iter().map(|arg| (*arg).into()).collect();
+        self.builder
+            .build_call(callee, &args, "io_call")
+            .context("io call")?
+            .try_as_basic_value()
+            .basic()
+            .map(|value| value.into_int_value())
+            .ok_or_else(|| anyhow!("io helper returned no value"))
+    }
+
+    fn io_byte_ptr(&self, addr: IntValue<'ctx>) -> Result<PointerValue<'ctx>> {
+        self.builder
+            .build_int_to_ptr(addr, self.i8_ptr_type(), "io_ptr")
+            .context("io int to ptr")
+    }
+
+    fn io_load_byte(&self, addr: IntValue<'ctx>, index: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+        let base = self.io_byte_ptr(addr)?;
+        let byte = self
+            .builder
+            .build_load(
+                self.context.i8_type(),
+                self.byte_at(base, index)?,
+                "io_byte",
+            )
+            .context("io byte load")?
+            .into_int_value();
+        self.builder
+            .build_int_z_extend(byte, self.i64_type, "io_byte64")
+            .context("io byte widen")
+    }
+
+    fn io_slot(&self, init: i64) -> Result<PointerValue<'ctx>> {
+        let slot = self
+            .builder
+            .build_alloca(self.i64_type, "io_slot")
+            .context("io slot")?;
+        self.builder
+            .build_store(slot, self.io_const(init))
+            .context("io slot init")?;
+        Ok(slot)
+    }
+
+    fn io_get(&self, slot: PointerValue<'ctx>) -> Result<IntValue<'ctx>> {
+        Ok(self
+            .builder
+            .build_load(self.i64_type, slot, "io_get")
+            .context("io slot load")?
+            .into_int_value())
+    }
+
+    fn io_set(&self, slot: PointerValue<'ctx>, value: IntValue<'ctx>) -> Result<()> {
+        self.builder
+            .build_store(slot, value)
+            .context("io slot store")?;
+        Ok(())
+    }
+
+    fn io_ret(&self, value: IntValue<'ctx>) -> Result<()> {
+        self.builder
+            .build_return(Some(&value))
+            .context("io return")?;
+        Ok(())
+    }
+
+    fn io_branch(
+        &self,
+        cond: IntValue<'ctx>,
+        yes: BasicBlock<'ctx>,
+        no: BasicBlock<'ctx>,
+    ) -> Result<()> {
+        self.builder
+            .build_conditional_branch(cond, yes, no)
+            .context("io branch")?;
+        Ok(())
+    }
+
+    fn io_jump(&self, target: BasicBlock<'ctx>) -> Result<()> {
+        self.builder
+            .build_unconditional_branch(target)
+            .context("io jump")?;
+        Ok(())
+    }
+
+    /// Build the internal helper `name` once. `body` runs with the builder at
+    /// the entry block; the caller's insertion point is restored afterwards.
+    fn io_helper(
+        &mut self,
+        name: &str,
+        param_count: usize,
+        body: impl FnOnce(&mut Self, FunctionValue<'ctx>) -> Result<()>,
+    ) -> Result<FunctionValue<'ctx>> {
+        if let Some(existing) = self.module.get_function(name) {
+            return Ok(existing);
+        }
+        let saved = self.builder.get_insert_block();
+        let params = vec![self.i64_type.into(); param_count];
+        let function = self.module.add_function(
+            name,
+            self.i64_type.fn_type(&params, false),
+            Some(inkwell::module::Linkage::Internal),
+        );
+        let entry = self.context.append_basic_block(function, "entry");
+        self.builder.position_at_end(entry);
+        let built = body(self, function);
+        if let Some(block) = saved {
+            self.builder.position_at_end(block);
+        }
+        built?;
+        Ok(function)
+    }
+
+    fn io_param(function: FunctionValue<'ctx>, index: u32) -> Result<IntValue<'ctx>> {
+        function
+            .get_nth_param(index)
+            .map(|param| param.into_int_value())
+            .ok_or_else(|| anyhow!("io helper parameter {index} missing"))
+    }
+
+    /// `syscall(nr, a, b, c)`: one raw `syscall` instruction, negative errno on failure.
+    fn io_syscall_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        self.io_helper("__ldx_io_syscall", 4, |this, function| {
+            let i64_ty = this.i64_type;
+            let ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
+            let asm = this.context.create_inline_asm(
+                ty,
+                "syscall".to_string(),
+                "={ax},{ax},{di},{si},{dx},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
+                    .to_string(),
+                true,
+                false,
+                None,
+                false,
+            );
+            let args: Vec<inkwell::values::BasicMetadataValueEnum<'ctx>> = (0..4)
+                .map(|i| Self::io_param(function, i).map(Into::into))
+                .collect::<Result<_>>()?;
+            let result = this
+                .builder
+                .build_indirect_call(ty, asm, &args, "io_sys")
+                .context("io syscall")?
+                .try_as_basic_value()
+                .basic()
+                .ok_or_else(|| anyhow!("syscall returned no value"))?
+                .into_int_value();
+            this.io_ret(result)
+        })
+    }
+
+    /// IO-6 retry: call `sys`; a result of `-EINTR` is retried up to
+    /// `IO_EINTR_RETRIES` more times, then returned (the caller maps it to
+    /// `Interrupted`). Any other result, including a short count, returns at once.
+    fn io_retry_helper(
+        &mut self,
+        name: &str,
+        sys: FunctionValue<'ctx>,
+    ) -> Result<FunctionValue<'ctx>> {
+        self.io_helper(name, 4, |this, function| {
+            let attempts = this.io_slot(0)?;
+            let again = this.context.append_basic_block(function, "attempt");
+            let retry = this.context.append_basic_block(function, "retry");
+            let done = this.context.append_basic_block(function, "done");
+            this.io_jump(again)?;
+            this.builder.position_at_end(again);
+            let args = [
+                Self::io_param(function, 0)?,
+                Self::io_param(function, 1)?,
+                Self::io_param(function, 2)?,
+                Self::io_param(function, 3)?,
+            ];
+            let result = this.io_call(sys, &args)?;
+            let interrupted = this.io_cmp(IntPredicate::EQ, result, this.io_const(-4))?;
+            let spent = this.io_get(attempts)?;
+            let has_budget = this.io_cmp(
+                IntPredicate::ULT,
+                spent,
+                this.i64_type.const_int(IO_EINTR_RETRIES, false),
+            )?;
+            let go_again = this.io_and(interrupted, has_budget)?;
+            this.io_branch(go_again, retry, done)?;
+            this.builder.position_at_end(retry);
+            let next = this.io_add(spent, this.io_const(1))?;
+            this.io_set(attempts, next)?;
+            this.io_jump(again)?;
+            this.builder.position_at_end(done);
+            this.io_ret(result)
+        })
+    }
+
+    fn io_retry(&mut self) -> Result<FunctionValue<'ctx>> {
+        let sys = self.io_syscall_helper()?;
+        self.io_retry_helper("__ldx_io_retry", sys)
+    }
+
+    /// IO-6 errno mapping for a negative syscall result: `-(tag + 1)`.
+    fn io_errno_code(&self, result: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+        let is = |value: i64| self.io_cmp(IntPredicate::EQ, result, self.io_const(value));
+        let permission = self.io_or(is(-13)?, is(-1)?)?;
+        let mut code = self.io_const(io_code(IO_TAG_OTHER));
+        code = self.io_select(is(-4)?, self.io_const(io_code(IO_TAG_INTERRUPTED)), code)?;
+        code = self.io_select(
+            permission,
+            self.io_const(io_code(IO_TAG_PERMISSION_DENIED)),
+            code,
+        )?;
+        self.io_select(is(-2)?, self.io_const(io_code(IO_TAG_NOT_FOUND)), code)
+    }
+
+    /// `write_all(fd, addr, len)`: continue short writes until every byte is
+    /// written (progress is not counted against the `EINTR` bound).
+    fn io_write_all_helper(
+        &mut self,
+        name: &str,
+        retry: FunctionValue<'ctx>,
+    ) -> Result<FunctionValue<'ctx>> {
+        self.io_helper(name, 3, |this, function| {
+            let fd = Self::io_param(function, 0)?;
+            let addr = Self::io_param(function, 1)?;
+            let len = Self::io_param(function, 2)?;
+            let written = this.io_slot(0)?;
+            let head = this.context.append_basic_block(function, "head");
+            let step = this.context.append_basic_block(function, "step");
+            let failed = this.context.append_basic_block(function, "failed");
+            let advance = this.context.append_basic_block(function, "advance");
+            let done = this.context.append_basic_block(function, "done");
+            this.io_jump(head)?;
+            this.builder.position_at_end(head);
+            let off = this.io_get(written)?;
+            let more = this.io_cmp(IntPredicate::ULT, off, len)?;
+            this.io_branch(more, step, done)?;
+            this.builder.position_at_end(step);
+            let at = this.io_add(addr, off)?;
+            let left = this.io_sub(len, off)?;
+            let result = this.io_call(
+                retry,
+                &[
+                    this.i64_type.const_int(LINUX_X86_64_SYS_WRITE, false),
+                    fd,
+                    at,
+                    left,
+                ],
+            )?;
+            let bad = this.io_cmp(IntPredicate::SLE, result, this.io_const(0))?;
+            this.io_branch(bad, failed, advance)?;
+            this.builder.position_at_end(failed);
+            // A zero-byte write of a non-empty range cannot make progress.
+            let negative = this.io_cmp(IntPredicate::SLT, result, this.io_const(0))?;
+            let code = this.io_select(
+                negative,
+                this.io_errno_code(result)?,
+                this.io_const(io_code(IO_TAG_OTHER)),
+            )?;
+            this.io_ret(code)?;
+            this.builder.position_at_end(advance);
+            let next = this.io_add(off, result)?;
+            this.io_set(written, next)?;
+            this.io_jump(head)?;
+            this.builder.position_at_end(done);
+            this.io_ret(len)
+        })
+    }
+
+    fn io_write_all(&mut self) -> Result<FunctionValue<'ctx>> {
+        let retry = self.io_retry()?;
+        self.io_write_all_helper("__ldx_io_write_all", retry)
+    }
+
+    /// IO-7: build the NUL-terminated path in stack scratch, reject a NUL byte
+    /// or an over-long path with `Other` before any syscall, then `open`.
+    fn io_open_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        let retry = self.io_retry()?;
+        self.io_helper("__ldx_io_open", 4, |this, function| {
+            let path = Self::io_param(function, 0)?;
+            let len = Self::io_param(function, 1)?;
+            let flags = Self::io_param(function, 2)?;
+            let mode = Self::io_param(function, 3)?;
+            let scratch = this
+                .builder
+                .build_alloca(
+                    this.context.i8_type().array_type(IO_PATH_SCRATCH as u32),
+                    "io_path",
+                )
+                .context("io path scratch")?;
+            let scratch_addr = this
+                .builder
+                .build_ptr_to_int(scratch, this.i64_type, "io_path_addr")
+                .context("io path address")?;
+            let index = this.io_slot(0)?;
+            let reject = this.context.append_basic_block(function, "reject");
+            let scan = this.context.append_basic_block(function, "scan");
+            let copy = this.context.append_basic_block(function, "copy");
+            let advance = this.context.append_basic_block(function, "advance");
+            let terminate = this.context.append_basic_block(function, "terminate");
+            let too_long = this.io_cmp(
+                IntPredicate::UGE,
+                len,
+                this.i64_type.const_int(IO_PATH_SCRATCH, false),
+            )?;
+            this.io_branch(too_long, reject, scan)?;
+            this.builder.position_at_end(reject);
+            this.io_ret(this.io_const(io_code(IO_TAG_OTHER)))?;
+            this.builder.position_at_end(scan);
+            let i = this.io_get(index)?;
+            let more = this.io_cmp(IntPredicate::ULT, i, len)?;
+            this.io_branch(more, copy, terminate)?;
+            this.builder.position_at_end(copy);
+            let byte = this.io_load_byte(path, i)?;
+            let is_nul = this.io_cmp(IntPredicate::EQ, byte, this.io_const(0))?;
+            let narrow = this
+                .builder
+                .build_int_truncate(byte, this.context.i8_type(), "io_path_byte")
+                .context("io path byte narrow")?;
+            this.builder
+                .build_store(this.byte_at(scratch, i)?, narrow)
+                .context("io path byte store")?;
+            this.io_branch(is_nul, reject, advance)?;
+            this.builder.position_at_end(advance);
+            let next = this.io_add(i, this.io_const(1))?;
+            this.io_set(index, next)?;
+            this.io_jump(scan)?;
+            this.builder.position_at_end(terminate);
+            this.builder
+                .build_store(
+                    this.byte_at(scratch, len)?,
+                    this.context.i8_type().const_zero(),
+                )
+                .context("io path terminator")?;
+            let result = this.io_call(
+                retry,
+                &[
+                    this.i64_type.const_int(LINUX_X86_64_SYS_OPEN, false),
+                    scratch_addr,
+                    flags,
+                    mode,
+                ],
+            )?;
+            let failed = this.io_cmp(IntPredicate::SLT, result, this.io_const(0))?;
+            let code = this.io_errno_code(result)?;
+            let value = this.io_select(failed, code, result)?;
+            this.io_ret(value)
+        })
+    }
+
+    /// `close(fd)`: not retried, result ignored (IO-6).
+    fn io_close(&mut self, fd: IntValue<'ctx>) -> Result<()> {
+        let sys = self.io_syscall_helper()?;
+        self.io_call(
+            sys,
+            &[
+                self.i64_type.const_int(LINUX_X86_64_SYS_CLOSE, false),
+                fd,
+                self.io_const(0),
+                self.io_const(0),
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// IO-5 validator: `1` when `[addr, addr + len)` is well-formed UTF-8
+    /// (no overlong forms, no surrogates, nothing above U+10FFFF), else `0`.
+    fn io_utf8_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        self.io_helper("__ldx_io_utf8_valid", 2, |this, function| {
+            let addr = Self::io_param(function, 0)?;
+            let len = Self::io_param(function, 1)?;
+            let index = this.io_slot(0)?;
+            let head = this.context.append_basic_block(function, "head");
+            let lead = this.context.append_basic_block(function, "lead");
+            let multi = this.context.append_basic_block(function, "multi");
+            let ascii = this.context.append_basic_block(function, "ascii");
+            let check = this.context.append_basic_block(function, "check");
+            let invalid = this.context.append_basic_block(function, "invalid");
+            let valid = this.context.append_basic_block(function, "valid");
+            this.io_jump(head)?;
+            this.builder.position_at_end(head);
+            let i = this.io_get(index)?;
+            let more = this.io_cmp(IntPredicate::ULT, i, len)?;
+            this.io_branch(more, lead, valid)?;
+            this.builder.position_at_end(lead);
+            let b0 = this.io_load_byte(addr, i)?;
+            let is_ascii = this.io_cmp(IntPredicate::ULT, b0, this.io_const(0x80))?;
+            this.io_branch(is_ascii, ascii, multi)?;
+            this.builder.position_at_end(ascii);
+            let next = this.io_add(i, this.io_const(1))?;
+            this.io_set(index, next)?;
+            this.io_jump(head)?;
+
+            this.builder.position_at_end(multi);
+            let in_range = |lo: i64, hi: i64, value: IntValue<'ctx>| -> Result<IntValue<'ctx>> {
+                this.io_and(
+                    this.io_cmp(IntPredicate::UGE, value, this.io_const(lo))?,
+                    this.io_cmp(IntPredicate::ULE, value, this.io_const(hi))?,
+                )
+            };
+            let eq = |value: i64| this.io_cmp(IntPredicate::EQ, b0, this.io_const(value));
+            let two = in_range(0xC2, 0xDF, b0)?;
+            let e0 = eq(0xE0)?;
+            let ed = eq(0xED)?;
+            let three = in_range(0xE0, 0xEF, b0)?;
+            let f0 = eq(0xF0)?;
+            let f4 = eq(0xF4)?;
+            let four = in_range(0xF0, 0xF4, b0)?;
+            let mut need = this.io_const(0);
+            need = this.io_select(two, this.io_const(1), need)?;
+            need = this.io_select(three, this.io_const(2), need)?;
+            need = this.io_select(four, this.io_const(3), need)?;
+            let lo = this.io_select(
+                e0,
+                this.io_const(0xA0),
+                this.io_select(f0, this.io_const(0x90), this.io_const(0x80))?,
+            )?;
+            let hi = this.io_select(
+                ed,
+                this.io_const(0x9F),
+                this.io_select(f4, this.io_const(0x8F), this.io_const(0xBF))?,
+            )?;
+            let has_need = this.io_cmp(IntPredicate::UGT, need, this.io_const(0))?;
+            let end = this.io_add(i, need)?;
+            let fits = this.io_cmp(IntPredicate::ULT, end, len)?;
+            let sized = this.io_and(has_need, fits)?;
+            this.io_branch(sized, check, invalid)?;
+
+            this.builder.position_at_end(check);
+            let b1 = this.io_load_byte(addr, this.io_add(i, this.io_const(1))?)?;
+            let ok1 = this.io_and(
+                this.io_cmp(IntPredicate::UGE, b1, lo)?,
+                this.io_cmp(IntPredicate::ULE, b1, hi)?,
+            )?;
+            // Continuation bytes 2 and 3 are read at `i + 1` when not needed,
+            // which is inside the buffer, so no read ever leaves `len`.
+            let mut all = ok1;
+            for position in [2i64, 3] {
+                let needed = this.io_cmp(IntPredicate::UGE, need, this.io_const(position))?;
+                let at = this.io_select(
+                    needed,
+                    this.io_add(i, this.io_const(position))?,
+                    this.io_add(i, this.io_const(1))?,
+                )?;
+                let byte = this.io_load_byte(addr, at)?;
+                let continuation = in_range(0x80, 0xBF, byte)?;
+                let not_needed = this.io_cmp(IntPredicate::ULT, need, this.io_const(position))?;
+                all = this.io_and(all, this.io_or(not_needed, continuation)?)?;
+            }
+            let after = this.io_add(end, this.io_const(1))?;
+            this.io_set(index, after)?;
+            this.io_branch(all, head, invalid)?;
+
+            this.builder.position_at_end(invalid);
+            this.io_ret(this.io_const(0))?;
+            this.builder.position_at_end(valid);
+            this.io_ret(this.io_const(1))
+        })
+    }
+
+    /// `file_read_text`: open, read up to `cap` bytes, use one scratch byte to
+    /// detect byte `cap + 1` (`TooLarge` takes precedence), close on every
+    /// path, then validate the bytes (IO-3, IO-5, D15).
+    fn io_file_read_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        let open = self.io_open_helper()?;
+        let retry = self.io_retry()?;
+        let utf8 = self.io_utf8_helper()?;
+        self.io_helper("__ldx_io_file_read", 4, |this, function| {
+            let path = Self::io_param(function, 0)?;
+            let path_len = Self::io_param(function, 1)?;
+            let buf = Self::io_param(function, 2)?;
+            let cap = Self::io_param(function, 3)?;
+            let fd = this.io_call(open, &[path, path_len, this.io_const(0), this.io_const(0)])?;
+            let opened = this.context.append_basic_block(function, "opened");
+            let open_failed = this.context.append_basic_block(function, "open_failed");
+            let opened_ok = this.io_cmp(IntPredicate::SGE, fd, this.io_const(0))?;
+            this.io_branch(opened_ok, opened, open_failed)?;
+            this.builder.position_at_end(open_failed);
+            this.io_ret(fd)?;
+            this.builder.position_at_end(opened);
+            let total = this.io_slot(0)?;
+            let failure = this.io_slot(0)?;
+            let probe = this
+                .builder
+                .build_alloca(this.context.i8_type(), "io_probe")
+                .context("io probe")?;
+            let probe_addr = this
+                .builder
+                .build_ptr_to_int(probe, this.i64_type, "io_probe_addr")
+                .context("io probe address")?;
+            let head = this.context.append_basic_block(function, "head");
+            let fill = this.context.append_basic_block(function, "fill");
+            let fill_checked = this.context.append_basic_block(function, "fill_checked");
+            let fill_more = this.context.append_basic_block(function, "fill_more");
+            let full = this.context.append_basic_block(function, "full");
+            let full_checked = this.context.append_basic_block(function, "full_checked");
+            let too_large = this.context.append_basic_block(function, "too_large");
+            let done = this.context.append_basic_block(function, "done");
+            let fail = this.context.append_basic_block(function, "fail");
+            let read_failed = this.context.append_basic_block(function, "read_failed");
+            let probe_failed = this.context.append_basic_block(function, "probe_failed");
+            this.io_jump(head)?;
+            this.builder.position_at_end(head);
+            let have = this.io_get(total)?;
+            let room = this.io_cmp(IntPredicate::ULT, have, cap)?;
+            this.io_branch(room, fill, full)?;
+
+            this.builder.position_at_end(fill);
+            let at = this.io_add(buf, have)?;
+            let left = this.io_sub(cap, have)?;
+            let read = this.io_call(
+                retry,
+                &[
+                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
+                    fd,
+                    at,
+                    left,
+                ],
+            )?;
+            let negative = this.io_cmp(IntPredicate::SLT, read, this.io_const(0))?;
+            this.io_branch(negative, read_failed, fill_checked)?;
+            this.builder.position_at_end(read_failed);
+            this.io_set(failure, this.io_errno_code(read)?)?;
+            this.io_jump(fail)?;
+            this.builder.position_at_end(fill_checked);
+            let end_of_file = this.io_cmp(IntPredicate::EQ, read, this.io_const(0))?;
+            this.io_branch(end_of_file, done, fill_more)?;
+            this.builder.position_at_end(fill_more);
+            let grown = this.io_add(have, read)?;
+            this.io_set(total, grown)?;
+            this.io_jump(head)?;
+
+            this.builder.position_at_end(full);
+            let extra = this.io_call(
+                retry,
+                &[
+                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
+                    fd,
+                    probe_addr,
+                    this.io_const(1),
+                ],
+            )?;
+            let probe_negative = this.io_cmp(IntPredicate::SLT, extra, this.io_const(0))?;
+            this.io_branch(probe_negative, probe_failed, full_checked)?;
+            this.builder.position_at_end(probe_failed);
+            this.io_set(failure, this.io_errno_code(extra)?)?;
+            this.io_jump(fail)?;
+            this.builder.position_at_end(full_checked);
+            let more_data = this.io_cmp(IntPredicate::SGT, extra, this.io_const(0))?;
+            this.io_branch(more_data, too_large, done)?;
+            this.builder.position_at_end(too_large);
+            this.io_set(failure, this.io_const(io_code(IO_TAG_TOO_LARGE)))?;
+            this.io_jump(fail)?;
+
+            this.builder.position_at_end(fail);
+            this.io_close(fd)?;
+            this.io_ret(this.io_get(failure)?)?;
+
+            this.builder.position_at_end(done);
+            this.io_close(fd)?;
+            let count = this.io_get(total)?;
+            let well_formed = this.io_call(utf8, &[buf, count])?;
+            let good = this.io_cmp(IntPredicate::NE, well_formed, this.io_const(0))?;
+            let value = this.io_select(good, count, this.io_const(io_code(IO_TAG_INVALID_UTF8)))?;
+            this.io_ret(value)
+        })
+    }
+
+    /// `file_write_text`: create or truncate (0644), write every byte, close.
+    fn io_file_write_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        let open = self.io_open_helper()?;
+        let write_all = self.io_write_all()?;
+        self.io_helper("__ldx_io_file_write", 4, |this, function| {
+            let path = Self::io_param(function, 0)?;
+            let path_len = Self::io_param(function, 1)?;
+            let addr = Self::io_param(function, 2)?;
+            let len = Self::io_param(function, 3)?;
+            let fd = this.io_call(
+                open,
+                &[
+                    path,
+                    path_len,
+                    this.i64_type.const_int(IO_OPEN_WRITE_FLAGS, false),
+                    this.i64_type.const_int(IO_OPEN_WRITE_MODE, false),
+                ],
+            )?;
+            let opened = this.context.append_basic_block(function, "opened");
+            let open_failed = this.context.append_basic_block(function, "open_failed");
+            let opened_ok = this.io_cmp(IntPredicate::SGE, fd, this.io_const(0))?;
+            this.io_branch(opened_ok, opened, open_failed)?;
+            this.builder.position_at_end(open_failed);
+            this.io_ret(fd)?;
+            this.builder.position_at_end(opened);
+            let result = this.io_call(write_all, &[fd, addr, len])?;
+            this.io_close(fd)?;
+            this.io_ret(result)
+        })
+    }
+
+    /// `file_exists`: `1` iff `open` for read succeeds (then closes), else `0`.
+    fn io_file_exists_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        let open = self.io_open_helper()?;
+        self.io_helper("__ldx_io_file_exists", 2, |this, function| {
+            let path = Self::io_param(function, 0)?;
+            let path_len = Self::io_param(function, 1)?;
+            let fd = this.io_call(open, &[path, path_len, this.io_const(0), this.io_const(0)])?;
+            let opened = this.context.append_basic_block(function, "opened");
+            let missing = this.context.append_basic_block(function, "missing");
+            let opened_ok = this.io_cmp(IntPredicate::SGE, fd, this.io_const(0))?;
+            this.io_branch(opened_ok, opened, missing)?;
+            this.builder.position_at_end(missing);
+            this.io_ret(this.io_const(0))?;
+            this.builder.position_at_end(opened);
+            this.io_close(fd)?;
+            this.io_ret(this.io_const(1))
+        })
+    }
+
+    /// `stdin_read_line`: one-byte reads, so nothing past the line and its
+    /// newline is consumed. EOF with no byte read is `EndOfInput`; a final
+    /// line without a newline is a line; byte `cap + 1` is `TooLarge`.
+    fn io_stdin_line_helper(&mut self) -> Result<FunctionValue<'ctx>> {
+        let retry = self.io_retry()?;
+        let utf8 = self.io_utf8_helper()?;
+        self.io_helper("__ldx_io_stdin_line", 2, |this, function| {
+            let buf = Self::io_param(function, 0)?;
+            let cap = Self::io_param(function, 1)?;
+            let total = this.io_slot(0)?;
+            let seen = this.io_slot(0)?;
+            let probe = this
+                .builder
+                .build_alloca(this.context.i8_type(), "io_probe")
+                .context("io probe")?;
+            let probe_addr = this
+                .builder
+                .build_ptr_to_int(probe, this.i64_type, "io_probe_addr")
+                .context("io probe address")?;
+            let head = this.context.append_basic_block(function, "head");
+            let failed = this.context.append_basic_block(function, "failed");
+            let got = this.context.append_basic_block(function, "got");
+            let eof = this.context.append_basic_block(function, "eof");
+            let eof_empty = this.context.append_basic_block(function, "eof_empty");
+            let data = this.context.append_basic_block(function, "data");
+            let store = this.context.append_basic_block(function, "store");
+            let too_large = this.context.append_basic_block(function, "too_large");
+            let done = this.context.append_basic_block(function, "done");
+            this.io_jump(head)?;
+            this.builder.position_at_end(head);
+            let read = this.io_call(
+                retry,
+                &[
+                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
+                    this.io_const(0),
+                    probe_addr,
+                    this.io_const(1),
+                ],
+            )?;
+            let negative = this.io_cmp(IntPredicate::SLT, read, this.io_const(0))?;
+            this.io_branch(negative, failed, got)?;
+            this.builder.position_at_end(failed);
+            this.io_ret(this.io_errno_code(read)?)?;
+            this.builder.position_at_end(got);
+            let at_eof = this.io_cmp(IntPredicate::EQ, read, this.io_const(0))?;
+            this.io_branch(at_eof, eof, data)?;
+            this.builder.position_at_end(eof);
+            let nothing = this.io_cmp(IntPredicate::EQ, this.io_get(seen)?, this.io_const(0))?;
+            this.io_branch(nothing, eof_empty, done)?;
+            this.builder.position_at_end(eof_empty);
+            this.io_ret(this.io_const(io_code(IO_TAG_END_OF_INPUT)))?;
+            this.builder.position_at_end(data);
+            this.io_set(seen, this.io_const(1))?;
+            let byte = this.io_load_byte(probe_addr, this.io_const(0))?;
+            let newline = this.io_cmp(IntPredicate::EQ, byte, this.io_const(10))?;
+            let take = this.context.append_basic_block(function, "take");
+            this.io_branch(newline, done, take)?;
+            this.builder.position_at_end(take);
+            let have = this.io_get(total)?;
+            let room = this.io_cmp(IntPredicate::ULT, have, cap)?;
+            this.io_branch(room, store, too_large)?;
+            this.builder.position_at_end(too_large);
+            this.io_ret(this.io_const(io_code(IO_TAG_TOO_LARGE)))?;
+            this.builder.position_at_end(store);
+            let narrow = this
+                .builder
+                .build_int_truncate(byte, this.context.i8_type(), "io_line_byte")
+                .context("io line byte narrow")?;
+            let base = this.io_byte_ptr(buf)?;
+            this.builder
+                .build_store(this.byte_at(base, have)?, narrow)
+                .context("io line byte store")?;
+            let grown = this.io_add(have, this.io_const(1))?;
+            this.io_set(total, grown)?;
+            this.io_jump(head)?;
+            this.builder.position_at_end(done);
+            let count = this.io_get(total)?;
+            let well_formed = this.io_call(utf8, &[buf, count])?;
+            let good = this.io_cmp(IntPredicate::NE, well_formed, this.io_const(0))?;
+            let value = this.io_select(good, count, this.io_const(io_code(IO_TAG_INVALID_UTF8)))?;
+            this.io_ret(value)
+        })
+    }
+
+    /// Address and byte length of a read-only text argument: a string literal
+    /// (copied to stack bytes) or an owned text value.
+    fn emit_io_text_source(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(IntValue<'ctx>, IntValue<'ctx>)> {
+        if let Some(bytes) = Self::string_literal_bytes(arg) {
+            let slot = self.create_entry_alloca_typed(
+                func,
+                "io_literal",
+                self.context
+                    .i8_type()
+                    .array_type(bytes.len().max(1) as u32)
+                    .into(),
+            );
+            self.emit_literal_bytes(slot, self.i64_type.const_zero(), bytes)?;
+            let addr = self
+                .builder
+                .build_ptr_to_int(slot, self.i64_type, "io_literal_addr")
+                .context("io literal address")?;
+            return Ok((addr, self.i64_type.const_int(bytes.len() as u64, false)));
+        }
+        let capacity = self.text_capacity_of(arg.ty.id).ok_or_else(|| {
+            anyhow!("[IoIntrinsic] text argument is not owned text at LLVM entry")
+        })?;
+        let int = self.emit_hir_expr(arg, func)?;
+        let text = self.text_ptr_from_int(int, capacity)?;
+        let len = self.load_text_len(text, capacity)?;
+        let bytes = self.text_bytes_ptr(text, capacity)?;
+        let addr = self
+            .builder
+            .build_ptr_to_int(bytes, self.i64_type, "io_text_addr")
+            .context("io text address")?;
+        Ok((addr, len))
+    }
+
+    /// Build the `Result<I64, IoError>` value for a helper return `r`
+    /// (`n >= 0` is `Ok(n)`, `-(tag + 1)` is `Err(tag)`), as the monomorphizer's
+    /// instance struct `{ tag, Ok payload, Err payload }`.
+    fn emit_io_result(
+        &mut self,
+        result: IntValue<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let layout = self
+            .types
+            .as_ref()
+            .and_then(|t| {
+                t.find_struct_by_name(crate::hir::IO_RESULT_INSTANCE)
+                    .map(|(_, l)| l.clone())
+            })
+            .ok_or_else(|| {
+                anyhow!("[IoIntrinsic] Result<I64, IoError> instance missing at LLVM entry")
+            })?;
+        if layout.fields.len() != 3 {
+            return Err(anyhow!(
+                "[IoIntrinsic] Result<I64, IoError> layout is not tag + two payloads"
+            ));
+        }
+        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(3);
+        for field in &layout.fields {
+            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: field.ty })?);
+        }
+        let struct_type = self.context.struct_type(&field_llvm, false);
+        let slot = self.create_entry_alloca_typed(func, "io_result", struct_type.into());
+        let failed = self.io_cmp(IntPredicate::SLT, result, self.io_const(0))?;
+        let zero = self.io_const(0);
+        let tag = self.io_select(failed, self.io_const(1), zero)?;
+        let ok = self.io_select(failed, zero, result)?;
+        let variant = self.io_sub(self.io_const(-1), result)?;
+        let err = self.io_select(failed, variant, zero)?;
+        for (index, value) in [tag, ok, err].into_iter().enumerate() {
+            let field_ref = crate::types::TypeRef {
+                id: layout.fields[index].ty,
+            };
+            let wrapped = self.wrap_to_width(value, field_ref)?;
+            let narrowed = self.narrow_for_storage(wrapped, field_ref)?;
+            let field = self
+                .builder
+                .build_struct_gep(struct_type, slot, index as u32, "io_result_field")
+                .context("io result field")?;
+            self.builder
+                .build_store(field, narrowed)
+                .context("io result store")?;
+        }
+        self.builder
+            .build_ptr_to_int(slot, self.i64_type, "io_result_addr")
+            .context("io result address")
+    }
+
+    /// Lower an I/O intrinsic call; `None` for any other name.
+    fn emit_io_intrinsic(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<Option<IntValue<'ctx>>> {
+        if !IO_NAMES.contains(&name) {
+            return Ok(None);
+        }
+        // Defensive only: `semantic_gate` rejects I/O on every other target
+        // before codegen, so this adds no meaning (A17-1 2.4).
+        if !matches!(self.target, CompilationTarget::Native) {
+            return Err(anyhow!(
+                "[IoUnchecked] I/O intrinsic `{name}` reached LLVM on a non-hosted target"
+            ));
+        }
+        let result = match name {
+            "file_exists" => {
+                let (path, path_len) = self.emit_io_text_source(&args[0], func)?;
+                let helper = self.io_file_exists_helper()?;
+                return Ok(Some(self.io_call(helper, &[path, path_len])?));
+            }
+            "stdout_write" | "stderr_write" => {
+                let (addr, len) = self.emit_io_text_source(&args[0], func)?;
+                let fd = if name == "stdout_write" { 1 } else { 2 };
+                let helper = self.io_write_all()?;
+                self.io_call(helper, &[self.io_const(fd), addr, len])?
+            }
+            "file_write_text" => {
+                let (path, path_len) = self.emit_io_text_source(&args[0], func)?;
+                let (addr, len) = self.emit_io_text_source(&args[1], func)?;
+                let helper = self.io_file_write_helper()?;
+                self.io_call(helper, &[path, path_len, addr, len])?
+            }
+            "file_read_text" => {
+                let (path, path_len) = self.emit_io_text_source(&args[0], func)?;
+                let (text, capacity) = self.text_value(name, args, 1, func)?;
+                let bytes = self.text_bytes_ptr(text, capacity)?;
+                let buf = self
+                    .builder
+                    .build_ptr_to_int(bytes, self.i64_type, "io_buf_addr")
+                    .context("io buffer address")?;
+                let helper = self.io_file_read_helper()?;
+                let cap = self.i64_type.const_int(u64::from(capacity), false);
+                let result = self.io_call(helper, &[path, path_len, buf, cap])?;
+                self.emit_io_buffer_length(text, capacity, result)?;
+                result
+            }
+            "stdin_read_line" => {
+                let (text, capacity) = self.text_value(name, args, 0, func)?;
+                let bytes = self.text_bytes_ptr(text, capacity)?;
+                let buf = self
+                    .builder
+                    .build_ptr_to_int(bytes, self.i64_type, "io_buf_addr")
+                    .context("io buffer address")?;
+                let helper = self.io_stdin_line_helper()?;
+                let cap = self.i64_type.const_int(u64::from(capacity), false);
+                let result = self.io_call(helper, &[buf, cap])?;
+                self.emit_io_buffer_length(text, capacity, result)?;
+                result
+            }
+            _ => unreachable!("IO_NAMES is exhaustive"),
+        };
+        Ok(Some(self.emit_io_result(result, func)?))
+    }
+
+    /// D15: the buffer length is the count read on `Ok` and 0 on every `Err`.
+    fn emit_io_buffer_length(
+        &self,
+        text: PointerValue<'ctx>,
+        capacity: u32,
+        result: IntValue<'ctx>,
+    ) -> Result<()> {
+        let failed = self.io_cmp(IntPredicate::SLT, result, self.io_const(0))?;
+        let len = self.io_select(failed, self.io_const(0), result)?;
+        self.store_text_len(text, capacity, len)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4827,5 +5815,232 @@ mod tests {
         verify.expect("module must verify");
         assert!(ir.contains("unreachable"), "{ir}");
         assert!(!ir.contains("ret i64 0"), "{ir}");
+    }
+
+    // ---- Stage B PR-17 I/O helper behaviour with an injected syscall (AUD-1) ----
+    //
+    // The retry and write loops are built exactly as production builds them, but
+    // over a stub `sys` function instead of the `syscall` instruction, and run
+    // in the JIT. The stub scripts `EINTR` results and short writes.
+
+    /// Stub modes: 0 = `-EINTR` `k` times, then 77; 1 = alternate `-EINTR` and a
+    /// short write of at most 3 bytes; 2 = always 0; 3 = always `-EINTR`.
+    struct Stub {
+        result: i64,
+        calls: i64,
+    }
+
+    fn run_stub(mode: u64, k: u64, drive: &str, len: u64) -> Stub {
+        use inkwell::targets::{InitializationConfig, Target};
+        use inkwell::OptimizationLevel;
+        Target::initialize_native(&InitializationConfig::default()).expect("native target");
+        let context = Context::create();
+        let mut c = LlvmCompiler::new(&context, "io_stub");
+        let i64_ty = c.i64_type;
+        let counter = c.module.add_global(i64_ty, None, "stub_calls");
+        counter.set_initializer(&i64_ty.const_zero());
+        // stub_sys(nr, a, b, c): scripted by `mode`.
+        let sys =
+            c.module
+                .add_function("stub_sys", i64_ty.fn_type(&[i64_ty.into(); 4], false), None);
+        let entry = context.append_basic_block(sys, "entry");
+        c.builder.position_at_end(entry);
+        let n = c
+            .builder
+            .build_load(i64_ty, counter.as_pointer_value(), "n")
+            .unwrap()
+            .into_int_value();
+        let next = c.io_add(n, c.io_const(1)).unwrap();
+        c.builder
+            .build_store(counter.as_pointer_value(), next)
+            .unwrap();
+        let third = sys.get_nth_param(3).unwrap().into_int_value();
+        let eintr = c.io_const(-4);
+        let value = match mode {
+            0 => {
+                let scripted = c
+                    .io_cmp(IntPredicate::ULT, n, i64_ty.const_int(k, false))
+                    .unwrap();
+                c.io_select(scripted, eintr, c.io_const(77)).unwrap()
+            }
+            1 => {
+                let odd = c.io_and(n, c.io_const(1)).unwrap();
+                let even = c.io_cmp(IntPredicate::EQ, odd, c.io_const(0)).unwrap();
+                let short = c.io_cmp(IntPredicate::ULT, third, c.io_const(3)).unwrap();
+                let chunk = c.io_select(short, third, c.io_const(3)).unwrap();
+                c.io_select(even, eintr, chunk).unwrap()
+            }
+            2 => c.io_const(0),
+            _ => eintr,
+        };
+        c.io_ret(value).unwrap();
+        let retry = c.io_retry_helper("stub_retry", sys).unwrap();
+        let write_all = c.io_write_all_helper("stub_write_all", retry).unwrap();
+        let drive_fn = c
+            .module
+            .add_function("drive", i64_ty.fn_type(&[], false), None);
+        let entry = context.append_basic_block(drive_fn, "entry");
+        c.builder.position_at_end(entry);
+        let result = match drive {
+            "retry" => c
+                .io_call(
+                    retry,
+                    &[c.io_const(1), c.io_const(2), c.io_const(3), c.io_const(4)],
+                )
+                .unwrap(),
+            _ => c
+                .io_call(
+                    write_all,
+                    &[
+                        c.io_const(1),
+                        c.io_const(4096),
+                        i64_ty.const_int(len, false),
+                    ],
+                )
+                .unwrap(),
+        };
+        c.io_ret(result).unwrap();
+        let calls = c
+            .module
+            .add_function("calls", i64_ty.fn_type(&[], false), None);
+        let entry = context.append_basic_block(calls, "entry");
+        c.builder.position_at_end(entry);
+        let total = c
+            .builder
+            .build_load(i64_ty, counter.as_pointer_value(), "total")
+            .unwrap()
+            .into_int_value();
+        c.io_ret(total).unwrap();
+        c.module
+            .verify()
+            .map_err(|e| e.to_string())
+            .expect("verify");
+        let engine = c
+            .module
+            .create_jit_execution_engine(OptimizationLevel::None)
+            .expect("jit");
+        // SAFETY: both functions take no arguments and return an `i64`.
+        unsafe {
+            let drive_fn = engine
+                .get_function::<unsafe extern "C" fn() -> i64>("drive")
+                .expect("drive");
+            let result = drive_fn.call();
+            let calls = engine
+                .get_function::<unsafe extern "C" fn() -> i64>("calls")
+                .expect("calls");
+            Stub {
+                result,
+                calls: calls.call(),
+            }
+        }
+    }
+
+    #[test]
+    fn injected_eintr_is_retried_at_most_eight_times_then_returned() {
+        // No EINTR: one call. Eight EINTRs: the ninth attempt succeeds.
+        let stub = run_stub(0, 0, "retry", 0);
+        assert_eq!((stub.result, stub.calls), (77, 1));
+        let stub = run_stub(0, 8, "retry", 0);
+        assert_eq!((stub.result, stub.calls), (77, 9), "8 retries then success");
+        // Nine consecutive EINTRs: exactly nine attempts, then -EINTR is returned
+        // (mapped to `Interrupted` by the caller).
+        let stub = run_stub(0, 9, "retry", 0);
+        assert_eq!((stub.result, stub.calls), (-4, 9));
+        let stub = run_stub(3, 0, "retry", 0);
+        assert_eq!(
+            (stub.result, stub.calls),
+            (-4, 9),
+            "never more than 9 attempts"
+        );
+    }
+
+    #[test]
+    fn write_loop_continues_short_writes_and_does_not_count_progress_as_eintr() {
+        // Each write call is preceded by one EINTR and then writes 3 bytes: the
+        // loop makes progress 3 + 3 + 3 + 1 and finishes with the full length.
+        let stub = run_stub(1, 0, "write", 10);
+        assert_eq!(stub.result, 10);
+        assert_eq!(stub.calls, 8, "4 short writes, each after one EINTR");
+        // Many short writes: progress never exhausts the EINTR bound.
+        let stub = run_stub(1, 0, "write", 300);
+        assert_eq!(stub.result, 300);
+        assert_eq!(stub.calls, 200, "100 short writes of 3 bytes");
+        // A zero-length write makes no syscall.
+        let stub = run_stub(1, 0, "write", 0);
+        assert_eq!((stub.result, stub.calls), (0, 0));
+    }
+
+    #[test]
+    fn write_loop_stops_on_zero_progress_and_on_persistent_eintr() {
+        // A write that returns 0 for a non-empty range cannot progress: `Other`.
+        let stub = run_stub(2, 0, "write", 5);
+        assert_eq!((stub.result, stub.calls), (io_code(IO_TAG_OTHER), 1));
+        // Persistent EINTR: nine attempts, then `Interrupted`.
+        let stub = run_stub(3, 0, "write", 5);
+        assert_eq!((stub.result, stub.calls), (io_code(IO_TAG_INTERRUPTED), 9));
+    }
+
+    #[test]
+    fn errno_mapping_follows_io_6() {
+        use inkwell::targets::{InitializationConfig, Target};
+        use inkwell::OptimizationLevel;
+        Target::initialize_native(&InitializationConfig::default()).expect("native target");
+        let context = Context::create();
+        let mut c = LlvmCompiler::new(&context, "io_errno");
+        let map = c
+            .io_helper("map", 1, |this, function| {
+                let r = LlvmCompiler::io_param(function, 0)?;
+                let code = this.io_errno_code(r)?;
+                this.io_ret(code)
+            })
+            .unwrap();
+        c.module
+            .verify()
+            .map_err(|e| e.to_string())
+            .expect("verify");
+        let engine = c
+            .module
+            .create_jit_execution_engine(OptimizationLevel::None)
+            .expect("jit");
+        // SAFETY: `map` takes and returns an `i64`.
+        let f = unsafe {
+            engine
+                .get_function::<unsafe extern "C" fn(i64) -> i64>(map.get_name().to_str().unwrap())
+                .expect("map")
+        };
+        for (errno, tag) in [
+            (2, IO_TAG_NOT_FOUND),
+            (13, IO_TAG_PERMISSION_DENIED),
+            (1, IO_TAG_PERMISSION_DENIED),
+            (4, IO_TAG_INTERRUPTED),
+            (5, IO_TAG_OTHER),
+            (21, IO_TAG_OTHER),
+            (28, IO_TAG_OTHER),
+            (32, IO_TAG_OTHER),
+            (36, IO_TAG_OTHER),
+        ] {
+            // SAFETY: pure function.
+            assert_eq!(unsafe { f.call(-errno) }, io_code(tag), "errno {errno}");
+        }
+    }
+
+    #[test]
+    fn syscall_numbers_match_the_linux_x86_64_table_and_the_os_module() {
+        assert_eq!(LINUX_X86_64_SYS_READ, 0);
+        assert_eq!(LINUX_X86_64_SYS_WRITE, 1);
+        assert_eq!(LINUX_X86_64_SYS_OPEN, 2);
+        assert_eq!(LINUX_X86_64_SYS_CLOSE, 3);
+        #[cfg(target_os = "linux")]
+        {
+            use crate::os::syscall::linux;
+            assert_eq!(linux::SYS_READ, LINUX_X86_64_SYS_READ);
+            assert_eq!(linux::SYS_WRITE, LINUX_X86_64_SYS_WRITE);
+            assert_eq!(linux::SYS_OPEN, LINUX_X86_64_SYS_OPEN);
+            assert_eq!(linux::SYS_CLOSE, LINUX_X86_64_SYS_CLOSE);
+        }
+        // IO-6: O_WRONLY|O_CREAT|O_TRUNC and mode 0644.
+        assert_eq!(IO_OPEN_WRITE_FLAGS, 0o1 | 0o100 | 0o1000);
+        assert_eq!(IO_OPEN_WRITE_MODE, 420);
+        assert_eq!(IO_EINTR_RETRIES, 8);
     }
 }

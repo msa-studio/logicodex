@@ -22,7 +22,7 @@ use logicodex::hir::{
 use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::os::target::CompilationTarget;
 use logicodex::parser::{CompilerPipeline, Parser};
-use logicodex::semantic_gate::{self, SemanticContext};
+use logicodex::semantic_gate::{self, IoGate, SemanticContext};
 use logicodex::span::{Diagnostic, DiagnosticCode, FileId, Span};
 use logicodex::types::{CallableId, TypeId, TypeRef, TypeRegistry};
 
@@ -91,6 +91,7 @@ fn gate(
         policy: policy(allowed),
         extern_symbols: HashSet::new(),
         affine_states: Default::default(),
+        io_gate: IoGate::deny_all(),
     };
     ctx.check_lowered_module(lowered)
 }
@@ -459,9 +460,15 @@ fn builtin_inventory_and_provenance_are_exact() {
         builtins,
         BTreeSet::from([
             "array_len",
+            "file_exists",
+            "file_read_text",
+            "file_write_text",
             "logicodex_sleep",
             "logicodex_yield",
             "print",
+            "stderr_write",
+            "stdin_read_line",
+            "stdout_write",
             "text_append",
             "text_append_i64",
             "text_byte_at",
@@ -729,7 +736,7 @@ fn missing_callee_metadata_is_rejected_before_llvm_construction() {
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(14)",
+                "Error: callable metadata is missing for reference CallableId(20)",
                 at(5, 11, 5, 20),
             ),
         ],
@@ -741,7 +748,7 @@ fn spawn_without_frozen_actor_metadata_fails_closed() {
     let (mut lowered, types) = lower(ACTOR);
     let actor = callable_named(&lowered, "__actor_pekerja");
     lowered.callable_signatures.remove(&actor);
-    assert_integrity_rejected("spawn_missing", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `__actor_pekerja`", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: frozen actor callable CallableId(14) is missing for spawn `pekerja`", Span::unknown())]);
+    assert_integrity_rejected("spawn_missing", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `__actor_pekerja`", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: frozen actor callable CallableId(20) is missing for spawn `pekerja`", Span::unknown())]);
 }
 
 #[test]
@@ -768,7 +775,7 @@ fn inconsistent_identity_key_is_rejected() {
     let (mut lowered, types) = lower(ORDINARY);
     let add = callable_named(&lowered, "add");
     lowered.callable_signatures.get_mut(&add).unwrap().callable = CallableId(9_999);
-    assert_integrity_rejected("key_mismatch", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: corrupt callable metadata: key CallableId(14) does not match identity CallableId(9999)", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `add`", at(1, 1, 1, 42))]);
+    assert_integrity_rejected("key_mismatch", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: corrupt callable metadata: key CallableId(20) does not match identity CallableId(9999)", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `add`", at(1, 1, 1, 42))]);
 }
 
 #[test]
@@ -903,7 +910,7 @@ fn registry_cannot_substitute_for_missing_frozen_metadata() {
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(14)",
+                "Error: callable metadata is missing for reference CallableId(20)",
                 at(5, 11, 5, 20),
             ),
         ],
@@ -937,7 +944,7 @@ fn empty_metadata_map_is_rejected_at_llvm_entry() {
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(14)",
+                "Error: callable metadata is missing for reference CallableId(20)",
                 at(5, 11, 5, 20),
             ),
         ],
@@ -971,7 +978,7 @@ fn plain_hir_codegen_entry_point_fails_closed() {
         &[
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(14)",
+                "Error: callable metadata is missing for reference CallableId(20)",
                 at(5, 11, 5, 20),
             ),
             (
@@ -1112,7 +1119,7 @@ fn spawn_with_mismatched_or_missing_actor_id_is_rejected_before_llvm() {
         &types,
         &[(
             DiagnosticCode::CallableMetadataIntegrity,
-            "Error: spawn `pekerja` does not match its frozen actor callable CallableId(15)",
+            "Error: spawn `pekerja` does not match its frozen actor callable CallableId(21)",
             Span::unknown(),
         )],
     );
@@ -1340,6 +1347,7 @@ fn semantic_context_is_reset_between_runs() {
         policy: policy(&["first", "second"]),
         extern_symbols: HashSet::new(),
         affine_states: Default::default(),
+        io_gate: IoGate::deny_all(),
     };
     ctx.check_lowered_module(&bad)
         .expect_err("corrupt artifact fails");

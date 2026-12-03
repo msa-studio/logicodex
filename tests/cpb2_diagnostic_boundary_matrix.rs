@@ -11,7 +11,7 @@ use logicodex::hir::{
     HirBlock, HirExpr, HirExprKind, HirFunction, HirItem, HirModule, HirStmt, LiteralAst, SymbolId,
     SymbolTable,
 };
-use logicodex::semantic_gate::SemanticContext;
+use logicodex::semantic_gate::{IoGate, SemanticContext};
 use logicodex::span::{DiagnosticCode, Severity, Span, Spanned};
 use logicodex::types::{CallableId, TypeId, TypeRef, TypeRegistry};
 
@@ -33,6 +33,7 @@ fn direct_context() -> SemanticContext {
         policy: CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: HashSet::new(),
         affine_states: Default::default(),
+        io_gate: IoGate::deny_all(),
     }
 }
 

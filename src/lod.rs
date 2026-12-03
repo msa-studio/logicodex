@@ -47,6 +47,15 @@ use std::path::{Path, PathBuf};
 pub struct Manifest {
     pub ffi: FfiSection,
     pub dependencies: Dependencies,
+    pub capabilities: CapabilitiesSection,
+}
+
+/// `[capabilities]` -- A17-1 I/O grants. Additive only: absent or `false`
+/// grants nothing; nothing here can remove a default grant.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct CapabilitiesSection {
+    pub storage_read: bool,
+    pub storage_write: bool,
 }
 
 /// `[ffi]` -- top-level direct symbol allow-list (libc symbols, or symbols not
@@ -81,6 +90,8 @@ pub const MANIFEST_FILENAME: &str = "logicodex.toml";
 enum Section {
     None,
     Ffi,
+    /// Inside `[capabilities]`; unknown keys are an error (fail closed).
+    Capabilities,
     /// Inside `[dependencies.c.<name>]`; carries the library name.
     CDep(String),
     /// A recognised-but-unhandled table (e.g. `[dependencies]` itself, or
@@ -112,6 +123,20 @@ impl Manifest {
                         manifest.ffi.allow = parse_string_array(value, lineno + 1)?;
                     }
                 }
+                Section::Capabilities => match key {
+                    "storage_read" => {
+                        manifest.capabilities.storage_read = parse_bool(value, lineno + 1)?
+                    }
+                    "storage_write" => {
+                        manifest.capabilities.storage_write = parse_bool(value, lineno + 1)?
+                    }
+                    _ => {
+                        return Err(ParseError::new(
+                            lineno + 1,
+                            &format!("unknown key `{key}` in [capabilities]"),
+                        ))
+                    }
+                },
                 Section::CDep(name) => {
                     let dep = manifest.dependencies.c.entry(name.clone()).or_default();
                     match key {
@@ -180,11 +205,26 @@ pub fn policy_for_source(ldx_source: &Path) -> Result<crate::ffi::CapabilityPoli
     Ok(policy)
 }
 
+/// Storage grants from the `[capabilities]` table of the manifest next to
+/// `ldx_source` (none when there is no manifest). A17-1 2.3.
+pub fn storage_grants_for_source(ldx_source: &Path) -> Result<(bool, bool), ManifestError> {
+    Ok(match Manifest::discover(ldx_source)? {
+        Some((manifest, _)) => (
+            manifest.capabilities.storage_read,
+            manifest.capabilities.storage_write,
+        ),
+        None => (false, false),
+    })
+}
+
 /// Classify a `[header]` and (for C deps) make sure the entry exists. Returns
 /// the section the parser is now inside.
 fn classify_header(header: &str, manifest: &mut Manifest) -> Section {
     if header == "ffi" {
         return Section::Ffi;
+    }
+    if header == "capabilities" {
+        return Section::Capabilities;
     }
     // [dependencies.c.<name>]
     if let Some(rest) = header.strip_prefix("dependencies.c.") {
@@ -223,6 +263,15 @@ fn split_key_value(line: &str, lineno: usize) -> Result<(&str, &str), ParseError
         return Err(ParseError::new(lineno, "empty key"));
     }
     Ok((key, value))
+}
+
+/// Parse a boolean value: `true` or `false`.
+fn parse_bool(value: &str, lineno: usize) -> Result<bool, ParseError> {
+    match value.trim() {
+        "true" => Ok(true),
+        "false" => Ok(false),
+        _ => Err(ParseError::new(lineno, "expected `true` or `false`")),
+    }
 }
 
 /// Parse a quoted string value: `"text"`.
@@ -310,6 +359,27 @@ impl std::error::Error for ManifestError {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capabilities_table_parses_storage_grants() {
+        let m =
+            Manifest::from_toml_str("[capabilities]\nstorage_read = true\nstorage_write = false\n")
+                .unwrap();
+        assert!(m.capabilities.storage_read);
+        assert!(!m.capabilities.storage_write);
+        assert_eq!(
+            Manifest::from_toml_str("").unwrap().capabilities,
+            CapabilitiesSection::default()
+        );
+    }
+
+    #[test]
+    fn unknown_capabilities_key_is_a_manifest_error() {
+        let err = Manifest::from_toml_str("[capabilities]\nnetwork = true\n").unwrap_err();
+        assert_eq!(err.line, 2);
+        assert!(err.message.contains("network"));
+        assert!(Manifest::from_toml_str("[capabilities]\nstorage_read = yes\n").is_err());
+    }
 
     #[test]
     fn empty_manifest_allows_nothing() {

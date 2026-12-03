@@ -172,6 +172,13 @@ enum Commands {
             help = "Runtime profile: bare, std (default), safe, actor, service"
         )]
         profile: String,
+        #[arg(
+            long,
+            value_delimiter = ',',
+            value_name = "CAPABILITY",
+            help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
+        )]
+        grant: Vec<String>,
     },
     Check {
         #[arg(value_name = "FILE")]
@@ -184,6 +191,13 @@ enum Commands {
             help = "Compatibility selector: v1.30 (canonical name) or v1.21 (deprecated alias); both use the single HIR engine"
         )]
         pipeline: String,
+        #[arg(
+            long,
+            value_delimiter = ',',
+            value_name = "CAPABILITY",
+            help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
+        )]
+        grant: Vec<String>,
     },
     #[command(
         name = "v130-check",
@@ -221,6 +235,7 @@ fn main() -> Result<()> {
             target,
             pipeline,
             profile,
+            grant,
         }) => {
             let pipeline = pipeline
                 .parse::<CompilerPipeline>()
@@ -236,16 +251,18 @@ fn main() -> Result<()> {
                 &target,
                 pipeline,
                 profile,
+                &grant,
             )
         }
         Some(Commands::Check {
             file,
             dict,
             pipeline,
+            grant,
         }) => {
             {
                 let _ = pipeline;
-                v130_validate_file(&file, dict.as_deref())?;
+                v130_validate_file(&file, dict.as_deref(), &grant)?;
             }
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
@@ -261,6 +278,69 @@ fn main() -> Result<()> {
     }
 }
 
+/// Grant names accepted after `--grant` (A17-1 2.3). Unknown names fail closed.
+fn parse_grant_flags(grant: &[String]) -> Result<semantic_gate::IoGrants> {
+    let mut grants = semantic_gate::IoGrants {
+        storage_read: false,
+        storage_write: false,
+        console: false,
+    };
+    for name in grant {
+        match name.trim() {
+            "storage.read" => grants.storage_read = true,
+            "storage.write" => grants.storage_write = true,
+            "console" => grants.console = true,
+            other => {
+                return Err(anyhow::anyhow!(
+                    "unknown capability `{other}` for --grant; expected one of: console, storage.read, storage.write"
+                ))
+            }
+        }
+    }
+    Ok(grants)
+}
+
+/// A17-1 2.2: classify the target from an LLVM triple, never from host `cfg!`.
+fn target_class_for_triple(
+    target: CompilationTarget,
+    native_triple: &str,
+) -> semantic_gate::TargetClass {
+    use semantic_gate::TargetClass;
+    match target {
+        CompilationTarget::Freestanding { .. } => TargetClass::Freestanding,
+        CompilationTarget::Wasm => TargetClass::Wasm,
+        CompilationTarget::Native => {
+            let mut parts = native_triple.split('-');
+            let arch = parts.next().unwrap_or("");
+            if arch == "x86_64" && parts.any(|p| p == "linux") {
+                TargetClass::HostedLinuxX86_64
+            } else {
+                TargetClass::HostedOther
+            }
+        }
+    }
+}
+
+/// Build the I/O gate for one build: target class from the real LLVM default
+/// triple, console granted on hosted Linux x86_64, storage grants from the
+/// manifest and `--grant` (additive).
+fn io_gate_for(
+    file: &Path,
+    target: CompilationTarget,
+    grant: &[String],
+) -> Result<semantic_gate::IoGate> {
+    let mut grants = parse_grant_flags(grant)?;
+    let (manifest_read, manifest_write) =
+        lod::storage_grants_for_source(file).map_err(|e| anyhow::anyhow!("{e}"))?;
+    grants.storage_read |= manifest_read;
+    grants.storage_write |= manifest_write;
+    let triple = inkwell::targets::TargetMachine::get_default_triple();
+    let triple = triple.as_str().to_string_lossy().into_owned();
+    let target = target_class_for_triple(target, &triple);
+    grants.console |= target == semantic_gate::TargetClass::HostedLinuxX86_64;
+    Ok(semantic_gate::IoGate { target, grants })
+}
+
 fn compile(
     file: &Path,
     output: Option<PathBuf>,
@@ -271,6 +351,7 @@ fn compile(
     target_name: &str,
     pipeline: CompilerPipeline,
     profile: Profile,
+    grant: &[String],
 ) -> Result<()> {
     ensure_ldx_source(file)?;
     // Profiles whose runtime is not implemented yet fail early with an honest,
@@ -292,7 +373,7 @@ fn compile(
     // Compile through the HIR pipeline (CallableRegistry-backed).
     let artifact = match pipeline {
         CompilerPipeline::V130 => {
-            compile_v130_pipeline(file, dict, &object_path, emit_ir, target, profile)?
+            compile_v130_pipeline(file, dict, &object_path, emit_ir, target, profile, grant)?
         }
     };
     if let Some(ir_path) = artifact.ir_path.as_ref() {
@@ -729,6 +810,7 @@ fn compile_v130_pipeline(
     emit_ir: bool,
     target: CompilationTarget,
     profile: Profile,
+    grant: &[String],
 ) -> Result<codegen::CodegenArtifact> {
     // Step 1: Parse source to AST
     let source = fs::read_to_string(file)
@@ -812,6 +894,7 @@ fn compile_v130_pipeline(
             policy.allow_symbol(sym);
         }
     }
+    let io_gate = io_gate_for(file, target, grant)?;
     let mut semantic = semantic_gate::SemanticContext {
         types,
         symbols,
@@ -823,6 +906,7 @@ fn compile_v130_pipeline(
         policy,
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
+        io_gate,
     };
     semantic
         .check_lowered_module(&lowered)
@@ -830,7 +914,7 @@ fn compile_v130_pipeline(
     let codegen_policy = semantic.policy.clone();
 
     // Step 6: frozen HIR artifact → LLVM object with defensive revalidation
-    codegen::compile_v130_lowered(
+    codegen::compile_v130_lowered_with_gate(
         &lowered,
         object_path,
         &CodegenOptions {
@@ -842,6 +926,7 @@ fn compile_v130_pipeline(
         callables,
         semantic.types,
         codegen_policy,
+        io_gate,
     )
 }
 
@@ -1071,7 +1156,7 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
     }
 }
 
-fn v130_validate_file(file: &Path, dict: Option<&Path>) -> Result<()> {
+fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Result<()> {
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
     // This is `check`'s validation pass (the legacy Analyzer was retired).
     let source = fs::read_to_string(file)
@@ -1112,6 +1197,7 @@ fn v130_validate_file(file: &Path, dict: Option<&Path>) -> Result<()> {
             policy.allow_symbol(sym);
         }
     }
+    let io_gate = io_gate_for(file, CompilationTarget::Native, grant)?;
     let mut semantic = semantic_gate::SemanticContext {
         types,
         symbols,
@@ -1123,6 +1209,7 @@ fn v130_validate_file(file: &Path, dict: Option<&Path>) -> Result<()> {
         policy,
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
+        io_gate,
     };
     semantic
         .check_lowered_module(&lowered)
@@ -1223,6 +1310,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
         policy: ffi::CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
+        io_gate: semantic_gate::IoGate::deny_all(),
     };
     semantic
         .check_lowered_module(&lowered)
@@ -1426,5 +1514,49 @@ fn link_executable(
         Ok(())
     } else {
         anyhow::bail!("linker `{linker}` failed with status {status}")
+    }
+}
+
+#[cfg(test)]
+mod io_gate_tests {
+    use super::*;
+    use semantic_gate::TargetClass;
+
+    #[test]
+    fn target_class_maps_real_triples() {
+        let native = CompilationTarget::Native;
+        for (triple, class) in [
+            ("x86_64-unknown-linux-gnu", TargetClass::HostedLinuxX86_64),
+            ("x86_64-pc-linux-musl", TargetClass::HostedLinuxX86_64),
+            ("aarch64-unknown-linux-gnu", TargetClass::HostedOther),
+            ("x86_64-apple-darwin", TargetClass::HostedOther),
+            ("x86_64-pc-windows-msvc", TargetClass::HostedOther),
+        ] {
+            assert_eq!(target_class_for_triple(native, triple), class, "{triple}");
+        }
+    }
+
+    #[test]
+    fn target_class_for_non_native_targets_ignores_the_triple() {
+        assert_eq!(
+            target_class_for_triple(CompilationTarget::Wasm, "x86_64-unknown-linux-gnu"),
+            TargetClass::Wasm
+        );
+        let freestanding = CompilationTarget::parse("freestanding").expect("freestanding");
+        assert_eq!(
+            target_class_for_triple(freestanding, "x86_64-unknown-linux-gnu"),
+            TargetClass::Freestanding
+        );
+    }
+
+    #[test]
+    fn grant_flags_accept_known_names_and_reject_unknown() {
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let g = parse_grant_flags(&names(&["storage.read", "storage.write"])).unwrap();
+        assert!(g.storage_read && g.storage_write && !g.console);
+        assert!(parse_grant_flags(&names(&["console"])).unwrap().console);
+        assert!(parse_grant_flags(&[]).unwrap() == parse_grant_flags(&[]).unwrap());
+        let err = parse_grant_flags(&names(&["unknown.cap"])).unwrap_err();
+        assert!(err.to_string().contains("unknown.cap"));
     }
 }

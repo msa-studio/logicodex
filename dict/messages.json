@@ -253,6 +253,14 @@
       "ms": "Ralat: Perbandingan nombor titik terapung ({left} dan {right}) belum disokong",
       "en": "Error: Floating-point comparison ({left} and {right}) is not supported yet"
     },
+    "semantic_gate.io_capability_denied": {
+      "ms": "Ralat: Intrinsik I/O `{name}` memerlukan keupayaan `{capability}`; berikan dengan `--grant {capability}` atau `[capabilities] {manifest_key} = true` dalam logicodex.toml",
+      "en": "Error: I/O intrinsic `{name}` requires capability `{capability}`; grant it with `--grant {capability}` or `[capabilities] {manifest_key} = true` in logicodex.toml"
+    },
+    "semantic_gate.io_unavailable_on_target": {
+      "ms": "Ralat: Intrinsik I/O `{name}` tidak tersedia pada kelas sasaran `{target}`; I/O hanya tersedia pada Linux x86_64 berhos",
+      "en": "Error: I/O intrinsic `{name}` is unavailable on target class `{target}`; I/O exists only on hosted Linux x86_64"
+    },
     "semantic_gate.literal_out_of_range": {
       "ms": "Ralat: Literal integer {value} di luar julat jenis {type}",
       "en": "Error: Integer literal {value} is out of range for type {type}"
