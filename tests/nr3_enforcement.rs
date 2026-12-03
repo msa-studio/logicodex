@@ -1,0 +1,835 @@
+//! NR-3 / A20-1 (PR-20, NR-2 M3): fail-closed enforcement.
+//!
+//! No Malay text appears in this file: Malay word lists live in fixtures.
+//!
+//! Covers A20-1.5: filesystem-derived M3 classification coverage, catalog key and
+//! placeholder equality, `Diagnostic` / CLI output-site coverage, review state and
+//! source-language enforcement. Every checker also has a synthetic negative test.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+// ---------------------------------------------------------------------------
+// Source scanning helpers
+// ---------------------------------------------------------------------------
+
+fn root() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn read(rel: &str) -> String {
+    std::fs::read_to_string(root().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
+}
+
+/// Non-test code of `rel` (everything before the first `#[cfg(test)]`).
+fn production_code(rel: &str) -> String {
+    let source = read(rel);
+    match source.find("\n#[cfg(test)]") {
+        Some(end) => source[..end].to_string(),
+        None => source,
+    }
+}
+
+/// `code` with `//` comments and block comments blanked, line structure kept.
+fn strip_comments(code: &str) -> String {
+    let bytes: Vec<char> = code.chars().collect();
+    let mut out = String::with_capacity(code.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let c = bytes[i];
+        if c == '"' {
+            out.push(c);
+            i += 1;
+            while i < bytes.len() && bytes[i] != '"' {
+                if bytes[i] == '\\' && i + 1 < bytes.len() {
+                    out.push(bytes[i]);
+                    i += 1;
+                }
+                out.push(bytes[i]);
+                i += 1;
+            }
+            if i < bytes.len() {
+                out.push('"');
+                i += 1;
+            }
+        } else if c == '/' && bytes.get(i + 1) == Some(&'/') {
+            while i < bytes.len() && bytes[i] != '\n' {
+                i += 1;
+            }
+        } else if c == '/' && bytes.get(i + 1) == Some(&'*') {
+            i += 2;
+            while i + 1 < bytes.len() && !(bytes[i] == '*' && bytes[i + 1] == '/') {
+                if bytes[i] == '\n' {
+                    out.push('\n');
+                }
+                i += 1;
+            }
+            i += 2;
+        } else if c == '\'' {
+            // char literal such as '"' or '\n'; a lifetime has no closing quote.
+            let plain = bytes.get(i + 2) == Some(&'\'');
+            let escaped = bytes.get(i + 1) == Some(&'\\') && bytes.get(i + 3) == Some(&'\'');
+            if plain {
+                i += 3;
+            } else if escaped {
+                i += 4;
+            } else {
+                out.push(c);
+                i += 1;
+            }
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// `(line, content)` of every string literal in comment-stripped `code`.
+fn string_literals(code: &str) -> Vec<(usize, String)> {
+    let chars: Vec<char> = code.chars().collect();
+    let mut found = Vec::new();
+    let mut line = 1;
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            '\n' => {
+                line += 1;
+                i += 1;
+            }
+            '"' => {
+                let start_line = line;
+                let mut text = String::new();
+                i += 1;
+                while i < chars.len() && chars[i] != '"' {
+                    if chars[i] == '\\' && i + 1 < chars.len() {
+                        i += 1;
+                    }
+                    if chars[i] == '\n' {
+                        line += 1;
+                    }
+                    text.push(chars[i]);
+                    i += 1;
+                }
+                i += 1;
+                found.push((start_line, text));
+            }
+            _ => i += 1,
+        }
+    }
+    found
+}
+
+const M3_FIXED: &[&str] = &["src/semantic.rs", "src/semantic/type_checker.rs"];
+const M3_DIRS: &[&str] = &["src/net", "src/tier2"];
+
+/// Constructs that emit text to a user, a log, an error value or a generated file.
+const OUTPUT_MARKERS: &[&str] = &[
+    "#[error(",
+    "panic!(",
+    ".expect(",
+    "unreachable!(",
+    "anyhow!(",
+    "bail!(",
+    "eprintln!(",
+    "println!(",
+    "eprint!(",
+    "print!(",
+    "write!(",
+    "writeln!(",
+];
+
+/// Symbols through which a diagnostic or catalog message would be built.
+const DIAGNOSTIC_SYMBOLS: &[&str] = &[
+    "Diagnostic",
+    "message_ms",
+    "message_en",
+    "CatalogError",
+    "render_pair",
+    "messages::",
+];
+
+fn json(rel: &str) -> serde_json::Value {
+    serde_json::from_str(&read(rel)).unwrap_or_else(|e| panic!("parse {rel}: {e}"))
+}
+
+fn rust_files_in(dir: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut stack = vec![root().join(dir)];
+    while let Some(path) = stack.pop() {
+        for entry in std::fs::read_dir(&path).unwrap_or_else(|e| panic!("{path:?}: {e}")) {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                found.push(
+                    path.strip_prefix(root())
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/"),
+                );
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// Every M3 file, derived from the filesystem.
+fn m3_files() -> Vec<String> {
+    let mut files: Vec<String> = M3_FIXED.iter().map(|f| f.to_string()).collect();
+    for dir in M3_DIRS {
+        files.extend(rust_files_in(dir));
+    }
+    files.sort();
+    files
+}
+
+fn is_prose(text: &str) -> bool {
+    let words = text
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| w.chars().count() >= 2)
+        .count();
+    words >= 2 && text.contains(char::is_whitespace)
+}
+
+/// Lines of `code` (comments already stripped) that are message sites.
+fn site_lines(code: &str) -> BTreeSet<usize> {
+    let mut lines: BTreeSet<usize> = string_literals(code)
+        .into_iter()
+        .filter(|(_, text)| is_prose(text))
+        .map(|(line, _)| line)
+        .collect();
+    for (index, line) in code.lines().enumerate() {
+        if OUTPUT_MARKERS.iter().any(|marker| line.contains(marker)) {
+            lines.insert(index + 1);
+        }
+    }
+    lines
+}
+
+fn m3_site_lines(rel: &str) -> BTreeSet<usize> {
+    site_lines(&strip_comments(&production_code(rel)))
+}
+
+fn m3_record() -> serde_json::Value {
+    json("docs/governance/nr2-message-classification.json")["m3"].clone()
+}
+
+fn words(rel: &str) -> BTreeSet<String> {
+    read(rel)
+        .lines()
+        .map(str::trim)
+        .filter(|w| !w.is_empty() && !w.starts_with('#'))
+        .map(str::to_lowercase)
+        .collect()
+}
+
+fn malay_words() -> BTreeSet<String> {
+    let mut all = words("tests/fixtures/nr3_m2/malay_words.txt");
+    all.extend(words("tests/fixtures/nr3_m3/malay_words_extra.txt"));
+    all
+}
+
+fn malay_hits(text: &str, list: &BTreeSet<String>) -> Vec<String> {
+    text.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|token| list.contains(*token))
+        .map(str::to_string)
+        .collect()
+}
+
+fn is_alias_table_row(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with("(\"") && line.contains("\", TokenKind::")
+}
+
+// ---------------------------------------------------------------------------
+// 1. Classification coverage derived from the filesystem
+// ---------------------------------------------------------------------------
+
+/// Problems between `listed` (file -> classified lines) and the computed sites.
+fn coverage_problems(
+    computed: &BTreeMap<String, BTreeSet<usize>>,
+    listed: &BTreeMap<String, BTreeSet<usize>>,
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (file, lines) in computed {
+        let have = listed.get(file).cloned().unwrap_or_default();
+        for line in lines.difference(&have) {
+            problems.push(format!("{file}:{line}: message site not classified"));
+        }
+        for line in have.difference(lines) {
+            problems.push(format!("{file}:{line}: stale classification entry"));
+        }
+    }
+    for file in listed.keys() {
+        if !computed.contains_key(file) {
+            problems.push(format!("{file}: classified but not an M3 file"));
+        }
+    }
+    problems
+}
+
+fn listed_sites(record: &serde_json::Value) -> BTreeMap<String, BTreeSet<usize>> {
+    let mut listed: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
+    for site in record["sites"].as_array().expect("m3.sites") {
+        listed
+            .entry(site["file"].as_str().unwrap().to_string())
+            .or_default()
+            .insert(site["line"].as_u64().unwrap() as usize);
+    }
+    listed
+}
+
+#[test]
+fn m3_scope_files_equal_the_filesystem() {
+    let record = m3_record();
+    let scope: Vec<String> = record["scope_files"]
+        .as_array()
+        .expect("m3.scope_files")
+        .iter()
+        .map(|f| f.as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(scope, m3_files(), "m3.scope_files vs src/ on disk");
+    let described: BTreeSet<String> = record["files"]
+        .as_array()
+        .expect("m3.files")
+        .iter()
+        .map(|f| f["file"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        described,
+        scope.iter().cloned().collect::<BTreeSet<_>>(),
+        "every M3 file needs a reachability entry"
+    );
+}
+
+#[test]
+fn m3_every_message_site_is_classified_and_no_entry_is_stale() {
+    let record = m3_record();
+    let computed: BTreeMap<String, BTreeSet<usize>> = m3_files()
+        .into_iter()
+        .map(|file| {
+            let lines = m3_site_lines(&file);
+            (file, lines)
+        })
+        .filter(|(_, lines)| !lines.is_empty())
+        .collect();
+    let problems = coverage_problems(&computed, &listed_sites(&record));
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn m3_site_entries_are_well_formed_and_class_i_has_unreachability_evidence() {
+    let record = m3_record();
+    let canonical = json("dict/messages.json");
+    let gaps = json("docs/governance/stage-b-known-lowering-gaps.json");
+    let gap_ids: BTreeSet<&str> = gaps["gaps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g["id"].as_str().unwrap())
+        .collect();
+    let reachable: BTreeMap<&str, bool> = record["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["file"].as_str().unwrap(),
+                f["cli_reachable"].as_bool().expect("cli_reachable"),
+            )
+        })
+        .collect();
+    let mut cache: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for site in record["sites"].as_array().unwrap() {
+        let file = site["file"].as_str().unwrap();
+        let line = site["line"].as_u64().unwrap() as usize;
+        let class = site["class"].as_str().unwrap();
+        let key = site["key"].as_str().unwrap_or("");
+        assert!(!site["text"].as_str().unwrap().is_empty(), "{file}:{line}");
+        let lines = cache
+            .entry(file.to_string())
+            .or_insert_with(|| read(file).lines().map(str::to_string).collect());
+        let source = lines
+            .get(line - 1)
+            .unwrap_or_else(|| panic!("{file}:{line}"));
+        match class {
+            "I" => {
+                assert_eq!(key, "ice", "{file}:{line}");
+                assert_eq!(
+                    reachable.get(file),
+                    Some(&false),
+                    "{file}:{line}: class I requires a file proven unreachable from the CLI"
+                );
+            }
+            "U" | "R" => {
+                let entry = &canonical["messages"][key];
+                assert_eq!(entry["class"], class, "{file}:{line}: `{key}` class");
+                assert!(source.contains(&format!("\"{key}\"")), "{file}:{line}");
+                if class == "R" {
+                    let gap = site["gap_id"].as_str().expect("R site needs gap_id");
+                    assert!(gap_ids.contains(gap), "{file}:{line}: unknown gap {gap}");
+                }
+            }
+            other => panic!("{file}:{line}: class {other}"),
+        }
+    }
+}
+
+#[test]
+fn m3_coverage_checker_rejects_unclassified_and_stale_sites() {
+    let computed = BTreeMap::from([("src/x.rs".to_string(), BTreeSet::from([3usize, 9]))]);
+    let listed = BTreeMap::from([("src/x.rs".to_string(), BTreeSet::from([3usize, 12]))]);
+    let problems = coverage_problems(&computed, &listed).join("\n");
+    assert!(problems.contains("src/x.rs:9: message site not classified"));
+    assert!(problems.contains("src/x.rs:12: stale classification entry"));
+    let extra = BTreeMap::from([("src/y.rs".to_string(), BTreeSet::from([1usize]))]);
+    assert!(coverage_problems(&computed, &extra)
+        .join("\n")
+        .contains("src/y.rs: classified but not an M3 file"));
+}
+
+#[test]
+fn site_detector_finds_prose_literals_and_output_macros() {
+    let code = "let a = \"two words\";\nlet b = \"single\";\nwrite!(f, \"x\")?;\n";
+    assert_eq!(site_lines(code), BTreeSet::from([1usize, 3]));
+}
+
+// ---------------------------------------------------------------------------
+// 2. Unreachability evidence (mechanical, per file)
+// ---------------------------------------------------------------------------
+
+/// Code of every `src/` file outside `exclude`, comments stripped, non-test only.
+fn outside_code(exclude: &dyn Fn(&str) -> bool) -> Vec<(String, String)> {
+    rust_files_in("src")
+        .into_iter()
+        .filter(|f| !exclude(f))
+        .map(|f| {
+            let code = strip_comments(&production_code(&f));
+            (f, code)
+        })
+        .collect()
+}
+
+fn is_m3(file: &str) -> bool {
+    m3_files().iter().any(|m| m == file)
+}
+
+/// Identifier-ish tokens `prefix...` found in `code` (path characters included).
+fn path_refs(code: &str, prefix: &str) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    let mut rest = code;
+    while let Some(at) = rest.find(prefix) {
+        let tail = &rest[at..];
+        let end = tail
+            .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':'))
+            .unwrap_or(tail.len());
+        found.insert(tail[..end].to_string());
+        rest = &tail[end.max(1)..];
+    }
+    found
+}
+
+fn check_not_compiled(file: &str) -> Result<(), String> {
+    let module = file.split('/').nth(1).unwrap();
+    for entry in ["src/lib.rs", "src/main.rs"] {
+        let code = strip_comments(&production_code(entry));
+        for line in code.lines() {
+            let line = line.trim();
+            if line.starts_with(&format!("mod {module}"))
+                || line.starts_with(&format!("pub mod {module}"))
+            {
+                return Err(format!("{entry} declares module `{module}`"));
+            }
+        }
+    }
+    for (other, code) in outside_code(&|f| f.starts_with(&format!("src/{module}/"))) {
+        if !path_refs(&code, &format!("{module}::")).is_empty()
+            && code.contains(&format!("crate::{module}::"))
+        {
+            return Err(format!("{other} references crate::{module}::"));
+        }
+        if code.contains(&format!("#[path = \"{module}/")) {
+            return Err(format!("{other} includes {module} through #[path]"));
+        }
+    }
+    Ok(())
+}
+
+/// `tier2` is reachable from the CLI only through `validate_capabilities` in
+/// `src/main.rs`, which calls these two functions and discards parse errors.
+const TIER2_ALLOWED_ENTRIES: &[&str] = &[
+    "logicodex::tier2::gate::GateRef::parse",
+    "logicodex::tier2::gate::all_standard_domains",
+];
+
+fn check_tier2_gate_only(_file: &str) -> Result<(), String> {
+    let mut seen = BTreeSet::new();
+    // `src/net` is excluded: it is never compiled (see `not_compiled`).
+    for (other, code) in outside_code(&|f| f.starts_with("src/tier2/") || f.starts_with("src/net/"))
+    {
+        for found in path_refs(&code, "tier2::") {
+            // `logicodex::tier2::...` prefix is part of the matched token above only
+            // when it starts there; normalise on the `tier2::` suffix.
+            seen.insert(format!("{other}|{found}"));
+        }
+    }
+    let allowed: BTreeSet<String> = TIER2_ALLOWED_ENTRIES
+        .iter()
+        .map(|p| format!("src/main.rs|{}", &p["logicodex::".len()..]))
+        .collect();
+    if seen != allowed {
+        return Err(format!("tier2 references outside tier2: {seen:?}"));
+    }
+    let main = strip_comments(&production_code("src/main.rs"));
+    let arm = main
+        .find("GateRef::parse(req)")
+        .ok_or("GateRef::parse call not found")?;
+    let tail = &main[arm..];
+    if !tail[..tail.len().min(1500)].contains("Err(_)") {
+        return Err("GateRef::parse error is not discarded with `Err(_)`".into());
+    }
+    if main.contains("GateParseError") {
+        return Err("main.rs names GateParseError".into());
+    }
+    Ok(())
+}
+
+fn check_no_external_references(file: &str) -> Result<(), String> {
+    const SYMBOLS: &[&str] = &[
+        "SemanticError",
+        "Analyzer",
+        "TypeChecker",
+        "TypeCheckResult",
+        "SeverityPolicy",
+        "type_checker",
+        "crate::semantic::",
+        "semantic::SemanticError",
+    ];
+    let own = |f: &str| f == file;
+    for (other, code) in outside_code(&|f| own(f)) {
+        // The sibling M3 files and `tier2/pass.rs` (unreachable, see tier2) are the
+        // only code allowed to name these symbols; `semantic_gate` is a different module.
+        if is_m3(&other) {
+            continue;
+        }
+        for symbol in SYMBOLS {
+            let hit = code
+                .lines()
+                .any(|l| l.contains(symbol) && !l.contains("semantic_gate"));
+            if hit {
+                return Err(format!("{other} references `{symbol}`"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn run_check(name: &str, file: &str) -> Result<(), String> {
+    match name {
+        "not_compiled" => check_not_compiled(file),
+        "tier2_gate_entry_only" => check_tier2_gate_only(file),
+        "no_external_references" => check_no_external_references(file),
+        other => Err(format!("unknown evidence check `{other}`")),
+    }
+}
+
+#[test]
+fn m3_class_i_files_are_proven_unreachable_from_the_cli() {
+    for entry in m3_record()["files"].as_array().unwrap() {
+        let file = entry["file"].as_str().unwrap();
+        assert_eq!(
+            entry["cli_reachable"], false,
+            "{file}: needs a catalog migration"
+        );
+        let notes = entry["evidence"].as_array().expect("evidence");
+        assert!(!notes.is_empty(), "{file}: no call-graph evidence");
+        for note in notes {
+            assert!(
+                note["note"].as_str().is_some_and(|n| !n.is_empty()),
+                "{file}"
+            );
+            let check = note["check"].as_str().expect("check name");
+            if let Err(problem) = run_check(check, file) {
+                panic!("{file}: evidence `{check}` no longer holds: {problem}");
+            }
+        }
+    }
+}
+
+#[test]
+fn evidence_checks_fail_closed() {
+    assert!(run_check("no_such_check", "src/net/mod.rs").is_err());
+    let refs = path_refs("a tier2::gate::x(); b tier2::pass::y", "tier2::");
+    assert_eq!(
+        refs,
+        BTreeSet::from(["tier2::gate::x".to_string(), "tier2::pass::y".to_string()])
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 3. Catalog key and placeholder equality
+// ---------------------------------------------------------------------------
+
+fn placeholder_set(text: &str) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        let after = &rest[open + 1..];
+        let close = after.find('}').expect("unterminated placeholder");
+        found.insert(after[..close].to_string());
+        rest = &after[close + 1..];
+    }
+    found
+}
+
+/// Problems between canonical entries (`en`, `params`) and the Malay templates.
+fn catalog_problems(
+    canonical: &serde_json::Map<String, serde_json::Value>,
+    ms: &serde_json::Map<String, serde_json::Value>,
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    let en_keys: BTreeSet<&String> = canonical.keys().collect();
+    let ms_keys: BTreeSet<&String> = ms.keys().collect();
+    for key in en_keys.difference(&ms_keys) {
+        problems.push(format!("{key}: no Malay template"));
+    }
+    for key in ms_keys.difference(&en_keys) {
+        problems.push(format!("{key}: Malay template without canonical key"));
+    }
+    for (key, entry) in canonical {
+        let Some(en) = entry["en"].as_str() else {
+            problems.push(format!("{key}: no English template"));
+            continue;
+        };
+        let params: BTreeSet<String> = entry["params"]
+            .as_array()
+            .map(|p| {
+                p.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if placeholder_set(en) != params {
+            problems.push(format!("{key}: params differ from English placeholders"));
+        }
+        if let Some(text) = ms.get(key).and_then(|v| v.as_str()) {
+            if placeholder_set(text) != params {
+                problems.push(format!("{key}: Malay placeholders differ"));
+            }
+            if text == en {
+                problems.push(format!("{key}: Malay template equals English"));
+            }
+        }
+    }
+    problems
+}
+
+#[test]
+fn catalog_keys_and_placeholders_are_equal_in_both_languages() {
+    let canonical = json("dict/messages.json");
+    let ms = json("dict/lang/ms.json");
+    let problems = catalog_problems(
+        canonical["messages"].as_object().unwrap(),
+        ms["messages"].as_object().unwrap(),
+    );
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+    assert!(!canonical["messages"].as_object().unwrap().is_empty());
+}
+
+#[test]
+fn catalog_checker_fails_closed() {
+    let en = serde_json::json!({
+        "a": {"en": "one {x}", "params": ["x"]},
+        "b": {"en": "two", "params": []}
+    });
+    let en = en.as_object().unwrap();
+    let ok = serde_json::json!({"a": "satu {x}", "b": "dua"});
+    assert!(catalog_problems(en, ok.as_object().unwrap()).is_empty());
+    let missing = serde_json::json!({"a": "satu {x}"});
+    assert!(catalog_problems(en, missing.as_object().unwrap())
+        .join("|")
+        .contains("b: no Malay template"));
+    let extra = serde_json::json!({"a": "satu {x}", "b": "dua", "c": "tiga"});
+    assert!(catalog_problems(en, extra.as_object().unwrap())
+        .join("|")
+        .contains("c: Malay template without canonical key"));
+    let drift = serde_json::json!({"a": "satu {y}", "b": "dua"});
+    assert!(catalog_problems(en, drift.as_object().unwrap())
+        .join("|")
+        .contains("a: Malay placeholders differ"));
+    let copy = serde_json::json!({"a": "satu {x}", "b": "two"});
+    assert!(catalog_problems(en, copy.as_object().unwrap())
+        .join("|")
+        .contains("b: Malay template equals English"));
+}
+
+// ---------------------------------------------------------------------------
+// 4. Diagnostic and CLI output sites
+// ---------------------------------------------------------------------------
+
+#[test]
+fn m3_files_build_no_diagnostics_or_catalog_messages() {
+    let mut offenders = Vec::new();
+    for file in m3_files() {
+        let code = strip_comments(&production_code(&file));
+        for (index, line) in code.lines().enumerate() {
+            for symbol in DIAGNOSTIC_SYMBOLS {
+                if line.contains(symbol) {
+                    offenders.push(format!("{file}:{}: {symbol}", index + 1));
+                }
+            }
+        }
+    }
+    // A site that builds a diagnostic must instead be classified U/R with a catalog
+    // key; none exists because every M3 file is class I (see the evidence test).
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
+#[test]
+fn every_m3_output_site_is_classified() {
+    let listed = listed_sites(&m3_record());
+    let mut missing = Vec::new();
+    for file in m3_files() {
+        let code = strip_comments(&production_code(&file));
+        for (index, line) in code.lines().enumerate() {
+            let number = index + 1;
+            let output = OUTPUT_MARKERS.iter().any(|m| line.contains(m));
+            if output && !listed.get(&file).is_some_and(|l| l.contains(&number)) {
+                missing.push(format!("{file}:{number}: {}", line.trim()));
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+#[test]
+fn no_source_file_initialises_diagnostic_message_fields_with_prose() {
+    let mut offenders = Vec::new();
+    for file in rust_files_in("src") {
+        let code = strip_comments(&production_code(&file));
+        for (index, line) in code.lines().enumerate() {
+            for field in ["message_ms:", "message_en:"] {
+                if let Some(at) = line.find(field) {
+                    let value = line[at + field.len()..].trim_start();
+                    if value.starts_with('"') || value.starts_with("format!") {
+                        offenders.push(format!("{file}:{}: {}", index + 1, line.trim()));
+                    }
+                }
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{}", offenders.join("\n"));
+}
+
+// ---------------------------------------------------------------------------
+// 5. Review state
+// ---------------------------------------------------------------------------
+
+#[test]
+fn malay_review_is_complete_and_empty() {
+    let review = json("dict/lang/ms.review.json");
+    assert_eq!(review["language"], "ms");
+    assert_eq!(review["status"], "REVIEWED");
+    assert_eq!(review["pending"], serde_json::json!([]));
+    let record = read("docs/governance/reviews/malay-review-w19-1.md");
+    assert!(record.contains("W-19-1"));
+}
+
+// ---------------------------------------------------------------------------
+// 6. Source-language enforcement
+// ---------------------------------------------------------------------------
+
+fn allowlist() -> BTreeSet<(String, String)> {
+    read("tests/fixtures/nr3_allowlist.txt")
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| {
+            let (path, word) = l.split_once(':').unwrap_or_else(|| panic!("bad entry {l}"));
+            (path.to_string(), word.to_lowercase())
+        })
+        .collect()
+}
+
+/// `(file, line, word)` for Malay words in literals (all of `src/`, lexer alias
+/// rows excepted) and in comments (M3 files).
+fn language_hits(list: &BTreeSet<String>) -> BTreeSet<(String, usize, String)> {
+    let mut hits = BTreeSet::new();
+    let m3 = m3_files();
+    for file in rust_files_in("src") {
+        let raw = production_code(&file);
+        let stripped = strip_comments(&raw);
+        for (line, text) in string_literals(&stripped) {
+            let source = stripped.lines().nth(line - 1).unwrap_or("");
+            if file == "src/lexer.rs" && is_alias_table_row(source) {
+                continue;
+            }
+            for word in malay_hits(&text, list) {
+                hits.insert((file.clone(), line, word));
+            }
+        }
+        if m3.contains(&file) {
+            for (index, line) in raw.lines().enumerate() {
+                if let Some(at) = line.find("//") {
+                    for word in malay_hits(&line[at..], list) {
+                        hits.insert((file.clone(), index + 1, word));
+                    }
+                }
+            }
+        }
+    }
+    hits
+}
+
+#[test]
+fn no_malay_in_src_literals_or_m3_comments_beyond_the_allow_list() {
+    let list = malay_words();
+    assert!(list.len() > 60);
+    let allowed = allowlist();
+    let hits = language_hits(&list);
+    let offenders: Vec<String> = hits
+        .iter()
+        .filter(|(file, _, word)| !allowed.contains(&(file.clone(), word.clone())))
+        .map(|(file, line, word)| format!("{file}:{line}: `{word}`"))
+        .collect();
+    assert!(
+        offenders.is_empty(),
+        "Malay in source:\n{}",
+        offenders.join("\n")
+    );
+    let used: BTreeSet<(String, String)> = hits
+        .iter()
+        .map(|(f, _, w)| (f.clone(), w.clone()))
+        .collect();
+    let stale: Vec<String> = allowed
+        .difference(&used)
+        .map(|(f, w)| format!("{f}:{w}"))
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "stale allow-list entries:\n{}",
+        stale.join("\n")
+    );
+}
+
+#[test]
+fn allow_list_never_names_message_prose_files_or_missing_files() {
+    for (file, _) in allowlist() {
+        assert!(root().join(&file).is_file(), "{file}: no such file");
+        assert!(
+            file != "src/messages.rs" && file != "src/semantic_gate.rs",
+            "{file}: catalog code takes no allow-list entries"
+        );
+    }
+}
+
+#[test]
+fn language_checker_detects_malay_and_ignores_english() {
+    let list = BTreeSet::from(["ralat".to_string(), "tidak".to_string()]);
+    assert_eq!(malay_hits("A Ralat occurred", &list), vec!["ralat"]);
+    assert!(malay_hits("plain English text", &list).is_empty());
+    assert!(is_alias_table_row("(\"x\", TokenKind::Let),"));
+    assert!(!is_alias_table_row("let x = \"y\";"));
+}

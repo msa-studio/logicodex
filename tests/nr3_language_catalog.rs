@@ -746,13 +746,19 @@ fn gaps_file_lists_every_r_key_with_an_owner() {
 }
 
 #[test]
-fn malay_review_list_names_real_keys_and_is_not_presented_as_reviewed() {
+fn malay_review_list_names_real_keys_and_matches_the_review_status() {
     let review = json("dict/lang/ms.review.json");
     assert_eq!(review["language"], LANG_MS);
-    assert_eq!(review["status"], "DRAFT_NOT_REVIEWED");
     let catalog = embedded();
+    let pending = review["pending"].as_array().unwrap();
+    // A19-1 2.5 / A20-1.2: the list is empty exactly when the owner review is recorded.
+    match review["status"].as_str().unwrap() {
+        "REVIEWED" => assert!(pending.is_empty(), "REVIEWED with pending keys"),
+        "DRAFT_NOT_REVIEWED" => assert!(!pending.is_empty(), "draft status without pending keys"),
+        other => panic!("unknown review status {other}"),
+    }
     let mut seen = BTreeSet::new();
-    for key in review["pending"].as_array().unwrap() {
+    for key in pending {
         let key = key.as_str().unwrap();
         assert!(
             catalog.entry(key).is_some(),
@@ -767,8 +773,4 @@ fn malay_review_list_names_real_keys_and_is_not_presented_as_reviewed() {
             "M1 keys are not new drafts: {key}"
         );
     }
-    assert!(
-        seen.contains(ICE_HEADER_ID),
-        "the ICE header is a drafted template awaiting owner review"
-    );
 }
