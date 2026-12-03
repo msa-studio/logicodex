@@ -1132,15 +1132,34 @@
       "params": [],
       "class": "R"
     },
-    "codegen.module_verification_failed": {
-      "en": "LLVM module verification failed:",
-      "params": [],
-      "class": "R"
-    },
     "codegen.semantic_gate_rejected_lowered_input": {
       "en": "semantic gate rejected lowered codegen input:",
       "params": [],
       "class": "R"
+    },
+    "codegen.emit_object_failed": {
+      "en": "failed to emit object file {path}: {os_error}",
+      "params": [
+        "path",
+        "os_error"
+      ],
+      "class": "U"
+    },
+    "codegen.emit_wasm_failed": {
+      "en": "failed to emit wasm file {path}: {os_error}",
+      "params": [
+        "path",
+        "os_error"
+      ],
+      "class": "U"
+    },
+    "codegen.write_ir_failed": {
+      "en": "failed to write LLVM IR {path}: {os_error}",
+      "params": [
+        "path",
+        "os_error"
+      ],
+      "class": "U"
     }
   }
 }

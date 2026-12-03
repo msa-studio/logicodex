@@ -25,10 +25,10 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 471,
-  "U": 84,
-  "I": 377,
-  "R": 10,
+  "total": 472,
+  "U": 87,
+  "I": 376,
+  "R": 9,
   "per_file": {
    "src/main.rs": {
     "U": 25,
@@ -53,8 +53,9 @@
     "U": 3
    },
    "src/codegen.rs": {
-    "R": 10,
-    "I": 370
+    "R": 9,
+    "I": 369,
+    "U": 3
    },
    "src/semantic/registry.rs": {
     "U": 7
@@ -65,9 +66,9 @@
   }
  },
  "judgement_calls": [
-  "src/codegen.rs output-file write failures (object/IR emission) are class I: they are I/O environment errors wrapped by LLVM or the OS, not lowering rejections.",
-  "src/codegen.rs failure-action arm for non-Linux-x86_64 hosted targets is class R by the same reasoning as the wasm arm; the probe host is Linux x86_64 so only the wasm arm was executed.",
-  "src/codegen.rs LLVM module verification is class R because the by-value array parameter program (LG-001) reaches it after `check` passes."
+  "src/codegen.rs output-file write failures (object/wasm/IR emission) are class U (A19-2 1.3): the environment can cause them (read-only or missing directory, full disk). Catalog keys carry `path` and `os_error` fields; the OS error text is passed through untranslated.",
+  "src/codegen.rs failure-action arm for non-Linux-x86_64 hosted targets stays class R with a fixed exit path (A19-2 1.3): it is intended D1 behaviour, but the rejection happens in codegen, so `check` accepts what `compile` rejects. PR-26b moves it into `semantic_gate`; it then becomes class U and leaves the gaps file. The probe host is Linux x86_64 so only the wasm arm was executed.",
+  "src/codegen.rs LLVM module verification is class I and shown as ICE (A19-2 1.3): invalid IR for a checked program is a compiler defect, not an intended unsupported construct. The known reproducer is the by-value array parameter program of LG-001; PR-25's B-Q1 property test is the systematic guard."
  ],
  "sites": [
   {
@@ -195,526 +196,533 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 661,
-   "text": "LLVM module verification failed:",
-   "class": "R",
-   "key": "codegen.module_verification_failed",
-   "gap_id": "LG-001"
-  },
-  {
-   "file": "src/codegen.rs",
-   "line": 686,
-   "text": "failed to emit {} file {}: {e}wasmobject",
+   "line": 664,
+   "text": "LLVM module verification failed:\\n{e}",
    "class": "I",
-   "key": "ice"
+   "key": "ice",
+   "defect_reproducer": "LG-001"
   },
   {
    "file": "src/codegen.rs",
-   "line": 703,
-   "text": "failed to write LLVM IR {}: {e}",
-   "class": "I",
-   "key": "ice"
+   "line": 680,
+   "text": "failed to emit wasm file {path}: {os_error}",
+   "class": "U",
+   "key": "codegen.emit_wasm_failed"
   },
   {
    "file": "src/codegen.rs",
-   "line": 779,
+   "line": 682,
+   "text": "failed to emit object file {path}: {os_error}",
+   "class": "U",
+   "key": "codegen.emit_object_failed"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 698,
+   "text": "failed to write LLVM IR {path}: {os_error}",
+   "class": "U",
+   "key": "codegen.write_ir_failed"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 787,
    "text": "[CallableMetadataIntegrity] `{name}`: frozen metadata for exact CallableId {} is missing or inconsistent at LLVM entry",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 873,
+   "line": 881,
    "text": "function param {} out of range",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 892,
+   "line": 900,
    "text": "float parameter bits",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 912,
+   "line": 920,
    "text": "failed to store parameter",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 929,
+   "line": 937,
    "text": "no insertion block at function end",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 934,
+   "line": 942,
    "text": "failed to build unreachable terminator for dead block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 938,
+   "line": 946,
    "text": "failed to build implicit void return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 943,
+   "line": 951,
    "text": "sret implicit return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 946,
+   "line": 954,
    "text": "failed to build implicit sret return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 950,
+   "line": 958,
    "text": "[ImplicitReturnFallthrough] `{}`: non-Unit function body reaches its end without an explicit return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 984,
+   "line": 992,
    "text": "failed to call top-level body",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 987,
+   "line": 995,
    "text": "failed to build entry return 0",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1027,
+   "line": 1035,
    "text": "mmio inttoptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1032,
+   "line": 1040,
    "text": "local {} not allocated",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1059,
+   "line": 1067,
    "text": "mmio volatile store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1062,
+   "line": 1070,
    "text": "failed to set store volatile",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1076,
+   "line": 1084,
    "text": "mmio volatile load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1078,
+   "line": 1086,
    "text": "load produced no instruction",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1080,
+   "line": 1088,
    "text": "failed to set load volatile",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1110,
+   "line": 1118,
    "text": "failed to allocate local",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1121,
+   "line": 1129,
    "text": "text local address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1124,
+   "line": 1132,
    "text": "failed to store text local address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1134,
+   "line": 1142,
    "text": "failed to store let value",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1151,
+   "line": 1159,
    "text": "text assign address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1189,
+   "line": 1197,
    "text": "failed to store assign value",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1225,
+   "line": 1233,
    "text": "field assign int->ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1234,
+   "line": 1242,
    "text": "field assign gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1243,
+   "line": 1251,
    "text": "field assign store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1268,
+   "line": 1276,
    "text": "break outside loop",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1272,
+   "line": 1280,
    "text": "failed to build break",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1279,
+   "line": 1287,
    "text": "continue outside loop",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1283,
+   "line": 1291,
    "text": "failed to build continue",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1310,
+   "line": 1318,
    "text": "text sret ptr->int",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1313,
+   "line": 1321,
    "text": "failed to build text return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1326,
+   "line": 1334,
    "text": "sret src int->ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1332,
+   "line": 1340,
    "text": "sret src gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1337,
+   "line": 1345,
    "text": "sret dst gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1341,
+   "line": 1349,
    "text": "sret field type",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1351,
+   "line": 1359,
    "text": "sret field load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1354,
+   "line": 1362,
    "text": "sret field store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1359,
+   "line": 1367,
    "text": "sret ptr->int",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1362,
+   "line": 1370,
    "text": "failed to build sret return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1374,
+   "line": 1382,
    "text": "failed to build return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1379,
+   "line": 1387,
    "text": "failed to build void return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1390,
+   "line": 1398,
    "text": "int_llvm_type: {:?} is not an integer primitive",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1436,
+   "line": 1444,
    "text": "f32 bitcast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1440,
+   "line": 1448,
    "text": "f64 bitcast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1454,
+   "line": 1462,
    "text": "f32 bits",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1458,
+   "line": 1466,
    "text": "f32 bits widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1463,
+   "line": 1471,
    "text": "f64 bits",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1478,
+   "line": 1486,
    "text": "f32 bits truncate",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1481,
+   "line": 1489,
    "text": "f32 from bits",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1485,
+   "line": 1493,
    "text": "f64 from bits",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1534,
+   "line": 1542,
    "text": "integer to float cast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1540,
+   "line": 1548,
    "text": "float cast target {:?} is not an integer",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1550,
+   "line": 1558,
    "text": "missing LLVM intrinsic {intrinsic}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1552,
+   "line": 1560,
    "text": "cannot declare LLVM intrinsic {intrinsic}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1556,
+   "line": 1564,
    "text": "float to integer cast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1559,
+   "line": 1567,
    "text": "saturating cast returned no value",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1566,
+   "line": 1574,
    "text": "saturating cast widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1570,
+   "line": 1578,
    "text": "saturating cast widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1582,
+   "line": 1590,
    "text": "float width cast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1619,
+   "line": 1627,
    "text": "bool narrow",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1630,
+   "line": 1638,
    "text": "narrow truncate",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1648,
+   "line": 1656,
    "text": "bool widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1659,
+   "line": 1667,
    "text": "widen zext",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1663,
+   "line": 1671,
    "text": "widen sext",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1715,
+   "line": 1723,
    "text": "wrap truncate",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1719,
+   "line": 1727,
    "text": "wrap zext",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1723,
+   "line": 1731,
    "text": "wrap sext",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1760,
+   "line": 1768,
    "text": "failed to load local",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1769,
+   "line": 1777,
    "text": "unsupported codegen path: global symbol expressions are not implemented yet",
    "class": "R",
    "key": "codegen.global_symbol_unsupported",
@@ -722,413 +730,413 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1783,
+   "line": 1791,
    "text": "text ne",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1790,
+   "line": 1798,
    "text": "add",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1791,
+   "line": 1799,
    "text": "sub",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1792,
+   "line": 1800,
    "text": "mul",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1796,
+   "line": 1804,
    "text": "div",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1800,
+   "line": 1808,
    "text": "mod",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1810,
+   "line": 1818,
    "text": "and",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1816,
+   "line": 1824,
    "text": "or",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1820,
+   "line": 1828,
    "text": "bitand",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1822,
+   "line": 1830,
    "text": "bitor",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1823,
+   "line": 1831,
    "text": "xor",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1825,
+   "line": 1833,
    "text": "shl",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1830,
+   "line": 1838,
    "text": "shr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1837,
+   "line": 1845,
    "text": "neg",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1840,
+   "line": 1848,
    "text": "not",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1843,
+   "line": 1851,
    "text": "unsupported codegen path: address-of expressions are not implemented yet",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1846,
+   "line": 1854,
    "text": "unsupported codegen path: dereference expressions are not implemented yet",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1859,
+   "line": 1867,
    "text": "result ok payload shift",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1863,
+   "line": 1871,
    "text": "result ok tag",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1872,
+   "line": 1880,
    "text": "result err payload shift",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1881,
+   "line": 1889,
    "text": "option some payload shift",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1885,
+   "line": 1893,
    "text": "option some tag",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1903,
+   "line": 1911,
    "text": "unsupported codegen path: field access requires a resolved struct layout",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1925,
+   "line": 1933,
    "text": "field base int->ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1929,
+   "line": 1937,
    "text": "field gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1939,
+   "line": 1947,
    "text": "text field address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1944,
+   "line": 1952,
    "text": "field load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 1993,
+   "line": 2001,
    "text": "actor entry `{actor_sym}` (CallableId {}) has no LLVM declaration",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2009,
+   "line": 2017,
    "text": "bitcast actor entry to i8*",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2012,
+   "line": 2020,
    "text": "spawn call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2029,
+   "line": 2037,
    "text": "alloc actor ctx",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2041,
+   "line": 2049,
    "text": "ctx gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2045,
+   "line": 2053,
    "text": "store captured handle into ctx",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2067,
+   "line": 2075,
    "text": "bitcast ctx to array ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2083,
+   "line": 2091,
    "text": "wrapper ctx gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2088,
+   "line": 2096,
    "text": "load captured handle",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2093,
+   "line": 2101,
    "text": "call real actor from wrapper",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2096,
+   "line": 2104,
    "text": "wrapper ret void",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2116,
+   "line": 2124,
    "text": "bitcast wrapper to i8*",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2120,
+   "line": 2128,
    "text": "bitcast ctx to i8*",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2127,
+   "line": 2135,
    "text": "spawn_ctx call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2143,
+   "line": 2151,
    "text": "alloc actor handle slot",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2150,
+   "line": 2158,
    "text": "store actor handle",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2169,
+   "line": 2177,
    "text": "load actor handle",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2176,
+   "line": 2184,
    "text": "join call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2195,
+   "line": 2203,
    "text": "channel create call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2215,
+   "line": 2223,
    "text": "send call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2239,
+   "line": 2247,
    "text": "alloc recv out",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2242,
+   "line": 2250,
    "text": "recv call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2246,
+   "line": 2254,
    "text": "load recv value",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2272,
+   "line": 2280,
    "text": "trysend channel name",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2277,
+   "line": 2285,
    "text": "trysend call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2301,
+   "line": 2309,
    "text": "tryrecv channel name",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2306,
+   "line": 2314,
    "text": "tryrecv call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2321,
+   "line": 2329,
    "text": "yield call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2339,
+   "line": 2347,
    "text": "sleep call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2369,
+   "line": 2377,
    "text": "torecv channel name",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2374,
+   "line": 2382,
    "text": "timeout_recv call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2385,
+   "line": 2393,
    "text": "unsupported codegen path: array literals are only supported as typed local initializers",
    "class": "R",
    "key": "codegen.array_literal_not_local_initializer",
@@ -1136,357 +1144,357 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2407,
+   "line": 2415,
    "text": "HIR call: frozen callable metadata missing at LLVM entry for CallableId {}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2429,
+   "line": 2437,
    "text": "failed to build print call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2457,
+   "line": 2465,
    "text": "unsupported codegen path: logicodex_sleep requires one duration argument",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2464,
+   "line": 2472,
    "text": "failed to build logicodex_sleep call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2476,
+   "line": 2484,
    "text": "failed to build logicodex_yield call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2491,
+   "line": 2499,
    "text": "HIR call: frozen callee '{}' (CallableId {}, kind {:?}) has no LLVM declaration",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2520,
+   "line": 2528,
    "text": "[InoutArgumentNotLocal] inout argument to '{}' is not a whole local at LLVM entry",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2558,
+   "line": 2566,
    "text": "call argument bool narrow",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2562,
+   "line": 2570,
    "text": "call argument truncate",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2596,
+   "line": 2604,
    "text": "failed to build call to '{}'",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2623,
+   "line": 2631,
    "text": "if branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2632,
+   "line": 2640,
    "text": "then→merge",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2643,
+   "line": 2651,
    "text": "exhaustive match else unreachable",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2648,
+   "line": 2656,
    "text": "else→merge",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2656,
+   "line": 2664,
    "text": "unreachable if merge",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2672,
+   "line": 2680,
    "text": "while→cond",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2679,
+   "line": 2687,
    "text": "while branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2691,
+   "line": 2699,
    "text": "while body→cond",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2707,
+   "line": 2715,
    "text": "loop→body",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2719,
+   "line": 2727,
    "text": "loop body→body",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2740,
+   "line": 2748,
    "text": "array index base local has no type",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2745,
+   "line": 2753,
    "text": "array index: TypeRegistry not attached",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2754,
+   "line": 2762,
    "text": "index base is not a fixed array: {:?}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2757,
+   "line": 2765,
    "text": "index base must be a local fixed array in Collections Foundation Stage 0",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2773,
+   "line": 2781,
    "text": "array literal init: TypeRegistry not attached",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2778,
+   "line": 2786,
    "text": "array literal initializer used for non-array type: {:?}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2786,
+   "line": 2794,
    "text": "array literal length mismatch: declared {}, got {}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2802,
+   "line": 2810,
    "text": "array literal element gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2809,
+   "line": 2817,
    "text": "array literal element store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2828,
+   "line": 2836,
    "text": "array index gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2833,
+   "line": 2841,
    "text": "array index load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2851,
+   "line": 2859,
    "text": "array assign gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2857,
+   "line": 2865,
    "text": "array assign store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2878,
+   "line": 2886,
    "text": "array index widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2880,
+   "line": 2888,
    "text": "array index of {w} bits exceeds the i64 index model",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2896,
+   "line": 2904,
    "text": "array bounds compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2901,
+   "line": 2909,
    "text": "array bounds branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2905,
+   "line": 2913,
    "text": "array bounds failure call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2908,
+   "line": 2916,
    "text": "array bounds failure unreachable",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2974,
+   "line": 2982,
    "text": "index failure trap",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2980,
+   "line": 2988,
    "text": "index failure record",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2985,
+   "line": 2993,
    "text": "record address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2992,
+   "line": 3000,
    "text": "sigpipe mask slot",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2995,
+   "line": 3003,
    "text": "sigpipe mask store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 2999,
+   "line": 3007,
    "text": "sigpipe mask address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3026,
+   "line": 3034,
    "text": "index failure sigprocmask",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3051,
+   "line": 3059,
    "text": "index failure write",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3075,
+   "line": 3083,
    "text": "index failure exit",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3079,
+   "line": 3087,
    "text": "index failure unreachable",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3092,
+   "line": 3100,
    "text": "hir_type_to_llvm: TypeRegistry not attached",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3106,
+   "line": 3114,
    "text": "unsupported codegen path: owned text (STR[N]) array elements are not lowered in Stage B",
    "class": "R",
    "key": "codegen.text_array_element_unsupported",
@@ -1494,7 +1502,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3203,
+   "line": 3211,
    "text": "unsupported codegen path: Color constructor currently requires literal byte arguments",
    "class": "R",
    "key": "codegen.color_constructor_literal_only",
@@ -1502,280 +1510,280 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3245,
+   "line": 3253,
    "text": "Vector2 i32→f32 bitcast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3254,
+   "line": 3262,
    "text": "Vector2 field gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3258,
+   "line": 3266,
    "text": "Vector2 field store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3264,
+   "line": 3272,
    "text": "Vector2 ptr to int",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3298,
+   "line": 3306,
    "text": "Rectangle i32→f32 bitcast",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3307,
+   "line": 3315,
    "text": "Rectangle field gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3311,
+   "line": 3319,
    "text": "Rectangle field store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3317,
+   "line": 3325,
    "text": "Rectangle ptr to int",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3330,
+   "line": 3338,
    "text": "unsupported codegen path: struct constructor requires a resolved struct layout",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3361,
+   "line": 3369,
    "text": "struct text field gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3382,
+   "line": 3390,
    "text": "struct field gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3386,
+   "line": 3394,
    "text": "struct field store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3395,
+   "line": 3403,
    "text": "struct ptr to int",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3444,
+   "line": 3452,
    "text": "aggregate struct field is not an inline text layout",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3472,
+   "line": 3480,
    "text": "unsupported codegen path: field access requires a resolved struct layout",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3486,
+   "line": 3494,
    "text": "field base int->ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3489,
+   "line": 3497,
    "text": "field gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3504,
+   "line": 3512,
    "text": "text storage int->ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3510,
+   "line": 3518,
    "text": "text len gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3520,
+   "line": 3528,
    "text": "text bytes gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3528,
+   "line": 3536,
    "text": "text len load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3532,
+   "line": 3540,
    "text": "text len widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3545,
+   "line": 3553,
    "text": "text len narrow",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3548,
+   "line": 3556,
    "text": "text len store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3561,
+   "line": 3569,
    "text": "text byte gep",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3590,
+   "line": 3598,
    "text": "text copy outside a block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3596,
+   "line": 3604,
    "text": "text copy enter",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3601,
+   "line": 3609,
    "text": "text copy phi",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3610,
+   "line": 3618,
    "text": "text copy compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3613,
+   "line": 3621,
    "text": "text copy branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3620,
+   "line": 3628,
    "text": "text copy offset",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3625,
+   "line": 3633,
    "text": "text copy load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3628,
+   "line": 3636,
    "text": "text copy store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3632,
+   "line": 3640,
    "text": "text copy increment",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3636,
+   "line": 3644,
    "text": "text copy lost its block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3639,
+   "line": 3647,
    "text": "text copy back edge",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3665,
+   "line": 3673,
    "text": "literal offset",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3672,
+   "line": 3680,
    "text": "literal byte store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3715,
+   "line": 3723,
    "text": "text temp address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3741,
+   "line": 3749,
    "text": "unsupported codegen path: `print` of owned text requires the hosted Linux x86_64 target",
    "class": "R",
    "key": "codegen.print_owned_text_needs_hosted_target",
@@ -1783,959 +1791,959 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3752,
+   "line": 3760,
    "text": "literal length implies a string literal",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3757,
+   "line": 3765,
    "text": "print literal",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3778,
+   "line": 3786,
    "text": "print newline",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3782,
+   "line": 3790,
    "text": "print length",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3785,
+   "line": 3793,
    "text": "checked above",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3790,
+   "line": 3798,
    "text": "print address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3816,
+   "line": 3824,
    "text": "print write",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3870,
+   "line": 3878,
    "text": "text append total",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3879,
+   "line": 3887,
    "text": "text capacity compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3885,
+   "line": 3893,
    "text": "text capacity branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3889,
+   "line": 3897,
    "text": "text capacity failure call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3892,
+   "line": 3900,
    "text": "text capacity failure unreachable",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3899,
+   "line": 3907,
    "text": "non-literal source has a byte pointer",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3936,
+   "line": 3944,
    "text": "text guard branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3940,
+   "line": 3948,
    "text": "text guard failure call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3943,
+   "line": 3951,
    "text": "text guard failure unreachable",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3973,
+   "line": 3981,
    "text": "text index compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3983,
+   "line": 3991,
    "text": "text byte load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 3987,
+   "line": 3995,
    "text": "text byte widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4007,
+   "line": 4015,
    "text": "text byte ascii compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4018,
+   "line": 4026,
    "text": "text push capacity compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4023,
+   "line": 4031,
    "text": "text byte narrow",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4027,
+   "line": 4035,
    "text": "text push store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4031,
+   "line": 4039,
    "text": "text push length",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4049,
+   "line": 4057,
    "text": "text scalar count outside a block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4055,
+   "line": 4063,
    "text": "text scalar enter",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4060,
+   "line": 4068,
    "text": "text scalar index phi",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4064,
+   "line": 4072,
    "text": "text scalar count phi",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4070,
+   "line": 4078,
    "text": "text scalar bound",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4073,
+   "line": 4081,
    "text": "text scalar branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4079,
+   "line": 4087,
    "text": "text scalar lead",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4083,
+   "line": 4091,
    "text": "text scalar widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4087,
+   "line": 4095,
    "text": "text scalar add",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4091,
+   "line": 4099,
    "text": "text scalar increment",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4095,
+   "line": 4103,
    "text": "text scalar count lost its block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4098,
+   "line": 4106,
    "text": "text scalar back edge",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4116,
+   "line": 4124,
    "text": "text continuation load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4121,
+   "line": 4129,
    "text": "text continuation mask",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4129,
+   "line": 4137,
    "text": "text continuation compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4149,
+   "line": 4157,
    "text": "text slice end compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4153,
+   "line": 4161,
    "text": "text slice start compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4157,
+   "line": 4165,
    "text": "text slice range",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4167,
+   "line": 4175,
    "text": "text offset compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4176,
+   "line": 4184,
    "text": "text offset clamp",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4182,
+   "line": 4190,
    "text": "text offset check",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4186,
+   "line": 4194,
    "text": "text offset negate",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4191,
+   "line": 4199,
    "text": "text boundary combine",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4195,
+   "line": 4203,
    "text": "two offsets checked",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4200,
+   "line": 4208,
    "text": "text slice length",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4209,
+   "line": 4217,
    "text": "text slice capacity compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4233,
+   "line": 4241,
    "text": "i64 sign",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4238,
+   "line": 4246,
    "text": "i64 negate",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4242,
+   "line": 4250,
    "text": "i64 magnitude",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4252,
+   "line": 4260,
    "text": "text append i64 outside a block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4257,
+   "line": 4265,
    "text": "i64 digits enter",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4262,
+   "line": 4270,
    "text": "i64 rest phi",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4266,
+   "line": 4274,
    "text": "i64 used phi",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4273,
+   "line": 4281,
    "text": "i64 rem",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4279,
+   "line": 4287,
    "text": "i64 ascii",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4283,
+   "line": 4291,
    "text": "i64 char",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4291,
+   "line": 4299,
    "text": "i64 slot",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4294,
+   "line": 4302,
    "text": "i64 digit store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4298,
+   "line": 4306,
    "text": "i64 div",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4302,
+   "line": 4310,
    "text": "i64 used",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4306,
+   "line": 4314,
    "text": "i64 loop test",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4310,
+   "line": 4318,
    "text": "text append i64 lost its block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4313,
+   "line": 4321,
    "text": "i64 loop branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4321,
+   "line": 4329,
    "text": "i64 sign widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4326,
+   "line": 4334,
    "text": "i64 added",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4330,
+   "line": 4338,
    "text": "i64 total",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4339,
+   "line": 4347,
    "text": "i64 capacity compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4349,
+   "line": 4357,
    "text": "i64 first digit",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4354,
+   "line": 4362,
    "text": "i64 offset",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4360,
+   "line": 4368,
    "text": "i64 sign branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4367,
+   "line": 4375,
    "text": "i64 minus store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4370,
+   "line": 4378,
    "text": "i64 minus join",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4411,
+   "line": 4419,
    "text": "text eq init",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4415,
+   "line": 4423,
    "text": "text eq length",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4423,
+   "line": 4431,
    "text": "text eq outside a block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4426,
+   "line": 4434,
    "text": "text eq length branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4431,
+   "line": 4439,
    "text": "text eq phi",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4436,
+   "line": 4444,
    "text": "text eq bound",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4439,
+   "line": 4447,
    "text": "text eq loop branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4444,
+   "line": 4452,
    "text": "text eq load a",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4449,
+   "line": 4457,
    "text": "text eq load b",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4454,
+   "line": 4462,
    "text": "text eq byte",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4458,
+   "line": 4466,
    "text": "text eq increment",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4462,
+   "line": 4470,
    "text": "text eq lost its block",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4465,
+   "line": 4473,
    "text": "text eq byte branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4470,
+   "line": 4478,
    "text": "text eq true",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4473,
+   "line": 4481,
    "text": "text eq finish",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4478,
+   "line": 4486,
    "text": "text eq result",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4493,
+   "line": 4501,
    "text": "[TextIntrinsic] `{name}` argument {index} is not owned text at LLVM entry",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4554,
+   "line": 4562,
    "text": "io compare",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4558,
+   "line": 4566,
    "text": "io add",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4562,
+   "line": 4570,
    "text": "io sub",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4573,
+   "line": 4581,
    "text": "io select",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4578,
+   "line": 4586,
    "text": "io and",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4582,
+   "line": 4590,
    "text": "io or",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4594,
+   "line": 4602,
    "text": "io call",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4598,
+   "line": 4606,
    "text": "io helper returned no value",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4604,
+   "line": 4612,
    "text": "io int to ptr",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4616,
+   "line": 4624,
    "text": "io byte load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4620,
+   "line": 4628,
    "text": "io byte widen",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4627,
+   "line": 4635,
    "text": "io slot",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4630,
+   "line": 4638,
    "text": "io slot init",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4638,
+   "line": 4646,
    "text": "io slot load",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4645,
+   "line": 4653,
    "text": "io slot store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4652,
+   "line": 4660,
    "text": "io return",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4664,
+   "line": 4672,
    "text": "io branch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4671,
+   "line": 4679,
    "text": "io jump",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4707,
+   "line": 4715,
    "text": "io helper parameter {index} missing",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4731,
+   "line": 4739,
    "text": "io syscall",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4734,
+   "line": 4742,
    "text": "syscall returned no value",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4873,
+   "line": 4881,
    "text": "io path scratch",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4877,
+   "line": 4885,
    "text": "io path address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4902,
+   "line": 4910,
    "text": "io path byte narrow",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4905,
+   "line": 4913,
    "text": "io path byte store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 4917,
+   "line": 4925,
    "text": "io path terminator",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5069,
+   "line": 5077,
    "text": "io probe",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5073,
+   "line": 5081,
    "text": "io probe address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5216,
+   "line": 5224,
    "text": "io probe",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5220,
+   "line": 5228,
    "text": "io probe address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5269,
+   "line": 5277,
    "text": "io line byte narrow",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5273,
+   "line": 5281,
    "text": "io line byte store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5306,
+   "line": 5314,
    "text": "io literal address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5310,
+   "line": 5318,
    "text": "[IoIntrinsic] text argument is not owned text at LLVM entry",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5319,
+   "line": 5327,
    "text": "io text address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5339,
+   "line": 5347,
    "text": "[IoIntrinsic] Result<I64, IoError> instance missing at LLVM entry",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5342,
+   "line": 5350,
    "text": "[IoIntrinsic] Result<I64, IoError> layout is not tag + two payloads",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5367,
+   "line": 5375,
    "text": "io result field",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5370,
+   "line": 5378,
    "text": "io result store",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5374,
+   "line": 5382,
    "text": "io result address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5390,
+   "line": 5398,
    "text": "[IoUnchecked] I/O intrinsic `{name}` reached LLVM on a non-hosted target",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5419,
+   "line": 5427,
    "text": "io buffer address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5432,
+   "line": 5440,
    "text": "io buffer address",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/codegen.rs",
-   "line": 5439,
+   "line": 5447,
    "text": "IO_NAMES is exhaustive",
    "class": "I",
    "key": "ice"

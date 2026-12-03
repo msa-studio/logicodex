@@ -159,7 +159,9 @@
     "codegen.text_array_element_unsupported": "laluan codegen tidak disokong: elemen tatasusunan teks bermilik (STR[N]) belum diturunkan dalam Stage B",
     "codegen.color_constructor_literal_only": "laluan codegen tidak disokong: pembina Color pada masa ini memerlukan argumen bait literal",
     "codegen.print_owned_text_needs_hosted_target": "laluan codegen tidak disokong: `print` bagi teks bermilik memerlukan sasaran dihoskan Linux x86_64",
-    "codegen.module_verification_failed": "pengesahan modul LLVM gagal:",
-    "codegen.semantic_gate_rejected_lowered_input": "gerbang semantik menolak input codegen yang diturunkan:"
+    "codegen.semantic_gate_rejected_lowered_input": "gerbang semantik menolak input codegen yang diturunkan:",
+    "codegen.emit_object_failed": "gagal menjana fail objek {path}: {os_error}",
+    "codegen.emit_wasm_failed": "gagal menjana fail wasm {path}: {os_error}",
+    "codegen.write_ir_failed": "gagal menulis LLVM IR {path}: {os_error}"
   }
 }

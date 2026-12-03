@@ -656,12 +656,12 @@ pub fn compile_v130_lowered_with_gate(
         compiler.wrap_native_entry_point()?;
     }
 
-    compiler.module.verify().map_err(|e| {
-        anyhow::Error::new(
-            crate::messages::CatalogError::new("codegen.module_verification_failed", &[])
-                .with_detail(e.to_string()),
-        )
-    })?;
+    // Class I (A19-2 1.3): invalid IR for a checked program is a compiler defect,
+    // reported under the ICE header. Known reproducer: LG-001.
+    compiler
+        .module
+        .verify()
+        .map_err(|e| anyhow!("LLVM module verification failed:\n{e}"))?;
 
     let output_kind = if options.target.is_freestanding() {
         OutputKind::FreestandingObject
@@ -676,23 +676,18 @@ pub fn compile_v130_lowered_with_gate(
     } else {
         build_target_machine(output_kind)?
     };
+    let emit_key = if options.target.is_wasm() {
+        "codegen.emit_wasm_failed"
+    } else {
+        "codegen.emit_object_failed"
+    };
     target_machine
         .write_to_file(
             &compiler.module,
             inkwell::targets::FileType::Object,
             object_path,
         )
-        .map_err(|e| {
-            anyhow!(
-                "failed to emit {} file {}: {e}",
-                if options.target.is_wasm() {
-                    "wasm"
-                } else {
-                    "object"
-                },
-                object_path.display()
-            )
-        })?;
+        .map_err(|e| output_write_error(emit_key, object_path, &e.to_string()))?;
 
     let ir_path = if options.emit_ir {
         let mut ir_path = object_path.to_path_buf();
@@ -700,7 +695,7 @@ pub fn compile_v130_lowered_with_gate(
         compiler
             .module
             .print_to_file(&ir_path)
-            .map_err(|e| anyhow!("failed to write LLVM IR {}: {e}", ir_path.display()))?;
+            .map_err(|e| output_write_error("codegen.write_ir_failed", &ir_path, &e.to_string()))?;
         Some(ir_path)
     } else {
         None
@@ -710,6 +705,19 @@ pub fn compile_v130_lowered_with_gate(
         object_path: object_path.to_path_buf(),
         ir_path,
     })
+}
+
+/// Class U (A19-2 1.3): an output file the environment would not let us write
+/// (read-only or missing directory, full disk). The OS error text is passed
+/// as a field and is not translated.
+fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
+    anyhow::Error::new(crate::messages::CatalogError::new(
+        key,
+        &[
+            ("path", path.display().to_string()),
+            ("os_error", os_error.to_string()),
+        ],
+    ))
 }
 
 // =========================================================================

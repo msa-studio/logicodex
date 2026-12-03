@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "record": "stage-b-known-lowering-gaps",
-  "authority": "docs/governance/stage-b-pr19-amendment-a19-1.md (A19-1 2.2, class R) and docs/governance/stage-b-audit-response-aud-1.md (B-Q1)",
+  "authority": "docs/governance/stage-b-pr19-amendment-a19-1.md (A19-1 2.2, class R), docs/governance/stage-b-audit-response-aud-1.md (B-Q1) and docs/governance/stage-b-pr19-decisions-a19-2-and-aud2-response.md (A19-2 1.3)",
   "invariant": "Every program accepted by `logicodex check` must compile, or be listed here with a gap ID and its owning PR. This file must be empty for Stage B closure (PR-29/PR-30).",
   "created_by": "PR-19 / NR-2 M2",
   "classification_record": "docs/governance/nr2-message-classification.json",
@@ -10,12 +10,12 @@
       "id": "LG-001",
       "summary": "By-value array parameters and array return values pass `check` but are rejected when compiling",
       "owning_pr": "PR-26b",
-      "site": "src/codegen.rs (LLVM module verification after lowering; HirExprKind::ArrayLiteral arm of emit_hir_expr; semantic-gate re-check at compile entry)",
+      "site": "src/codegen.rs (HirExprKind::ArrayLiteral arm of emit_hir_expr; semantic-gate re-check at compile entry)",
       "catalog_keys": [
-        "codegen.module_verification_failed",
         "codegen.array_literal_not_local_initializer",
         "codegen.semantic_gate_rejected_lowered_input"
       ],
+      "class_i_reproducer": "The by-value array parameter probe below also reaches LLVM module verification, which is class I (A19-2 1.3): it is reported as an internal compiler error, not as a class R rejection, and is the known defect reproducer for that path. PR-26b removes the defect; PR-25's B-Q1 property test is the systematic guard.",
       "probe": "function len3(xs: [I64; 3]) -> I64 begin return 3; end; main calls len3 with a [I64; 3] local",
       "check": "PASS",
       "compile": "FAIL: LLVM module verification failed: Call parameter type does not match function signature (parameter); array literals are only supported as typed local initializers (return)",
@@ -80,7 +80,8 @@
       ],
       "probe": "let xs: [I64; 3] = [1, 2, 3]; let i: I64 = 1; return xs[i]; compiled with --target wasm (the hosted non-Linux-x86_64 arm is the same rejection and was not probed: the probe host is Linux x86_64)",
       "check": "PASS",
-      "compile": "FAIL: runtime array bounds failure action is not implemented for the wasm target"
+      "compile": "FAIL: runtime array bounds failure action is not implemented for the wasm target",
+      "exit_path": "A19-2 1.3: intended D1 behaviour, but the rejection happens in codegen, so `check` accepts what `compile` rejects. PR-26b moves it into `semantic_gate` using the target class PR-17 already passes in (`IoGate.target`; may be renamed to a general `TargetClass` field). It then becomes class U and this entry leaves the gaps file."
     },
     {
       "id": "LG-007",
@@ -94,5 +95,6 @@
       "check": "PASS",
       "compile": "FAIL: type Array { .. } is not lowered in callable signatures yet"
     }
-  ]
+  ],
+  "classification_rule": "R = a known, intentional `not supported in Stage B` rejection that lives in codegen; I = anything that indicates a compiler defect; U = anything the user or environment can cause. Only R entries are listed here (LG-001..LG-007)."
 }
