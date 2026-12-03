@@ -634,7 +634,7 @@ pub mod nr3_scan {
         chars
             .into_iter()
             .enumerate()
-            .filter_map(|(n, c)| (!removed[n]).then_some(c))
+            .map(|(n, c)| if removed[n] && c != '\n' { ' ' } else { c })
             .collect()
     }
 
@@ -684,7 +684,15 @@ pub mod nr3_scan {
                 out.push('\\');
                 break;
             };
-            if escape == 'x'
+            if escape == '\n' || escape == '\r' {
+                i += 2;
+                if escape == '\r' && chars.get(i) == Some(&'\n') {
+                    i += 1;
+                }
+                while chars.get(i).is_some_and(|c| c.is_whitespace()) {
+                    i += 1;
+                }
+            } else if escape == 'x'
                 && chars.get(i + 2).is_some_and(|c| c.is_ascii_hexdigit())
                 && chars.get(i + 3).is_some_and(|c| c.is_ascii_hexdigit())
             {
@@ -2644,6 +2652,7 @@ fn language_scan_decodes_escaped_literal_bodies() {
     for source in [
         r#"let x = "\x72\x61\x6c\x61\x74";"#,
         r#"let x = "\u{72}\u{61}\u{6c}\u{61}\u{74}";"#,
+        "let x = \"ral\\\n    at\";",
     ] {
         let mut hits = BTreeSet::new();
         language_hits_in("src/x.rs", source, &list, false, &mut hits);
@@ -2710,12 +2719,21 @@ fn hidden() {
 fn production() { let x = "kept"; }
 "####;
     let code = production_code_source(source);
+    assert_eq!(code.lines().count(), source.lines().count());
     assert!(code.contains("fn production"));
     assert!(!code.contains("HIDDEN"));
     assert!(!code.contains("fn hidden"));
     assert!(code.contains("kept"));
     let malformed = "#[cfg(test)] fn not_removed( { let x = r#\"cfg\"#;";
     assert!(production_code_source(malformed).contains("not_removed"));
+}
+
+#[test]
+fn production_removal_preserves_line_numbers_after_cfg_test_items() {
+    let source = "#[cfg(test)]\nmod tests { const HIDDEN: &str = \"hidden\"; }\nfn production() { let message = \"kept\"; }\n";
+    let code = production_code_source(source);
+    assert_eq!(code.lines().count(), source.lines().count());
+    assert_eq!(string_literals(&code), vec![(3, "kept".to_string())]);
 }
 
 #[test]

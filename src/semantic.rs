@@ -119,7 +119,7 @@ pub enum SemanticError {
     #[error("CRITICAL: Actor `{name}` does not exist — must be declared before use")]
     ActorNotFound { name: String },
     #[error(
-        "CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving mailbox does not exist"
+        "CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving Kotak does not exist"
     )]
     InvalidChannelTopology { from: String, to: String },
     #[error("CRITICAL: Actor `{name}` is already declared")]

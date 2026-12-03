@@ -2,12 +2,12 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Exact candidate/review-record head: `8dc9858b63a3977e2d258f5236a685720e2878dd` (`docs: update PR-20 scanner review validation`)
+- Exact candidate/review-record head: `88658ac` (`docs: bind PR-20 review record to exact head`)
 - Validated implementation head: `7f41535957c513a5540ac1781cfd5d3197edbaa0` (`fix: close PR-20 scanner bypasses`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
-- This record binds the exact candidate/review-record head to the validated implementation head. The review-record head is docs-only; the validated implementation range is `670983d..7f41535`, while the exact candidate/review-record range is `670983d..8dc9858`. It does not authorize push, merge, release, or Stage B closure.
+- This record distinguishes the exact candidate/review-record head from the validated implementation head. The review-record head is docs-only; the validated implementation range is `670983d..7f41535`, while the exact candidate/review-record range is `670983d..88658ac`. It does not authorize push, merge, release, or Stage B closure.
 
-## Commits (baseline..exact candidate/review-record head `8dc9858`; validated implementation head `7f41535`)
+## Commits (baseline..exact candidate/review-record head `88658ac`; validated implementation head `7f41535`)
 
 | SHA | Subject |
 |---|---|
@@ -40,7 +40,7 @@
 | `17e91f0` | fix: reject non-ASCII byte string bodies |
 | `3ee9ef1` | docs: update PR-20 scanner review record |
 | `7f41535` | fix: close PR-20 scanner bypasses |
-| `8dc9858` | docs: update PR-20 scanner review validation |
+| `88658ac` | docs: bind PR-20 review record to exact head |
 
 ## A20-1 scope
 
@@ -52,7 +52,7 @@
 
 ## Changed files
 
-`git diff --shortstat 670983d..7f41535` for the validated implementation: **28 files changed, 5662 insertions(+), 757 deletions(-)** (6419 changed lines). The exact candidate/review-record range `670983d..8dc9858` is **28 files changed, 5664 insertions(+), 757 deletions(-)** (6421 changed lines); its two additional lines are docs-only review-record updates. This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
+`git diff --shortstat 670983d..7f41535` for the validated implementation: **28 files changed, 5662 insertions(+), 757 deletions(-)** (6419 changed lines). The exact candidate/review-record range `670983d..88658ac` is **28 files changed, 5667 insertions(+), 757 deletions(-)** (6424 changed lines); its five additional lines are docs-only review-record updates. This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
 
 | Group | Files | Insertions | Deletions |
 |---|---|---|---|
@@ -137,16 +137,16 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (validated implementation `7f41535`; exact candidate/review-record head `8dc9858`)
+## Validation (validated implementation `7f41535`; exact candidate/review-record head `88658ac`)
 
 | Command | Result |
 |---|---|
-| `cargo test --locked --test nr3_enforcement -- --nocapture` | 33 passed, 0 failed |
-| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 56 passed, 0 failed (includes the mechanically included authorized scanner support module) |
+| `cargo test --locked --test nr3_enforcement -- --nocapture` | 34 passed, 0 failed |
+| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 57 passed, 0 failed (includes the mechanically included authorized scanner support module) |
 | `cargo fmt --all -- --check` | exit 0 |
 | `git diff --check` | exit 0 |
 | `cargo test --locked` | exit 0; all test binaries and doc-tests passed |
 | `make quick` | `quick_integrity=PASS` |
-| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1178` |
+| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1180` |
 
 The focused enforcement run includes the shared lossless scanner, every cited literal and whitespace form, structural production scanning after `cfg(test)` modules, Tier2 module/import/path variants, and fail-closed malformed string and character syntax cases. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
