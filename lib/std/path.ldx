@@ -27,3 +27,262 @@ end
 public function select_by_empty_path_i64(path: String, when_empty: I64, when_nonempty: I64) -> I64 begin
     return core.text.select_by_empty_i64(path, when_empty, when_nonempty);
 end
+
+// ---------------------------------------------------------------------------
+// Stage B (PR-18, PA-1..PA-3): lexical path operations over `STR[1024]`.
+//
+// Written in Logicodex on the core.text intrinsics; nothing here touches the
+// filesystem. POSIX `/` is the only separator. Destination writers take an
+// `INOUT dst: STR[1024]` that is cleared first and then filled; a result that
+// does not fit the destination fails with runtime 1002 (no truncation).
+//
+//   path_join(dst, a, b)        b absolute -> b; a empty -> b; b empty -> a;
+//                               otherwise a + "/" + b (no doubled separator)
+//   path_normalize(dst, p)      collapse "//", drop ".", resolve ".." lexically;
+//                               "/.." -> "/"; relative ".." that cannot be
+//                               resolved is kept; trailing "/" dropped; an empty
+//                               relative result is "."
+//   path_basename(dst, p)       last component; trailing "/" ignored; "/" -> "/"
+//   path_dirname(dst, p)        everything before the last component; no
+//                               directory part -> "."; root -> "/"
+//   path_extension(dst, p)      text after the last "." of the basename,
+//                               without the dot; "" when the basename has no dot
+//                               or only a leading dot (".bashrc")
+//   path_is_absolute(p) -> Bool starts with "/"
+//
+// Private helpers carry the `path_` prefix so they cannot collide with callers.
+
+// Index of the last "/" in `t`, or -1 when there is none.
+function path_last_slash(t: STR[1024]) -> I64 begin
+    let i: I64 = text_len(t) - 1;
+    while i >= 0 begin
+        if text_byte_at(t, i) == 47 begin
+            return i;
+        end
+        i = i - 1;
+    end
+    return -1;
+end
+
+// Append the component `p[start..stop)` to `dst`, inserting one "/" first
+// when `dst` already holds a component.
+function path_push_component(INOUT dst: STR[1024], p: STR[1024], start: I64, stop: I64) begin
+    let n: I64 = text_len(dst);
+    if n > 0 begin
+        if text_byte_at(dst, n - 1) != 47 begin
+            text_push_byte(dst, 47);
+        end
+    end
+    let piece: STR[1024] = "";
+    text_slice(piece, p, start, stop);
+    text_append(dst, piece);
+end
+
+// Drop the last component of `dst`. `is_abs` keeps the leading "/" root.
+function path_pop_component(INOUT dst: STR[1024], is_abs: I64) begin
+    let idx: I64 = path_last_slash(dst);
+    let keep: I64 = 0;
+    if idx > 0 begin
+        keep = idx;
+    end
+    if idx == 0 begin
+        keep = 1;
+        if is_abs == 0 begin
+            keep = 0;
+        end
+    end
+    let rest: STR[1024] = "";
+    text_slice(rest, dst, 0, keep);
+    text_copy(dst, rest);
+end
+
+// 1 when the last component of `dst` is "..".
+function path_ends_with_dotdot(dst: STR[1024]) -> I64 begin
+    let n: I64 = text_len(dst);
+    let start: I64 = path_last_slash(dst) + 1;
+    if n - start == 2 begin
+        if text_byte_at(dst, start) == 46 begin
+            if text_byte_at(dst, start + 1) == 46 begin
+                return 1;
+            end
+        end
+    end
+    return 0;
+end
+
+public function path_is_absolute(p: STR[1024]) -> Bool begin
+    if text_len(p) == 0 begin
+        return false;
+    end
+    return text_byte_at(p, 0) == 47;
+end
+
+public function path_join(INOUT dst: STR[1024], a: STR[1024], b: STR[1024]) begin
+    text_clear(dst);
+    let b_abs: I64 = 0;
+    if text_len(b) > 0 begin
+        if text_byte_at(b, 0) == 47 begin
+            b_abs = 1;
+        end
+    end
+    if b_abs == 1 begin
+        text_copy(dst, b);
+    end else begin
+        text_copy(dst, a);
+        if text_len(b) > 0 begin
+            let n: I64 = text_len(dst);
+            if n > 0 begin
+                if text_byte_at(dst, n - 1) != 47 begin
+                    text_push_byte(dst, 47);
+                end
+            end
+            text_append(dst, b);
+        end
+    end
+end
+
+public function path_normalize(INOUT dst: STR[1024], p: STR[1024]) begin
+    text_clear(dst);
+    let is_abs: I64 = 0;
+    if path_is_absolute(p) begin
+        is_abs = 1;
+        text_push_byte(dst, 47);
+    end
+    let len: I64 = text_len(p);
+    let i: I64 = 0;
+    while i < len begin
+        if text_byte_at(p, i) == 47 begin
+            i = i + 1;
+        end else begin
+            let j: I64 = i;
+            while j < len begin
+                if text_byte_at(p, j) == 47 begin
+                    break;
+                end
+                j = j + 1;
+            end
+            let size: I64 = j - i;
+            let is_dot: I64 = 0;
+            let is_dotdot: I64 = 0;
+            if text_byte_at(p, i) == 46 begin
+                if size == 1 begin
+                    is_dot = 1;
+                end
+                if size == 2 begin
+                    if text_byte_at(p, i + 1) == 46 begin
+                        is_dotdot = 1;
+                    end
+                end
+            end
+            if is_dotdot == 1 begin
+                let n: I64 = text_len(dst);
+                if n == 0 begin
+                    path_push_component(dst, p, i, j);
+                end else begin
+                    if is_abs == 1 begin
+                        if n > 1 begin
+                            path_pop_component(dst, is_abs);
+                        end
+                    end else begin
+                        if path_ends_with_dotdot(dst) == 1 begin
+                            path_push_component(dst, p, i, j);
+                        end else begin
+                            path_pop_component(dst, is_abs);
+                        end
+                    end
+                end
+            end else begin
+                if is_dot == 0 begin
+                    path_push_component(dst, p, i, j);
+                end
+            end
+            i = j;
+        end
+    end
+    if text_len(dst) == 0 begin
+        text_push_byte(dst, 46);
+    end
+end
+
+public function path_basename(INOUT dst: STR[1024], p: STR[1024]) begin
+    text_clear(dst);
+    let stop: I64 = text_len(p);
+    while stop > 0 begin
+        if text_byte_at(p, stop - 1) != 47 begin
+            break;
+        end
+        stop = stop - 1;
+    end
+    if stop == 0 begin
+        if text_len(p) > 0 begin
+            text_push_byte(dst, 47);
+        end
+    end else begin
+        let start: I64 = stop;
+        while start > 0 begin
+            if text_byte_at(p, start - 1) == 47 begin
+                break;
+            end
+            start = start - 1;
+        end
+        text_slice(dst, p, start, stop);
+    end
+end
+
+public function path_dirname(INOUT dst: STR[1024], p: STR[1024]) begin
+    text_clear(dst);
+    let len: I64 = text_len(p);
+    let stop: I64 = len;
+    while stop > 0 begin
+        if text_byte_at(p, stop - 1) != 47 begin
+            break;
+        end
+        stop = stop - 1;
+    end
+    if stop == 0 begin
+        if len > 0 begin
+            text_push_byte(dst, 47);
+        end else begin
+            text_push_byte(dst, 46);
+        end
+    end else begin
+        let k: I64 = stop - 1;
+        while k >= 0 begin
+            if text_byte_at(p, k) == 47 begin
+                break;
+            end
+            k = k - 1;
+        end
+        if k < 0 begin
+            text_push_byte(dst, 46);
+        end else begin
+            let d: I64 = k;
+            while d > 0 begin
+                if text_byte_at(p, d - 1) != 47 begin
+                    break;
+                end
+                d = d - 1;
+            end
+            if d == 0 begin
+                text_push_byte(dst, 47);
+            end else begin
+                text_slice(dst, p, 0, d);
+            end
+        end
+    end
+end
+
+public function path_extension(INOUT dst: STR[1024], p: STR[1024]) begin
+    text_clear(dst);
+    let base: STR[1024] = "";
+    path_basename(base, p);
+    let n: I64 = text_len(base);
+    let k: I64 = n - 1;
+    while k > 0 begin
+        if text_byte_at(base, k) == 46 begin
+            text_slice(dst, base, k + 1, n);
+            break;
+        end
+        k = k - 1;
+    end
+end

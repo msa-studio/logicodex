@@ -28,7 +28,26 @@ functions = [
   "not_empty_path_i64",
   "same_emptiness_path_i64",
   "select_by_empty_path_i64",
+  "path_is_absolute",
+  "path_join",
+  "path_normalize",
+  "path_basename",
+  "path_dirname",
+  "path_extension",
 ]
+
+# Stage B (PR-18, PA-1..PA-3) signatures. The strict contract schema has no
+# signature key, so they are recorded here; `STR[1024]` is the fixed path
+# capacity and a result that does not fit `dst` fails with runtime 1002.
+#   path_is_absolute(p: STR[1024]) -> Bool
+#   path_join(INOUT dst: STR[1024], a: STR[1024], b: STR[1024])
+#   path_normalize(INOUT dst: STR[1024], p: STR[1024])
+#   path_basename(INOUT dst: STR[1024], p: STR[1024])
+#   path_dirname(INOUT dst: STR[1024], p: STR[1024])
+#   path_extension(INOUT dst: STR[1024], p: STR[1024])
+# The verifier supports `expect_i64` only (A18-1.3), so no case covers these
+# functions here; `tests/std_path_stage_b.rs` proves their behaviour natively.
+# `expect_bool` / `expect_text` back-fill is PR-26b scope.
 
 [constraints]
 allowed_imports = ["core.*"]
