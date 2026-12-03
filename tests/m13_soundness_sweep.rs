@@ -168,7 +168,10 @@ fn locals_cannot_be_declared_without_an_initializer() {
         ("integer", "    let x: I64;\n    return x;"),
     ] {
         let (ok, _) = check(label, &main_fn(body));
-        assert!(!ok, "{label}: declaration without initializer must not parse");
+        assert!(
+            !ok,
+            "{label}: declaration without initializer must not parse"
+        );
     }
 }
 
@@ -224,9 +227,18 @@ fn two_arguments_from_one_local_are_rejected_when_inout_is_involved() {
 #[test]
 fn one_local_cannot_be_moved_twice_by_one_construct() {
     for (label, body) in [
-        ("sink_sink", "    let a: STR[4] = \"a\";\n    return eat2(a, a);"),
-        ("ctor", "    let a: STR[4] = \"a\";\n    let q: Pair = Pair(a, a);\n    return 0;"),
-        ("array", "    let a: STR[4] = \"a\";\n    let arr: [STR[4]; 2] = [a, a];\n    return 0;"),
+        (
+            "sink_sink",
+            "    let a: STR[4] = \"a\";\n    return eat2(a, a);",
+        ),
+        (
+            "ctor",
+            "    let a: STR[4] = \"a\";\n    let q: Pair = Pair(a, a);\n    return 0;",
+        ),
+        (
+            "array",
+            "    let a: STR[4] = \"a\";\n    let arr: [STR[4]; 2] = [a, a];\n    return 0;",
+        ),
     ] {
         assert_rejected(label, &main_fn(body), "UseAfterMove");
     }

@@ -201,6 +201,10 @@
       "ms": "Ralat: Fungsi yang memulangkan {type} mesti mempunyai laluan return yang dijamin",
       "en": "Error: Function returning {type} must have a guaranteed return path"
     },
+    "semantic_gate.partial_move_not_supported": {
+      "ms": "Ralat: Medan atau elemen berjenis afin tidak boleh dipindahkan keluar daripada agregat",
+      "en": "Error: Affine field or element cannot be moved out of an aggregate"
+    },
     "semantic_gate.print_owned_text": {
       "ms": "Ralat: `print` tidak menerima teks bermilik STR[N]",
       "en": "Error: `print` does not accept owned text STR[N]"
