@@ -1,7 +1,7 @@
 // =========================================================================
 // Network Reactor: Service Manifest + Registry
 //
-// Servis dideklarasikan secara deklaratif dalam kod sumber Logicodex:
+// Services are declared declaratively in Logicodex source code:
 //
 //   service WebServer {
 //       port: 443,
@@ -10,42 +10,42 @@
 //       policy: Block,
 //   }
 //
-// Kompiler akan:
-//   1. Daftarkan servis ke dalam ServiceRegistry
-//   2. Verify requires gate ada dalam CapabilityTopology
-//   3. Generate Service record dalam .cap file
-//   4. Kompiler-reject servis dengan gate tak sah / port duplicate
+// The compiler will:
+//   1. Register the service in the ServiceRegistry
+//   2. Verify that the requires gate exists in the CapabilityTopology
+//   3. Generate a Service record in the .cap file
+//   4. The compiler rejects services with an invalid gate / duplicate port
 //
-// Tiada bind(), listen(), accept() manual. Semua diuruskan oleh
-// Reactor berdasarkan manifest.
+// No manual bind(), listen(), accept(). Everything is handled by the
+// Reactor based on the manifest.
 // =========================================================================
 
 use super::policy::{BackpressurePolicy, PolicyConfig};
 use crate::tier2::gate::GateRef;
 use std::collections::HashMap;
 
-/// Manifest satu servis rangkaian.
-/// Dideklarasikan oleh programmer dalam kod .ldx
+/// Manifest of one network service.
+/// Declared by the programmer in .ldx code
 #[derive(Debug, Clone)]
 pub struct Service {
-    /// Nama servis (unik dalam satu program)
+    /// Service name (unique within one program)
     pub name: String,
     /// Port TCP/UDP
     pub port: u16,
-    /// Gate yang diperlukan oleh servis ini (diverifikasi oleh CapabilityTopology)
+    /// Gate required by this service (verified by the CapabilityTopology)
     pub requires_gate: Option<GateRef>,
-    /// Nama handler function/actor
+    /// Name of the handler function/actor
     pub handler: String,
-    /// Polisi backpressure
+    /// Backpressure policy
     pub policy: BackpressurePolicy,
-    /// Konfigurasi polisi lengkap
+    /// Full policy configuration
     pub policy_config: PolicyConfig,
-    /// Servis aktif atau tidak
+    /// Whether the service is active
     pub enabled: bool,
 }
 
 impl Service {
-    /// Cipta servis baru.
+    /// Create a new service.
     pub fn new(
         name: impl Into<String>,
         port: u16,
@@ -62,25 +62,25 @@ impl Service {
         }
     }
 
-    /// Tetapkan gate yang diperlukan.
+    /// Set the required gate.
     pub fn with_gate(mut self, gate: GateRef) -> Self {
         self.requires_gate = Some(gate);
         self
     }
 
-    /// Tetapkan polisi backpressure.
+    /// Set the backpressure policy.
     pub fn with_policy(mut self, policy: BackpressurePolicy) -> Self {
         self.policy = policy;
         self
     }
 
-    /// Tetapkan konfigurasi polisi.
+    /// Set the policy configuration.
     pub fn with_config(mut self, config: PolicyConfig) -> Self {
         self.policy_config = config;
         self
     }
 
-    /// Format sebagai service manifest (untuk .cap file).
+    /// Format as a service manifest (for the .cap file).
     pub fn to_manifest(&self) -> Vec<String> {
         let mut lines = Vec::new();
         lines.push(format!("service {} {{", self.name));
@@ -96,35 +96,35 @@ impl Service {
         lines
     }
 
-    /// Check jika servis ini menggunakan port raw / sensitif.
+    /// Check whether this service uses a raw / sensitive port.
     pub fn is_sensitive(&self) -> bool {
         self.port < 1024 // well-known ports
     }
 }
 
 // ─── ServiceRegistry ───
-/// Pendaftaran semua servis dalam satu program.
-/// Dibina semasa Pass 1 dan diverifikasi semasa Pass 2.
+/// Registration of all services in one program.
+/// Built during Pass 1 and verified during Pass 2.
 #[derive(Debug, Default)]
 pub struct ServiceRegistry {
-    /// Semua servis: name → Service
+    /// All services: name → Service
     services: HashMap<String, Service>,
-    /// Port → service name (elak duplicate port)
+    /// Port → service name (avoid duplicate ports)
     port_map: HashMap<u16, String>,
-    /// Servis mengikut keadaan
+    /// Services by state
     enabled_services: Vec<String>,
 }
 
 impl ServiceRegistry {
-    /// Registry kosong.
+    /// Empty registry.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Daftarkan satu servis.
-    /// Mengembalikan error jika nama atau port sudah digunakan.
+    /// Register one service.
+    /// Returns an error if the name or port is already in use.
     pub fn register(&mut self, service: Service) -> Result<(), ServiceRegistryError> {
-        // Check duplicate nama
+        // Check for a duplicate name
         if self.services.contains_key(&service.name) {
             return Err(ServiceRegistryError::DuplicateName(service.name.clone()));
         }
@@ -151,47 +151,47 @@ impl ServiceRegistry {
         Ok(())
     }
 
-    /// Cari servis mengikut nama.
+    /// Find a service by name.
     pub fn get(&self, name: &str) -> Option<&Service> {
         self.services.get(name)
     }
 
-    /// Cari servis mengikut port.
+    /// Find a service by port.
     pub fn by_port(&self, port: u16) -> Option<&Service> {
         self.port_map.get(&port).and_then(|name| self.services.get(name))
     }
 
-    /// Check jika nama servis wujud.
+    /// Check whether the service name exists.
     pub fn has_service(&self, name: &str) -> bool {
         self.services.contains_key(name)
     }
 
-    /// Check jika port sudah digunakan.
+    /// Check whether the port is already in use.
     pub fn has_port(&self, port: u16) -> bool {
         self.port_map.contains_key(&port)
     }
 
-    /// Bilangan servis.
+    /// Number of services.
     pub fn len(&self) -> usize {
         self.services.len()
     }
 
-    /// Semua nama servis.
+    /// All service names.
     pub fn service_names(&self) -> Vec<String> {
         self.services.keys().cloned().collect()
     }
 
-    /// Servis yang aktif.
+    /// Active services.
     pub fn enabled_names(&self) -> &[String] {
         &self.enabled_services
     }
 
-    /// Semua port yang didaftarkan.
+    /// All registered ports.
     pub fn ports(&self) -> Vec<u16> {
         self.port_map.keys().cloned().collect()
     }
 
-    /// Serialize semua servis ke format manifest (untuk .cap).
+    /// Serialize all services to the manifest format (for .cap).
     pub fn serialize_manifests(&self) -> Vec<String> {
         let mut lines = Vec::new();
         lines.push("## SERVICES".to_string());
@@ -202,8 +202,8 @@ impl ServiceRegistry {
         lines
     }
 
-    /// Verify: setiap requires_gate mesti ada dalam CapabilityTopology.
-    /// Ini dipanggil semasa Pass 2.
+    /// Verify: every requires_gate must exist in the CapabilityTopology.
+    /// This is called during Pass 2.
     pub fn verify_gates(&self, available_gates: &[String]) -> Vec<GateVerificationError> {
         let mut errors = Vec::new();
         for service in self.services.values() {
@@ -220,7 +220,7 @@ impl ServiceRegistry {
         errors
     }
 
-    /// Statistik registry.
+    /// Registry statistics.
     pub fn stats(&self) -> ServiceRegistryStats {
         let total = self.services.len();
         let sensitive = self.services.values().filter(|s| s.is_sensitive()).count();
@@ -236,7 +236,7 @@ impl ServiceRegistry {
     }
 }
 
-/// Statistik ServiceRegistry.
+/// ServiceRegistry statistics.
 #[derive(Debug, Clone)]
 pub struct ServiceRegistryStats {
     pub total_services: usize,
@@ -246,7 +246,7 @@ pub struct ServiceRegistryStats {
     pub ports_used: usize,
 }
 
-/// Error pendaftaran servis.
+/// Service registration error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServiceRegistryError {
     DuplicateName(String),
@@ -257,10 +257,10 @@ impl std::fmt::Display for ServiceRegistryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ServiceRegistryError::DuplicateName(name) => {
-                write!(f, "Servis '{}' sudah didaftarkan", name)
+                write!(f, "Service '{}' is already registered", name)
             }
             ServiceRegistryError::DuplicatePort { port, existing, new_service } => {
-                write!(f, "Port {} sudah digunakan oleh '{}' — cuba didaftarkan oleh '{}'", port, existing, new_service)
+                write!(f, "Port {} is already used by '{}' — attempted registration by '{}'", port, existing, new_service)
             }
         }
     }
@@ -268,7 +268,7 @@ impl std::fmt::Display for ServiceRegistryError {
 
 impl std::error::Error for ServiceRegistryError {}
 
-/// Error verifikasi gate.
+/// Gate verification error.
 #[derive(Debug, Clone)]
 pub struct GateVerificationError {
     pub service_name: String,

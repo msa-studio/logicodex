@@ -3385,5 +3385,1695 @@
    "class": "U",
    "key": "cli.internal_compiler_error"
   }
- ]
+ ],
+ "m3": {
+  "authority": "docs/governance/stage-b-pr20-amendment-a20-1.md section A20-1.3 and A20-1.5",
+  "baseline": "ac3fdad",
+  "rule": "A site is U only if some `logicodex` CLI command path can show it to a user; otherwise I (developer text, English only). Each file records two separate facts: `file_reachable` (code in the file can execute on a CLI command path) and `user_visible` (a message site in the file can reach a user). `user_visible` implies `file_reachable`; a file may be reachable and not user-visible (for example `src/tier2/gate.rs`, whose parse error is discarded). Class I is allowed only for a file with `user_visible=false` whose `evidence` checks pass mechanically (tests/nr3_enforcement.rs). A site is any line with a prose string literal (two or more words) or an output construct (`#[error(`, `panic!`, `.expect(`, `unreachable!`, `anyhow!`, `bail!`, `println!`/`eprintln!`/`print!`, `write!`/`writeln!`) in non-test code with comments stripped.",
+  "result": "No M3 site is user-visible, so no site is class U or R: no catalog key and no known-lowering-gap entry is added. 19 M3 files are not reachable from a CLI command; `src/tier2/gate.rs` is file-reachable through `validate_capabilities` but its `GateParseError` text is discarded, so it is not user-visible. All Malay and mixed-language text in these files was replaced by English developer text (not user-visible) or removed (comments); Malay capability-gate operation names and policy/handle aliases are behaviour and are listed in tests/fixtures/nr3_allowlist.txt.",
+  "scope_files": [
+   "src/net/affinity.rs",
+   "src/net/connection.rs",
+   "src/net/event.rs",
+   "src/net/host_reactor.rs",
+   "src/net/mod.rs",
+   "src/net/policy.rs",
+   "src/net/reactor.rs",
+   "src/net/service.rs",
+   "src/net/shard_local_pool.rs",
+   "src/net/sharded_reactor.rs",
+   "src/semantic.rs",
+   "src/semantic/type_checker.rs",
+   "src/tier2/capability_ir.rs",
+   "src/tier2/ctl_mapper.rs",
+   "src/tier2/gate.rs",
+   "src/tier2/metadata.rs",
+   "src/tier2/mod.rs",
+   "src/tier2/pass.rs",
+   "src/tier2/shard.rs",
+   "src/tier2/topology.rs"
+  ],
+  "files": [
+   {
+    "file": "src/net/affinity.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/connection.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/event.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/host_reactor.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/mod.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/policy.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/reactor.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/service.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/shard_local_pool.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/net/sharded_reactor.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "not_compiled",
+      "note": "src/net is not a module of the library or the binary: `src/lib.rs` has `pub mod net` commented out, `src/main.rs` has no `mod net`, and no other src file references `crate::net::`. The directory is never compiled, so no CLI command can reach any text in it."
+     }
+    ]
+   },
+   {
+    "file": "src/semantic.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "no_external_references",
+      "note": "`semantic.rs` (legacy `Analyzer`, `SemanticError`) and `semantic/type_checker.rs` (`TypeChecker`) are referenced by no non-M3 source file. The only external use is `src/tier2/pass.rs` (`SemanticError`), itself unreachable from the CLI. `main.rs` declares `mod semantic` under `#[allow(dead_code)]` and its Analyzer mentions are comments; `tests/semantic_authority_boundary.rs` pins that the Analyzer is not wired into main or codegen."
+     }
+    ]
+   },
+   {
+    "file": "src/semantic/type_checker.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "no_external_references",
+      "note": "`semantic.rs` (legacy `Analyzer`, `SemanticError`) and `semantic/type_checker.rs` (`TypeChecker`) are referenced by no non-M3 source file. The only external use is `src/tier2/pass.rs` (`SemanticError`), itself unreachable from the CLI. `main.rs` declares `mod semantic` under `#[allow(dead_code)]` and its Analyzer mentions are comments; `tests/semantic_authority_boundary.rs` pins that the Analyzer is not wired into main or codegen."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/capability_ir.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/ctl_mapper.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/gate.rs",
+    "file_reachable": true,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. `gate.rs` is therefore file-reachable."
+     },
+     {
+      "check": "tier2_parse_error_discarded",
+      "note": "`GateRef::parse` returns `GateParseError` (its `Display` text is in `gate.rs`). Every `GateRef::parse` call site in the repository is enumerated (all `.rs` files outside `target/`) and must match an expected list, with no alias, glob or qualified-path use and no `GateParseError` mention outside `src/tier2/gate.rs` and `src/tier2/mod.rs`: `src/main.rs` (1 call) and `tests/capability_fabric.rs` (4 calls). The `main.rs` call is the sole scrutinee of a two-arm `match` in `validate_capabilities` whose error arm is exactly `Err(_)` (the error is never bound) and whose body renders catalog key `cli.capability_malformed`, so no `gate.rs` message text is user-visible on a CLI path. The `capability_fabric.rs` calls sit in `#[test]` functions of an integration-test target that no other source names, so they are not a CLI path. `GateParseError` is public library API (`pub mod tier2`); A20-1 defines U by `logicodex` CLI command paths, so a library consumer printing it is outside this classification."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/metadata.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/mod.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/pass.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/shard.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   },
+   {
+    "file": "src/tier2/topology.rs",
+    "file_reachable": false,
+    "user_visible": false,
+    "evidence": [
+     {
+      "check": "tier2_entry_points",
+      "note": "`src/main.rs` `validate_capabilities` is the only code outside `src/tier2/` that names `tier2::`; it calls `tier2::gate::all_standard_domains()` and `tier2::gate::GateRef::parse(req)`, both defined in `src/tier2/gate.rs`. Only `gate.rs` has code on a CLI command path. This file defines nothing either call uses, so none of its code runs from the CLI."
+     }
+    ]
+   }
+  ],
+  "counts": {
+   "total": 203,
+   "U": 0,
+   "R": 0,
+   "I": 203
+  },
+  "sites": [
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 26,
+    "text": "CPU affinity is not supported on this platform"
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 29,
+    "text": "Invalid core ID {} (max: {})"
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 31,
+    "text": "System error: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 66,
+    "text": "sched_setaffinity(core={}) returned {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 84,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 85,
+    "text": "logicodex: macOS CPU affinity for core {} — "
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 86,
+    "text": "thread_policy_set is not used in the sandbox (requires the Mach framework)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 102,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 103,
+    "text": "logicodex: Windows CPU affinity for core {} — "
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 104,
+    "text": "SetThreadAffinityMask requires kernel32 (use the CallableRegistry FFI)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/affinity.rs",
+    "key": "ice",
+    "line": 153,
+    "text": "CPU cores: {} | current core: {} | platform: {}-{}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 267,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 268,
+    "text": "logicodex: Connection fd={} closed (RAII) — service='{}', rx={}B tx={}B age={}ms"
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 287,
+    "text": "Connection closed"
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 288,
+    "text": "Read timeout"
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 289,
+    "text": "Write timeout"
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 290,
+    "text": "Buffer full"
+   },
+   {
+    "class": "I",
+    "file": "src/net/connection.rs",
+    "key": "ice",
+    "line": 291,
+    "text": "Connection tainted"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 36,
+    "text": "Invalid pin {}: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 39,
+    "text": "Invalid mode '{}'. Supported: {:?}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 42,
+    "text": "Hardware pin {} is busy"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 45,
+    "text": "Permission denied for gate: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 48,
+    "text": "Operation '{}' not implemented"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 214,
+    "text": "GPIO pins 0-127 supported"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 238,
+    "text": "Timer duration must be > 0"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 264,
+    "text": "DMA length must be > 0"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 271,
+    "text": "DMA src and dst must differ"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 311,
+    "text": "gpio-control requires 2 args: pin, mode"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 333,
+    "text": "timer-set requires 2 args: pin, micros"
+   },
+   {
+    "class": "I",
+    "file": "src/net/host_reactor.rs",
+    "key": "ice",
+    "line": 345,
+    "text": "dma-transfer requires 4 args: channel, src, dst, len"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 64,
+    "text": "logicodex: WARNING epoll_create1 failed (fd={}), reactor will use stub mode"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 112,
+    "text": "EPOLL_CTL_ADD fd={} failed: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 158,
+    "text": "EPOLL_CTL_MOD fd={} failed: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 279,
+    "text": "logicodex: Reactor started (epoll={}, {} connections)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 292,
+    "text": "logicodex: Reactor stopped"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 394,
+    "text": "logicodex: All connections closed (graceful shutdown)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 423,
+    "text": "Fd {} is already registered"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 424,
+    "text": "Maximum connections reached"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 425,
+    "text": "Unknown fd {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 426,
+    "text": "Service '{}' does not exist"
+   },
+   {
+    "class": "I",
+    "file": "src/net/reactor.rs",
+    "key": "ice",
+    "line": 427,
+    "text": "epoll error: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/service.rs",
+    "key": "ice",
+    "line": 93,
+    "text": "    max_buffer: {},"
+   },
+   {
+    "class": "I",
+    "file": "src/net/service.rs",
+    "key": "ice",
+    "line": 94,
+    "text": "    max_connections: {},"
+   },
+   {
+    "class": "I",
+    "file": "src/net/service.rs",
+    "key": "ice",
+    "line": 260,
+    "text": "Service '{}' is already registered"
+   },
+   {
+    "class": "I",
+    "file": "src/net/service.rs",
+    "key": "ice",
+    "line": 263,
+    "text": "Port {} is already used by '{}' — attempted registration by '{}'"
+   },
+   {
+    "class": "I",
+    "file": "src/net/shard_local_pool.rs",
+    "key": "ice",
+    "line": 42,
+    "text": "Budget exceeded: requested {}B, available {}B / {}B"
+   },
+   {
+    "class": "I",
+    "file": "src/net/shard_local_pool.rs",
+    "key": "ice",
+    "line": 44,
+    "text": "Cannot allocate 0 bytes"
+   },
+   {
+    "class": "I",
+    "file": "src/net/shard_local_pool.rs",
+    "key": "ice",
+    "line": 45,
+    "text": "Pool is closed"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 72,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 73,
+    "text": "logicodex: Shard {} running on core {} ({} services) [thread={:?}]"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 91,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 92,
+    "text": "logicodex: Shard {} stopped (core {})"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 170,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 171,
+    "text": "logicodex: ShardedReactor starting ({} shards, {} cores available)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 175,
+    "text": "eprintln!(\"  {}\", affinity::affinity_info());"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 185,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 186,
+    "text": "logicodex: Shard {} affinity error (non-fatal): {}"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 196,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 197,
+    "text": "logicodex: Shard {} thread exited"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 205,
+    "text": "eprintln!("
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 206,
+    "text": "logicodex: ShardedReactor started ({} threads active)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 237,
+    "text": "logicodex: Joining shard {} thread..."
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 243,
+    "text": "logicodex: ShardedReactor stopped"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 314,
+    "text": "logicodex: All shards shut down gracefully"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 336,
+    "text": "Invalid shard topology ({} violations)"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 339,
+    "text": "Shard {} does not exist"
+   },
+   {
+    "class": "I",
+    "file": "src/net/sharded_reactor.rs",
+    "key": "ice",
+    "line": 342,
+    "text": "Shard {} affinity failed: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 42,
+    "text": "variable `{0}` is already defined in this scope"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 44,
+    "text": "variable `{0}` is not defined"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 46,
+    "text": "function `{0}` is already defined"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 48,
+    "text": "hardware region `{0}` is already defined"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 50,
+    "text": "operator `{op}` requires {expected} operands but received {left} and {right}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 57,
+    "text": "binding `{name}` was declared as {declared} but expression has type {actual}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 63,
+    "text": "if condition must be Bool but received {0}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 65,
+    "text": "division by a constant zero is rejected by static analysis"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 67,
+    "text": "numeric literal {value} does not fit in declared type {ty}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 69,
+    "text": "literal address {0} has no declared hardware provenance region"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 71,
+    "text": "pointer value for `{name}` must originate from an explicit addr literal or hardware region"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 73,
+    "text": "bare address literal is rejected under {policy:?} target policy; declare a hardware region first"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 75,
+    "text": "CRITICAL: General Error Level 1 - Attempted Hardware Mutation Without Safe Zone Scope Authorization."
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 77,
+    "text": "return statement is outside a function"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 79,
+    "text": "function `{name}` returns {expected} but returned expression has type {actual}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 85,
+    "text": "break statement is outside a loop"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 87,
+    "text": "continue statement is outside a loop"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 90,
+    "text": "CRITICAL: Index {index} exceeds buffer `{name}` capacity ({capacity})"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 96,
+    "text": "CRITICAL: Use of buffer `{name}` after ownership move"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 98,
+    "text": "assignment to element {elem} requires type {expected} but received {actual}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 104,
+    "text": "CRITICAL: Variable `{name}` is not a registered Buffer — must be declared with `let {name}: Buffer<T>`"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 107,
+    "text": "CRITICAL: `match` can only be used on `Result<T, E>`, but received `{ty}`"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 109,
+    "text": "CRITICAL: `match` is non-exhaustive — must handle `{missing}`"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 112,
+    "text": "CRITICAL: File handle `{name}` has not been opened"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 114,
+    "text": "#[error("
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 115,
+    "text": "CRITICAL: Operation `{operation}` denied for handle `{name}` — insufficient permission"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 119,
+    "text": "CRITICAL: Actor `{name}` does not exist — must be declared before use"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 121,
+    "text": "#[error("
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 122,
+    "text": "CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving mailbox does not exist"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 125,
+    "text": "CRITICAL: Actor `{name}` is already declared"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 127,
+    "text": "CRITICAL: `spawn` can only be used with an Actor name"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 130,
+    "text": "CRITICAL: Variable `{name}` has already been sent through Channel — ownership has been transferred"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 133,
+    "text": "CRITICAL: Channel `{name}` is full — send rejected (backpressure)"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 135,
+    "text": "CRITICAL: Timeout waiting for recv from Channel `{name}` after {timeout_ms}ms"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 138,
+    "text": "CRITICAL: Capability Contract Violation — '{symbol}' requires Gate '{gate}' but no module provides it"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 140,
+    "text": "CRITICAL: Privilege Escalation Detected — '{symbol}' now requires Gate '{gate}' (sensitive access)"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 143,
+    "text": "CRITICAL: '{function}' is forbidden inside an audio callback"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 145,
+    "text": "CRITICAL: '{function}' calls itself inside an audio callback"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 147,
+    "text": "CRITICAL: unbounded loop is forbidden inside an audio callback"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 149,
+    "text": "CRITICAL: '{function}' calls unsafe function '{callee}' in audio callback"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 378,
+    "text": "slice or buffer"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 508,
+    "text": "invalid port 0"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 522,
+    "text": "invalid policy '{}'"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 751,
+    "text": "integer index"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 768,
+    "text": "slice or buffer"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 968,
+    "text": "numeric duration (milliseconds)"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 992,
+    "text": "numeric timeout (milliseconds)"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 1012,
+    "text": "<complex callee>"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic.rs",
+    "key": "ice",
+    "line": 1111,
+    "text": "semantic analyzer must always have a scope"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 224,
+    "text": "Complex callees not yet supported (Sprint 3)"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 232,
+    "text": "Struct constructor '{}' expects {} arguments, got {}."
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 247,
+    "text": "Function or struct type '{}' is not recognized."
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 259,
+    "text": "Error: Variable '{}' is declared as {} but the value is {}. This conversion requires an explicit cast: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 263,
+    "text": "Error: Variable '{}' is declared as {} but the value is {}. {}"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 273,
+    "text": "use 'as {:?}'"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 279,
+    "text": "Boolean types cannot be converted to other types"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 282,
+    "text": "String types cannot be directly converted"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 285,
+    "text": "Pointer types require valid provenance"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 288,
+    "text": "Float to integer conversion requires explicit cast"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 291,
+    "text": "{:?} to {:?} conversion requires 'as {:?}'"
+   },
+   {
+    "class": "I",
+    "file": "src/semantic/type_checker.rs",
+    "key": "ice",
+    "line": 293,
+    "text": "Types are incompatible"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 457,
+    "text": "# Logicodex Capability Graph v{}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 461,
+    "text": "# Project capability model INTO the WASM ecosystem"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 503,
+    "text": "  budget_mb: {},"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 520,
+    "text": "door {} → {} {{ type: {}, capacity: {} }}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 545,
+    "text": "// WIT Auto-Generated from CapabilityGraph (Logicodex v{})"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 548,
+    "text": "// Phase B: the CTL Mapper will generate this automatically"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 553,
+    "text": "world shard-{} {{"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 554,
+    "text": "  // Imports — required capabilities"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/capability_ir.rs",
+    "key": "ice",
+    "line": 590,
+    "text": "  {}: func() → result<string, error>;"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 153,
+    "text": "result<list<u8>, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 157,
+    "text": "result<u64, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 160,
+    "text": "result<unit, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 166,
+    "text": "result<u64, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 170,
+    "text": "result<list<u8>, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 174,
+    "text": "result<u32, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 179,
+    "text": "result<unit, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 180,
+    "text": "result<string, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 187,
+    "text": "result<u32, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 190,
+    "text": "result<u32, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 195,
+    "text": "result<u32, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 200,
+    "text": "result<unit, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 203,
+    "text": "result<list<f32>, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 209,
+    "text": "result<list<u8>, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 214,
+    "text": "result<list<u8>, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 274,
+    "text": "logicodex:host-reactor/{}-{}: func(pin: u32, mode: string) → result<u32, error>"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 337,
+    "text": "// WIT Auto-Generated by Logicodex CTL Mapper v{}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 340,
+    "text": "// Source: CapabilityGraph → WASM component interfaces"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 341,
+    "text": "// Philosophy: Project INTO, not borrow FROM"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 345,
+    "text": "package logicodex:generated;"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 380,
+    "text": "  import {}: func() → result<string, error>; // {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 390,
+    "text": "  // Host Reactor imports (HW gates — host-mediated)"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 393,
+    "text": "  import host-reactor-{}: func(pin: u32, mode: string) → result<u32, error>; // {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 404,
+    "text": "// === INTERFACE DEFINITIONS ==="
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 422,
+    "text": "  {}: func() → result<string, error>; // auto-generated"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 439,
+    "text": "// Host Reactor Stub — Auto-generated by Logicodex CTL Mapper v{}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 442,
+    "text": "// These functions run on the HOST side, not in WASM guest."
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 444,
+    "text": "use logicodex_reactor::HostReactor;"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 454,
+    "text": "/// Host-side implementation for {}.{}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 458,
+    "text": "pub fn {}(reactor: &mut HostReactor, pin: u32, mode: String) -> Result<u32, ReactorError> {{"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 462,
+    "text": "    // TODO: Implement {}.{} host-side logic"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 465,
+    "text": "    reactor.with_hardware_zone(|hw| {"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 467,
+    "text": "        hw.{}(pin, &mode)"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 524,
+    "text": "CTL Mapping Summary:"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 525,
+    "text": "  Mappings applied: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 527,
+    "text": "  HW gates (host reactor): {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 530,
+    "text": "  Overrides used: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/ctl_mapper.rs",
+    "key": "ice",
+    "line": 533,
+    "text": "  ⚠️  Unknown domains: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 45,
+    "text": "GateType::DirectCall => write!(f, \"DirectCall\"),"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 46,
+    "text": "GateType::Message => write!(f, \"Message\"),"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 47,
+    "text": "GateType::Hardware => write!(f, \"Hardware\"),"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 129,
+    "text": "write!("
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 131,
+    "text": "\"Gate({}.{} / {})\""
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 139,
+    "text": "write!(f, \"{}.{}\", self.domain, self.operation)"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 154,
+    "text": "write!("
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 156,
+    "text": "Invalid gate format '{}' — expected 'Domain.Operation'"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 161,
+    "text": "write!("
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/gate.rs",
+    "key": "ice",
+    "line": 163,
+    "text": "Unknown gate type '{}' — use DirectCall/Message/Hardware"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/metadata.rs",
+    "key": "ice",
+    "line": 105,
+    "text": "write!(f, \"Capability({})\", flags.join(\"|\"))"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/pass.rs",
+    "key": "ice",
+    "line": 288,
+    "text": "logicodex: Capability topology verification FAILED"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/pass.rs",
+    "key": "ice",
+    "line": 290,
+    "text": "eprintln!(\"  {}\", v);"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 433,
+    "text": "    {{ \"shard_id\": {}, \"core_id\": {}, \"budget_mb\": {}, \"services\": [{}], \"gates\": [{}] }}{}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 444,
+    "text": "    {{ \"from_shard\": {}, \"to_shard\": {}, \"message_type\": \"{}\", \"capacity\": {} }}{}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 455,
+    "text": "    \"total_services\": {},"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 458,
+    "text": "    \"total_shards\": {},"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 460,
+    "text": "    \"cross_shard_doors\": {},"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 464,
+    "text": "    \"total_budget_mb\": {},"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/shard.rs",
+    "key": "ice",
+    "line": 468,
+    "text": "    \"estimated_usage_mb\": {},"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 183,
+    "text": "# Logicodex Capability Topology Graph v1.0"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 184,
+    "text": "# Gate = WHO may talk"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 185,
+    "text": "# Door = HOW they talk"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 281,
+    "text": "[VIOLATION] '{}' requires Gate '{}' but no module provides it"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 287,
+    "text": "n  Related gates available: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 354,
+    "text": "PRIVILEGE ESCALATION: '{}' now requires '{}' — sensitive access detected!"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 394,
+    "text": "New gates: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 395,
+    "text": "Removed gates: {}"
+   },
+   {
+    "class": "I",
+    "file": "src/tier2/topology.rs",
+    "key": "ice",
+    "line": 398,
+    "text": "⚠️  PRIVILEGE ESCALATION detected: {}"
+   }
+  ]
+ }
 }

@@ -131,7 +131,7 @@
     "cli.internal_compiler_error": "Ralat dalaman pengkompil: ini ialah kecacatan dalam pengkompil Logicodex, bukan dalam program anda. Sila laporkannya dan sertakan baris perincian di bawah.",
     "cli.unknown_profile": "profil tidak dikenali `{profile}` (dijangka: bare, std, safe, actor, service)",
     "cli.profile_safe_not_implemented": "profil `safe` (penguatkuasaan keupayaan) belum dilaksanakan; jenis keupayaan wujud tetapi tidak dikuatkuasakan semasa larian. Gunakan `--profile std` (print + sleep + yield) atau `--profile bare`. Lihat docs/runtime/PROFILES.md untuk kesediaan profil semasa.",
-    "cli.profile_service_not_implemented": "profil `service` (reaktor tempatan/kesihatan/metrik) belum dilaksanakan. Gunakan `--profile std` (print + sleep + yield) atau `--profile bare`. Lihat docs/runtime/PROFILES.md untuk kesediaan profil semasa.",
+    "cli.profile_service_not_implemented": "profil `service` (reaktor tempatan/semakan kesihatan/metrik) belum dilaksanakan. Gunakan `--profile std` (print + sleep + yield) atau `--profile bare`. Lihat docs/runtime/PROFILES.md untuk kesediaan profil semasa.",
     "cli.unknown_grant_capability": "keupayaan tidak dikenali `{capability}` untuk --grant; dijangka salah satu: console, storage.read, storage.write",
     "cli.manifest_error": "ralat manifes: {error}",
     "cli.write_runtime_assembly_failed": "gagal menulis assembly masa larian {path}",

@@ -64,103 +64,12 @@ fn embedded() -> Catalog {
 // Source scanning helpers
 // ---------------------------------------------------------------------------
 
-/// Non-test code of `rel` (everything before the first `#[cfg(test)]`).
+#[path = "nr3_enforcement.rs"]
+mod enforcement_support;
+use enforcement_support::nr3_scan::{production_code_source, string_literals, strip_comments};
+
 fn production_code(rel: &str) -> String {
-    let source = read(rel);
-    match source.find("\n#[cfg(test)]") {
-        Some(end) => source[..end].to_string(),
-        None => source,
-    }
-}
-
-/// `code` with `//` comments and block comments blanked, line structure kept.
-fn strip_comments(code: &str) -> String {
-    let bytes: Vec<char> = code.chars().collect();
-    let mut out = String::with_capacity(code.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let c = bytes[i];
-        if c == '"' {
-            out.push(c);
-            i += 1;
-            while i < bytes.len() && bytes[i] != '"' {
-                if bytes[i] == '\\' && i + 1 < bytes.len() {
-                    out.push(bytes[i]);
-                    i += 1;
-                }
-                out.push(bytes[i]);
-                i += 1;
-            }
-            if i < bytes.len() {
-                out.push('"');
-                i += 1;
-            }
-        } else if c == '/' && bytes.get(i + 1) == Some(&'/') {
-            while i < bytes.len() && bytes[i] != '\n' {
-                i += 1;
-            }
-        } else if c == '/' && bytes.get(i + 1) == Some(&'*') {
-            i += 2;
-            while i + 1 < bytes.len() && !(bytes[i] == '*' && bytes[i + 1] == '/') {
-                if bytes[i] == '\n' {
-                    out.push('\n');
-                }
-                i += 1;
-            }
-            i += 2;
-        } else if c == '\'' {
-            // char literal such as '"' or '\n'; a lifetime has no closing quote.
-            let plain = bytes.get(i + 2) == Some(&'\'');
-            let escaped = bytes.get(i + 1) == Some(&'\\') && bytes.get(i + 3) == Some(&'\'');
-            if plain {
-                i += 3;
-            } else if escaped {
-                i += 4;
-            } else {
-                out.push(c);
-                i += 1;
-            }
-        } else {
-            out.push(c);
-            i += 1;
-        }
-    }
-    out
-}
-
-/// `(line, content)` of every string literal in comment-stripped `code`.
-fn string_literals(code: &str) -> Vec<(usize, String)> {
-    let chars: Vec<char> = code.chars().collect();
-    let mut found = Vec::new();
-    let mut line = 1;
-    let mut i = 0;
-    while i < chars.len() {
-        match chars[i] {
-            '\n' => {
-                line += 1;
-                i += 1;
-            }
-            '"' => {
-                let start_line = line;
-                let mut text = String::new();
-                i += 1;
-                while i < chars.len() && chars[i] != '"' {
-                    if chars[i] == '\\' && i + 1 < chars.len() {
-                        i += 1;
-                    }
-                    if chars[i] == '\n' {
-                        line += 1;
-                    }
-                    text.push(chars[i]);
-                    i += 1;
-                }
-                i += 1;
-                found.push((start_line, text));
-            }
-            _ => i += 1,
-        }
-    }
-    found
+    production_code_source(&read(rel))
 }
 
 fn is_catalog_key_shape(text: &str) -> bool {
@@ -746,13 +655,23 @@ fn gaps_file_lists_every_r_key_with_an_owner() {
 }
 
 #[test]
-fn malay_review_list_names_real_keys_and_is_not_presented_as_reviewed() {
+fn malay_review_is_reviewed_with_no_pending_keys() {
     let review = json("dict/lang/ms.review.json");
     assert_eq!(review["language"], LANG_MS);
-    assert_eq!(review["status"], "DRAFT_NOT_REVIEWED");
     let catalog = embedded();
+    // A19-1 2.5 / A20-1.2: the owner review is recorded; draft state is not accepted.
+    assert_eq!(
+        review["status"], "REVIEWED",
+        "Malay review must be REVIEWED"
+    );
+    assert_eq!(
+        review["pending"],
+        serde_json::json!([]),
+        "Malay review must have no pending keys"
+    );
+    let pending = review["pending"].as_array().unwrap();
     let mut seen = BTreeSet::new();
-    for key in review["pending"].as_array().unwrap() {
+    for key in pending {
         let key = key.as_str().unwrap();
         assert!(
             catalog.entry(key).is_some(),
@@ -767,8 +686,26 @@ fn malay_review_list_names_real_keys_and_is_not_presented_as_reviewed() {
             "M1 keys are not new drafts: {key}"
         );
     }
-    assert!(
-        seen.contains(ICE_HEADER_ID),
-        "the ICE header is a drafted template awaiting owner review"
-    );
+}
+
+#[test]
+fn language_scan_keeps_prohibited_content_after_cfg_test_variants() {
+    let source = r#"
+#[cfg(test)]
+mod tests { const HIDDEN: &str = "ralat"; }
+#[cfg( test )]
+mod more_tests { const HIDDEN_TOO: &str = "salah"; }
+fn production_after_tests() { let message = "ralat selepas ujian"; }
+"#;
+    let code = strip_comments(&production_code_source(source));
+    let literals: Vec<String> = string_literals(&code)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect();
+    assert!(literals
+        .iter()
+        .any(|text| text.contains("ralat selepas ujian")));
+    assert!(!literals
+        .iter()
+        .any(|text| text == "ralat" || text == "salah"));
 }

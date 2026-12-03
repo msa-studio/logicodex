@@ -10,10 +10,10 @@
 // C1-C5 implemented — real thread spawning, parallel execution,
 //        CPU affinity via direct syscall (Linux) or platform API.
 //
-// Prinsip:
+// Principles:
 //   1. Per-CPU-core reactor instance
 //   2. Static affinity: service → shard → core (compile-time)
-//   3. Zero-Sharing: Tiada shared state antara shards
+//   3. Zero-Sharing: no shared state between shards
 //   4. Cross-Shard = Door Only: SPSC Message Passing
 //   5. C1: Spawn real thread per shard (std::thread::spawn)
 //   6. C2: All shards run in parallel (not sequential)
@@ -29,25 +29,25 @@ use crate::tier2::shard::{ShardAssignment, ShardTopology, ShardVerifyResult};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-/// Satu instance shard — satu Reactor pada satu CPU core.
+/// One shard instance — one Reactor on one CPU core.
 /// Wrapped in Arc<Mutex<>> for thread-safe access.
 pub struct ShardInstance {
     /// Shard ID
     pub shard_id: u32,
-    /// CPU core yang dipin
+    /// CPU core that is pinned
     pub core_id: u32,
-    /// Reactor untuk shard ini
+    /// Reactor for this shard
     pub reactor: Reactor,
-    /// Memory pool lokal (tidak dikongsi)
+    /// Local memory pool (not shared)
     pub pool: ShardLocalPool,
-    /// Nama-nama servis dalam shard ini
+    /// Names of the services in this shard
     pub services: Vec<String>,
-    /// Sedang berjalan?
+    /// Running?
     pub running: bool,
 }
 
 impl ShardInstance {
-    /// Cipta shard instance daripada assignment.
+    /// Create a shard instance from an assignment.
     pub fn from_assignment(assignment: &ShardAssignment) -> Self {
         let pool = ShardLocalPool::with_mb(assignment.budget_mb);
         let reactor = Reactor::new();
@@ -62,7 +62,7 @@ impl ShardInstance {
         }
     }
 
-    /// Pin thread ke core dan jalankan reactor.
+    /// Pin the thread to the core and run the reactor.
     /// This is the thread entry point — called after spawn.
     pub fn run(&mut self) -> Result<(), AffinityError> {
         // Set CPU affinity
@@ -84,7 +84,7 @@ impl ShardInstance {
         Ok(())
     }
 
-    /// Hentikan shard.
+    /// Stop the shard.
     pub fn stop(&mut self) {
         self.running = false;
         self.reactor.stop();
@@ -94,7 +94,7 @@ impl ShardInstance {
         );
     }
 
-    /// Statistik shard.
+    /// Shard statistics.
     pub fn stats(&self) -> ShardStats {
         ShardStats {
             shard_id: self.shard_id,
@@ -107,7 +107,7 @@ impl ShardInstance {
     }
 }
 
-/// Statistik satu shard.
+/// Statistics of one shard.
 #[derive(Debug, Clone)]
 pub struct ShardStats {
     pub shard_id: u32,
@@ -119,23 +119,23 @@ pub struct ShardStats {
 }
 
 // ─── ShardedReactor ───
-/// Reactor teragih — satu instance per CPU core.
+/// Distributed reactor — one instance per CPU core.
 /// Spawns real OS threads, runs shards in parallel.
 pub struct ShardedReactor {
-    /// Semua shard instances (Option untuk move ke thread)
+    /// All shard instances (Option so they can be moved into threads)
     shards: Vec<Option<ShardInstance>>,
-    /// Thread handles untuk setiap shard (C1)
+    /// Thread handles for each shard (C1)
     handles: Vec<Option<std::thread::JoinHandle<()>>>,
-    /// Topology (diverifikasi semasa bina)
+    /// Topology (verified during build)
     topology: ShardTopology,
-    /// Sedang berjalan?
+    /// Running?
     running: bool,
 }
 
 impl ShardedReactor {
-    /// Bina ShardedReactor daripada topology yang sudah diverifikasi.
+    /// Build a ShardedReactor from a topology that has been verified.
     pub fn new(topology: ShardTopology) -> Result<Self, ShardedReactorError> {
-        // Verify topology dahulu
+        // Verify the topology first
         let result = topology.verify();
         if !result.valid {
             let violations = result.violations.len();
@@ -215,7 +215,7 @@ impl ShardedReactor {
         self.start()
     }
 
-    /// Hentikan semua shards (graceful shutdown).
+    /// Stop all shards (graceful shutdown).
     /// Stops reactors, then joins all threads.
     pub fn stop(&mut self) {
         if !self.running {
@@ -243,17 +243,17 @@ impl ShardedReactor {
         eprintln!("logicodex: ShardedReactor stopped");
     }
 
-    /// Dapatkan shard mengikut ID.
+    /// Get a shard by ID.
     pub fn shard(&self, shard_id: u32) -> Option<&ShardInstance> {
         self.shards[shard_id as usize].as_ref()
     }
 
-    /// Dapatkan shard mengikut ID (mutable).
+    /// Get a shard by ID (mutable).
     pub fn shard_mut(&mut self, shard_id: u32) -> Option<&mut ShardInstance> {
         self.shards[shard_id as usize].as_mut()
     }
 
-    /// Dapatkan shard yang mengendalikan servis tertentu.
+    /// Get the shard that handles a given service.
     pub fn shard_for_service(&self, service_name: &str) -> Option<&ShardInstance> {
         self.shards
             .iter()
@@ -261,12 +261,12 @@ impl ShardedReactor {
             .find(|s| s.services.contains(&service_name.to_string()))
     }
 
-    /// Bilangan shards.
+    /// Number of shards.
     pub fn shard_count(&self) -> usize {
         self.shards.len()
     }
 
-    /// Bilangan servis keseluruhan.
+    /// Total number of services.
     pub fn total_services(&self) -> usize {
         self.shards
             .iter()
@@ -275,7 +275,7 @@ impl ShardedReactor {
             .sum()
     }
 
-    /// Total connections keseluruhan.
+    /// Total connections overall.
     pub fn total_connections(&self) -> usize {
         self.shards
             .iter()
@@ -284,7 +284,7 @@ impl ShardedReactor {
             .sum()
     }
 
-    /// Statistik semua shards (hanya shards yang belum di-move ke thread).
+    /// Statistics of all shards (only shards not yet moved to a thread).
     pub fn all_stats(&self) -> Vec<ShardStats> {
         self.shards
             .iter()
@@ -292,17 +292,17 @@ impl ShardedReactor {
             .collect()
     }
 
-    /// Bilangan thread yang sedang aktif.
+    /// Number of threads that are currently active.
     pub fn active_threads(&self) -> usize {
         self.handles.iter().filter(|h| h.is_some()).count()
     }
 
-    /// Serialize manifest JSON daripada topology.
+    /// Serialize the manifest JSON from the topology.
     pub fn manifest_json(&self) -> String {
         self.topology.to_manifest_json()
     }
 
-    /// Graceful shutdown semua shards + tutup semua koneksi.
+    /// Graceful shutdown of all shards + close all connections.
     pub fn shutdown(&mut self) {
         self.stop();
         // For shards still accessible (not moved to thread), shutdown their reactors
@@ -333,13 +333,13 @@ impl std::fmt::Display for ShardedReactorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ShardedReactorError::TopologyInvalid { violations } => {
-                write!(f, "Shard topology tidak sah ({} pelanggaran)", violations)
+                write!(f, "Invalid shard topology ({} violations)", violations)
             }
             ShardedReactorError::ShardNotFound(id) => {
-                write!(f, "Shard {} tidak wujud", id)
+                write!(f, "Shard {} does not exist", id)
             }
             ShardedReactorError::AffinityFailed { shard_id, reason } => {
-                write!(f, "Affinity shard {} gagal: {}", shard_id, reason)
+                write!(f, "Shard {} affinity failed: {}", shard_id, reason)
             }
         }
     }

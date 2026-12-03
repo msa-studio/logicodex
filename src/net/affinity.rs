@@ -1,12 +1,12 @@
 // =========================================================================
 // Network Reactor: CPU Affinity
 //
-// Platform abstraction untuk CPU affinity.
+// Platform abstraction for CPU affinity.
 // Linux: sched_setaffinity via direct syscall
 // macOS: thread_policy_set (THREAD_AFFINITY_POLICY)
 // Windows: SetThreadAffinityMask
 //
-// Prinsip: Setiap shard dipin ke satu CPU core — tidak berpindah.
+// Principle: each shard is pinned to one CPU core — it does not migrate.
 // =========================================================================
 
 use crate::os::syscall;
@@ -23,12 +23,12 @@ impl std::fmt::Display for AffinityError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             AffinityError::UnsupportedPlatform => {
-                write!(f, "CPU affinity tidak disokong pada platform ini")
+                write!(f, "CPU affinity is not supported on this platform")
             }
             AffinityError::InvalidCore(id) => {
-                write!(f, "Core ID {} tidak sah (max: {})", id, num_cpus())
+                write!(f, "Invalid core ID {} (max: {})", id, num_cpus())
             }
-            AffinityError::SystemError(msg) => write!(f, "Ralat sistem: {}", msg),
+            AffinityError::SystemError(msg) => write!(f, "System error: {}", msg),
         }
     }
 }
@@ -78,12 +78,12 @@ pub fn set_cpu_affinity(core_id: u32) -> Result<(), AffinityError> {
         return Err(AffinityError::InvalidCore(core_id));
     }
 
-    // macOS tidak ada sched_setaffinity. Gunakan thread_policy_set
-    // dengan THREAD_AFFINITY_POLICY jika tersedia (10.5+).
-    // Fallback: teruskan tanpa affinity — log warning.
+    // macOS has no sched_setaffinity. Use thread_policy_set
+    // with THREAD_AFFINITY_POLICY if available (10.5+).
+    // Fallback: continue without affinity — log a warning.
     eprintln!(
-        "logicodex: macOS CPU affinity untuk core {} — "
-        "thread_policy_set tidak digunakan dalam sandbox (memerlukan framework Mach)",
+        "logicodex: macOS CPU affinity for core {} — "
+        "thread_policy_set is not used in the sandbox (requires the Mach framework)",
         core_id
     );
     Err(AffinityError::UnsupportedPlatform)
@@ -98,16 +98,16 @@ pub fn set_cpu_affinity(core_id: u32) -> Result<(), AffinityError> {
     }
 
     // Windows: SetThreadAffinityMask(GetCurrentThread(), 1 << core_id)
-    // Dalam sandbox: log diagnostic — memerlukan kernel32 linking.
+    // In the sandbox: log a diagnostic — requires kernel32 linking.
     eprintln!(
-        "logicodex: Windows CPU affinity untuk core {} — "
-        "SetThreadAffinityMask memerlukan kernel32 (gunakan CallableRegistry FFI)",
+        "logicodex: Windows CPU affinity for core {} — "
+        "SetThreadAffinityMask requires kernel32 (use the CallableRegistry FFI)",
         core_id
     );
     Err(AffinityError::UnsupportedPlatform)
 }
 
-// ─── Fallback untuk platform lain ───
+// ─── Fallback for other platforms ───
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 pub fn set_cpu_affinity(core_id: u32) -> Result<(), AffinityError> {
@@ -119,7 +119,7 @@ pub fn set_cpu_affinity(core_id: u32) -> Result<(), AffinityError> {
 
 // ─── num_cpus — gunakan std::thread::available_parallelism ───
 
-/// Dapatkan bilangan CPU cores yang tersedia.
+/// Get the number of available CPU cores.
 pub fn num_cpus() -> usize {
     std::thread::available_parallelism()
         .map(|p| p.get())
@@ -128,7 +128,7 @@ pub fn num_cpus() -> usize {
 
 // ─── current_core_id — Linux: sched_getcpu ───
 
-/// Dapatkan core ID semasa (thread yang sedang berjalan).
+/// Get the current core ID (the thread that is running).
 #[cfg(target_os = "linux")]
 pub fn current_core_id() -> u32 {
     let cpu = unsafe {
@@ -142,12 +142,12 @@ pub fn current_core_id() -> u32 {
     0 // fallback
 }
 
-/// Verifikasi core_id adalah sah untuk platform ini.
+/// Verify that core_id is valid for this platform.
 pub fn is_valid_core(core_id: u32) -> bool {
     (core_id as usize) < num_cpus()
 }
 
-/// Get affinity info string untuk diagnostic.
+/// Get an affinity info string for diagnostics.
 pub fn affinity_info() -> String {
     format!(
         "CPU cores: {} | current core: {} | platform: {}-{}",

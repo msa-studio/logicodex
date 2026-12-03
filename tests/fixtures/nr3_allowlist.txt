@@ -1,0 +1,33 @@
+# NR-3 source-language allow-list (A20-1.5). One `path:word` per line.
+# Every entry must still be needed (a stale entry fails the test) and must be a
+# language keyword, capability-vocabulary name or profile alias that is behaviour,
+# not message prose. Message prose is never allow-listed.
+#
+# Capability-gate operation names: part of the standard gate vocabulary that
+# `src/main.rs` checks `requires` clauses against (Storage.Baca, Storage.Tulis,
+# Storage.Padam, Audio.Rakam, UI.Papar).
+src/tier2/gate.rs:baca
+src/tier2/gate.rs:tulis
+src/tier2/gate.rs:padam
+src/tier2/gate.rs:papar
+src/tier2/gate.rs:rakam
+src/tier2/ctl_mapper.rs:baca
+src/tier2/ctl_mapper.rs:tulis
+src/tier2/ctl_mapper.rs:padam
+src/tier2/ctl_mapper.rs:papar
+src/tier2/ctl_mapper.rs:rakam
+src/tier2/pass.rs:padam
+src/tier2/pass.rs:papar
+src/tier2/capability_ir.rs:baca
+#
+# Legacy analyzer handle-operation aliases (match arms; behaviour, not prose).
+src/semantic.rs:baca
+src/semantic.rs:tulis
+src/semantic.rs:tutup
+#
+# Backpressure policy aliases accepted by `BackpressurePolicy::from_str`.
+src/net/policy.rs:blok
+src/net/policy.rs:ralat
+#
+# Beginner-mode keyword names matched by the parser (language keywords, not prose).
+src/parser.rs:papar

@@ -5,7 +5,7 @@
 // TypeRegistry and CoercionEngine (which use TypeId).
 //
 // Provides stricter type checking than the legacy types_compatible()
-// function, with detailed bilingual error messages.
+// function, with detailed error messages.
 // =========================================================================
 
 use crate::ast::{Expr, Type};
@@ -229,11 +229,7 @@ impl TypeChecker<'_> {
             // Struct constructor: validate arg count matches field count
             if args.len() != layout.fields.len() {
                 return Err(format!(
-                    "Struct constructor '{}' expects {} arguments, got {}. \
-                     / Pembina struktur '{}' memerlukan {} argumen, mendapat {}.",
-                    callee_name,
-                    layout.fields.len(),
-                    args.len(),
+                    "Struct constructor '{}' expects {} arguments, got {}.",
                     callee_name,
                     layout.fields.len(),
                     args.len(),
@@ -248,66 +244,53 @@ impl TypeChecker<'_> {
         // Try CallableRegistry for function calls
         // TODO: integrate with CallableRegistry for full function checking
         Err(format!(
-            "Fungsi atau jenis struktur '{}' tidak dikenali. \
-             / Function or struct type '{}' is not recognized.",
-            callee_name, callee_name
+            "Function or struct type '{}' is not recognized.",
+            callee_name
         ))
     }
 
-    /// Generate a bilingual error message for a type mismatch.
-    /// Returns (malay_message, english_message).
+    /// Generate an error message for a type mismatch.
+    /// Returns (primary, english), the same English text twice: this legacy path is
+    /// unreachable (class I, A20-1), so no Malay text is kept in Rust source (NR-3).
     pub fn format_error(&self, name: &str, result: &TypeCheckResult) -> (String, String) {
-        match result {
-            TypeCheckResult::Ok | TypeCheckResult::ImplicitWidening { .. } => {
-                (String::new(), String::new()) // no error
-            }
-            TypeCheckResult::RequiresExplicitCast { from, to, suggestion } => (
-                format!(
-                    "Ralat: Pembolehubah '{}' diisytihar sebagai {} tetapi nilai merupakan {}. Penukaran ini memerlukan cast eksplisit: {}",
-                    name, to, from, suggestion
-                ),
-                format!(
-                    "Error: Variable '{}' is declared as {} but the value is {}. This conversion requires an explicit cast: {}",
-                    name, to, from, suggestion
-                ),
+        let en = match result {
+            TypeCheckResult::Ok | TypeCheckResult::ImplicitWidening { .. } => String::new(),
+            TypeCheckResult::RequiresExplicitCast { from, to, suggestion } => format!(
+                "Error: Variable '{}' is declared as {} but the value is {}. This conversion requires an explicit cast: {}",
+                name, to, from, suggestion
             ),
-            TypeCheckResult::Incompatible { from, to, reason } => (
-                format!(
-                    "Ralat: Pembolehubah '{}' diisytihar sebagai {} tetapi nilai merupakan {}. {}",
-                    name, to, from, reason
-                ),
-                format!(
-                    "Error: Variable '{}' is declared as {} but the value is {}. {}",
-                    name, to, from, reason
-                ),
+            TypeCheckResult::Incompatible { from, to, reason } => format!(
+                "Error: Variable '{}' is declared as {} but the value is {}. {}",
+                name, to, from, reason
             ),
-        }
+        };
+        (en.clone(), en)
     }
 
     // ─── Internal helpers ───
 
     fn suggest_cast(&self, _from: &Type, to: &Type) -> String {
-        format!("guna 'sebagai {:?}' / use 'as {:?}'", to, to)
+        format!("use 'as {:?}'", to)
     }
 
     fn explain_incompatibility(&self, from: &Type, to: &Type) -> String {
         match (from, to) {
             (Type::Bool, Type::Bool) | (Type::Bool, _) | (_, Type::Bool) => {
-                "Jenis Boolean tidak boleh ditukar dengan jenis lain / Boolean types cannot be converted to other types".to_string()
+                "Boolean types cannot be converted to other types".to_string()
             }
             (Type::String, Type::String) | (Type::String, _) | (_, Type::String) => {
-                "Jenis String tidak boleh ditukar secara langsung / String types cannot be directly converted".to_string()
+                "String types cannot be directly converted".to_string()
             }
             (Type::Pointer(_), _) | (_, Type::Pointer(_)) => {
-                "Jenis pointer memerlukan kebenaran provenance yang sah / Pointer types require valid provenance".to_string()
+                "Pointer types require valid provenance".to_string()
             }
             (Type::F64, Type::I32 | Type::I64 | Type::U16 | Type::U32) => {
-                "Penukaran float ke integer memerlukan cast eksplisit / Float to integer conversion requires explicit cast".to_string()
+                "Float to integer conversion requires explicit cast".to_string()
             }
             (Type::I64 | Type::I32, Type::F64) if from != to => {
-                format!("Penukaran {:?} ke {:?} memerlukan 'as {:?}' / {:?} to {:?} conversion requires 'as {:?}'", from, to, to, from, to, to)
+                format!("{:?} to {:?} conversion requires 'as {:?}'", from, to, to)
             }
-            _ => "Jenis tidak serasi / Types are incompatible".to_string(),
+            _ => "Types are incompatible".to_string(),
         }
     }
 }
@@ -405,25 +388,33 @@ mod tests {
     }
 
     #[test]
-    fn error_message_contains_both_languages() {
+    fn error_message_is_english_and_names_the_variable() {
         let checker = make_checker();
         let result = checker.check_assignment(&Type::I32, &Type::I64);
-        let (ms, en) = checker.format_error("x", &result);
-        assert!(ms.contains("Ralat"), "Malay error should contain 'Ralat'");
+        let (primary, en) = checker.format_error("x", &result);
         assert!(en.contains("Error"), "English error should contain 'Error'");
-        assert!(ms.contains("x"), "Error should mention variable name");
         assert!(en.contains("x"), "Error should mention variable name");
+        // Both tuple values are checked: the primary slot is the same English text, not
+        // a second language (A20-1: legacy, unreachable, so duplicate English is correct).
+        assert!(primary.contains("Error"), "primary should contain 'Error'");
+        assert!(
+            primary.contains("x"),
+            "primary should mention variable name"
+        );
+        assert_eq!(primary, en, "both tuple values carry the same English text");
     }
 
     #[test]
     fn cast_suggestion_includes_as_syntax() {
         let checker = make_checker();
         let result = checker.check_assignment(&Type::I32, &Type::I64);
-        let (_, en) = checker.format_error("x", &result);
-        assert!(
-            en.contains("as"),
-            "Cast suggestion should mention 'as' syntax: {}",
-            en
-        );
+        let (primary, en) = checker.format_error("x", &result);
+        for text in [&primary, &en] {
+            assert!(
+                text.contains("as"),
+                "Cast suggestion should mention 'as' syntax: {}",
+                text
+            );
+        }
     }
 }

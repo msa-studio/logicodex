@@ -3,16 +3,16 @@
 //
 // "The Sharded Deterministic Reactor Manifesto"
 //
-// Extends CapabilityTopology (v1.32) dengan Service Graph + Shard Mapping.
-// Ini adalah fondasi — semua reactor sharding bergantung pada topology ini.
+// Extends CapabilityTopology (v1.32) with Service Graph + Shard Mapping.
+// This is the foundation — all reactor sharding depends on this topology.
 //
-// Prinsip:
-//   1. Shard Isolation: Setiap CPU Core = satu ReactorInstance + LocalPool
-//   2. Affinity-Pinned: Kompiler lakukan static mapping service → core
-//   3. Deterministic Budgeting: Setiap shard ada memory quota
+// Principles:
+//   1. Shard Isolation: each CPU Core = one ReactorInstance + LocalPool
+//   2. Affinity-Pinned: the compiler performs a static service → core mapping
+//   3. Deterministic Budgeting: each shard has a memory quota
 //   4. Cross-Shard = Door Only: SPSC Message Passing — forbidden by default
 //
-// Static Manifest (contoh):
+// Static Manifest (example):
 //   shard WebShard { core: 0, services: [WebServer, ApiGateway], budget_mb: 256 }
 //   shard MetricsShard { core: 1, services: [MetricsCollector], budget_mb: 64 }
 //   door WebShard → MetricsShard { message_type: MetricPayload, capacity: 1024 }
@@ -23,23 +23,23 @@ use super::gate::GateRef;
 use std::collections::HashMap;
 
 // ─── ShardAssignment ───
-/// Satu shard = satu CPU core + satu set servis + satu memory budget.
+/// One shard = one CPU core + one set of services + one memory budget.
 #[derive(Debug, Clone)]
 pub struct ShardAssignment {
     /// Shard ID (0, 1, 2, ...)
     pub shard_id: u32,
-    /// CPU core yang dipin (static mapping oleh kompiler)
+    /// CPU core that is pinned (static mapping by the compiler)
     pub core_id: u32,
-    /// Nama-nama servis dalam shard ini
+    /// Names of the services in this shard
     pub services: Vec<String>,
-    /// Memory budget dalam MB
+    /// Memory budget in MB
     pub budget_mb: u32,
-    /// Gate-gate yang dibolehkan dalam shard ini
+    /// Gates allowed in this shard
     pub gates: Vec<GateRef>,
 }
 
 impl ShardAssignment {
-    /// Cipta assignment baru.
+    /// Create a new assignment.
     pub fn new(shard_id: u32, core_id: u32, budget_mb: u32) -> Self {
         Self {
             shard_id,
@@ -50,44 +50,44 @@ impl ShardAssignment {
         }
     }
 
-    /// Tambah servis ke shard.
+    /// Add a service to the shard.
     pub fn add_service(&mut self, name: impl Into<String>) {
         self.services.push(name.into());
     }
 
-    /// Tambah gate ke shard.
+    /// Add a gate to the shard.
     pub fn add_gate(&mut self, gate: GateRef) {
         self.gates.push(gate);
     }
 
-    /// Bilangan servis dalam shard.
+    /// Number of services in the shard.
     pub fn service_count(&self) -> usize {
         self.services.len()
     }
 
-    /// Total estimated memory untuk servis-servis ini (rough estimate).
+    /// Total estimated memory for these services (rough estimate).
     pub fn estimated_memory_mb(&self) -> u32 {
-        // Rough: setiap servis ~8MB base + connection buffer
+        // Rough: each service ~8MB base + connection buffer
         let base = self.services.len() as u32 * 8;
         base.min(self.budget_mb) // capped at budget
     }
 }
 
 // ─── ServiceNode ───
-/// Satu node dalam Service Graph.
+/// One node in the Service Graph.
 #[derive(Debug, Clone)]
 pub struct ServiceNode {
-    /// Nama servis
+    /// Service name
     pub name: String,
     /// Port TCP/UDP
     pub port: u16,
-    /// Gate yang diperlukan
+    /// Gates that are required
     pub requires: Vec<GateRef>,
     /// Handler function name
     pub handler: String,
     /// Policy backpressure
     pub policy: String,
-    /// Shard ID tempat servis di-assign (ditentukan oleh kompiler)
+    /// Shard ID where the service is assigned (decided by the compiler)
     pub assigned_shard: Option<u32>,
 }
 
@@ -120,34 +120,34 @@ impl ServiceNode {
 }
 
 // ─── CommEdge ───
-/// Communication edge antara dua servis.
-/// Cross-shard HANYA melalui Door (Message gate) — divalidasi oleh kompiler.
+/// Communication edge between two services.
+/// Cross-shard ONLY through a Door (Message gate) — validated by the compiler.
 #[derive(Debug, Clone)]
 pub struct CommEdge {
-    /// Servis sumber
+    /// Source service
     pub from: String,
-    /// Servis destinasi
+    /// Destination service
     pub to: String,
-    /// Jenis komunikasi: Door (Message) = valid, Direct = invalid cross-shard
+    /// Communication kind: Door (Message) = valid, Direct = invalid cross-shard
     pub comm_type: CommType,
-    /// Message type (untuk Door)
+    /// Message type (for Door)
     pub message_type: String,
-    /// Buffer capacity (untuk Door)
+    /// Buffer capacity (for Door)
     pub capacity: usize,
-    /// Adakah ini cross-shard?
+    /// Is this cross-shard?
     pub is_cross_shard: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CommType {
-    /// SPSC Door — valid untuk cross-shard
+    /// SPSC Door — valid for cross-shard
     Door,
-    /// Direct call — HANYA valid dalam shard sama
+    /// Direct call — valid ONLY within the same shard
     Direct,
 }
 
 impl CommEdge {
-    /// Cipta Door edge (cross-shard safe).
+    /// Create a Door edge (cross-shard safe).
     pub fn door(
         from: impl Into<String>,
         to: impl Into<String>,
@@ -160,11 +160,11 @@ impl CommEdge {
             comm_type: CommType::Door,
             message_type: message_type.into(),
             capacity,
-            is_cross_shard: false, // ditentukan oleh topology builder
+            is_cross_shard: false, // decided by the topology builder
         }
     }
 
-    /// Cipta Direct edge (intra-shard only).
+    /// Create a Direct edge (intra-shard only).
     pub fn direct(from: impl Into<String>, to: impl Into<String>) -> Self {
         Self {
             from: from.into(),
@@ -178,7 +178,7 @@ impl CommEdge {
 }
 
 // ─── ServiceGraph ───
-/// Graph servis — nodes = servis, edges = komunikasi.
+/// Service graph — nodes = services, edges = communication.
 #[derive(Debug, Default)]
 pub struct ServiceGraph {
     nodes: HashMap<String, ServiceNode>,
@@ -190,22 +190,22 @@ impl ServiceGraph {
         Self::default()
     }
 
-    /// Tambah servis node.
+    /// Add a service node.
     pub fn add_node(&mut self, node: ServiceNode) {
         self.nodes.insert(node.name.clone(), node);
     }
 
-    /// Tambah komunikasi edge.
+    /// Add a communication edge.
     pub fn add_edge(&mut self, edge: CommEdge) {
         self.edges.push(edge);
     }
 
-    /// Dapatkan node mengikut nama.
+    /// Get a node by name.
     pub fn get_node(&self, name: &str) -> Option<&ServiceNode> {
         self.nodes.get(name)
     }
 
-    /// Semua edges yang cross-shard (Door only).
+    /// All edges that are cross-shard (Door only).
     pub fn cross_shard_edges(&self) -> Vec<&CommEdge> {
         self.edges
             .iter()
@@ -213,22 +213,22 @@ impl ServiceGraph {
             .collect()
     }
 
-    /// Bilangan servis.
+    /// Number of services.
     pub fn node_count(&self) -> usize {
         self.nodes.len()
     }
 
-    /// Bilangan edges.
+    /// Number of edges.
     pub fn edge_count(&self) -> usize {
         self.edges.len()
     }
 }
 
 // ─── ShardTopology ───
-/// Topology lengkap: assignments + service graph + verifikasi.
+/// Complete topology: assignments + service graph + verification.
 #[derive(Debug)]
 pub struct ShardTopology {
-    /// Semua shard assignments
+    /// All shard assignments
     pub assignments: Vec<ShardAssignment>,
     /// Service graph (nodes + edges)
     pub service_graph: ServiceGraph,
@@ -236,7 +236,7 @@ pub struct ShardTopology {
     pub doors: Vec<DoorRef>,
 }
 
-/// Rujukan ke satu Door (cross-shard SPSC channel).
+/// Reference to a single Door (cross-shard SPSC channel).
 #[derive(Debug, Clone)]
 pub struct DoorRef {
     pub from_shard: u32,
@@ -256,7 +256,7 @@ impl DoorRef {
     }
 }
 
-/// Hasil verifikasi topology.
+/// Result of topology verification.
 #[derive(Debug, Clone)]
 pub struct ShardVerifyResult {
     pub valid: bool,
@@ -268,28 +268,28 @@ pub struct ShardVerifyResult {
     pub estimated_usage_mb: u32,
 }
 
-/// Satu pelanggaran dalam topology.
+/// One violation in the topology.
 #[derive(Debug, Clone)]
 pub enum ShardViolation {
-    /// Servis tidak di-assign ke mana-mana shard
+    /// Service is not assigned to any shard
     UnassignedService { service: String },
-    /// Servis di-assign ke lebih dari satu shard
+    /// Service is assigned to more than one shard
     DuplicateAssignment {
         service: String,
         shard_a: u32,
         shard_b: u32,
     },
-    /// Cross-shard communication bukan melalui Door
+    /// Cross-shard communication is not through a Door
     ForbiddenDirectCrossShard { from: String, to: String },
-    /// Budget melebihi had
+    /// Budget exceeds the limit
     BudgetOverflow {
         shard_id: u32,
         budget: u32,
         usage: u32,
     },
-    /// Shard tanpa servis
+    /// Shard without services
     EmptyShard { shard_id: u32 },
-    /// Core ID conflict (dua shard pin ke core sama)
+    /// Core ID conflict (two shards pinned to the same core)
     CoreConflict {
         shard_a: u32,
         shard_b: u32,
@@ -298,7 +298,7 @@ pub enum ShardViolation {
 }
 
 impl ShardTopology {
-    /// Topology kosong.
+    /// Empty topology.
     pub fn new() -> Self {
         Self {
             assignments: Vec::new(),
@@ -307,22 +307,22 @@ impl ShardTopology {
         }
     }
 
-    /// Tambah shard assignment.
+    /// Add a shard assignment.
     pub fn add_assignment(&mut self, assignment: ShardAssignment) {
         self.assignments.push(assignment);
     }
 
-    /// Tambah Door (cross-shard communication).
+    /// Add a Door (cross-shard communication).
     pub fn add_door(&mut self, door: DoorRef) {
         self.doors.push(door);
     }
 
-    /// Verifikasi topology — compile-time safety check.
-    /// Semua check ini dilakukan sebelum codegen.
+    /// Verify the topology — compile-time safety check.
+    /// All of these checks are performed before codegen.
     pub fn verify(&self) -> ShardVerifyResult {
         let mut violations = Vec::new();
 
-        // 1. Check setiap servis di-assign ke tepat satu shard
+        // 1. Check that every service is assigned to exactly one shard
         let mut service_to_shard: HashMap<String, u32> = HashMap::new();
         for assignment in &self.assignments {
             for svc in &assignment.services {
@@ -338,7 +338,7 @@ impl ShardTopology {
             }
         }
 
-        // Check servis dalam graph yang tak di-assign
+        // Check services in the graph that are not assigned
         for (name, node) in &self.service_graph.nodes {
             if !service_to_shard.contains_key(name) && node.assigned_shard.is_none() {
                 violations.push(ShardViolation::UnassignedService {
@@ -347,7 +347,7 @@ impl ShardTopology {
             }
         }
 
-        // 2. Check cross-shard edges — HANYA Door dibenarkan
+        // 2. Check cross-shard edges — ONLY a Door is allowed
         for edge in &self.service_graph.edges {
             if edge.is_cross_shard && edge.comm_type != CommType::Door {
                 violations.push(ShardViolation::ForbiddenDirectCrossShard {
@@ -357,7 +357,7 @@ impl ShardTopology {
             }
         }
 
-        // 3. Check budget tidak melebihi
+        // 3. Check that the budget is not exceeded
         let mut total_budget = 0;
         let mut total_usage = 0;
         for assignment in &self.assignments {
@@ -409,7 +409,7 @@ impl ShardTopology {
         }
     }
 
-    /// Serialize ke JSON (untuk visualisasi / audit).
+    /// Serialize to JSON (for visualization / audit).
     pub fn to_manifest_json(&self) -> String {
         let mut lines = Vec::new();
         lines.push("{".to_string());
@@ -475,12 +475,12 @@ impl ShardTopology {
         lines.join("\n")
     }
 
-    /// Dapatkan assignment mengikut shard_id.
+    /// Get an assignment by shard_id.
     pub fn get_shard(&self, shard_id: u32) -> Option<&ShardAssignment> {
         self.assignments.iter().find(|a| a.shard_id == shard_id)
     }
 
-    /// Total budget semua shards.
+    /// Total budget of all shards.
     pub fn total_budget_mb(&self) -> u32 {
         self.assignments.iter().map(|a| a.budget_mb).sum()
     }

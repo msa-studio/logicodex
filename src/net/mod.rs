@@ -3,7 +3,7 @@
 //
 // "The Deterministic Network Reactor"
 // No Global Lock, No Hidden State, No Magic.
-// Semua diuruskan oleh topologi yang ditentukan oleh kompiler.
+// Everything is handled by a topology decided by the compiler.
 //
 // Architecture:
 //   Door (SPSC Ring Buffer)  → Data Transport (zero-copy, lock-free)
@@ -12,9 +12,9 @@
 //   Reactor (epoll)          → Event dispatcher
 //   Connection (RAII)        → Auto-cleanup, no socket leaks
 //
-// Fasa 1 (v1.33.0): Single-threaded Reactor + RAII Connection
-// Fasa 2 (v1.33.0): Buffer budgeting + Taint state machine
-// Fasa 3 (v1.34.0): Sharded multi-core
+// Phase 1 (v1.33.0): Single-threaded Reactor + RAII Connection
+// Phase 2 (v1.33.0): Buffer budgeting + Taint state machine
+// Phase 3 (v1.34.0): Sharded multi-core
 // =========================================================================
 
 pub mod affinity;
