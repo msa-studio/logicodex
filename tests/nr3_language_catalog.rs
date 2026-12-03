@@ -64,9 +64,9 @@ fn embedded() -> Catalog {
 // Source scanning helpers
 // ---------------------------------------------------------------------------
 
-#[path = "nr3_scan.rs"]
-mod nr3_scan;
-use nr3_scan::{production_code_source, string_literals, strip_comments};
+#[path = "nr3_enforcement.rs"]
+mod enforcement_support;
+use enforcement_support::nr3_scan::{production_code_source, string_literals, strip_comments};
 
 fn production_code(rel: &str) -> String {
     production_code_source(&read(rel))
