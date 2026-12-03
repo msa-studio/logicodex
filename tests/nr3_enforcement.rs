@@ -373,6 +373,11 @@ pub mod nr3_scan {
                             i += 1 + h;
                             break true;
                         }
+                        if flavor == StringFlavor::Byte && !chars[i].is_ascii() {
+                            return Err(format!(
+                                "non-ASCII character in byte string at line {start_line}"
+                            ));
+                        }
                         i += 1;
                     },
                     None => loop {
@@ -390,6 +395,11 @@ pub mod nr3_scan {
                             i += 1;
                             break true;
                         } else {
+                            if flavor == StringFlavor::Byte && !chars[i].is_ascii() {
+                                return Err(format!(
+                                    "non-ASCII character in byte string at line {start_line}"
+                                ));
+                            }
                             i += 1;
                         }
                     },
@@ -2666,6 +2676,8 @@ fn scanner_rejects_invalid_escapes_in_normal_byte_and_c_strings() {
         r#"let x = b"\u{41}";"#,
         r#"let x = c"\0";"#,
         r#"let x = c"\x00";"#,
+        r#"let x = b"é";"#,
+        r#"let x = br"é";"#,
     ] {
         assert!(
             lex(source).is_err(),
