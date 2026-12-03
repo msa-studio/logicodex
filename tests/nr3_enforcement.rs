@@ -60,25 +60,108 @@ pub mod nr3_scan {
         None
     }
 
-    fn char_end(chars: &[char], start: usize) -> Option<usize> {
+    fn hex(c: char) -> bool {
+        c.is_ascii_hexdigit()
+    }
+
+    fn char_end(chars: &[char], start: usize, byte: bool) -> Result<Option<usize>, String> {
+        if !byte
+            && chars
+                .get(start + 1)
+                .is_some_and(|c| c.is_alphanumeric() || *c == '_')
+        {
+            let mut name_end = start + 2;
+            while chars
+                .get(name_end)
+                .is_some_and(|c| c.is_alphanumeric() || *c == '_')
+            {
+                name_end += 1;
+            }
+            if chars.get(name_end) != Some(&'\'') {
+                return Ok(None);
+            }
+        }
         let mut i = start + 1;
         let mut scalar = 0;
-        while i < chars.len() && i < start + 16 {
+        while i < chars.len() && i < start + 32 {
             if chars[i] == '\\' {
-                i += 2;
+                let escape_start = i;
+                i += 1;
+                let Some(&escape) = chars.get(i) else {
+                    return Err(format!(
+                        "unterminated character escape at offset {escape_start}"
+                    ));
+                };
+                if escape == '\n' || escape == '\r' {
+                    return Err(format!(
+                        "unterminated character escape at offset {escape_start}"
+                    ));
+                }
+                match escape {
+                    'x' => {
+                        if !chars.get(i + 1).is_some_and(|c| hex(*c))
+                            || !chars.get(i + 2).is_some_and(|c| hex(*c))
+                        {
+                            return Err(format!(
+                                "malformed character escape at offset {escape_start}"
+                            ));
+                        }
+                        i += 3;
+                    }
+                    'u' => {
+                        if chars.get(i + 1) != Some(&'{') {
+                            return Err(format!(
+                                "malformed character escape at offset {escape_start}"
+                            ));
+                        }
+                        i += 2;
+                        let digits = i;
+                        while chars.get(i).is_some_and(|c| hex(*c)) {
+                            i += 1;
+                        }
+                        if i == digits || chars.get(i) != Some(&'}') {
+                            return Err(format!(
+                                "malformed character escape at offset {escape_start}"
+                            ));
+                        }
+                        i += 1;
+                    }
+                    'n' | 'r' | 't' | '0' | '\\' | '\'' | '"' => i += 1,
+                    _ => {
+                        return Err(format!(
+                            "malformed character escape at offset {escape_start}"
+                        ));
+                    }
+                }
+                if byte && (escape == 'u' || escape == 'x') {
+                    if escape == 'u' {
+                        return Err(format!(
+                            "non-byte character escape at offset {escape_start}"
+                        ));
+                    }
+                }
                 scalar += 1;
                 continue;
             }
             if chars[i] == '\'' {
-                return (scalar == 1).then_some(i + 1);
+                if scalar == 1 {
+                    return Ok(Some(i + 1));
+                }
+                return Err(format!("invalid character literal at offset {start}"));
             }
             if chars[i] == '\n' || chars[i] == '\r' {
-                return None;
+                return Err(format!("unterminated character at offset {start}"));
+            }
+            if byte && !chars[i].is_ascii() {
+                return Err(format!("non-byte character at offset {start}"));
             }
             scalar += 1;
             i += 1;
         }
-        None
+        if !byte && scalar > 0 && chars[start + 1].is_alphanumeric() {
+            return Ok(None);
+        }
+        Err(format!("unterminated character at offset {start}"))
     }
 
     /// Lossless lexical scan. Malformed or unterminated constructs are rejected.
@@ -177,10 +260,26 @@ pub mod nr3_scan {
                         .collect(),
                 ))
             } else if chars[i] == '\'' {
-                char_end(&chars, i).map(|end| {
-                    i = end;
-                    (Kind::Char, String::new())
-                })
+                match char_end(&chars, i, false) {
+                    Ok(Some(end)) => {
+                        i = end;
+                        Some((Kind::Char, String::new()))
+                    }
+                    Ok(None) => None,
+                    Err(error) => return Err(format!("{error} at line {start_line}")),
+                }
+            } else if chars[i] == 'b'
+                && chars.get(i + 1) == Some(&'\'')
+                && (i == 0 || !(chars[i - 1].is_alphanumeric() || chars[i - 1] == '_'))
+            {
+                match char_end(&chars, i + 1, true) {
+                    Ok(Some(end)) => {
+                        i = end;
+                        Some((Kind::Char, String::new()))
+                    }
+                    Ok(None) => unreachable!("byte character cannot be a lifetime"),
+                    Err(error) => return Err(format!("{error} at line {start_line}")),
+                }
             } else {
                 None
             };
@@ -2303,7 +2402,7 @@ let raw_byte = br##"ralat"##;
 let c_string = c"ralat";
 let raw_c = cr###"ralat"###;
 let one = 'x';
-let escaped = '\\'';
+let escaped = '\'';
 let byte_char = b'x';
 println ! (
     "Ready",
@@ -2399,6 +2498,38 @@ fn scanner_rejects_every_unterminated_string_form_fail_closed() {
         assert!(
             rejected.is_err(),
             "scanner helper did not fail closed: {source:?}"
+        );
+    }
+}
+
+#[test]
+fn scanner_rejects_malformed_character_forms_but_preserves_lifetimes_and_labels() {
+    for source in [
+        "let x = '",
+        "let x = '\\\\",
+        "let x = '\\q';",
+        "let x = 'ab';",
+        "let x = b'",
+        "let x = b'\\\\",
+        "let x = b'\\q';",
+        "let x = b'ab';",
+    ] {
+        assert!(lex(source).is_err(), "accepted malformed char: {source:?}");
+        let rejected = std::panic::catch_unwind(|| production_code_source(source));
+        assert!(
+            rejected.is_err(),
+            "scanner helper did not fail closed: {source:?}"
+        );
+    }
+
+    for source in [
+        "fn f<'a>(x: &'a str) {}",
+        "'label: loop { break 'label; }",
+        r#"let one = 'x'; let escaped = '\''; let byte = b'x';"#,
+    ] {
+        assert!(
+            lex(source).is_ok(),
+            "rejected valid char/lifetime: {source:?}"
         );
     }
 }
