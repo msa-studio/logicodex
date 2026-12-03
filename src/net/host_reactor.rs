@@ -19,7 +19,7 @@
 
 use std::collections::HashMap;
 
-/// Error dari Host Reactor.
+/// Error from the Host Reactor.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostReactorError {
     InvalidPin { pin: u32, reason: String },

@@ -1,37 +1,37 @@
 // =========================================================================
 // Network Reactor: Shard-Local Memory Pool
 //
-// Setiap shard mempunyai pool memory sendiri — tiada perkongsian.
-// Budget tracking: acquire() fail jika melebihi quota.
-// Zero-Sharing: Tiada GlobalAllocator, tiada lock, tiada contention.
+// Each shard has its own memory pool — no sharing.
+// Budget tracking: acquire() fails if the quota is exceeded.
+// Zero-Sharing: no GlobalAllocator, no lock, no contention.
 //
-// Budget unit: bytes (untuk ketepatan), quota ditentukan oleh kompiler
-// melalui ShardAssignment::budget_mb.
+// Budget unit: bytes (for precision), quota decided by the compiler
+// through ShardAssignment::budget_mb.
 // =========================================================================
 
-/// Pool memory lokal untuk satu shard.
-/// Tidak dikongsi — setiap shard instance mempunyai pool sendiri.
+/// Local memory pool for one shard.
+/// Not shared — every shard instance has its own pool.
 pub struct ShardLocalPool {
-    /// Jumlah budget dalam bytes (ditentukan oleh kompiler)
+    /// Total budget in bytes (decided by the compiler)
     budget_total: usize,
-    /// Jumlah yang sudah digunakan
+    /// Amount already used
     budget_used: usize,
-    /// Bilangan allocation yang aktif
+    /// Number of active allocations
     active_allocs: usize,
-    /// Bilangan allocation yang gagal (sejak mula)
+    /// Number of failed allocations (since start)
     failed_allocs: u64,
-    /// Bilangan allocation yang berjaya (sejak mula)
+    /// Number of successful allocations (since start)
     successful_allocs: u64,
 }
 
-/// Error alokasi memory.
+/// Memory allocation error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BudgetError {
-    /// Budget melebihi — allocation ditolak
+    /// Budget exceeded — allocation rejected
     BudgetExceeded { requested: usize, available: usize, total: usize },
-    /// Saiz diminta = 0 (invalid)
+    /// Requested size = 0 (invalid)
     ZeroSize,
-    /// Pool sudah ditutup
+    /// Pool is already closed
     PoolClosed,
 }
 
@@ -49,14 +49,14 @@ impl std::fmt::Display for BudgetError {
 
 impl std::error::Error for BudgetError {}
 
-/// Keputusan acquire — berjaya atau gagal.
+/// Acquire decision — success or failure.
 pub struct AcquireResult {
     pub size: usize,
     pub remaining: usize,
 }
 
 impl ShardLocalPool {
-    /// Cipta pool baru dengan budget dalam bytes.
+    /// Create a new pool with a budget in bytes.
     pub fn new(budget_bytes: usize) -> Self {
         Self {
             budget_total: budget_bytes,
@@ -67,13 +67,13 @@ impl ShardLocalPool {
         }
     }
 
-    /// Cipta pool dengan budget dalam MB (convenience).
+    /// Create a pool with a budget in MB (convenience).
     pub fn with_mb(budget_mb: u32) -> Self {
         Self::new((budget_mb as usize) * 1024 * 1024)
     }
 
-    /// Coba alokasi memory daripada pool.
-    /// Mengembalikan AcquireResult jika berjaya, BudgetError jika gagal.
+    /// Try to allocate memory from the pool.
+    /// Returns AcquireResult on success, BudgetError on failure.
     pub fn acquire(&mut self, size: usize) -> Result<AcquireResult, BudgetError> {
         if size == 0 {
             return Err(BudgetError::ZeroSize);
@@ -99,28 +99,28 @@ impl ShardLocalPool {
         })
     }
 
-    /// Kembalikan memory ke pool.
+    /// Return memory to the pool.
     pub fn release(&mut self, size: usize) {
         self.budget_used = self.budget_used.saturating_sub(size);
         self.active_allocs = self.active_allocs.saturating_sub(1);
     }
 
-    /// Memory yang tersedia (bytes).
+    /// Memory available (bytes).
     pub fn available(&self) -> usize {
         self.budget_total - self.budget_used
     }
 
-    /// Memory yang digunakan (bytes).
+    /// Memory used (bytes).
     pub fn used(&self) -> usize {
         self.budget_used
     }
 
-    /// Jumlah budget (bytes).
+    /// Total budget (bytes).
     pub fn total(&self) -> usize {
         self.budget_total
     }
 
-    /// Penggunaan sebagai ratio (0.0 - 1.0).
+    /// Usage as a ratio (0.0 - 1.0).
     pub fn utilization(&self) -> f64 {
         if self.budget_total == 0 {
             0.0
@@ -129,12 +129,12 @@ impl ShardLocalPool {
         }
     }
 
-    /// Bilangan allocation aktif.
+    /// Number of active allocations.
     pub fn active_allocs(&self) -> usize {
         self.active_allocs
     }
 
-    /// Statistik pool.
+    /// Pool statistics.
     pub fn stats(&self) -> PoolStats {
         PoolStats {
             total_bytes: self.budget_total,
@@ -148,7 +148,7 @@ impl ShardLocalPool {
     }
 }
 
-/// Statistik pool.
+/// Pool statistics.
 #[derive(Debug, Clone)]
 pub struct PoolStats {
     pub total_bytes: usize,

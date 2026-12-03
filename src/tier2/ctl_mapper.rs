@@ -1,5 +1,5 @@
 // =========================================================================
-// Capability Translation Layer: CTL Mapper (Fasa B)
+// Capability Translation Layer: CTL Mapper (Phase B)
 //
 // "Auto-generate WIT from CapabilityGraph — 6 domain mappings."
 //

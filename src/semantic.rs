@@ -39,112 +39,114 @@ impl SeverityPolicy {
 
 #[derive(Debug, Error)]
 pub enum SemanticError {
-    #[error("pembolehubah `{0}` sudah ditakrif dalam skop ini / variable `{0}` is already defined in this scope")]
+    #[error("variable `{0}` is already defined in this scope")]
     DuplicateVariable(String),
-    #[error("pembolehubah `{0}` tidak ditakrif / variable `{0}` is not defined")]
+    #[error("variable `{0}` is not defined")]
     UndefinedVariable(String),
-    #[error("fungsi `{0}` sudah ditakrif / function `{0}` is already defined")]
+    #[error("function `{0}` is already defined")]
     DuplicateFunction(String),
-    #[error("rantau perkakasan `{0}` sudah ditakrif / hardware region `{0}` is already defined")]
+    #[error("hardware region `{0}` is already defined")]
     DuplicateHardwareRegion(String),
-    #[error("operator `{op}` memerlukan operand {expected} tetapi menerima {left} dan {right} / operator `{op}` requires {expected} operands but received {left} and {right}")]
+    #[error("operator `{op}` requires {expected} operands but received {left} and {right}")]
     TypeMismatch {
         op: BinaryOp,
         expected: &'static str,
         left: Type,
         right: Type,
     },
-    #[error("ikatan `{name}` diisytihar sebagai {declared} tetapi ekspresi mempunyai jenis {actual} / binding `{name}` was declared as {declared} but expression has type {actual}")]
+    #[error("binding `{name}` was declared as {declared} but expression has type {actual}")]
     DeclaredTypeMismatch {
         name: String,
         declared: Type,
         actual: Type,
     },
-    #[error(
-        "syarat if mesti Bool tetapi menerima {0} / if condition must be Bool but received {0}"
-    )]
+    #[error("if condition must be Bool but received {0}")]
     NonBooleanCondition(Type),
-    #[error("pembahagian dengan sifar tetap ditolak oleh analisis statik / division by a constant zero is rejected by static analysis")]
+    #[error("division by a constant zero is rejected by static analysis")]
     DivisionByZero,
-    #[error("literal numerik {value} tidak muat dalam jenis diisytihar {ty} / numeric literal {value} does not fit in declared type {ty}")]
+    #[error("numeric literal {value} does not fit in declared type {ty}")]
     NumericBounds { value: i64, ty: Type },
-    #[error("alamat literal {0} tiada rantau provenance perkakasan yang diisytihar / literal address {0} has no declared hardware provenance region")]
+    #[error("literal address {0} has no declared hardware provenance region")]
     MissingProvenance(i64),
-    #[error("nilai pointer untuk `{name}` mesti berasal daripada literal addr eksplisit atau rantau perkakasan / pointer value for `{name}` must originate from an explicit addr literal or hardware region")]
+    #[error("pointer value for `{name}` must originate from an explicit addr literal or hardware region")]
     InvalidPointerInitializer { name: String },
-    #[error("literal alamat kosong ditolak di bawah polisi sasaran {policy:?}; isytihar rantau perkakasan dahulu / bare address literal is rejected under {policy:?} target policy; declare a hardware region first")]
+    #[error("bare address literal is rejected under {policy:?} target policy; declare a hardware region first")]
     BareAddressRejected { policy: SeverityPolicy },
-    #[error("KRITIKAL: Ralat Umum Tahap 1 - Percubaan Mutasi Perkakasan Tanpa Kebenaran Skop Zon Selamat / CRITICAL: General Error Level 1 - Attempted Hardware Mutation Without Safe Zone Scope Authorization.")]
+    #[error("CRITICAL: General Error Level 1 - Attempted Hardware Mutation Without Safe Zone Scope Authorization.")]
     HardwareMutationOutsideZone,
-    #[error("pernyataan return berada di luar fungsi / return statement is outside a function")]
+    #[error("return statement is outside a function")]
     ReturnOutsideFunction,
-    #[error("fungsi `{name}` memulangkan {expected} tetapi ekspresi pulangan mempunyai jenis {actual} / function `{name}` returns {expected} but returned expression has type {actual}")]
+    #[error("function `{name}` returns {expected} but returned expression has type {actual}")]
     ReturnTypeMismatch {
         name: String,
         expected: Type,
         actual: Type,
     },
-    #[error("pernyataan break berada di luar loop / break statement is outside a loop")]
+    #[error("break statement is outside a loop")]
     BreakOutsideLoop,
-    #[error("pernyataan continue berada di luar loop / continue statement is outside a loop")]
+    #[error("continue statement is outside a loop")]
     ContinueOutsideLoop,
     // ─── Ketuk 1: Core Memory Model ───
-    #[error("KRITIKAL: Akses indeks {index} melebihi kapasiti penimbal `{name}` ({capacity}) / CRITICAL: Index {index} exceeds buffer `{name}` capacity ({capacity})")]
+    #[error("CRITICAL: Index {index} exceeds buffer `{name}` capacity ({capacity})")]
     BufferOverflow {
         name: String,
         index: i64,
         capacity: i64,
     },
-    #[error("KRITIKAL: Penggunaan penimbal `{name}` selepas pemindahan (move) / CRITICAL: Use of buffer `{name}` after ownership move")]
+    #[error("CRITICAL: Use of buffer `{name}` after ownership move")]
     UseAfterMove { name: String },
-    #[error("penugasan kepada elemen {elem} memerlukan jenis {expected} tetapi menerima {actual} / assignment to element {elem} requires type {expected} but received {actual}")]
+    #[error("assignment to element {elem} requires type {expected} but received {actual}")]
     ElementTypeMismatch {
         elem: String,
         expected: Type,
         actual: Type,
     },
-    #[error("KRITIKAL: Pembolehubah `{name}` bukan Buffer yang berdaftar — perlu diisytiharkan dengan `let {name}: Buffer<T>` / CRITICAL: Variable `{name}` is not a registered Buffer — must be declared with `let {name}: Buffer<T>`")]
+    #[error("CRITICAL: Variable `{name}` is not a registered Buffer — must be declared with `let {name}: Buffer<T>`")]
     NotABuffer { name: String },
     // ─── Ketuk 2: Result Abstraction ───
-    #[error("KRITIKAL: `match` hanya boleh digunakan pada jenis `Result<T, E>`, tetapi menerima `{ty}` / CRITICAL: `match` can only be used on `Result<T, E>`, but received `{ty}`")]
+    #[error("CRITICAL: `match` can only be used on `Result<T, E>`, but received `{ty}`")]
     MatchOnNonResult { ty: Type },
-    #[error("KRITIKAL: `match` tidak lengkap — perlu menangani `{missing}` / CRITICAL: `match` is non-exhaustive — must handle `{missing}`")]
+    #[error("CRITICAL: `match` is non-exhaustive — must handle `{missing}`")]
     NonExhaustiveMatch { missing: String },
     // ─── Ketuk 3: File Handle ABI ───
-    #[error("KRITIKAL: Handle fail `{name}` belum dibuka / CRITICAL: File handle `{name}` has not been opened")]
+    #[error("CRITICAL: File handle `{name}` has not been opened")]
     HandleNotOpen { name: String },
-    #[error("KRITIKAL: Operasi `{operation}` ditolak untuk handle `{name}` — kebenaran tidak mencukupi / CRITICAL: Operation `{operation}` denied for handle `{name}` — insufficient permission")]
+    #[error(
+        "CRITICAL: Operation `{operation}` denied for handle `{name}` — insufficient permission"
+    )]
     HandlePermissionDenied { name: String, operation: String },
     // ─── Threading Foundation ───
-    #[error("KRITIKAL: Actor `{name}` does not exist — mesti diisytiharkan sebelum digunakan / CRITICAL: Actor `{name}` does not exist — must be declared before use")]
+    #[error("CRITICAL: Actor `{name}` does not exist — must be declared before use")]
     ActorNotFound { name: String },
-    #[error("KRITIKAL: Channel from `{from}` to `{to}` is invalid — Kotak penerima tidak wujud / CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving Kotak does not exist")]
+    #[error(
+        "CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving mailbox does not exist"
+    )]
     InvalidChannelTopology { from: String, to: String },
-    #[error("KRITIKAL: Actor `{name}` is already declared / CRITICAL: Actor `{name}` is already declared")]
+    #[error("CRITICAL: Actor `{name}` is already declared")]
     DuplicateActor { name: String },
-    #[error("KRITIKAL: `spawn` can only be used with an Actor name / CRITICAL: `spawn` can only be used with an Actor name")]
+    #[error("CRITICAL: `spawn` can only be used with an Actor name")]
     SpawnNonActor,
     // Zero-Copy Ownership Transfer
-    #[error("KRITIKAL: Variable `{name}` has already been sent through Channel — ownership telah dipindahkan / CRITICAL: Variable `{name}` has already been sent through Channel — ownership has been transferred")]
+    #[error("CRITICAL: Variable `{name}` has already been sent through Channel — ownership has been transferred")]
     UseAfterSend { name: String },
     // Backpressure + Scheduler
-    #[error("KRITIKAL: Channel `{name}` penuh — hantar ditolak (backpressure) / CRITICAL: Channel `{name}` is full — send rejected (backpressure)")]
+    #[error("CRITICAL: Channel `{name}` is full — send rejected (backpressure)")]
     ChannelFull { name: String },
-    #[error("KRITIKAL: Timeout menunggu recv dari Channel `{name}` selepas {timeout_ms}ms / CRITICAL: Timeout waiting for recv from Channel `{name}` after {timeout_ms}ms")]
+    #[error("CRITICAL: Timeout waiting for recv from Channel `{name}` after {timeout_ms}ms")]
     RecvTimeout { name: String, timeout_ms: i64 },
     // Static Capability Fabric — Zero Runtime Mediation
-    #[error("KRITIKAL: Pelanggaran Kontrak Keupayaan — '{symbol}' memerlukan Gate '{gate}' tetapi tiada modul yang menyediakannya / CRITICAL: Capability Contract Violation — '{symbol}' requires Gate '{gate}' but no module provides it")]
+    #[error("CRITICAL: Capability Contract Violation — '{symbol}' requires Gate '{gate}' but no module provides it")]
     CapabilityContractViolation { symbol: String, gate: String },
-    #[error("KRITIKAL: Peningkatan Keistimewaan Dikesan — '{symbol}' kini memerlukan Gate '{gate}' (akses sensitif) / CRITICAL: Privilege Escalation Detected — '{symbol}' now requires Gate '{gate}' (sensitive access)")]
+    #[error("CRITICAL: Privilege Escalation Detected — '{symbol}' now requires Gate '{gate}' (sensitive access)")]
     PrivilegeEscalation { symbol: String, gate: String },
     // ─── StrictAudioContext — hardware-safe audio guards ───
-    #[error("KRITIKAL: AudioViolationIo — '{function}' dilarang dalam audio callback / CRITICAL: '{function}' is forbidden inside an audio callback")]
+    #[error("CRITICAL: '{function}' is forbidden inside an audio callback")]
     AudioViolationIo { function: String },
-    #[error("KRITIKAL: AudioViolationRecursion — '{function}' memanggil dir sendiri dalam audio callback / CRITICAL: '{function}' calls itself inside an audio callback")]
+    #[error("CRITICAL: '{function}' calls itself inside an audio callback")]
     AudioViolationRecursion { function: String },
-    #[error("KRITIKAL: AudioViolationUnboundedLoop — loop tanpa batas dilarang dalam audio callback / CRITICAL: unbounded loop is forbidden inside an audio callback")]
+    #[error("CRITICAL: unbounded loop is forbidden inside an audio callback")]
     AudioViolationUnboundedLoop,
-    #[error("KRITIKAL: AudioViolationForbiddenCall — '{function}' memanggil fungsi tidak selamat '{callee}' dalam audio callback / CRITICAL: '{function}' calls unsafe function '{callee}' in audio callback")]
+    #[error("CRITICAL: '{function}' calls unsafe function '{callee}' in audio callback")]
     AudioViolationForbiddenCall { function: String, callee: String },
 }
 
@@ -496,7 +498,7 @@ impl Analyzer {
             } => {
                 // Duplicate service name check
                 if self.actor_registry.contains(name) {
-                    // Service name clash dengan actor name
+                    // Service name clash with actor name
                     return Err(SemanticError::DuplicateActor { name: name.clone() });
                 }
                 // Port validation (0 = invalid)
@@ -509,8 +511,8 @@ impl Analyzer {
                 // Well-known port check (require gate for ports < 1024)
                 if *port < 1024 && requires.is_none() {
                     // Warning: well-known ports should have a requires gate
-                    // Dalam Pantas mode: log warning sahaja
-                    // Dalam Pakar mode: ini adalah error
+                    // In Pantas mode: log warning only
+                    // In Pakar mode: this is an error
                 }
                 // Policy validation
                 let valid_policies = ["Block", "DropOldest", "Error"];

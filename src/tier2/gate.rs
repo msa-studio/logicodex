@@ -1,41 +1,41 @@
 // =========================================================================
 // Tier 2: Gate / Door Capability System
 //
-// "Gate menentukan SIAPA boleh bercakap, Door menentukan BAGAIMANA
-//  mereka bercakap."
+// "The Gate decides WHO may talk, the Door decides HOW
+//  they talk."
 //
 // Architecture:
-//   Gate  = Kontrak compile-time (Type-Level). Menentukan identiti,
-//           privilege, dan kebenaran. Divalidasi oleh 2-Pass Engine.
-//   Door  = Pengangkutan runtime (SPSC Ring Buffer atau Function Pointer).
-//           Tidak perlu validasi — Gate dah buktikan selamat.
+//   Gate  = Compile-time contract (Type-Level). Defines identity,
+//           privilege, and permission. Validated by the 2-Pass Engine.
+//   Door  = Runtime transport (SPSC Ring Buffer or Function Pointer).
+//           No validation needed — the Gate already proved it safe.
 //
-// Tiga Jenis Gate (mengelakkan perangkap ioctl/magic numbers):
-//   1. DirectCall  — Panggilan sync langsung. Inline-able. Math/crypto.
+// The Three Gate Types (avoiding the ioctl/magic-number trap):
+//   1. DirectCall  — Direct synchronous call. Inline-able. Math/crypto.
 //   2. Message     — SPSC async. Lock-free queue. Sensor/telemetry/I/O.
-//   3. Hardware    — Bare-metal register access. Eksklusif untuk driver.
+//   3. Hardware    — Bare-metal register access. Exclusive to drivers.
 //
-// Zero Runtime Mediation: Semua semakan Gate berlaku pada masa kompil.
-// Jika program berjaya dikompil, ia sudah proven safe.
+// Zero Runtime Mediation: all Gate checks happen at compile time.
+// If the program compiles successfully, it is already proven safe.
 // =========================================================================
 
 use std::fmt;
 
 // ─── GateType ───
-/// Tiga jenis gate yang mengelakkan "mega gate" / ioctl trap.
+/// The three gate types that avoid the "mega gate" / ioctl trap.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum GateType {
-    /// Direct Call Gate: Panggilan sync ekstrem — inline-able.
-    /// Sesuai untuk matematik, kriptografi, utility functions.
-    /// Kompiler akan inline jika inline_cost ≤ Small.
+    /// Direct Call Gate: extreme synchronous call — inline-able.
+    /// Suited to math, cryptography, utility functions.
+    /// The compiler will inline when inline_cost ≤ Small.
     DirectCall,
     /// Message Gate: SPSC asynchronous — lock-free queue.
-    /// Berpaut dengan arsitektur Actor/Channel.
-    /// Sesuai untuk sensor, telemetry, network I/O.
+    /// Tied to the Actor/Channel architecture.
+    /// Suited to sensors, telemetry, network I/O.
     Message,
-    /// Hardware/Unsafe Gate: Eksklusif untuk bare-metal.
-    /// Memerlukan akses ke physical registers / unsafe blocks.
-    /// Hanya boleh digunakan dalam HardwareZone.
+    /// Hardware/Unsafe Gate: exclusive to bare-metal.
+    /// Requires access to physical registers / unsafe blocks.
+    /// May only be used inside a HardwareZone.
     Hardware,
 }
 
@@ -50,11 +50,11 @@ impl fmt::Display for GateType {
 }
 
 // ─── GateRef ───
-/// Rujukan ke satu keupayaan (capability) dalam sistem Gate.
+/// Reference to a single capability in the Gate system.
 ///
-/// Format: "Domain.Operation" — contoh: "Storage.Baca", "Net.Send"
-/// Domain = namespace keupayaan (Storage, Net, UI, HW, DB, etc.)
-/// Operation = tindakan spesifik (Baca, Tulis, Raw, Papar, etc.)
+/// Format: "Domain.Operation" — example: "Storage.Baca", "Net.Send"
+/// Domain = capability namespace (Storage, Net, UI, HW, DB, etc.)
+/// Operation = specific action (Baca, Tulis, Raw, Papar, etc.)
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct GateRef {
     pub domain: String,
@@ -63,7 +63,7 @@ pub struct GateRef {
 }
 
 impl GateRef {
-    /// Cipta GateRef baru.
+    /// Create a new GateRef.
     pub fn new(
         domain: impl Into<String>,
         operation: impl Into<String>,
@@ -76,8 +76,8 @@ impl GateRef {
         }
     }
 
-    /// Parse daripada string format "Domain.Operation[:Type]".
-    /// Contoh: "Storage.Baca", "Net.Raw:Message", "HW.GPIO:Hardware"
+    /// Parse from a string in the format "Domain.Operation[:Type]".
+    /// Examples: "Storage.Baca", "Net.Raw:Message", "HW.GPIO:Hardware"
     pub fn parse(s: &str) -> Result<Self, GateParseError> {
         let parts: Vec<&str> = s.split(':').collect();
         let gate_type = if parts.len() == 2 {
@@ -103,22 +103,22 @@ impl GateRef {
         })
     }
 
-    /// Format sebagai string canonikal.
+    /// Format as a canonical string.
     pub fn canonical(&self) -> String {
         format!("{}.{}", self.domain, self.operation)
     }
 
-    /// Format penuh dengan GateType.
+    /// Full format with GateType.
     pub fn full(&self) -> String {
         format!("{}.{}", self.domain, self.operation)
     }
 
-    /// Check jika gate ini merujuk ke domain hardware.
+    /// Check whether this gate refers to a hardware domain.
     pub fn is_hardware(&self) -> bool {
         matches!(self.gate_type, GateType::Hardware)
     }
 
-    /// Check jika gate ini boleh di-inline.
+    /// Check whether this gate can be inlined.
     pub fn is_inlineable(&self) -> bool {
         matches!(self.gate_type, GateType::DirectCall)
     }
@@ -153,14 +153,14 @@ impl fmt::Display for GateParseError {
             GateParseError::InvalidFormat(s) => {
                 write!(
                     f,
-                    "Format gate tidak sah '{}' — jangkaan 'Domain.Operation'",
+                    "Invalid gate format '{}' — expected 'Domain.Operation'",
                     s
                 )
             }
             GateParseError::UnknownGateType(s) => {
                 write!(
                     f,
-                    "Jenis gate tidak dikenali '{}' — guna DirectCall/Message/Hardware",
+                    "Unknown gate type '{}' — use DirectCall/Message/Hardware",
                     s
                 )
             }
@@ -171,20 +171,20 @@ impl fmt::Display for GateParseError {
 impl std::error::Error for GateParseError {}
 
 // ─── GateContract ───
-/// Kontrak gate yang diisytiharkan oleh satu modul/pakej.
-/// Menentukan gate apa yang modul PROVIDE dan REQUIRE.
+/// Gate contract declared by a single module/package.
+/// Defines which gates the module PROVIDEs and REQUIREs.
 #[derive(Debug, Clone)]
 pub struct GateContract {
-    /// Nama modul yang mengisytiharkan kontrak ini
+    /// Name of the module that declares this contract
     pub module_name: String,
-    /// Gate-gate yang disediakan oleh modul ini (lain boleh guna)
+    /// Gates provided by this module (others may use them)
     pub provides: Vec<GateRef>,
-    /// Gate-gate yang diperlukan oleh modul ini (mesti ada provider)
+    /// Gates required by this module (a provider must exist)
     pub requires: Vec<GateRef>,
 }
 
 impl GateContract {
-    /// Kontrak kosong.
+    /// Empty contract.
     pub fn new(module_name: impl Into<String>) -> Self {
         Self {
             module_name: module_name.into(),
@@ -193,24 +193,24 @@ impl GateContract {
         }
     }
 
-    /// Tambah gate yang disediakan.
+    /// Add a provided gate.
     pub fn provide(&mut self, gate: GateRef) {
         self.provides.push(gate);
     }
 
-    /// Tambah gate yang diperlukan.
+    /// Add a required gate.
     pub fn require(&mut self, gate: GateRef) {
         self.requires.push(gate);
     }
 
-    /// Check jika modul ini menyediakan gate tertentu.
+    /// Check whether this module provides a given gate.
     pub fn provides_gate(&self, gate: &GateRef) -> bool {
         self.provides
             .iter()
             .any(|g| g.domain == gate.domain && g.operation == gate.operation)
     }
 
-    /// Check jika modul ini memerlukan gate tertentu.
+    /// Check whether this module requires a given gate.
     pub fn requires_gate(&self, gate: &GateRef) -> bool {
         self.requires
             .iter()
@@ -219,12 +219,12 @@ impl GateContract {
 }
 
 // ─── GateDomain ───
-/// Domain-domain gate standard dalam ekosistem Logicodex.
-/// Ini adalah "vocabulary" keupayaan yang tersedia.
+/// Standard gate domains in the Logicodex ecosystem.
+/// This is the "vocabulary" of available capabilities.
 pub struct GateDomain;
 
 impl GateDomain {
-    /// Storage — operasi fail / storage
+    /// Storage — file / storage operations
     pub fn storage_read() -> GateRef {
         GateRef::new("Storage", "Baca", GateType::DirectCall)
     }
@@ -235,7 +235,7 @@ impl GateDomain {
         GateRef::new("Storage", "Padam", GateType::DirectCall)
     }
 
-    /// Net — operasi rangkaian
+    /// Net — network operations
     pub fn net_send() -> GateRef {
         GateRef::new("Net", "Send", GateType::Message)
     }
@@ -246,7 +246,7 @@ impl GateDomain {
         GateRef::new("Net", "Raw", GateType::Hardware)
     }
 
-    /// UI — antaramuka pengguna
+    /// UI — user interface
     pub fn ui_display() -> GateRef {
         GateRef::new("UI", "Papar", GateType::DirectCall)
     }
@@ -273,7 +273,7 @@ impl GateDomain {
         GateRef::new("Audio", "Rakam", GateType::Message)
     }
 
-    /// Crypto — kriptografi (selalu DirectCall, inline-able)
+    /// Crypto — cryptography (always DirectCall, inline-able)
     pub fn crypto_hash() -> GateRef {
         GateRef::new("Crypto", "Hash", GateType::DirectCall)
     }
@@ -282,7 +282,7 @@ impl GateDomain {
     }
 }
 
-// ─── Semua domain sebagai vec (untuk validator, documentation) ───
+// ─── All domains as a vec (for the validator, documentation) ───
 pub fn all_standard_domains() -> Vec<(String, Vec<GateRef>)> {
     vec![
         (

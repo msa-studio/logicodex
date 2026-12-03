@@ -19,13 +19,13 @@ use std::collections::HashMap;
 /// Capability Topology — graph of all gate providers and consumers.
 #[derive(Debug, Default)]
 pub struct CapabilityTopology {
-    /// Gate canonical name → Vec<symbol_id> yang PROVIDE gate ini
+    /// Gate canonical name → Vec<symbol_id> that PROVIDE this gate
     providers: HashMap<String, Vec<u32>>,
-    /// Gate canonical name → Vec<symbol_id> yang REQUIRE gate ini
+    /// Gate canonical name → Vec<symbol_id> that REQUIRE this gate
     consumers: HashMap<String, Vec<u32>>,
-    /// Semua kontrak gate yang didaftarkan
+    /// All registered gate contracts
     contracts: Vec<GateContract>,
-    /// Nama modul → symbol_id mapping untuk modul-modul
+    /// Module name → symbol_id mapping for the modules
     module_symbols: HashMap<String, u32>,
 }
 
@@ -66,7 +66,7 @@ impl CapabilityTopology {
     }
 }
 
-/// Hasil verifikasi topology.
+/// Result of topology verification.
 #[derive(Debug, Clone)]
 pub struct TopologyVerifyResult {
     pub valid: bool,
@@ -77,23 +77,23 @@ pub struct TopologyVerifyResult {
     pub gates_unsatisfied: usize,
 }
 
-/// Satu pelanggaran topology — gate yang diperlukan tapi takde provider.
+/// One topology violation — a gate that is required but has no provider.
 #[derive(Debug, Clone)]
 pub struct TopologyViolation {
     pub symbol_id: u32,
     pub symbol_name: String,
     pub missing_gate: GateRef,
-    /// Adakah ada modul lain yang provide gate dalam domain sama tapi op berbeza?
+    /// Is there another module that provides a gate in the same domain but with a different op?
     pub similar_available: Vec<String>,
 }
 
 impl CapabilityTopology {
-    /// Topology kosong.
+    /// Empty topology.
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Daftarkan satu GateContract ke dalam topology.
+    /// Register a GateContract in the topology.
     pub fn register_contract(&mut self, symbol_id: u32, contract: GateContract) {
         // Register provides
         for gate in &contract.provides {
@@ -111,26 +111,26 @@ impl CapabilityTopology {
         self.contracts.push(contract);
     }
 
-    /// Daftarkan gate provide tunggal (shortcut).
+    /// Register a single provided gate (shortcut).
     pub fn add_provide(&mut self, symbol_id: u32, gate: GateRef) {
         let key = gate.canonical();
         self.providers.entry(key).or_default().push(symbol_id);
     }
 
-    /// Daftarkan gate require tunggal (shortcut).
+    /// Register a single required gate (shortcut).
     pub fn add_require(&mut self, symbol_id: u32, gate: GateRef) {
         let key = gate.canonical();
         self.consumers.entry(key).or_default().push(symbol_id);
     }
 
-    /// Verifikasi topology: setiap REQUIRE mesti ada PROVIDE.
-    /// Ini berjalan semasa Pass 2 — selepas semua kontrak didaftarkan.
+    /// Verify the topology: every REQUIRE must have a PROVIDE.
+    /// This runs during Pass 2 — after all contracts are registered.
     pub fn verify(&self, _graph: &MetadataGraph) -> TopologyVerifyResult {
         let mut violations = Vec::new();
         let mut gates_satisfied = 0;
         let mut gates_unsatisfied = 0;
 
-        // Untuk setiap gate yang diperlukan (consumers)
+        // For every required gate (consumers)
         for (gate_key, consumer_ids) in &self.consumers {
             let has_provider = self.providers.contains_key(gate_key);
 
@@ -139,7 +139,7 @@ impl CapabilityTopology {
             } else {
                 gates_unsatisfied += consumer_ids.len();
 
-                // Cari GateRef asal untuk violation message
+                // Find the original GateRef for the violation message
                 for symbol_id in consumer_ids {
                     if let Some(contract) = self.find_contract_for_symbol(*symbol_id) {
                         if let Some(gate) = contract
@@ -147,7 +147,7 @@ impl CapabilityTopology {
                             .iter()
                             .find(|g| &g.canonical() == gate_key)
                         {
-                            // Cari gate serupa yang available (same domain, different op)
+                            // Find a similar available gate (same domain, different op)
                             let similar = self.find_similar_gates(gate);
                             let symbol_name = contract.module_name.clone();
 
@@ -176,13 +176,13 @@ impl CapabilityTopology {
         }
     }
 
-    /// Serialkan topology ke format .cap (Capability Graph).
-    /// Output: Vec<baris> yang boleh ditulis ke fail .cap
+    /// Serialize the topology to the .cap format (Capability Graph).
+    /// Output: Vec<line> that can be written to the .cap file
     pub fn serialize(&self) -> Vec<String> {
         let mut lines = Vec::new();
         lines.push("# Logicodex Capability Topology Graph v1.0".to_string());
-        lines.push("# Gate = SIAPA boleh bercakap".to_string());
-        lines.push("# Door = BAGAIMANA mereka bercakap".to_string());
+        lines.push("# Gate = WHO may talk".to_string());
+        lines.push("# Door = HOW they talk".to_string());
         lines.push("".to_string());
 
         // Section: Providers
@@ -230,14 +230,14 @@ impl CapabilityTopology {
         lines
     }
 
-    /// Total gate dalam topology.
+    /// Total gates in the topology.
     pub fn gate_count(&self) -> usize {
         let mut all: std::collections::HashSet<String> = self.providers.keys().cloned().collect();
         all.extend(self.consumers.keys().cloned());
         all.len()
     }
 
-    /// Jumlah kontrak.
+    /// Number of contracts.
     pub fn contract_count(&self) -> usize {
         self.contracts.len()
     }
@@ -245,7 +245,7 @@ impl CapabilityTopology {
     // ─── Helper Methods ───
 
     fn find_contract_for_symbol(&self, symbol_id: u32) -> Option<&GateContract> {
-        // Cari contract yang module_symbols mapping ke symbol_id
+        // Find the contract whose module_symbols maps to symbol_id
         let module_name = self
             .module_symbols
             .iter()
@@ -254,11 +254,11 @@ impl CapabilityTopology {
         self.contracts.iter().find(|c| c.module_name == module_name)
     }
 
-    /// Cari gate yang available dalam domain sama tapi operation berbeza.
+    /// Find gates available in the same domain but with a different operation.
     fn find_similar_gates(&self, gate: &GateRef) -> Vec<String> {
         let mut similar = Vec::new();
         for key in self.providers.keys() {
-            // Parse key untuk dapatkan domain
+            // Parse the key to get the domain
             if let Some(dot_pos) = key.find('.') {
                 let domain = &key[..dot_pos];
                 if domain == gate.domain && key != &gate.canonical() {
@@ -272,19 +272,19 @@ impl CapabilityTopology {
 }
 
 impl TopologyVerifyResult {
-    /// Format violation sebagai string yang readable.
+    /// Format violations as readable strings.
     pub fn format_violations(&self) -> Vec<String> {
         self.violations
             .iter()
             .map(|v| {
                 let mut msg = format!(
-                    "[VIOLATION] '{}' memerlukan Gate '{}' tapi tiada modul yang menyediakannya",
+                    "[VIOLATION] '{}' requires Gate '{}' but no module provides it",
                     v.symbol_name,
                     v.missing_gate.full()
                 );
                 if !v.similar_available.is_empty() {
                     msg.push_str(&format!(
-                        "\n  Gate berkaitan yang tersedia: {}",
+                        "\n  Related gates available: {}",
                         v.similar_available.join(", ")
                     ));
                 }
@@ -295,7 +295,7 @@ impl TopologyVerifyResult {
 }
 
 // ─── Capability Diff ───
-/// Banding dua topology dan detect privilege escalation.
+/// Compare two topologies and detect privilege escalation.
 pub fn diff_topology(
     old_topology: &CapabilityTopology,
     new_topology: &CapabilityTopology,
@@ -351,7 +351,7 @@ pub fn diff_topology(
                     for sid in symbol_ids {
                         if let Some(contract) = new_topology.find_contract_for_symbol(*sid) {
                             escalation_detected.push(format!(
-                                "PRIVILEGE ESCALATION: '{}' kini memerlukan '{}' — akses sensitif dikesan!",
+                                "PRIVILEGE ESCALATION: '{}' now requires '{}' — sensitive access detected!",
                                 contract.module_name, key
                             ));
                         }
@@ -368,7 +368,7 @@ pub fn diff_topology(
     }
 }
 
-/// Hasil perbezaan antara dua topology.
+/// Result of the difference between two topologies.
 #[derive(Debug, Clone)]
 pub struct CapabilityDiff {
     pub added_gates: Vec<String>,
@@ -378,12 +378,12 @@ pub struct CapabilityDiff {
 }
 
 impl CapabilityDiff {
-    /// Adakah ada perubahan?
+    /// Are there any changes?
     pub fn has_changes(&self) -> bool {
         !self.added_gates.is_empty() || !self.removed_gates.is_empty()
     }
 
-    /// Adakah privilege escalation dikesan?
+    /// Was privilege escalation detected?
     pub fn has_escalation(&self) -> bool {
         !self.privilege_escalation.is_empty()
     }
@@ -391,11 +391,11 @@ impl CapabilityDiff {
     /// Format summary.
     pub fn summary(&self) -> String {
         let mut lines = Vec::new();
-        lines.push(format!("Gate baharu: {}", self.added_gates.len()));
-        lines.push(format!("Gate dipadam: {}", self.removed_gates.len()));
+        lines.push(format!("New gates: {}", self.added_gates.len()));
+        lines.push(format!("Removed gates: {}", self.removed_gates.len()));
         if self.has_escalation() {
             lines.push(format!(
-                "⚠️  PRIVILEGE ESCALATION dikesan: {}",
+                "⚠️  PRIVILEGE ESCALATION detected: {}",
                 self.privilege_escalation.len()
             ));
         }

@@ -273,7 +273,7 @@ pub fn compile_streaming(
     // Pass 2: Deep streaming analysis
     let mut result = pass2_streaming(program, &mut graph, mode)?;
 
-    // Verify topology: setiap REQUIRE mesti ada PROVIDE
+    // Verify topology: every REQUIRE must have a PROVIDE
     let verify_result = topology.verify(&graph);
     result.topology_valid = verify_result.valid;
     result.topology_gates = topology.gate_count();
@@ -282,22 +282,22 @@ pub fn compile_streaming(
     // Serialize topology ke .cap format
     result.cap_content = topology.serialize();
 
-    // Jika ada violations dan mode Pakar, return error
+    // If there are violations and the mode is Pakar, return an error
     if !verify_result.valid && matches!(mode, CompileMode::Pakar { .. }) {
         let violations = verify_result.format_violations();
         eprintln!("logicodex: Capability topology verification FAILED");
         for v in &violations {
             eprintln!("  {}", v);
         }
-        // Dalam Pantas mode, kita log warning tapi compile tetap jalan
-        // Dalam Pakar mode, ini adalah error
+        // In Pantas mode, we log a warning but compilation continues
+        // In Pakar mode, this is an error
     }
 
     Ok(result)
 }
 
-/// Build CapabilityTopology daripada program.
-/// Membaca gate contracts daripada annotations dalam kod.
+/// Build the CapabilityTopology from the program.
+/// Reads gate contracts from annotations in the code.
 fn build_topology_from_program(
     program: &Program,
     graph: &MetadataGraph,
@@ -308,7 +308,7 @@ fn build_topology_from_program(
         match stmt {
             Stmt::Function { name, body, .. } => {
                 if let Some(symbol_id) = graph.resolve_callee(name) {
-                    // Infer gate contracts daripada function body
+                    // Infer gate contracts from the function body
                     let contract = infer_gate_contract(name, body);
                     topology.register_contract(symbol_id, contract);
                 }
@@ -326,8 +326,8 @@ fn build_topology_from_program(
     Ok(topology)
 }
 
-/// Infer gate contract daripada statement list.
-/// Detect penggunaan I/O, network, hardware, etc. untuk infer gates.
+/// Infer a gate contract from a statement list.
+/// Detect use of I/O, network, hardware, etc. to infer gates.
 fn infer_gate_contract(name: &str, body: &[Stmt]) -> GateContract {
     use super::gate::GateDomain;
     let mut contract = GateContract::new(name.to_string());
@@ -336,12 +336,12 @@ fn infer_gate_contract(name: &str, body: &[Stmt]) -> GateContract {
         infer_stmt_gates(stmt, &mut contract);
     }
 
-    // Default: function yang ada Print memerlukan UI.Papar
-    // Function yang ada file ops memerlukan Storage gate
-    // Function yang ada spawn/send/recv memerlukan CONCURRENT (dah ada dalam capability)
+    // Default: a function that has Print requires UI.Papar
+    // A function that has file ops requires a Storage gate
+    // A function that has spawn/send/recv requires CONCURRENT (already covered by capability)
 
-    // Auto-provide: kalau function nama dia bermula dengan "driver_" atau "hw_",
-    // assume dia provide hardware gates
+    // Auto-provide: if a function name starts with "driver_" or "hw_",
+    // assume it provides hardware gates
     if name.starts_with("driver_") || name.starts_with("hw_") {
         contract.provide(GateDomain::hw_gpio());
         contract.provide(GateDomain::hw_timer());

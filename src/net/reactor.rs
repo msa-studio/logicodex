@@ -1,17 +1,17 @@
 // =========================================================================
 // Network Reactor: Deterministic Event Loop
 //
-// Reactor LIVE dengan epoll (Linux) — direct syscall, tiada libc.
-// Event-driven, synchronous blocking — tiada async/await, tiada runtime berat.
+// Reactor LIVE with epoll (Linux) — direct syscall, no libc.
+// Event-driven, synchronous blocking — no async/await, no heavy runtime.
 //
-// Semua stubs diganti dengan implementasi sebenar:
+// All stubs replaced with the real implementation:
 //   - epoll_create1, epoll_ctl, epoll_wait via direct syscall
-//   - SYS_RECVFROM / SYS_SENDTO untuk socket I/O
-//   - clock_gettime(CLOCK_MONOTONIC) untuk timestamp
-//   - Event loop berterusan sehingga stop() dipanggil
+//   - SYS_RECVFROM / SYS_SENDTO for socket I/O
+//   - clock_gettime(CLOCK_MONOTONIC) for timestamps
+//   - Event loop continues until stop() is called
 //   - EPOLLIN/EPOLLOUT/EPOLLERR/EPOLLHUP dispatch
 //
-// Pola:
+// Pattern:
 //   Reactor::new() → register(fd, interest) → run() → epoll_wait → process events
 // =========================================================================
 
@@ -22,7 +22,7 @@ use super::service::{ServiceRegistry, ServiceRegistryStats};
 use crate::os::syscall;
 use std::collections::HashMap;
 
-/// Interest — jenis event yang dipantau untuk satu fd.
+/// Interest — kind of event monitored for one fd.
 #[derive(Debug, Clone, Copy)]
 pub struct Interest {
     pub read: bool,
@@ -30,33 +30,33 @@ pub struct Interest {
 }
 
 impl Interest {
-    /// Pantau baca sahaja.
+    /// Monitor read only.
     pub fn read() -> Self { Self { read: true, write: false } }
-    /// Pantau tulis sahaja.
+    /// Monitor write only.
     pub fn write() -> Self { Self { read: false, write: true } }
-    /// Pantau baca + tulis.
+    /// Monitor read + write.
     pub fn read_write() -> Self { Self { read: true, write: true } }
 }
 
 /// The Reactor — core event loop.
 /// Single-threaded, deterministic, zero-copy.
 pub struct Reactor {
-    /// Semua koneksi: fd → Connection
+    /// All connections: fd → Connection
     connections: HashMap<i32, Connection>,
     /// Service registry
     registry: ServiceRegistry,
-    /// Statistik global
+    /// Global statistics
     stats: ConnectionStats,
-    /// Reactor sedang berjalan?
+    /// Is the Reactor running?
     running: bool,
-    /// fd epoll (dalam produksi: epoll_create1(0))
+    /// epoll fd (in production: epoll_create1(0))
     epoll_fd: i32,
-    /// Bilangan event maksimum per epoll_wait
+    /// Maximum number of events per epoll_wait
     max_events: usize,
 }
 
 impl Reactor {
-    /// Cipta Reactor baru.
+    /// Create a new Reactor.
     /// Creates real epoll instance via epoll_create1 syscall.
     pub fn new() -> Self {
         let epoll_fd = syscall::epoll_create1(syscall::linux::EPOLL_CLOEXEC);
@@ -73,14 +73,14 @@ impl Reactor {
         }
     }
 
-    /// Cipta Reactor dengan kapasiti tertentu.
+    /// Create a Reactor with a given capacity.
     pub fn with_capacity(max_events: usize) -> Self {
         let mut r = Self::new();
         r.max_events = max_events;
         r
     }
 
-    /// Daftarkan satu Connection ke dalam Reactor.
+    /// Register a Connection in the Reactor.
     /// Registers fd with epoll via EPOLL_CTL_ADD.
     pub fn register(&mut self, mut conn: Connection) -> Result<i32, ReactorError> {
         let fd = conn.fd();
@@ -120,7 +120,7 @@ impl Reactor {
         Ok(fd)
     }
 
-    /// Buang Connection dari Reactor (RAII: Connection akan di-drop).
+    /// Remove a Connection from the Reactor (RAII: the Connection will be dropped).
     /// Removes fd from epoll via EPOLL_CTL_DEL.
     pub fn unregister(&mut self, fd: i32) {
         // epoll_ctl(EPOLL_CTL_DEL) — remove fd from epoll
@@ -128,12 +128,12 @@ impl Reactor {
             syscall::epoll_ctl(self.epoll_fd, syscall::linux::EPOLL_CTL_DEL, fd, 0);
         }
         if let Some(mut conn) = self.connections.remove(&fd) {
-            conn.shutdown(); // RAII drop akan close(fd) via sys_close
+            conn.shutdown(); // the RAII drop will close(fd) via sys_close
             self.stats.total_closed += 1;
         }
     }
 
-    /// Tukar interest untuk satu fd.
+    /// Change the interest for one fd.
     /// Uses epoll_ctl(EPOLL_CTL_MOD).
     pub fn reregister(&mut self, fd: i32, interest: Interest) -> Result<(), ReactorError> {
         if !self.connections.contains_key(&fd) {
@@ -162,36 +162,36 @@ impl Reactor {
         Ok(())
     }
 
-    /// Proses satu event.
+    /// Process one event.
     /// Updates last_activity_ms with real monotonic timestamp.
     pub fn process_event(&mut self, event: &Event) {
         let fd = event.fd;
 
-        // Dapatkan connection
+        // Get the connection
         let Some(conn) = self.connections.get_mut(&fd) else {
-            // Event untuk fd yang tak dikenali — abaikan
+            // Event for an unknown fd — ignore
             return;
         };
 
-        // Proses taint state machine
+        // Process the taint state machine
         let action = conn.handle_event(event);
 
         match action {
             Action::Keep => {
-                // Update aktiviti dengan timestamp monotonic sebenar
+                // Update activity with the real monotonic timestamp
                 conn.last_activity_ms = syscall::clock_gettime_monotonic_ms();
             }
             Action::Close => {
                 self.unregister(fd);
             }
             Action::Reregister { read, write } => {
-                // Tukar interest
+                // Change interest
                 let _ = self.reregister(fd, Interest { read, write });
             }
         }
     }
 
-    /// Jalankan satu iterasi event loop.
+    /// Run one iteration of the event loop.
     /// Processes events from epoll_wait if epoll is live, else from vec.
     pub fn run_once(&mut self, events: &[Event]) -> usize {
         if self.epoll_fd >= 0 {
@@ -265,14 +265,14 @@ impl Reactor {
             self.process_event(&event);
         }
 
-        // Check timeout dan taint untuk semua koneksi
+        // Check timeout and taint for all connections
         self.check_all_timeouts();
         self.check_all_taints();
 
         n
     }
 
-    /// Jalankan event loop (infinite — sehingga stop() dipanggil).
+    /// Run the event loop (infinite — until stop() is called).
     /// Uses epoll_wait for real event-driven I/O. Runs continuously.
     pub fn run(&mut self) {
         self.running = true;
@@ -292,17 +292,17 @@ impl Reactor {
         eprintln!("logicodex: Reactor stopped");
     }
 
-    /// Hentikan Reactor.
+    /// Stop the Reactor.
     pub fn stop(&mut self) {
         self.running = false;
     }
 
-    /// Check jika reactor sedang berjalan.
+    /// Check whether the reactor is running.
     pub fn is_running(&self) -> bool {
         self.running
     }
 
-    /// Check timeout untuk semua koneksi.
+    /// Check timeout for all connections.
     fn check_all_timeouts(&mut self) {
         let to_close: Vec<i32> = self
             .connections
@@ -321,7 +321,7 @@ impl Reactor {
         }
     }
 
-    /// Check taint untuk semua koneksi.
+    /// Check taint for all connections.
     fn check_all_taints(&mut self) {
         let to_close: Vec<i32> = self
             .connections
@@ -340,7 +340,7 @@ impl Reactor {
         }
     }
 
-    /// Aplikasi backpressure untuk satu servis.
+    /// Apply backpressure for one service.
     pub fn apply_backpressure(
         &mut self,
         fd: i32,
@@ -354,38 +354,38 @@ impl Reactor {
             Action::Close => {
                 self.unregister(fd);
             }
-            _ => {} // Lain: teruskan
+            _ => {} // Other: continue
         }
 
         Ok(())
     }
 
-    /// Dapatkan Connection mengikut fd (mutable).
+    /// Get a Connection by fd (mutable).
     pub fn connection_mut(&mut self, fd: i32) -> Option<&mut Connection> {
         self.connections.get_mut(&fd)
     }
 
-    /// Bilangan koneksi aktif.
+    /// Number of active connections.
     pub fn connection_count(&self) -> usize {
         self.connections.len()
     }
 
-    /// Dapatkan statistik.
+    /// Get the statistics.
     pub fn stats(&self) -> &ConnectionStats {
         &self.stats
     }
 
-    /// Dapatkan ServiceRegistry (mutable).
+    /// Get the ServiceRegistry (mutable).
     pub fn registry_mut(&mut self) -> &mut ServiceRegistry {
         &mut self.registry
     }
 
-    /// Dapatkan ServiceRegistry (read-only).
+    /// Get the ServiceRegistry (read-only).
     pub fn registry(&self) -> &ServiceRegistry {
         &self.registry
     }
 
-    /// Tutup semua koneksi (shutdown graceful).
+    /// Close all connections (graceful shutdown).
     pub fn shutdown_all(&mut self) {
         let fds: Vec<i32> = self.connections.keys().cloned().collect();
         for fd in fds {
@@ -420,10 +420,10 @@ pub enum ReactorError {
 impl std::fmt::Display for ReactorError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ReactorError::DuplicateFd(fd) => write!(f, "Fd {} sudah didaftarkan", fd),
-            ReactorError::MaxConnectionsReached => write!(f, "Maksimum konegsi tercapai"),
-            ReactorError::UnknownFd(fd) => write!(f, "Fd {} tidak dikenali", fd),
-            ReactorError::ServiceNotFound(name) => write!(f, "Servis '{}' tidak wujud", name),
+            ReactorError::DuplicateFd(fd) => write!(f, "Fd {} is already registered", fd),
+            ReactorError::MaxConnectionsReached => write!(f, "Maximum connections reached"),
+            ReactorError::UnknownFd(fd) => write!(f, "Unknown fd {}", fd),
+            ReactorError::ServiceNotFound(name) => write!(f, "Service '{}' does not exist", name),
             ReactorError::EpollError(msg) => write!(f, "epoll error: {}", msg),
         }
     }

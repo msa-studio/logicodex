@@ -1,46 +1,46 @@
 // =========================================================================
 // Network Reactor: RAII Connection
 //
-// "Killer Feature": Setiap koneksi = objek RAII.
-// Jika koneksi tamat (timeout, terputus, malicious), objek di-drop
-// secara deterministik. close(fd) + padam rekod dalam Reactor.
-// Tiada socket leak. Tiada GC. 100% deterministik.
+// "Killer Feature": every connection = an RAII object.
+// If a connection ends (timeout, dropped, malicious), the object is dropped
+// deterministically. close(fd) + remove the record in the Reactor.
+// No socket leak. No GC. 100% deterministic.
 //
 // Taint State Machine:
 //   Healthy → Suspicious → Closing
 //      ↑______________|
 //   Healthy = normal operation
-//   Suspicious = pattern anomali detected (bisa kembali Healthy)
-//   Closing = akan di-drop (deterministic cleanup)
+// Suspicious = anomalous pattern detected (can return to Healthy)
+// Closing = will be dropped (deterministic cleanup)
 // =========================================================================
 
 use super::event::{Action, Event, EventKind};
 use super::policy::{BackpressureDecision, PolicyConfig};
 
-/// Keadaan kebersihan (taint) satu koneksi.
+/// Taint state of one connection.
 /// State machine: Healthy → Suspicious → Closing
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaintState {
-    /// Operasi normal — tiada isu
+    /// Normal operation — no issue
     Healthy,
-    /// Pattern anomali dikesan — boleh kembali Healthy atau ke Closing
+    /// Anomalous pattern detected — may return to Healthy or go to Closing
     Suspicious,
-    /// Akan di-drop — deterministic cleanup imminent
+    /// Will be dropped — deterministic cleanup imminent
     Closing,
 }
 
 impl TaintState {
-    /// Adakah koneksi masih aktif (boleh baca/tulis)?
+    /// Is the connection still active (can read/write)?
     pub fn is_active(&self) -> bool {
         !matches!(self, TaintState::Closing)
     }
 
-    /// Adakah koneksi perlu dipantau dengan lebih ketat?
+    /// Does the connection need closer monitoring?
     pub fn requires_monitoring(&self) -> bool {
         matches!(self, TaintState::Suspicious)
     }
 
-    /// Tukar ke Closing jika Suspicious terlalu lama.
+    /// Switch to Closing if Suspicious for too long.
     pub fn escalate(self) -> Self {
         match self {
             TaintState::Healthy => TaintState::Healthy,
@@ -49,7 +49,7 @@ impl TaintState {
         }
     }
 
-    /// Recover dari Suspicious ke Healthy.
+    /// Recover from Suspicious to Healthy.
     pub fn recover(self) -> Self {
         match self {
             TaintState::Suspicious => TaintState::Healthy,
@@ -65,35 +65,35 @@ impl Default for TaintState {
 }
 
 // ─── Connection ───
-/// Satu koneksi rangkaian yang diuruskan oleh Reactor.
-/// RAII: apabila Connection di-drop, fd ditutup secara automatik.
+/// One network connection managed by the Reactor.
+/// RAII: when the Connection is dropped, the fd is closed automatically.
 pub struct Connection {
-    /// File descriptor (opaque — pengguna tak boleh access secara langsung)
+    /// File descriptor (opaque — users cannot access it directly)
     fd: i32,
-    /// Port yang dipautkan
+    /// Port that is bound
     pub port: u16,
-    /// Nama servis yang mengendalikan koneksi ini
+    /// Name of the service that handles this connection
     pub service_name: String,
-    /// Keadaan taint (Healthy/Suspicious/Closing)
+    /// Taint state (Healthy/Suspicious/Closing)
     pub taint: TaintState,
-    /// Bilangan bytes yang diterima
+    /// Number of bytes received
     pub bytes_received: u64,
-    /// Bilangan bytes yang dihantar
+    /// Number of bytes sent
     pub bytes_sent: u64,
-    /// Bilangan kesalahan berturut-turut
+    /// Number of consecutive errors
     pub consecutive_errors: u32,
-    /// Timestamp koneksi dibuat (ms since epoch)
+    /// Timestamp when the connection was created (ms since epoch)
     pub created_at_ms: u64,
-    /// Timestamp terakhir aktiviti (ms since epoch)
+    /// Timestamp of the last activity (ms since epoch)
     pub last_activity_ms: u64,
-    /// Konfigurasi polisi
+    /// Policy configuration
     config: PolicyConfig,
-    /// Sudah ditutup? (elak double-close)
+    /// Already closed? (avoid double-close)
     closed: bool,
 }
 
 impl Connection {
-    /// Cipta Connection baru (daripada accept()).
+    /// Create a new Connection (from accept()).
     pub fn new(fd: i32, port: u16, service_name: impl Into<String>, config: PolicyConfig) -> Self {
         let now = now_ms();
         Self {
@@ -111,7 +111,7 @@ impl Connection {
         }
     }
 
-    /// Baca data dari koneksi. Mengembalikan bytes yang dibaca.
+    /// Read data from the connection. Returns the bytes read.
     /// Uses SYS_RECVFROM syscall directly (no libc).
     pub fn read(&mut self, buf: &mut [u8]) -> Result<usize, ConnectionError> {
         if !self.taint.is_active() {
@@ -139,7 +139,7 @@ impl Connection {
         }
     }
 
-    /// Tulis data ke koneksi.
+    /// Write data to the connection.
     /// Uses SYS_SENDTO syscall directly (no libc).
     pub fn write(&mut self, buf: &[u8]) -> Result<usize, ConnectionError> {
         if !self.taint.is_active() {
@@ -163,11 +163,11 @@ impl Connection {
         }
     }
 
-    /// Proses satu event daripada Reactor.
+    /// Process one event from the Reactor.
     pub fn handle_event(&mut self, event: &Event) -> Action {
         match event.kind {
             EventKind::Readable => {
-                // Baca data
+                // Read data
                 Action::Keep
             }
             EventKind::Writable => {
@@ -189,7 +189,7 @@ impl Connection {
         }
     }
 
-    /// Check timeout — tukar ke Closing jika idle terlalu lama.
+    /// Check timeout — switch to Closing if idle for too long.
     pub fn check_timeout(&mut self) -> Action {
         let idle = now_ms() - self.last_activity_ms;
         if idle > self.config.read_timeout_ms {
@@ -200,12 +200,12 @@ impl Connection {
         }
     }
 
-    /// Check taint — proses state machine.
+    /// Check taint — process the state machine.
     pub fn check_taint(&mut self) -> Action {
         match self.taint {
             TaintState::Closing => Action::Close,
             TaintState::Suspicious => {
-                // Suspicious terlalu lama → Closing
+                // Suspicious for too long → Closing
                 let idle = now_ms() - self.last_activity_ms;
                 if idle > self.config.read_timeout_ms / 2 {
                     self.taint = TaintState::Closing;
@@ -218,7 +218,7 @@ impl Connection {
         }
     }
 
-    /// Aplikasi polisi backpressure.
+    /// Apply the backpressure policy.
     pub fn apply_backpressure(&self, decision: BackpressureDecision) -> Action {
         match decision {
             BackpressureDecision::Close => Action::Close,
@@ -229,7 +229,7 @@ impl Connection {
         }
     }
 
-    /// Tutup konegsi (manual — biasanya dilakukan oleh Drop).
+    /// Close the connection (manual — usually done by Drop).
     /// Uses SYS_CLOSE syscall directly.
     pub fn shutdown(&mut self) {
         if !self.closed {
@@ -239,28 +239,28 @@ impl Connection {
         }
     }
 
-    /// Dapatkan fd (read-only reference).
+    /// Get the fd (read-only reference).
     pub fn fd(&self) -> i32 {
         self.fd
     }
 
-    /// Check jika koneksi sudah ditutup.
+    /// Check whether the connection is already closed.
     pub fn is_closed(&self) -> bool {
         self.closed
     }
 
-    /// Umur konegsi dalam ms.
+    /// Age of the connection in ms.
     pub fn age_ms(&self) -> u64 {
         now_ms() - self.created_at_ms
     }
 
-    /// Idle time dalam ms.
+    /// Idle time in ms.
     pub fn idle_ms(&self) -> u64 {
         now_ms() - self.last_activity_ms
     }
 }
 
-/// RAII Drop: Apabila Connection keluar dari scope, fd ditutup secara deterministik.
+/// RAII Drop: when the Connection goes out of scope, the fd is closed deterministically.
 impl Drop for Connection {
     fn drop(&mut self) {
         self.shutdown();
@@ -271,7 +271,7 @@ impl Drop for Connection {
     }
 }
 
-/// Error koneksi.
+/// Connection error.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConnectionError {
     ConnectionClosed,
@@ -301,19 +301,19 @@ fn now_ms() -> u64 {
     crate::os::syscall::clock_gettime_monotonic_ms()
 }
 
-/// Statistik global koneksi (untuk monitoring / .cap audit).
+/// Global connection statistics (for monitoring / .cap audit).
 #[derive(Debug, Default)]
 pub struct ConnectionStats {
-    /// Total koneksi diterima
+    /// Total connections accepted
     pub total_accepted: u64,
-    /// Total konegsi ditutup (RAII)
+    /// Total connections closed (RAII)
     pub total_closed: u64,
-    /// Total konegsi ditamatkan kerana taint
+    /// Total connections terminated due to taint
     pub total_taint_closed: u64,
-    /// Total konegsi ditamatkan kerana timeout
+    /// Total connections terminated due to timeout
     pub total_timeout_closed: u64,
-    /// Total bytes diterima
+    /// Total bytes received
     pub total_bytes_received: u64,
-    /// Total bytes dihantar
+    /// Total bytes sent
     pub total_bytes_sent: u64,
 }

@@ -11,11 +11,11 @@
 //
 // Generates:
 //   1. Native (ELF) — capability checks inlined by codegen
-//   2. WASM (.wasm) — maps to WASI via CTL Mapper (Fasa B)
+//   2. WASM (.wasm) — maps to WASI via CTL Mapper (Phase B)
 //   3. Audit (.cap) — human-readable capability manifest
 //
 // Guard Rail:
-//   - WASM Guest = Unit Logik — NO direct hardware access
+//   - WASM Guest = Logic Unit — NO direct hardware access
 //   - All hardware access through Capability Gates → Host Reactor
 //   - NO hidden scheduling — all async = explicit Reactor Events
 // =========================================================================
@@ -27,19 +27,19 @@ use super::topology::CapabilityTopology;
 use std::collections::HashMap;
 
 // ─── CompileTarget ───
-/// Output target untuk compilation.
+/// Output target for compilation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompileTarget {
-    /// ELF sahaja — native, capability checks inlined
+    /// ELF only — native, capability checks inlined
     Native,
-    /// WASM sahaja — sandboxed, maps ke WASI via CTL
+    /// WASM only — sandboxed, maps to WASI via CTL
     Wasm,
-    /// Dual artifacts — ELF + WASM dari Capability Graph yang sama
+    /// Dual artifacts — ELF + WASM from the same Capability Graph
     All,
 }
 
 impl CompileTarget {
-    /// Parse daripada string.
+    /// Parse from a string.
     pub fn from_str(s: &str) -> Option<Self> {
         match s {
             "native" | "elf" | "ELF" => Some(CompileTarget::Native),
@@ -60,17 +60,17 @@ impl CompileTarget {
 }
 
 // ─── CapabilityRef ───
-/// Rujukan keupayaan dengan optional WIT mapping (Fasa B).
+/// Capability reference with optional WIT mapping (Phase B).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CapabilityRef {
     /// Domain: Storage, Net, UI, HW, Audio, Crypto, DB
     pub domain: String,
     /// Operation: Baca, Send, GPIO, etc.
     pub operation: String,
-    /// Jenis gate
+    /// Gate type
     pub gate_type: GateType,
-    /// WIT mapping — diisi oleh CTL Mapper (Fasa B)
-    /// Contoh: "wasi:filesystem/read" untuk Storage.Baca
+    /// WIT mapping — filled in by the CTL Mapper (Phase B)
+    /// Example: "wasi:filesystem/read" for Storage.Baca
     pub wit_mapping: Option<String>,
 }
 
@@ -88,18 +88,18 @@ impl CapabilityRef {
         }
     }
 
-    /// Format canonikal: "Domain.Operation"
+    /// Canonical format: "Domain.Operation"
     pub fn canonical(&self) -> String {
         format!("{}.{}", self.domain, self.operation)
     }
 
-    /// Set WIT mapping (digunakan oleh CTL Mapper Fasa B).
+    /// Set the WIT mapping (used by the CTL Mapper, Phase B).
     pub fn with_wit(mut self, wit: impl Into<String>) -> Self {
         self.wit_mapping = Some(wit.into());
         self
     }
 
-    /// Check jika ini hardware gate (tidak dibenarkan dalam WASM).
+    /// Check whether this is a hardware gate (not allowed in WASM).
     pub fn is_hardware(&self) -> bool {
         matches!(self.gate_type, GateType::Hardware)
     }
@@ -117,20 +117,20 @@ impl From<&GateRef> for CapabilityRef {
 }
 
 // ─── IRServiceNode ───
-/// Servis node dalam CapabilityGraph IR.
+/// Service node in the CapabilityGraph IR.
 /// Unified: merges SemanticSummary + ServiceNode + capability info.
 #[derive(Debug, Clone)]
 pub struct IRServiceNode {
     pub id: u32,
     pub name: String,
     pub port: Option<u16>,
-    /// Capability gates yang diperlukan
+    /// Capability gates that are required
     pub requires: Vec<CapabilityRef>,
-    /// Capability gates yang disediakan
+    /// Capability gates that are provided
     pub provides: Vec<CapabilityRef>,
     /// Handler function/actor name
     pub handler: String,
-    /// Shard ID yang di-assign (None = belum assign)
+    /// Shard ID that was assigned (None = not yet assigned)
     pub assigned_shard: Option<u32>,
     /// Policy backpressure
     pub policy: String,
@@ -138,7 +138,7 @@ pub struct IRServiceNode {
     pub effects: Capability,
     /// Inline cost
     pub inline_cost: InlineCost,
-    /// Channels used (untuk actor)
+    /// Channels used (for actors)
     pub channels_used: Vec<String>,
 }
 
@@ -186,15 +186,15 @@ impl IRServiceNode {
 }
 
 // ─── IRShardNode ───
-/// Shard node dalam CapabilityGraph IR.
+/// Shard node in the CapabilityGraph IR.
 #[derive(Debug, Clone)]
 pub struct IRShardNode {
     pub id: u32,
     pub core_id: u32,
     pub budget_mb: u32,
-    /// Service IDs dalam shard ini
+    /// Service IDs in this shard
     pub services: Vec<u32>,
-    /// Gates yang dibenarkan
+    /// Gates that are allowed
     pub allowed_gates: Vec<CapabilityRef>,
 }
 
@@ -211,7 +211,7 @@ impl IRShardNode {
 }
 
 // ─── IRDoorEdge ───
-/// Door edge (cross-shard SPSC) dalam CapabilityGraph IR.
+/// Door edge (cross-shard SPSC) in the CapabilityGraph IR.
 #[derive(Debug, Clone)]
 pub struct IRDoorEdge {
     pub from_service: u32,
@@ -221,7 +221,7 @@ pub struct IRDoorEdge {
 }
 
 // ─── IRGateEdge ───
-/// Gate edge (capability contract) dalam CapabilityGraph IR.
+/// Gate edge (capability contract) in the CapabilityGraph IR.
 #[derive(Debug, Clone)]
 pub struct IRGateEdge {
     pub from: u32,
@@ -230,12 +230,12 @@ pub struct IRGateEdge {
 }
 
 // ─── CapabilityGraph ───
-/// THE IR — Single Source of Truth untuk semua output targets.
+/// THE IR — single source of truth for all output targets.
 #[derive(Debug)]
 pub struct CapabilityGraph {
-    /// Semua servis (indexed by ID)
+    /// All services (indexed by ID)
     pub services: HashMap<u32, IRServiceNode>,
-    /// Semua shards (indexed by ID)
+    /// All shards (indexed by ID)
     pub shards: HashMap<u32, IRShardNode>,
     /// Door edges (cross-shard communication)
     pub doors: Vec<IRDoorEdge>,
@@ -243,12 +243,12 @@ pub struct CapabilityGraph {
     pub gates: Vec<IRGateEdge>,
     /// Output target
     pub target: CompileTarget,
-    /// Versi
+    /// Version
     pub version: String,
 }
 
 impl CapabilityGraph {
-    /// Graph kosong.
+    /// Empty graph.
     pub fn new(target: CompileTarget) -> Self {
         Self {
             services: HashMap::new(),
@@ -260,29 +260,29 @@ impl CapabilityGraph {
         }
     }
 
-    /// Tambah servis.
+    /// Add a service.
     pub fn add_service(&mut self, node: IRServiceNode) {
         self.services.insert(node.id, node);
     }
 
-    /// Tambah shard.
+    /// Add a shard.
     pub fn add_shard(&mut self, node: IRShardNode) {
         self.shards.insert(node.id, node);
     }
 
-    /// Tambah door edge.
+    /// Add a door edge.
     pub fn add_door(&mut self, edge: IRDoorEdge) {
         self.doors.push(edge);
     }
 
-    /// Tambah gate edge.
+    /// Add a gate edge.
     pub fn add_gate(&mut self, edge: IRGateEdge) {
         self.gates.push(edge);
     }
 
     // ─── Integration: Build from existing structures ───
 
-    /// Build dari SemanticSummary (v1.31) — servis/functions.
+    /// Build from SemanticSummary (v1.31) — services/functions.
     pub fn from_semantic_summaries(&mut self, summaries: &[SemanticSummary]) {
         for s in summaries {
             let node = IRServiceNode {
@@ -302,7 +302,7 @@ impl CapabilityGraph {
         }
     }
 
-    /// Build dari CapabilityTopology (v1.32) — gate contracts.
+    /// Build from CapabilityTopology (v1.32) — gate contracts.
     /// Fully implemented — imports all gate contracts as IRGateEdge.
     pub fn from_topology(&mut self, topology: &CapabilityTopology) {
         // Create service nodes for each contract's module
@@ -338,7 +338,7 @@ impl CapabilityGraph {
         }
     }
 
-    /// Build dari ShardTopology (v1.34) — shards + services + doors.
+    /// Build from ShardTopology (v1.34) — shards + services + doors.
     pub fn from_shard_topology(&mut self, topology: &ShardTopology) {
         // Import shards
         for assignment in &topology.assignments {
@@ -371,12 +371,12 @@ impl CapabilityGraph {
     pub fn verify(&self) -> IRVerifyResult {
         let mut violations = Vec::new();
 
-        // 1. Setiap servis mesti ada dalam graph
+        // 1. Every service must exist in the graph
         if self.services.is_empty() {
             violations.push(IRViolation::EmptyGraph);
         }
 
-        // 2. WASM target: tiada hardware gate dalam servis
+        // 2. WASM target: no hardware gate in a service
         if self.target == CompileTarget::Wasm || self.target == CompileTarget::All {
             for (_id, svc) in &self.services {
                 for req in &svc.requires {
@@ -390,7 +390,7 @@ impl CapabilityGraph {
             }
         }
 
-        // 3. Setiap servis yang di-assign ke shard mesti shard wujud
+        // 3. Every service assigned to a shard requires that shard to exist
         for (_id, svc) in &self.services {
             if let Some(shard_id) = svc.assigned_shard {
                 if !self.shards.contains_key(&shard_id) {
@@ -402,7 +402,7 @@ impl CapabilityGraph {
             }
         }
 
-        // 4. Setiap door mesti menghubungkan servis yang wujud
+        // 4. Every door must connect services that exist
         for door in &self.doors {
             if !self.services.contains_key(&door.from_service) {
                 violations.push(IRViolation::UnknownServiceInDoor {
@@ -416,7 +416,7 @@ impl CapabilityGraph {
             }
         }
 
-        // 5. Tiada gate edge ke servis yang tak wujud
+        // 5. No gate edge to a service that does not exist
         for gate in &self.gates {
             if !self.services.contains_key(&gate.from) {
                 violations.push(IRViolation::UnknownServiceInGate {
@@ -430,7 +430,7 @@ impl CapabilityGraph {
             }
         }
 
-        // 6. Budget check: setiap shard mesti ada servis
+        // 6. Budget check: every shard must have a service
         for (id, shard) in &self.shards {
             if shard.services.is_empty() {
                 violations.push(IRViolation::EmptyShard { shard_id: *id });
@@ -450,7 +450,7 @@ impl CapabilityGraph {
 
     // ─── Output Generation ───
 
-    /// Generate .cap file (audit manifest) — Fasa A.
+    /// Generate .cap file (audit manifest) — Phase A.
     pub fn to_cap(&self) -> Vec<String> {
         let mut lines = Vec::new();
         lines.push(format!(
@@ -537,21 +537,21 @@ impl CapabilityGraph {
         lines
     }
 
-    /// Generate WIT string — Fasa B foundation (stub).
-    /// Dalam Fasa B penuh: CTL Mapper akan generate WIT auto dari CapabilityGraph.
+    /// Generate WIT string — Phase B foundation (stub).
+    /// In full Phase B: the CTL Mapper will generate WIT automatically from the CapabilityGraph.
     pub fn to_wit_stub(&self) -> String {
         let mut lines = Vec::new();
         lines.push(format!(
-            "// WIT Auto-Generated dari CapabilityGraph (Logicodex v{})",
+            "// WIT Auto-Generated from CapabilityGraph (Logicodex v{})",
             env!("CARGO_PKG_VERSION")
         ));
-        lines.push("// Fasa B: CTL Mapper akan generate ini secara auto".to_string());
+        lines.push("// Phase B: the CTL Mapper will generate this automatically".to_string());
         lines.push(String::new());
 
-        // Worlds — satu per shard
+        // Worlds — one per shard
         for (shard_id, shard) in &self.shards {
             lines.push(format!("world shard-{} {{", shard_id));
-            lines.push("  // Imports — capabilities yang diperlukan".to_string());
+            lines.push("  // Imports — required capabilities".to_string());
             for cap in &shard.allowed_gates {
                 let wit = cap
                     .wit_mapping
@@ -570,7 +570,7 @@ impl CapabilityGraph {
             lines.push(String::new());
         }
 
-        // Interface untuk setiap domain
+        // Interface for every domain
         let mut domains: HashMap<String, Vec<&CapabilityRef>> = HashMap::new();
         for (_, svc) in &self.services {
             for req in &svc.requires {
@@ -596,12 +596,12 @@ impl CapabilityGraph {
         lines.join("\n")
     }
 
-    /// Dapatkan servis mengikut nama.
+    /// Get a service by name.
     pub fn service_by_name(&self, name: &str) -> Option<&IRServiceNode> {
         self.services.values().find(|s| s.name == name)
     }
 
-    /// Dapatkan shard mengikut ID.
+    /// Get a shard by ID.
     pub fn shard(&self, shard_id: u32) -> Option<&IRShardNode> {
         self.shards.get(&shard_id)
     }
@@ -619,21 +619,21 @@ pub struct IRVerifyResult {
     pub target: CompileTarget,
 }
 
-/// Pelanggaran dalam CapabilityGraph.
+/// Violation in the CapabilityGraph.
 #[derive(Debug, Clone)]
 pub enum IRViolation {
     EmptyGraph,
-    /// WASM target tak boleh ada hardware gate
+    /// A WASM target cannot have a hardware gate
     WasmHardwareGate {
         service: String,
         gate: String,
     },
-    /// Servis di-assign ke shard yang tak wujud
+    /// Service is assigned to a shard that does not exist
     InvalidShardAssignment {
         service: String,
         shard_id: u32,
     },
-    /// Door menghubungkan servis tak dikenali
+    /// Door connects an unknown service
     UnknownServiceInDoor {
         service_id: u32,
     },

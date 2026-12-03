@@ -1,40 +1,40 @@
 // =========================================================================
 // Network Reactor: Backpressure Policies
 //
-// Polisi backpressure yang menentukan tindakan apabila buffer
-// servis penuh. Ini adalah Fasa 2 capability yang dibina dari
-// awal untuk integrasi mudah.
+// Backpressure policy that decides the action when the service
+// buffer is full. This is a Phase 2 capability built in from the
+// start for easy integration.
 //
-// Polisi:
-//   Block     — Blokir penerimaan data sehingga buffer kosong
-//   DropOldest — Buang data paling lama, teruskan
-//   Error     — Kembalikan error kepada pengirim
+// Policy:
+//   Block     — Block data intake until the buffer is empty
+//   DropOldest — Drop the oldest data, continue
+//   Error     — Return an error to the sender
 // =========================================================================
 
 use super::connection::TaintState;
 
-/// Polisi backpressure untuk satu servis.
+/// Backpressure policy for one service.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BackpressurePolicy {
-    /// Blokir — tunggu sehingga buffer ada ruang
-    /// Mengelakkan kehilangan data tetapi menambah latency
+    /// Block — wait until the buffer has room
+    /// Avoids data loss but adds latency
     Block,
-    /// Buang data paling lama — teruskan operasi
-    /// Sesuai untuk real-time streaming (sensor data)
+    /// Drop the oldest data — continue the operation
+    /// Suited to real-time streaming (sensor data)
     DropOldest,
-    /// Kembalikan error — pengirim mesti cuba semula
-    /// Sesuai untuk protokol yang support retry
+    /// Return an error — the sender must retry
+    /// Suited to protocols that support retry
     Error,
 }
 
 impl Default for BackpressurePolicy {
     fn default() -> Self {
-        BackpressurePolicy::Block // paling selamat
+        BackpressurePolicy::Block // safest
     }
 }
 
 impl BackpressurePolicy {
-    /// Parse daripada string.
+    /// Parse from a string.
     pub fn from_str(s: &str) -> Option<Self> {
         match s {
             "Block" | "block" | "Blok" => Some(BackpressurePolicy::Block),
@@ -53,14 +53,14 @@ impl BackpressurePolicy {
         }
     }
 
-    /// Apakah tindakan apabila buffer penuh?
-    /// Mengembalikan keputusan BackpressureDecision.
+    /// What is the action when the buffer is full?
+    /// Returns the BackpressureDecision.
     pub fn apply(&self, taint: TaintState) -> BackpressureDecision {
         match self {
             BackpressurePolicy::Block => BackpressureDecision::Wait,
             BackpressurePolicy::DropOldest => BackpressureDecision::Drop,
             BackpressurePolicy::Error => {
-                // Jika koneksi sudah Suspicious, tutup terus
+                // If the connection is already Suspicious, close it immediately
                 if taint == TaintState::Suspicious {
                     BackpressureDecision::Close
                 } else {
@@ -71,33 +71,33 @@ impl BackpressurePolicy {
     }
 }
 
-/// Keputusan daripada aplikasi polisi backpressure.
+/// Decision from applying the backpressure policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BackpressureDecision {
-    /// Tunggu sehingga buffer kosong
+    /// Wait until the buffer is empty
     Wait,
-    /// Buang data paling lama
+    /// Drop the oldest data
     Drop,
-    /// Tolak dengan error
+    /// Reject with an error
     Reject,
-    /// Tutup koneksi terus
+    /// Close the connection immediately
     Close,
-    /// Teruskan — buffer masih ada ruang
+    /// Continue — the buffer still has room
     Proceed,
 }
 
-/// Konfigurasi polisi untuk satu servis.
+/// Policy configuration for one service.
 #[derive(Debug, Clone)]
 pub struct PolicyConfig {
-    /// Polisi backpressure
+    /// Backpressure policy
     pub backpressure: BackpressurePolicy,
-    /// Saiz buffer maksimum (bytes)
+    /// Maximum buffer size (bytes)
     pub max_buffer_size: usize,
-    /// Timeout baca (ms)
+    /// Read timeout (ms)
     pub read_timeout_ms: u64,
-    /// Timeout tulis (ms)
+    /// Write timeout (ms)
     pub write_timeout_ms: u64,
-    /// Maksimum koneksi serentak
+    /// Maximum concurrent connections
     pub max_connections: usize,
 }
 
@@ -114,7 +114,7 @@ impl Default for PolicyConfig {
 }
 
 impl PolicyConfig {
-    /// Konfigurasi untuk servis berprestasi tinggi (game server, etc.)
+    /// Configuration for a high-performance service (game server, etc.)
     pub fn high_throughput() -> Self {
         Self {
             backpressure: BackpressurePolicy::DropOldest,
@@ -125,7 +125,7 @@ impl PolicyConfig {
         }
     }
 
-    /// Konfigurasi untuk servis kritikal (banking, control systems)
+    /// Configuration for a critical service (banking, control systems)
     pub fn critical() -> Self {
         Self {
             backpressure: BackpressurePolicy::Error,
