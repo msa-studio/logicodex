@@ -30,6 +30,23 @@ functions = [
   "select_by_empty_i64",
 ]
 
+# Stage B `core.text` Stage 2 API (RFC-B-TEXT TX-9, TX-10). These are compiler
+# intrinsics over owned bounded text `STR[N]`, not exported library functions,
+# so the strict contract schema lists none of them. English names only; Malay
+# aliases live in `dict/core_map.json`. In-place forms write into an `INOUT`
+# destination (D7):
+#   text_len(t) -> I64                      byte length
+#   text_scalar_count(t) -> I64             UTF-8 scalar count
+#   text_eq(a, b) -> Bool                   also `==` / `!=` on text
+#   text_byte_at(t, index) -> I64
+#   text_append(dst, src)                   text_copy(dst, src)
+#   text_clear(dst)
+#   text_slice(dst, src, start, end)        half-open byte range [start, end)
+#   text_push_byte(dst, byte)               ASCII 0..127 only
+#   text_append_i64(dst, value)
+# Runtime failures use the D1 action: 1002 capacity, 1003 range, 1004 not on a
+# UTF-8 scalar boundary, 1005 invalid byte.
+
 [constraints]
 allowed_imports = ["core.*"]
 forbidden_imports = ["std.*", "framework.*"]

@@ -35,4 +35,18 @@ exec 4>"$T/p"; wait
 check text-stderr-broken-fifo 70 $rc
 rc=$(bash -c 'bash -c '"'"'sleep 0.3; "$0" 2>&1 >/dev/null; echo $? >&3'"'"' "$0" | true' "$T/txt" 3>&1)
 check text-stderr-broken-pipe 70 "$rc"
+# Stage B PR-07 text failures: runtime ids 1003..1005 under the same stderr conditions.
+for pair in text_range:1003 text_scalar_boundary:1004 text_invalid_byte:1005; do
+  name=${pair%%:*}; id=${pair##*:}
+  "$B" compile "$here/fixtures/hosted_$name.ldx" -o "$T/$name" || { echo "FAIL: compile $name"; exit 1; }
+  "$T/$name" 2>"$T/err"; check $name-stderr-file 70 $?
+  [ "$(cat "$T/err")" = "logicodex-rt:$id" ] || { echo "FAIL $name stderr record"; fail=1; }
+  "$T/$name" 2>&-; check $name-stderr-closed 70 $?
+  ( exec 3<"$T/p"; exec 3<&- ) &
+  exec 4>"$T/p"; wait
+  "$T/$name" 2>&4; rc=$?; exec 4>&-
+  check $name-stderr-broken-fifo 70 $rc
+  rc=$(bash -c 'bash -c '"'"'sleep 0.3; "$0" 2>&1 >/dev/null; echo $? >&3'"'"' "$0" | true' "$T/$name" 3>&1)
+  check $name-stderr-broken-pipe 70 "$rc"
+done
 exit $fail

@@ -1,0 +1,8 @@
+# Hosted text scalar-boundary failure: byte 2 is inside the two-byte scalar U+00E9.
+# Expected (Linux x86_64 native): exit 70, stderr "logicodex-rt:1004\n".
+function main() -> I64 begin
+    let s: STR[16] = "aé";
+    let d: STR[16] = "";
+    text_slice(d, s, 0, 2);
+    return text_len(d);
+end
