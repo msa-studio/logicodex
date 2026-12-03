@@ -1,10 +1,10 @@
 # PR-20 Implementation Review: NR-2 M3 (fresh candidate)
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
-- Baseline: `670983d` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Head reviewed: `0576621` (`fix: harden tier2 GateRef::parse evidence and remove Ketuk headings (PR-20, A20-1)`)
+- Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
+- Code head reviewed: `6ae48be094bc92d94ef0f1bd24b0e781097b5c97` (`test: verify transitive tier2 entry reachability`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
-- This record is the only file changed after `0576621`. It does not authorize push, merge, release, or Stage B closure.
+- This record update follows the code-head repair commit. It does not authorize push, merge, release, or Stage B closure.
 
 ## Commits (baseline..head)
 
@@ -18,6 +18,8 @@
 | `be668cf` | docs: record PR-20 fresh implementation review |
 | `356ac64` | fix: separate file reachability from user visibility in M3 classification (PR-20, A20-1) |
 | `0576621` | fix: harden tier2 GateRef::parse evidence and remove Ketuk headings (PR-20, A20-1) |
+| `e8b66b2` | test: harden PR-20 NR-3 enforcement |
+| `6ae48be` | test: verify transitive tier2 entry reachability |
 
 ## A20-1 scope
 
@@ -82,7 +84,7 @@ Each M3 file record carries two facts: `file_reachable` (code in the file can ex
 
 Evidence checks: `tier2_entry_points` (only `gate.rs` has code on the CLI path) and `tier2_parse_error_discarded` (`gate.rs` text is not user-visible). `reachability_problems` enforces the consistency of both fields with the evidence.
 
-## Repair: `GateRef::parse` call-site proof and Ketuk headings (commit `0576621`)
+## Repair: `GateRef::parse` call-site proof, lexical coverage, and review-state hardening (code commits `e8b66b2`, `6ae48be`)
 
 Findings from the latest external review, and the repair:
 
@@ -94,26 +96,26 @@ Findings from the latest external review, and the repair:
 3. **Owner-level boundary (not an A20-1 blocker, stated openly).** `GateParseError` is public library API (`pub mod tier2` in `src/lib.rs`). A20-1 defines class U by `logicodex` CLI command paths, so a library consumer printing the error is outside this classification, and no in-repository call site shows it to a user. If the owner treats public library `Display` text as user-visible, that needs an A20-1 amendment, not a code guess. No runtime behavior was changed to resolve this.
 4. **Mutation check (manual, not committed).** Changing `Err(_)` to `Err(_e)` in `src/main.rs` made `m3_class_i_files_are_proven_not_user_visible` fail with `error arm is Err(_e), expected Err(_)`; the change was reverted.
 
-Tests added: `gate_parse_call_sites_are_enumerated_and_structurally_proven` and `gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows` (negative cases: bound error, non-catalog arm, extra/wildcard arm, `?` propagation, alias, unrelated nearby `Err(_)`, second `GateRef` mention, missing catalog key, call outside the function, 11 inventory aliases/extra-site shapes, wrong test-target shapes).
+5. **Repair commit `e8b66b2`.** The enforcement test now uses a lossless syntax-aware lexer covering line/doc comments, nested block/doc comments, normal/raw/byte/raw-byte/C strings, and char literals. The inventory rejects `Self::parse`, qualified/indirect paths, aliases, type aliases, glob/braced imports, `?` propagation, non-allowed `GateRef` impls, and unrelated `GateParseError` mentions. Message-site scanning retains single-word output literals through output-marker detection, and language scanning covers every literal/comment form. `format_error` tests assert both tuple slots contain the same English text. `dict/lang/ms.review.json` is required to be exactly `REVIEWED` with `pending: []`.
 
-Unchanged: Rust runtime code, `src/main.rs`, `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`, `docs/architecture/`, class totals (203 I, 0 U, 0 R).
+Tests added or hardened: `gate_parse_call_sites_are_enumerated_and_structurally_proven`, `gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows`, `lexer_handles_every_comment_and_string_form`, `language_scan_sees_malay_in_every_comment_form`, and the strict review-state assertions.
+
+Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`, `docs/architecture/`, class totals (203 I, 0 U, 0 R).
 
 ## Known limitation
 
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (head `0576621`, logs `/tmp/pr20-r2-*.log`, not committed)
+## Validation (code head `6ae48be094bc92d94ef0f1bd24b0e781097b5c97`; review-record update follows)
 
-| Command | Result | Log |
-|---|---|---|
-| `cargo test --locked --test nr3_enforcement` | 20 passed, 0 failed | `pr20-r2-focused.log` |
-| `cargo test --locked --test nr3_language_catalog` | 22 passed, 0 failed | `pr20-r2-lang.log` |
-| `cargo fmt --all -- --check` | exit 0 | `pr20-r2-fmt.log` |
-| `git diff --check` | exit 0 | `pr20-r2-diff.log` |
-| `cargo test --locked` | exit 0, 67 `test result: ok`, 0 FAILED | `pr20-r2-full.log` |
-| `make quick` | `quick_integrity=PASS` | `pr20-r2-quick.log` |
-| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1131` (was 1129 at `356ac64`; +2 tests) | `pr20-r2-integrity.log` |
+| Command | Result |
+|---|---|
+| `cargo test --locked --test nr3_enforcement -- --nocapture` | 22 passed, 0 failed |
+| `cargo test --locked --test nr3_language_catalog -- --nocapture` | 22 passed, 0 failed |
+| `cargo fmt --all -- --check` | exit 0 |
+| `git diff --check` | exit 0 |
+| `cargo test --locked` | exit 0; all test binaries and doc-tests passed |
+| `make quick` | `quick_integrity=PASS` |
+| `make integrity` | `full_integrity=PASS`, `enumerated_test_entries=1133` |
 
-`nr3_enforcement` test names: `allow_list_never_names_message_prose_files_or_missing_files`, `catalog_checker_fails_closed`, `catalog_keys_and_placeholders_are_equal_in_both_languages`, `every_m3_output_site_is_classified`, `evidence_checks_fail_closed`, `gate_parse_call_sites_are_enumerated_and_structurally_proven`, `gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows`, `language_checker_detects_malay_and_ignores_english`, `m3_class_i_files_are_proven_not_user_visible`, `m3_coverage_checker_rejects_unclassified_and_stale_sites`, `m3_every_message_site_is_classified_and_no_entry_is_stale`, `m3_files_build_no_diagnostics_or_catalog_messages`, `m3_scope_files_equal_the_filesystem`, `m3_site_entries_are_well_formed_and_class_i_has_unreachability_evidence`, `malay_review_is_complete_and_empty`, `no_malay_in_src_literals_or_m3_comments_beyond_the_allow_list`, `no_source_file_initialises_diagnostic_message_fields_with_prose`, `reachability_checker_rejects_inconsistent_records`, `site_detector_finds_prose_literals_and_output_macros`, `tier2_gate_is_file_reachable_but_not_user_visible`.
-
-The validation ran on the tree of `0576621`; this record's commit changes only this file, and `git diff --check` is re-run on it before commit.
+The focused enforcement run includes the repaired `Self::parse` regression case. The full integrity run also passed clippy, release build, full cargo tests, semantic-authority, contract, stdlib, CPB runway, freestanding, and validator gates.
