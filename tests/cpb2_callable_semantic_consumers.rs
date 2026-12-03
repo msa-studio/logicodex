@@ -22,7 +22,7 @@ use logicodex::hir::{
 use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::os::target::CompilationTarget;
 use logicodex::parser::{CompilerPipeline, Parser};
-use logicodex::semantic_gate::{self, SemanticContext};
+use logicodex::semantic_gate::{self, IoGate, SemanticContext};
 use logicodex::span::{Diagnostic, DiagnosticCode, FileId, Span};
 use logicodex::types::{CallableId, TypeId, TypeRef, TypeRegistry};
 
@@ -91,6 +91,7 @@ fn gate(
         policy: policy(allowed),
         extern_symbols: HashSet::new(),
         affine_states: Default::default(),
+        io_gate: IoGate::deny_all(),
     };
     ctx.check_lowered_module(lowered)
 }
@@ -1340,6 +1341,7 @@ fn semantic_context_is_reset_between_runs() {
         policy: policy(&["first", "second"]),
         extern_symbols: HashSet::new(),
         affine_states: Default::default(),
+        io_gate: IoGate::deny_all(),
     };
     ctx.check_lowered_module(&bad)
         .expect_err("corrupt artifact fails");

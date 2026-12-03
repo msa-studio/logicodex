@@ -823,6 +823,7 @@ fn compile_v130_pipeline(
         policy,
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
+        io_gate: semantic_gate::IoGate::deny_all(),
     };
     semantic
         .check_lowered_module(&lowered)
@@ -1123,6 +1124,7 @@ fn v130_validate_file(file: &Path, dict: Option<&Path>) -> Result<()> {
         policy,
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
+        io_gate: semantic_gate::IoGate::deny_all(),
     };
     semantic
         .check_lowered_module(&lowered)
@@ -1223,6 +1225,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
         policy: ffi::CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
+        io_gate: semantic_gate::IoGate::deny_all(),
     };
     semantic
         .check_lowered_module(&lowered)

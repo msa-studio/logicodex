@@ -160,6 +160,47 @@ pub struct SemanticContext {
     /// Affine ownership state of aggregate locals, keyed by `LocalId`.
     /// Cleared per function and per run.
     pub affine_states: HashMap<crate::hir::LocalId, AffineState>,
+    /// Target class and I/O grants (A17-1). Supplied by the caller; the gate
+    /// never computes the target. `IoGate::deny_all()` is the plain-HIR default.
+    pub io_gate: IoGate,
+}
+
+/// Coarse target classification used only by the I/O gate. Computed in
+/// `main.rs` from the real LLVM target triple, never from host `cfg!`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetClass {
+    HostedLinuxX86_64,
+    HostedOther,
+    Freestanding,
+    Wasm,
+    Unspecified,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IoGrants {
+    pub storage_read: bool,
+    pub storage_write: bool,
+    pub console: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IoGate {
+    pub target: TargetClass,
+    pub grants: IoGrants,
+}
+
+impl IoGate {
+    /// Unspecified target, no grants.
+    pub fn deny_all() -> Self {
+        IoGate {
+            target: TargetClass::Unspecified,
+            grants: IoGrants {
+                storage_read: false,
+                storage_write: false,
+                console: false,
+            },
+        }
+    }
 }
 
 impl SemanticContext {
@@ -2640,6 +2681,7 @@ mod tests {
             policy: crate::ffi::CapabilityPolicy::with_runtime_builtins(),
             extern_symbols: std::collections::HashSet::new(),
             affine_states: HashMap::new(),
+            io_gate: IoGate::deny_all(),
         }
     }
 
@@ -3597,6 +3639,7 @@ pub fn validate_module(module: &HirModule, types: TypeRegistry) -> Result<(), Ve
         policy: crate::ffi::CapabilityPolicy::with_runtime_builtins(),
         extern_symbols: std::collections::HashSet::new(),
         affine_states: HashMap::new(),
+        io_gate: IoGate::deny_all(),
     };
     ctx.check_module(module)
 }
@@ -3622,6 +3665,7 @@ pub fn validate_lowered_module(
         policy,
         extern_symbols: std::collections::HashSet::new(),
         affine_states: HashMap::new(),
+        io_gate: IoGate::deny_all(),
     };
     ctx.check_lowered_module(lowered)
 }
