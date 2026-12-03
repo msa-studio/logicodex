@@ -330,14 +330,14 @@ fn m3_site_entries_are_well_formed_and_class_i_has_unreachability_evidence() {
         .iter()
         .map(|g| g["id"].as_str().unwrap())
         .collect();
-    let reachable: BTreeMap<&str, bool> = record["files"]
+    let visible: BTreeMap<&str, bool> = record["files"]
         .as_array()
         .unwrap()
         .iter()
         .map(|f| {
             (
                 f["file"].as_str().unwrap(),
-                f["cli_reachable"].as_bool().expect("cli_reachable"),
+                f["user_visible"].as_bool().expect("user_visible"),
             )
         })
         .collect();
@@ -358,12 +358,17 @@ fn m3_site_entries_are_well_formed_and_class_i_has_unreachability_evidence() {
             "I" => {
                 assert_eq!(key, "ice", "{file}:{line}");
                 assert_eq!(
-                    reachable.get(file),
+                    visible.get(file),
                     Some(&false),
-                    "{file}:{line}: class I requires a file proven unreachable from the CLI"
+                    "{file}:{line}: class I requires a file proven not user-visible"
                 );
             }
             "U" | "R" => {
+                assert_eq!(
+                    visible.get(file),
+                    Some(&true),
+                    "{file}:{line}: class {class} requires a user-visible file"
+                );
                 let entry = &canonical["messages"][key];
                 assert_eq!(entry["class"], class, "{file}:{line}: `{key}` class");
                 assert!(source.contains(&format!("\"{key}\"")), "{file}:{line}");
@@ -464,7 +469,21 @@ const TIER2_ALLOWED_ENTRIES: &[&str] = &[
     "logicodex::tier2::gate::all_standard_domains",
 ];
 
-fn check_tier2_gate_only(_file: &str) -> Result<(), String> {
+/// Files that define a `TIER2_ALLOWED_ENTRIES` function: the only tier2 files with
+/// code on a CLI command path.
+fn tier2_entry_files() -> BTreeSet<String> {
+    TIER2_ALLOWED_ENTRIES
+        .iter()
+        .map(|p| {
+            let module: Vec<&str> = p["logicodex::tier2::".len()..].split("::").collect();
+            format!("src/tier2/{}.rs", module[0])
+        })
+        .collect()
+}
+
+/// File reachability: `src/main.rs` is the only code outside tier2 that names it,
+/// and only through the allowed entry points.
+fn check_tier2_entry_points(_file: &str) -> Result<(), String> {
     let mut seen = BTreeSet::new();
     // `src/net` is excluded: it is never compiled (see `not_compiled`).
     for (other, code) in outside_code(&|f| f.starts_with("src/tier2/") || f.starts_with("src/net/"))
@@ -482,6 +501,11 @@ fn check_tier2_gate_only(_file: &str) -> Result<(), String> {
     if seen != allowed {
         return Err(format!("tier2 references outside tier2: {seen:?}"));
     }
+    Ok(())
+}
+
+/// Message-site visibility: the `GateRef::parse` error never reaches the user.
+fn check_tier2_parse_error_discarded(_file: &str) -> Result<(), String> {
     let main = strip_comments(&production_code("src/main.rs"));
     let arm = main
         .find("GateRef::parse(req)")
@@ -529,20 +553,82 @@ fn check_no_external_references(file: &str) -> Result<(), String> {
 fn run_check(name: &str, file: &str) -> Result<(), String> {
     match name {
         "not_compiled" => check_not_compiled(file),
-        "tier2_gate_entry_only" => check_tier2_gate_only(file),
+        "tier2_entry_points" => check_tier2_entry_points(file),
+        "tier2_parse_error_discarded" => check_tier2_parse_error_discarded(file),
         "no_external_references" => check_no_external_references(file),
         other => Err(format!("unknown evidence check `{other}`")),
     }
 }
 
+/// What an evidence check establishes about a file.
+fn check_proves(check: &str) -> &'static [&'static str] {
+    match check {
+        "not_compiled" | "no_external_references" => &["file_unreachable"],
+        "tier2_entry_points" => &["entry_set"],
+        "tier2_parse_error_discarded" => &["not_user_visible"],
+        _ => &[],
+    }
+}
+
+/// Consistency of a file record's `file_reachable` / `user_visible` pair with its
+/// evidence. Reachability of the file and visibility of its message text are
+/// separate claims and each needs its own proof.
+fn reachability_problems(entry: &serde_json::Value, entry_files: &BTreeSet<String>) -> Vec<String> {
+    let file = entry["file"].as_str().unwrap_or("?");
+    let mut problems = Vec::new();
+    let (Some(reachable), Some(visible)) = (
+        entry["file_reachable"].as_bool(),
+        entry["user_visible"].as_bool(),
+    ) else {
+        return vec![format!(
+            "{file}: file_reachable and user_visible must both be booleans"
+        )];
+    };
+    if entry.get("cli_reachable").is_some() {
+        problems.push(format!("{file}: obsolete `cli_reachable` field"));
+    }
+    if visible && !reachable {
+        problems.push(format!("{file}: user_visible requires file_reachable"));
+    }
+    let checks: Vec<&str> = entry["evidence"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|n| n["check"].as_str()).collect())
+        .unwrap_or_default();
+    let proven = |what: &str| checks.iter().any(|c| check_proves(c).contains(&what));
+    let in_entry_set = entry_files.contains(file);
+    if reachable != in_entry_set && proven("entry_set") {
+        problems.push(format!(
+            "{file}: file_reachable={reachable} contradicts the tier2 entry set"
+        ));
+    }
+    if reachable {
+        if !(proven("entry_set") && in_entry_set) {
+            problems.push(format!("{file}: file_reachable needs entry-point evidence"));
+        }
+    } else if !(proven("file_unreachable") || (proven("entry_set") && !in_entry_set)) {
+        problems.push(format!(
+            "{file}: not file_reachable needs unreachability evidence"
+        ));
+    }
+    if !visible && reachable && !proven("not_user_visible") {
+        problems.push(format!(
+            "{file}: reachable but not user_visible needs message-visibility evidence"
+        ));
+    }
+    problems
+}
+
 #[test]
-fn m3_class_i_files_are_proven_unreachable_from_the_cli() {
+fn m3_class_i_files_are_proven_not_user_visible() {
+    let entry_files = tier2_entry_files();
     for entry in m3_record()["files"].as_array().unwrap() {
         let file = entry["file"].as_str().unwrap();
         assert_eq!(
-            entry["cli_reachable"], false,
+            entry["user_visible"], false,
             "{file}: needs a catalog migration"
         );
+        let problems = reachability_problems(entry, &entry_files);
+        assert!(problems.is_empty(), "{problems:?}");
         let notes = entry["evidence"].as_array().expect("evidence");
         assert!(!notes.is_empty(), "{file}: no call-graph evidence");
         for note in notes {
@@ -556,6 +642,63 @@ fn m3_class_i_files_are_proven_unreachable_from_the_cli() {
             }
         }
     }
+}
+
+#[test]
+fn tier2_gate_is_file_reachable_but_not_user_visible() {
+    let record = m3_record();
+    let files = record["files"].as_array().unwrap();
+    let flags = |name: &str| {
+        let e = files.iter().find(|f| f["file"] == name).expect(name);
+        (e["file_reachable"].clone(), e["user_visible"].clone())
+    };
+    assert_eq!(flags("src/tier2/gate.rs"), (true.into(), false.into()));
+    assert_eq!(
+        tier2_entry_files(),
+        BTreeSet::from(["src/tier2/gate.rs".to_string()])
+    );
+    for other in ["src/tier2/pass.rs", "src/tier2/mod.rs", "src/net/mod.rs"] {
+        assert_eq!(flags(other), (false.into(), false.into()), "{other}");
+    }
+}
+
+#[test]
+fn reachability_checker_rejects_inconsistent_records() {
+    let entry_files = tier2_entry_files();
+    let rec = |reachable: serde_json::Value, visible: serde_json::Value, checks: &[&str]| {
+        serde_json::json!({
+            "file": "src/tier2/gate.rs",
+            "file_reachable": reachable,
+            "user_visible": visible,
+            "evidence": checks.iter().map(|c| serde_json::json!({"check": c, "note": "n"})).collect::<Vec<_>>(),
+        })
+    };
+    let gate = ["tier2_entry_points", "tier2_parse_error_discarded"];
+    assert!(reachability_problems(&rec(true.into(), false.into(), &gate), &entry_files).is_empty());
+    // The reported defect: gate.rs claimed unreachable although it is compiled and called.
+    assert!(
+        !reachability_problems(&rec(false.into(), false.into(), &gate), &entry_files).is_empty()
+    );
+    // Reachable but visibility unproven.
+    assert!(!reachability_problems(
+        &rec(true.into(), false.into(), &["tier2_entry_points"]),
+        &entry_files
+    )
+    .is_empty());
+    // Visible without reachable, missing and non-boolean fields, obsolete field.
+    assert!(
+        !reachability_problems(&rec(false.into(), true.into(), &gate), &entry_files).is_empty()
+    );
+    assert!(!reachability_problems(
+        &rec(true.into(), serde_json::Value::Null, &gate),
+        &entry_files
+    )
+    .is_empty());
+    let mut old = rec(true.into(), false.into(), &gate);
+    old["cli_reachable"] = false.into();
+    assert!(!reachability_problems(&old, &entry_files).is_empty());
+    // No evidence at all.
+    assert!(!reachability_problems(&rec(false.into(), false.into(), &[]), &entry_files).is_empty());
 }
 
 #[test]
