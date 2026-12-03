@@ -176,7 +176,7 @@ enum Commands {
             long,
             value_delimiter = ',',
             value_name = "CAPABILITY",
-            help = "Grant I/O capabilities at compile time: console, storage.read, storage.write (comma separated). Not a runtime sandbox: a compiled program performs the I/O its source contains"
+            help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
         )]
         grant: Vec<String>,
     },
@@ -195,7 +195,7 @@ enum Commands {
             long,
             value_delimiter = ',',
             value_name = "CAPABILITY",
-            help = "Grant I/O capabilities at compile time: console, storage.read, storage.write (comma separated). Not a runtime sandbox: a compiled program performs the I/O its source contains"
+            help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
         )]
         grant: Vec<String>,
     },
