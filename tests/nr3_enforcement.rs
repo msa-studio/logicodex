@@ -368,6 +368,11 @@ pub mod nr3_scan {
                             body_end = Some(i);
                             break false;
                         }
+                        if flavor == StringFlavor::C && chars[i] == '\0' {
+                            return Err(format!(
+                                "direct NUL is not valid in C string at line {start_line}"
+                            ));
+                        }
                         if chars[i] == '"' && (0..h).all(|k| chars.get(i + 1 + k) == Some(&'#')) {
                             body_end = Some(i);
                             i += 1 + h;
@@ -395,6 +400,11 @@ pub mod nr3_scan {
                             i += 1;
                             break true;
                         } else {
+                            if flavor == StringFlavor::C && chars[i] == '\0' {
+                                return Err(format!(
+                                    "direct NUL is not valid in C string at line {start_line}"
+                                ));
+                            }
                             if flavor == StringFlavor::Byte && !chars[i].is_ascii() {
                                 return Err(format!(
                                     "non-ASCII character in byte string at line {start_line}"
@@ -656,12 +666,66 @@ pub mod nr3_scan {
         out
     }
 
+    fn decoded_literal_body(raw: &str, body: &str) -> String {
+        let is_raw = raw.starts_with('r') || raw.starts_with("br") || raw.starts_with("cr");
+        if is_raw {
+            return body.to_string();
+        }
+        let chars: Vec<char> = body.chars().collect();
+        let mut out = String::new();
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i] != '\\' {
+                out.push(chars[i]);
+                i += 1;
+                continue;
+            }
+            let Some(&escape) = chars.get(i + 1) else {
+                out.push('\\');
+                break;
+            };
+            if escape == 'x'
+                && chars.get(i + 2).is_some_and(|c| c.is_ascii_hexdigit())
+                && chars.get(i + 3).is_some_and(|c| c.is_ascii_hexdigit())
+            {
+                let value =
+                    chars[i + 2].to_digit(16).unwrap() * 16 + chars[i + 3].to_digit(16).unwrap();
+                out.push(char::from_u32(value).unwrap());
+                i += 4;
+            } else if escape == 'u' && chars.get(i + 2) == Some(&'{') {
+                let mut end = i + 3;
+                let mut value = 0u32;
+                while chars.get(end).is_some_and(|c| c.is_ascii_hexdigit()) {
+                    value = value * 16 + chars[end].to_digit(16).unwrap();
+                    end += 1;
+                }
+                if chars.get(end) == Some(&'}') {
+                    out.push(char::from_u32(value).unwrap());
+                    i = end + 1;
+                } else {
+                    out.push('\\');
+                    i += 1;
+                }
+            } else {
+                out.push(match escape {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    '0' => '\0',
+                    other => other,
+                });
+                i += 2;
+            }
+        }
+        out
+    }
+
     pub fn string_literals(code: &str) -> Vec<(usize, String)> {
         lex(code)
             .unwrap_or_else(|error| panic!("scanner rejected source: {error}"))
             .into_iter()
             .filter(|t| t.kind == Kind::Str)
-            .map(|t| (t.line, t.body))
+            .map(|t| (t.line, decoded_literal_body(&t.raw, &t.body)))
             .collect()
     }
 
@@ -844,23 +908,25 @@ fn marker_opens(raw: &[char], marker: &str) -> Vec<usize> {
 fn output_literal_lines(code: &str) -> BTreeSet<usize> {
     let chars: Vec<char> = code.chars().collect();
     let ranges = token_ranges(code);
+    let mut searchable = chars.clone();
+    for (start, end, token) in &ranges {
+        if token.kind != Kind::Code {
+            for ch in &mut searchable[*start..*end] {
+                if *ch != '\n' {
+                    *ch = ' ';
+                }
+            }
+        }
+    }
     let mut lines = BTreeSet::new();
     for marker in OUTPUT_MARKERS {
-        for (start, _, token) in &ranges {
-            if token.kind != Kind::Code {
+        for open in marker_opens(&searchable, marker) {
+            let Some(close) = matching_paren(&chars, open, &ranges) else {
                 continue;
-            }
-            let raw: Vec<char> = token.raw.chars().collect();
-            for local_open in marker_opens(&raw, marker) {
-                let open = start + local_open;
-                let Some(close) = matching_paren(&chars, open, &ranges) else {
-                    continue;
-                };
-                for (literal_start, _, literal) in &ranges {
-                    if literal.kind == Kind::Str && *literal_start > open && *literal_start < close
-                    {
-                        lines.insert(literal.line);
-                    }
+            };
+            for (literal_start, _, literal) in &ranges {
+                if literal.kind == Kind::Str && *literal_start > open && *literal_start < close {
+                    lines.insert(literal.line);
                 }
             }
         }
@@ -1240,9 +1306,20 @@ fn tier2_dependency_modules(
                         if name == "{" {
                             j += 5;
                             while j < t.len() && t[j] != "}" {
+                                if t[j] == "as" {
+                                    j += 1;
+                                    continue;
+                                }
                                 if t[j].chars().all(|c| c.is_alphanumeric() || c == '_') {
-                                    if candidate(&t[j]).is_some() {
-                                        add(&t[j], &mut found)?;
+                                    if t.get(j.wrapping_sub(1)).is_some_and(|x| x == "as") {
+                                        j += 1;
+                                        continue;
+                                    }
+                                    add(&t[j], &mut found)?;
+                                    if t.get(j + 1).is_some_and(|x| x == "as") {
+                                        if let Some(alias) = t.get(j + 2) {
+                                            aliases.insert(alias.clone(), t[j].clone());
+                                        }
                                     }
                                 }
                                 j += 1;
@@ -1265,10 +1342,21 @@ fn tier2_dependency_modules(
                         if name == "{" {
                             j += 3;
                             while j < t.len() && t[j] != "}" {
-                                if t[j].chars().all(|c| c.is_alphanumeric() || c == '_')
-                                    && candidate(&t[j]).is_some()
-                                {
+                                if t[j] == "as" {
+                                    j += 1;
+                                    continue;
+                                }
+                                if t[j].chars().all(|c| c.is_alphanumeric() || c == '_') {
+                                    if t.get(j.wrapping_sub(1)).is_some_and(|x| x == "as") {
+                                        j += 1;
+                                        continue;
+                                    }
                                     add(&t[j], &mut found)?;
+                                    if t.get(j + 1).is_some_and(|x| x == "as") {
+                                        if let Some(alias) = t.get(j + 2) {
+                                            aliases.insert(alias.clone(), t[j].clone());
+                                        }
+                                    }
                                 }
                                 j += 1;
                             }
@@ -2476,7 +2564,7 @@ let after = 1; // tail
     assert_eq!(
         literals,
         vec![
-            "normal \\\" quote // not a comment",
+            "normal \" quote // not a comment",
             "raw \"quoted\" // not a comment",
             "byte /* not */",
             "raw \"# byte",
@@ -2551,6 +2639,19 @@ fn language_scan_sees_malay_in_every_comment_form() {
 }
 
 #[test]
+fn language_scan_decodes_escaped_literal_bodies() {
+    let list = BTreeSet::from(["ralat".to_string()]);
+    for source in [
+        r#"let x = "\x72\x61\x6c\x61\x74";"#,
+        r#"let x = "\u{72}\u{61}\u{6c}\u{61}\u{74}";"#,
+    ] {
+        let mut hits = BTreeSet::new();
+        language_hits_in("src/x.rs", source, &list, false, &mut hits);
+        assert_eq!(hits.len(), 1, "{source}");
+    }
+}
+
+#[test]
 fn scanner_rejects_or_handles_every_cited_literal_and_spacing_form() {
     let source = r####"
 /* outer /* nested */ comment */
@@ -2621,7 +2722,7 @@ fn production() { let x = "kept"; }
 fn output_checker_accepts_token_like_whitespace_and_rejects_unknown_forms() {
     let spaced = "println ! (\"Ready\"); write ! (f, \"Written\"); #[error (\"Invalid\")]";
     assert_eq!(site_lines(spaced), BTreeSet::from([1usize]));
-    assert!(tier2_dependency_modules(
+    let valid_imports = tier2_dependency_modules(
         "src/tier2/gate.rs",
         "mod net; use crate :: tier2 :: { pass as p }; self :: pass(); p :: run();",
         &BTreeSet::from([
@@ -2629,12 +2730,22 @@ fn output_checker_accepts_token_like_whitespace_and_rejects_unknown_forms() {
             "src/tier2/net.rs".to_string(),
             "src/tier2/pass.rs".to_string(),
         ]),
-    )
-    .is_ok());
+    );
+    assert!(valid_imports.is_ok());
     assert!(tier2_dependency_modules(
         "src/tier2/gate.rs",
         "mod ???;",
         &BTreeSet::from(["src/tier2/gate.rs".to_string()]),
+    )
+    .is_err());
+    assert!(site_lines("write /* comment */ ! (\"Written\");").contains(&1));
+    assert!(tier2_dependency_modules(
+        "src/tier2/gate.rs",
+        "use crate :: tier2 :: { pass as p, missing }; p :: run();",
+        &BTreeSet::from([
+            "src/tier2/gate.rs".to_string(),
+            "src/tier2/pass.rs".to_string(),
+        ]),
     )
     .is_err());
 }
@@ -2687,6 +2798,18 @@ fn scanner_rejects_invalid_escapes_in_normal_byte_and_c_strings() {
         assert!(
             rejected.is_err(),
             "scanner helper did not fail closed: {source:?}"
+        );
+    }
+}
+
+#[test]
+fn scanner_rejects_direct_nul_in_c_string_forms() {
+    for source in ["let x = c\"a\0b\";", "let x = cr#\"a\0b\"#;"] {
+        assert!(lex(source).is_err(), "accepted direct NUL: {source:?}");
+        let rejected = std::panic::catch_unwind(|| production_code_source(source));
+        assert!(
+            rejected.is_err(),
+            "scanner helper accepted direct NUL: {source:?}"
         );
     }
 }
