@@ -2,9 +2,9 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Code head reviewed: `fc4bc6b` (`fix: harden PR-20 scanner scope and rejection`)
+- Code head reviewed: `03af9f9c7b4994ea5642744b26cb2406803306b5` (`fix: harden PR-20 scanner scope and rejection`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
-- This record update follows the code-head repair candidate. It does not authorize push, merge, release, or Stage B closure.
+- This record binds the review to the exact current code head. It does not authorize push, merge, release, or Stage B closure.
 
 ## Commits (baseline..head)
 
@@ -23,8 +23,10 @@
 | `71e4456` | docs: bind PR-20 review to repaired candidate |
 | `872ad53` | test: structurally detect NR-3 message sites |
 | `0d4b860` | test: fail closed after cfg(test) modules |
+| `de1bb27` | docs: bind PR-20 review to 0d4b860 |
 | `ea2d60f` | test: make PR-20 scanners fail closed |
-| `fc4bc6b` | fix: harden PR-20 scanner scope and rejection |
+| `3f3ab84` | docs: record PR-20 scanner repair validation |
+| `03af9f9` | fix: harden PR-20 scanner scope and rejection |
 
 ## A20-1 scope
 
@@ -89,7 +91,7 @@ Each M3 file record carries two facts: `file_reachable` (code in the file can ex
 
 Evidence checks: `tier2_entry_points` (only `gate.rs` has code on the CLI path) and `tier2_parse_error_discarded` (`gate.rs` text is not user-visible). `reachability_problems` enforces the consistency of both fields with the evidence.
 
-## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, and review-state hardening (code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`)
+## Repair: `GateRef::parse` call-site proof, lexical coverage, production-item scanning, scanner-scope repair, and review-state hardening (code commits `e8b66b2`, `6ae48be`, `872ad53`, `0d4b860`, `ea2d60f`, `03af9f9`)
 
 Findings from the latest external review, and the repair:
 
@@ -109,7 +111,7 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 
 6. **Production scanner repair.** `production_code()` in both NR-3 integration tests now masks comments and string literals, structurally removes each `#[cfg(test)]` item with balanced delimiters, skips attached attributes, and continues scanning later production items. Whitespace variants such as `#[ cfg ( test ) ]` are covered. Regression tests prove production message and Malay content after test modules is retained while test-only content is removed.
 
-7. **Fail-closed scanner consolidation.** The shared lossless lexer is now inline in the authorized `tests/nr3_enforcement.rs` path and is mechanically reused by `tests/nr3_language_catalog.rs`; the unauthorized `tests/nr3_scan.rs` path was removed. It handles nested block comments, normal/raw/byte/raw-byte/C/raw-C strings, char and byte-char literals, and rejects malformed or unterminated string forms instead of classifying them as `Kind::Str`; helper failures propagate as test failure. Output/error site matching is token-like across whitespace/newlines (`println !`, `write !`, `#[error (`), while Tier2 evidence resolves module declarations, `self::` paths, aliases/braced imports, and formatted `#[path]` literals; negative tests cover all six cited string forms. No production runtime/API or protected file changed.
+7. **Fail-closed scanner consolidation and scope repair.** The shared lossless lexer is now inline in the authorized `tests/nr3_enforcement.rs` path and is mechanically reused by `tests/nr3_language_catalog.rs`; the unauthorized `tests/nr3_scan.rs` path was removed. It handles nested block comments, normal/raw/byte/raw-byte/C/raw-C strings, char and byte-char literals, and rejects malformed or unterminated string forms instead of classifying them as `Kind::Str`; helper failures propagate as test failure. Output/error site matching is token-like across whitespace/newlines (`println !`, `write !`, `#[error (`), while Tier2 evidence resolves module declarations, `self::` paths, aliases/braced imports, and formatted `#[path]` literals; negative tests cover all six cited string forms. The current scanner-scope repair also masks comments and strings, removes each balanced `#[cfg(test)]` item and attached attributes, and continues scanning later production items, including whitespace variants such as `#[ cfg ( test ) ]`; regression tests prove production content after test modules remains covered while test-only content is excluded. No production runtime/API or protected file changed.
 
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
