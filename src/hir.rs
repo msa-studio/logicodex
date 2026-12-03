@@ -1093,6 +1093,7 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
+        let program = monomorphize(program)?;
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
         let mut top_level_stmts: Vec<Spanned<StmtAst>> = Vec::new();
@@ -2497,6 +2498,9 @@ fn lower_type_ast(ty: ast::Type) -> TypeAst {
         // handle value flowing through ctx. The From/To/Msg type-level metadata
         // is not represented at this layer yet (B.1b captures the handle only).
         ast::Type::Channel { .. } => TypeAst::Named("i64".to_string()),
+        // Monomorphization replaces every generic application; one that
+        // survives names no declared generic, so it stays an unknown type.
+        generic @ ast::Type::Generic { .. } => TypeAst::Named(generic.to_string()),
         _ => TypeAst::Unit,
     }
 }
@@ -2634,7 +2638,7 @@ fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
                     mk_body_block(arm.body),
                 ));
             }
-            ast::MatchPattern::Tuple(_) => {}
+            ast::MatchPattern::Tuple(_) | ast::MatchPattern::Variant { .. } => {}
         }
     }
 
@@ -2768,6 +2772,8 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         Stmt::Function { .. }
         | Stmt::StructDecl { .. }
         | Stmt::EnumDecl { .. }
+        | Stmt::GenericFunction { .. }
+        | Stmt::GenericEnumDecl { .. }
         | Stmt::ExternBlock { .. } => {
             // These should have been extracted at the item level, not statements
             StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit))
@@ -2928,6 +2934,1130 @@ fn lower_binary_op(op: ast::BinaryOp) -> BinaryOpAst {
         ast::BinaryOp::BitXor => BinaryOpAst::BitXor,
         ast::BinaryOp::ShiftLeft => BinaryOpAst::ShiftLeft,
         ast::BinaryOp::ShiftRight => BinaryOpAst::ShiftRight,
+    }
+}
+
+// =========================================================================
+// Stage B generics: monomorphization (RFC-B-GEN GN-4, GN-6).
+//
+// Runs at the start of HIR lowering. Every distinct (generic, concrete type
+// arguments) pair becomes one ordinary AST item named `generic<Arg,...>`; the
+// name cannot be spelled in source, so it never collides with user items.
+// Generic enum instances become structs `{ tag, one field per payload
+// variant }`; construction and `match` are rewritten onto those structs. No
+// generic item survives this pass, so lowering, `semantic_gate` and codegen
+// only ever see concrete items, and `semantic_gate` checks each instance.
+// =========================================================================
+
+/// GN-6: at most this many distinct instances per program.
+const GENERIC_INSTANCE_LIMIT: usize = 256;
+
+struct GenericFnDef {
+    type_params: Vec<String>,
+    params: Vec<ast::Param>,
+    return_type: Option<ast::Type>,
+    body: Vec<ast::Stmt>,
+    span: Span,
+}
+
+struct GenericEnumDef {
+    type_params: Vec<String>,
+    variants: Vec<ast::GenericVariant>,
+}
+
+#[derive(Clone)]
+struct EnumInstance {
+    generic: String,
+    args: Vec<ast::Type>,
+    /// Concrete payload type of each variant, in declaration order.
+    payloads: Vec<Option<ast::Type>>,
+}
+
+type Bindings = HashMap<String, ast::Type>;
+
+struct Monomorphizer {
+    fns: HashMap<String, GenericFnDef>,
+    enums: HashMap<String, GenericEnumDef>,
+    signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
+    structs: std::collections::HashSet<String>,
+    instances: std::collections::HashSet<String>,
+    enum_instances: HashMap<String, EnumInstance>,
+    enum_items: Vec<ast::Stmt>,
+    fn_items: Vec<ast::Stmt>,
+    queue: std::collections::VecDeque<(String, String, Bindings)>,
+    subst: Bindings,
+    scopes: Vec<HashMap<String, ast::Type>>,
+    return_type: Option<ast::Type>,
+    span: Span,
+    temp_counter: usize,
+    limit_reported: bool,
+    diagnostics: Vec<Diagnostic>,
+}
+
+/// Expand every generic function and enum of `program` into concrete items.
+/// A program without generic declarations is returned unchanged.
+pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnostic>> {
+    use ast::Stmt;
+    let has_generics = program.statements.iter().any(|stmt| {
+        matches!(
+            stmt,
+            Stmt::GenericFunction { .. } | Stmt::GenericEnumDecl { .. }
+        )
+    });
+    if !has_generics {
+        return Ok(program);
+    }
+    let mut mono = Monomorphizer {
+        fns: HashMap::new(),
+        enums: HashMap::new(),
+        signatures: HashMap::new(),
+        structs: Default::default(),
+        instances: Default::default(),
+        enum_instances: HashMap::new(),
+        enum_items: Vec::new(),
+        fn_items: Vec::new(),
+        queue: Default::default(),
+        subst: HashMap::new(),
+        scopes: vec![HashMap::new()],
+        return_type: None,
+        span: Span::unknown(),
+        temp_counter: 0,
+        limit_reported: false,
+        diagnostics: Vec::new(),
+    };
+    let mut kept = Vec::new();
+    for stmt in program.statements {
+        match stmt {
+            Stmt::GenericFunction {
+                name,
+                type_params,
+                params,
+                return_type,
+                body,
+                span,
+            } => {
+                mono.fns.insert(
+                    name,
+                    GenericFnDef {
+                        type_params,
+                        params,
+                        return_type,
+                        body,
+                        span,
+                    },
+                );
+            }
+            Stmt::GenericEnumDecl {
+                name,
+                type_params,
+                variants,
+                ..
+            } => {
+                mono.enums.insert(
+                    name,
+                    GenericEnumDef {
+                        type_params,
+                        variants,
+                    },
+                );
+            }
+            other => {
+                match &other {
+                    Stmt::Function {
+                        name,
+                        params,
+                        return_type,
+                        ..
+                    } => {
+                        mono.signatures.insert(
+                            name.clone(),
+                            (
+                                params.iter().map(|p| p.ty.clone()).collect(),
+                                return_type.clone(),
+                            ),
+                        );
+                    }
+                    Stmt::StructDecl { name, .. } => {
+                        mono.structs.insert(name.clone());
+                    }
+                    _ => {}
+                }
+                kept.push(other);
+            }
+        }
+    }
+    mono.check_generic_declarations();
+    mono.walk_stmts(&mut kept);
+    while let Some((instance, generic, bindings)) = mono.queue.pop_front() {
+        mono.instantiate_function(instance, &generic, bindings);
+    }
+    if !mono.diagnostics.is_empty() {
+        return Err(mono.diagnostics);
+    }
+    let mut statements = mono.enum_items;
+    statements.extend(kept);
+    statements.extend(mono.fn_items);
+    Ok(ast::Program::new(statements))
+}
+
+fn instance_name(generic: &str, args: &[ast::Type]) -> String {
+    let rendered: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
+    format!("{generic}<{}>", rendered.join(","))
+}
+
+fn default_value(ty: &ast::Type) -> Option<ast::Expr> {
+    use ast::Type;
+    match ty {
+        Type::I8
+        | Type::I16
+        | Type::I32
+        | Type::I64
+        | Type::U8
+        | Type::U16
+        | Type::U32
+        | Type::U64 => Some(ast::Expr::Integer(0)),
+        Type::Bool => Some(ast::Expr::Boolean(false)),
+        Type::OwnedText { .. } => Some(ast::Expr::StringLiteral(String::new())),
+        _ => None,
+    }
+}
+
+impl Monomorphizer {
+    fn error(&mut self, code: DiagnosticCode, id: &str, fields: &[(&str, String)]) {
+        let (message_ms, message_en) = crate::messages::render(id, fields);
+        self.diagnostics.push(Diagnostic {
+            code,
+            severity: Severity::Error,
+            message_ms,
+            message_en,
+            primary_span: self.span,
+            notes: Vec::new(),
+        });
+    }
+
+    fn lookup(&self, name: &str) -> Option<ast::Type> {
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name).cloned())
+    }
+
+    fn define(&mut self, name: &str, ty: Option<ast::Type>) {
+        if let (Some(ty), Some(scope)) = (ty, self.scopes.last_mut()) {
+            scope.insert(name.to_string(), ty);
+        }
+    }
+
+    // ----- declarations --------------------------------------------------
+
+    /// GN-1: capacities are never parameters. A generic declaration that is
+    /// never instantiated is otherwise unchecked, so its signature types are
+    /// validated here: every `STR[N]` needs a literal capacity.
+    fn check_generic_declarations(&mut self) {
+        fn has_bad_capacity(ty: &ast::Type) -> bool {
+            use ast::Type;
+            match ty {
+                Type::OwnedText { capacity } => *capacity == 0,
+                Type::Pointer(t) => has_bad_capacity(t),
+                Type::Slice { element }
+                | Type::Array { element, .. }
+                | Type::Buffer { element } => has_bad_capacity(element),
+                Type::Option { some } => has_bad_capacity(some),
+                Type::Result { ok, err } => has_bad_capacity(ok) || has_bad_capacity(err),
+                Type::Generic { args, .. } => args.iter().any(has_bad_capacity),
+                _ => false,
+            }
+        }
+        let mut bad: Vec<(Span, String)> = Vec::new();
+        for (name, def) in &self.fns {
+            let in_params = def.params.iter().any(|p| has_bad_capacity(&p.ty));
+            let in_return = def.return_type.as_ref().is_some_and(has_bad_capacity);
+            if in_params || in_return {
+                bad.push((def.span, name.clone()));
+            }
+        }
+        for (name, def) in &self.enums {
+            let in_payload = def
+                .variants
+                .iter()
+                .any(|v| v.payload.as_ref().is_some_and(has_bad_capacity));
+            if in_payload {
+                bad.push((Span::unknown(), name.clone()));
+            }
+        }
+        bad.sort_by(|a, b| a.1.cmp(&b.1));
+        for (span, generic) in bad {
+            self.span = span;
+            self.error(
+                DiagnosticCode::TextCapacityInvalid,
+                "hir.generic_capacity_parameter",
+                &[("generic", generic)],
+            );
+        }
+    }
+
+    // ----- types ---------------------------------------------------------
+
+    fn resolve_type(&mut self, ty: &ast::Type) -> ast::Type {
+        let bindings = self.subst.clone();
+        self.resolve_with(ty, &bindings)
+    }
+
+    /// Replace type parameters by `bindings` and generic applications by
+    /// their concrete instance names.
+    fn resolve_with(&mut self, ty: &ast::Type, bindings: &Bindings) -> ast::Type {
+        use ast::Type;
+        let mut inner = |this: &mut Self, t: &Type| Box::new(this.resolve_with(t, bindings));
+        match ty {
+            Type::Named(name) => bindings
+                .get(name)
+                .cloned()
+                .unwrap_or_else(|| Type::Named(name.clone())),
+            Type::Generic { name, args } => {
+                let args: Vec<Type> = args
+                    .iter()
+                    .map(|a| self.resolve_with(a, bindings))
+                    .collect();
+                match self.request_enum(name, &args) {
+                    Some(instance) => Type::Named(instance),
+                    None => Type::Named(instance_name(name, &args)),
+                }
+            }
+            Type::Pointer(t) => Type::Pointer(inner(self, t)),
+            Type::Slice { element } => Type::Slice {
+                element: inner(self, element),
+            },
+            Type::Array { element, len } => Type::Array {
+                element: inner(self, element),
+                len: *len,
+            },
+            Type::Buffer { element } => Type::Buffer {
+                element: inner(self, element),
+            },
+            Type::Result { ok, err } => Type::Result {
+                ok: inner(self, ok),
+                err: inner(self, err),
+            },
+            Type::Option { some } => Type::Option {
+                some: inner(self, some),
+            },
+            other => other.clone(),
+        }
+    }
+
+    /// Bind type parameters by matching a parameter type against an argument
+    /// type. `Err` carries (parameter, first, second) on a conflict.
+    fn unify(
+        &self,
+        pattern: &ast::Type,
+        actual: &ast::Type,
+        params: &[String],
+        bindings: &mut Bindings,
+    ) -> Result<(), (String, String, String)> {
+        use ast::Type;
+        match (pattern, actual) {
+            (Type::Named(name), _) if params.contains(name) => match bindings.get(name) {
+                Some(bound) if bound != actual => {
+                    Err((name.clone(), bound.to_string(), actual.to_string()))
+                }
+                Some(_) => Ok(()),
+                None => {
+                    bindings.insert(name.clone(), actual.clone());
+                    Ok(())
+                }
+            },
+            (Type::Generic { name, args }, Type::Named(instance)) => {
+                if let Some(info) = self.enum_instances.get(instance) {
+                    if &info.generic == name && info.args.len() == args.len() {
+                        for (p, a) in args.iter().zip(&info.args) {
+                            self.unify(p, a, params, bindings)?;
+                        }
+                    }
+                }
+                Ok(())
+            }
+            (Type::Pointer(p), Type::Pointer(a))
+            | (Type::Slice { element: p }, Type::Slice { element: a })
+            | (Type::Array { element: p, .. }, Type::Array { element: a, .. })
+            | (Type::Buffer { element: p }, Type::Buffer { element: a })
+            | (Type::Option { some: p }, Type::Option { some: a }) => {
+                self.unify(p, a, params, bindings)
+            }
+            (Type::Result { ok: po, err: pe }, Type::Result { ok: ao, err: ae }) => {
+                self.unify(po, ao, params, bindings)?;
+                self.unify(pe, ae, params, bindings)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    // ----- instances -----------------------------------------------------
+
+    /// Reserve an instance name. `false` means the GN-6 limit was hit and the
+    /// instance must not be created.
+    fn reserve_instance(&mut self, name: &str) -> bool {
+        if self.instances.contains(name) {
+            return true;
+        }
+        if self.instances.len() >= GENERIC_INSTANCE_LIMIT {
+            if !self.limit_reported {
+                self.limit_reported = true;
+                self.error(
+                    DiagnosticCode::GenericInstanceLimit,
+                    "hir.generic_instance_limit",
+                    &[
+                        ("instance", name.to_string()),
+                        ("limit", GENERIC_INSTANCE_LIMIT.to_string()),
+                    ],
+                );
+            }
+            return false;
+        }
+        self.instances.insert(name.to_string());
+        true
+    }
+
+    fn request_function(&mut self, generic: &str, args: Vec<ast::Type>) -> String {
+        let name = instance_name(generic, &args);
+        if self.instances.contains(&name) {
+            return name;
+        }
+        if self.reserve_instance(&name) {
+            let params = self.fns[generic].type_params.clone();
+            let bindings: Bindings = params.into_iter().zip(args).collect();
+            self.queue
+                .push_back((name.clone(), generic.to_string(), bindings));
+        }
+        name
+    }
+
+    fn request_enum(&mut self, generic: &str, args: &[ast::Type]) -> Option<String> {
+        let Some(def) = self.enums.get(generic) else {
+            self.error(
+                DiagnosticCode::UnknownType,
+                "hir.generic_not_generic",
+                &[("name", generic.to_string())],
+            );
+            return None;
+        };
+        let type_params = def.type_params.clone();
+        let variants = def.variants.clone();
+        if type_params.len() != args.len() {
+            let expected = type_params.len();
+            self.error(
+                DiagnosticCode::TypeMismatch,
+                "hir.generic_type_argument_count",
+                &[
+                    ("generic", generic.to_string()),
+                    ("expected", expected.to_string()),
+                    ("found", args.len().to_string()),
+                ],
+            );
+            return None;
+        }
+        let name = instance_name(generic, args);
+        if self.instances.contains(&name) {
+            return Some(name);
+        }
+        if !self.reserve_instance(&name) {
+            return Some(name);
+        }
+        let bindings: Bindings = type_params
+            .iter()
+            .cloned()
+            .zip(args.iter().cloned())
+            .collect();
+        // Registered before payload resolution so a self-referential enum
+        // cannot recurse forever.
+        self.enum_instances.insert(
+            name.clone(),
+            EnumInstance {
+                generic: generic.to_string(),
+                args: args.to_vec(),
+                payloads: Vec::new(),
+            },
+        );
+        let payloads: Vec<Option<ast::Type>> = variants
+            .iter()
+            .map(|v| v.payload.as_ref().map(|t| self.resolve_with(t, &bindings)))
+            .collect();
+        let mut fields = vec![ast::Param {
+            name: "tag".to_string(),
+            ty: ast::Type::I64,
+            mode: ast::ParamMode::Let,
+        }];
+        for (index, payload) in payloads.iter().enumerate() {
+            if let Some(ty) = payload {
+                fields.push(ast::Param {
+                    name: format!("v{index}"),
+                    ty: ty.clone(),
+                    mode: ast::ParamMode::Let,
+                });
+            }
+        }
+        if let Some(info) = self.enum_instances.get_mut(&name) {
+            info.payloads = payloads;
+        }
+        self.structs.insert(name.clone());
+        self.enum_items.push(ast::Stmt::StructDecl {
+            name: name.clone(),
+            fields,
+        });
+        Some(name)
+    }
+
+    fn instantiate_function(&mut self, instance: String, generic: &str, bindings: Bindings) {
+        let (params, return_type, mut body, span) = {
+            let def = &self.fns[generic];
+            (
+                def.params.clone(),
+                def.return_type.clone(),
+                def.body.clone(),
+                def.span,
+            )
+        };
+        self.subst = bindings;
+        self.span = span;
+        let mut params = params;
+        for param in &mut params {
+            param.ty = self.resolve_type(&param.ty);
+        }
+        let return_type = return_type.map(|t| self.resolve_type(&t));
+        let mut scope = HashMap::new();
+        for param in &params {
+            scope.insert(param.name.clone(), param.ty.clone());
+        }
+        self.scopes = vec![scope];
+        self.return_type = return_type.clone();
+        self.walk_stmts(&mut body);
+        self.scopes = vec![HashMap::new()];
+        self.return_type = None;
+        self.subst = HashMap::new();
+        self.fn_items.push(ast::Stmt::Function {
+            name: instance,
+            params,
+            return_type,
+            body,
+            span,
+            is_public: false,
+        });
+    }
+
+    // ----- statements ----------------------------------------------------
+
+    fn walk_block(&mut self, stmts: &mut Vec<ast::Stmt>) {
+        self.scopes.push(HashMap::new());
+        self.walk_stmts(stmts);
+        self.scopes.pop();
+    }
+
+    fn walk_stmts(&mut self, stmts: &mut Vec<ast::Stmt>) {
+        let mut index = 0;
+        while index < stmts.len() {
+            match self.walk_stmt(&mut stmts[index]) {
+                Some(replacement) => {
+                    let count = replacement.len();
+                    stmts.splice(index..=index, replacement);
+                    index += count;
+                }
+                None => index += 1,
+            }
+        }
+    }
+
+    fn walk_function(
+        &mut self,
+        params: &mut [ast::Param],
+        return_type: &mut Option<ast::Type>,
+        body: &mut Vec<ast::Stmt>,
+    ) {
+        let mut scope = HashMap::new();
+        for param in params.iter_mut() {
+            param.ty = self.resolve_type(&param.ty);
+            scope.insert(param.name.clone(), param.ty.clone());
+        }
+        if let Some(ty) = return_type.as_mut() {
+            *ty = self.resolve_type(ty);
+        }
+        let saved_return = std::mem::replace(&mut self.return_type, return_type.clone());
+        self.scopes.push(scope);
+        self.walk_stmts(body);
+        self.scopes.pop();
+        self.return_type = saved_return;
+    }
+
+    /// Walk one statement. `Some(stmts)` replaces it with those statements.
+    fn walk_stmt(&mut self, stmt: &mut ast::Stmt) -> Option<Vec<ast::Stmt>> {
+        use ast::Stmt;
+        match stmt {
+            Stmt::Let {
+                name,
+                declared_type,
+                value,
+                span,
+            } => {
+                self.span = *span;
+                let expected = declared_type.as_ref().map(|t| self.resolve_type(t));
+                if expected.is_some() {
+                    *declared_type = expected.clone();
+                }
+                let inferred = self.walk_expr(value, expected.as_ref());
+                let name = name.clone();
+                self.define(&name, expected.or(inferred));
+            }
+            Stmt::Print { value } | Stmt::ExprStmt { value } => {
+                self.walk_expr(value, None);
+            }
+            Stmt::Return { value, span } => {
+                self.span = *span;
+                let expected = self.return_type.clone();
+                self.walk_expr(value, expected.as_ref());
+            }
+            Stmt::If {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
+                self.walk_expr(condition, None);
+                self.walk_block(then_branch);
+                self.walk_block(else_branch);
+            }
+            Stmt::While { condition, body } => {
+                self.walk_expr(condition, None);
+                self.walk_block(body);
+            }
+            Stmt::Loop { body } | Stmt::UnsafeBlock { body } | Stmt::HardwareZone { body } => {
+                self.walk_block(body)
+            }
+            Stmt::Block(body) => self.walk_block(body),
+            Stmt::For {
+                variable,
+                iterable,
+                body,
+            } => {
+                self.walk_expr(iterable, None);
+                self.scopes.push(HashMap::new());
+                let variable = variable.clone();
+                self.define(&variable, Some(ast::Type::I64));
+                self.walk_stmts(body);
+                self.scopes.pop();
+            }
+            Stmt::Function {
+                name,
+                params,
+                return_type,
+                body,
+                span,
+                ..
+            } => {
+                self.span = *span;
+                let _ = name;
+                self.walk_function(params, return_type, body);
+            }
+            Stmt::Actor { params, body, .. } => {
+                let mut none = None;
+                self.walk_function(params, &mut none, body);
+            }
+            Stmt::StructDecl { fields, .. } => {
+                for field in fields.iter_mut() {
+                    field.ty = self.resolve_type(&field.ty);
+                }
+            }
+            Stmt::Assign {
+                target,
+                value,
+                span,
+            } => {
+                self.span = *span;
+                let expected = self.walk_expr(target, None);
+                self.walk_expr(value, expected.as_ref());
+            }
+            Stmt::IndexAssign { index, value, .. } => {
+                self.walk_expr(index, None);
+                self.walk_expr(value, None);
+            }
+            Stmt::Match { value, arms } => return self.walk_match(value, arms),
+            Stmt::Use { .. }
+            | Stmt::HardwareDecl { .. }
+            | Stmt::Break { .. }
+            | Stmt::Continue { .. }
+            | Stmt::EnumDecl { .. }
+            | Stmt::ExternBlock { .. }
+            | Stmt::Service { .. }
+            | Stmt::GenericFunction { .. }
+            | Stmt::GenericEnumDecl { .. } => {}
+        }
+        None
+    }
+
+    fn walk_match(
+        &mut self,
+        value: &mut ast::Expr,
+        arms: &mut Vec<ast::MatchArm>,
+    ) -> Option<Vec<ast::Stmt>> {
+        use ast::{MatchPattern, Stmt};
+        let scrutinee = self.walk_expr(value, None);
+        let variant_enum = arms.iter().find_map(|arm| match &arm.pattern {
+            MatchPattern::Variant { enum_name, .. } => Some(enum_name.clone()),
+            _ => None,
+        });
+        let Some(enum_name) = variant_enum else {
+            for arm in arms.iter_mut() {
+                self.scopes.push(HashMap::new());
+                if let MatchPattern::Ok { binding }
+                | MatchPattern::Err { binding }
+                | MatchPattern::Some { binding } = &arm.pattern
+                {
+                    let binding = binding.clone();
+                    self.define(&binding, Some(ast::Type::I64));
+                }
+                self.walk_stmts(&mut arm.body);
+                self.scopes.pop();
+            }
+            return None;
+        };
+        let instance = match &scrutinee {
+            Some(ast::Type::Named(name)) if self.enum_instances.contains_key(name) => name.clone(),
+            _ => {
+                self.error(
+                    DiagnosticCode::GenericTypeNotInferred,
+                    "hir.generic_type_not_inferred",
+                    &[("generic", enum_name), ("parameter", "match".to_string())],
+                );
+                return None;
+            }
+        };
+        let info = self.enum_instances[&instance].clone();
+        let variants = self.enums[&info.generic].variants.clone();
+        let tmp = format!("__match{}", self.temp_counter);
+        self.temp_counter += 1;
+        let tmp_expr = || Box::new(ast::Expr::Variable(tmp.clone()));
+        let field = |name: String| ast::Expr::FieldAccess {
+            base: tmp_expr(),
+            field: name,
+        };
+
+        let mut conditions: Vec<(ast::Expr, Vec<Stmt>)> = Vec::new();
+        let mut otherwise: Option<Vec<Stmt>> = None;
+        let mut covered = std::collections::HashSet::new();
+        for arm in std::mem::take(arms) {
+            let mut body = arm.body;
+            match arm.pattern {
+                MatchPattern::Variant {
+                    enum_name,
+                    variant,
+                    binding,
+                } if enum_name == info.generic => {
+                    let Some(index) = variants.iter().position(|v| v.name == variant) else {
+                        self.error(
+                            DiagnosticCode::UnknownEnumVariant,
+                            "hir.generic_unknown_variant",
+                            &[("enum_name", enum_name), ("variant", variant)],
+                        );
+                        continue;
+                    };
+                    covered.insert(index);
+                    self.scopes.push(HashMap::new());
+                    let mut bound = Vec::new();
+                    match (&binding, &info.payloads[index]) {
+                        (Some(name), Some(ty)) => {
+                            self.define(name, Some(ty.clone()));
+                            bound.push(Stmt::Let {
+                                name: name.clone(),
+                                declared_type: Some(ty.clone()),
+                                value: field(format!("v{index}")),
+                                span: self.span,
+                            });
+                        }
+                        (None, None) => {}
+                        (found, expected) => {
+                            self.error(
+                                DiagnosticCode::TypeMismatch,
+                                "hir.generic_variant_payload_arity",
+                                &[
+                                    ("enum_name", enum_name),
+                                    ("variant", variant),
+                                    ("expected", usize::from(expected.is_some()).to_string()),
+                                    ("found", usize::from(found.is_some()).to_string()),
+                                ],
+                            );
+                        }
+                    }
+                    self.walk_stmts(&mut body);
+                    self.scopes.pop();
+                    bound.extend(body);
+                    let condition = ast::Expr::Binary {
+                        left: Box::new(field("tag".to_string())),
+                        op: ast::BinaryOp::Equal,
+                        right: Box::new(ast::Expr::Integer(index as i64)),
+                    };
+                    conditions.push((condition, bound));
+                }
+                MatchPattern::Wildcard => {
+                    self.walk_block(&mut body);
+                    otherwise = Some(body);
+                }
+                _ => self.error(
+                    DiagnosticCode::ParserUnsupportedFeature,
+                    "hir.generic_pattern_unsupported",
+                    &[("enum_name", info.generic.clone())],
+                ),
+            }
+        }
+        // A match covering every variant ends in a plain `else`, so flow
+        // analysis sees every path through it.
+        if otherwise.is_none() && covered.len() == variants.len() {
+            otherwise = conditions.pop().map(|(_, body)| body);
+        }
+        let mut chain = otherwise.unwrap_or_default();
+        for (condition, body) in conditions.into_iter().rev() {
+            chain = vec![Stmt::If {
+                condition,
+                then_branch: body,
+                else_branch: chain,
+            }];
+        }
+        let mut replacement = vec![Stmt::Let {
+            name: tmp.clone(),
+            declared_type: Some(ast::Type::Named(instance)),
+            value: std::mem::replace(value, ast::Expr::None),
+            span: self.span,
+        }];
+        replacement.extend(chain);
+        Some(replacement)
+    }
+
+    // ----- expressions ---------------------------------------------------
+
+    fn walk_exprs(&mut self, exprs: &mut [ast::Expr]) {
+        for expr in exprs {
+            self.walk_expr(expr, None);
+        }
+    }
+
+    /// Walk and rewrite one expression, returning its concrete type when it
+    /// can be determined from the arguments alone (GN-3).
+    fn walk_expr(
+        &mut self,
+        expr: &mut ast::Expr,
+        expected: Option<&ast::Type>,
+    ) -> Option<ast::Type> {
+        use ast::{BinaryOp, Expr, Type};
+        match expr {
+            Expr::Integer(_) => Some(Type::I64),
+            Expr::Boolean(_) => Some(Type::Bool),
+            Expr::Variable(name) => self.lookup(name),
+            Expr::Grouped(inner) => self.walk_expr(inner, expected),
+            Expr::Call {
+                callee, args, span, ..
+            } => {
+                self.span = *span;
+                let name = match &**callee {
+                    Expr::Variable(name) => Some(name.clone()),
+                    _ => None,
+                };
+                if let Some(name) = name {
+                    if self.fns.contains_key(&name) {
+                        let types: Vec<Option<Type>> =
+                            args.iter_mut().map(|a| self.walk_expr(a, None)).collect();
+                        self.span = *span;
+                        return self.instantiate_call(&name, &types, callee);
+                    }
+                    let signature = self.signatures.get(&name).cloned();
+                    for (index, arg) in args.iter_mut().enumerate() {
+                        let expected = signature
+                            .as_ref()
+                            .and_then(|(params, _)| params.get(index).cloned())
+                            .map(|t| self.resolve_type(&t));
+                        self.walk_expr(arg, expected.as_ref());
+                    }
+                    if let Some((_, ret)) = signature {
+                        return ret.map(|t| self.resolve_type(&t));
+                    }
+                    return self.structs.contains(&name).then(|| Type::Named(name));
+                }
+                self.walk_expr(callee, None);
+                self.walk_exprs(args);
+                None
+            }
+            Expr::EnumConstruct { .. } | Expr::EnumVariant { .. } => {
+                let (enum_name, variant, mut args, span) = match std::mem::replace(expr, Expr::None)
+                {
+                    Expr::EnumConstruct {
+                        enum_name,
+                        variant,
+                        args,
+                        span,
+                    } => (enum_name, variant, args, span),
+                    Expr::EnumVariant { enum_name, variant } => {
+                        (enum_name, variant, Vec::new(), self.span)
+                    }
+                    _ => unreachable!("matched above"),
+                };
+                if !self.enums.contains_key(&enum_name) {
+                    *expr = if args.is_empty() {
+                        Expr::EnumVariant {
+                            enum_name: enum_name.clone(),
+                            variant,
+                        }
+                    } else {
+                        Expr::EnumConstruct {
+                            enum_name: enum_name.clone(),
+                            variant,
+                            args,
+                            span,
+                        }
+                    };
+                    return Some(Type::Named(enum_name));
+                }
+                let (built, ty) =
+                    self.construct(&enum_name, &variant, &mut args, expected, span)?;
+                *expr = built;
+                Some(ty)
+            }
+            Expr::Binary { left, op, right } => {
+                let left_ty = self.walk_expr(left, None);
+                self.walk_expr(right, None);
+                match op {
+                    BinaryOp::Greater
+                    | BinaryOp::GreaterEqual
+                    | BinaryOp::Less
+                    | BinaryOp::LessEqual
+                    | BinaryOp::Equal
+                    | BinaryOp::NotEqual
+                    | BinaryOp::And
+                    | BinaryOp::Or => Some(Type::Bool),
+                    _ => left_ty,
+                }
+            }
+            Expr::Unary { operand, .. } => self.walk_expr(operand, None),
+            Expr::Index { base, index } => {
+                self.walk_expr(base, None);
+                self.walk_expr(index, None);
+                None
+            }
+            Expr::FieldAccess { base, .. } => {
+                self.walk_expr(base, None);
+                None
+            }
+            Expr::ArrayLiteral { elements: args }
+            | Expr::QualifiedCall { args, .. }
+            | Expr::MethodCall { args, .. }
+            | Expr::Spawn { args, .. } => {
+                self.walk_exprs(args);
+                None
+            }
+            Expr::Ok { value }
+            | Expr::Err { value }
+            | Expr::Some { value }
+            | Expr::Send { value, .. }
+            | Expr::TrySend { value, .. } => {
+                self.walk_expr(value, None);
+                None
+            }
+            Expr::ChannelCreate { capacity } => {
+                self.walk_expr(capacity, None);
+                None
+            }
+            Expr::Sleep { duration_ms } => {
+                self.walk_expr(duration_ms, None);
+                None
+            }
+            Expr::TimeoutRecv { timeout_ms, .. } => {
+                self.walk_expr(timeout_ms, None);
+                None
+            }
+            Expr::StringLiteral(_)
+            | Expr::AddressOfLiteral(_)
+            | Expr::None
+            | Expr::Recv { .. }
+            | Expr::Join { .. }
+            | Expr::TryRecv { .. }
+            | Expr::Yield => None,
+        }
+    }
+
+    /// Infer the type arguments of a generic function call from its argument
+    /// types only (GN-3), rewrite the callee to the instance name and return
+    /// the instance's concrete return type.
+    fn instantiate_call(
+        &mut self,
+        name: &str,
+        arg_types: &[Option<ast::Type>],
+        callee: &mut ast::Expr,
+    ) -> Option<ast::Type> {
+        let (type_params, params, return_type) = {
+            let def = &self.fns[name];
+            (
+                def.type_params.clone(),
+                def.params.iter().map(|p| p.ty.clone()).collect::<Vec<_>>(),
+                def.return_type.clone(),
+            )
+        };
+        let mut bindings = Bindings::new();
+        for (param, actual) in params.iter().zip(arg_types) {
+            let Some(actual) = actual else { continue };
+            if let Err((parameter, first, second)) =
+                self.unify(param, actual, &type_params, &mut bindings)
+            {
+                self.error(
+                    DiagnosticCode::TypeMismatch,
+                    "hir.generic_type_mismatch",
+                    &[
+                        ("generic", name.to_string()),
+                        ("parameter", parameter),
+                        ("first", first),
+                        ("second", second),
+                    ],
+                );
+                return None;
+            }
+        }
+        let mut args = Vec::new();
+        for parameter in &type_params {
+            match bindings.get(parameter) {
+                Some(ty) => args.push(ty.clone()),
+                None => {
+                    self.error(
+                        DiagnosticCode::GenericTypeNotInferred,
+                        "hir.generic_type_not_inferred",
+                        &[
+                            ("generic", name.to_string()),
+                            ("parameter", parameter.clone()),
+                        ],
+                    );
+                    return None;
+                }
+            }
+        }
+        let instance = self.request_function(name, args);
+        *callee = ast::Expr::Variable(instance);
+        return_type.map(|t| self.resolve_with(&t, &bindings))
+    }
+
+    /// Build the instance-struct constructor call for `Enum::Variant(args)`.
+    fn construct(
+        &mut self,
+        enum_name: &str,
+        variant: &str,
+        args: &mut Vec<ast::Expr>,
+        expected: Option<&ast::Type>,
+        span: Span,
+    ) -> Option<(ast::Expr, ast::Type)> {
+        let (type_params, variants) = {
+            let def = &self.enums[enum_name];
+            (def.type_params.clone(), def.variants.clone())
+        };
+        self.span = span;
+        let Some(index) = variants.iter().position(|v| v.name == variant) else {
+            self.error(
+                DiagnosticCode::UnknownEnumVariant,
+                "hir.generic_unknown_variant",
+                &[
+                    ("enum_name", enum_name.to_string()),
+                    ("variant", variant.to_string()),
+                ],
+            );
+            return None;
+        };
+        let payload = variants[index].payload.clone();
+        if args.len() != usize::from(payload.is_some()) {
+            self.error(
+                DiagnosticCode::TypeMismatch,
+                "hir.generic_variant_payload_arity",
+                &[
+                    ("enum_name", enum_name.to_string()),
+                    ("variant", variant.to_string()),
+                    ("expected", usize::from(payload.is_some()).to_string()),
+                    ("found", args.len().to_string()),
+                ],
+            );
+            return None;
+        }
+        let arg_types: Vec<Option<ast::Type>> =
+            args.iter_mut().map(|a| self.walk_expr(a, None)).collect();
+        self.span = span;
+        let annotated = match expected {
+            Some(ast::Type::Named(name)) => self
+                .enum_instances
+                .get(name)
+                .filter(|info| info.generic == enum_name)
+                .map(|info| info.args.clone()),
+            _ => None,
+        };
+        let type_args = match annotated {
+            Some(type_args) => type_args,
+            None => {
+                let mut bindings = Bindings::new();
+                if let (Some(pattern), Some(Some(actual))) = (&payload, arg_types.first()) {
+                    if let Err((parameter, first, second)) =
+                        self.unify(pattern, actual, &type_params, &mut bindings)
+                    {
+                        self.error(
+                            DiagnosticCode::TypeMismatch,
+                            "hir.generic_type_mismatch",
+                            &[
+                                ("generic", enum_name.to_string()),
+                                ("parameter", parameter),
+                                ("first", first),
+                                ("second", second),
+                            ],
+                        );
+                        return None;
+                    }
+                }
+                let mut resolved = Vec::new();
+                for parameter in &type_params {
+                    match bindings.get(parameter) {
+                        Some(ty) => resolved.push(ty.clone()),
+                        None => {
+                            self.error(
+                                DiagnosticCode::GenericTypeNotInferred,
+                                "hir.generic_type_not_inferred",
+                                &[
+                                    ("generic", enum_name.to_string()),
+                                    ("parameter", parameter.clone()),
+                                ],
+                            );
+                            return None;
+                        }
+                    }
+                }
+                resolved
+            }
+        };
+        let instance = self.request_enum(enum_name, &type_args)?;
+        let payloads = self.enum_instances.get(&instance)?.payloads.clone();
+        let mut call_args = vec![ast::Expr::Integer(index as i64)];
+        let mut supplied = std::mem::take(args).into_iter();
+        for (position, slot) in payloads.iter().enumerate() {
+            let Some(ty) = slot else { continue };
+            if position == index {
+                call_args.extend(supplied.next());
+            } else if let Some(default) = default_value(ty) {
+                call_args.push(default);
+            } else {
+                self.error(
+                    DiagnosticCode::ParserUnsupportedFeature,
+                    "hir.generic_payload_unsupported",
+                    &[
+                        ("enum_name", enum_name.to_string()),
+                        ("variant", variants[position].name.clone()),
+                    ],
+                );
+                return None;
+            }
+        }
+        let arg_spans = vec![span; call_args.len()];
+        Some((
+            ast::Expr::Call {
+                callee: Box::new(ast::Expr::Variable(instance.clone())),
+                args: call_args,
+                span,
+                arg_spans,
+            },
+            ast::Type::Named(instance),
+        ))
     }
 }
 

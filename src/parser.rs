@@ -6,7 +6,8 @@
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
 use crate::ast::{
-    BinaryOp, Expr, ExternFnDecl, MatchArm, MatchPattern, Param, ParamMode, Program, Stmt, Type,
+    BinaryOp, Expr, ExternFnDecl, GenericVariant, MatchArm, MatchPattern, Param, ParamMode,
+    Program, Stmt, Type,
 };
 use crate::lexer::{Token, TokenKind};
 use crate::span::Span;
@@ -174,12 +175,50 @@ impl Parser {
         Ok(Stmt::StructDecl { name, fields })
     }
 
+    /// Optional type-parameter list `<T, U>` after a function or enum name
+    /// (GN-2). Empty when absent. Bounds, defaults and capacities are not part
+    /// of the grammar, so `<T: Copy>` stops at `:` with a parse error.
+    fn type_parameter_list(&mut self) -> Result<Vec<String>, ParseError> {
+        let mut params = Vec::new();
+        if !self.matches(TokenKind::Less) {
+            return Ok(params);
+        }
+        loop {
+            params.push(
+                self.consume(TokenKind::Identifier, "type parameter name")?
+                    .lexeme
+                    .clone(),
+            );
+            if !self.matches(TokenKind::Comma) {
+                break;
+            }
+        }
+        self.consume_type_close("'>' after type parameters")?;
+        Ok(params)
+    }
+
+    /// Consume the `>` that closes a type list. A `>>` token (as in
+    /// `Maybe<Maybe<I64>>`) is split so the outer list sees the second `>`.
+    fn consume_type_close(&mut self, expected: &str) -> Result<(), ParseError> {
+        if self.check(TokenKind::ShiftR) {
+            let token = &mut self.tokens[self.current];
+            token.kind = TokenKind::Greater;
+            token.lexeme = ">".to_string();
+            token.column += 1;
+            return Ok(());
+        }
+        self.consume(TokenKind::Greater, expected)?;
+        Ok(())
+    }
+
     fn enum_declaration(&mut self) -> Result<Stmt, ParseError> {
-        self.advance(); // consume 'enum'
-        let name = self
-            .consume(TokenKind::Identifier, "enum name")?
-            .lexeme
-            .clone();
+        let start = self.advance().clone(); // consume 'enum'
+        let name_token = self.consume(TokenKind::Identifier, "enum name")?.clone();
+        let name = name_token.lexeme.clone();
+        let type_params = self.type_parameter_list()?;
+        if !type_params.is_empty() {
+            return self.generic_enum_body(name, type_params, &start, &name_token);
+        }
         self.consume(TokenKind::Start, "block start MULA or {")?;
         self.consume_newlines();
         let mut variants = Vec::new();
@@ -194,6 +233,47 @@ impl Parser {
         }
         self.consume(TokenKind::End, "block end TAMAT or }")?;
         Ok(Stmt::EnumDecl { name, variants })
+    }
+
+    /// Body of `enum Name<T> begin Variant(T); Other; end` (GN-1, GN-2).
+    fn generic_enum_body(
+        &mut self,
+        name: String,
+        type_params: Vec<String>,
+        start: &Token,
+        name_token: &Token,
+    ) -> Result<Stmt, ParseError> {
+        self.consume(TokenKind::Start, "block start MULA or {")?;
+        self.consume_newlines();
+        let mut variants = Vec::new();
+        while !self.check(TokenKind::End) && !self.is_at_end() {
+            let variant = self
+                .consume(TokenKind::Identifier, "variant name")?
+                .lexeme
+                .clone();
+            let payload = if self.matches(TokenKind::LeftParen) {
+                let ty = self.parse_type()?;
+                self.consume(TokenKind::RightParen, ") after variant payload type")?;
+                Some(ty)
+            } else {
+                None
+            };
+            variants.push(GenericVariant {
+                name: variant,
+                payload,
+            });
+            if !self.matches(TokenKind::Comma) && !self.check(TokenKind::End) {
+                self.consume_statement_terminator("; after variant", false)?;
+            }
+            self.consume_newlines();
+        }
+        self.consume(TokenKind::End, "block end TAMAT or }")?;
+        Ok(Stmt::GenericEnumDecl {
+            name,
+            type_params,
+            variants,
+            span: Self::span_between(start, name_token),
+        })
     }
 
     fn unsafe_block(&mut self) -> Result<Stmt, ParseError> {
@@ -334,6 +414,7 @@ impl Parser {
             .consume(TokenKind::Identifier, "function name")?
             .lexeme
             .clone();
+        let type_params = self.type_parameter_list()?;
         self.consume(TokenKind::LeftParen, "( after function name")?;
         let mut params = Vec::new();
         if !self.check(TokenKind::RightParen) {
@@ -371,6 +452,16 @@ impl Parser {
         let header_end = self.peek().clone();
         let body = self.block()?;
         let end = header_end;
+        if !type_params.is_empty() {
+            return Ok(Stmt::GenericFunction {
+                name,
+                type_params,
+                params,
+                return_type,
+                body,
+                span: Self::span_between(&start, &end),
+            });
+        }
         Ok(Stmt::Function {
             name,
             params,
@@ -649,6 +740,32 @@ impl Parser {
                 .clone();
             self.consume(TokenKind::RightParen, "')' after Err binding")?;
             MatchPattern::Err { binding }
+        } else if self.check(TokenKind::Identifier)
+            && self.tokens.get(self.current + 1).map(|t| t.kind) == Some(TokenKind::Colon)
+            && self.tokens.get(self.current + 2).map(|t| t.kind) == Some(TokenKind::Colon)
+        {
+            let enum_name = self.advance().lexeme.clone();
+            self.advance(); // first ':'
+            self.advance(); // second ':'
+            let variant = self
+                .consume(TokenKind::Identifier, "variant name after '::'")?
+                .lexeme
+                .clone();
+            let binding = if self.matches(TokenKind::LeftParen) {
+                let name = self
+                    .consume(TokenKind::Identifier, "binding name in variant pattern")?
+                    .lexeme
+                    .clone();
+                self.consume(TokenKind::RightParen, "')' after variant binding")?;
+                Some(name)
+            } else {
+                None
+            };
+            MatchPattern::Variant {
+                enum_name,
+                variant,
+                binding,
+            }
         } else if self.check(TokenKind::Identifier) && self.peek().lexeme == "Some" {
             self.advance();
             self.consume(TokenKind::LeftParen, "'(' after 'Some'")?;
@@ -950,6 +1067,14 @@ impl Parser {
         // User-defined named type (struct/enum) — any bare identifier.
         if self.check(TokenKind::Identifier) {
             let name = self.advance().lexeme.clone();
+            if self.matches(TokenKind::Less) {
+                let mut args = vec![self.parse_type()?];
+                while self.matches(TokenKind::Comma) {
+                    args.push(self.parse_type()?);
+                }
+                self.consume_type_close("'>' after type arguments")?;
+                return Ok(Type::Generic { name, args });
+            }
             return Ok(Type::Named(name));
         }
         let t = self.peek();
@@ -1345,6 +1470,27 @@ impl Parser {
                     .consume(TokenKind::Identifier, "variant name after '::'")?
                     .lexeme
                     .clone();
+                if self.check(TokenKind::LeftParen) {
+                    let start = self.previous().clone();
+                    self.advance(); // consume '('
+                    let mut args = Vec::new();
+                    if !self.check(TokenKind::RightParen) {
+                        loop {
+                            args.push(self.expression()?);
+                            if !self.matches(TokenKind::Comma) {
+                                break;
+                            }
+                        }
+                    }
+                    self.consume(TokenKind::RightParen, ") after variant arguments")?;
+                    let end = self.previous().clone();
+                    return Ok(Expr::EnumConstruct {
+                        enum_name: name,
+                        variant,
+                        args,
+                        span: Self::span_between(&start, &end),
+                    });
+                }
                 return Ok(Expr::EnumVariant {
                     enum_name: name,
                     variant,
