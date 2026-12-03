@@ -139,3 +139,217 @@ fn freestanding_print_is_unchanged() {
     );
     assert_eq!(undefined.trim(), "U logicodex_print_i64");
 }
+
+// PR-08: text output --------------------------------------------------------
+
+fn expect_stdout(name: &str, body: &str, expected: &[u8]) {
+    if !linux_x86_64() {
+        return;
+    }
+    let (stdout, code, stderr) = run(name, &main_fn(body));
+    assert_eq!(code, 0, "{name}: exit code");
+    assert!(stderr.is_empty(), "{name}: stderr");
+    assert_eq!(
+        String::from_utf8_lossy(&stdout),
+        String::from_utf8_lossy(expected),
+        "{name}: stdout"
+    );
+}
+
+#[test]
+fn literal_prints_bytes_and_newline() {
+    expect_stdout("literal", "    print(\"hello\");", b"hello\n");
+}
+
+#[test]
+fn owned_text_prints_its_current_length_only() {
+    expect_stdout(
+        "owned",
+        "    let s: STR[16] = \"hello\";\n    print(s);\n    text_append(s, \" world\");\n    print(s);",
+        b"hello\nhello world\n",
+    );
+}
+
+#[test]
+fn full_capacity_text_prints_every_byte() {
+    expect_stdout(
+        "full",
+        "    let s: STR[4] = \"abcd\";\n    print(s);",
+        b"abcd\n",
+    );
+}
+
+#[test]
+fn empty_text_prints_only_a_newline() {
+    expect_stdout(
+        "empty",
+        "    let s: STR[4] = \"\";\n    print(s);\n    print(\"\");",
+        b"\n\n",
+    );
+}
+
+#[test]
+fn multi_byte_text_is_written_as_utf8_bytes() {
+    expect_stdout(
+        "multibyte",
+        "    let s: STR[16] = \"a\u{e9}\u{20ac}\";\n    print(s);\n    print(\"\u{e9}\u{1f600}\");",
+        "a\u{e9}\u{20ac}\n\u{e9}\u{1f600}\n".as_bytes(),
+    );
+}
+
+#[test]
+fn text_integer_and_repeats_keep_statement_order() {
+    expect_stdout(
+        "mixed",
+        "    let s: STR[8] = \"x\";\n    print(1);\n    print(s);\n    print(\"y\");\n    print(2);\n    print(s);",
+        b"1\nx\ny\n2\nx\n",
+    );
+}
+
+#[test]
+fn text_after_slice_and_integer_append_prints() {
+    expect_stdout(
+        "ops",
+        "    let s: STR[16] = \"abc\";\n    let d: STR[16] = \"\";\n    text_slice(d, s, 1, 3);\n    text_append_i64(d, -5);\n    print(d);",
+        b"bc-5\n",
+    );
+}
+
+#[test]
+fn malay_spelling_lowers_to_identical_ir() {
+    let ir_of = |name: &str, body: &str| {
+        let dir = build(name, &main_fn(body));
+        let ir = fs::read_to_string(dir.join("main.ll")).expect("read IR");
+        let _ = fs::remove_dir_all(&dir);
+        ir
+    };
+    let en = ir_of(
+        "twin_en",
+        "    LET s: STR[8] = \"hai\"; print(s); print(\"dunia\"); print(3);",
+    );
+    let ms = ir_of(
+        "twin_ms",
+        "    BINA s: TEKS[8] = \"hai\"; PAPAR(s); PAPAR(\"dunia\"); PAPAR(3);",
+    );
+    assert_eq!(en, ms, "Malay and English spellings must lower identically");
+}
+
+#[test]
+fn closed_stdout_is_ignored_like_integer_print() {
+    if !linux_x86_64() {
+        return;
+    }
+    let dir = build(
+        "closed",
+        &main_fn("    print(1);\n    print(\"x\");\n    let s: STR[4] = \"y\";\n    print(s);"),
+    );
+    let status = Command::new("sh")
+        .arg("-c")
+        .arg("exec \"$1\" >&-")
+        .arg("sh")
+        .arg(dir.join("main"))
+        .status()
+        .expect("run with closed stdout");
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(status.code(), Some(0));
+}
+
+#[cfg(unix)]
+#[test]
+fn broken_pipe_matches_integer_print() {
+    use std::os::unix::process::ExitStatusExt;
+    if !linux_x86_64() {
+        return;
+    }
+    let signal_of = |name: &str, line: &str| {
+        let body = format!(
+            "    let s: STR[4] = \"y\";\n    let i: I64 = 0;\n    while i < 20000 begin\n        {line}\n        i = i + 1;\n    end"
+        );
+        let dir = build(name, &main_fn(&body));
+        let mut child = Command::new(dir.join("main"))
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("spawn");
+        drop(child.stdout.take());
+        let status = child.wait().expect("wait");
+        let _ = fs::remove_dir_all(&dir);
+        status.signal()
+    };
+    let integer = signal_of("pipe_int", "print(i);");
+    assert_eq!(signal_of("pipe_lit", "print(\"x\");"), integer);
+    assert_eq!(signal_of("pipe_str", "print(s);"), integer);
+}
+
+#[test]
+fn text_print_adds_no_undefined_symbols() {
+    if !linux_x86_64() {
+        return;
+    }
+    let undefined = |name: &str, body: &str| {
+        let dir = build(name, &main_fn(body));
+        let nm = Command::new("nm")
+            .arg("-u")
+            .arg(dir.join("main"))
+            .output()
+            .map(|n| String::from_utf8_lossy(&n.stdout).into_owned());
+        let _ = fs::remove_dir_all(&dir);
+        nm.unwrap_or_default()
+    };
+    assert_eq!(
+        undefined(
+            "nm_text",
+            "    let s: STR[8] = \"a\";\n    print(s);\n    print(\"b\");"
+        ),
+        undefined("nm_int", "    print(1);")
+    );
+}
+
+#[test]
+fn text_print_lowers_to_one_write_syscall_per_statement() {
+    let dir = build("write_ir", &main_fn("    print(\"hi\");"));
+    let ir = fs::read_to_string(dir.join("main.ll")).expect("read IR");
+    let _ = fs::remove_dir_all(&dir);
+    if linux_x86_64() {
+        assert_eq!(ir.matches("syscall").count(), 1, "{ir}");
+        assert!(ir.contains("hi\\0A"), "{ir}");
+    }
+}
+
+#[test]
+fn semantic_gate_accepts_text_in_print_and_still_rejects_other_misuse() {
+    let check = |name: &str, body: &str| {
+        let dir = scratch(name);
+        let path = dir.join("main.ldx");
+        fs::write(&path, main_fn(body)).expect("write source");
+        let out = logicodex(&["check"], &path);
+        let _ = fs::remove_dir_all(&dir);
+        (out.status.success(), render(&out))
+    };
+    let (ok, out) = check(
+        "gate_ok",
+        "    let s: STR[4] = \"a\";\n    print(s);\n    print(\"b\");",
+    );
+    assert!(ok, "{out}");
+    let (ok, out) = check("gate_undef", "    print(missing);");
+    assert!(!ok, "{out}");
+}
+
+#[test]
+fn freestanding_owned_text_print_fails_closed() {
+    let dir = scratch("fs_owned");
+    let path = dir.join("main.ldx");
+    fs::write(&path, main_fn("    let s: STR[4] = \"a\";\n    print(s);")).expect("write source");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .args(["compile", "--target", "freestanding", "-o"])
+        .arg(dir.join("main.o"))
+        .arg(&path)
+        .output()
+        .expect("compile freestanding");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!output.status.success(), "{}", render(&output));
+    assert!(
+        render(&output).contains("hosted Linux x86_64"),
+        "{}",
+        render(&output)
+    );
+}
