@@ -1010,7 +1010,7 @@ impl Parser {
             let ok = self.parse_type()?;
             self.consume(TokenKind::Comma, "',' between Ok and Err types")?;
             let err = self.parse_type()?;
-            self.consume(TokenKind::Greater, "'>' after Result type")?;
+            self.consume_type_close("'>' after Result type")?;
             return Ok(Type::Result {
                 ok: Box::new(ok),
                 err: Box::new(err),
@@ -1022,7 +1022,7 @@ impl Parser {
             self.advance();
             self.consume(TokenKind::Less, "'<' after 'Option'")?;
             let some = self.parse_type()?;
-            self.consume(TokenKind::Greater, "'>' after Option type")?;
+            self.consume_type_close("'>' after Option type")?;
             return Ok(Type::Option {
                 some: Box::new(some),
             });
