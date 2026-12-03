@@ -120,6 +120,11 @@ pub enum DiagnosticCode {
     GenericInstanceLimit,
     /// Stage B D13: a generic body copies `T` at an affine instance.
     GenericAffineCopy,
+    /// Stage B A17-1: an I/O intrinsic is called on a target other than
+    /// hosted Linux x86_64.
+    IoUnavailableOnTarget,
+    /// Stage B A17-1: an I/O intrinsic is called without its capability grant.
+    IoCapabilityDenied,
 }
 
 impl DiagnosticCode {

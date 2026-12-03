@@ -189,7 +189,82 @@ pub struct IoGate {
     pub grants: IoGrants,
 }
 
+/// Capability an I/O intrinsic needs (A17-1 2.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IoCapability {
+    Console,
+    StorageRead,
+    StorageWrite,
+}
+
+impl IoCapability {
+    /// Grant name as written after `--grant`.
+    pub fn grant_name(self) -> &'static str {
+        match self {
+            IoCapability::Console => "console",
+            IoCapability::StorageRead => "storage.read",
+            IoCapability::StorageWrite => "storage.write",
+        }
+    }
+
+    /// Key inside the manifest `[capabilities]` table.
+    pub fn manifest_key(self) -> &'static str {
+        match self {
+            IoCapability::Console => "console",
+            IoCapability::StorageRead => "storage_read",
+            IoCapability::StorageWrite => "storage_write",
+        }
+    }
+}
+
+/// The capability required by an I/O intrinsic; `None` for every other name.
+pub fn io_intrinsic_capability(name: &str) -> Option<IoCapability> {
+    match name {
+        "file_read_text" | "file_exists" => Some(IoCapability::StorageRead),
+        "file_write_text" => Some(IoCapability::StorageWrite),
+        "stdin_read_line" | "stdout_write" | "stderr_write" => Some(IoCapability::Console),
+        _ => None,
+    }
+}
+
+/// Why the gate rejects an I/O call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IoGateViolation {
+    UnavailableOnTarget(TargetClass),
+    CapabilityDenied(IoCapability),
+}
+
+impl TargetClass {
+    pub fn label(self) -> &'static str {
+        match self {
+            TargetClass::HostedLinuxX86_64 => "hosted-linux-x86_64",
+            TargetClass::HostedOther => "hosted-other",
+            TargetClass::Freestanding => "freestanding",
+            TargetClass::Wasm => "wasm",
+            TargetClass::Unspecified => "unspecified",
+        }
+    }
+}
+
 impl IoGate {
+    /// Ordered check (A17-1 2.4): target first, then the required grant.
+    pub fn check(&self, name: &str) -> Option<IoGateViolation> {
+        let capability = io_intrinsic_capability(name)?;
+        if self.target != TargetClass::HostedLinuxX86_64 {
+            return Some(IoGateViolation::UnavailableOnTarget(self.target));
+        }
+        let granted = match capability {
+            IoCapability::Console => self.grants.console,
+            IoCapability::StorageRead => self.grants.storage_read,
+            IoCapability::StorageWrite => self.grants.storage_write,
+        };
+        if granted {
+            None
+        } else {
+            Some(IoGateViolation::CapabilityDenied(capability))
+        }
+    }
+
     /// Unspecified target, no grants.
     pub fn deny_all() -> Self {
         IoGate {
@@ -499,6 +574,33 @@ impl SemanticContext {
                     }
                 }
             }
+        }
+    }
+
+    /// A17-1 2.4: target class first, then the required grant. This is the
+    /// only place I/O availability is decided.
+    fn check_io_gate(&mut self, name: &str, span: Span) {
+        match self.io_gate.check(name) {
+            None => {}
+            Some(IoGateViolation::UnavailableOnTarget(target)) => self.push_error(
+                DiagnosticCode::IoUnavailableOnTarget,
+                span,
+                "semantic_gate.io_unavailable_on_target",
+                &[
+                    ("name", name.to_string()),
+                    ("target", target.label().to_string()),
+                ],
+            ),
+            Some(IoGateViolation::CapabilityDenied(capability)) => self.push_error(
+                DiagnosticCode::IoCapabilityDenied,
+                span,
+                "semantic_gate.io_capability_denied",
+                &[
+                    ("name", name.to_string()),
+                    ("capability", capability.grant_name().to_string()),
+                    ("manifest_key", capability.manifest_key().to_string()),
+                ],
+            ),
         }
     }
 
@@ -1952,6 +2054,9 @@ impl SemanticContext {
                             self.check_text_intrinsic(name, args, expr.span)
                         }
                         "array_len" => self.check_array_len(args, expr.span),
+                        name if io_intrinsic_capability(name).is_some() => {
+                            self.check_io_gate(name, expr.span)
+                        }
                         _ => {}
                     }
                 }
@@ -2666,6 +2771,84 @@ mod tests {
                 id: types.primitive_ids().i64_,
             },
             span: Span::unknown(),
+        }
+    }
+
+    fn gate(target: TargetClass, read: bool, write: bool, console: bool) -> IoGate {
+        IoGate {
+            target,
+            grants: IoGrants {
+                storage_read: read,
+                storage_write: write,
+                console,
+            },
+        }
+    }
+
+    const IO_NAMES: [&str; 6] = [
+        "file_read_text",
+        "file_write_text",
+        "file_exists",
+        "stdin_read_line",
+        "stdout_write",
+        "stderr_write",
+    ];
+
+    #[test]
+    fn io_gate_checks_target_before_grant() {
+        for target in [
+            TargetClass::Freestanding,
+            TargetClass::Wasm,
+            TargetClass::HostedOther,
+            TargetClass::Unspecified,
+        ] {
+            // Fully granted, still rejected: the target comes first.
+            let all = gate(target, true, true, true);
+            let none = gate(target, false, false, false);
+            for name in IO_NAMES {
+                assert_eq!(
+                    all.check(name),
+                    Some(IoGateViolation::UnavailableOnTarget(target))
+                );
+                assert_eq!(
+                    none.check(name),
+                    Some(IoGateViolation::UnavailableOnTarget(target))
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn io_gate_hosted_linux_grant_matrix() {
+        let linux = TargetClass::HostedLinuxX86_64;
+        let default = gate(linux, false, false, true);
+        for name in ["stdin_read_line", "stdout_write", "stderr_write"] {
+            assert_eq!(default.check(name), None);
+        }
+        for name in ["file_read_text", "file_exists"] {
+            assert_eq!(
+                default.check(name),
+                Some(IoGateViolation::CapabilityDenied(IoCapability::StorageRead))
+            );
+            assert_eq!(gate(linux, true, false, true).check(name), None);
+        }
+        assert_eq!(
+            default.check("file_write_text"),
+            Some(IoGateViolation::CapabilityDenied(
+                IoCapability::StorageWrite
+            ))
+        );
+        assert_eq!(
+            gate(linux, false, true, true).check("file_write_text"),
+            None
+        );
+        assert_eq!(default.check("array_len"), None);
+    }
+
+    #[test]
+    fn io_gate_deny_all_rejects_every_intrinsic() {
+        for name in IO_NAMES {
+            assert!(IoGate::deny_all().check(name).is_some(), "{name}");
         }
     }
 
@@ -3654,6 +3837,18 @@ pub fn validate_lowered_module(
     callables: CallableRegistry,
     policy: crate::ffi::CapabilityPolicy,
 ) -> Result<(), Vec<Diagnostic>> {
+    validate_lowered_module_with_gate(lowered, types, callables, policy, IoGate::deny_all())
+}
+
+/// Same as `validate_lowered_module` with the caller's I/O gate (A17-1), so
+/// the defensive revalidation judges I/O exactly as the production check did.
+pub fn validate_lowered_module_with_gate(
+    lowered: &LoweredModule,
+    types: TypeRegistry,
+    callables: CallableRegistry,
+    policy: crate::ffi::CapabilityPolicy,
+    io_gate: IoGate,
+) -> Result<(), Vec<Diagnostic>> {
     let mut ctx = SemanticContext {
         types,
         symbols: SymbolTable::default(),
@@ -3665,7 +3860,7 @@ pub fn validate_lowered_module(
         policy,
         extern_symbols: std::collections::HashSet::new(),
         affine_states: HashMap::new(),
-        io_gate: IoGate::deny_all(),
+        io_gate,
     };
     ctx.check_lowered_module(lowered)
 }

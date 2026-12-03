@@ -34,16 +34,22 @@ output (PR-08).
 The I/O intrinsics exist only when both hold:
 
 1. the target is hosted Linux x86_64;
-2. the existing capability gate grants the required capability:
-   `Storage.Read` (`file_read_text`, `file_exists`), `Storage.Write`
-   (`file_write_text`), `UI.Papar` (`stdin_read_line`, `stdout_write`,
-   `stderr_write`).
+2. the A17-1 I/O gate grants the required capability (amendment A17-1, see
+   [`../governance/stage-b-pr17-amendment-a17-1.md`](../governance/stage-b-pr17-amendment-a17-1.md);
+   it replaces the earlier reference to an "existing capability gate", which did
+   not exist). The gate is a target class plus three grants: `console`
+   (`stdin_read_line`, `stdout_write`, `stderr_write`; granted by default on
+   hosted Linux x86_64), `storage.read` (`file_read_text`, `file_exists`) and
+   `storage.write` (`file_write_text`), both denied by default and granted by
+   `[capabilities] storage_read/storage_write = true` in `logicodex.toml` or by
+   `--grant storage.read,storage.write`. The target class is derived in
+   `main.rs` from the real LLVM triple.
 
 Freestanding targets and every other target (including other hosted targets)
 are rejected at compile time with the planned diagnostic
 `IoUnavailableOnTarget` (plan section 5.3; allocated by PR-17). A missing
-capability is rejected by the existing capability-denied path. `semantic_gate`
-performs both checks; codegen's defensive invocation does not create a second
+capability is rejected with `IoCapabilityDenied`. `semantic_gate` performs both
+checks, target first, then grant; codegen's defensive invocation does not create a second
 authority. A freestanding object must gain no undefined symbol, allocator or
 libc call from this feature.
 

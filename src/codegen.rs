@@ -546,11 +546,35 @@ pub fn compile_v130_lowered(
     types: TypeRegistry,
     policy: crate::ffi::CapabilityPolicy,
 ) -> Result<CodegenArtifact> {
-    crate::semantic_gate::validate_lowered_module(
+    compile_v130_lowered_with_gate(
+        lowered,
+        object_path,
+        options,
+        callables,
+        types,
+        policy,
+        crate::semantic_gate::IoGate::deny_all(),
+    )
+}
+
+/// `compile_v130_lowered` with the I/O gate the production check used (A17-1).
+/// The gate is only forwarded to the defensive revalidation; codegen decides
+/// nothing about I/O availability.
+pub fn compile_v130_lowered_with_gate(
+    lowered: &crate::hir::LoweredModule,
+    object_path: &Path,
+    options: &CodegenOptions,
+    callables: CallableRegistry,
+    types: TypeRegistry,
+    policy: crate::ffi::CapabilityPolicy,
+    io_gate: crate::semantic_gate::IoGate,
+) -> Result<CodegenArtifact> {
+    crate::semantic_gate::validate_lowered_module_with_gate(
         lowered,
         types.clone(),
         callables.clone(),
         policy,
+        io_gate,
     )
     .map_err(|diagnostics| {
         anyhow!(
