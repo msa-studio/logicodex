@@ -45,6 +45,12 @@ The I/O intrinsics exist only when both hold:
    `--grant storage.read,storage.write`. The target class is derived in
    `main.rs` from the real LLVM triple.
 
+`--grant` is supported on `check` and `compile` only; there is no `run`
+subcommand in PR-17 (amendment A17-2.2; `logicodex run` is FUT-36). Grants
+authorize I/O at compile time, checked by `semantic_gate`. They are not a
+runtime sandbox: a compiled program performs the I/O its source contains, and
+the executable performs no grant check when it runs.
+
 Freestanding targets and every other target (including other hosted targets)
 are rejected at compile time with the planned diagnostic
 `IoUnavailableOnTarget` (plan section 5.3; allocated by PR-17). A missing
