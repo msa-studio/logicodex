@@ -2,12 +2,12 @@
 
 - Branch: `feat/stage-b-pr20-nr2-m3-fresh-20261203`
 - Baseline: `670983dc9765fe42dde12e9b6db5f6c9252311a4` (`origin/main`, #169 "migrate NR-2 M2 to NR-3 message catalog")
-- Exact candidate head: `9acbac9e04427b35ac6f85469c763962112abfbe` (`docs: distinguish PR-20 candidate and validated heads`)
+- Exact candidate head: `17e91f01d355f3b4e598e99fcdc9d8f55f2ee2a9` (`fix: reject non-ASCII byte string bodies`)
 - Validated implementation head: `aafb7e7d9f5afb5035c09e415003a6fb24a68eff` (`fix: harden PR-20 scanner escape validation`)
 - Authority: `docs/governance/stage-b-pr20-amendment-a20-1.md` (A20-1)
 - This record binds the exact candidate under review to the validated implementation head and the candidate-head documentation commit. It does not authorize push, merge, release, or Stage B closure.
 
-## Commits (baseline..exact candidate head `9acbac9`)
+## Commits (baseline..exact candidate head `17e91f0`)
 
 | SHA | Subject |
 |---|---|
@@ -35,6 +35,7 @@
 | `431d058` | fix: validate PR-20 scanner escapes and lifetimes |
 | `daf9f69` | docs: bind PR-20 review to scanner repair head |
 | `aafb7e7` | fix: harden PR-20 scanner escape validation |
+| `17e91f0` | fix: reject non-ASCII byte string bodies |
 | `9acbac9` | docs: distinguish PR-20 candidate and validated heads |
 
 ## A20-1 scope
@@ -47,13 +48,13 @@
 
 ## Changed files
 
-`git diff --shortstat 670983d..9acbac9` for the exact candidate: **28 files changed, 5522 insertions(+), 757 deletions(-)** (6279 changed lines). This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
+`git diff --shortstat 670983d..17e91f0` for the exact candidate: **28 files changed, 5536 insertions(+), 757 deletions(-)** (6293 changed lines). This includes the structural production scanner repair and its regression tests in the two authorized NR-3 integration-test paths; the scanner helper is inline in `tests/nr3_enforcement.rs` and reused mechanically by `tests/nr3_language_catalog.rs`; `tests/nr3_scan.rs` is not part of the candidate.
 
 | Group | Files | Insertions | Deletions |
 |---|---|---|---|
 | Rust source (`src/net/*` 10, `src/tier2/*` 6, `src/semantic.rs`, `src/semantic/type_checker.rs`) | 18 | 605 | 612 |
-| Tests and fixtures (`tests/nr3_enforcement.rs`, `tests/nr3_language_catalog.rs`, `tests/fixtures/nr3_allowlist.txt`, `tests/fixtures/nr3_m3/malay_words_extra.txt`) | 4 | 2874 | 103 |
-| Governance docs (`stage-b-pr20-amendment-a20-1.md`, `reviews/malay-review-w19-1.md`, `reviews/pr20-nr2-m3-implementation.md`, `nr2-message-classification.json`) | 4 | 2040 | 1 |
+| Tests and fixtures (`tests/nr3_enforcement.rs`, `tests/nr3_language_catalog.rs`, `tests/fixtures/nr3_allowlist.txt`, `tests/fixtures/nr3_m3/malay_words_extra.txt`) | 4 | 2886 | 103 |
+| Governance docs (`stage-b-pr20-amendment-a20-1.md`, `reviews/malay-review-w19-1.md`, `reviews/pr20-nr2-m3-implementation.md`, `nr2-message-classification.json`) | 4 | 2042 | 1 |
 | Dictionary (`dict/lang/ms.json`, `dict/lang/ms.review.json`) | 2 | 3 | 41 |
 
 All 28 paths fall inside the A20-1.6 file scope.
@@ -126,10 +127,12 @@ Unchanged: Rust runtime control flow, `src/main.rs`, `Cargo.toml`, `Cargo.lock`,
 
 9. **Validated escape-domain repair (`aafb7e7`).** Normal strings and ordinary character literals now reject `\\xNN` values above ASCII, while byte and C forms retain their valid byte escape behavior. Character `\\u{...}` escapes now require 1–6 hexadecimal digits and a Unicode scalar value, excluding values above `0x10FFFF` and UTF-16 surrogates. Regression tests cover `"\\xFF"`, `'\\xFF'`, `\\u{110000}`, `\\u{D800}`, excessive digits, valid byte/C forms, and fail-closed helper behavior.
 
+10. **Byte-string body repair (`17e91f0`).** The shared scanner now rejects non-ASCII body characters for both ordinary byte strings (`b"…"`) and raw byte strings (`br"…"`), while retaining valid byte escapes and ASCII raw bodies. The negative cases `b"é"` and `br"é"` assert both direct lexical rejection and fail-closed `production_code_source` behavior. No production runtime/API or protected file changed.
+
 ## Known limitation
 Class-I status rests on evidence-backed non-visibility (file unreachable, or reachable with message text proven discarded), not on a type-level guarantee. Each file's `evidence` checks are re-run mechanically by `m3_class_i_files_are_proven_not_user_visible`. A future CLI path that reaches or prints from an M3 file without tripping those checks would show unclassified English text. This is an accepted PR-20 limitation. PR-21 structured diagnostic fields should reduce it.
 
-## Validation (validated implementation `aafb7e7`; exact candidate `9acbac9`)
+## Validation (validated implementation `aafb7e7`; exact candidate `17e91f0`)
 
 | Command | Result |
 |---|---|
