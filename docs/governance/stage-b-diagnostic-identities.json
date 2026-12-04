@@ -1,0 +1,623 @@
+{
+ "schema_version": 1,
+ "record": "stage-b-diagnostic-identities",
+ "authority": "docs/governance/stage-b-remaining-work-replan-r2.md sections 3.5-3.6",
+ "baseline": "ee59079",
+ "note": "Frozen identities. Additions need a registry update in the same PR; renames and removals fail tests/diag_identity_freeze.rs.",
+ "identities": [
+  {
+   "code": "ParserUnsupportedFeature",
+   "trigger": "source",
+   "test": "source_parser_unsupported_feature",
+   "runtime_id": null
+  },
+  {
+   "code": "UnknownName",
+   "trigger": "source",
+   "test": "source_unknown_name",
+   "runtime_id": null
+  },
+  {
+   "code": "UnknownFunction",
+   "trigger": "source",
+   "test": "source_unknown_function",
+   "runtime_id": null
+  },
+  {
+   "code": "UnknownType",
+   "trigger": "source",
+   "test": "source_unknown_type",
+   "runtime_id": null
+  },
+  {
+   "code": "UnknownEnumVariant",
+   "trigger": "source",
+   "test": "source_unknown_enum_variant",
+   "runtime_id": null
+  },
+  {
+   "code": "EnumTypeMismatch",
+   "trigger": "source",
+   "test": "source_enum_type_mismatch",
+   "runtime_id": null
+  },
+  {
+   "code": "TypeMismatch",
+   "trigger": "source",
+   "test": "source_type_mismatch",
+   "runtime_id": null
+  },
+  {
+   "code": "UnsafeBoundaryViolation",
+   "trigger": "source",
+   "test": "source_unsafe_boundary_violation",
+   "runtime_id": null
+  },
+  {
+   "code": "FfiBoundaryViolation",
+   "trigger": "source",
+   "test": "source_ffi_boundary_violation",
+   "runtime_id": null
+  },
+  {
+   "code": "LayoutError",
+   "trigger": "source",
+   "test": "source_layout_error",
+   "runtime_id": null
+  },
+  {
+   "code": "DuplicateDefinition",
+   "trigger": "source",
+   "test": "source_duplicate_definition",
+   "runtime_id": null
+  },
+  {
+   "code": "DivisionByZero",
+   "trigger": "source",
+   "test": "source_division_by_zero",
+   "runtime_id": null
+  },
+  {
+   "code": "CallableMetadataIntegrity",
+   "trigger": "internal",
+   "test": "internal_callable_metadata_integrity",
+   "runtime_id": null,
+   "reason": "Frozen HIR callable metadata is produced by the compiler itself; a correct program cannot make it missing, inconsistent or corrupt, so the diagnostic is built through the public API."
+  },
+  {
+   "code": "IndexOutOfBounds",
+   "trigger": "source",
+   "test": "source_index_out_of_bounds",
+   "runtime_id": 1001
+  },
+  {
+   "code": "UseAfterMove",
+   "trigger": "source",
+   "test": "source_use_after_move",
+   "runtime_id": null
+  },
+  {
+   "code": "MoveFromMaybeMovedValue",
+   "trigger": "source",
+   "test": "source_move_from_maybe_moved_value",
+   "runtime_id": null
+  },
+  {
+   "code": "InoutArgumentNotLocal",
+   "trigger": "source",
+   "test": "source_inout_argument_not_local",
+   "runtime_id": null
+  },
+  {
+   "code": "InoutAliasConflict",
+   "trigger": "source",
+   "test": "source_inout_alias_conflict",
+   "runtime_id": null
+  },
+  {
+   "code": "MoveOutOfBorrowedParam",
+   "trigger": "source",
+   "test": "source_move_out_of_borrowed_param",
+   "runtime_id": null
+  },
+  {
+   "code": "PartialMoveNotSupported",
+   "trigger": "source",
+   "test": "source_partial_move_not_supported",
+   "runtime_id": null
+  },
+  {
+   "code": "TextCapacityInvalid",
+   "trigger": "source",
+   "test": "source_text_capacity_invalid",
+   "runtime_id": null
+  },
+  {
+   "code": "TextLiteralExceedsCapacity",
+   "trigger": "source",
+   "test": "source_text_literal_exceeds_capacity",
+   "runtime_id": null
+  },
+  {
+   "code": "TextCapacityExceeded",
+   "trigger": "source",
+   "test": "source_text_capacity_exceeded",
+   "runtime_id": 1002
+  },
+  {
+   "code": "TextRangeOutOfBounds",
+   "trigger": "source",
+   "test": "source_text_range_out_of_bounds",
+   "runtime_id": 1003
+  },
+  {
+   "code": "TextScalarBoundary",
+   "trigger": "source",
+   "test": "source_text_scalar_boundary",
+   "runtime_id": 1004
+  },
+  {
+   "code": "TextInvalidByte",
+   "trigger": "source",
+   "test": "source_text_invalid_byte",
+   "runtime_id": 1005
+  },
+  {
+   "code": "GenericTypeNotInferred",
+   "trigger": "source",
+   "test": "source_generic_type_not_inferred",
+   "runtime_id": null
+  },
+  {
+   "code": "GenericInstanceLimit",
+   "trigger": "source",
+   "test": "source_generic_instance_limit",
+   "runtime_id": null
+  },
+  {
+   "code": "GenericAffineCopy",
+   "trigger": "source",
+   "test": "source_generic_affine_copy",
+   "runtime_id": null
+  },
+  {
+   "code": "IoUnavailableOnTarget",
+   "trigger": "source",
+   "test": "source_io_unavailable_on_target",
+   "runtime_id": null
+  },
+  {
+   "code": "IoCapabilityDenied",
+   "trigger": "source",
+   "test": "source_io_capability_denied",
+   "runtime_id": null
+  }
+ ],
+ "runtime_ids": [
+  {
+   "id": 1001,
+   "code": "IndexOutOfBounds",
+   "constant": "INDEX_OUT_OF_BOUNDS_RUNTIME_ID"
+  },
+  {
+   "id": 1002,
+   "code": "TextCapacityExceeded",
+   "constant": "TEXT_CAPACITY_EXCEEDED_RUNTIME_ID"
+  },
+  {
+   "id": 1003,
+   "code": "TextRangeOutOfBounds",
+   "constant": "TEXT_RANGE_OUT_OF_BOUNDS_RUNTIME_ID"
+  },
+  {
+   "id": 1004,
+   "code": "TextScalarBoundary",
+   "constant": "TEXT_SCALAR_BOUNDARY_RUNTIME_ID"
+  },
+  {
+   "id": 1005,
+   "code": "TextInvalidByte",
+   "constant": "TEXT_INVALID_BYTE_RUNTIME_ID"
+  }
+ ],
+ "builtin_types": [
+  {
+   "name": "Option",
+   "variants": [
+    "Some",
+    "None"
+   ]
+  },
+  {
+   "name": "Result",
+   "variants": [
+    "Ok",
+    "Err"
+   ]
+  },
+  {
+   "name": "IoError",
+   "variants": [
+    "NotFound",
+    "PermissionDenied",
+    "TooLarge",
+    "InvalidUtf8",
+    "EndOfInput",
+    "Interrupted",
+    "Other"
+   ]
+  }
+ ],
+ "capability_grants": [
+  "console",
+  "storage.read",
+  "storage.write"
+ ],
+ "diagnostic_api": [
+  {
+   "type": "Diagnostic",
+   "item": "code",
+   "kind": "pub_field"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "severity",
+   "kind": "pub_field"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "primary_span",
+   "kind": "pub_field"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "notes",
+   "kind": "pub_field"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "from_catalog",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "with_note",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "message_en",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "message_ms",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "message_in",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "template",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "fields",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "source_needle",
+   "kind": "method"
+  },
+  {
+   "type": "Diagnostic",
+   "item": "field",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "span",
+   "kind": "pub_field"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "from_catalog",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "message_en",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "message_ms",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "message_in",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "template",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticNote",
+   "item": "fields",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "runtime_id",
+   "kind": "method"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "INDEX_OUT_OF_BOUNDS_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "TEXT_CAPACITY_EXCEEDED_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "TEXT_RANGE_OUT_OF_BOUNDS_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "TEXT_SCALAR_BOUNDARY_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "TEXT_INVALID_BYTE_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "Severity",
+   "item": "Error",
+   "kind": "variant"
+  },
+  {
+   "type": "Severity",
+   "item": "Warning",
+   "kind": "variant"
+  },
+  {
+   "type": "Severity",
+   "item": "Info",
+   "kind": "variant"
+  },
+  {
+   "type": "messages",
+   "item": "LANG_EN",
+   "kind": "const"
+  },
+  {
+   "type": "messages",
+   "item": "LANG_MS",
+   "kind": "const"
+  },
+  {
+   "type": "messages",
+   "item": "render_language",
+   "kind": "fn"
+  },
+  {
+   "type": "messages",
+   "item": "template",
+   "kind": "fn"
+  }
+ ],
+ "catalog": {
+  "canonical_file": "dict/messages.json",
+  "language_dir": "dict/lang",
+  "required_languages": [
+   "en",
+   "ms"
+  ],
+  "key_count": 161,
+  "keys": [
+   "cli.actor_runtime_unavailable",
+   "cli.capability_check_failed",
+   "cli.capability_malformed",
+   "cli.capability_not_standard",
+   "cli.hir_lowering_failed",
+   "cli.hir_lowering_frame",
+   "cli.internal_compiler_error",
+   "cli.linker_failed",
+   "cli.linker_invoke_failed",
+   "cli.load_dictionary_failed",
+   "cli.manifest_error",
+   "cli.module_loading_failed",
+   "cli.profile_safe_not_implemented",
+   "cli.profile_service_not_implemented",
+   "cli.read_source_failed",
+   "cli.source_extension_required",
+   "cli.unknown_grant_capability",
+   "cli.unknown_profile",
+   "cli.wasm_raylib_unsupported",
+   "cli.write_actor_runtime_failed",
+   "cli.write_freestanding_plan_failed",
+   "cli.write_runtime_assembly_failed",
+   "cli.write_security_plan_failed",
+   "codegen.array_literal_not_local_initializer",
+   "codegen.callable_signature_type_unsupported",
+   "codegen.color_constructor_literal_only",
+   "codegen.emit_object_failed",
+   "codegen.emit_wasm_failed",
+   "codegen.failure_action_unsupported_hosted_target",
+   "codegen.failure_action_unsupported_wasm",
+   "codegen.global_symbol_unsupported",
+   "codegen.print_owned_text_needs_hosted_target",
+   "codegen.semantic_gate_rejected_lowered_input",
+   "codegen.text_array_element_unsupported",
+   "codegen.write_ir_failed",
+   "ffi.argument_count_mismatch",
+   "ffi.argument_type_mismatch",
+   "ffi.extern_call_needs_unsafe",
+   "ffi.extern_denied_by_policy",
+   "ffi.variadic_argument_count",
+   "hir.actor_not_defined",
+   "hir.builtin_redeclared",
+   "hir.call_returns_wrong_enum",
+   "hir.callable_metadata_incomplete",
+   "hir.callable_prepass_identity_missing",
+   "hir.cross_actor_channel_capture",
+   "hir.dynamic_callee_unsupported",
+   "hir.enum_variant_mismatch",
+   "hir.enum_variant_not_found",
+   "hir.function_not_found",
+   "hir.generic_capacity_parameter",
+   "hir.generic_instance_limit",
+   "hir.generic_not_generic",
+   "hir.generic_pattern_unsupported",
+   "hir.generic_payload_unsupported",
+   "hir.generic_type_argument_count",
+   "hir.generic_type_mismatch",
+   "hir.generic_type_not_inferred",
+   "hir.generic_unknown_variant",
+   "hir.generic_variant_payload_arity",
+   "hir.module_unsupported_construct",
+   "hir.name_not_found",
+   "hir.qualified_function_not_found",
+   "hir.qualified_function_private",
+   "hir.reserved_prefix",
+   "hir.type_not_found",
+   "layout.arithmetic_overflow",
+   "layout.no_valid_layout",
+   "layout.struct_layout_not_cached",
+   "lexer.dictionary_parse",
+   "lexer.dictionary_read",
+   "lexer.identifier_alias_collision",
+   "lexer.integer_overflow",
+   "lexer.unexpected_character",
+   "lexer.unknown_identity",
+   "lexer.unterminated_string",
+   "parser.expected_token",
+   "parser.invalid_integer",
+   "parser.unexpected_token",
+   "parser.unrecognized_pipeline",
+   "registry.ffi_enum_needs_representation",
+   "registry.ffi_never_rejected",
+   "registry.ffi_option_needs_abi_contract",
+   "registry.ffi_owned_text_rejected",
+   "registry.ffi_result_needs_abi_contract",
+   "registry.ffi_struct_needs_layout",
+   "registry.ffi_unknown_rejected",
+   "semantic_gate.actor_callable_missing",
+   "semantic_gate.actor_callable_shape_mismatch",
+   "semantic_gate.aggregate_maybe_moved",
+   "semantic_gate.aggregate_use_after_move",
+   "semantic_gate.array_index_not_integer",
+   "semantic_gate.array_index_out_of_bounds",
+   "semantic_gate.array_index_type_unknown",
+   "semantic_gate.array_literal_element_mismatch",
+   "semantic_gate.assignment_target_not_writable",
+   "semantic_gate.assignment_type_mismatch",
+   "semantic_gate.binary_operand_types",
+   "semantic_gate.binding_type_mismatch",
+   "semantic_gate.borrowed_param_moved_out",
+   "semantic_gate.borrowed_param_mutated",
+   "semantic_gate.borrowed_param_reassigned",
+   "semantic_gate.borrowed_param_returned",
+   "semantic_gate.call_result_type_unknown",
+   "semantic_gate.call_result_type_unresolved",
+   "semantic_gate.callable_builtin_invalid_shape",
+   "semantic_gate.callable_builtin_provenance_invalid",
+   "semantic_gate.callable_constructor_field_enums_inconsistent",
+   "semantic_gate.callable_constructor_return_enum_inconsistent",
+   "semantic_gate.callable_function_param_enums_inconsistent",
+   "semantic_gate.callable_function_param_modes_inconsistent",
+   "semantic_gate.callable_function_return_enum_inconsistent",
+   "semantic_gate.callable_metadata_duplicate_identity",
+   "semantic_gate.callable_metadata_key_mismatch",
+   "semantic_gate.callable_metadata_missing_or_inconsistent",
+   "semantic_gate.callable_metadata_missing_reference",
+   "semantic_gate.callable_metadata_param_enum_count",
+   "semantic_gate.callable_metadata_param_modes_inconsistent",
+   "semantic_gate.callable_metadata_without_declaration",
+   "semantic_gate.callable_result_stamp_mismatch",
+   "semantic_gate.callable_shape_mismatch",
+   "semantic_gate.condition_type_mismatch",
+   "semantic_gate.division_by_zero",
+   "semantic_gate.duplicate_function_definition",
+   "semantic_gate.extern_owned_text_type",
+   "semantic_gate.extern_struct_by_value",
+   "semantic_gate.ffi_binding_incompatible",
+   "semantic_gate.field_access_base_not_struct",
+   "semantic_gate.float_literal_out_of_range",
+   "semantic_gate.float_operation_unsupported",
+   "semantic_gate.function_argument_count_mismatch",
+   "semantic_gate.function_argument_count_mismatch_variadic",
+   "semantic_gate.function_argument_type_mismatch",
+   "semantic_gate.generic_affine_copy",
+   "semantic_gate.implicit_integer_conversion",
+   "semantic_gate.index_base_not_local_array",
+   "semantic_gate.inout_alias_conflict",
+   "semantic_gate.inout_argument_not_local",
+   "semantic_gate.invalid_cast",
+   "semantic_gate.io_capability_denied",
+   "semantic_gate.io_unavailable_on_target",
+   "semantic_gate.literal_out_of_range",
+   "semantic_gate.loop_control_outside_loop",
+   "semantic_gate.missing_return_path",
+   "semantic_gate.partial_move_not_supported",
+   "semantic_gate.return_requires_value",
+   "semantic_gate.return_type_mismatch",
+   "semantic_gate.return_type_unknown",
+   "semantic_gate.struct_field_duplicate",
+   "semantic_gate.struct_field_never",
+   "semantic_gate.struct_field_not_found",
+   "semantic_gate.struct_field_unknown_type",
+   "semantic_gate.struct_recursive_field",
+   "semantic_gate.text_capacity_out_of_range",
+   "semantic_gate.text_intrinsic_argument_count",
+   "semantic_gate.text_intrinsic_argument_not_integer",
+   "semantic_gate.text_intrinsic_argument_not_owned_text",
+   "semantic_gate.text_literal_exceeds_capacity",
+   "semantic_gate.unary_operand_type",
+   "semantic_gate.unit_call_used_as_value",
+   "semantic_gate.unit_function_returns_value"
+  ]
+ },
+ "planned_unimplemented": [
+  {
+   "name": "AffineAcrossActorBoundary",
+   "decision": "D14",
+   "severity": "soundness",
+   "owner_pr": "PR-26b-1",
+   "note": "D14 is not implemented: ChannelSend is checked only for callable references (src/semantic_gate.rs:1189-1192). Finding F-D14."
+  }
+ ],
+ "planned_distinct_codes": [
+  {
+   "name": "LiteralOutOfRange",
+   "current_code": "TypeMismatch",
+   "current_keys": [
+    "semantic_gate.literal_out_of_range",
+    "semantic_gate.float_literal_out_of_range"
+   ],
+   "owner_pr": "PR-26b-1"
+  },
+  {
+   "name": "InvalidCast",
+   "current_code": "TypeMismatch",
+   "current_keys": [
+    "semantic_gate.invalid_cast"
+   ],
+   "owner_pr": "PR-26b-1"
+  }
+ ]
+}
