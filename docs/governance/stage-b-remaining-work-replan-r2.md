@@ -77,7 +77,7 @@ Recorded as `DEFERRED_UNTIL_STAGE_B_CLOSED` in `stage-bc-modularization-gate-and
 
 ### 3.1 Verified facts at `e780575`
 
-- `DiagnosticCode` has 30 variants; runtime IDs 1001–1005 mapped.
+- `DiagnosticCode` has 31 variants; runtime IDs 1001–1005 mapped.
 - `AffineAcrossActorBoundary` does not exist **and D14 is not implemented**: `ChannelSend` is checked only for callable references (`src/semantic_gate.rs:1189-1192`); no rejection of Affine payloads or actor captures. **Soundness gap.**
 - `LiteralOutOfRange` / `InvalidCast` do not exist as codes; the behaviour exists under `TypeMismatch` with keys `semantic_gate.literal_out_of_range`, `semantic_gate.float_literal_out_of_range`, `semantic_gate.invalid_cast`.
 - `main.rs:680-710` still recovers spans by keyword matching on rendered text (return/condition/index/argument/assignment). PR-21 fixed name-resolution recovery only. **F-DIAG-001 residual.**
@@ -115,7 +115,7 @@ One cohesive PR-22 with `size-exception`. Back-fill lines reported separately as
 
 ### 3.5 Registry content
 
-Sections: `identities[]` (all 30 codes, each with `trigger: source|internal`, test name, runtime ID), `runtime_ids[]` (1001–1005), `builtin_types[]` (`Option`: `Some`, `None`; `Result`: `Ok`, `Err`; `IoError`: `NotFound`, `PermissionDenied`, `TooLarge`, `InvalidUtf8`, `EndOfInput`, `Interrupted`, `Other`), `capability_grants[]` (`console`, `storage.read`, `storage.write`), `diagnostic_api[]` (exact public API of #171), `catalog` (canonical file, language dir, required languages, key snapshot), `planned_unimplemented[]`, `planned_distinct_codes[]`.
+Sections: `identities[]` (all 31 codes, each with `trigger: source|internal`, test name, runtime ID), `runtime_ids[]` (1001–1005), `builtin_types[]` (`Option`: `Some`, `None`; `Result`: `Ok`, `Err`; `IoError`: `NotFound`, `PermissionDenied`, `TooLarge`, `InvalidUtf8`, `EndOfInput`, `Interrupted`, `Other`), `capability_grants[]` (`console`, `storage.read`, `storage.write`), `diagnostic_api[]` (exact public API of #171), `catalog` (canonical file, language dir, required languages, key snapshot), `planned_unimplemented[]`, `planned_distinct_codes[]`.
 
 ### 3.6 Freeze tests
 
@@ -130,6 +130,8 @@ Sections: `identities[]` (all 30 codes, each with `trigger: source|internal`, te
 ### 3.7 Stable anchors
 
 Replace `line` with `anchor: { file, function, key, ordinal }` (`text_anchor` = first 40 characters for keyless class I sites). Entry count, classes and keys unchanged (comparison output in the PR). `nr3_enforcement.rs` resolves anchors by parsing source; a missing anchor fails.
+
+**Erratum E-R2-1, 2026-12-04:** identity count corrected from 30 to 31; owner-approved.
 
 ---
 
