@@ -84,8 +84,54 @@ Security Roadmap: deterministic systems platform with capability fabric"#,
     before_help = LOGICODEX_LOGO
 )]
 struct Cli {
+    #[arg(
+        long,
+        global = true,
+        value_name = "LANG",
+        default_value = "both",
+        value_parser = ["ms", "en", "both"],
+        help = "Language of compiler diagnostics: ms, en or both (default: Malay then English)"
+    )]
+    lang: String,
     #[command(subcommand)]
     command: Option<Commands>,
+}
+
+/// Language selection for rendered diagnostics (DG-3). `both` is the default
+/// Malay-then-English output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DiagnosticLanguage {
+    Ms,
+    En,
+    Both,
+}
+
+impl DiagnosticLanguage {
+    fn parse(value: &str) -> Self {
+        match value {
+            "ms" => Self::Ms,
+            "en" => Self::En,
+            _ => Self::Both,
+        }
+    }
+
+    /// Render one catalog message pair in the selected language.
+    fn join(self, ms: String, en: String) -> String {
+        match self {
+            Self::Ms => ms,
+            Self::En => en,
+            Self::Both => format!("{ms} / {en}"),
+        }
+    }
+}
+
+static DIAGNOSTIC_LANGUAGE: std::sync::OnceLock<DiagnosticLanguage> = std::sync::OnceLock::new();
+
+fn diagnostic_language() -> DiagnosticLanguage {
+    DIAGNOSTIC_LANGUAGE
+        .get()
+        .copied()
+        .unwrap_or(DiagnosticLanguage::Both)
 }
 
 /// Runtime profile selects which runtime ABI surface a program may use.
@@ -257,6 +303,7 @@ fn path_context(id: &str, path: &Path) -> messages::CatalogError {
 
 fn run() -> Result<()> {
     let cli = Cli::parse();
+    let _ = DIAGNOSTIC_LANGUAGE.set(DiagnosticLanguage::parse(&cli.lang));
     match cli.command {
         Some(Commands::Logo) => {
             println!("{LOGICODEX_LOGO}");
@@ -581,38 +628,10 @@ fn is_unknown_span(span: span::Span) -> bool {
         && span.end_col == 0
 }
 
-fn text_between(message: &str, prefix: &str, suffix: &str) -> Option<String> {
-    let start = message.find(prefix)? + prefix.len();
-    let rest = &message[start..];
-    let end = rest.find(suffix)?;
-    Some(rest[..end].to_string())
-}
-
+/// Source text a recoverable diagnostic names, read from its structured catalog
+/// fields (DG-5), never from rendered prose. Absent for every other diagnostic.
 fn diagnostic_needle(diagnostic: &span::Diagnostic) -> Option<String> {
-    match diagnostic.code {
-        span::DiagnosticCode::UnknownName => {
-            text_between(&diagnostic.message_en(), "Name '", "' was not found")
-        }
-        span::DiagnosticCode::UnknownFunction => {
-            text_between(&diagnostic.message_en(), "Function '", "' was not found")
-                .or_else(|| text_between(&diagnostic.message_en(), "Function `", "` was not found"))
-        }
-        span::DiagnosticCode::UnknownType => {
-            text_between(&diagnostic.message_en(), "Type `", "` was not found")
-        }
-        span::DiagnosticCode::UnknownEnumVariant => text_between(
-            &diagnostic.message_en(),
-            "Enum variant `",
-            "` was not found",
-        ),
-        span::DiagnosticCode::EnumTypeMismatch => text_between(
-            &diagnostic.message_en(),
-            "Enum variant `",
-            "` does not match",
-        )
-        .or_else(|| text_between(&diagnostic.message_en(), "Call returns enum `", "` but")),
-        _ => None,
-    }
+    diagnostic.source_needle()
 }
 
 fn source_span_for_needle(source: &str, needle: &str) -> Option<span::Span> {
@@ -1389,30 +1408,22 @@ fn format_v130_span(span: span::Span) -> String {
 }
 
 fn format_v130_diagnostic(diagnostic: &span::Diagnostic) -> String {
+    let language = diagnostic_language();
     let mut rendered = format!(
-        "code: {:?}\nspan: {}\n{} / {}",
+        "code: {:?}\nspan: {}\n{}",
         diagnostic.code,
         format_v130_span(diagnostic.primary_span),
-        diagnostic.message_ms(),
-        diagnostic.message_en()
+        language.join(diagnostic.message_ms(), diagnostic.message_en())
     );
 
     for note in &diagnostic.notes {
+        let message = language.join(note.message_ms(), note.message_en());
         match note.span {
             Some(span) => {
-                rendered.push_str(&format!(
-                    "\nnote: {} / {} [{}]",
-                    note.message_ms(),
-                    note.message_en(),
-                    format_v130_span(span)
-                ));
+                rendered.push_str(&format!("\nnote: {message} [{}]", format_v130_span(span)));
             }
             None => {
-                rendered.push_str(&format!(
-                    "\nnote: {} / {}",
-                    note.message_ms(),
-                    note.message_en()
-                ));
+                rendered.push_str(&format!("\nnote: {message}"));
             }
         }
     }

@@ -3093,189 +3093,189 @@
   },
   {
    "file": "src/main.rs",
-   "line": 117,
+   "line": 163,
    "text": "unknown profile `{profile}` (expected: bare, std, safe, actor, service)",
    "class": "U",
    "key": "cli.unknown_profile"
   },
   {
    "file": "src/main.rs",
-   "line": 131,
+   "line": 177,
    "text": "the `safe` profile (capability enforcement) is not implemented yet; capability types exist but are not enforced at runtime. Use `--profile std` (print + sleep + yield) or `--profile bare`. See docs/runtime/PROFILES.md for current profile readiness.",
    "class": "U",
    "key": "cli.profile_safe_not_implemented"
   },
   {
    "file": "src/main.rs",
-   "line": 132,
+   "line": 178,
    "text": "the `service` profile (local reactor/health/metrics) is not implemented yet. Use `--profile std` (print + sleep + yield) or `--profile bare`. See docs/runtime/PROFILES.md for current profile readiness.",
    "class": "U",
    "key": "cli.profile_service_not_implemented"
   },
   {
    "file": "src/main.rs",
-   "line": 332,
+   "line": 379,
    "text": "unknown capability `{capability}` for --grant; expected one of: console, storage.read, storage.write",
    "class": "U",
    "key": "cli.unknown_grant_capability"
   },
   {
    "file": "src/main.rs",
-   "line": 388,
+   "line": 435,
    "text": "manifest error: {error}",
    "class": "U",
    "key": "cli.manifest_error"
   },
   {
    "file": "src/main.rs",
-   "line": 470,
+   "line": 517,
    "text": "failed to write runtime assembly {path}",
    "class": "U",
    "key": "cli.write_runtime_assembly_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 482,
+   "line": 529,
    "text": "failed to write actor runtime source {path}",
    "class": "U",
    "key": "cli.write_actor_runtime_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 758,
+   "line": 777,
    "text": "HIR lowering failed:",
    "class": "U",
    "key": "cli.hir_lowering_frame"
   },
   {
    "file": "src/main.rs",
-   "line": 804,
+   "line": 823,
    "text": "module loading failed: {error}",
    "class": "U",
    "key": "cli.module_loading_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 823,
+   "line": 842,
    "text": "HIR lowering failed: {details}",
    "class": "U",
    "key": "cli.hir_lowering_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 832,
+   "line": 851,
    "text": "HIR lowering failed: conflicting frozen callable metadata for {callable:?}",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/main.rs",
-   "line": 841,
+   "line": 860,
    "text": "HIR lowering failed: conflicting builtin provenance for `{name}`",
    "class": "I",
    "key": "ice"
   },
   {
    "file": "src/main.rs",
-   "line": 866,
+   "line": 885,
    "text": "failed to read Logicodex source file {path}",
    "class": "U",
    "key": "cli.read_source_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 899,
+   "line": 918,
    "text": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
    "class": "U",
    "key": "cli.actor_runtime_unavailable"
   },
   {
    "file": "src/main.rs",
-   "line": 922,
+   "line": 941,
    "text": "WASM target does not support Raylib graphics functions ({count} found: {names}). Use WebGL or Canvas API via the WASM host instead.",
    "class": "U",
    "key": "cli.wasm_raylib_unsupported"
   },
   {
    "file": "src/main.rs",
-   "line": 1060,
+   "line": 1079,
    "text": "failed to write security attestation plan {path}",
    "class": "U",
    "key": "cli.write_security_plan_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1122,
+   "line": 1141,
    "text": "failed to write freestanding target plan {path}",
    "class": "U",
    "key": "cli.write_freestanding_plan_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1180,
+   "line": 1199,
    "text": "warning: service '{service}' requires '{capability}', which is not in the standard capability vocabulary",
    "class": "U",
    "key": "cli.capability_not_standard"
   },
   {
    "file": "src/main.rs",
-   "line": 1190,
+   "line": 1209,
    "text": "service '{service}' has a malformed capability '{capability}' (expected Domain.Operation)",
    "class": "U",
    "key": "cli.capability_malformed"
   },
   {
    "file": "src/main.rs",
-   "line": 1203,
+   "line": 1222,
    "text": "capability check failed:\n  {errors}",
    "class": "U",
    "key": "cli.capability_check_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1219,
+   "line": 1238,
    "text": "failed to read Logicodex source file {path}",
    "class": "U",
    "key": "cli.read_source_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1432,
+   "line": 1443,
    "text": "failed to read Logicodex source file {path}",
    "class": "U",
    "key": "cli.read_source_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1445,
+   "line": 1456,
    "text": "failed to read Logicodex source file {path}",
    "class": "U",
    "key": "cli.read_source_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1460,
+   "line": 1471,
    "text": "failed to load dictionary {path}",
    "class": "U",
    "key": "cli.load_dictionary_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1469,
+   "line": 1480,
    "text": "Logicodex source files must use the official .ldx extension: {path}",
    "class": "U",
    "key": "cli.source_extension_required"
   },
   {
    "file": "src/main.rs",
-   "line": 1564,
+   "line": 1575,
    "text": "failed to invoke linker `{linker}`",
    "class": "U",
    "key": "cli.linker_invoke_failed"
   },
   {
    "file": "src/main.rs",
-   "line": 1569,
+   "line": 1580,
    "text": "linker `{linker}` failed with status {status}",
    "class": "U",
    "key": "cli.linker_failed"

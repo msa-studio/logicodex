@@ -109,6 +109,36 @@ impl Diagnostic {
         &self.fields
     }
 
+    /// User source text a name-resolution diagnostic reports, taken from its
+    /// structured fields (DG-5). `None` for every other diagnostic.
+    pub fn source_needle(&self) -> Option<String> {
+        let variant = || {
+            Some(format!(
+                "{}::{}",
+                self.field("enum_name")?,
+                self.field("variant")?
+            ))
+        };
+        match (self.code, self.template) {
+            (DiagnosticCode::UnknownName, "hir.name_not_found")
+            | (DiagnosticCode::UnknownFunction, "hir.function_not_found")
+            | (DiagnosticCode::UnknownType, "hir.type_not_found") => {
+                self.field("name").map(str::to_string)
+            }
+            (DiagnosticCode::UnknownFunction, "hir.qualified_function_not_found") => Some(format!(
+                "{}.{}",
+                self.field("module")?,
+                self.field("function")?
+            )),
+            (DiagnosticCode::UnknownEnumVariant, "hir.enum_variant_not_found")
+            | (DiagnosticCode::EnumTypeMismatch, "hir.enum_variant_mismatch") => variant(),
+            (DiagnosticCode::EnumTypeMismatch, "hir.call_returns_wrong_enum") => {
+                self.field("actual").map(str::to_string)
+            }
+            _ => None,
+        }
+    }
+
     /// Value of the named catalog field, if the diagnostic carries it.
     pub fn field(&self, name: &str) -> Option<&str> {
         self.fields
