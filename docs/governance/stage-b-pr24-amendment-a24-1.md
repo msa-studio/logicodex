@@ -1,10 +1,11 @@
-# Logicodex Stage B — PR-24 Amendment A24-1 (Owner Decisions)
+# Logicodex Stage B — PR-24 Amendment A24-1 (Owner Decisions) — rev 2, includes Erratum E1
 
 **Date:** 2026-12-04
 **Answers:** `pr24-clarification-request-20261204.md`
 **Verified base:** `origin/main` = `0cc01c5` (PR-23 merged as #173)
 **PR order:** unchanged. PR-24 stays **one PR**. No split into PR-24a/24b.
 **Status:** PR-24 implementation is **UNBLOCKED** by this amendment.
+**Revision:** rev 2 merges Erratum A24-1-E1 (§13). Rev 1 was committed as `8f87c6e`. The only content change from rev 1 is the F12 row in §0; everything else is identical apart from this header and §13.
 
 This amendment makes technical decisions. The owner grants governance exceptions for the non-technical points (see §9).
 
@@ -27,7 +28,7 @@ These were checked against `0cc01c5`. Re-verify them at PR start and record the 
 | F9 | **Shell quoting.** Label JSON is pasted into shell inside single quotes: `LABELS_JSON='${{ toJson(github.event.pull_request.labels) }}'`, and also `'${{ steps.fetch_labels.outputs.result }}'`. Label objects include the free-text `description`. A `'` in any description breaks the script, and the description text is injected into the shell. | `gatekeeper.yml` (4 places) |
 | F10 | `evaluate_policy_summary.py` maps job results correctly; its existing `--self-test` covers the mapping. No defect found. It runs locally (`verify_architecture_change_control.sh` ← `make quick`) but **not in CI**. | `scripts/dev/` |
 | F11 | The master plan card already names the doc file `docs/architecture/stage-b-fuzzing.md`. | master plan §PR-24/25 |
-| F12 | Nightly `nightly-2026-12-01` exists (rustc `1.102.0-nightly 75a3786af 2026-11-30`). `cargo-fuzz` latest is `0.13.2`. `libfuzzer-sys` latest is `0.4.13`. Rust `1.100.0` stable dates from 2026-11-12. | static.rust-lang.org, crates.io index |
+| F12 | Dated nightly channel `nightly-2026-12-01` exists (manifest published 2026-11-30). `cargo-fuzz` latest is `0.13.2`. `libfuzzer-sys` latest is `0.4.13`. The approved stable Rust `1.100.0` dates from 2026-11-12. The nightly's own compiler version number is deliberately not recorded; the dated channel is the pin (A24-1-E1). | static.rust-lang.org, crates.io index |
 
 ---
 
@@ -286,3 +287,58 @@ Triage every crash with a minimized reproducer. Never fix silently. Handle each 
 | after | MOD-BC (MOD-00..13) | Stage B closed | Receives D24-5.3 (duplicate pipeline composition) as input |
 
 **Overlap rule for wave 2.** PR-24 and PR-26a share files only in the conditional case (D24-6.1/C1 touching `semantic_gate.rs` or `dict/*`). The PR that merges second rebases. The catalog files are append-only key additions, so expect a mechanical conflict only.
+
+---
+
+## 13. Erratum A24-1-E1 (merged into rev 2)
+
+**Date:** 2026-12-04
+**Answers:** `pr24-clarification-request-v2-20261204.md`
+**Corrects:** `docs/governance/stage-b-pr24-amendment-a24-1.md`, as committed in `8f87c6e`
+**Decision:** a variant of **Option B**: the owner authorizes an **in-place correction of one line**. Options A and C are rejected.
+
+### 13.1 Cause
+
+The scanner (`scripts/dev/version_reference_hygiene_runtime.py`, the `rust(?:c|up)?` pattern) rejects any Rust `1.x` version in toolchain context other than the approved `1.100`. Line 30 of A24-1 (F12) recorded the nightly's internal compiler version (`rustc` followed by its `1.x`-nightly number).
+
+I ran the real scanner patterns against every line of A24-1. **Line 30 is the only failing line.** The pins themselves pass:
+- `channel = "nightly-2026-12-01"`;
+- `cargo-fuzz 0.13.2`;
+- `libfuzzer-sys =0.4.13`.
+
+The amendment was wrong to record that number. The pin is the **dated channel**; the nightly's internal version is noise and plays no part in any decision.
+
+### 13.2 Why not A or C
+
+- **Option A** (exception for this line) would permanently record a non-approved Rust version as an allowed exception. Exceptions are for pre-existing historical lines (`TOOLCHAIN_HISTORICAL_EXCEPTIONS`), not for new text we control.
+- **Option C** (marker) changes a governance scanner contract to work around one line we can simply fix.
+- **Plain Option B** (a separate erratum file only) does not work: the committed A24-1 would still contain the failing line, so `make quick` would still fail.
+
+### 13.3 Authorized change (exact)
+
+The F12 row (§0, line 30 in rev 1) now reads exactly:
+
+```
+| F12 | Dated nightly channel `nightly-2026-12-01` exists (manifest published 2026-11-30). `cargo-fuzz` latest is `0.13.2`. `libfuzzer-sys` latest is `0.4.13`. The approved stable Rust `1.100.0` dates from 2026-11-12. The nightly's own compiler version number is deliberately not recorded; the dated channel is the pin (A24-1-E1). | static.rust-lang.org, crates.io index |
+```
+
+I verified this line, and every line of this rev 2 file, against `_is_unapproved()`: all pass. No decision changes. §0 of this file already contains the corrected row.
+
+- **Apply it by replacing the whole committed file `docs/governance/stage-b-pr24-amendment-a24-1.md` with this rev 2 file.** Use one commit with the message `docs: A24-1 rev 2 with owner erratum E1 (F12 wording)`. Do not add a separate erratum file. Afterwards, `git diff 8f87c6e -- docs/governance/stage-b-pr24-amendment-a24-1.md` must show only the header lines, the F12 row and this §13.
+- The original line stays in git history at `8f87c6e`. That commit is the provenance; nothing is lost.
+- `version_reference_hygiene` and its scanner, patterns and exceptions stay **unchanged**.
+
+### 13.4 Standing rule for the rest of PR-24 (prevents a repeat)
+
+These rules cover `docs/architecture/stage-b-fuzzing.md`, the PR body, comments, `fuzz/**` and the CI job:
+
+1. Name the nightly **only** by its dated channel (`nightly-YYYY-MM-DD`). Never write the nightly's `1.x` compiler version next to `rust`, `rustc`, `rustup`, `toolchain`, `channel =` or `+`.
+2. Do not set `rust-version` in `fuzz/Cargo.toml`. The scanner reads `rust-version = "1.x"` in toolchain context, and the dated channel already pins the compiler.
+3. Do not paste `rustc -V` or `cargo +nightly -V` output into committed files. If you need it as evidence, put it in the PR body as `nightly-2026-12-01 (rustc -V output in CI log, run <url>)`.
+4. If the D24-1.3 fallback picks another date, record only the new dated channel.
+
+### 13.5 Gate
+
+- After this fix, `make quick` must pass **unchanged**. Report its full output in the PR body.
+- If any other hygiene failure appears, stop and report it; do not work around it.
+- PR-24 then continues under A24-1 as written. The entry gate is unchanged.
