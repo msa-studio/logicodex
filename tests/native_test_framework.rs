@@ -496,6 +496,46 @@ fn io_without_grant_is_denied_and_with_grant_runs() {
     assert_eq!(granted.stdout, "PASS reads\n1 tests: 1 passed, 0 failed\n");
 }
 
+#[test]
+fn manifest_storage_read_grant_runs_file_read_test_without_grant_flag() {
+    let tmp = Tmp::new("manifest");
+    tmp.file("logicodex.toml", "[capabilities]\nstorage_read = true\n");
+    let data = tmp.file("hello.txt", "hello");
+    let src = format!(
+        "function code(r: Result<I64, IoError>) -> I64 begin\n\
+             match r begin\n\
+                 Ok(n) => begin return n; end,\n\
+                 Err(e) => begin return 100; end\n\
+             end\n\
+         end\n\
+         test function reads_granted_file() -> I64 begin\n\
+             let buf: STR[16] = \"\";\n\
+             let r: I64 = code(file_read_text(\"{}\", buf));\n\
+             if r != 5 begin return 1; end\n\
+             return 0;\n\
+         end\n",
+        data.display()
+    );
+    let file = tmp.file("t.ldx", &src);
+    // No `--grant`: the grant comes only from the manifest through `io_gate_for`.
+    let ran = logicodex(&["test"], &file);
+    assert_eq!(ran.code, Some(0), "{}", ran.text);
+    assert_eq!(
+        ran.stdout,
+        "PASS reads_granted_file\n1 tests: 1 passed, 0 failed\n"
+    );
+
+    // The same file without the manifest is denied (the manifest is the grant).
+    std::fs::remove_file(tmp.dir.join("logicodex.toml")).expect("remove manifest");
+    let denied = logicodex(&["test"], &file);
+    assert_eq!(denied.code, Some(1), "{}", denied.text);
+    assert!(
+        denied.text.contains("IoCapabilityDenied"),
+        "{}",
+        denied.text
+    );
+}
+
 // 9. run ---------------------------------------------------------------------------
 
 #[test]
