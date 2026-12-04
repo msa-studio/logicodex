@@ -63,6 +63,40 @@ pub struct Diagnostic {
     pub notes: Vec<DiagnosticNote>,
 }
 
+impl Diagnostic {
+    /// Build a diagnostic from a catalog key and its named fields.
+    pub fn from_catalog(
+        code: DiagnosticCode,
+        severity: Severity,
+        key: &'static str,
+        fields: Vec<(&'static str, String)>,
+        primary_span: Span,
+    ) -> Self {
+        let (message_ms, message_en) = crate::messages::render(key, &fields);
+        Self {
+            code,
+            severity,
+            message_ms,
+            message_en,
+            primary_span,
+            notes: Vec::new(),
+        }
+    }
+
+    pub fn with_note(mut self, note: DiagnosticNote) -> Self {
+        self.notes.push(note);
+        self
+    }
+
+    pub fn message_en(&self) -> String {
+        self.message_en.clone()
+    }
+
+    pub fn message_ms(&self) -> String {
+        self.message_ms.clone()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Severity {
     Error,
@@ -162,4 +196,27 @@ pub struct DiagnosticNote {
     pub span: Option<Span>,
     pub message_ms: String,
     pub message_en: String,
+}
+
+impl DiagnosticNote {
+    pub fn from_catalog(
+        key: &'static str,
+        fields: Vec<(&'static str, String)>,
+        span: Option<Span>,
+    ) -> Self {
+        let (message_ms, message_en) = crate::messages::render(key, &fields);
+        Self {
+            span,
+            message_ms,
+            message_en,
+        }
+    }
+
+    pub fn message_en(&self) -> String {
+        self.message_en.clone()
+    }
+
+    pub fn message_ms(&self) -> String {
+        self.message_ms.clone()
+    }
 }
