@@ -58,6 +58,24 @@ for t in lexer parser hir_lowering semantic_gate; do
 done
 ```
 
+To check determinism (D24-4.2 rev, `docs/governance/stage-b-pr24-decision-a24-2.md`), do two
+consecutive runs at the same head. Recreate the seed corpus before **each** run: libFuzzer writes new
+inputs into the first corpus directory, so a run that starts from the previous run's corpus is not
+comparable. Keep each run's log and report, per target, the `INITED` line (loaded inputs and corpus
+bytes), the file count of `fuzz/corpus/<target>/` right before the run, and the final `cov:` / `ft:`
+counts:
+
+```bash
+for run in 1 2; do
+  ./fuzz/seed-corpus.sh
+  for t in lexer parser hir_lowering semantic_gate; do
+    cargo +"$NIGHTLY" fuzz run "$t" --sanitizer none --debug-assertions "fuzz/corpus/$t" -- \
+      -runs=20000 -seed=1 -max_len=4096 -timeout=10 -rss_limit_mb=2048 -print_final_stats=1 \
+      2>&1 | tee "/tmp/fuzz-$t-run$run.log" | grep -E 'INITED|Done|stat::number_of_executed_units'
+  done
+done
+```
+
 AddressSanitizer is not used in CI (the targeted code is safe Rust, and ASan with statically linked
 LLVM 23 C++ is a link and runtime risk). It stays available locally: replace
 `--sanitizer none --debug-assertions` with `-s address`.
@@ -70,6 +88,22 @@ fails CI. Every target runs with
 `-runs=20000 -seed=1 -max_len=4096 -timeout=10 -rss_limit_mb=2048 -print_final_stats=1`. On failure
 `fuzz/artifacts/**` is uploaded as `fuzz-crashes` (14 days). The owner adds the job to required
 checks after the first green run on `main` (D24-4.1).
+
+### Determinism (D24-4.2 rev, A24-2)
+
+Two consecutive runs at the same head, each starting from a freshly recreated corpus, must satisfy:
+
+1. every target executes exactly 20000 units with return code 0 and no files in `fuzz/artifacts/`;
+2. the libFuzzer `INITED` line of each target is identical in both runs (same number of loaded inputs,
+   same corpus byte total);
+3. the final `cov:` / `ft:` counts are reported, **not required to be equal**.
+
+If (2) fails, the seed procedure is defective and is fixed in PR-24. Equal final coverage is not a pass
+condition: the compiler uses `std::collections::HashMap`/`HashSet` with a per-process random seed, so
+covered paths can differ between runs even with `-seed=1`. If `INITED` is equal and the final coverage
+still differs, record both counts and the line `coverage variance: HashMap RandomState (diagnosed)`.
+Do not set `RUSTFLAGS`, environment hooks or code changes to force hash determinism. Whether compiler
+output is deterministic is a separate question (MOD-BC / Stage C input), not PR-24 scope.
 
 ## Seeds
 
