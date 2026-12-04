@@ -110,17 +110,6 @@ impl Parser {
     }
 
     pub fn parse(&mut self) -> Result<Program, ParseError> {
-        // An empty source lexes to a lone Eof; `advance()` would then read
-        // `tokens[current - 1]` before the start. Report it as a diagnostic.
-        if self.current == 0 && self.is_at_end() {
-            let t = self.peek();
-            return Err(ParseError::Expected {
-                expected: "program text".to_string(),
-                found: t.lexeme.clone(),
-                line: t.line,
-                column: t.column,
-            });
-        }
         self.consume_layout_separators();
         let wrapped = self.matches(TokenKind::Start);
         let mut statements = Vec::new();
@@ -444,7 +433,7 @@ impl Parser {
         while index > 0 && self.tokens[index - 1].kind == TokenKind::Newline {
             index -= 1;
         }
-        self.tokens[index - 1].clone()
+        self.tokens[index.saturating_sub(1)].clone()
     }
     /// PR-23 TF-1: `test function <name>() -> I64 begin ... end`. The signature
     /// is fixed by the grammar: no parameters, return type `I64`, never public.
@@ -1970,15 +1959,19 @@ impl Parser {
     fn peek(&self) -> &Token {
         &self.tokens[self.current]
     }
+    /// The last consumed token. Before the first consume there is none; the
+    /// first token stands in so diagnostics always have a valid span. Total:
+    /// never panics for a token stream produced by `Lexer` (which always ends
+    /// in `Eof`).
     fn previous(&self) -> &Token {
-        &self.tokens[self.current - 1]
+        &self.tokens[self.current.saturating_sub(1)]
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Parser;
-    use crate::lexer::{Lexer, Lexicon};
+    use crate::lexer::{Lexer, Lexicon, Token, TokenKind};
     use std::path::Path;
 
     fn parse_source(source: &str) -> Result<(), String> {
@@ -2041,5 +2034,28 @@ mod tests {
     fn accepts_split_control_flow_and_logic_group_operators() {
         let source = "MULA\nBINA x = 0\nSELAGI x < 3 DAN benar MULA\nPAPAR x\nHENTI\nTAMAT\nULANG MULA\nLANGKAU\nTAMAT\nBINA y = (1 << 2) | 1 & 3\nTAMAT\n";
         assert!(parse_source(source).is_ok(), "{:?}", parse_source(source));
+    }
+
+    // F-FUZZ-001 (A24-3): `previous()` must be total before the first consume.
+    fn eof_only_parser() -> Parser {
+        Parser::new(vec![Token::new(TokenKind::Eof, "", 1, 1)])
+    }
+
+    #[test]
+    fn previous_before_first_consume_returns_first_token() {
+        let parser = eof_only_parser();
+        assert_eq!(parser.previous().kind, TokenKind::Eof);
+    }
+
+    #[test]
+    fn advance_at_end_without_consuming_does_not_panic() {
+        let mut parser = eof_only_parser();
+        assert_eq!(parser.advance().kind, TokenKind::Eof);
+    }
+
+    #[test]
+    fn previous_statement_end_at_start_does_not_panic() {
+        let parser = eof_only_parser();
+        assert_eq!(parser.previous_statement_end().kind, TokenKind::Eof);
     }
 }
