@@ -243,6 +243,22 @@ enum Commands {
         )]
         grant: Vec<String>,
     },
+    #[command(about = "Build and run the native `test function` tests of a file (PR-23 TF-1)")]
+    Test {
+        #[arg(value_name = "FILE")]
+        file: PathBuf,
+        #[arg(long, help = "Override the embedded default dictionary")]
+        dict: Option<PathBuf>,
+        #[arg(long, default_value = "native", value_parser = ["native", "host", "freestanding", "wasm"], help = "Target; tests run natively on hosted Linux x86_64 only")]
+        target: String,
+        #[arg(
+            long,
+            value_delimiter = ',',
+            value_name = "CAPABILITY",
+            help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
+        )]
+        grant: Vec<String>,
+    },
     #[command(
         name = "v130-check",
         hide = true,
@@ -336,6 +352,7 @@ fn run() -> Result<()> {
                 pipeline,
                 profile,
                 &grant,
+                None,
             )
         }
         Some(Commands::Check {
@@ -351,6 +368,12 @@ fn run() -> Result<()> {
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
         }
+        Some(Commands::Test {
+            file,
+            dict,
+            target,
+            grant,
+        }) => run_native_tests(&file, dict.as_deref(), &target, &grant),
         Some(Commands::V130Check { file, dict }) => v130_check(&file, dict.as_deref()),
         Some(Commands::Tokens { file, dict }) => print_tokens(&file, dict.as_deref()),
         None => {
@@ -446,6 +469,7 @@ fn compile(
     pipeline: CompilerPipeline,
     profile: Profile,
     grant: &[String],
+    test_entry: Option<usize>,
 ) -> Result<()> {
     ensure_ldx_source(file)?;
     // Profiles whose runtime is not implemented yet fail early with an honest,
@@ -464,9 +488,16 @@ fn compile(
 
     // Compile through the HIR pipeline (CallableRegistry-backed).
     let artifact = match pipeline {
-        CompilerPipeline::V130 => {
-            compile_v130_pipeline(file, dict, &object_path, emit_ir, target, profile, grant)?
-        }
+        CompilerPipeline::V130 => compile_v130_pipeline(
+            file,
+            dict,
+            &object_path,
+            emit_ir,
+            target,
+            profile,
+            grant,
+            test_entry,
+        )?,
     };
     if let Some(ir_path) = artifact.ir_path.as_ref() {
         println!("LLVM IR written to {}", ir_path.display());
@@ -798,11 +829,12 @@ fn lower_with_modules(
     dict: Option<&Path>,
     root_source: &str,
     root_program: ast::Program,
+    selection: hir::TestSelection,
 ) -> Result<hir::LoweredModule> {
     // Fast path: no imports -> the single-file canonical lowering artifact.
     if module_loader::imports_of(&root_program).is_empty() {
         return lowering
-            .lower_program_with_metadata(root_program)
+            .lower_program_with_tests(root_program, selection)
             .map_err(|diags| hir_lowering_error(root_source, diags));
     }
 
@@ -827,11 +859,12 @@ fn lower_with_modules(
     let mut merged: Vec<span::Spanned<hir::HirItem>> = Vec::new();
     let mut callable_signatures = std::collections::HashMap::new();
     let mut builtin_provenance = std::collections::HashMap::new();
+    let mut tests = Vec::new();
     for module in graph.modules {
         let lowered = if module.name.is_empty() {
             // Root: keep the main-wrap so top-level statements run.
             lowering
-                .lower_program_with_metadata(module.program)
+                .lower_program_with_tests(module.program, selection)
                 .map_err(|diags| hir_lowering_error(root_source, diags))?
         } else {
             // Imported module: function-only, mangled, no main-wrap.
@@ -845,6 +878,11 @@ fn lower_with_modules(
                 })?
         };
         merged.extend(lowered.module.items);
+        // Only the root module's tests are executable (A23-2); the loader marks
+        // the root with the empty module name.
+        if module.name.is_empty() {
+            tests = lowered.tests;
+        }
         for (callable, signature) in lowered.callable_signatures {
             if let Some(previous) = callable_signatures.insert(callable, signature.clone()) {
                 if previous != signature {
@@ -868,6 +906,7 @@ fn lower_with_modules(
         module: hir::HirModule { items: merged },
         callable_signatures,
         builtin_provenance,
+        tests,
     })
 }
 
@@ -879,6 +918,7 @@ fn compile_v130_pipeline(
     target: CompilationTarget,
     profile: Profile,
     grant: &[String],
+    test_entry: Option<usize>,
 ) -> Result<codegen::CodegenArtifact> {
     // Step 1: Parse source to AST
     let source =
@@ -903,8 +943,14 @@ fn compile_v130_pipeline(
             current_module: String::new(),
             current_return_enum: None,
         };
-        lower_with_modules(&mut lowering, file, dict, &source, program)?
+        let selection = test_entry.map_or(hir::TestSelection::All, hir::TestSelection::Entry);
+        lower_with_modules(&mut lowering, file, dict, &source, program, selection)?
     };
+
+    // PR-23 TF-1: a file with tests but no `main` is a test file, not a program.
+    if test_entry.is_none() && !lowered.tests.is_empty() && !lowered_defines_main(&lowered.module) {
+        return Err(catalog_error("cli.compile_test_only_file", &[]));
+    }
 
     // Actor/channel runtime is reserved for Phase B (pthread-based). The HIR is
     // lowered and codegen can emit calls to logicodex_spawn/join/channel_*, but
@@ -1231,7 +1277,22 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
     }
 }
 
+fn lowered_defines_main(module: &hir::HirModule) -> bool {
+    module
+        .items
+        .iter()
+        .any(|item| matches!(&item.node, hir::HirItem::Function(f) if f.name == "main"))
+}
+
 fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Result<()> {
+    v130_validate_file_lowered(file, dict, grant).map(|_| ())
+}
+
+fn v130_validate_file_lowered(
+    file: &Path,
+    dict: Option<&Path>,
+    grant: &[String],
+) -> Result<hir::LoweredModule> {
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
     // This is `check`'s validation pass (the legacy Analyzer was retired).
     let source =
@@ -1256,7 +1317,14 @@ fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Res
             current_module: String::new(),
             current_return_enum: None,
         };
-        lower_with_modules(&mut lowering, file, dict, &source, program)?
+        lower_with_modules(
+            &mut lowering,
+            file,
+            dict,
+            &source,
+            program,
+            hir::TestSelection::All,
+        )?
     };
 
     let mut callables = ffi::CallableRegistry::default();
@@ -1287,7 +1355,122 @@ fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Res
     semantic
         .check_lowered_module(&lowered)
         .map_err(|diagnostics| semantic_diagnostics_error(&source, diagnostics))?;
-    Ok(())
+    Ok(lowered)
+}
+
+/// `logicodex test` (PR-23 TF-1, A23-1/A23-2): validate the file, then build and
+/// run each root-module test as its own artifact and report PASS/FAIL per test.
+/// Exits success only if every test passes. There is no `run` subcommand.
+fn run_native_tests(
+    file: &Path,
+    dict: Option<&Path>,
+    target_name: &str,
+    grant: &[String],
+) -> Result<()> {
+    ensure_ldx_source(file)?;
+    let target = CompilationTarget::parse(target_name)?;
+    let gate = io_gate_for(file, target, grant)?;
+    if gate.target != semantic_gate::TargetClass::HostedLinuxX86_64 {
+        return Err(catalog_error("cli.test_requires_hosted_linux", &[]));
+    }
+
+    let source =
+        fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
+    let lexicon = load_lexicon(dict)?;
+    let tokens = Lexer::new(&source, &lexicon).tokenize()?;
+    let program = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::V130)
+        .parse()?;
+    for stmt in &program.statements {
+        match stmt {
+            ast::Stmt::Function { name, .. } if name == "main" => {
+                return Err(catalog_error("cli.test_root_defines_main", &[]));
+            }
+            ast::Stmt::Function { .. }
+            | ast::Stmt::GenericFunction { .. }
+            | ast::Stmt::TestFunction { .. }
+            | ast::Stmt::Use { .. }
+            | ast::Stmt::StructDecl { .. }
+            | ast::Stmt::EnumDecl { .. }
+            | ast::Stmt::GenericEnumDecl { .. }
+            | ast::Stmt::ExternBlock { .. } => {}
+            _ => return Err(catalog_error("cli.test_top_level_statement", &[])),
+        }
+    }
+
+    // Type-check every test (and everything they use) before running any.
+    let lowered = v130_validate_file_lowered(file, dict, grant)?;
+    let names: Vec<String> = lowered
+        .tests
+        .iter()
+        .map(|record| record.source_name.clone())
+        .collect();
+
+    let scratch = std::env::temp_dir().join(format!("logicodex_test_{}", std::process::id()));
+    fs::create_dir_all(&scratch)
+        .with_context(|| path_context("cli.test_scratch_failed", &scratch))?;
+    let outcome = run_test_entries(file, dict, grant, &names, &scratch);
+    let _ = fs::remove_dir_all(&scratch);
+    let failed = outcome?;
+    println!(
+        "{} tests: {} passed, {} failed",
+        names.len(),
+        names.len() - failed,
+        failed
+    );
+    if failed == 0 {
+        Ok(())
+    } else {
+        Err(catalog_error(
+            "cli.test_failures",
+            &[("failed", failed.to_string())],
+        ))
+    }
+}
+
+/// Build and run each test entry; returns the number of failed tests.
+fn run_test_entries(
+    file: &Path,
+    dict: Option<&Path>,
+    grant: &[String],
+    names: &[String],
+    scratch: &Path,
+) -> Result<usize> {
+    let mut failed = 0;
+    for (index, name) in names.iter().enumerate() {
+        let exe = scratch.join(format!("test_{index}"));
+        compile(
+            file,
+            Some(exe.clone()),
+            dict,
+            false,
+            false,
+            false,
+            "native",
+            CompilerPipeline::V130,
+            Profile::Std,
+            grant,
+            Some(index),
+        )?;
+        let status = std::process::Command::new(&exe)
+            .status()
+            .with_context(|| path_context("cli.test_run_failed", &exe))?;
+        // The synthesized entry returns literal 0 or 1 only (A23-2 R1).
+        match status.code() {
+            Some(0) => println!("PASS {name}"),
+            Some(1) => {
+                failed += 1;
+                println!("FAIL {name}");
+            }
+            _ => {
+                return Err(catalog_error(
+                    "cli.test_unexpected_exit",
+                    &[("name", name.clone())],
+                ))
+            }
+        }
+    }
+    Ok(failed)
 }
 
 fn v130_check(file: &Path, dict: Option<&Path>) -> Result<()> {

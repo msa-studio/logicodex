@@ -26,17 +26,17 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 472,
-  "U": 87,
+  "total": 482,
+  "U": 97,
   "I": 376,
   "R": 9,
   "per_file": {
    "src/main.rs": {
-    "U": 25,
+    "U": 34,
     "I": 2
    },
    "src/hir.rs": {
-    "U": 32,
+    "U": 33,
     "I": 1
    },
    "src/parser.rs": {
@@ -5471,7 +5471,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 943,
+   "line": 972,
    "anchor": {
     "file": "src/hir.rs",
     "function": "check_expr_matches_expected_enum",
@@ -5484,7 +5484,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 958,
+   "line": 987,
    "anchor": {
     "file": "src/hir.rs",
     "function": "check_expr_matches_expected_enum",
@@ -5497,7 +5497,20 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1401,
+   "line": 1420,
+   "anchor": {
+    "file": "src/hir.rs",
+    "function": "prepare_tests",
+    "key": "semantic_gate.duplicate_function_definition",
+    "ordinal": 1
+   },
+   "text": "Error: Function '{name}' is defined more than once",
+   "class": "U",
+   "key": "semantic_gate.duplicate_function_definition"
+  },
+  {
+   "file": "src/hir.rs",
+   "line": 1539,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_module_program_with_metadata",
@@ -5510,10 +5523,10 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1653,
+   "line": 1803,
    "anchor": {
     "file": "src/hir.rs",
-    "function": "lower_module_with_metadata",
+    "function": "lower_module_inner",
     "key": "hir.callable_metadata_incomplete",
     "ordinal": 1
    },
@@ -5523,7 +5536,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1682,
+   "line": 1833,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_item",
@@ -5536,7 +5549,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1901,
+   "line": 2052,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_channel_ref",
@@ -5549,7 +5562,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1938,
+   "line": 2089,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5562,7 +5575,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2006,
+   "line": 2157,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5575,7 +5588,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2014,
+   "line": 2165,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5588,7 +5601,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2052,
+   "line": 2203,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5601,7 +5614,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2068,
+   "line": 2219,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5614,7 +5627,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2134,
+   "line": 2285,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5627,7 +5640,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2241,
+   "line": 2392,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5640,7 +5653,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2343,
+   "line": 2494,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_type",
@@ -5653,7 +5666,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3253,
+   "line": 3440,
    "anchor": {
     "file": "src/hir.rs",
     "function": "reserved_prefix_diagnostic",
@@ -5666,7 +5679,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3322,
+   "line": 3509,
    "anchor": {
     "file": "src/hir.rs",
     "function": "reject_builtin_redeclaration",
@@ -5679,7 +5692,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3441,
+   "line": 3628,
    "anchor": {
     "file": "src/hir.rs",
     "function": "check_generic_declarations",
@@ -5692,7 +5705,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3631,
+   "line": 3818,
    "anchor": {
     "file": "src/hir.rs",
     "function": "reserve_instance",
@@ -5705,7 +5718,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3662,
+   "line": 3849,
    "anchor": {
     "file": "src/hir.rs",
     "function": "request_enum",
@@ -5718,7 +5731,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3673,
+   "line": 3860,
    "anchor": {
     "file": "src/hir.rs",
     "function": "request_enum",
@@ -5731,7 +5744,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3973,
+   "line": 4161,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -5744,7 +5757,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4003,
+   "line": 4191,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -5757,7 +5770,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4026,
+   "line": 4214,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -5770,7 +5783,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4052,
+   "line": 4240,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -5783,7 +5796,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4159,
+   "line": 4347,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_expr",
@@ -5797,7 +5810,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4329,
+   "line": 4517,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_builtin_constructor",
@@ -5810,7 +5823,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4404,
+   "line": 4592,
    "anchor": {
     "file": "src/hir.rs",
     "function": "instantiate_call",
@@ -5823,7 +5836,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4422,
+   "line": 4610,
    "anchor": {
     "file": "src/hir.rs",
     "function": "instantiate_call",
@@ -5836,7 +5849,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4455,
+   "line": 4643,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -5849,7 +5862,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4467,
+   "line": 4655,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -5862,7 +5875,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4516,
+   "line": 4704,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -5875,7 +5888,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4534,
+   "line": 4722,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -5888,7 +5901,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4560,
+   "line": 4748,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -5940,7 +5953,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 207,
+   "line": 208,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -5953,7 +5966,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 212,
+   "line": 213,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -5966,7 +5979,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 217,
+   "line": 218,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -5979,7 +5992,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 219,
+   "line": 220,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -5992,7 +6005,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 221,
+   "line": 222,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -6005,7 +6018,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 227,
+   "line": 228,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -6018,7 +6031,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 233,
+   "line": 234,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "<module>",
@@ -6031,7 +6044,7 @@
   },
   {
    "file": "src/lexer.rs",
-   "line": 682,
+   "line": 684,
    "anchor": {
     "file": "src/lexer.rs",
     "function": "symbolic",
@@ -6084,7 +6097,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 379,
+   "line": 402,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse_grant_flags",
@@ -6097,7 +6110,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 435,
+   "line": 458,
    "anchor": {
     "file": "src/main.rs",
     "function": "manifest_error",
@@ -6110,7 +6123,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 517,
+   "line": 548,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile",
@@ -6123,7 +6136,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 529,
+   "line": 560,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile",
@@ -6136,7 +6149,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 777,
+   "line": 808,
    "anchor": {
     "file": "src/main.rs",
     "function": "hir_lowering_error",
@@ -6149,7 +6162,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 823,
+   "line": 855,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6162,7 +6175,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 842,
+   "line": 875,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6175,7 +6188,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 851,
+   "line": 889,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6189,7 +6202,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 860,
+   "line": 898,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6203,7 +6216,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 885,
+   "line": 925,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6216,7 +6229,20 @@
   },
   {
    "file": "src/main.rs",
-   "line": 918,
+   "line": 952,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "compile_v130_pipeline",
+    "key": "cli.compile_test_only_file",
+    "ordinal": 1
+   },
+   "text": "this file defines test functions but no `main`; it is a test file, not a program. Run its tests with `logicodex test`.",
+   "class": "U",
+   "key": "cli.compile_test_only_file"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 964,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6229,7 +6255,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 941,
+   "line": 987,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6242,7 +6268,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1079,
+   "line": 1125,
    "anchor": {
     "file": "src/main.rs",
     "function": "write_security_attestation_plan",
@@ -6255,7 +6281,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1141,
+   "line": 1187,
    "anchor": {
     "file": "src/main.rs",
     "function": "write_freestanding_plan",
@@ -6268,7 +6294,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1199,
+   "line": 1245,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6281,7 +6307,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1209,
+   "line": 1255,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6294,7 +6320,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1222,
+   "line": 1268,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6307,10 +6333,10 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1238,
+   "line": 1299,
    "anchor": {
     "file": "src/main.rs",
-    "function": "v130_validate_file",
+    "function": "v130_validate_file_lowered",
     "key": "cli.read_source_failed",
     "ordinal": 1
    },
@@ -6320,7 +6346,111 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1443,
+   "line": 1374,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_native_tests",
+    "key": "cli.test_requires_hosted_linux",
+    "ordinal": 1
+   },
+   "text": "`logicodex test` runs tests natively and is supported only on hosted Linux x86_64 with the native target",
+   "class": "U",
+   "key": "cli.test_requires_hosted_linux"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1378,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_native_tests",
+    "key": "cli.read_source_failed",
+    "ordinal": 1
+   },
+   "text": "failed to read Logicodex source file {path}",
+   "class": "U",
+   "key": "cli.read_source_failed"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1387,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_native_tests",
+    "key": "cli.test_root_defines_main",
+    "ordinal": 1
+   },
+   "text": "a file run with `logicodex test` must not define `main`; test files are not programs. Use `logicodex compile` for a program with `main`.",
+   "class": "U",
+   "key": "cli.test_root_defines_main"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1397,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_native_tests",
+    "key": "cli.test_top_level_statement",
+    "ordinal": 1
+   },
+   "text": "a test file may contain only declarations and `test function` items; executable top-level statements are not allowed",
+   "class": "U",
+   "key": "cli.test_top_level_statement"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1411,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_native_tests",
+    "key": "cli.test_scratch_failed",
+    "ordinal": 1
+   },
+   "text": "failed to create test scratch directory {path}",
+   "class": "U",
+   "key": "cli.test_scratch_failed"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1425,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_native_tests",
+    "key": "cli.test_failures",
+    "ordinal": 1
+   },
+   "text": "{failed} test(s) failed",
+   "class": "U",
+   "key": "cli.test_failures"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1457,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_test_entries",
+    "key": "cli.test_run_failed",
+    "ordinal": 1
+   },
+   "text": "failed to run test executable {path}",
+   "class": "U",
+   "key": "cli.test_run_failed"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1467,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "run_test_entries",
+    "key": "cli.test_unexpected_exit",
+    "ordinal": 1
+   },
+   "text": "test `{name}` ended with an unexpected exit status (expected 0 or 1)",
+   "class": "U",
+   "key": "cli.test_unexpected_exit"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 1626,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse_and_analyze_for_target",
@@ -6333,7 +6463,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1456,
+   "line": 1639,
    "anchor": {
     "file": "src/main.rs",
     "function": "print_tokens",
@@ -6346,7 +6476,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1471,
+   "line": 1654,
    "anchor": {
     "file": "src/main.rs",
     "function": "load_lexicon",
@@ -6359,7 +6489,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1480,
+   "line": 1663,
    "anchor": {
     "file": "src/main.rs",
     "function": "ensure_ldx_source",
@@ -6372,7 +6502,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1575,
+   "line": 1758,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -6385,7 +6515,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1580,
+   "line": 1763,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -6450,7 +6580,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1170,
+   "line": 1198,
    "anchor": {
     "file": "src/parser.rs",
     "function": "equality",
@@ -6464,7 +6594,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1194,
+   "line": 1222,
    "anchor": {
     "file": "src/parser.rs",
     "function": "comparison",
@@ -6478,7 +6608,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1212,
+   "line": 1240,
    "anchor": {
     "file": "src/parser.rs",
     "function": "shift",

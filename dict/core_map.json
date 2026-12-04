@@ -171,6 +171,12 @@
       ],
       "description": "Begin a function definition."
     },
+    "TEST": {
+      "expert": "TEST",
+      "primary_ms": "UJI",
+      "aliases": [],
+      "description": "Begin a native test function definition."
+    },
     "RETURN": {
       "expert": "RETURN",
       "primary_ms": "PULANG",

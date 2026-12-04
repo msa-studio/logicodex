@@ -1,0 +1,443 @@
+//! PR-23 native test framework (TF-1): `test function`, `logicodex test`.
+//! Amendments A23-1 (contract), A23-2 (HIR / execution), A23-3 (reserved names).
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use logicodex::hir::{HirItem, LoweredModule, LoweringContext, SymbolTable};
+use logicodex::lexer::{Lexer, Lexicon};
+use logicodex::parser::Parser;
+use logicodex::types::TypeRegistry;
+
+fn bin() -> &'static str {
+    env!("CARGO_BIN_EXE_logicodex")
+}
+
+fn std_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("lib")
+}
+
+struct Tmp {
+    dir: PathBuf,
+}
+
+impl Tmp {
+    fn new(name: &str) -> Self {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let uniq = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir =
+            std::env::temp_dir().join(format!("ldx_tf1_{name}_{}_{}", std::process::id(), uniq));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        Tmp { dir }
+    }
+
+    fn file(&self, rel: &str, src: &str) -> PathBuf {
+        let path = self.dir.join(rel);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("mkdir parent");
+        }
+        std::fs::write(&path, src).expect("write");
+        path
+    }
+}
+
+impl Drop for Tmp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+struct Ran {
+    code: Option<i32>,
+    text: String,
+}
+
+fn logicodex(args: &[&str], file: &Path) -> Ran {
+    let output = Command::new(bin())
+        .env("LOGICODEX_STD", std_root())
+        .args(args)
+        .arg(file)
+        .output()
+        .expect("spawn logicodex");
+    let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
+    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    Ran {
+        code: output.status.code(),
+        text,
+    }
+}
+
+fn run_test_cmd(src: &str) -> Ran {
+    let tmp = Tmp::new("t");
+    let file = tmp.file("t.ldx", src);
+    logicodex(&["test"], &file)
+}
+
+fn lines_with(text: &str, prefix: &str) -> Vec<String> {
+    text.lines()
+        .filter(|line| line.starts_with(prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+fn lower(source: &str) -> Result<LoweredModule, String> {
+    let lexicon = Lexicon::embedded().expect("lexicon");
+    let tokens = Lexer::new(source, &lexicon)
+        .tokenize()
+        .map_err(|e| format!("{e}"))?;
+    let program = Parser::new(tokens).parse().map_err(|e| format!("{e}"))?;
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let mut context = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    context
+        .lower_program_with_metadata(program)
+        .map_err(|diags| format!("{diags:?}"))
+}
+
+// 1. pass / fail / 256 -------------------------------------------------------
+
+#[test]
+fn passing_test_reports_pass_and_exits_zero() {
+    let ran = run_test_cmd("test function passes() -> I64 begin return 0; end\n");
+    assert_eq!(ran.code, Some(0), "{}", ran.text);
+    assert_eq!(
+        lines_with(&ran.text, "PASS "),
+        vec!["PASS passes"],
+        "{}",
+        ran.text
+    );
+}
+
+#[test]
+fn failing_tests_report_fail_and_exit_one_including_256() {
+    for (name, value) in [("one", 1), ("wraps", 256)] {
+        let ran = run_test_cmd(&format!(
+            "test function {name}() -> I64 begin return {value}; end\n"
+        ));
+        assert_eq!(ran.code, Some(1), "{name}: {}", ran.text);
+        assert_eq!(
+            lines_with(&ran.text, "FAIL "),
+            vec![format!("FAIL {name}")],
+            "{}",
+            ran.text
+        );
+    }
+}
+
+// 2. mixed file ----------------------------------------------------------------
+
+#[test]
+fn mixed_file_reports_each_test_in_source_order_then_summary() {
+    let ran = run_test_cmd(
+        "test function alpha() -> I64 begin return 0; end\n\
+         test function b() -> I64 begin return 7; end\n\
+         test function gamma() -> I64 begin return 0; end\n",
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    let results: Vec<&str> = ran
+        .text
+        .lines()
+        .filter(|l| l.starts_with("PASS ") || l.starts_with("FAIL "))
+        .collect();
+    assert_eq!(
+        results,
+        vec!["PASS alpha", "FAIL b", "PASS gamma"],
+        "{}",
+        ran.text
+    );
+    assert!(
+        ran.text.contains("3 tests: 2 passed, 1 failed"),
+        "{}",
+        ran.text
+    );
+}
+
+// 3. core.assert convention ----------------------------------------------------
+
+#[test]
+fn core_assert_convention_passes_and_mismatch_fails() {
+    let ran = run_test_cmd(
+        "import core.assert;\n\
+         test function adds() -> I64 begin\n\
+             return core.assert.is_false(core.assert.eq_i64(1 + 1, 2));\n\
+         end\n\
+         test function mismatch() -> I64 begin\n\
+             return core.assert.is_false(core.assert.eq_i64(1 + 1, 3));\n\
+         end\n",
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert_eq!(
+        lines_with(&ran.text, "PASS "),
+        vec!["PASS adds"],
+        "{}",
+        ran.text
+    );
+    assert_eq!(
+        lines_with(&ran.text, "FAIL "),
+        vec!["FAIL mismatch"],
+        "{}",
+        ran.text
+    );
+}
+
+// 4. rejections ------------------------------------------------------------------
+
+#[test]
+fn test_command_rejects_root_main_with_new_catalog_key() {
+    let ran = run_test_cmd(
+        "function main() -> I64 begin return 0; end\n\
+         test function t() -> I64 begin return 0; end\n",
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(ran.text.contains("logicodex test"), "{}", ran.text);
+    assert!(!ran.text.contains("PASS "), "{}", ran.text);
+}
+
+#[test]
+fn top_level_statement_is_rejected() {
+    let ran = run_test_cmd("print(1);\ntest function t() -> I64 begin return 0; end\n");
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(!ran.text.contains("PASS "), "{}", ran.text);
+}
+
+#[test]
+fn wrong_signatures_and_public_are_parse_errors() {
+    for src in [
+        "test function t(x: I64) -> I64 begin return 0; end\n",
+        "test function t() -> I32 begin return 0; end\n",
+        "test function t() begin return 0; end\n",
+        "public test function t() -> I64 begin return 0; end\n",
+    ] {
+        let tmp = Tmp::new("sig");
+        let file = tmp.file("t.ldx", src);
+        let ran = logicodex(&["check"], &file);
+        assert_eq!(ran.code, Some(1), "{src}: {}", ran.text);
+    }
+}
+
+#[test]
+fn calling_a_test_function_is_unknown_function() {
+    let tmp = Tmp::new("call");
+    let file = tmp.file(
+        "t.ldx",
+        "test function t() -> I64 begin return 0; end\n\
+         function other() -> I64 begin return t(); end\n",
+    );
+    let ran = logicodex(&["check"], &file);
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(ran.text.to_lowercase().contains("unknown"), "{}", ran.text);
+}
+
+#[test]
+fn test_name_colliding_with_function_is_duplicate_definition() {
+    let tmp = Tmp::new("dup");
+    let file = tmp.file(
+        "t.ldx",
+        "function t() -> I64 begin return 0; end\n\
+         test function t() -> I64 begin return 0; end\n",
+    );
+    let ran = logicodex(&["check"], &file);
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(
+        ran.text.contains("'t' is defined more than once"),
+        "{}",
+        ran.text
+    );
+}
+
+#[test]
+fn duplicate_test_names_are_duplicate_definition() {
+    let ran = run_test_cmd(
+        "test function t() -> I64 begin return 0; end\n\
+         test function t() -> I64 begin return 0; end\n",
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(
+        ran.text.contains("'t' is defined more than once"),
+        "{}",
+        ran.text
+    );
+}
+
+// A23-3 reserved names -----------------------------------------------------------
+
+#[test]
+fn user_written_reserved_test_names_are_rejected() {
+    for src in [
+        "function __ldx_test_1() -> I64 begin return 0; end\n",
+        "test function __ldx_test_1() -> I64 begin return 0; end\n",
+        "function f() -> I64 begin let __ldx_test_1: I64 = 1; return __ldx_test_1; end\n",
+    ] {
+        let tmp = Tmp::new("reserved");
+        let file = tmp.file("t.ldx", src);
+        let ran = logicodex(&["check"], &file);
+        assert_eq!(ran.code, Some(1), "{src}: {}", ran.text);
+        assert!(ran.text.contains("__ldx_"), "{src}: {}", ran.text);
+    }
+}
+
+// 5. check / compile ----------------------------------------------------------
+
+#[test]
+fn check_accepts_tests_and_main_together_and_compile_builds_main() {
+    let tmp = Tmp::new("mixed");
+    let file = tmp.file(
+        "m.ldx",
+        "function main() -> I64 begin return 3; end\n\
+         test function t() -> I64 begin return 0; end\n",
+    );
+    assert_eq!(logicodex(&["check"], &file).code, Some(0));
+    let out = tmp.dir.join("m.out");
+    let ran = logicodex(&["compile", "-o", out.to_str().unwrap()], &file);
+    assert_eq!(ran.code, Some(0), "{}", ran.text);
+    let status = Command::new(&out).status().expect("run main");
+    assert_eq!(status.code(), Some(3));
+}
+
+#[test]
+fn compile_rejects_test_only_file_pointing_to_logicodex_test_but_check_passes() {
+    let tmp = Tmp::new("only");
+    let file = tmp.file("o.ldx", "test function t() -> I64 begin return 0; end\n");
+    assert_eq!(logicodex(&["check"], &file).code, Some(0));
+    let ran = logicodex(&["compile", "--object-only"], &file);
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(ran.text.contains("logicodex test"), "{}", ran.text);
+}
+
+// 6. imports -------------------------------------------------------------------
+
+#[test]
+fn imported_tests_are_dropped_and_helpers_are_usable() {
+    let tmp = Tmp::new("imp");
+    tmp.file(
+        "helper.ldx",
+        "public function two() -> I64 begin return 2; end\n\
+         test function imported_failing() -> I64 begin return 1; end\n",
+    );
+    let root = tmp.file(
+        "t.ldx",
+        "import helper;\n\
+         test function uses_helper() -> I64 begin\n\
+             if helper.two() == 2 begin return 0; end\n\
+             return 1;\n\
+         end\n",
+    );
+    let ran = logicodex(&["test"], &root);
+    assert_eq!(ran.code, Some(0), "{}", ran.text);
+    assert_eq!(
+        lines_with(&ran.text, "PASS "),
+        vec!["PASS uses_helper"],
+        "{}",
+        ran.text
+    );
+    assert!(!ran.text.contains("imported_failing"), "{}", ran.text);
+}
+
+// 7. spellings / metadata -------------------------------------------------------
+
+#[test]
+fn test_spellings_lower_to_identical_hir() {
+    let body = "uji_name() -> I64 begin return 0; end";
+    let lowered: Vec<LoweredModule> = ["test", "TEST", "UJI"]
+        .iter()
+        .map(|kw| lower(&format!("{kw:<4} function {body}\n")).expect("lower"))
+        .collect();
+    assert_eq!(lowered[0], lowered[1]);
+    assert_eq!(lowered[0], lowered[2]);
+}
+
+#[test]
+fn lowering_emits_private_synthesized_functions_and_ordered_root_metadata() {
+    let lowered = lower(
+        "test function first() -> I64 begin return 0; end\n\
+         function helper() -> I64 begin return 0; end\n\
+         test function second() -> I64 begin return 0; end\n",
+    )
+    .expect("lower");
+    let names: Vec<&str> = lowered
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match &item.node {
+            HirItem::Function(f) => Some(f.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(names.contains(&"__ldx_test_1") && names.contains(&"__ldx_test_2"));
+    assert!(!names.contains(&"first") && !names.contains(&"second"));
+    let sources: Vec<&str> = lowered
+        .tests
+        .iter()
+        .map(|t| t.source_name.as_str())
+        .collect();
+    assert_eq!(sources, vec!["first", "second"]);
+    assert!(lowered.tests.iter().all(|t| t.root_module));
+    for record in &lowered.tests {
+        assert!(lowered.callable_signatures[&record.synthesized_callable]
+            .name
+            .starts_with("__ldx_test_"));
+    }
+}
+
+// 8. grants ------------------------------------------------------------------------
+
+const READ_TEST: &str = "function code(r: Result<I64, IoError>) -> I64 begin\n\
+    match r begin\n\
+        Ok(n) => begin return n; end,\n\
+        Err(e) => begin return 100; end\n\
+    end\n\
+end\n\
+test function reads() -> I64 begin\n\
+    let buf: STR[16] = \"\";\n\
+    let r: I64 = code(file_read_text(\"@DIR@/missing.txt\", buf));\n\
+    return 0;\n\
+end\n";
+
+#[test]
+fn io_without_grant_is_denied_and_with_grant_runs() {
+    let tmp = Tmp::new("grant");
+    let src = READ_TEST.replace("@DIR@", tmp.dir.to_str().unwrap());
+    let file = tmp.file("t.ldx", &src);
+    let denied = logicodex(&["test"], &file);
+    assert_eq!(denied.code, Some(1), "{}", denied.text);
+    assert!(
+        denied.text.contains("IoCapabilityDenied"),
+        "{}",
+        denied.text
+    );
+    assert!(!denied.text.contains("PASS "), "{}", denied.text);
+    let granted = logicodex(&["test", "--grant", "storage.read"], &file);
+    assert_eq!(granted.code, Some(0), "{}", granted.text);
+    assert!(granted.text.contains("PASS reads"), "{}", granted.text);
+}
+
+// 9. run ---------------------------------------------------------------------------
+
+#[test]
+fn run_subcommand_is_rejected() {
+    let tmp = Tmp::new("run");
+    let file = tmp.file("t.ldx", "test function t() -> I64 begin return 0; end\n");
+    let ran = logicodex(&["run"], &file);
+    assert_ne!(ran.code, Some(0), "{}", ran.text);
+}
+
+// 10. targets ----------------------------------------------------------------------
+
+#[test]
+fn non_hosted_targets_are_rejected() {
+    let tmp = Tmp::new("target");
+    let file = tmp.file("t.ldx", "test function t() -> I64 begin return 0; end\n");
+    for target in ["freestanding", "wasm"] {
+        let ran = logicodex(&["test", "--target", target], &file);
+        assert_eq!(ran.code, Some(1), "{target}: {}", ran.text);
+        assert!(!ran.text.contains("PASS "), "{target}: {}", ran.text);
+    }
+}

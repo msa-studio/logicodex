@@ -368,7 +368,36 @@ pub struct LoweredModule {
     /// Lowering-origin identity for canonical builtins. Complete callable
     /// shape and policy remain authoritative in `callable_signatures`.
     pub builtin_provenance: HashMap<String, CallableId>,
+    /// PR-23 TF-1 test metadata, in source order. Only root-module tests are
+    /// recorded; imported-module tests are dropped at lowering.
+    pub tests: Vec<HirTestRecord>,
 }
+
+/// One native test (PR-23 TF-1, A23-2 H1). The test body is lowered to the
+/// ordinary private HIR function `synthesized_callable`; the source name never
+/// enters the callable namespace.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HirTestRecord {
+    pub source_name: String,
+    pub synthesized_callable: CallableId,
+    pub source_span: Span,
+    /// Set by root lowering only (the module loader hands the root program to
+    /// `lower_program_*`); never derived from a name or a span.
+    pub root_module: bool,
+}
+
+/// Which test functions a root lowering keeps (PR-23 TF-1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestSelection {
+    /// Every test becomes a private `__ldx_test_<n>` function (check, compile).
+    All,
+    /// Only test `index` (0-based, source order) plus a synthesized `main` that
+    /// returns literal `0` when it returns `0` and literal `1` otherwise.
+    Entry(usize),
+}
+
+/// Prefix of the compiler-generated test callables (A23-2 H1).
+const TEST_CALLABLE_PREFIX: &str = "__ldx_test_";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum HirItem {
@@ -1160,7 +1189,17 @@ impl<'a> LoweringContext<'a> {
         &mut self,
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        self.lower_program_with_tests(program, TestSelection::All)
+    }
+
+    /// Root-program lowering with an explicit test selection (PR-23 TF-1).
+    pub fn lower_program_with_tests(
+        &mut self,
+        program: ast::Program,
+        selection: TestSelection,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
+        let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
         let program = monomorphize(program)?;
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
@@ -1325,7 +1364,104 @@ impl<'a> LoweringContext<'a> {
             });
         }
 
-        self.lower_module_with_metadata(ModuleAst { items: functions })
+        let mut lowered = self.lower_module_inner(ModuleAst { items: functions }, &generated)?;
+        for (source_name, callable_name, source_span) in test_sources {
+            if let Some(callable) = self.symbols.lookup_callable(&callable_name) {
+                lowered.tests.push(HirTestRecord {
+                    source_name,
+                    synthesized_callable: callable,
+                    source_span,
+                    root_module: true,
+                });
+            }
+        }
+        Ok(lowered)
+    }
+
+    /// Rewrite the root program's test functions into ordinary private
+    /// functions before callable resolution (A23-2 H1/R1).
+    ///
+    /// Source test names are unique across all root top-level function and test
+    /// names, enforced here with the existing duplicate-definition condition.
+    /// User names (including test names) are checked against the reserved
+    /// prefix before any generated name exists; generated callables are exempt
+    /// only because this lowering creates them, and are returned so the module
+    /// pass can recognise them by provenance rather than by name pattern.
+    #[allow(clippy::type_complexity)]
+    fn prepare_tests(
+        &mut self,
+        program: ast::Program,
+        selection: TestSelection,
+    ) -> Result<(ast::Program, Vec<(String, String, Span)>, Vec<String>), Vec<Diagnostic>> {
+        use ast::Stmt;
+        if !program
+            .statements
+            .iter()
+            .any(|stmt| matches!(stmt, Stmt::TestFunction { .. }))
+        {
+            return Ok((program, Vec::new(), Vec::new()));
+        }
+        let mut errors = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for stmt in &program.statements {
+            let (name, span) = match stmt {
+                Stmt::Function { name, span, .. }
+                | Stmt::GenericFunction { name, span, .. }
+                | Stmt::TestFunction { name, span, .. } => (name, *span),
+                _ => continue,
+            };
+            if crate::module_loader::is_reserved_symbol(name) {
+                errors.push(reserved_prefix_diagnostic(name, span));
+            }
+            if !seen.insert(name.clone()) {
+                errors.push(catalog_diagnostic(
+                    DiagnosticCode::DuplicateDefinition,
+                    span,
+                    "semantic_gate.duplicate_function_definition",
+                    &[("name", name.clone())],
+                ));
+            }
+        }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        let mut statements = Vec::new();
+        let mut sources = Vec::new();
+        let mut generated = Vec::new();
+        let mut entry_callable = None;
+        for stmt in program.statements {
+            let Stmt::TestFunction { name, body, span } = stmt else {
+                // The module loader already resolved the import graph. A loose
+                // `Use` would otherwise be wrapped into a second `main`, which a
+                // test file (tests plus helpers, optionally `main`) cannot have.
+                if !matches!(stmt, Stmt::Use { .. }) {
+                    statements.push(stmt);
+                }
+                continue;
+            };
+            let index = sources.len();
+            let callable = format!("{TEST_CALLABLE_PREFIX}{}", index + 1);
+            sources.push((name, callable.clone(), span));
+            if matches!(selection, TestSelection::Entry(wanted) if wanted != index) {
+                // Dropped from this artifact; still counted for numbering.
+                continue;
+            }
+            generated.push(callable.clone());
+            entry_callable = Some(callable.clone());
+            statements.push(Stmt::Function {
+                name: callable,
+                params: Vec::new(),
+                return_type: Some(ast::Type::I64),
+                body,
+                span,
+                is_public: false,
+            });
+        }
+        if let (TestSelection::Entry(_), Some(callable)) = (selection, entry_callable) {
+            statements.push(test_entry_main(&callable));
+            sources.retain(|(_, name, _)| *name == callable);
+        }
+        Ok((ast::Program::new(statements), sources, generated))
     }
 
     /// Lower an IMPORTED module's AST (a non-root module loaded by the module
@@ -1393,6 +1529,8 @@ impl<'a> LoweringContext<'a> {
                 // The loader already walked the import graph; a nested import in
                 // a library module is just a no-op at lowering time.
                 Stmt::Use { .. } => {}
+                // PR-23 TF-1: tests of imported modules are not executable.
+                Stmt::TestFunction { .. } => {}
                 // Everything else is not part of Stage 0's cross-module surface.
                 _ => {
                     errors.push(catalog_diagnostic(
@@ -1444,13 +1582,25 @@ impl<'a> LoweringContext<'a> {
         &mut self,
         module: ModuleAst,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        self.lower_module_inner(module, &[])
+    }
+
+    /// `generated` lists the callables this lowering created itself (PR-23
+    /// test callables); they alone are exempt from the reserved-prefix guard.
+    fn lower_module_inner(
+        &mut self,
+        module: ModuleAst,
+        generated: &[String],
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
         for item in &module.items {
             match &item.node {
                 ItemAst::Function(function) => {
                     // Reserved-namespace guard: user source may not define a
                     // symbol in the mangling namespace, which is what keeps a
                     // user name and a mangled module name from ever colliding.
-                    if crate::module_loader::is_reserved_symbol(&function.name) {
+                    if crate::module_loader::is_reserved_symbol(&function.name)
+                        && !generated.contains(&function.name)
+                    {
                         self.diagnostics
                             .push(reserved_prefix_diagnostic(&function.name, item.span));
                     }
@@ -1665,6 +1815,7 @@ impl<'a> LoweringContext<'a> {
             module: HirModule { items },
             callable_signatures,
             builtin_provenance,
+            tests: Vec::new(),
         })
     }
 
@@ -2714,9 +2865,44 @@ fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     }
 }
 
+/// The synthesized per-test entry (A23-2 R1): computes the full `I64` result
+/// of the test callable and returns literal `0` or `1` through a branch.
+fn test_entry_main(callable: &str) -> ast::Stmt {
+    use ast::{BinaryOp, Expr, Stmt, Type};
+    let span = Span::unknown();
+    Stmt::Function {
+        name: "main".to_string(),
+        params: Vec::new(),
+        return_type: Some(Type::I64),
+        body: vec![Stmt::If {
+            condition: Expr::Binary {
+                left: Box::new(Expr::Call {
+                    callee: Box::new(Expr::Variable(callable.to_string())),
+                    args: Vec::new(),
+                    span,
+                    arg_spans: Vec::new(),
+                }),
+                op: BinaryOp::Equal,
+                right: Box::new(Expr::Integer(0)),
+            },
+            then_branch: vec![Stmt::Return {
+                value: Expr::Integer(0),
+                span,
+            }],
+            else_branch: vec![Stmt::Return {
+                value: Expr::Integer(1),
+                span,
+            }],
+        }],
+        span,
+        is_public: false,
+    }
+}
+
 fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
     match stmt {
         ast::Stmt::Function { span, .. }
+        | ast::Stmt::TestFunction { span, .. }
         | ast::Stmt::Let { span, .. }
         | ast::Stmt::Assign { span, .. }
         | ast::Stmt::Return { span, .. }
@@ -2808,6 +2994,7 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit))
         }
         Stmt::Function { .. }
+        | Stmt::TestFunction { .. }
         | Stmt::StructDecl { .. }
         | Stmt::EnumDecl { .. }
         | Stmt::GenericFunction { .. }
@@ -3912,6 +4099,7 @@ impl Monomorphizer {
             | Stmt::EnumDecl { .. }
             | Stmt::ExternBlock { .. }
             | Stmt::Service { .. }
+            | Stmt::TestFunction { .. }
             | Stmt::GenericFunction { .. }
             | Stmt::GenericEnumDecl { .. } => {}
         }
