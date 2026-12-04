@@ -775,7 +775,7 @@ fn exercise(entry: (&str, &str)) {
         ("DiagnosticCode", "TEXT_INVALID_BYTE_RUNTIME_ID") => {
             assert_eq!(DiagnosticCode::TEXT_INVALID_BYTE_RUNTIME_ID, 1005)
         }
-        ("Severity", "Error") => assert_eq!(Severity::Error, Severity::Error),
+        ("Severity", "Error") => assert_ne!(Severity::Error, Severity::Info),
         ("Severity", "Warning") => assert_ne!(Severity::Warning, Severity::Error),
         ("Severity", "Info") => assert_ne!(Severity::Info, Severity::Error),
         ("messages", "LANG_EN") => assert_eq!(logicodex::messages::LANG_EN, "en"),
