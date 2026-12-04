@@ -1045,6 +1045,55 @@
       ],
       "class": "U"
     },
+    "cli.compile_test_only_file": {
+      "en": "this file defines test functions but no `main`; it is a test file, not a program. Run its tests with `logicodex test`.",
+      "params": [],
+      "class": "U"
+    },
+    "cli.test_requires_hosted_linux": {
+      "en": "`logicodex test` runs tests natively and is supported only on hosted Linux x86_64 with the native target",
+      "params": [],
+      "class": "U"
+    },
+    "cli.test_root_defines_main": {
+      "en": "a file run with `logicodex test` must not define `main`; test files are not programs. Use `logicodex compile` for a program with `main`.",
+      "params": [],
+      "class": "U"
+    },
+    "cli.test_top_level_statement": {
+      "en": "a test file may contain only declarations and `test function` items; executable top-level statements are not allowed",
+      "params": [],
+      "class": "U"
+    },
+    "cli.test_failures": {
+      "en": "{failed} test(s) failed",
+      "params": [
+        "failed"
+      ],
+      "class": "U"
+    },
+    "cli.test_scratch_failed": {
+      "en": "failed to create test scratch directory {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.test_run_failed": {
+      "en": "failed to run test executable {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.test_unexpected_exit": {
+      "en": "test `{name}` did not exit with status 0 (status {status}; a signal is reported as 128 plus its number)",
+      "params": [
+        "name",
+        "status"
+      ],
+      "class": "U"
+    },
     "cli.linker_invoke_failed": {
       "en": "failed to invoke linker `{linker}`",
       "params": [

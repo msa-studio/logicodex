@@ -130,6 +130,9 @@ impl Parser {
         if self.matches(TokenKind::HwZone) {
             return self.hardware_zone_block();
         }
+        if self.matches(TokenKind::Test) {
+            return self.test_function_definition();
+        }
         if self.matches(TokenKind::Fn) {
             return self.function_definition(false);
         }
@@ -409,6 +412,32 @@ impl Parser {
         }
         self.tokens[index - 1].clone()
     }
+    /// PR-23 TF-1: `test function <name>() -> I64 begin ... end`. The signature
+    /// is fixed by the grammar: no parameters, return type `I64`, never public.
+    fn test_function_definition(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
+        self.consume(TokenKind::Fn, "`function` after `test`")?;
+        let name = self
+            .consume(TokenKind::Identifier, "test function name")?
+            .lexeme
+            .clone();
+        self.consume(TokenKind::LeftParen, "( after test function name")?;
+        self.consume(
+            TokenKind::RightParen,
+            ") (test functions take no parameters)",
+        )?;
+        self.consume(TokenKind::Arrow, "-> I64 (test functions return I64)")?;
+        self.consume(TokenKind::TypeI64, "I64 (test functions return I64)")?;
+        let body = self.block()?;
+        // `block` consumed the closing `end`; the span covers the whole declaration.
+        let end = self.previous().clone();
+        Ok(Stmt::TestFunction {
+            name,
+            body,
+            span: Self::span_between(&start, &end),
+        })
+    }
+
     fn function_definition(&mut self, is_public: bool) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
         let name = self

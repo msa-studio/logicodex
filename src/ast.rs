@@ -41,6 +41,14 @@ pub enum Stmt {
         span: Span,
         is_public: bool,
     },
+    /// PR-23 TF-1: `test function name() -> I64 begin ... end`. The signature is
+    /// fixed by the grammar, so only the name, body and span are carried.
+    TestFunction {
+        name: String,
+        body: Vec<Stmt>,
+        /// Source span of the complete test declaration.
+        span: Span,
+    },
     Let {
         name: String,
         declared_type: Option<Type>,
