@@ -5,7 +5,13 @@
 //! diagnostic API item and catalog key at the freeze. Additions need a registry
 //! update in the same PR; renames and removals fail here.
 
+use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
+use logicodex::hir::{LoweringContext, SymbolTable};
+use logicodex::lexer::{Lexer, Lexicon};
+use logicodex::parser::{CompilerPipeline, Parser};
+use logicodex::semantic_gate;
 use logicodex::span::{Diagnostic, DiagnosticCode, DiagnosticNote, FileId, Severity, Span};
+use logicodex::types::TypeRegistry;
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::fs;
@@ -579,17 +585,50 @@ fn source_io_capability_denied() {
 
 #[test]
 fn internal_callable_metadata_integrity() {
-    // Built through the public API: frozen HIR metadata is compiler-produced.
-    let diagnostic = Diagnostic::from_catalog(
-        DiagnosticCode::CallableMetadataIntegrity,
-        Severity::Error,
-        "semantic_gate.callable_metadata_missing_or_inconsistent",
-        vec![("name", "add".to_string())],
-        Span::unknown(),
+    // Test-only fixture on the public path used by cpb2_callable_semantic_consumers:
+    // lower a well-formed program, corrupt its frozen callable metadata, validate.
+    let source = "function add(a: I64, b: I64) -> I64 begin\n    return a + b;\nend\nfunction main() -> I64 begin\n    PAPAR add(2, 3);\n    return 0;\nend\n";
+    let dict = Path::new(env!("CARGO_MANIFEST_DIR")).join("dict/core_map.json");
+    let lexicon = Lexicon::from_path(&dict).expect("load dictionary");
+    let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+    let program = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::V130)
+        .parse()
+        .expect("parse");
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let mut lowered = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    }
+    .lower_program_with_metadata(program)
+    .expect("lower with metadata");
+    let add = lowered
+        .callable_signatures
+        .values()
+        .find(|signature| signature.name == "add")
+        .expect("frozen metadata for `add`")
+        .callable;
+    lowered.callable_signatures.remove(&add);
+
+    let diagnostics = semantic_gate::validate_lowered_module(
+        &lowered,
+        types,
+        CallableRegistry::default(),
+        CapabilityPolicy::with_runtime_builtins(),
+    )
+    .expect_err("corrupted callable metadata must be rejected");
+    let diagnostic = diagnostics
+        .iter()
+        .find(|d| d.code == DiagnosticCode::CallableMetadataIntegrity)
+        .expect("CallableMetadataIntegrity diagnostic");
+    assert_eq!(
+        diagnostic.template(),
+        "semantic_gate.callable_metadata_missing_or_inconsistent"
     );
-    assert_eq!(diagnostic.code, DiagnosticCode::CallableMetadataIntegrity);
-    assert!(diagnostic.message_en().contains("`add`"));
-    assert_ne!(diagnostic.message_en(), diagnostic.message_ms());
 }
 
 // 3. Runtime IDs ------------------------------------------------------------------------------
