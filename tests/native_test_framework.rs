@@ -164,6 +164,23 @@ fn runtime_failure_is_fail_and_remaining_tests_still_run() {
     assert!(ran.text.contains("status 70"), "{}", ran.text);
 }
 
+#[test]
+fn signal_termination_is_fail_with_128_plus_signal_and_remaining_tests_run() {
+    // Unbounded recursion overflows the stack: the test process is killed by
+    // SIGSEGV (11), reported as 128 + 11 = 139.
+    let ran = run_test_cmd(
+        "function down(n: I64) -> I64 begin return down(n + 1) + 1; end\n\
+         test function boom() -> I64 begin return down(0); end\n\
+         test function fine() -> I64 begin return 0; end\n",
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert_eq!(
+        ran.stdout,
+        "FAIL boom\nPASS fine\n2 tests: 1 passed, 1 failed\n"
+    );
+    assert!(ran.text.contains("status 139"), "{}", ran.text);
+}
+
 // 3. core.assert convention ----------------------------------------------------
 
 #[test]
@@ -286,6 +303,64 @@ fn user_written_reserved_test_names_are_rejected() {
         assert_eq!(ran.code, Some(1), "{src}: {}", ran.text);
         assert!(ran.text.contains("__ldx_"), "{src}: {}", ran.text);
     }
+}
+
+fn parse(source: &str) -> logicodex::ast::Program {
+    let lexicon = Lexicon::embedded().expect("lexicon");
+    let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+    Parser::new(tokens).parse().expect("parse")
+}
+
+const ROOT_WITH_TEST: &str = "test function t() -> I64 begin return 0; end\n";
+const USER_RESERVED: &str = "public function __ldx_test_1() -> I64 begin return 0; end\n";
+
+fn context<'a>(symbols: &'a mut SymbolTable, types: &'a mut TypeRegistry) -> LoweringContext<'a> {
+    LoweringContext {
+        symbols,
+        types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    }
+}
+
+fn rejected_as_reserved<T: std::fmt::Debug>(result: Result<T, Vec<logicodex::span::Diagnostic>>) {
+    let diagnostics = result.expect_err("user-origin `__ldx_test_1` must be rejected");
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d.message_en().contains("__ldx_test_1")),
+        "{diagnostics:?}"
+    );
+}
+
+#[test]
+fn imported_user_reserved_name_is_rejected_whatever_the_lowering_order() {
+    // Imported module lowered after the root (shared context): the generated
+    // token of the root's `__ldx_test_1` must not exempt the user spelling.
+    let (mut symbols, mut types) = (SymbolTable::default(), TypeRegistry::new());
+    let mut ctx = context(&mut symbols, &mut types);
+    ctx.lower_program_with_metadata(parse(ROOT_WITH_TEST))
+        .expect("root with a generated test callable lowers");
+    rejected_as_reserved(ctx.lower_module_program("helper", parse(USER_RESERVED)));
+
+    // Imported module lowered before the root (the loader's real order).
+    let (mut symbols, mut types) = (SymbolTable::default(), TypeRegistry::new());
+    let mut ctx = context(&mut symbols, &mut types);
+    rejected_as_reserved(ctx.lower_module_program("helper", parse(USER_RESERVED)));
+    let mut ctx = context(&mut symbols, &mut types);
+    ctx.lower_program_with_metadata(parse(ROOT_WITH_TEST))
+        .expect("the generated callable is still exempt by provenance");
+}
+
+#[test]
+fn imported_module_defining_reserved_test_name_fails_check_end_to_end() {
+    let tmp = Tmp::new("impres");
+    tmp.file("helper.ldx", USER_RESERVED);
+    let root = tmp.file("t.ldx", &format!("import helper;\n{ROOT_WITH_TEST}"));
+    let ran = logicodex(&["check"], &root);
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert!(ran.text.contains("__ldx_test_1"), "{}", ran.text);
 }
 
 // 5. check / compile ----------------------------------------------------------

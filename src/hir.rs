@@ -656,9 +656,11 @@ pub struct SymbolTable {
     /// Mangled names of callables declared `public`. A qualified cross-module
     /// call is permitted only if its resolved (mangled) target is in this set.
     public_callables: std::collections::HashSet<String>,
-    /// Callables created by lowering itself (PR-23 test callables). Provenance
-    /// only: user-written names never enter this set, so the reserved-prefix
-    /// guard exempts a generated callable without any name-pattern rule.
+    /// One-shot provenance tokens for callables created by lowering itself
+    /// (PR-23 test callables). A token is minted by root lowering immediately
+    /// before the compiler-created items are lowered, is consumed by the first
+    /// matching item and is cleared afterwards; it is never a standing
+    /// name-based exemption.
     generated_callables: std::collections::HashSet<String>,
 }
 
@@ -669,12 +671,22 @@ struct LocalBinding {
 }
 
 impl SymbolTable {
+    /// Grant one-shot provenance for a callable that lowering itself is about to
+    /// create (PR-23 test callables).
     pub fn mark_generated_callable(&mut self, name: String) {
         self.generated_callables.insert(name);
     }
 
-    pub fn is_generated_callable(&self, name: &str) -> bool {
-        self.generated_callables.contains(name)
+    /// Consume the provenance token for `name`. It is valid for exactly one
+    /// item: the compiler-created one. A second item with the same spelling
+    /// (user-origin, in this or any later module) finds no token and is rejected.
+    pub fn take_generated_callable(&mut self, name: &str) -> bool {
+        self.generated_callables.remove(name)
+    }
+
+    /// Drop every unconsumed token once the module that owned them is lowered.
+    pub fn clear_generated_callables(&mut self) {
+        self.generated_callables.clear();
     }
 
     pub fn enter_scope(&mut self) {
@@ -1379,7 +1391,9 @@ impl<'a> LoweringContext<'a> {
         for name in &generated {
             self.symbols.mark_generated_callable(name.clone());
         }
-        let mut lowered = self.lower_module_with_metadata(ModuleAst { items: functions })?;
+        let lowered = self.lower_module_with_metadata(ModuleAst { items: functions });
+        self.symbols.clear_generated_callables();
+        let mut lowered = lowered?;
         for (source_name, callable_name, source_span) in test_sources {
             if let Some(callable) = self.symbols.lookup_callable(&callable_name) {
                 lowered.tests.push(HirTestRecord {
@@ -1604,7 +1618,7 @@ impl<'a> LoweringContext<'a> {
                     // symbol in the mangling namespace, which is what keeps a
                     // user name and a mangled module name from ever colliding.
                     if crate::module_loader::is_reserved_symbol(&function.name)
-                        && !self.symbols.is_generated_callable(&function.name)
+                        && !self.symbols.take_generated_callable(&function.name)
                     {
                         self.diagnostics
                             .push(reserved_prefix_diagnostic(&function.name, item.span));

@@ -20,10 +20,14 @@
 
 `cli.test_top_level_statement`, `cli.test_failures`, `cli.test_scratch_failed`, `cli.test_run_failed`, `cli.test_unexpected_exit` (as first drafted).
 
-## Follow-up outside the 3 corrections
+## Wording update under the owner review instruction
 
-`cli.test_unexpected_exit` was approved as drafted, then its English and Malay wording were rewritten together under the owner technical fix (any started test process with a status other than 0 is `FAIL`, reported with its status) because the approved draft described the removed "expected 0 or 1" behaviour. The new Malay wording is an agent draft using the A20-1 glossary:
-`` ujian `{name}` tidak keluar dengan status 0 (status {status}; isyarat dilaporkan sebagai 128 campur nombornya) ``
+`cli.test_unexpected_exit` was one of the five unchanged keys. Under the owner technical review instruction (any started test process with a status other than 0 is `FAIL`, reported with its status), the owner instructed that its English and Malay wording be updated to describe any non-zero or termination status. The final wording below is owner-approved under that review instruction; it is not an agent draft and is not one of the 3 corrections:
+
+- English: `` test `{name}` did not exit with status 0 (status {status}; a signal is reported as 128 plus its number) ``
+- Malay: `` ujian `{name}` tidak keluar dengan status 0 (status {status}; isyarat dilaporkan sebagai 128 campur nombornya) ``
+
+The other four approved-unchanged keys (`cli.test_top_level_statement`, `cli.test_failures`, `cli.test_scratch_failed`, `cli.test_run_failed`) are untouched.
 
 ## Review result
 
