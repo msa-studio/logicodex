@@ -234,16 +234,14 @@ fn layout_overflow_diagnostic(span: Span, error: &LayoutError) -> Diagnostic {
     )
 }
 
-fn layout_error(span: Span, id: &str, fields: &[(&str, String)]) -> Diagnostic {
-    let (message_ms, message_en) = crate::messages::render(id, fields);
-    Diagnostic {
-        code: DiagnosticCode::LayoutError,
-        severity: Severity::Error,
-        message_ms,
-        message_en,
-        primary_span: span,
-        notes: Vec::new(),
-    }
+fn layout_error(span: Span, id: &'static str, fields: &[(&'static str, String)]) -> Diagnostic {
+    Diagnostic::from_catalog(
+        DiagnosticCode::LayoutError,
+        Severity::Error,
+        id,
+        fields.to_vec(),
+        span,
+    )
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -381,8 +379,8 @@ mod tests {
             .expect_err("unknown layout must fail");
 
         assert_eq!(diagnostic.code, DiagnosticCode::LayoutError);
-        assert!(diagnostic.message_ms.contains("Ralat:"));
-        assert!(diagnostic.message_en.contains("Error:"));
+        assert!(diagnostic.message_ms().contains("Ralat:"));
+        assert!(diagnostic.message_en().contains("Error:"));
     }
 
     fn request(name: &str, fields: Vec<(&str, TypeId)>) -> LayoutRequest {
@@ -453,8 +451,8 @@ mod tests {
 
     fn assert_overflow(diagnostic: Diagnostic) {
         assert_eq!(diagnostic.code, DiagnosticCode::LayoutError);
-        assert!(diagnostic.message_ms.contains("Limpahan"));
-        assert!(diagnostic.message_en.contains("overflow"));
+        assert!(diagnostic.message_ms().contains("Limpahan"));
+        assert!(diagnostic.message_en().contains("overflow"));
     }
 
     #[test]

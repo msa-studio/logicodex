@@ -594,7 +594,7 @@ pub fn compile_v130_lowered_with_gate(
                 .with_detail(
                     diagnostics
                         .iter()
-                        .map(|d| format!("[{:?}] {}", d.code, d.message_en))
+                        .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
                         .collect::<Vec<_>>()
                         .join("\n"),
                 ),

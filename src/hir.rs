@@ -2383,14 +2383,19 @@ impl<'a> LoweringContext<'a> {
         &mut self,
         code: DiagnosticCode,
         span: Span,
-        id: &str,
-        fields: &[(&str, String)],
+        id: &'static str,
+        fields: &[(&'static str, String)],
     ) {
         self.diagnostics
             .push(catalog_diagnostic(code, span, id, fields));
     }
 
-    fn push_lowering_error(&mut self, span: Span, id: &str, fields: &[(&str, String)]) {
+    fn push_lowering_error(
+        &mut self,
+        span: Span,
+        id: &'static str,
+        fields: &[(&'static str, String)],
+    ) {
         self.push_lowering_diagnostic(DiagnosticCode::ParserUnsupportedFeature, span, id, fields);
     }
 }
@@ -3254,18 +3259,10 @@ fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
 fn catalog_diagnostic(
     code: DiagnosticCode,
     span: Span,
-    id: &str,
-    fields: &[(&str, String)],
+    id: &'static str,
+    fields: &[(&'static str, String)],
 ) -> Diagnostic {
-    let (message_ms, message_en) = crate::messages::render(id, fields);
-    Diagnostic {
-        code,
-        severity: Severity::Error,
-        message_ms,
-        message_en,
-        primary_span: span,
-        notes: Vec::new(),
-    }
+    Diagnostic::from_catalog(code, Severity::Error, id, fields.to_vec(), span)
 }
 
 /// Payload field of an enum instance. HIR locals carry no names, so the
@@ -3303,16 +3300,14 @@ fn instance_name(generic: &str, args: &[ast::Type]) -> String {
 }
 
 impl Monomorphizer {
-    fn error(&mut self, code: DiagnosticCode, id: &str, fields: &[(&str, String)]) {
-        let (message_ms, message_en) = crate::messages::render(id, fields);
-        self.diagnostics.push(Diagnostic {
+    fn error(&mut self, code: DiagnosticCode, id: &'static str, fields: &[(&'static str, String)]) {
+        self.diagnostics.push(Diagnostic::from_catalog(
             code,
-            severity: Severity::Error,
-            message_ms,
-            message_en,
-            primary_span: self.span,
-            notes: Vec::new(),
-        });
+            Severity::Error,
+            id,
+            fields.to_vec(),
+            self.span,
+        ));
     }
 
     /// A12-1.1/A12-1.3: `Option`, `Result` and `IoError` belong to the
@@ -4701,8 +4696,8 @@ mod tests {
             .lower_module(module)
             .expect_err("unknown variable should fail");
         assert_eq!(diagnostics[0].code, DiagnosticCode::UnknownName);
-        assert!(diagnostics[0].message_ms.contains("Ralat:"));
-        assert!(diagnostics[0].message_en.contains("Error:"));
+        assert!(diagnostics[0].message_ms().contains("Ralat:"));
+        assert!(diagnostics[0].message_en().contains("Error:"));
     }
 
     #[test]

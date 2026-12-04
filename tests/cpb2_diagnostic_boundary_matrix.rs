@@ -84,8 +84,8 @@ fn assert_record(
 ) {
     assert_eq!(diagnostic.code, code);
     assert_eq!(diagnostic.severity, Severity::Error);
-    assert_eq!(diagnostic.message_ms, ms);
-    assert_eq!(diagnostic.message_en, en);
+    assert_eq!(diagnostic.message_ms(), ms);
+    assert_eq!(diagnostic.message_en(), en);
     assert!(diagnostic.notes.is_empty());
     assert_eq!(diagnostic.primary_span, span);
 }

@@ -591,22 +591,26 @@ fn text_between(message: &str, prefix: &str, suffix: &str) -> Option<String> {
 fn diagnostic_needle(diagnostic: &span::Diagnostic) -> Option<String> {
     match diagnostic.code {
         span::DiagnosticCode::UnknownName => {
-            text_between(&diagnostic.message_en, "Name '", "' was not found")
+            text_between(&diagnostic.message_en(), "Name '", "' was not found")
         }
         span::DiagnosticCode::UnknownFunction => {
-            text_between(&diagnostic.message_en, "Function '", "' was not found")
-                .or_else(|| text_between(&diagnostic.message_en, "Function `", "` was not found"))
+            text_between(&diagnostic.message_en(), "Function '", "' was not found")
+                .or_else(|| text_between(&diagnostic.message_en(), "Function `", "` was not found"))
         }
         span::DiagnosticCode::UnknownType => {
-            text_between(&diagnostic.message_en, "Type `", "` was not found")
+            text_between(&diagnostic.message_en(), "Type `", "` was not found")
         }
-        span::DiagnosticCode::UnknownEnumVariant => {
-            text_between(&diagnostic.message_en, "Enum variant `", "` was not found")
-        }
-        span::DiagnosticCode::EnumTypeMismatch => {
-            text_between(&diagnostic.message_en, "Enum variant `", "` does not match")
-                .or_else(|| text_between(&diagnostic.message_en, "Call returns enum `", "` but"))
-        }
+        span::DiagnosticCode::UnknownEnumVariant => text_between(
+            &diagnostic.message_en(),
+            "Enum variant `",
+            "` was not found",
+        ),
+        span::DiagnosticCode::EnumTypeMismatch => text_between(
+            &diagnostic.message_en(),
+            "Enum variant `",
+            "` does not match",
+        )
+        .or_else(|| text_between(&diagnostic.message_en(), "Call returns enum `", "` but")),
         _ => None,
     }
 }
@@ -654,7 +658,7 @@ fn source_span_for_first_line_keyword(source: &str, keyword: &str) -> Option<spa
 }
 
 fn semantic_type_mismatch_span(source: &str, diagnostic: &span::Diagnostic) -> Option<span::Span> {
-    let msg = format!("{} {}", diagnostic.message_ms, diagnostic.message_en).to_lowercase();
+    let msg = format!("{} {}", diagnostic.message_ms(), diagnostic.message_en()).to_lowercase();
 
     if msg.contains("return") {
         return source_span_for_first_line_keyword(source, "return")
@@ -1389,8 +1393,8 @@ fn format_v130_diagnostic(diagnostic: &span::Diagnostic) -> String {
         "code: {:?}\nspan: {}\n{} / {}",
         diagnostic.code,
         format_v130_span(diagnostic.primary_span),
-        diagnostic.message_ms,
-        diagnostic.message_en
+        diagnostic.message_ms(),
+        diagnostic.message_en()
     );
 
     for note in &diagnostic.notes {
@@ -1398,15 +1402,16 @@ fn format_v130_diagnostic(diagnostic: &span::Diagnostic) -> String {
             Some(span) => {
                 rendered.push_str(&format!(
                     "\nnote: {} / {} [{}]",
-                    note.message_ms,
-                    note.message_en,
+                    note.message_ms(),
+                    note.message_en(),
                     format_v130_span(span)
                 ));
             }
             None => {
                 rendered.push_str(&format!(
                     "\nnote: {} / {}",
-                    note.message_ms, note.message_en
+                    note.message_ms(),
+                    note.message_en()
                 ));
             }
         }

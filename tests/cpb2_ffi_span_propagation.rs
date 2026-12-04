@@ -66,8 +66,8 @@ fn assert_record(d: &Diagnostic, code: DiagnosticCode, span: Span, ms: &str, en:
     assert_eq!(d.severity, Severity::Error);
     assert_eq!(d.primary_span, span);
     assert!(d.notes.is_empty());
-    assert_eq!(d.message_ms, ms);
-    assert_eq!(d.message_en, en);
+    assert_eq!(d.message_ms(), ms);
+    assert_eq!(d.message_en(), en);
 }
 
 #[test]

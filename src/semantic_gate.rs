@@ -1258,7 +1258,12 @@ impl SemanticContext {
         );
     }
 
-    fn push_callable_metadata_error(&mut self, span: Span, id: &str, fields: &[(&str, String)]) {
+    fn push_callable_metadata_error(
+        &mut self,
+        span: Span,
+        id: &'static str,
+        fields: &[(&'static str, String)],
+    ) {
         self.push_error(DiagnosticCode::CallableMetadataIntegrity, span, id, fields);
     }
 
@@ -1318,17 +1323,19 @@ impl SemanticContext {
                 DiagnosticCode::UseAfterMove | DiagnosticCode::MoveFromMaybeMovedValue
             );
             if copied {
-                let (message_ms, message_en) = crate::messages::render(
+                let previous = &self.diagnostics[index];
+                let mut diagnostic = Diagnostic::from_catalog(
+                    DiagnosticCode::GenericAffineCopy,
+                    previous.severity,
                     "semantic_gate.generic_affine_copy",
-                    &[
+                    vec![
                         ("instance", function.name.clone()),
                         ("generic", generic.to_string()),
                     ],
+                    previous.primary_span,
                 );
-                let diagnostic = &mut self.diagnostics[index];
-                diagnostic.code = DiagnosticCode::GenericAffineCopy;
-                diagnostic.message_ms = message_ms;
-                diagnostic.message_en = message_en;
+                diagnostic.notes = previous.notes.clone();
+                self.diagnostics[index] = diagnostic;
             }
         }
     }
@@ -1859,7 +1866,7 @@ impl SemanticContext {
         )
     }
 
-    fn push_move_out_of_borrowed(&mut self, span: Span, id: &str) {
+    fn push_move_out_of_borrowed(&mut self, span: Span, id: &'static str) {
         self.push_error(DiagnosticCode::MoveOutOfBorrowedParam, span, id, &[]);
     }
 
@@ -2815,18 +2822,16 @@ impl SemanticContext {
         &mut self,
         code: DiagnosticCode,
         span: Span,
-        id: &str,
-        fields: &[(&str, String)],
+        id: &'static str,
+        fields: &[(&'static str, String)],
     ) {
-        let (message_ms, message_en) = crate::messages::render(id, fields);
-        self.diagnostics.push(Diagnostic {
+        self.diagnostics.push(Diagnostic::from_catalog(
             code,
-            severity: Severity::Error,
-            message_ms,
-            message_en,
-            primary_span: span,
-            notes: Vec::new(),
-        });
+            Severity::Error,
+            id,
+            fields.to_vec(),
+            span,
+        ));
     }
 }
 
@@ -3103,7 +3108,7 @@ mod tests {
 
         let rendered = diagnostics
             .iter()
-            .map(|d| format!("{} / {}", d.message_ms, d.message_en))
+            .map(|d| format!("{} / {}", d.message_ms(), d.message_en()))
             .collect::<Vec<_>>()
             .join("\n");
 
@@ -3144,7 +3149,7 @@ mod tests {
 
         let rendered = diagnostics
             .iter()
-            .map(|d| format!("{} / {}", d.message_ms, d.message_en))
+            .map(|d| format!("{} / {}", d.message_ms(), d.message_en()))
             .collect::<Vec<_>>()
             .join("\n");
 
@@ -3219,7 +3224,7 @@ mod tests {
 
         let rendered = diagnostics
             .iter()
-            .map(|d| format!("{} / {}", d.message_ms, d.message_en))
+            .map(|d| format!("{} / {}", d.message_ms(), d.message_en()))
             .collect::<Vec<_>>()
             .join("\n");
 
@@ -3514,7 +3519,7 @@ mod tests {
 
         let rendered = diagnostics
             .iter()
-            .map(|d| format!("{} / {}", d.message_ms, d.message_en))
+            .map(|d| format!("{} / {}", d.message_ms(), d.message_en()))
             .collect::<Vec<_>>()
             .join("\n");
 
@@ -3959,7 +3964,7 @@ pub fn validate_module_with_reporting(module: &HirModule, types: TypeRegistry) -
                 diagnostics.len()
             );
             for d in &diagnostics {
-                eprintln!("  [{:?}] {}", d.severity, d.message_en);
+                eprintln!("  [{:?}] {}", d.severity, d.message_en());
             }
             false
         }
