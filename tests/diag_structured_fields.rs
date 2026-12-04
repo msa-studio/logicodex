@@ -99,3 +99,11 @@ fn lang_option_selects_diagnostic_language() {
         "span recovery is language independent: {en}"
     );
 }
+
+#[test]
+fn debug_keeps_the_rendered_message_shape() {
+    let debug = format!("{:?}", name_not_found());
+    assert!(debug.starts_with("Diagnostic { code: UnknownName, severity: Error, message_ms: "));
+    assert!(debug.contains("message_en: \"Error: Name 'total' was not found\""));
+    assert!(debug.ends_with("notes: [] }"));
+}

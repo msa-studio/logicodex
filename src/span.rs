@@ -53,7 +53,7 @@ pub struct Spanned<T> {
     pub span: Span,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Diagnostic {
     pub code: DiagnosticCode,
     pub severity: Severity,
@@ -61,6 +61,31 @@ pub struct Diagnostic {
     fields: Vec<(&'static str, String)>,
     pub primary_span: Span,
     pub notes: Vec<DiagnosticNote>,
+}
+
+/// `Debug` keeps the pre-PR-21 shape (rendered `message_ms` / `message_en`) so
+/// output that formats a diagnostic with `{:?}` stays byte-identical.
+impl std::fmt::Debug for Diagnostic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Diagnostic")
+            .field("code", &self.code)
+            .field("severity", &self.severity)
+            .field("message_ms", &self.message_ms())
+            .field("message_en", &self.message_en())
+            .field("primary_span", &self.primary_span)
+            .field("notes", &self.notes)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for DiagnosticNote {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DiagnosticNote")
+            .field("span", &self.span)
+            .field("message_ms", &self.message_ms())
+            .field("message_en", &self.message_en())
+            .finish()
+    }
 }
 
 impl Diagnostic {
@@ -242,7 +267,7 @@ impl DiagnosticCode {
     pub const TEXT_INVALID_BYTE_RUNTIME_ID: u32 = 1005;
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DiagnosticNote {
     pub span: Option<Span>,
     template: &'static str,
