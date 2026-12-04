@@ -2,7 +2,8 @@
 //!
 //! `fuzz/src/pipeline.rs` is included here as a source file (no dependency on
 //! the fuzz crate), so this test and the fuzz targets exercise one source. For
-//! every no-import seed (the same set `fuzz/seed-corpus.sh` builds), the
+//! every no-import seed (the same generated seed set `fuzz/seed-corpus.sh` builds:
+//! examples, test fixtures and committed `fuzz/regressions/**` inputs), the
 //! pipeline's `check` verdict must equal the exit status of
 //! `logicodex check <file>` run without `--grant` and without a manifest.
 
@@ -36,7 +37,9 @@ fn seeds() -> Vec<PathBuf> {
     let mut files = Vec::new();
     collect(&root.join("examples"), &mut files);
     collect(&root.join("tests/fixtures"), &mut files);
+    collect(&root.join("fuzz/regressions"), &mut files);
     files.sort();
+    files.dedup();
     files
 }
 
