@@ -962,6 +962,255 @@ fn site_lines(code: &str) -> BTreeSet<usize> {
     site_lines
 }
 
+// ---------------------------------------------------------------------------
+// Stable anchors (R2 3.7)
+// ---------------------------------------------------------------------------
+//
+// A classification entry is anchored by `{ file, function, key, ordinal }`
+// (plus `text_anchor`, the first 40 characters of the message text, for class I
+// sites whose key is `ice`) instead of a line number, so unrelated edits above a
+// site do not invalidate it. Resolution parses the production source: the
+// candidates are the string literals inside `function` whose body equals the key
+// (keyed sites) or starts with `text_anchor` (key `ice`), in source order, and
+// `ordinal` (1-based) selects one. A missing anchor fails.
+
+const TEXT_ANCHOR_LEN: usize = 40;
+const MODULE_LEVEL: &str = "<module>";
+
+/// Name of the innermost `fn` whose body holds the first code character of each
+/// line (index 0 is line 1); `<module>` outside every function body.
+fn enclosing_functions(code: &str) -> Vec<String> {
+    let mut masked = String::new();
+    for token in lex(code).unwrap_or_else(|error| panic!("scanner rejected source: {error}")) {
+        if token.kind == Kind::Code {
+            masked.push_str(&token.raw);
+        } else {
+            masked.extend(
+                token
+                    .raw
+                    .chars()
+                    .map(|c| if c == '\n' { '\n' } else { ' ' }),
+            );
+        }
+    }
+    let chars: Vec<char> = masked.chars().collect();
+    let mut stack: Vec<Option<String>> = Vec::new();
+    let mut pending: Option<(String, i32)> = None;
+    let mut per_line = Vec::new();
+    let mut at_line_start = true;
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\n' {
+            if at_line_start {
+                per_line.push(innermost(&stack));
+            }
+            at_line_start = true;
+            i += 1;
+            continue;
+        }
+        if at_line_start && !c.is_whitespace() {
+            per_line.push(innermost(&stack));
+            at_line_start = false;
+        }
+        if c.is_alphanumeric() || c == '_' {
+            let start = i;
+            while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
+                i += 1;
+            }
+            let word: String = chars[start..i].iter().collect();
+            let word_boundary =
+                start == 0 || !(chars[start - 1].is_alphanumeric() || chars[start - 1] == '_');
+            if word == "fn" && word_boundary {
+                let mut j = i;
+                while j < chars.len() && chars[j].is_whitespace() {
+                    j += 1;
+                }
+                let name_start = j;
+                while j < chars.len() && (chars[j].is_alphanumeric() || chars[j] == '_') {
+                    j += 1;
+                }
+                if j > name_start {
+                    pending = Some((chars[name_start..j].iter().collect(), 0));
+                    i = j;
+                }
+            }
+            continue;
+        }
+        match c {
+            '(' | '[' => {
+                if let Some((_, depth)) = pending.as_mut() {
+                    *depth += 1;
+                }
+            }
+            ')' | ']' => {
+                if let Some((_, depth)) = pending.as_mut() {
+                    *depth -= 1;
+                }
+            }
+            '{' => match pending.take() {
+                Some((name, 0)) => stack.push(Some(name)),
+                other => {
+                    pending = other;
+                    stack.push(None);
+                }
+            },
+            ';' => {
+                if matches!(pending, Some((_, 0))) {
+                    pending = None;
+                }
+            }
+            '}' => {
+                stack.pop();
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    if !at_line_start {
+        per_line.push(innermost(&stack));
+    }
+    per_line
+}
+
+fn innermost(stack: &[Option<String>]) -> String {
+    stack
+        .iter()
+        .rev()
+        .find_map(|entry| entry.clone())
+        .unwrap_or_else(|| MODULE_LEVEL.to_string())
+}
+
+/// Raw bodies of string literals with their line, in source order.
+fn raw_literals(code: &str) -> Vec<(usize, String)> {
+    lex(code)
+        .unwrap_or_else(|error| panic!("scanner rejected source: {error}"))
+        .into_iter()
+        .filter(|t| t.kind == Kind::Str)
+        .map(|t| (t.line, t.body))
+        .collect()
+}
+
+fn text_anchor_of(text: &str) -> String {
+    text.chars().take(TEXT_ANCHOR_LEN).collect()
+}
+
+struct IndexedLiteral {
+    line: usize,
+    function: String,
+    body: String,
+}
+
+struct IndexedSource {
+    literals: Vec<IndexedLiteral>,
+    /// (line, enclosing function, trimmed text) of every production line.
+    lines: Vec<(usize, String, String)>,
+}
+
+/// Literals and lines of a file's production source with their enclosing
+/// function, built once per file (the scan is linear but the files are large).
+fn source_index(file: &str) -> std::sync::Arc<IndexedSource> {
+    use std::sync::{Arc, Mutex, OnceLock};
+    static CACHE: OnceLock<Mutex<BTreeMap<String, Arc<IndexedSource>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some(found) = cache.lock().unwrap().get(file) {
+        return found.clone();
+    }
+    let code = strip_comments(&production_code(file));
+    let functions = enclosing_functions(&code);
+    let index = Arc::new(IndexedSource {
+        literals: raw_literals(&code)
+            .into_iter()
+            .map(|(line, body)| IndexedLiteral {
+                line,
+                function: functions[line - 1].clone(),
+                body,
+            })
+            .collect(),
+        lines: code
+            .lines()
+            .enumerate()
+            .map(|(at, text)| (at + 1, functions[at].clone(), text.trim().to_string()))
+            .collect(),
+    });
+    cache
+        .lock()
+        .unwrap()
+        .insert(file.to_string(), index.clone());
+    index
+}
+
+/// Lines (ascending) an anchor selects among, before `ordinal`. Keyed sites:
+/// literals equal to the key. Key `ice`: literals starting with `text_anchor`
+/// and lines whose trimmed source starts with it (sites without literal text
+/// carry the prefix of their source line).
+fn anchor_candidates(
+    file: &str,
+    function: &str,
+    key: &str,
+    text_anchor: Option<&str>,
+) -> Vec<usize> {
+    let index = source_index(file);
+    let mut found: BTreeSet<usize> = index
+        .literals
+        .iter()
+        .filter(|literal| {
+            literal.function == function
+                && match text_anchor {
+                    Some(anchor) => literal.body.starts_with(anchor),
+                    None => literal.body == key,
+                }
+        })
+        .map(|literal| literal.line)
+        .collect();
+    if let Some(anchor) = text_anchor {
+        found.extend(
+            index
+                .lines
+                .iter()
+                .filter(|(_, owner, text)| owner == function && text.starts_with(anchor))
+                .map(|(line, _, _)| *line),
+        );
+    }
+    found.into_iter().collect()
+}
+
+/// Resolve an `anchor` object to the line of its literal, failing closed.
+fn resolve_anchor(anchor: &serde_json::Value) -> Result<usize, String> {
+    let field = |name: &str| {
+        anchor[name]
+            .as_str()
+            .ok_or_else(|| format!("anchor {anchor}: missing `{name}`"))
+    };
+    let (file, function, key) = (field("file")?, field("function")?, field("key")?);
+    let ordinal = anchor["ordinal"]
+        .as_u64()
+        .filter(|n| *n >= 1)
+        .ok_or_else(|| format!("anchor {anchor}: `ordinal` must be a 1-based integer"))?
+        as usize;
+    let text_anchor = match (key, anchor.get("text_anchor")) {
+        ("ice", Some(value)) => Some(
+            value
+                .as_str()
+                .filter(|t| !t.is_empty() && t.chars().count() <= TEXT_ANCHOR_LEN)
+                .ok_or_else(|| format!("anchor {anchor}: bad `text_anchor`"))?,
+        ),
+        ("ice", None) => return Err(format!("anchor {anchor}: key `ice` needs `text_anchor`")),
+        (_, None) => None,
+        (_, Some(_)) => {
+            return Err(format!(
+                "anchor {anchor}: only key `ice` takes `text_anchor`"
+            ))
+        }
+    };
+    anchor_candidates(file, function, key, text_anchor)
+        .get(ordinal - 1)
+        .copied()
+        .ok_or_else(|| {
+            format!("anchor {anchor}: not found in {file} (fn `{function}`, ordinal {ordinal})")
+        })
+}
+
 fn m3_site_lines(rel: &str) -> BTreeSet<usize> {
     site_lines(&strip_comments(&production_code(rel)))
 }
@@ -1028,10 +1277,11 @@ fn coverage_problems(
 fn listed_sites(record: &serde_json::Value) -> BTreeMap<String, BTreeSet<usize>> {
     let mut listed: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
     for site in record["sites"].as_array().expect("m3.sites") {
+        let line = resolve_anchor(&site["anchor"]).unwrap_or_else(|e| panic!("{e}"));
         listed
             .entry(site["file"].as_str().unwrap().to_string())
             .or_default()
-            .insert(site["line"].as_u64().unwrap() as usize);
+            .insert(line);
     }
     listed
 }
@@ -1099,7 +1349,11 @@ fn m3_site_entries_are_well_formed_and_class_i_has_unreachability_evidence() {
     let mut cache: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for site in record["sites"].as_array().unwrap() {
         let file = site["file"].as_str().unwrap();
-        let line = site["line"].as_u64().unwrap() as usize;
+        assert!(
+            site.get("line").is_none(),
+            "{file}: m3 sites are anchored, not line-pinned"
+        );
+        let line = resolve_anchor(&site["anchor"]).unwrap_or_else(|e| panic!("{e}"));
         let class = site["class"].as_str().unwrap();
         let key = site["key"].as_str().unwrap_or("");
         assert!(!site["text"].as_str().unwrap().is_empty(), "{file}:{line}");
@@ -1135,6 +1389,129 @@ fn m3_site_entries_are_well_formed_and_class_i_has_unreachability_evidence() {
             other => panic!("{file}:{line}: class {other}"),
         }
     }
+}
+
+/// Every classification entry (top-level and M3) carries an anchor that
+/// resolves, belongs to its own file and key, and is unique.
+fn anchored_entries() -> Vec<(&'static str, serde_json::Value)> {
+    let record = json("docs/governance/nr2-message-classification.json");
+    let mut entries = Vec::new();
+    for site in record["sites"].as_array().expect("sites") {
+        entries.push(("sites", site.clone()));
+    }
+    for site in record["m3"]["sites"].as_array().expect("m3.sites") {
+        entries.push(("m3.sites", site.clone()));
+    }
+    entries
+}
+
+#[test]
+fn every_classification_anchor_resolves_and_is_consistent() {
+    let mut seen = BTreeSet::new();
+    let mut resolved_lines: BTreeMap<(&str, String), BTreeSet<usize>> = BTreeMap::new();
+    for (list, site) in anchored_entries() {
+        let file = site["file"].as_str().unwrap();
+        let key = site["key"].as_str().unwrap();
+        let anchor = &site["anchor"];
+        assert_eq!(anchor["file"], file, "{list}: anchor file");
+        assert_eq!(anchor["key"], key, "{list}: anchor key");
+        assert_eq!(
+            anchor.get("text_anchor").is_some(),
+            key == "ice",
+            "{list} {file}: text_anchor only for key `ice`"
+        );
+        assert!(
+            seen.insert((list, anchor.to_string())),
+            "duplicate anchor {anchor}"
+        );
+        let line = resolve_anchor(anchor).unwrap_or_else(|e| panic!("{list}: {e}"));
+        assert!(
+            resolved_lines
+                .entry((list, file.to_string()))
+                .or_default()
+                .insert(line),
+            "{list} {file}:{line}: two entries resolve to one line"
+        );
+        // Top-level entries still carry the legacy line; it must agree.
+        if let Some(legacy) = site.get("line") {
+            assert_eq!(
+                legacy.as_u64(),
+                Some(line as u64),
+                "{list} {file}: legacy line vs anchor"
+            );
+        } else {
+            assert_eq!(list, "m3.sites", "only M3 entries drop the line");
+        }
+    }
+    assert_eq!(seen.len(), anchored_entries().len(), "anchored entry count");
+}
+
+#[test]
+fn anchor_resolution_fails_closed() {
+    let (_, keyed) = anchored_entries()
+        .into_iter()
+        .find(|(_, s)| s["key"] != "ice")
+        .expect("a keyed site");
+    let (_, ice) = anchored_entries()
+        .into_iter()
+        .find(|(_, s)| s["key"] == "ice")
+        .expect("a class I site");
+    let with = |site: &serde_json::Value, field: &str, value: serde_json::Value| {
+        let mut anchor = site["anchor"].clone();
+        anchor[field] = value;
+        anchor
+    };
+    assert!(resolve_anchor(&keyed["anchor"]).is_ok());
+    assert!(resolve_anchor(&ice["anchor"]).is_ok());
+    for (name, anchor) in [
+        (
+            "unknown function",
+            with(&keyed, "function", "no_such_function".into()),
+        ),
+        ("renamed key", with(&keyed, "key", "no.such_key".into())),
+        ("ordinal past the end", with(&keyed, "ordinal", 999.into())),
+        ("ordinal zero", with(&keyed, "ordinal", 0.into())),
+        ("ordinal not a number", with(&keyed, "ordinal", "1".into())),
+        (
+            "unknown file",
+            with(&keyed, "file", "src/no_such_file.rs".into()),
+        ),
+        (
+            "text_anchor on a keyed site",
+            with(&keyed, "text_anchor", "x".into()),
+        ),
+        (
+            "changed text_anchor",
+            with(&ice, "text_anchor", "no such text anywhere".into()),
+        ),
+        ("empty text_anchor", with(&ice, "text_anchor", "".into())),
+    ] {
+        let outcome = std::panic::catch_unwind(|| resolve_anchor(&anchor));
+        assert!(
+            matches!(outcome, Ok(Err(_)) | Err(_)),
+            "{name}: resolved instead of failing"
+        );
+    }
+    let mut missing_text = ice["anchor"].clone();
+    missing_text.as_object_mut().unwrap().remove("text_anchor");
+    assert!(
+        resolve_anchor(&missing_text).is_err(),
+        "ice without text_anchor"
+    );
+}
+
+#[test]
+fn enclosing_functions_follow_braces_not_text() {
+    let code = "const A: &str = \"fn fake() {\";\nfn outer() {\n    let s = \"}\";\n    if true {\n        x();\n    }\n    fn inner() {\n        y();\n    }\n    z();\n}\ntrait T {\n    fn declared();\n}\nimpl T for S {\n    fn declared() {\n        w();\n    }\n}\n";
+    let names = enclosing_functions(code);
+    let at = |line: usize| names[line - 1].as_str();
+    assert_eq!(at(1), MODULE_LEVEL);
+    assert_eq!(at(3), "outer");
+    assert_eq!(at(5), "outer");
+    assert_eq!(at(8), "inner");
+    assert_eq!(at(10), "outer");
+    assert_eq!(at(13), MODULE_LEVEL);
+    assert_eq!(at(17), "declared");
 }
 
 #[test]
