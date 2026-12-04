@@ -1,0 +1,109 @@
+//! PR-21: structured `Diagnostic` fields, field accessors and `--lang`.
+
+use logicodex::span::{Diagnostic, DiagnosticCode, DiagnosticNote, Severity, Span};
+use std::fs;
+use std::process::Command;
+
+fn name_not_found() -> Diagnostic {
+    Diagnostic::from_catalog(
+        DiagnosticCode::UnknownName,
+        Severity::Error,
+        "hir.name_not_found",
+        vec![("name", "total".to_string())],
+        Span::unknown(),
+    )
+}
+
+#[test]
+fn diagnostic_exposes_key_and_fields_and_renders_on_demand() {
+    let diagnostic = name_not_found();
+    assert_eq!(diagnostic.template(), "hir.name_not_found");
+    assert_eq!(diagnostic.fields(), &[("name", "total".to_string())]);
+    assert_eq!(diagnostic.field("name"), Some("total"));
+    assert_eq!(diagnostic.field("missing"), None);
+    assert_eq!(diagnostic.message_en(), "Error: Name 'total' was not found");
+    assert_eq!(diagnostic.message_ms(), "Ralat: Nama 'total' tidak ditemui");
+    assert_eq!(diagnostic.message_in("en"), diagnostic.message_en());
+    assert_eq!(diagnostic.message_in("ms"), diagnostic.message_ms());
+}
+
+#[test]
+fn note_renders_from_catalog_key_and_fields() {
+    let note =
+        DiagnosticNote::from_catalog("hir.name_not_found", vec![("name", "x".to_string())], None);
+    assert_eq!(note.template(), "hir.name_not_found");
+    assert_eq!(note.message_en(), "Error: Name 'x' was not found");
+    let diagnostic = name_not_found().with_note(note.clone());
+    assert_eq!(diagnostic.notes, vec![note]);
+}
+
+#[test]
+fn source_needle_reads_fields_not_prose() {
+    assert_eq!(name_not_found().source_needle().as_deref(), Some("total"));
+    let enum_variant = Diagnostic::from_catalog(
+        DiagnosticCode::UnknownEnumVariant,
+        Severity::Error,
+        "hir.enum_variant_not_found",
+        vec![
+            ("enum_name", "Color".to_string()),
+            ("variant", "Teal".to_string()),
+        ],
+        Span::unknown(),
+    );
+    assert_eq!(enum_variant.source_needle().as_deref(), Some("Color::Teal"));
+    let unrelated = Diagnostic::from_catalog(
+        DiagnosticCode::UnknownName,
+        Severity::Error,
+        "hir.actor_not_defined",
+        vec![("actor_name", "A".to_string())],
+        Span::unknown(),
+    );
+    assert_eq!(unrelated.source_needle(), None);
+}
+
+fn check_with_lang(lang: Option<&str>) -> String {
+    let dir = std::env::temp_dir().join(format!(
+        "ldx_diag_fields_{}_{}",
+        lang.unwrap_or("default"),
+        std::process::id()
+    ));
+    fs::create_dir_all(&dir).expect("mkdir");
+    let path = dir.join("main.ldx");
+    fs::write(&path, "fn main() -> I64 begin\n    return missing;\nend\n").expect("write");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_logicodex"));
+    if let Some(lang) = lang {
+        command.arg("--lang").arg(lang);
+    }
+    let output = command.arg("check").arg(&path).output().expect("spawn");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!output.status.success());
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+#[test]
+fn lang_option_selects_diagnostic_language() {
+    let default = check_with_lang(None);
+    assert_eq!(default, check_with_lang(Some("both")));
+    assert!(default
+        .contains("Ralat: Nama 'missing' tidak ditemui / Error: Name 'missing' was not found"));
+    let ms = check_with_lang(Some("ms"));
+    assert!(
+        ms.contains("Ralat: Nama 'missing' tidak ditemui\n") || ms.ends_with("tidak ditemui\n")
+    );
+    assert!(!ms.contains("was not found"));
+    let en = check_with_lang(Some("en"));
+    assert!(en.contains("Error: Name 'missing' was not found"));
+    assert!(!en.contains("tidak ditemui"));
+    assert!(
+        en.contains("span: file 0:2:5-2:20"),
+        "span recovery is language independent: {en}"
+    );
+}
+
+#[test]
+fn debug_keeps_the_rendered_message_shape() {
+    let debug = format!("{:?}", name_not_found());
+    assert!(debug.starts_with("Diagnostic { code: UnknownName, severity: Error, message_ms: "));
+    assert!(debug.contains("message_en: \"Error: Name 'total' was not found\""));
+    assert!(debug.ends_with("notes: [] }"));
+}

@@ -53,14 +53,124 @@ pub struct Spanned<T> {
     pub span: Span,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Diagnostic {
     pub code: DiagnosticCode,
     pub severity: Severity,
-    pub message_ms: String,
-    pub message_en: String,
+    template: &'static str,
+    fields: Vec<(&'static str, String)>,
     pub primary_span: Span,
     pub notes: Vec<DiagnosticNote>,
+}
+
+/// `Debug` keeps the pre-PR-21 shape (rendered `message_ms` / `message_en`) so
+/// output that formats a diagnostic with `{:?}` stays byte-identical.
+impl std::fmt::Debug for Diagnostic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Diagnostic")
+            .field("code", &self.code)
+            .field("severity", &self.severity)
+            .field("message_ms", &self.message_ms())
+            .field("message_en", &self.message_en())
+            .field("primary_span", &self.primary_span)
+            .field("notes", &self.notes)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for DiagnosticNote {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DiagnosticNote")
+            .field("span", &self.span)
+            .field("message_ms", &self.message_ms())
+            .field("message_en", &self.message_en())
+            .finish()
+    }
+}
+
+impl Diagnostic {
+    /// Build a diagnostic from a catalog key and its named fields.
+    pub fn from_catalog(
+        code: DiagnosticCode,
+        severity: Severity,
+        key: &'static str,
+        fields: Vec<(&'static str, String)>,
+        primary_span: Span,
+    ) -> Self {
+        Self {
+            code,
+            severity,
+            template: key,
+            fields,
+            primary_span,
+            notes: Vec::new(),
+        }
+    }
+
+    pub fn with_note(mut self, note: DiagnosticNote) -> Self {
+        self.notes.push(note);
+        self
+    }
+
+    pub fn message_en(&self) -> String {
+        crate::messages::render_language(self.template, crate::messages::LANG_EN, &self.fields)
+    }
+
+    pub fn message_ms(&self) -> String {
+        crate::messages::render_language(self.template, crate::messages::LANG_MS, &self.fields)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        crate::messages::render_language(self.template, language, &self.fields)
+    }
+
+    /// Catalog key this diagnostic renders from.
+    pub fn template(&self) -> &'static str {
+        self.template
+    }
+
+    pub fn fields(&self) -> &[(&'static str, String)] {
+        &self.fields
+    }
+
+    /// User source text a name-resolution diagnostic reports, taken from its
+    /// structured fields (DG-5). `None` for every other diagnostic.
+    pub fn source_needle(&self) -> Option<String> {
+        let variant = || {
+            Some(format!(
+                "{}::{}",
+                self.field("enum_name")?,
+                self.field("variant")?
+            ))
+        };
+        match (self.code, self.template) {
+            (DiagnosticCode::UnknownName, "hir.name_not_found")
+            | (DiagnosticCode::UnknownFunction, "hir.function_not_found")
+            | (DiagnosticCode::UnknownType, "hir.type_not_found") => {
+                self.field("name").map(str::to_string)
+            }
+            (DiagnosticCode::UnknownFunction, "hir.qualified_function_not_found") => Some(format!(
+                "{}.{}",
+                self.field("module")?,
+                self.field("function")?
+            )),
+            (DiagnosticCode::UnknownEnumVariant, "hir.enum_variant_not_found")
+            | (DiagnosticCode::EnumTypeMismatch, "hir.enum_variant_mismatch") => variant(),
+            (DiagnosticCode::EnumTypeMismatch, "hir.call_returns_wrong_enum") => {
+                self.field("actual").map(str::to_string)
+            }
+            _ => None,
+        }
+    }
+
+    /// Value of the named catalog field, if the diagnostic carries it.
+    pub fn field(&self, name: &str) -> Option<&str> {
+        self.fields
+            .iter()
+            .find(|(field, _)| *field == name)
+            .map(|(_, value)| value.as_str())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -157,9 +267,44 @@ impl DiagnosticCode {
     pub const TEXT_INVALID_BYTE_RUNTIME_ID: u32 = 1005;
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DiagnosticNote {
     pub span: Option<Span>,
-    pub message_ms: String,
-    pub message_en: String,
+    template: &'static str,
+    fields: Vec<(&'static str, String)>,
+}
+
+impl DiagnosticNote {
+    pub fn from_catalog(
+        key: &'static str,
+        fields: Vec<(&'static str, String)>,
+        span: Option<Span>,
+    ) -> Self {
+        Self {
+            span,
+            template: key,
+            fields,
+        }
+    }
+
+    pub fn message_en(&self) -> String {
+        crate::messages::render_language(self.template, crate::messages::LANG_EN, &self.fields)
+    }
+
+    pub fn message_ms(&self) -> String {
+        crate::messages::render_language(self.template, crate::messages::LANG_MS, &self.fields)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        crate::messages::render_language(self.template, language, &self.fields)
+    }
+
+    pub fn template(&self) -> &'static str {
+        self.template
+    }
+
+    pub fn fields(&self) -> &[(&'static str, String)] {
+        &self.fields
+    }
 }

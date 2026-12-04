@@ -323,16 +323,14 @@ impl<'a> FfiGatekeeper<'a> {
 }
 
 /// Helper: create an FFI diagnostic whose bilingual message comes from the NR-3 catalog.
-fn ffi_error(span: Span, id: &str, fields: &[(&str, String)]) -> Diagnostic {
-    let (message_ms, message_en) = crate::messages::render(id, fields);
-    Diagnostic {
-        code: DiagnosticCode::FfiBoundaryViolation,
-        severity: Severity::Error,
-        message_ms,
-        message_en,
-        primary_span: span,
-        notes: Vec::new(),
-    }
+fn ffi_error(span: Span, id: &'static str, fields: &[(&'static str, String)]) -> Diagnostic {
+    Diagnostic::from_catalog(
+        DiagnosticCode::FfiBoundaryViolation,
+        Severity::Error,
+        id,
+        fields.to_vec(),
+        span,
+    )
 }
 
 #[cfg(test)]

@@ -148,9 +148,11 @@ fn assert_exact(diagnostics: &[Diagnostic], expected: &[Expected]) {
         !expected.is_empty(),
         "an expected diagnostic vector is required"
     );
+    let messages: Vec<String> = diagnostics.iter().map(|d| d.message_en()).collect();
     let actual: Vec<Expected> = diagnostics
         .iter()
-        .map(|d| (d.code, d.message_en.as_str(), d.primary_span))
+        .zip(&messages)
+        .map(|(d, message)| (d.code, message.as_str(), d.primary_span))
         .collect();
     assert_eq!(actual, expected, "exact diagnostic vector mismatch");
 }
@@ -197,7 +199,7 @@ fn assert_codegen_fails_at_gate(
          semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
-            .map(|d| format!("[{:?}] {}", d.code, d.message_en))
+            .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
             .collect::<Vec<_>>()
             .join("\n")
     );
@@ -1364,18 +1366,17 @@ fn semantic_context_is_reset_between_runs() {
     ctx.safety_context = SafetyContext::Unsafe;
     ctx.loop_depth = 3;
     ctx.current_return_type = Some(types.primitive_ids().unit);
-    ctx.diagnostics.push(Diagnostic {
-        code: DiagnosticCode::TypeMismatch,
-        severity: logicodex::span::Severity::Error,
-        message_ms: "stale".to_string(),
-        message_en: "stale".to_string(),
-        primary_span: Span::unknown(),
-        notes: Vec::new(),
-    });
+    ctx.diagnostics.push(Diagnostic::from_catalog(
+        DiagnosticCode::TypeMismatch,
+        logicodex::span::Severity::Error,
+        "stale",
+        Vec::new(),
+        Span::unknown(),
+    ));
     let diagnostics = ctx
         .check_lowered_module(&outside)
         .expect_err("extern call outside unsafe must fail after reset");
-    assert!(diagnostics.iter().all(|d| d.message_en != "stale"));
+    assert!(diagnostics.iter().all(|d| d.message_en() != "stale"));
     assert_exact(
         &diagnostics,
         &[(

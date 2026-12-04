@@ -343,7 +343,7 @@ fn lowered_artifact_rejects_incomplete_internal_callable_metadata() {
     let diagnostics = result.expect_err("incomplete metadata must produce a diagnostic");
     assert!(diagnostics.iter().any(|diagnostic| {
         diagnostic
-            .message_en
+            .message_en()
             .contains("incomplete internal callable metadata")
     }));
 }

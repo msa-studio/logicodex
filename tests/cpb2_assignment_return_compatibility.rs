@@ -262,7 +262,7 @@ fn assert_codegen_fails_at_gate(
          semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
-            .map(|d| format!("[{:?}] {}", d.code, d.message_en))
+            .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
             .collect::<Vec<_>>()
             .join("\n")
     );
@@ -294,16 +294,14 @@ fn assert_exact(diagnostics: &[Diagnostic], expected: &[Expected]) {
         !expected.is_empty(),
         "an expected diagnostic vector is required"
     );
+    let messages: Vec<(String, String)> = diagnostics
+        .iter()
+        .map(|d| (d.message_ms(), d.message_en()))
+        .collect();
     let actual: Vec<Expected> = diagnostics
         .iter()
-        .map(|d| {
-            (
-                d.code,
-                d.message_ms.as_str(),
-                d.message_en.as_str(),
-                d.primary_span,
-            )
-        })
+        .zip(&messages)
+        .map(|(d, (ms, en))| (d.code, ms.as_str(), en.as_str(), d.primary_span))
         .collect();
     assert_eq!(actual, expected, "exact diagnostic vector mismatch");
 }
@@ -570,7 +568,7 @@ fn unit_return_value_emits_one_exact_diagnostic_and_is_pre_llvm() {
     assert!(
         diagnostics
             .iter()
-            .all(|d| !d.message_en.starts_with("Error: Return type mismatch")),
+            .all(|d| !d.message_en().starts_with("Error: Return type mismatch")),
         "generic return mismatch must not duplicate the Unit diagnostic: {diagnostics:?}"
     );
 }
