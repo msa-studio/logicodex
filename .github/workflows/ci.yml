@@ -322,7 +322,7 @@ jobs:
             echo "=== fuzz target: ${target} ==="
             cargo +"$NIGHTLY" fuzz run "$target" --sanitizer none --debug-assertions \
               "fuzz/corpus/${target}" -- \
-              -runs=20000 -seed=1 -max_len=4096 -timeout=10 -rss_limit_mb=2048 -print_final_stats=1
+              -runs=20000 -seed=1 -max_len=4096 -timeout=10 -rss_limit_mb=2048 -print_final_stats=1 -keep_seed=1
           done
       - name: Upload fuzz crashes
         if: failure()
