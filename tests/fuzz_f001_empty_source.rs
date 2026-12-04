@@ -2,7 +2,7 @@
 //! `tokens[current - 1]` and panic. The root fix (A24-3) makes it a normal outcome:
 //! exit 0, `semantic validation succeeded`. The removed `Parser::parse` guard gave
 //! exit 1 ("expected program text"); the outcomes differ and are reported, not equalised.
-//! Reproducer: fuzz/regressions/parser/F-FUZZ-001.ldx (0 bytes).
+//! Reproducer: fuzz/regressions/parser/f-fuzz-001.ldx (0 bytes).
 
 use std::process::Command;
 
@@ -14,7 +14,7 @@ fn empty_source_checks_without_panic_or_ice() {
     std::fs::copy(
         concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/fuzz/regressions/parser/F-FUZZ-001.ldx"
+            "/fuzz/regressions/parser/f-fuzz-001.ldx"
         ),
         &file,
     )

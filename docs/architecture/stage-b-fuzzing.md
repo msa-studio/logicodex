@@ -127,7 +127,7 @@ Reproduce, minimize (`cargo fuzz tmin`), then classify. Record each as `F-FUZZ-N
 | C4 | Crash in codegen, layout, `lib/**` or outside C1 | Stop and report; a finding about the target composition |
 
 Recorded: F-FUZZ-001 (C1; root cause `Parser::previous` underflow at `current == 0`;
-reproducer `fuzz/regressions/parser/F-FUZZ-001.ldx`, test `tests/fuzz_f001_empty_source.rs`).
+reproducer `fuzz/regressions/parser/f-fuzz-001.ldx`, test `tests/fuzz_f001_empty_source.rs`).
 Fix (A24-3): `previous()` and `previous_statement_end()` use `saturating_sub(1)`, so the
 first token stands in before the first consume. The `Parser::parse` guard added earlier
 was removed (A24-3 D24-3.3); one mechanism, at the root. Guard outcome comparison:

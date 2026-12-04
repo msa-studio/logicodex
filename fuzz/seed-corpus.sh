@@ -28,6 +28,11 @@ for target in "${TARGETS[@]}"; do
   if [ -d "$FUZZ_DIR/regressions/$target" ]; then
     for repro in "$FUZZ_DIR/regressions/$target"/*.ldx; do
       [ -e "$repro" ] || continue
+      size=$(wc -c <"$repro")
+      if [ "$size" -gt "$MAX_BYTES" ]; then
+        echo "seed-corpus: error: $repro is $size bytes, exceeds MAX_BYTES=$MAX_BYTES" >&2
+        exit 1
+      fi
       cp "$repro" "$dest/regression-$(basename "$repro")"
     done
   fi
