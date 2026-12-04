@@ -1,0 +1,48 @@
+[package]
+name = "logicodex-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Standalone cargo-fuzz crate for the Logicodex front end (Stage B PR-24). Never a dependency of the compiler."
+
+[package.metadata]
+cargo-fuzz = true
+
+[lib]
+name = "logicodex_fuzz"
+path = "src/lib.rs"
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+logicodex = { path = ".." }
+
+[[bin]]
+name = "lexer"
+path = "fuzz_targets/lexer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parser"
+path = "fuzz_targets/parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hir_lowering"
+path = "fuzz_targets/hir_lowering.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "semantic_gate"
+path = "fuzz_targets/semantic_gate.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+members = ["."]

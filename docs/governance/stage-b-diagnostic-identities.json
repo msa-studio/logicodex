@@ -428,7 +428,7 @@
    "en",
    "ms"
   ],
-  "key_count": 161,
+  "key_count": 162,
   "keys": [
    "cli.actor_runtime_unavailable",
    "cli.capability_check_failed",
@@ -508,6 +508,7 @@
    "lexer.unterminated_string",
    "parser.expected_token",
    "parser.invalid_integer",
+   "parser.nesting_too_deep",
    "parser.unexpected_token",
    "parser.unrecognized_pipeline",
    "registry.ffi_enum_needs_representation",

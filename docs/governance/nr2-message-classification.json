@@ -26,8 +26,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 482,
-  "U": 97,
+  "total": 483,
+  "U": 98,
   "I": 376,
   "R": 9,
   "per_file": {
@@ -40,7 +40,7 @@
     "I": 1
    },
    "src/parser.rs": {
-    "U": 4,
+    "U": 5,
     "I": 3
    },
    "src/lexer.rs": {
@@ -6541,7 +6541,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 46,
+   "line": 51,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6554,7 +6554,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 53,
+   "line": 58,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6567,7 +6567,20 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 59,
+   "line": 64,
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "<module>",
+    "key": "parser.nesting_too_deep",
+    "ordinal": 1
+   },
+   "text": "Nesting depth exceeds the limit of {limit}.",
+   "class": "U",
+   "key": "parser.nesting_too_deep"
+  },
+  {
+   "file": "src/parser.rs",
+   "line": 66,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6580,7 +6593,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1199,
+   "line": 1237,
    "anchor": {
     "file": "src/parser.rs",
     "function": "equality",
@@ -6594,7 +6607,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1223,
+   "line": 1261,
    "anchor": {
     "file": "src/parser.rs",
     "function": "comparison",
@@ -6608,7 +6621,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1241,
+   "line": 1279,
    "anchor": {
     "file": "src/parser.rs",
     "function": "shift",
