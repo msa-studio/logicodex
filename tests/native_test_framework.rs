@@ -144,6 +144,26 @@ fn mixed_file_reports_each_test_in_source_order_then_summary() {
     );
 }
 
+#[test]
+fn runtime_failure_is_fail_and_remaining_tests_still_run() {
+    // Index out of bounds ends the test process with status 70, not 1.
+    let ran = run_test_cmd(
+        "test function oob() -> I64 begin\n\
+             let a: [I64; 2] = [1, 2];\n\
+             let i: I64 = 5;\n\
+             return a[i];\n\
+         end\n\
+         test function fine() -> I64 begin return 0; end\n",
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert_eq!(
+        ran.stdout,
+        "FAIL oob\nPASS fine\n2 tests: 1 passed, 1 failed\n"
+    );
+    assert!(ran.text.contains("logicodex-rt:1001"), "{}", ran.text);
+    assert!(ran.text.contains("status 70"), "{}", ran.text);
+}
+
 // 3. core.assert convention ----------------------------------------------------
 
 #[test]

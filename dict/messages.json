@@ -1087,9 +1087,10 @@
       "class": "U"
     },
     "cli.test_unexpected_exit": {
-      "en": "test `{name}` ended with an unexpected exit status (expected 0 or 1)",
+      "en": "test `{name}` did not exit with status 0 (status {status}; a signal is reported as 128 plus its number)",
       "params": [
-        "name"
+        "name",
+        "status"
       ],
       "class": "U"
     },

@@ -1456,19 +1456,29 @@ fn run_test_entries(
         let status = std::process::Command::new(&exe)
             .status()
             .with_context(|| path_context("cli.test_run_failed", &exe))?;
-        // The synthesized entry returns literal 0 or 1 only (A23-2 R1).
-        match status.code() {
-            Some(0) => println!("PASS {name}"),
-            Some(1) => {
-                failed += 1;
-                println!("FAIL {name}");
-            }
-            _ => {
-                return Err(catalog_error(
+        // Only failing to start the executable is an error. Any started
+        // process that does not exit 0 (including a runtime failure such as 70
+        // or a signal) is a failed test; the run continues with the next one.
+        if status.code() == Some(0) {
+            println!("PASS {name}");
+        } else {
+            failed += 1;
+            println!("FAIL {name}");
+            // Shell convention: a signal is reported as 128 plus its number.
+            let reported = status
+                .code()
+                .or_else(|| {
+                    std::os::unix::process::ExitStatusExt::signal(&status)
+                        .map(|signal| 128 + signal)
+                })
+                .unwrap_or(-1);
+            eprintln!(
+                "{}",
+                messages::render_pair(
                     "cli.test_unexpected_exit",
-                    &[("name", name.clone())],
-                ))
-            }
+                    &[("name", name.clone()), ("status", reported.to_string())],
+                )
+            );
         }
     }
     Ok(failed)

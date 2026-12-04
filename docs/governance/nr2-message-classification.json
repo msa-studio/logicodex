@@ -6437,20 +6437,20 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1468,
+   "line": 1478,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_test_entries",
     "key": "cli.test_unexpected_exit",
     "ordinal": 1
    },
-   "text": "test `{name}` ended with an unexpected exit status (expected 0 or 1)",
+   "text": "test `{name}` did not exit with status 0 (status {status}; a signal is reported as 128 plus its number)",
    "class": "U",
    "key": "cli.test_unexpected_exit"
   },
   {
    "file": "src/main.rs",
-   "line": 1627,
+   "line": 1637,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse_and_analyze_for_target",
@@ -6463,7 +6463,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1640,
+   "line": 1650,
    "anchor": {
     "file": "src/main.rs",
     "function": "print_tokens",
@@ -6476,7 +6476,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1655,
+   "line": 1665,
    "anchor": {
     "file": "src/main.rs",
     "function": "load_lexicon",
@@ -6489,7 +6489,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1664,
+   "line": 1674,
    "anchor": {
     "file": "src/main.rs",
     "function": "ensure_ldx_source",
@@ -6502,7 +6502,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1759,
+   "line": 1769,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -6515,7 +6515,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1764,
+   "line": 1774,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
