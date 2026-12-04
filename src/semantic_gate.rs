@@ -3442,6 +3442,7 @@ mod tests {
                 ),
             ]),
             builtin_provenance: HashMap::new(),
+            tests: Vec::new(),
         }
     }
 
