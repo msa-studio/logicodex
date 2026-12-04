@@ -363,7 +363,7 @@ fn run() -> Result<()> {
         }) => {
             {
                 let _ = pipeline;
-                v130_validate_file(&file, dict.as_deref(), &grant)?;
+                let _ = v130_validate_file(&file, dict.as_deref(), &grant)?;
             }
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
@@ -574,7 +574,10 @@ fn compile(
         &output_path,
         &link_spec,
     )?;
-    println!("Native executable written to {}", output_path.display());
+    // `logicodex test` reports per-test PASS/FAIL lines instead (A23-4).
+    if test_entry.is_none() {
+        println!("Native executable written to {}", output_path.display());
+    }
     if secure {
         write_security_attestation_plan(&output_path)?;
     }
@@ -1284,11 +1287,9 @@ fn lowered_defines_main(module: &hir::HirModule) -> bool {
         .any(|item| matches!(&item.node, hir::HirItem::Function(f) if f.name == "main"))
 }
 
-fn v130_validate_file(file: &Path, dict: Option<&Path>, grant: &[String]) -> Result<()> {
-    v130_validate_file_lowered(file, dict, grant).map(|_| ())
-}
-
-fn v130_validate_file_lowered(
+/// Returns the lowered artifact so `logicodex test` can read its test metadata;
+/// `check` ignores it.
+fn v130_validate_file(
     file: &Path,
     dict: Option<&Path>,
     grant: &[String],
@@ -1399,7 +1400,7 @@ fn run_native_tests(
     }
 
     // Type-check every test (and everything they use) before running any.
-    let lowered = v130_validate_file_lowered(file, dict, grant)?;
+    let lowered = v130_validate_file(file, dict, grant)?;
     let names: Vec<String> = lowered
         .tests
         .iter()

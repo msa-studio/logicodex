@@ -656,6 +656,10 @@ pub struct SymbolTable {
     /// Mangled names of callables declared `public`. A qualified cross-module
     /// call is permitted only if its resolved (mangled) target is in this set.
     public_callables: std::collections::HashSet<String>,
+    /// Callables created by lowering itself (PR-23 test callables). Provenance
+    /// only: user-written names never enter this set, so the reserved-prefix
+    /// guard exempts a generated callable without any name-pattern rule.
+    generated_callables: std::collections::HashSet<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -665,6 +669,14 @@ struct LocalBinding {
 }
 
 impl SymbolTable {
+    pub fn mark_generated_callable(&mut self, name: String) {
+        self.generated_callables.insert(name);
+    }
+
+    pub fn is_generated_callable(&self, name: &str) -> bool {
+        self.generated_callables.contains(name)
+    }
+
     pub fn enter_scope(&mut self) {
         self.locals.push(HashMap::new());
     }
@@ -1364,7 +1376,10 @@ impl<'a> LoweringContext<'a> {
             });
         }
 
-        let mut lowered = self.lower_module_inner(ModuleAst { items: functions }, &generated)?;
+        for name in &generated {
+            self.symbols.mark_generated_callable(name.clone());
+        }
+        let mut lowered = self.lower_module_with_metadata(ModuleAst { items: functions })?;
         for (source_name, callable_name, source_span) in test_sources {
             if let Some(callable) = self.symbols.lookup_callable(&callable_name) {
                 lowered.tests.push(HirTestRecord {
@@ -1582,16 +1597,6 @@ impl<'a> LoweringContext<'a> {
         &mut self,
         module: ModuleAst,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
-        self.lower_module_inner(module, &[])
-    }
-
-    /// `generated` lists the callables this lowering created itself (PR-23
-    /// test callables); they alone are exempt from the reserved-prefix guard.
-    fn lower_module_inner(
-        &mut self,
-        module: ModuleAst,
-        generated: &[String],
-    ) -> Result<LoweredModule, Vec<Diagnostic>> {
         for item in &module.items {
             match &item.node {
                 ItemAst::Function(function) => {
@@ -1599,7 +1604,7 @@ impl<'a> LoweringContext<'a> {
                     // symbol in the mangling namespace, which is what keeps a
                     // user name and a mangled module name from ever colliding.
                     if crate::module_loader::is_reserved_symbol(&function.name)
-                        && !generated.contains(&function.name)
+                        && !self.symbols.is_generated_callable(&function.name)
                     {
                         self.diagnostics
                             .push(reserved_prefix_diagnostic(&function.name, item.span));

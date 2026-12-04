@@ -51,6 +51,7 @@ impl Drop for Tmp {
 
 struct Ran {
     code: Option<i32>,
+    stdout: String,
     text: String,
 }
 
@@ -61,10 +62,12 @@ fn logicodex(args: &[&str], file: &Path) -> Ran {
         .arg(file)
         .output()
         .expect("spawn logicodex");
-    let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    let mut text = stdout.clone();
     text.push_str(&String::from_utf8_lossy(&output.stderr));
     Ran {
         code: output.status.code(),
+        stdout,
         text,
     }
 }
@@ -108,12 +111,7 @@ fn lower(source: &str) -> Result<LoweredModule, String> {
 fn passing_test_reports_pass_and_exits_zero() {
     let ran = run_test_cmd("test function passes() -> I64 begin return 0; end\n");
     assert_eq!(ran.code, Some(0), "{}", ran.text);
-    assert_eq!(
-        lines_with(&ran.text, "PASS "),
-        vec!["PASS passes"],
-        "{}",
-        ran.text
-    );
+    assert_eq!(ran.stdout, "PASS passes\n1 tests: 1 passed, 0 failed\n");
 }
 
 #[test]
@@ -124,10 +122,8 @@ fn failing_tests_report_fail_and_exit_one_including_256() {
         ));
         assert_eq!(ran.code, Some(1), "{name}: {}", ran.text);
         assert_eq!(
-            lines_with(&ran.text, "FAIL "),
-            vec![format!("FAIL {name}")],
-            "{}",
-            ran.text
+            ran.stdout,
+            format!("FAIL {name}\n1 tests: 0 passed, 1 failed\n")
         );
     }
 }
@@ -142,21 +138,9 @@ fn mixed_file_reports_each_test_in_source_order_then_summary() {
          test function gamma() -> I64 begin return 0; end\n",
     );
     assert_eq!(ran.code, Some(1), "{}", ran.text);
-    let results: Vec<&str> = ran
-        .text
-        .lines()
-        .filter(|l| l.starts_with("PASS ") || l.starts_with("FAIL "))
-        .collect();
     assert_eq!(
-        results,
-        vec!["PASS alpha", "FAIL b", "PASS gamma"],
-        "{}",
-        ran.text
-    );
-    assert!(
-        ran.text.contains("3 tests: 2 passed, 1 failed"),
-        "{}",
-        ran.text
+        ran.stdout,
+        "PASS alpha\nFAIL b\nPASS gamma\n3 tests: 2 passed, 1 failed\n"
     );
 }
 
@@ -333,10 +317,8 @@ fn imported_tests_are_dropped_and_helpers_are_usable() {
     let ran = logicodex(&["test"], &root);
     assert_eq!(ran.code, Some(0), "{}", ran.text);
     assert_eq!(
-        lines_with(&ran.text, "PASS "),
-        vec!["PASS uses_helper"],
-        "{}",
-        ran.text
+        ran.stdout,
+        "PASS uses_helper\n1 tests: 1 passed, 0 failed\n"
     );
     assert!(!ran.text.contains("imported_failing"), "{}", ran.text);
 }
@@ -416,7 +398,7 @@ fn io_without_grant_is_denied_and_with_grant_runs() {
     assert!(!denied.text.contains("PASS "), "{}", denied.text);
     let granted = logicodex(&["test", "--grant", "storage.read"], &file);
     assert_eq!(granted.code, Some(0), "{}", granted.text);
-    assert!(granted.text.contains("PASS reads"), "{}", granted.text);
+    assert_eq!(granted.stdout, "PASS reads\n1 tests: 1 passed, 0 failed\n");
 }
 
 // 9. run ---------------------------------------------------------------------------
