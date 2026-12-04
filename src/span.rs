@@ -57,8 +57,8 @@ pub struct Spanned<T> {
 pub struct Diagnostic {
     pub code: DiagnosticCode,
     pub severity: Severity,
-    pub message_ms: String,
-    pub message_en: String,
+    template: &'static str,
+    fields: Vec<(&'static str, String)>,
     pub primary_span: Span,
     pub notes: Vec<DiagnosticNote>,
 }
@@ -72,12 +72,11 @@ impl Diagnostic {
         fields: Vec<(&'static str, String)>,
         primary_span: Span,
     ) -> Self {
-        let (message_ms, message_en) = crate::messages::render(key, &fields);
         Self {
             code,
             severity,
-            message_ms,
-            message_en,
+            template: key,
+            fields,
             primary_span,
             notes: Vec::new(),
         }
@@ -89,11 +88,33 @@ impl Diagnostic {
     }
 
     pub fn message_en(&self) -> String {
-        self.message_en.clone()
+        crate::messages::render_language(self.template, crate::messages::LANG_EN, &self.fields)
     }
 
     pub fn message_ms(&self) -> String {
-        self.message_ms.clone()
+        crate::messages::render_language(self.template, crate::messages::LANG_MS, &self.fields)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        crate::messages::render_language(self.template, language, &self.fields)
+    }
+
+    /// Catalog key this diagnostic renders from.
+    pub fn template(&self) -> &'static str {
+        self.template
+    }
+
+    pub fn fields(&self) -> &[(&'static str, String)] {
+        &self.fields
+    }
+
+    /// Value of the named catalog field, if the diagnostic carries it.
+    pub fn field(&self, name: &str) -> Option<&str> {
+        self.fields
+            .iter()
+            .find(|(field, _)| *field == name)
+            .map(|(_, value)| value.as_str())
     }
 }
 
@@ -194,8 +215,8 @@ impl DiagnosticCode {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiagnosticNote {
     pub span: Option<Span>,
-    pub message_ms: String,
-    pub message_en: String,
+    template: &'static str,
+    fields: Vec<(&'static str, String)>,
 }
 
 impl DiagnosticNote {
@@ -204,19 +225,31 @@ impl DiagnosticNote {
         fields: Vec<(&'static str, String)>,
         span: Option<Span>,
     ) -> Self {
-        let (message_ms, message_en) = crate::messages::render(key, &fields);
         Self {
             span,
-            message_ms,
-            message_en,
+            template: key,
+            fields,
         }
     }
 
     pub fn message_en(&self) -> String {
-        self.message_en.clone()
+        crate::messages::render_language(self.template, crate::messages::LANG_EN, &self.fields)
     }
 
     pub fn message_ms(&self) -> String {
-        self.message_ms.clone()
+        crate::messages::render_language(self.template, crate::messages::LANG_MS, &self.fields)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        crate::messages::render_language(self.template, language, &self.fields)
+    }
+
+    pub fn template(&self) -> &'static str {
+        self.template
+    }
+
+    pub fn fields(&self) -> &[(&'static str, String)] {
+        &self.fields
     }
 }
