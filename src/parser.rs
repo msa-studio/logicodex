@@ -428,12 +428,13 @@ impl Parser {
         )?;
         self.consume(TokenKind::Arrow, "-> I64 (test functions return I64)")?;
         self.consume(TokenKind::TypeI64, "I64 (test functions return I64)")?;
-        let header_end = self.peek().clone();
         let body = self.block()?;
+        // `block` consumed the closing `end`; the span covers the whole declaration.
+        let end = self.previous().clone();
         Ok(Stmt::TestFunction {
             name,
             body,
-            span: Self::span_between(&start, &header_end),
+            span: Self::span_between(&start, &end),
         })
     }
 

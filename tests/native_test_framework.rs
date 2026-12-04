@@ -464,6 +464,25 @@ fn lowering_emits_private_synthesized_functions_and_ordered_root_metadata() {
     }
 }
 
+#[test]
+fn test_record_span_covers_the_whole_declaration_through_closing_end() {
+    let lowered = lower(
+        "test function first() -> I64 begin\n    return 0;\nend\n\
+         test function second() -> I64 begin return 1; end\n",
+    )
+    .expect("lower");
+    let spans: Vec<(u32, u32, u32, u32)> = lowered
+        .tests
+        .iter()
+        .map(|t| {
+            let s = t.source_span;
+            (s.start_line, s.start_col, s.end_line, s.end_col)
+        })
+        .collect();
+    // `test` keyword through the end of the closing `end` token.
+    assert_eq!(spans, vec![(1, 1, 3, 4), (4, 1, 4, 50)]);
+}
+
 // 8. grants ------------------------------------------------------------------------
 
 const READ_TEST: &str = "function code(r: Result<I64, IoError>) -> I64 begin\n\

@@ -6580,7 +6580,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1198,
+   "line": 1199,
    "anchor": {
     "file": "src/parser.rs",
     "function": "equality",
@@ -6594,7 +6594,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1222,
+   "line": 1223,
    "anchor": {
     "file": "src/parser.rs",
     "function": "comparison",
@@ -6608,7 +6608,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 1240,
+   "line": 1241,
    "anchor": {
     "file": "src/parser.rs",
     "function": "shift",
