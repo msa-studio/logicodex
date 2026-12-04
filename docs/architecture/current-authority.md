@@ -204,7 +204,7 @@ the dates they carry. Nothing here reorders the
 |---|---|---|
 | MEM-B (memory) | M13 core with M00 fixed-capacity storage; D1–D3, D5–D11 | [`rfc-stage-b-memory-model.md`](rfc-stage-b-memory-model.md): design approved, model selected (D10); implementation through PR cards; closure predicates plan section 8.1, `NOT CLOSED` (PR-29) |
 | Text | `core.text` Stage 2, `PAPAR` text output | [`rfc-core-text-stage-2.md`](rfc-core-text-stage-2.md): approved with TX-1..TX-10; PR-07, PR-08 |
-| Diagnostics | Catalog foundation subset | [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md): subset approved (DG-1..DG-7); PR-05, PR-19..PR-22 |
+| Diagnostics | Catalog foundation subset | [`diagnostic-message-catalog.md`](diagnostic-message-catalog.md): subset approved (DG-1..DG-7); PR-05, PR-19..PR-22; frozen identity registry (codes, runtime IDs, built-ins, grants, diagnostic API, catalog keys): [`../governance/stage-b-diagnostic-identities.json`](../governance/stage-b-diagnostic-identities.json), enforced by `tests/diag_identity_freeze.rs` |
 | Generics | GN-1..GN-6, D13 | [`rfc-stage-b-generics.md`](rfc-stage-b-generics.md): decided, docs only (PR-02); implementation PR-11, PR-12, not started |
 | I/O | IO-1..IO-7, D15 | [`rfc-stage-b-io.md`](rfc-stage-b-io.md): decided, docs only (PR-03); supersedes [`std-file-io-boundary.md`](std-file-io-boundary.md); implementation PR-17, not started |
 | Numerics | NU-1..NU-5, D12 | [`stage-b-numeric-decisions.md`](stage-b-numeric-decisions.md): decided, docs only (PR-04); [`rfc-f64-typed-input-foundation.md`](rfc-f64-typed-input-foundation.md) implementation authorized only as specified; implementation PR-13..PR-15, not started |
