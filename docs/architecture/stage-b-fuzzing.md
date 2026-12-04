@@ -71,7 +71,7 @@ for run in 1 2; do
   for t in lexer parser hir_lowering semantic_gate; do
     cargo +"$NIGHTLY" fuzz run "$t" --sanitizer none --debug-assertions "fuzz/corpus/$t" -- \
       -runs=20000 -seed=1 -max_len=4096 -timeout=10 -rss_limit_mb=2048 -print_final_stats=1 -keep_seed=1 \
-      2>&1 | tee "/tmp/fuzz-$t-run$run.log" | grep -E 'INITED|Done|stat::number_of_executed_units'
+      2>&1 | tee "/tmp/fuzz-$t-run$run.log" | grep -E 'INITED|DONE|stat::number_of_executed_units'
   done
 done
 ```
@@ -98,6 +98,7 @@ Two consecutive runs at the same head, each starting from a freshly recreated co
    same corpus byte total). `-keep_seed=1` preserves the freshly generated seed corpus, so libFuzzer does
    not minimize it away and carry-over from earlier runs cannot change what is loaded;
 3. the final `cov:` / `ft:` counts are reported, **not required to be equal**.
+   The recorded A24-3 runs do differ; record the line `coverage variance: HashMap RandomState (diagnosed)`.
 
 If (2) fails, the seed procedure is defective and is fixed in PR-24. Equal final coverage is not a pass
 condition: the compiler uses `std::collections::HashMap`/`HashSet` with a per-process random seed, so
