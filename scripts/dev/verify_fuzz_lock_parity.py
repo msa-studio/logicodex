@@ -2,8 +2,9 @@
 """Check that fuzz/Cargo.lock agrees with the root Cargo.lock.
 
 Every package present in both lockfiles must have the same version and
-checksum (D24 section 7). Packages only in fuzz/Cargo.lock (libfuzzer-sys,
-arbitrary, ...) are allowed; the root lock is never changed.
+checksum set (D24 section 7), including no extra versions on either side.
+Packages only in fuzz/Cargo.lock (libfuzzer-sys, arbitrary, ...) or only in
+the root lock are allowed; the root lock is never changed.
 """
 
 from __future__ import annotations
@@ -30,9 +31,9 @@ def mismatches(root: str, fuzz: str) -> list[str]:
     fuzz_packages = packages(fuzz)
     problems = []
     for name in sorted(root_packages.keys() & fuzz_packages.keys()):
-        # A fuzz-only extra version of a shared name is allowed; every root
-        # version must still be present unchanged.
-        if not root_packages[name] <= fuzz_packages[name]:
+        # The version/checksum sets of a shared name must be identical; an
+        # extra or missing version on either side is a mismatch.
+        if root_packages[name] != fuzz_packages[name]:
             problems.append(
                 f"{name}: root {sorted(map(str, root_packages[name]))} "
                 f"!= fuzz {sorted(map(str, fuzz_packages[name]))}"
@@ -60,6 +61,10 @@ def self_test() -> None:
     assert len(mismatches(base, bad_sum)) == 1, "checksum drift is rejected"
     missing = lock(("a", "1.0.0", "aa"), ("logicodex", "0.1.0", None))
     assert mismatches(base, missing) == [], "root-only packages are allowed"
+    extra_version = base + lock(("a", "1.1.0", "a2"))
+    assert len(mismatches(base, extra_version)) == 1, (
+        "an extra fuzz version of a shared package name is rejected"
+    )
     print("verify_fuzz_lock_parity self-test: PASS")
 
 
