@@ -367,6 +367,7 @@ fn infer_stmt_gates(stmt: &Stmt, contract: &mut GateContract) {
             condition,
             then_branch,
             else_branch,
+            ..
         } => {
             infer_expr_gates(condition, contract);
             for s in then_branch {
@@ -512,7 +513,7 @@ fn collect_callee_names(body: &[Stmt]) -> Vec<String> {
 
 fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
     match stmt {
-        Stmt::ExprStmt { value } | Stmt::Print { value } => {
+        Stmt::ExprStmt { value } | Stmt::Print { value, .. } => {
             collect_callees_in_expr(value, out);
         }
         Stmt::Let { value, .. } => {
@@ -525,6 +526,7 @@ fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
             condition,
             then_branch,
             else_branch,
+            ..
         } => {
             collect_callees_in_expr(condition, out);
             for s in then_branch {
@@ -613,7 +615,7 @@ fn collect_callees_in_expr(expr: &Expr, out: &mut Vec<String>) {
 /// Check if a statement contains a call to a specific function name.
 fn stmt_calls_name(stmt: &Stmt, name: &str) -> bool {
     match stmt {
-        Stmt::ExprStmt { value } | Stmt::Print { value } => expr_calls_name(value, name),
+        Stmt::ExprStmt { value } | Stmt::Print { value, .. } => expr_calls_name(value, name),
         Stmt::Let { value, .. } | Stmt::Return { value, .. } | Stmt::Assign { value, .. } => {
             expr_calls_name(value, name)
         }
@@ -621,6 +623,7 @@ fn stmt_calls_name(stmt: &Stmt, name: &str) -> bool {
             condition,
             then_branch,
             else_branch,
+            ..
         } => {
             expr_calls_name(condition, name)
                 || then_branch.iter().any(|s| stmt_calls_name(s, name))
@@ -713,6 +716,7 @@ fn infer_stmt_capabilities(stmt: &Stmt, caps: &mut Capability) {
             condition,
             then_branch,
             else_branch,
+            ..
         } => {
             infer_expr_capabilities(condition, caps);
             for s in then_branch {

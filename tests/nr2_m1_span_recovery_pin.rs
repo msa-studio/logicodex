@@ -173,7 +173,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
-span: file 0:2:5-2:15
+span: file 0:2:8-2:9
 Ralat: Jenis syarat if tidak sepadan: dijangka Bool, diterima Primitive(I64) / Error: if condition type mismatch: expected Bool, got Primitive(I64)
 "#,
     },

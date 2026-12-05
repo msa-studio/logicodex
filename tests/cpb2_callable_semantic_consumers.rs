@@ -943,7 +943,7 @@ fn empty_metadata_map_is_rejected_at_llvm_entry() {
             (
                 DiagnosticCode::CallableMetadataIntegrity,
                 "Error: callable metadata is missing for reference CallableId(0)",
-                Span::unknown(),
+                at(5, 5, 5, 21),
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
@@ -987,7 +987,7 @@ fn plain_hir_codegen_entry_point_fails_closed() {
             (
                 DiagnosticCode::CallableMetadataIntegrity,
                 "Error: callable metadata is missing for reference CallableId(0)",
-                Span::unknown(),
+                at(5, 5, 5, 21),
             ),
         ],
     );

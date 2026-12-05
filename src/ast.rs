@@ -58,6 +58,8 @@ pub enum Stmt {
     },
     Print {
         value: Expr,
+        /// Source span of the complete print statement (keyword to terminator).
+        span: Span,
     },
     Return {
         value: Expr,
@@ -69,6 +71,9 @@ pub enum Stmt {
     },
     If {
         condition: Expr,
+        /// Source span of the condition expression (`Span::unknown()` when the
+        /// statement is synthesized rather than parsed).
+        condition_span: Span,
         then_branch: Vec<Stmt>,
         else_branch: Vec<Stmt>,
     },

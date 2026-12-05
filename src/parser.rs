@@ -697,8 +697,9 @@ impl Parser {
             let beginner = self.allows_beginner_line_terminator(&start.lexeme);
             self.let_statement(beginner, start)?
         } else if self.matches(TokenKind::Print) {
-            let beginner = self.allows_beginner_line_terminator(&self.previous().lexeme);
-            self.print_statement(beginner)?
+            let start = self.previous().clone();
+            let beginner = self.allows_beginner_line_terminator(&start.lexeme);
+            self.print_statement(beginner, start)?
         } else if self.matches(TokenKind::Return) {
             let start = self.previous().clone();
             let beginner = self.allows_beginner_line_terminator(&start.lexeme);
@@ -894,10 +895,14 @@ impl Parser {
         })
     }
 
-    fn print_statement(&mut self, beginner: bool) -> Result<Stmt, ParseError> {
+    fn print_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
         let value = self.expression()?;
         self.consume_statement_terminator("; after print statement", beginner)?;
-        Ok(Stmt::Print { value })
+        let end = self.previous_statement_end();
+        Ok(Stmt::Print {
+            value,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn return_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
@@ -911,7 +916,9 @@ impl Parser {
     }
 
     fn if_statement(&mut self) -> Result<Stmt, ParseError> {
+        let condition_start = self.peek().clone();
         let condition = self.expression()?;
+        let condition_span = Self::span_between(&condition_start, &self.previous_statement_end());
         self.matches(TokenKind::Then);
         self.consume_newlines();
         let then_branch = self.block()?;
@@ -924,6 +931,7 @@ impl Parser {
         };
         Ok(Stmt::If {
             condition,
+            condition_span,
             then_branch,
             else_branch,
         })

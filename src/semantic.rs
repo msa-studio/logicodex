@@ -395,7 +395,7 @@ impl Analyzer {
                     }
                 }
             }
-            Stmt::Print { value } | Stmt::ExprStmt { value } => {
+            Stmt::Print { value, .. } | Stmt::ExprStmt { value } => {
                 self.expression(value)?;
                 Ok(())
             }
@@ -419,6 +419,7 @@ impl Analyzer {
                 condition,
                 then_branch,
                 else_branch,
+                ..
             } => {
                 let ty = self.expression(condition)?;
                 if ty != Type::Bool {
@@ -1235,6 +1236,7 @@ impl Analyzer {
                 condition,
                 then_branch,
                 else_branch,
+                ..
             } => {
                 self.verify_audio_expr(func_name, condition)?;
                 for s in then_branch {

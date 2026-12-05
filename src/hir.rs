@@ -68,6 +68,7 @@ pub enum StmtAst {
     },
     If {
         condition: ExprAst,
+        condition_span: Span,
         then_branch: BlockAst,
         else_branch: Option<BlockAst>,
         control_origin: HirControlOrigin,
@@ -1990,12 +1991,13 @@ impl<'a> LoweringContext<'a> {
             },
             StmtAst::If {
                 condition,
+                condition_span,
                 then_branch,
                 else_branch,
                 control_origin,
             } => HirStmt::If {
                 control_origin,
-                condition: self.lower_expr(condition, span),
+                condition: self.lower_expr(condition, condition_span),
                 then_branch: self.lower_block(then_branch),
                 else_branch: else_branch.map(|b| self.lower_block(b)),
             },
@@ -2860,6 +2862,7 @@ fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     for (condition, body) in conditional.into_iter().rev() {
         let if_stmt = StmtAst::If {
             condition,
+            condition_span: Span::unknown(),
             then_branch: body,
             else_branch: acc.take(),
             control_origin: match_origin,
@@ -2904,6 +2907,7 @@ fn test_entry_main(callable: &str) -> ast::Stmt {
                 op: BinaryOp::Equal,
                 right: Box::new(Expr::Integer(0)),
             },
+            condition_span: span,
             then_branch: vec![Stmt::Return {
                 value: Expr::Integer(0),
                 span,
@@ -2925,6 +2929,7 @@ fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
         | ast::Stmt::Let { span, .. }
         | ast::Stmt::Assign { span, .. }
         | ast::Stmt::Return { span, .. }
+        | ast::Stmt::Print { span, .. }
         | ast::Stmt::Break { span }
         | ast::Stmt::Continue { span } => *span,
         _ => Span::unknown(),
@@ -2951,11 +2956,11 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             ty: declared_type.map(lower_type_ast),
             value: Some(lower_expr_ast(value)),
         },
-        Stmt::Print { value } => StmtAst::Expr(ExprAst::Call {
+        Stmt::Print { value, span } => StmtAst::Expr(ExprAst::Call {
             callee: Box::new(ExprAst::Variable("print".to_string())),
             args: vec![lower_expr_ast(value)],
-            span: Span::unknown(),
-            arg_spans: vec![Span::unknown()],
+            span,
+            arg_spans: vec![span],
         }),
         Stmt::Return { value, .. } => StmtAst::Return(Some(lower_expr_ast(value))),
         Stmt::ExprStmt { value } => StmtAst::Expr(lower_expr_ast(value)),
@@ -2965,10 +2970,12 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         },
         Stmt::If {
             condition,
+            condition_span,
             then_branch,
             else_branch,
         } => StmtAst::If {
             condition: lower_expr_ast(condition),
+            condition_span,
             control_origin: HirControlOrigin::Plain,
             then_branch: BlockAst {
                 statements: then_branch.into_iter().map(lower_spanned_stmt).collect(),
@@ -4038,7 +4045,7 @@ impl Monomorphizer {
                 self.reject_reserved_name(&name);
                 self.define(&name, expected.or(inferred));
             }
-            Stmt::Print { value } | Stmt::ExprStmt { value } => {
+            Stmt::Print { value, .. } | Stmt::ExprStmt { value } => {
                 self.walk_expr(value, None);
             }
             Stmt::Return { value, span } => {
@@ -4050,6 +4057,7 @@ impl Monomorphizer {
                 condition,
                 then_branch,
                 else_branch,
+                ..
             } => {
                 self.walk_expr(condition, None);
                 self.walk_block(then_branch);
@@ -4270,6 +4278,7 @@ impl Monomorphizer {
         for (condition, body) in conditions.into_iter().rev() {
             chain = vec![Stmt::If {
                 condition,
+                condition_span: Span::unknown(),
                 then_branch: body,
                 else_branch: chain,
             }];

@@ -107,3 +107,32 @@ fn debug_keeps_the_rendered_message_shape() {
     assert!(debug.contains("message_en: \"Error: Name 'total' was not found\""));
     assert!(debug.ends_with("notes: [] }"));
 }
+
+/// F-DIAG-001 residual (A26b1): `main.rs` recovers no span from rendered prose.
+/// Every `TypeMismatch` diagnostic reaches the CLI with a span from HIR, so the
+/// keyword-matching recovery was deleted; this guards against its return.
+#[test]
+fn main_rs_span_recovery_reads_no_rendered_prose() {
+    let source = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs"))
+        .expect("read src/main.rs");
+    let start = source
+        .find("fn is_unknown_span")
+        .expect("span recovery section present");
+    let end = source[start..]
+        .find("fn hir_lowering_error")
+        .map(|offset| start + offset)
+        .expect("span recovery section end");
+    let section = &source[start..end];
+    for forbidden in [
+        "message_ms()",
+        "message_en()",
+        "to_lowercase()",
+        "semantic_type_mismatch_span",
+        "source_span_for_first_line_keyword",
+    ] {
+        assert!(
+            !section.contains(forbidden),
+            "span recovery must not match rendered prose: found `{forbidden}`"
+        );
+    }
+}

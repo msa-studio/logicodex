@@ -1644,7 +1644,7 @@ impl SemanticContext {
                 ..
             } => {
                 self.check_expression(condition, signatures);
-                self.check_condition_type(condition, stmt.span, "if");
+                self.check_condition_type(condition, condition.span, "if");
                 let before = self.affine_states.clone();
                 let mut then_flow = self.check_block(then_branch, signatures);
                 let after_then = std::mem::replace(&mut self.affine_states, before.clone());
