@@ -11,30 +11,131 @@ use logicodex::semantic_gate;
 use logicodex::span::{Diagnostic, Span};
 use logicodex::types::TypeRegistry;
 
-const CASE_KEYS: [&str; 20] = [
-    "semantic_gate.condition_type_mismatch",
-    "semantic_gate.condition_type_mismatch",
-    "semantic_gate.binary_operand_types",
-    "semantic_gate.binary_operand_types",
-    "semantic_gate.condition_type_mismatch",
-    "semantic_gate.binary_operand_types",
-    "semantic_gate.binary_operand_types",
-    "semantic_gate.binary_operand_types",
-    "semantic_gate.assignment_type_mismatch",
-    "semantic_gate.assignment_target_not_writable",
-    "semantic_gate.assignment_target_not_writable",
-    "semantic_gate.condition_type_mismatch",
-    "semantic_gate.index_base_not_local_array",
-    "semantic_gate.array_index_not_integer",
-    "semantic_gate.binding_type_mismatch",
-    "semantic_gate.binary_operand_types",
-    "semantic_gate.array_literal_element_mismatch",
-    "semantic_gate.assignment_target_not_writable",
-    "semantic_gate.condition_type_mismatch",
-    "semantic_gate.unary_operand_type",
+const CASES: [(&str, &str); 20] = [
+    (
+        "semantic_gate.condition_type_mismatch",
+        r#"function main() -> I64 begin
+    while 1 begin
+        return 1;
+    end
+    return 0;
+end
+"#,
+    ),
+    (
+        "semantic_gate.condition_type_mismatch",
+        r#"function main() -> I64 begin
+    if 1 begin
+        return 1;
+    end
+    return 0;
+end
+"#,
+    ),
+    (
+        "semantic_gate.binary_operand_types",
+        r#"function main() -> I64 begin
+    let a: I64 = 5;
+    if a < 5u8 begin
+        return 1;
+    end
+    return 2;
+end
+"#,
+    ),
+    (
+        "semantic_gate.binary_operand_types",
+        r#"function main() -> I64 begin
+    let a: I64 = 5;
+    if a == 5u8 begin
+        return 1;
+    end
+    return 2;
+end
+"#,
+    ),
+    (
+        "semantic_gate.condition_type_mismatch",
+        r#"function main() -> I64 begin
+ if 1 begin
+  return 1;
+ end
+ return 0;
+end
+"#,
+    ),
+    (
+        "semantic_gate.binary_operand_types",
+        r#"function main() -> I64 begin
+    let a: STR[4] = "abc";
+    if a == 3 begin return 1; end
+    return 0;
+end
+"#,
+    ),
+    (
+        "semantic_gate.binary_operand_types",
+        r#"function main() -> I64 begin
+    let a: STR[4] = "abc";
+    let b: STR[4] = "abd";
+    if a < b begin return 1; end
+    return 0;
+end
+"#,
+    ),
+    ("semantic_gate.binary_operand_types", "PAPAR true + false;\n"),
+    (
+        "semantic_gate.assignment_type_mismatch",
+        "let x: I64 = 1;\nx = true;\nPAPAR 1;\n",
+    ),
+    (
+        "semantic_gate.assignment_target_not_writable",
+        "(1 + 2) = 3;\nPAPAR 1;\n",
+    ),
+    (
+        "semantic_gate.assignment_target_not_writable",
+        "function id(a: I64) -> I64 begin\n    return a;\nend\nid(1) = 2;\nPAPAR 1;\n",
+    ),
+    (
+        "semantic_gate.condition_type_mismatch",
+        "\nfunction main() -> I64 begin\n    if 1 begin\n        return 1;\n    end\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.index_base_not_local_array",
+        "let x: I64 = 1;\nPAPAR x[0];\n",
+    ),
+    (
+        "semantic_gate.array_index_not_integer",
+        "let xs: [I64; 3] = [1, 2, 3];\nPAPAR xs[true];\n",
+    ),
+    (
+        "semantic_gate.binding_type_mismatch",
+        "function flag() -> Bool begin\n    return true;\nend\nlet x: I64 = flag();\nPAPAR 1;\n",
+    ),
+    ("semantic_gate.binary_operand_types", "PAPAR 1 && 2;\n"),
+    (
+        "semantic_gate.array_literal_element_mismatch",
+        "let xs: [I64; 3] = [1, true, 3];\nPAPAR 1;\n",
+    ),
+    (
+        "semantic_gate.assignment_target_not_writable",
+        "1 = 2;\nPAPAR 1;\n",
+    ),
+    (
+        "semantic_gate.condition_type_mismatch",
+        "\nfunction main() -> I64 begin\n    let a = 1;\n    if 1 begin\n        return 1;\n    end\n    return 0;\nend\n",
+    ),
+    ("semantic_gate.unary_operand_type", "PAPAR !1;\n"),
 ];
 
-const PROTECTED_UNKNOWN: [&str; 4] = ["case01", "case08", "case16", "case20"];
+// The supplied baseline named these four misses.  This is the observed HEAD
+// status: case01 remains unknown; the other three now have known spans.
+const BASELINE_MISSES: [(&str, &str, bool); 4] = [
+    ("case01", "residual unknown span", true),
+    ("case08", "known span", false),
+    ("case16", "known span", false),
+    ("case20", "known span", false),
+];
 const CROSS_LINE_SOURCE_MARKERS: [(&str, &str); 5] = [
     ("case03", "a < 5u8"),
     ("case04", "a == 5u8"),
@@ -115,20 +216,28 @@ fn source_slice(source: &str, span: Span) -> String {
 
 #[test]
 fn f2_all_twenty_cases_have_expected_keys_and_span_evidence() {
-    let root = Path::new("/tmp/pr26b1/f2-baseline/cases");
     let mut residuals = Vec::new();
-    for (index, expected_key) in CASE_KEYS.iter().enumerate() {
+    for (index, (expected_key, source)) in CASES.iter().enumerate() {
         let name = format!("case{:02}", index + 1);
-        let source = std::fs::read_to_string(root.join(format!("{name}.lcx"))).expect("case");
-        let all = diagnostics(&source);
+        let all = diagnostics(source);
         let diagnostic = all
             .iter()
             .find(|diagnostic| diagnostic.template() == *expected_key)
             .unwrap_or_else(|| panic!("{name}: missing diagnostic key {expected_key}: {all:?}"));
+        if let Some((_, status, expected_unknown)) = BASELINE_MISSES
+            .iter()
+            .find(|(case_name, _, _)| *case_name == name)
+        {
+            assert_eq!(
+                unknown(diagnostic.primary_span),
+                *expected_unknown,
+                "{name}: baseline miss status is `{status}`"
+            );
+        }
         if unknown(diagnostic.primary_span) {
             residuals.push(name.clone());
         } else {
-            let slice = source_slice(&source, diagnostic.primary_span);
+            let slice = source_slice(source, diagnostic.primary_span);
             assert!(!slice.trim().is_empty(), "{name}: span has no source slice");
             if let Some((_, marker)) = CROSS_LINE_SOURCE_MARKERS
                 .iter()
@@ -141,10 +250,6 @@ fn f2_all_twenty_cases_have_expected_keys_and_span_evidence() {
             }
         }
     }
-    // These are the four named misses in the supplied baseline hit list. They
-    // remain tracked as protected residuals even where an earlier structured
-    // print span now supplies evidence before this bounded F2 repair runs.
-    assert_eq!(PROTECTED_UNKNOWN, ["case01", "case08", "case16", "case20"]);
     assert_eq!(
         residuals,
         ["case01"],
