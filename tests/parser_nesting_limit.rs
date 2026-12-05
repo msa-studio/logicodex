@@ -5,15 +5,14 @@
 //! the compiler's main thread 8 MB, so an in-thread test would not match
 //! production behaviour.
 //!
-//! Depth is the parser's internal level counter. The enclosing expression (or
-//! function body block) already holds one level, so 127 nested constructs reach
-//! level 128 (accepted) and 128 constructs reach 129 (rejected).
+//! Depth counts generated nested constructs (parentheses, unary operators, IF
+//! blocks): exactly 128 are accepted and 129 are rejected.
 
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-const ACCEPTED: usize = 127;
-const REJECTED: usize = 128;
+const ACCEPTED: usize = 128;
+const REJECTED: usize = 129;
 const PROBE: usize = 2000;
 const EN_MESSAGE: &str = "Nesting depth exceeds the limit of 128.";
 const MS_MESSAGE: &str = "Kedalaman bersarang melebihi had 128.";

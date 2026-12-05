@@ -96,11 +96,14 @@ impl Parser {
     }
 
     /// Run `f` one nesting level deeper; the level is released on every exit path.
+    /// The enclosing expression or function body already holds one level, so the
+    /// limit applies to the constructs generated inside it: 128 are accepted, 129
+    /// rejected.
     fn nested<T>(
         &mut self,
         f: impl FnOnce(&mut Self) -> Result<T, ParseError>,
     ) -> Result<T, ParseError> {
-        if self.nesting_depth >= MAX_NESTING_DEPTH {
+        if self.nesting_depth > MAX_NESTING_DEPTH {
             return Err(ParseError::NestingTooDeep);
         }
         self.nesting_depth += 1;
