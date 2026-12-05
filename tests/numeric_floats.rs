@@ -3,8 +3,9 @@
 //! Decimal literals (unsuffixed = F64, `f32`/`f64` suffixes), F32/F64 typing,
 //! typed inputs (parameters, returns, fields, array elements) and the NU-3
 //! float casts run through the production CLI (source -> HIR -> `semantic_gate`
-//! -> LLVM). Floating arithmetic, comparison and libm are out of scope: values
-//! are observed through casts, whose results are exact integers.
+//! -> LLVM). Float arithmetic and comparison (PR-26a, NU-6) live in
+//! `tests/float_arithmetic.rs`; libm and float `%` stay out of scope. Values
+//! here are observed through casts, whose results are exact integers.
 //!
 //! Source cannot construct NaN or infinity (such literals are rejected), so the
 //! NaN -> 0 and infinity saturation rules are pinned by the codegen unit test
@@ -416,7 +417,9 @@ fn implicit_integer_to_float_is_rejected_for_ffi_arguments() {
 }
 
 #[test]
-fn floating_operations_stay_out_of_scope() {
+fn float_arithmetic_and_comparison_are_accepted_but_mixed_stays_rejected() {
+    // PR-26a (NU-6): same-type float operations are accepted; the full matrix
+    // is in `tests/float_arithmetic.rs`.
     for (name, body) in [
         ("add", "let a: F64 = 1.0;\n    let b: F64 = a + a;"),
         ("negate", "let a: F64 = 1.0;\n    let b: F64 = -a;"),
@@ -426,23 +429,21 @@ fn floating_operations_stay_out_of_scope() {
             "not_equal_f32",
             "let a: F32 = 1.0f32;\n    let b: Bool = a != a;",
         ),
-        (
-            "equal_mixed",
-            "let a: F64 = 1.0;\n    let b: Bool = a == 1;",
-        ),
     ] {
-        let (ok, text) = check(name, &main_returning(&format!("    {body}\n    return 0;")));
-        assert!(!ok, "{name}: float operation must be rejected\n{text}");
+        assert_accepted(name, &main_returning(&format!("    {body}\n    return 0;")));
     }
+    let (ok, text) = check(
+        "equal_mixed",
+        &main_returning("    let a: F64 = 1.0;\n    let b: Bool = a == 1;\n    return 0;"),
+    );
+    assert!(!ok, "int/float mixed equality must be rejected\n{text}");
 }
 
 #[test]
-fn float_equality_diagnostic_is_bilingual() {
-    assert_rejected(
-        "equal_msg",
-        &main_returning("    let a: F64 = 1.0;\n    let b: Bool = a == a;\n    return 0;"),
-        "Perbandingan nombor titik terapung",
-    );
+fn float_unsupported_operation_diagnostic_is_bilingual() {
+    let source = main_returning("    let a: F64 = 1.0;\n    let b: F64 = a % a;\n    return 0;");
+    assert_rejected("rem_msg", &source, "Operasi nombor titik terapung");
+    assert_rejected("rem_msg_en", &source, "Floating-point operation");
 }
 
 // 3. Typed inputs: parameters, returns, fields, arrays -----------------------

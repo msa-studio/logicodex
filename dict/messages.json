@@ -453,7 +453,7 @@
       "class": "U"
     },
     "semantic_gate.float_operation_unsupported": {
-      "en": "Error: Floating-point comparison ({left} and {right}) is not supported yet",
+      "en": "Error: Floating-point operation ({left} and {right}) is not supported yet",
       "params": [
         "left",
         "right"

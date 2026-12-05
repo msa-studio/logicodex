@@ -2557,6 +2557,11 @@ impl SemanticContext {
             }
         }
 
+        if self.is_float_type(left.ty.id) || self.is_float_type(right.ty.id) {
+            self.check_float_binary_operator(op, left, right, span);
+            return;
+        }
+
         if self.is_unknown_type(left.ty.id) || self.is_unknown_type(right.ty.id) {
             return;
         }
@@ -2607,23 +2612,57 @@ impl SemanticContext {
                     if !(self.is_text_operand(left) && self.is_text_operand(right)) {
                         self.push_binary_operator_error(span, "text", left.ty.id, right.ty.id);
                     }
-                } else if self.is_float_type(left.ty.id) || self.is_float_type(right.ty.id) {
-                    // Floating arithmetic and comparison are outside the PR-15
-                    // foundation; bitwise equality would be wrong for NaN and -0.0.
-                    self.push_error(
-                        DiagnosticCode::TypeMismatch,
-                        span,
-                        "semantic_gate.float_operation_unsupported",
-                        &[
-                            ("left", self.type_label(left.ty.id)),
-                            ("right", self.type_label(right.ty.id)),
-                        ],
-                    );
                 } else if self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id) {
                     if !self.integer_operands_match(left, right) {
                         self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
                     }
                 } else if !self.types_compatible(left.ty.id, right.ty.id) {
+                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                }
+            }
+        }
+    }
+
+    /// NU-6: `+ - * /` and the six comparisons accept two operands of the same
+    /// float type. `%`, bitwise operators and shifts stay unsupported. An
+    /// `Unknown` partner is rejected here so codegen never applies an integer
+    /// operation to float bits. Float division is never folded or inspected.
+    fn check_float_binary_operator(
+        &mut self,
+        op: &BinaryOpAst,
+        left: &HirExpr,
+        right: &HirExpr,
+        span: Span,
+    ) {
+        let either_unknown = self.is_unknown_type(left.ty.id) || self.is_unknown_type(right.ty.id);
+        match op {
+            BinaryOpAst::Mod
+            | BinaryOpAst::BitAnd
+            | BinaryOpAst::BitOr
+            | BinaryOpAst::BitXor
+            | BinaryOpAst::ShiftLeft
+            | BinaryOpAst::ShiftRight => self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.float_operation_unsupported",
+                &[
+                    ("left", self.type_label(left.ty.id)),
+                    ("right", self.type_label(right.ty.id)),
+                ],
+            ),
+            BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr => {
+                if either_unknown {
+                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                } else {
+                    self.push_binary_operator_error(span, "Bool", left.ty.id, right.ty.id);
+                }
+            }
+            _ => {
+                if either_unknown {
+                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                } else if !(self.is_numeric_type(left.ty.id) && self.is_numeric_type(right.ty.id)) {
+                    self.push_binary_operator_error(span, "numeric", left.ty.id, right.ty.id);
+                } else if !self.types.is_equivalent(left.ty.id, right.ty.id) {
                     self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
                 }
             }
@@ -2653,8 +2692,8 @@ impl SemanticContext {
 
         match op {
             crate::hir::UnaryOpAst::Negate => {
-                if !self.is_integer_type(operand.ty.id) {
-                    self.push_unary_operator_error(span, "integer", operand.ty.id);
+                if !self.is_numeric_type(operand.ty.id) {
+                    self.push_unary_operator_error(span, "numeric", operand.ty.id);
                 }
             }
             crate::hir::UnaryOpAst::LogicalNot => {
