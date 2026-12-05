@@ -64,7 +64,7 @@
     "semantic_gate.inout_argument_not_local": "Ralat: Argumen `inout` mestilah pembolehubah tempatan yang lengkap",
     "semantic_gate.invalid_cast": "Ralat: Cast tidak sah: tidak boleh cast {source} kepada {target}",
     "semantic_gate.float_literal_out_of_range": "Ralat: Literal perpuluhan di luar julat terhingga jenis {type}",
-    "semantic_gate.float_operation_unsupported": "Ralat: Perbandingan nombor titik terapung ({left} dan {right}) belum disokong",
+    "semantic_gate.float_operation_unsupported": "Ralat: Operasi nombor titik terapung ({left} dan {right}) belum disokong",
     "semantic_gate.io_capability_denied": "Ralat: Intrinsik I/O `{name}` memerlukan keupayaan `{capability}`; berikan dengan `--grant {capability}` atau `[capabilities] {manifest_key} = true` dalam logicodex.toml",
     "semantic_gate.io_unavailable_on_target": "Ralat: Intrinsik I/O `{name}` tidak tersedia pada kelas sasaran `{target}`; I/O hanya tersedia pada Linux x86_64 berhos",
     "semantic_gate.literal_out_of_range": "Ralat: Literal integer {value} di luar julat jenis {type}",

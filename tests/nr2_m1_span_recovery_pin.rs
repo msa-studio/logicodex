@@ -412,7 +412,7 @@ end
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
 span: file 0:2:5-2:18
-Ralat: Jenis operand operator unari tidak sah: dijangka integer, diterima Primitive(Bool) / Error: Invalid unary operator operand type: expected integer, got Primitive(Bool)
+Ralat: Jenis operand operator unari tidak sah: dijangka numeric, diterima Primitive(Bool) / Error: Invalid unary operator operand type: expected numeric, got Primitive(Bool)
 code: TypeMismatch
 span: file 0:2:5-2:18
 Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)

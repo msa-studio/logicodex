@@ -1473,6 +1473,56 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
+    /// NU-6 float `+ - * /` and comparisons on working bit patterns; `None` for
+    /// operators the gate rejects on floats (`%`, bitwise, shifts, logical).
+    /// `!=` is the unordered `une` so that `NaN != NaN` holds; every other
+    /// comparison is ordered.
+    fn emit_float_binary(
+        &self,
+        op: &crate::hir::BinaryOpAst,
+        l: IntValue<'ctx>,
+        r: IntValue<'ctx>,
+        prim: PrimitiveType,
+    ) -> Option<Result<IntValue<'ctx>>> {
+        use crate::hir::BinaryOpAst as Op;
+        use inkwell::FloatPredicate as P;
+        let predicate = match op {
+            Op::Eq => P::OEQ,
+            Op::NotEq => P::UNE,
+            Op::Lt => P::OLT,
+            Op::Lte => P::OLE,
+            Op::Gt => P::OGT,
+            Op::Gte => P::OGE,
+            Op::Add | Op::Sub | Op::Mul | Op::Div => {
+                return Some((|| {
+                    let (lf, rf) = (
+                        self.working_to_float(l, prim)?,
+                        self.working_to_float(r, prim)?,
+                    );
+                    let b = &self.builder;
+                    let result = match op {
+                        Op::Add => b.build_float_add(lf, rf, "faddtmp")?,
+                        Op::Sub => b.build_float_sub(lf, rf, "fsubtmp")?,
+                        Op::Mul => b.build_float_mul(lf, rf, "fmultmp")?,
+                        _ => b.build_float_div(lf, rf, "fdivtmp")?,
+                    };
+                    self.float_abi_to_working(result)
+                })());
+            }
+            _ => return None,
+        };
+        Some((|| {
+            let (lf, rf) = (
+                self.working_to_float(l, prim)?,
+                self.working_to_float(r, prim)?,
+            );
+            let cmp = self
+                .builder
+                .build_float_compare(predicate, lf, rf, "fcmptmp")?;
+            Ok(self.bool_to_i64(cmp))
+        })())
+    }
+
     /// Working float bits of `ty` as a native LLVM float value.
     fn working_to_float(
         &self,
@@ -1794,6 +1844,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
                 let l = self.emit_hir_expr(left, func)?;
                 let r = self.emit_hir_expr(right, func)?;
+                if let Some(prim) = self.float_primitive(left.ty) {
+                    if let Some(result) = self.emit_float_binary(op, l, r, prim) {
+                        return result;
+                    }
+                }
                 let result = (match op {
                     BinaryOpAst::Add => self.builder.build_int_add(l, r, "addtmp").context("add"),
                     BinaryOpAst::Sub => self.builder.build_int_sub(l, r, "subtmp").context("sub"),
@@ -1841,6 +1896,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             HirExprKind::Unary { op, expr } => {
                 let val = self.emit_hir_expr(expr, func)?;
+                if let (UnaryOpAst::Negate, Some(prim)) = (op, self.float_primitive(expr.ty)) {
+                    // `fneg` flips only the sign bit; `0.0 - x` would turn +0.0 into +0.0.
+                    let float = self.working_to_float(val, prim)?;
+                    let negated = self.builder.build_float_neg(float, "fnegtmp")?;
+                    return self.float_abi_to_working(negated);
+                }
                 let result = (match op {
                     UnaryOpAst::Negate => self.builder.build_int_neg(val, "negtmp").context("neg"),
                     UnaryOpAst::LogicalNot => {
