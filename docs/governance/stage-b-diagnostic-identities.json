@@ -612,6 +612,20 @@
    "semantic_gate.unary_operand_type",
    "semantic_gate.unit_call_used_as_value",
    "semantic_gate.unit_function_returns_value"
+  ],
+  "label_count": 11,
+  "label_ids": [
+   "actor_capture",
+   "actor_capture_inout",
+   "bool",
+   "channel_send",
+   "channel_try_send",
+   "fixed_array_non_text",
+   "integer",
+   "integer_comparison",
+   "matching",
+   "numeric",
+   "text"
   ]
  },
  "planned_unimplemented": [],

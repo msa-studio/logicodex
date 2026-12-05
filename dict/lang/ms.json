@@ -178,7 +178,14 @@
   "labels": {
     "actor_capture": "tangkapan aktor",
     "actor_capture_inout": "tangkapan aktor inout",
+    "bool": "Bool",
     "channel_send": "hantar saluran",
-    "channel_try_send": "cuba-hantar saluran"
+    "channel_try_send": "cuba-hantar saluran",
+    "fixed_array_non_text": "tatasusunan tetap dengan unsur bukan teks",
+    "integer": "integer",
+    "integer_comparison": "perbandingan integer",
+    "matching": "sepadan",
+    "numeric": "numerik",
+    "text": "teks"
   }
 }

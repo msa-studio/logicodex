@@ -945,6 +945,35 @@ fn catalog_keys_at_freeze_are_never_removed_or_renamed() {
         missing.is_empty(),
         "frozen catalog keys removed or renamed: {missing:?}"
     );
+    let frozen_labels = strings(&catalog["label_ids"]);
+    assert_eq!(
+        catalog["label_count"].as_u64(),
+        Some(frozen_labels.len() as u64)
+    );
+    let live_labels: BTreeSet<String> = canonical["labels"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    let missing: Vec<_> = frozen_labels
+        .iter()
+        .filter(|id| !live_labels.contains(*id))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "frozen catalog labels removed or renamed: {missing:?}"
+    );
+    for id in &frozen_labels {
+        for language in ["en", "ms"] {
+            assert!(
+                logicodex::messages::catalog()
+                    .label(id, language)
+                    .is_some_and(|t| !t.is_empty()),
+                "label {id}: missing {language}"
+            );
+        }
+    }
     for key in &frozen {
         let entry = &canonical["messages"][key];
         assert!(

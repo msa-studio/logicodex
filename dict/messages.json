@@ -178,6 +178,9 @@
         "left",
         "right"
       ],
+      "label_params": [
+        "expected"
+      ],
       "class": "U"
     },
     "semantic_gate.binding_type_mismatch": {
@@ -413,6 +416,9 @@
         "expected",
         "actual"
       ],
+      "label_params": [
+        "expected"
+      ],
       "class": "U"
     },
     "semantic_gate.generic_affine_copy": {
@@ -631,6 +637,9 @@
       "params": [
         "expected",
         "actual"
+      ],
+      "label_params": [
+        "expected"
       ],
       "class": "U"
     },
@@ -1247,11 +1256,32 @@
     "actor_capture_inout": {
       "en": "inout actor capture"
     },
+    "bool": {
+      "en": "Bool"
+    },
     "channel_send": {
       "en": "channel send"
     },
     "channel_try_send": {
       "en": "channel try-send"
+    },
+    "fixed_array_non_text": {
+      "en": "fixed array of non-text elements"
+    },
+    "integer": {
+      "en": "integer"
+    },
+    "integer_comparison": {
+      "en": "integer comparison"
+    },
+    "matching": {
+      "en": "matching"
+    },
+    "numeric": {
+      "en": "numeric"
+    },
+    "text": {
+      "en": "text"
     }
   }
 }

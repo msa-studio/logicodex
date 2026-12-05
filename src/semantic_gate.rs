@@ -14,19 +14,13 @@ use crate::hir::{
     BinaryOpAst, HirBlock, HirCallableKind, HirCallableSignature, HirCallableValueUse, HirExpr,
     HirExprKind, HirItem, HirModule, HirStmt, LiteralAst, LoweredModule, SymbolTable,
 };
+use crate::messages::label;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
 use crate::types::{CallableId, TypeId, TypeRegistry};
 use std::collections::HashMap;
 
 /// M13 D8: largest owned-text capacity accepted in Stage B.
 const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;
-
-/// Boundary label ids of the thread-boundary diagnostics (catalog `labels`).
-mod boundary_label {
-    pub const CHANNEL_SEND: &str = "channel_send";
-    pub const CHANNEL_TRY_SEND: &str = "channel_try_send";
-    pub const ACTOR_CAPTURE: &str = "actor_capture";
-}
 
 /// Affine ownership state of an aggregate (`Struct` / `Array`) local.
 /// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
@@ -697,7 +691,7 @@ impl SemanticContext {
                     &[
                         ("name", "array_len".to_string()),
                         ("position", "1".to_string()),
-                        ("expected", "fixed array of non-text elements".to_string()),
+                        ("expected", label::FIXED_ARRAY_NON_TEXT.to_string()),
                         ("actual", self.type_label(arg.ty.id)),
                     ],
                 );
@@ -2227,7 +2221,7 @@ impl SemanticContext {
             } => {
                 for arg in args {
                     self.check_expression(arg, signatures);
-                    self.check_thread_boundary(arg, boundary_label::ACTOR_CAPTURE);
+                    self.check_thread_boundary(arg, label::ACTOR_CAPTURE);
                 }
                 self.check_spawn_target(actor_name, *actor_callable, args, expr.span, signatures);
             }
@@ -2236,7 +2230,7 @@ impl SemanticContext {
                 value,
             } => {
                 self.check_expression(value, signatures);
-                self.check_thread_boundary(value, boundary_label::CHANNEL_TRY_SEND);
+                self.check_thread_boundary(value, label::CHANNEL_TRY_SEND);
             }
             HirExprKind::ResultOk { value }
             | HirExprKind::ResultErr { value }
@@ -2246,7 +2240,7 @@ impl SemanticContext {
             HirExprKind::ChannelSend { channel, value } => {
                 self.check_expression(channel, signatures);
                 self.check_expression(value, signatures);
-                self.check_thread_boundary(value, boundary_label::CHANNEL_SEND);
+                self.check_thread_boundary(value, label::CHANNEL_SEND);
             }
             HirExprKind::Sleep { duration_ms } => self.check_expression(duration_ms, signatures),
             HirExprKind::ChannelTimeoutRecv {
@@ -2643,30 +2637,30 @@ impl SemanticContext {
             | BinaryOpAst::ShiftLeft
             | BinaryOpAst::ShiftRight => {
                 if !(self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id)) {
-                    self.push_binary_operator_error(span, "integer", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::INTEGER, left.ty.id, right.ty.id);
                 } else if !matches!(op, BinaryOpAst::ShiftLeft | BinaryOpAst::ShiftRight)
                     && !self.integer_operands_match(left, right)
                 {
                     // NU-3: no implicit conversion for suffixed/cast operands. A shift
                     // count is not an operand conversion and keeps its type.
-                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 }
             }
             BinaryOpAst::Lt | BinaryOpAst::Lte | BinaryOpAst::Gt | BinaryOpAst::Gte => {
                 if !(self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id)) {
                     self.push_binary_operator_error(
                         span,
-                        "integer comparison",
+                        label::INTEGER_COMPARISON,
                         left.ty.id,
                         right.ty.id,
                     );
                 } else if !self.integer_operands_match(left, right) {
-                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 }
             }
             BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr => {
                 if !(self.is_bool_type(left.ty.id) && self.is_bool_type(right.ty.id)) {
-                    self.push_binary_operator_error(span, "Bool", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::BOOL, left.ty.id, right.ty.id);
                 }
             }
             BinaryOpAst::Eq | BinaryOpAst::NotEq => {
@@ -2675,14 +2669,19 @@ impl SemanticContext {
                 {
                     // TX-8: text equality across capacities and with a literal.
                     if !(self.is_text_operand(left) && self.is_text_operand(right)) {
-                        self.push_binary_operator_error(span, "text", left.ty.id, right.ty.id);
+                        self.push_binary_operator_error(span, label::TEXT, left.ty.id, right.ty.id);
                     }
                 } else if self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id) {
                     if !self.integer_operands_match(left, right) {
-                        self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                        self.push_binary_operator_error(
+                            span,
+                            label::MATCHING,
+                            left.ty.id,
+                            right.ty.id,
+                        );
                     }
                 } else if !self.types_compatible(left.ty.id, right.ty.id) {
-                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 }
             }
         }
@@ -2717,18 +2716,18 @@ impl SemanticContext {
             ),
             BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr => {
                 if either_unknown {
-                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 } else {
-                    self.push_binary_operator_error(span, "Bool", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::BOOL, left.ty.id, right.ty.id);
                 }
             }
             _ => {
                 if either_unknown {
-                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 } else if !(self.is_numeric_type(left.ty.id) && self.is_numeric_type(right.ty.id)) {
-                    self.push_binary_operator_error(span, "numeric", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::NUMERIC, left.ty.id, right.ty.id);
                 } else if !self.types.is_equivalent(left.ty.id, right.ty.id) {
-                    self.push_binary_operator_error(span, "matching", left.ty.id, right.ty.id);
+                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 }
             }
         }
@@ -2758,12 +2757,12 @@ impl SemanticContext {
         match op {
             crate::hir::UnaryOpAst::Negate => {
                 if !self.is_numeric_type(operand.ty.id) {
-                    self.push_unary_operator_error(span, "numeric", operand.ty.id);
+                    self.push_unary_operator_error(span, label::NUMERIC, operand.ty.id);
                 }
             }
             crate::hir::UnaryOpAst::LogicalNot => {
                 if !self.is_bool_type(operand.ty.id) {
-                    self.push_unary_operator_error(span, "Bool", operand.ty.id);
+                    self.push_unary_operator_error(span, label::BOOL, operand.ty.id);
                 }
             }
             crate::hir::UnaryOpAst::AddressOf | crate::hir::UnaryOpAst::Deref => {}

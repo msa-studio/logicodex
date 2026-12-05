@@ -25,6 +25,22 @@ pub const ICE_HEADER_ID: &str = "cli.internal_compiler_error";
 /// Language code to template text.
 pub type Templates = BTreeMap<String, String>;
 
+/// Label ids of the catalog `labels` section (A26b1-1 Q7). Producers pass these
+/// as the value of a `label_params` field instead of a literal English word.
+pub mod label {
+    pub const ACTOR_CAPTURE: &str = "actor_capture";
+    pub const ACTOR_CAPTURE_INOUT: &str = "actor_capture_inout";
+    pub const BOOL: &str = "bool";
+    pub const CHANNEL_SEND: &str = "channel_send";
+    pub const CHANNEL_TRY_SEND: &str = "channel_try_send";
+    pub const FIXED_ARRAY_NON_TEXT: &str = "fixed_array_non_text";
+    pub const INTEGER: &str = "integer";
+    pub const INTEGER_COMPARISON: &str = "integer_comparison";
+    pub const MATCHING: &str = "matching";
+    pub const NUMERIC: &str = "numeric";
+    pub const TEXT: &str = "text";
+}
+
 /// Class of a catalog message (A19-1 2.2). Class `I` is never catalog data.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MessageClass {
