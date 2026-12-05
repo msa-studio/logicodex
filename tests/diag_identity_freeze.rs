@@ -37,7 +37,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 31] = [
+const ALL: [DiagnosticCode; 32] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -69,6 +69,7 @@ const ALL: [DiagnosticCode; 31] = [
     DiagnosticCode::GenericAffineCopy,
     DiagnosticCode::IoUnavailableOnTarget,
     DiagnosticCode::IoCapabilityDenied,
+    DiagnosticCode::AffineAcrossActorBoundary,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -104,7 +105,8 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::GenericInstanceLimit
         | D::GenericAffineCopy
         | D::IoUnavailableOnTarget
-        | D::IoCapabilityDenied => ALL.len(),
+        | D::IoCapabilityDenied
+        | D::AffineAcrossActorBoundary => ALL.len(),
     }
 }
 
@@ -121,7 +123,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 31);
+    assert_eq!(exhaustive_guard(ALL[0]), 32);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -584,6 +586,14 @@ fn source_io_capability_denied() {
 }
 
 #[test]
+fn source_affine_across_actor_boundary() {
+    check_rejects(
+        "BINA ch: Channel<Penghantar, Penerima, I64> = Channel::baru(2);\nBINA t: STR[4] = \"abc\";\nch.send(t);\n",
+        DiagnosticCode::AffineAcrossActorBoundary,
+    );
+}
+
+#[test]
 fn internal_callable_metadata_integrity() {
     // Test-only fixture on the public path used by cpb2_callable_semantic_consumers:
     // lower a well-formed program, corrupt its frozen callable metadata, validate.
@@ -961,7 +971,7 @@ fn planned_names_are_not_variants_yet() {
             .map(|e| e["name"].as_str().unwrap().to_string())
             .collect()
     };
-    assert_eq!(names(unimplemented), ["AffineAcrossActorBoundary"]);
+    assert!(names(unimplemented).is_empty());
     assert_eq!(names(distinct), ["LiteralOutOfRange", "InvalidCast"]);
     for name in names(unimplemented).into_iter().chain(names(distinct)) {
         assert!(
@@ -973,11 +983,6 @@ fn planned_names_are_not_variants_yet() {
             "{name} appears in span.rs"
         );
     }
-    let d14 = &unimplemented[0];
-    assert_eq!(
-        (d14["decision"].as_str(), d14["severity"].as_str()),
-        (Some("D14"), Some("soundness"))
-    );
     let canonical: Value = serde_json::from_str(
         &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("dict/messages.json"))
             .unwrap(),

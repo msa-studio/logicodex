@@ -21,6 +21,13 @@ use std::collections::HashMap;
 /// M13 D8: largest owned-text capacity accepted in Stage B.
 const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;
 
+/// Boundary label ids of the thread-boundary diagnostics (catalog `labels`).
+mod boundary_label {
+    pub const CHANNEL_SEND: &str = "channel_send";
+    pub const CHANNEL_TRY_SEND: &str = "channel_try_send";
+    pub const ACTOR_CAPTURE: &str = "actor_capture";
+}
+
 /// Affine ownership state of an aggregate (`Struct` / `Array`) local.
 /// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1250,6 +1257,59 @@ impl SemanticContext {
         }
     }
 
+    /// BND-1 (A26b1-1): only a scalar passed by value may cross a thread
+    /// boundary. Channels carry an i64 payload and a spawn packs its arguments
+    /// into an i64 context buffer, so any aggregate or owned text would cross
+    /// as an address into the sender's stack. Affine first: one diagnostic per
+    /// offending value.
+    fn check_thread_boundary(&mut self, value: &HirExpr, boundary: &'static str) {
+        let id = value.ty.id;
+        if self.contains_affine(id) {
+            self.push_error(
+                DiagnosticCode::AffineAcrossActorBoundary,
+                value.span,
+                "semantic_gate.affine_across_actor_boundary",
+                &[
+                    ("type", self.type_label(id)),
+                    ("boundary", boundary.to_string()),
+                ],
+            );
+        } else if !self.is_boundary_scalar(id) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                value.span,
+                "semantic_gate.non_scalar_across_actor_boundary",
+                &[
+                    ("type", self.type_label(id)),
+                    ("boundary", boundary.to_string()),
+                ],
+            );
+        }
+    }
+
+    /// Affine type, or an `Option`/`Result` instance that wraps one.
+    fn contains_affine(&self, id: crate::types::TypeId) -> bool {
+        match self.types.resolve(id) {
+            crate::types::TypeKind::Option { some } => self.contains_affine(*some),
+            crate::types::TypeKind::Result { ok, err } => {
+                self.contains_affine(*ok) || self.contains_affine(*err)
+            }
+            _ => self.is_affine_type(id),
+        }
+    }
+
+    /// BND-1 scalar set: integers, `Bool`, `F32`, `F64` (a channel handle is an
+    /// `I64`), `Option<I64>` and `Result<I64, I64>`.
+    fn is_boundary_scalar(&self, id: crate::types::TypeId) -> bool {
+        use crate::types::PrimitiveType as P;
+        match self.types.resolve(id) {
+            crate::types::TypeKind::Primitive(primitive) => {
+                !matches!(primitive, P::String | P::Unit)
+            }
+            _ => self.is_option_result_i64_scalar_abi(id),
+        }
+    }
+
     fn push_missing_callable_metadata(&mut self, callee: CallableId, span: Span) {
         self.push_callable_metadata_error(
             span,
@@ -2167,21 +2227,26 @@ impl SemanticContext {
             } => {
                 for arg in args {
                     self.check_expression(arg, signatures);
+                    self.check_thread_boundary(arg, boundary_label::ACTOR_CAPTURE);
                 }
                 self.check_spawn_target(actor_name, *actor_callable, args, expr.span, signatures);
             }
-            HirExprKind::ResultOk { value }
-            | HirExprKind::ResultErr { value }
-            | HirExprKind::OptionSome { value }
-            | HirExprKind::ChannelTrySend {
+            HirExprKind::ChannelTrySend {
                 channel_name: _,
                 value,
-            } => self.check_expression(value, signatures),
+            } => {
+                self.check_expression(value, signatures);
+                self.check_thread_boundary(value, boundary_label::CHANNEL_TRY_SEND);
+            }
+            HirExprKind::ResultOk { value }
+            | HirExprKind::ResultErr { value }
+            | HirExprKind::OptionSome { value } => self.check_expression(value, signatures),
             HirExprKind::ChannelCreate { capacity } => self.check_expression(capacity, signatures),
             HirExprKind::ChannelRecv { channel } => self.check_expression(channel, signatures),
             HirExprKind::ChannelSend { channel, value } => {
                 self.check_expression(channel, signatures);
                 self.check_expression(value, signatures);
+                self.check_thread_boundary(value, boundary_label::CHANNEL_SEND);
             }
             HirExprKind::Sleep { duration_ms } => self.check_expression(duration_ms, signatures),
             HirExprKind::ChannelTimeoutRecv {

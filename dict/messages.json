@@ -106,6 +106,17 @@
       ],
       "class": "U"
     },
+    "semantic_gate.affine_across_actor_boundary": {
+      "en": "Error: Owned value of type {type} cannot cross an actor boundary ({boundary}); only scalar values passed by value may cross",
+      "params": [
+        "type",
+        "boundary"
+      ],
+      "label_params": [
+        "boundary"
+      ],
+      "class": "U"
+    },
     "semantic_gate.aggregate_maybe_moved": {
       "en": "Error: Aggregate value may have been moved on some control-flow paths",
       "params": [],
@@ -494,6 +505,17 @@
       "en": "Error: Function returning {type} must have a guaranteed return path",
       "params": [
         "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.non_scalar_across_actor_boundary": {
+      "en": "Error: Value of type {type} cannot cross an actor boundary ({boundary}); only scalar values passed by value may cross",
+      "params": [
+        "type",
+        "boundary"
+      ],
+      "label_params": [
+        "boundary"
       ],
       "class": "U"
     },
@@ -1216,6 +1238,20 @@
         "os_error"
       ],
       "class": "U"
+    }
+  },
+  "labels": {
+    "actor_capture": {
+      "en": "actor capture"
+    },
+    "actor_capture_inout": {
+      "en": "inout actor capture"
+    },
+    "channel_send": {
+      "en": "channel send"
+    },
+    "channel_try_send": {
+      "en": "channel try-send"
     }
   }
 }

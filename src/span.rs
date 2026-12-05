@@ -235,6 +235,9 @@ pub enum DiagnosticCode {
     IoUnavailableOnTarget,
     /// Stage B A17-1: an I/O intrinsic is called without its capability grant.
     IoCapabilityDenied,
+    /// Stage B D14: a value that is not a scalar passed by value crosses an
+    /// actor/thread boundary (channel send, try-send or spawn argument).
+    AffineAcrossActorBoundary,
 }
 
 impl DiagnosticCode {

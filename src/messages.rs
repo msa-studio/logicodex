@@ -39,6 +39,9 @@ pub enum MessageClass {
 pub struct Entry {
     pub en: String,
     pub params: Vec<String>,
+    /// Subset of `params` whose field value is a label id, rendered through the
+    /// catalog `labels` section in the target language (A26b1-1 Q7).
+    pub label_params: Vec<String>,
     pub class: MessageClass,
 }
 
@@ -46,6 +49,8 @@ pub struct Entry {
 pub struct Catalog {
     entries: BTreeMap<String, Entry>,
     languages: BTreeMap<String, Templates>,
+    /// Label id to text, per language (`en` is canonical).
+    labels: BTreeMap<String, Templates>,
 }
 
 /// Named placeholders of `text`, or an error for an unterminated `{`.
@@ -89,6 +94,19 @@ impl Catalog {
             .get("messages")
             .and_then(serde_json::Value::as_object)
             .ok_or_else(|| "message catalog has no `messages` object".to_string())?;
+        let mut en_labels = Templates::new();
+        if let Some(labels) = root.get("labels") {
+            let labels = labels
+                .as_object()
+                .ok_or_else(|| "message catalog `labels` is not an object".to_string())?;
+            for (label, value) in labels {
+                let en = value
+                    .get("en")
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or_else(|| format!("label `{label}` has no `en` text"))?;
+                en_labels.insert(label.clone(), en.to_string());
+            }
+        }
         let mut entries = BTreeMap::new();
         for (id, entry) in messages {
             let entry = entry
@@ -110,6 +128,25 @@ impl Catalog {
                         .ok_or_else(|| format!("message `{id}` has a non-text param"))
                 })
                 .collect::<Result<Vec<_>, _>>()?;
+            let label_params = match entry.get("label_params") {
+                None => Vec::new(),
+                Some(list) => list
+                    .as_array()
+                    .ok_or_else(|| format!("message `{id}` `label_params` is not a list"))?
+                    .iter()
+                    .map(|param| {
+                        param
+                            .as_str()
+                            .map(str::to_string)
+                            .ok_or_else(|| format!("message `{id}` has a non-text label param"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?,
+            };
+            if let Some(stray) = label_params.iter().find(|name| !params.contains(name)) {
+                return Err(format!(
+                    "message `{id}`: label param `{stray}` is not in `params`"
+                ));
+            }
             let class = match entry.get("class").and_then(serde_json::Value::as_str) {
                 Some("U") => MessageClass::U,
                 Some("R") => MessageClass::R,
@@ -126,6 +163,7 @@ impl Catalog {
                 Entry {
                     en: en.to_string(),
                     params,
+                    label_params,
                     class,
                 },
             );
@@ -133,6 +171,7 @@ impl Catalog {
         let mut catalog = Self {
             entries,
             languages: BTreeMap::new(),
+            labels: BTreeMap::from([(LANG_EN.to_string(), en_labels)]),
         };
         catalog = catalog.with_language(ms)?;
         if catalog.languages.get(LANG_MS).is_none() {
@@ -141,6 +180,15 @@ impl Catalog {
         for id in catalog.entries.keys() {
             if !catalog.languages[LANG_MS].contains_key(id) {
                 return Err(format!("message `{id}` has no `ms` template"));
+            }
+        }
+        for label in catalog.labels[LANG_EN].keys() {
+            if !catalog
+                .labels
+                .get(LANG_MS)
+                .is_some_and(|ms| ms.contains_key(label))
+            {
+                return Err(format!("label `{label}` has no `ms` text"));
             }
         }
         Ok(catalog)
@@ -187,12 +235,41 @@ impl Catalog {
             }
             templates.insert(id.clone(), text.to_string());
         }
+        let mut label_texts = Templates::new();
+        if let Some(labels) = root.get("labels") {
+            let labels = labels
+                .as_object()
+                .ok_or_else(|| format!("language `{code}` `labels` is not an object"))?;
+            for (label, text) in labels {
+                if !self.labels[LANG_EN].contains_key(label) {
+                    return Err(format!("language `{code}` has unknown label `{label}`"));
+                }
+                let text = text
+                    .as_str()
+                    .ok_or_else(|| format!("language `{code}` label `{label}` is not text"))?;
+                label_texts.insert(label.clone(), text.to_string());
+            }
+        }
+        self.labels.insert(code.clone(), label_texts);
         self.languages.insert(code, templates);
         Ok(self)
     }
 
     pub fn ids(&self) -> impl Iterator<Item = &str> {
         self.entries.keys().map(String::as_str)
+    }
+
+    /// Label ids of the canonical `labels` section.
+    pub fn label_ids(&self) -> impl Iterator<Item = &str> {
+        self.labels[LANG_EN].keys().map(String::as_str)
+    }
+
+    /// Text of label `id` in `language`, if the catalog has it.
+    pub fn label(&self, id: &str, language: &str) -> Option<&str> {
+        self.labels
+            .get(language)
+            .and_then(|texts| texts.get(id))
+            .map(String::as_str)
     }
 
     pub fn entry(&self, id: &str) -> Option<&Entry> {
@@ -213,7 +290,27 @@ impl Catalog {
     /// Render `id` in one language. An unknown ID or language renders as the ID.
     pub fn render_language(&self, id: &str, language: &str, fields: &[(&str, String)]) -> String {
         match self.template(id, language) {
-            Some(text) => fill(text, fields),
+            Some(text) => {
+                let label_params = self.entries.get(id).map(|entry| &entry.label_params);
+                match label_params {
+                    Some(names) if !names.is_empty() => {
+                        let resolved: Vec<(&str, String)> = fields
+                            .iter()
+                            .map(|(name, value)| {
+                                let value = if names.iter().any(|label| label == name) {
+                                    self.label(value, language)
+                                        .map_or_else(|| value.clone(), str::to_string)
+                                } else {
+                                    value.clone()
+                                };
+                                (*name, value)
+                            })
+                            .collect();
+                        fill(text, &resolved)
+                    }
+                    _ => fill(text, fields),
+                }
+            }
             None => id.to_string(),
         }
     }
@@ -419,6 +516,28 @@ mod tests {
             catalog.render_language("t.x", "ms", &fields(&[("n", "1")])),
             "a 1"
         );
+    }
+
+    const LABELED: &str = r#"{"schema_version":2,"messages":{"t.x":{"en":"b {k}","params":["k"],"label_params":["k"],"class":"U"}},"labels":{"one":{"en":"first"}}}"#;
+    const LABELED_MS: &str = r#"{"schema_version":1,"language":"ms","messages":{"t.x":"a {k}"},"labels":{"one":"pertama"}}"#;
+
+    #[test]
+    fn label_params_render_in_the_target_language() {
+        let catalog = Catalog::parse(LABELED, LABELED_MS).expect("parse");
+        let given = fields(&[("k", "one")]);
+        assert_eq!(catalog.render_language("t.x", "en", &given), "b first");
+        assert_eq!(catalog.render_language("t.x", "ms", &given), "a pertama");
+    }
+
+    #[test]
+    fn label_catalog_is_validated() {
+        let no_ms_label = r#"{"schema_version":1,"language":"ms","messages":{"t.x":"a {k}"}}"#;
+        assert!(Catalog::parse(LABELED, no_ms_label).is_err());
+        let stray_param = LABELED.replace(r#""label_params":["k"]"#, r#""label_params":["z"]"#);
+        assert!(Catalog::parse(&stray_param, LABELED_MS).is_err());
+        let unknown_label =
+            LABELED_MS.replace(r#""one":"pertama""#, r#""one":"pertama","two":"x""#);
+        assert!(Catalog::parse(LABELED, &unknown_label).is_err());
     }
 
     #[test]

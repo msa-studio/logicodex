@@ -192,6 +192,12 @@
    "trigger": "source",
    "test": "source_io_capability_denied",
    "runtime_id": null
+  },
+  {
+   "code": "AffineAcrossActorBoundary",
+   "trigger": "source",
+   "test": "source_affine_across_actor_boundary",
+   "runtime_id": null
   }
  ],
  "runtime_ids": [
@@ -428,7 +434,7 @@
    "en",
    "ms"
   ],
-  "key_count": 162,
+  "key_count": 164,
   "keys": [
    "cli.actor_runtime_unavailable",
    "cli.capability_check_failed",
@@ -520,6 +526,7 @@
    "registry.ffi_unknown_rejected",
    "semantic_gate.actor_callable_missing",
    "semantic_gate.actor_callable_shape_mismatch",
+   "semantic_gate.affine_across_actor_boundary",
    "semantic_gate.aggregate_maybe_moved",
    "semantic_gate.aggregate_use_after_move",
    "semantic_gate.array_index_not_integer",
@@ -575,6 +582,7 @@
    "semantic_gate.literal_out_of_range",
    "semantic_gate.loop_control_outside_loop",
    "semantic_gate.missing_return_path",
+   "semantic_gate.non_scalar_across_actor_boundary",
    "semantic_gate.partial_move_not_supported",
    "semantic_gate.return_requires_value",
    "semantic_gate.return_type_mismatch",
@@ -594,15 +602,7 @@
    "semantic_gate.unit_function_returns_value"
   ]
  },
- "planned_unimplemented": [
-  {
-   "name": "AffineAcrossActorBoundary",
-   "decision": "D14",
-   "severity": "soundness",
-   "owner_pr": "PR-26b-1",
-   "note": "D14 is not implemented: ChannelSend is checked only for callable references (src/semantic_gate.rs:1189-1192). Finding F-D14."
-  }
- ],
+ "planned_unimplemented": [],
  "planned_distinct_codes": [
   {
    "name": "LiteralOutOfRange",

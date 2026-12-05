@@ -15,6 +15,7 @@
     "hir.builtin_redeclared": "Ralat: `{name}` ialah jenis terbina dalam pengkompil dan tidak boleh diisytiharkan semula",
     "semantic_gate.actor_callable_missing": "Ralat: metadata callable actor {actor_callable} hilang untuk spawn `{actor_name}`",
     "semantic_gate.actor_callable_shape_mismatch": "Ralat: spawn `{actor_name}` tidak sepadan dengan callable actor beku {actor_callable}",
+    "semantic_gate.affine_across_actor_boundary": "Ralat: Nilai bermilik jenis {type} tidak boleh merentas sempadan aktor ({boundary}); hanya nilai skalar yang dihantar mengikut nilai boleh merentas",
     "semantic_gate.aggregate_maybe_moved": "Ralat: Nilai agregat mungkin telah dipindahkan pada sebahagian laluan kawalan",
     "semantic_gate.aggregate_use_after_move": "Ralat: Nilai agregat digunakan selepas dipindahkan",
     "semantic_gate.array_index_not_integer": "Ralat: Indeks tatasusunan mesti integer, diterima {index}",
@@ -70,6 +71,7 @@
     "semantic_gate.literal_out_of_range": "Ralat: Literal integer {value} di luar julat jenis {type}",
     "semantic_gate.loop_control_outside_loop": "Ralat: Kawalan gelung digunakan di luar gelung",
     "semantic_gate.missing_return_path": "Ralat: Fungsi yang memulangkan {type} mesti mempunyai laluan return yang dijamin",
+    "semantic_gate.non_scalar_across_actor_boundary": "Ralat: Nilai jenis {type} tidak boleh merentas sempadan aktor ({boundary}); hanya nilai skalar yang dihantar mengikut nilai boleh merentas",
     "semantic_gate.partial_move_not_supported": "Ralat: Medan atau elemen berjenis afin tidak boleh dipindahkan keluar daripada agregat",
     "semantic_gate.return_requires_value": "Ralat: Pulangan memerlukan nilai jenis {expected}",
     "semantic_gate.return_type_mismatch": "Ralat: Jenis pulangan tidak sepadan: dijangka {expected}, diterima {actual}",
@@ -172,5 +174,11 @@
     "codegen.emit_object_failed": "gagal menjana fail objek {path}: {os_error}",
     "codegen.emit_wasm_failed": "gagal menjana fail wasm {path}: {os_error}",
     "codegen.write_ir_failed": "gagal menulis LLVM IR {path}: {os_error}"
+  },
+  "labels": {
+    "actor_capture": "tangkapan aktor",
+    "actor_capture_inout": "tangkapan aktor inout",
+    "channel_send": "hantar saluran",
+    "channel_try_send": "cuba-hantar saluran"
   }
 }
