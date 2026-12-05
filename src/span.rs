@@ -238,6 +238,12 @@ pub enum DiagnosticCode {
     /// Stage B D14: a value that is not a scalar passed by value crosses an
     /// actor/thread boundary (channel send, try-send or spawn argument).
     AffineAcrossActorBoundary,
+    /// Stage B A26b1-1 Q5: an integer or float literal does not fit its type.
+    /// Previously reported as `TypeMismatch` with the same catalog keys.
+    LiteralOutOfRange,
+    /// Stage B A26b1-1 Q5: a cast between types that the language does not
+    /// allow. Previously reported as `TypeMismatch` with the same catalog key.
+    InvalidCast,
 }
 
 impl DiagnosticCode {

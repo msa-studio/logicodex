@@ -427,6 +427,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::GenericTypeNotInferred | D::GenericInstanceLimit | D::GenericAffineCopy => ElsewhereCli("tests/generics_core.rs"),
         D::IoUnavailableOnTarget | D::IoCapabilityDenied => ElsewhereCli("tests/std_io_stage_b.rs"),
         D::AffineAcrossActorBoundary => ElsewhereCli("tests/actor_boundary.rs"),
+        D::LiteralOutOfRange | D::InvalidCast => ElsewhereCli("tests/numeric_casts.rs, tests/diag_identity_freeze.rs"),
     }
 }
 

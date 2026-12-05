@@ -273,7 +273,10 @@ fn overflow_diagnostic_is_bilingual_source_backed() {
         text.contains("span: file 0:2:5-"),
         "complete source span: {text}"
     );
-    assert!(text.contains("TypeMismatch"), "error severity code: {text}");
+    assert!(
+        text.contains("LiteralOutOfRange"),
+        "error severity code: {text}"
+    );
 }
 
 #[test]

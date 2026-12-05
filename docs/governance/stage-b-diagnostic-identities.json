@@ -198,6 +198,18 @@
    "trigger": "source",
    "test": "source_affine_across_actor_boundary",
    "runtime_id": null
+  },
+  {
+   "code": "LiteralOutOfRange",
+   "trigger": "source",
+   "test": "source_literal_out_of_range",
+   "runtime_id": null
+  },
+  {
+   "code": "InvalidCast",
+   "trigger": "source",
+   "test": "source_invalid_cast",
+   "runtime_id": null
   }
  ],
  "runtime_ids": [
@@ -603,23 +615,5 @@
   ]
  },
  "planned_unimplemented": [],
- "planned_distinct_codes": [
-  {
-   "name": "LiteralOutOfRange",
-   "current_code": "TypeMismatch",
-   "current_keys": [
-    "semantic_gate.literal_out_of_range",
-    "semantic_gate.float_literal_out_of_range"
-   ],
-   "owner_pr": "PR-26b-1"
-  },
-  {
-   "name": "InvalidCast",
-   "current_code": "TypeMismatch",
-   "current_keys": [
-    "semantic_gate.invalid_cast"
-   ],
-   "owner_pr": "PR-26b-1"
-  }
- ]
+ "planned_distinct_codes": []
 }

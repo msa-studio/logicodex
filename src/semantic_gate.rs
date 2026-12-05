@@ -478,7 +478,7 @@ impl SemanticContext {
     fn check_integer_literal_fits(&mut self, value: i128, id: crate::types::TypeId, span: Span) {
         if !self.integer_literal_fits(value, id) {
             self.push_error(
-                DiagnosticCode::TypeMismatch,
+                DiagnosticCode::LiteralOutOfRange,
                 span,
                 "semantic_gate.literal_out_of_range",
                 &[("value", value.to_string()), ("type", self.type_label(id))],
@@ -502,7 +502,7 @@ impl SemanticContext {
         if !finite {
             let id = self.types.primitive(ty);
             self.push_error(
-                DiagnosticCode::TypeMismatch,
+                DiagnosticCode::LiteralOutOfRange,
                 span,
                 "semantic_gate.float_literal_out_of_range",
                 &[("type", self.type_label(id))],
@@ -2374,7 +2374,7 @@ impl SemanticContext {
         }
 
         self.push_error(
-            DiagnosticCode::TypeMismatch,
+            DiagnosticCode::InvalidCast,
             span,
             "semantic_gate.invalid_cast",
             &[
