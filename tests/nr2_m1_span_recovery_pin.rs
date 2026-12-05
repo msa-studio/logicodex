@@ -90,7 +90,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
-span: file 0:2:5-2:33
+span: file 0:2:27-2:31
 Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen 2: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Array literal element 2 type mismatch: expected Primitive(I64), got Primitive(Bool)
 "#,
     },
@@ -117,7 +117,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
-span: file 0:2:5-2:11
+span: file 0:2:5-2:6
 Ralat: Sasaran tugasan tidak boleh ditulis: literal / Error: Assignment target is not writable: literal
 "#,
     },
@@ -346,7 +346,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TextLiteralExceedsCapacity
-span: file 0:2:5-2:30
+span: file 0:2:21-2:27
 Ralat: Literal teks (6 bait) melebihi kapasiti STR[2] / Error: Text literal (6 bytes) exceeds the STR[2] capacity
 "#,
     },

@@ -61,10 +61,13 @@ pub enum StmtAst {
         name: String,
         ty: Option<TypeAst>,
         value: Option<ExprAst>,
+        initializer_span: Span,
     },
     Assign {
         target: ExprAst,
         value: ExprAst,
+        target_span: Span,
+        value_span: Span,
     },
     If {
         condition: ExprAst,
@@ -135,6 +138,7 @@ pub enum ExprAst {
     /// Collections Foundation Stage 0: fixed array literal, e.g. [1, 2, 3].
     ArrayLiteral {
         elements: Vec<ExprAst>,
+        element_spans: Vec<Span>,
     },
     EnumVariant {
         enum_name: String,
@@ -1364,9 +1368,10 @@ impl<'a> LoweringContext<'a> {
                     });
                 }
                 other => {
+                    let span = ast_stmt_span(&other);
                     top_level_stmts.push(Spanned {
                         node: lower_stmt_ast(other),
-                        span: Span::unknown(),
+                        span,
                     });
                 }
             }
@@ -1971,13 +1976,18 @@ impl<'a> LoweringContext<'a> {
     fn lower_statement(&mut self, stmt: Spanned<StmtAst>) -> Option<Spanned<HirStmt>> {
         let span = stmt.span;
         let node = match stmt.node {
-            StmtAst::Let { name, ty, value } => {
+            StmtAst::Let {
+                name,
+                ty,
+                value,
+                initializer_span,
+            } => {
                 let expected_enum = ty.as_ref().and_then(|ty| self.enum_annotation_name(ty));
                 if let (Some(expected), Some(expr)) = (expected_enum.as_deref(), value.as_ref()) {
                     self.check_expr_matches_expected_enum(expected, expr, span, "binding");
                 }
 
-                let value = value.map(|expr| self.lower_expr(expr, span));
+                let value = value.map(|expr| self.lower_expr(expr, initializer_span));
                 let ty = ty
                     .map(|ty| self.lower_type(ty))
                     .or_else(|| value.as_ref().map(|expr| expr.ty))
@@ -1985,9 +1995,14 @@ impl<'a> LoweringContext<'a> {
                 let local = self.symbols.define_local(name, ty);
                 HirStmt::Let { local, ty, value }
             }
-            StmtAst::Assign { target, value } => HirStmt::Assign {
-                target: self.lower_expr(target, span),
-                value: self.lower_expr(value, span),
+            StmtAst::Assign {
+                target,
+                value,
+                target_span,
+                value_span,
+            } => HirStmt::Assign {
+                target: self.lower_expr(target, target_span),
+                value: self.lower_expr(value, value_span),
             },
             StmtAst::If {
                 condition,
@@ -2274,10 +2289,16 @@ impl<'a> LoweringContext<'a> {
                     span,
                 }
             }
-            ExprAst::ArrayLiteral { elements } => {
+            ExprAst::ArrayLiteral {
+                elements,
+                element_spans,
+            } => {
                 let lowered: Vec<HirExpr> = elements
                     .into_iter()
-                    .map(|element| self.lower_expr(element, span))
+                    .enumerate()
+                    .map(|(index, element)| {
+                        self.lower_expr(element, element_spans.get(index).copied().unwrap_or(span))
+                    })
                     .collect();
                 let len = lowered.len();
                 let element_id = lowered
@@ -2777,6 +2798,7 @@ fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
                 name: binding,
                 ty: Some(TypeAst::Named("i64".to_string())),
                 value: Some(payload),
+                initializer_span: Span::unknown(),
             },
             span: Span::unknown(),
         });
@@ -2950,11 +2972,13 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             name,
             declared_type,
             value,
+            initializer_span,
             ..
         } => StmtAst::Let {
             name,
             ty: declared_type.map(lower_type_ast),
             value: Some(lower_expr_ast(value)),
+            initializer_span,
         },
         Stmt::Print { value, span } => StmtAst::Expr(ExprAst::Call {
             callee: Box::new(ExprAst::Variable("print".to_string())),
@@ -2964,9 +2988,17 @@ fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         }),
         Stmt::Return { value, .. } => StmtAst::Return(Some(lower_expr_ast(value))),
         Stmt::ExprStmt { value } => StmtAst::Expr(lower_expr_ast(value)),
-        Stmt::Assign { target, value, .. } => StmtAst::Assign {
+        Stmt::Assign {
+            target,
+            value,
+            target_span,
+            value_span,
+            ..
+        } => StmtAst::Assign {
             target: lower_expr_ast(target),
             value: lower_expr_ast(value),
+            target_span,
+            value_span,
         },
         Stmt::If {
             condition,
@@ -3095,8 +3127,12 @@ fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             base: Box::new(lower_expr_ast(*base)),
             index: Box::new(lower_expr_ast(*index)),
         },
-        ast::Expr::ArrayLiteral { elements } => ExprAst::ArrayLiteral {
+        ast::Expr::ArrayLiteral {
+            elements,
+            element_spans,
+        } => ExprAst::ArrayLiteral {
             elements: elements.into_iter().map(lower_expr_ast).collect(),
+            element_spans,
         },
         ast::Expr::Grouped(inner) => lower_expr_ast(*inner),
         // ─── Threading (A3) — lowered to ExprAst ───
@@ -4034,6 +4070,7 @@ impl Monomorphizer {
                 declared_type,
                 value,
                 span,
+                ..
             } => {
                 self.span = *span;
                 let expected = declared_type.as_ref().map(|t| self.resolve_type(t));
@@ -4109,6 +4146,7 @@ impl Monomorphizer {
                 target,
                 value,
                 span,
+                ..
             } => {
                 self.span = *span;
                 let expected = self.walk_expr(target, None);
@@ -4232,6 +4270,7 @@ impl Monomorphizer {
                                 declared_type: Some(ty.clone()),
                                 value: field(payload_field(index)),
                                 span: self.span,
+                                initializer_span: self.span,
                             });
                         }
                         (None, None) => {}
@@ -4288,6 +4327,7 @@ impl Monomorphizer {
             declared_type: Some(ast::Type::Named(instance)),
             value: std::mem::replace(value, ast::Expr::None),
             span: self.span,
+            initializer_span: self.span,
         }];
         replacement.extend(chain);
         Some(replacement)
@@ -4441,7 +4481,7 @@ impl Monomorphizer {
                 }
                 None
             }
-            Expr::ArrayLiteral { elements: args }
+            Expr::ArrayLiteral { elements: args, .. }
             | Expr::MethodCall { args, .. }
             | Expr::Spawn { args, .. } => {
                 self.walk_exprs(args);
@@ -4861,6 +4901,7 @@ mod tests {
                             name: "y".to_string(),
                             ty: None,
                             value: Some(ExprAst::Variable("x".to_string())),
+                            initializer_span: Span::unknown(),
                         }),
                         spanned(StmtAst::Return(Some(ExprAst::Variable("y".to_string())))),
                     ],

@@ -1597,7 +1597,7 @@ impl SemanticContext {
                     self.check_expression(target, signatures);
                 }
                 self.check_expression(value, signatures);
-                self.check_assignment_target(target, stmt.span);
+                self.check_assignment_target(target, target.span);
                 if let HirExprKind::Local(dest) = target.kind {
                     if self.is_affine_type(target.ty.id) {
                         match self.affine_states.get(&dest) {
@@ -2516,7 +2516,7 @@ impl SemanticContext {
             )
     }
 
-    fn check_array_literal_elements(&mut self, elements: &[HirExpr], span: Span) {
+    fn check_array_literal_elements(&mut self, elements: &[HirExpr], _span: Span) {
         let Some(expected) = elements
             .iter()
             .map(|element| element.ty.id)
@@ -2533,7 +2533,7 @@ impl SemanticContext {
             if !self.types_compatible(expected, element.ty.id) {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
-                    span,
+                    element.span,
                     "semantic_gate.array_literal_element_mismatch",
                     &[
                         ("position", (idx + 1).to_string()),
