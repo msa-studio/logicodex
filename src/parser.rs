@@ -41,6 +41,11 @@ impl std::str::FromStr for CompilerPipeline {
     }
 }
 
+/// Maximum recursive nesting (expressions, unary operators, blocks) the parser
+/// accepts. Far above real programs; keeps the HIR and gate recursion over the
+/// same tree inside the 8 MB main-thread stack, including debug builds.
+const MAX_NESTING_DEPTH: usize = 128;
+
 #[derive(Debug, Error)]
 pub enum ParseError {
     #[error("{}", crate::messages::render_pair("parser.expected_token", &[("expected", .expected.clone()), ("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
@@ -56,6 +61,8 @@ pub enum ParseError {
         line: usize,
         column: usize,
     },
+    #[error("{}", crate::messages::render_pair("parser.nesting_too_deep", &[("limit", MAX_NESTING_DEPTH.to_string())]))]
+    NestingTooDeep,
     #[error("{}", crate::messages::render_pair("parser.invalid_integer", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     InvalidInteger {
         literal: String,
@@ -68,6 +75,7 @@ pub struct Parser {
     tokens: Vec<Token>,
     current: usize,
     critical_depth: usize,
+    nesting_depth: usize,
     pipeline: CompilerPipeline,
 }
 
@@ -77,6 +85,7 @@ impl Parser {
             tokens,
             current: 0,
             critical_depth: 0,
+            nesting_depth: 0,
             pipeline: CompilerPipeline::default(),
         }
     }
@@ -84,6 +93,23 @@ impl Parser {
     pub fn with_pipeline(mut self, pipeline: CompilerPipeline) -> Self {
         self.pipeline = pipeline;
         self
+    }
+
+    /// Run `f` one nesting level deeper; the level is released on every exit path.
+    /// The enclosing expression or function body already holds one level, so the
+    /// limit applies to the constructs generated inside it: 128 are accepted, 129
+    /// rejected.
+    fn nested<T>(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> Result<T, ParseError>,
+    ) -> Result<T, ParseError> {
+        if self.nesting_depth > MAX_NESTING_DEPTH {
+            return Err(ParseError::NestingTooDeep);
+        }
+        self.nesting_depth += 1;
+        let result = f(self);
+        self.nesting_depth -= 1;
+        result
     }
 
     pub fn parse(&mut self) -> Result<Program, ParseError> {
@@ -410,7 +436,7 @@ impl Parser {
         while index > 0 && self.tokens[index - 1].kind == TokenKind::Newline {
             index -= 1;
         }
-        self.tokens[index - 1].clone()
+        self.tokens[index.saturating_sub(1)].clone()
     }
     /// PR-23 TF-1: `test function <name>() -> I64 begin ... end`. The signature
     /// is fixed by the grammar: no parameters, return type `I64`, never public.
@@ -917,6 +943,10 @@ impl Parser {
     }
 
     fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {
+        self.nested(Self::block_body)
+    }
+
+    fn block_body(&mut self) -> Result<Vec<Stmt>, ParseError> {
         self.consume(TokenKind::Start, "block start MULA or {")?;
         self.consume_layout_separators();
         let mut statements = Vec::new();
@@ -1120,7 +1150,7 @@ impl Parser {
     }
 
     fn expression(&mut self) -> Result<Expr, ParseError> {
-        self.logical_or()
+        self.nested(Self::logical_or)
     }
 
     fn logical_or(&mut self) -> Result<Expr, ParseError> {
@@ -1292,13 +1322,13 @@ impl Parser {
             return self.float_literal(true);
         }
         if self.matches(TokenKind::Minus) {
-            let operand = self.unary()?;
+            let operand = self.nested(Self::unary)?;
             Ok(Expr::Unary {
                 op: "-".to_string(),
                 operand: Box::new(operand),
             })
         } else if self.matches(TokenKind::Bang) {
-            let operand = self.unary()?;
+            let operand = self.nested(Self::unary)?;
             Ok(Expr::Unary {
                 op: "!".to_string(),
                 operand: Box::new(operand),
@@ -1932,15 +1962,19 @@ impl Parser {
     fn peek(&self) -> &Token {
         &self.tokens[self.current]
     }
+    /// The last consumed token. Before the first consume there is none; the
+    /// first token stands in so diagnostics always have a valid span. Total:
+    /// never panics for a token stream produced by `Lexer` (which always ends
+    /// in `Eof`).
     fn previous(&self) -> &Token {
-        &self.tokens[self.current - 1]
+        &self.tokens[self.current.saturating_sub(1)]
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::Parser;
-    use crate::lexer::{Lexer, Lexicon};
+    use crate::lexer::{Lexer, Lexicon, Token, TokenKind};
     use std::path::Path;
 
     fn parse_source(source: &str) -> Result<(), String> {
@@ -2003,5 +2037,28 @@ mod tests {
     fn accepts_split_control_flow_and_logic_group_operators() {
         let source = "MULA\nBINA x = 0\nSELAGI x < 3 DAN benar MULA\nPAPAR x\nHENTI\nTAMAT\nULANG MULA\nLANGKAU\nTAMAT\nBINA y = (1 << 2) | 1 & 3\nTAMAT\n";
         assert!(parse_source(source).is_ok(), "{:?}", parse_source(source));
+    }
+
+    // F-FUZZ-001 (A24-3): `previous()` must be total before the first consume.
+    fn eof_only_parser() -> Parser {
+        Parser::new(vec![Token::new(TokenKind::Eof, "", 1, 1)])
+    }
+
+    #[test]
+    fn previous_before_first_consume_returns_first_token() {
+        let parser = eof_only_parser();
+        assert_eq!(parser.previous().kind, TokenKind::Eof);
+    }
+
+    #[test]
+    fn advance_at_end_without_consuming_does_not_panic() {
+        let mut parser = eof_only_parser();
+        assert_eq!(parser.advance().kind, TokenKind::Eof);
+    }
+
+    #[test]
+    fn previous_statement_end_at_start_does_not_panic() {
+        let parser = eof_only_parser();
+        assert_eq!(parser.previous_statement_end().kind, TokenKind::Eof);
     }
 }

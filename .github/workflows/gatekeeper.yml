@@ -33,6 +33,12 @@ permissions:
   pull-requests: write
   issues: write
 
+# A newer run supersedes an older one for the same PR. Every gate reads labels
+# live from the API, so the newest run's checks are the ones that count.
+concurrency:
+  group: gatekeeper-${{ github.event.pull_request.number || inputs.pr_number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   # Label taxonomy — synchronized with the active governance authority
   PHASE_LABELS: "phase-1,phase-2,v1.50.x,v2.0-vision,architecture-change,rfc-approved"
@@ -101,8 +107,8 @@ jobs:
         env:
           EXPECTED_LABEL: ${{ steps.detect_phase.outputs.expected_label }}
           PHASE_NAME: ${{ steps.detect_phase.outputs.phase_name }}
+          LABELS_JSON: ${{ steps.fetch_labels.outputs.result }}
         run: |
-          LABELS_JSON='${{ steps.fetch_labels.outputs.result }}'
           # Strip quotes if result is a JSON string representation
           LABELS=$(echo "$LABELS_JSON" | tr -d '[]"' | tr ',' '\n' | xargs -I{} echo {} | grep -v '^$' || true)
 
@@ -188,6 +194,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fetch live PR labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          : > "$RUNNER_TEMP/labels.txt"
+          if [ -n "$PR" ]; then
+            gh api "repos/$REPO/issues/$PR/labels" --paginate --jq '.[].name' > "$RUNNER_TEMP/labels.txt"
+          fi
+
       - name: Determine if feature PR
         id: check_feature
         env:
@@ -195,16 +213,8 @@ jobs:
         run: |
           echo "=== Checking if this is a feature PR ==="
 
-          # Get PR labels from event payload
-          LABELS_JSON='${{ toJson(github.event.pull_request.labels) }}'
-          if [ "$LABELS_JSON" = "null" ] || [ -z "$LABELS_JSON" ]; then
-            echo "No labels found in event payload"
-            echo "is_feature=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          # Check for feature-related labels
-          IS_FEATURE=$(echo "$LABELS_JSON" | grep -oE '"name":\s*"[^"]*"' | grep -oE '"[^"]*"$' | tr -d '"' | grep -iE 'feature|enhancement|phase-' | head -1 || true)
+          # Check for feature-related labels (live labels, one name per line)
+          IS_FEATURE=$(grep -iE 'feature|enhancement|phase-' "$RUNNER_TEMP/labels.txt" | head -1 || true)
 
           if [ -n "$IS_FEATURE" ]; then
             echo "is_feature=true" >> "$GITHUB_OUTPUT"
@@ -217,11 +227,11 @@ jobs:
       - name: Check for documentation updates
         id: check_docs
         if: steps.check_feature.outputs.is_feature == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           echo "=== Documentation Gate Check ==="
-
-          BASE_SHA='${{ github.event.pull_request.base.sha }}'
-          HEAD_SHA='${{ github.event.pull_request.head.sha }}'
 
           if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
             echo "result=SKIP" >> "$GITHUB_OUTPUT"
@@ -301,90 +311,60 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Calculate PR size
-        id: calc_size
+      - name: Fetch live PR labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
+          set -euo pipefail
+          : > "$RUNNER_TEMP/labels.txt"
+          if [ -n "$PR" ]; then
+            gh api "repos/$REPO/issues/$PR/labels" --paginate --jq '.[].name' > "$RUNNER_TEMP/labels.txt"
+          fi
+
+      - name: Evaluate PR size
+        id: size
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SIZE_LIMIT: ${{ env.SIZE_LIMIT }}
+        run: |
+          set -euo pipefail
           echo "=== PR Size Calculation ==="
 
-          # PR size gate protects release/main integration.
-          # Internal integration branches such as feature/* -> feature/stdlib-core
-          # may exceed the review-size threshold while foundation work is staged.
-          BASE_REF='${{ github.base_ref }}'
-          SIZE_LIMIT='${{ env.SIZE_LIMIT }}'
-          if [ -n "$BASE_REF" ] && [ "$BASE_REF" != "main" ] && [ "$BASE_REF" != "master" ]; then
-            echo "result=SKIP" >> "$GITHUB_OUTPUT"
-            echo "total_lines=0" >> "$GITHUB_OUTPUT"
-            echo "size_limit=${SIZE_LIMIT}" >> "$GITHUB_OUTPUT"
-            echo "⏭️  Size gate SKIP: target branch '$BASE_REF' is not main/master"
-            exit 0
-          fi
-
-          BASE_SHA='${{ github.event.pull_request.base.sha }}'
-          HEAD_SHA='${{ github.event.pull_request.head.sha }}'
-
+          # PR size gate protects release/main integration. Internal
+          # integration branches may exceed the review-size threshold while
+          # foundation work is staged. The decision, the exclusions and the
+          # size-exception label check live in evaluate_size_gate.py.
           if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
-            echo "result=SKIP" >> "$GITHUB_OUTPUT"
-            echo "total_lines=0" >> "$GITHUB_OUTPUT"
-            echo "Cannot determine diff range — skipping size check"
+            {
+              echo "result=SKIP"
+              echo "total_lines=0"
+              echo "size_limit=${SIZE_LIMIT}"
+            } >> "$GITHUB_OUTPUT"
+            echo "Cannot determine diff range; size check skipped"
             exit 0
           fi
-
-          # Calculate total lines changed (additions + deletions)
-          # Exclude generated files, lockfiles, and binary assets
-          TOTAL_LINES=$(git diff --numstat "$BASE_SHA" "$HEAD_SHA" | \
-            grep -vE '^(Cargo\.lock|.*\.lock|.*\.snap|.*\.bin|.*\.wasm|.*\.so|.*\.dylib|.*\.dll|target/|vendor/|\.git/|\.github/workflows/)' | \
-            awk '{sum+=$1+$2} END {print sum+0}')
-
-          echo "total_lines=${TOTAL_LINES}" >> "$GITHUB_OUTPUT"
-          echo "size_limit=${SIZE_LIMIT}" >> "$GITHUB_OUTPUT"
-
-          echo "Total lines changed: ${TOTAL_LINES}"
-          echo "Size limit: ${SIZE_LIMIT}"
-
-          if [ "$TOTAL_LINES" -gt "$SIZE_LIMIT" ]; then
-            echo "result=LARGE" >> "$GITHUB_OUTPUT"
-            echo "⚠️  Large PR detected: ${TOTAL_LINES} lines > ${SIZE_LIMIT} limit"
-          else
-            echo "result=PASS" >> "$GITHUB_OUTPUT"
-            echo "✅ Size check PASS: ${TOTAL_LINES} lines within ${SIZE_LIMIT} limit"
-          fi
-
-      - name: Check size-exception label
-        id: check_size_exception
-        if: steps.calc_size.outputs.result == 'LARGE'
-        run: |
-          echo "=== Checking governed size exception for large PR ==="
-
-          LABELS_JSON='${{ toJson(github.event.pull_request.labels) }}'
-          if [ "$LABELS_JSON" = "null" ] || [ -z "$LABELS_JSON" ]; then
-            echo "result=FAIL" >> "$GITHUB_OUTPUT"
-            echo "❌ Size gate FAIL: large PR without 'size-exception' label"
-            exit 1
-          fi
-
-          HAS_SIZE_EXCEPTION=$(echo "$LABELS_JSON" | grep -oE '"name":\s*"[^"]*"' | grep -oE '"[^"]*"$' | tr -d '"' | grep -x "size-exception" || true)
-
-          if [ -n "$HAS_SIZE_EXCEPTION" ]; then
-            echo "result=PASS" >> "$GITHUB_OUTPUT"
-            echo "✅ Size gate PASS: large PR has reviewed 'size-exception' label"
-          else
-            echo "result=FAIL" >> "$GITHUB_OUTPUT"
-            echo "❌ Size gate FAIL: PR changes ${{ steps.calc_size.outputs.total_lines }} lines"
-            echo "   Limit: ${{ steps.calc_size.outputs.size_limit }} lines"
-            echo "   Missing required label: 'size-exception'"
-            exit 1
-          fi
+          git diff --numstat -z "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/numstat.bin"
+          python3 scripts/dev/evaluate_size_gate.py \
+            --base-ref "$BASE_REF" \
+            --numstat-file "$RUNNER_TEMP/numstat.bin" \
+            --labels-file "$RUNNER_TEMP/labels.txt" \
+            --limit "$SIZE_LIMIT" \
+            --github-output "$GITHUB_OUTPUT"
 
       - name: Post comment on failure
-        if: failure() && steps.check_size_exception.outputs.result == 'FAIL'
+        if: failure() && steps.size.outputs.result == 'FAIL'
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
           script: |
             const prNumber = context.issue.number || '${{ github.event.inputs.pr_number }}';
             if (!prNumber) return;
 
-            const totalLines = '${{ steps.calc_size.outputs.total_lines }}';
-            const sizeLimit = '${{ steps.calc_size.outputs.size_limit }}';
+            const totalLines = '${{ steps.size.outputs.total_lines }}';
+            const sizeLimit = '${{ steps.size.outputs.size_limit }}';
             const runUrl = `${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`;
 
             const body = `## 🚫 Gatekeeper: PR Size Limit Exceeded
@@ -438,14 +418,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fetch live PR labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          : > "$RUNNER_TEMP/labels.txt"
+          if [ -n "$PR" ]; then
+            gh api "repos/$REPO/issues/$PR/labels" --paginate --jq '.[].name' > "$RUNNER_TEMP/labels.txt"
+          fi
+
       - name: Evaluate architecture change control
         id: control
         env:
           ARCH_SENSITIVE_FILES: ${{ env.ARCH_SENSITIVE_FILES }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           echo "=== Architecture Change Control ==="
-
-          BASE_REF='${{ github.base_ref }}'
 
           if [ -n "$BASE_REF" ] && [ "$BASE_REF" != "main" ] && [ "$BASE_REF" != "master" ]; then
             echo "result=SKIP" >> "$GITHUB_OUTPUT"
@@ -453,9 +446,6 @@ jobs:
             echo "Architecture control SKIP: target '$BASE_REF' is not main/master"
             exit 0
           fi
-
-          BASE_SHA='${{ github.event.pull_request.base.sha }}'
-          HEAD_SHA='${{ github.event.pull_request.head.sha }}'
 
           if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
             echo "result=SKIP" >> "$GITHUB_OUTPUT"
@@ -482,11 +472,9 @@ jobs:
 
           echo "sensitive_count=${SENSITIVE_COUNT}" >> "$GITHUB_OUTPUT"
 
-          LABELS_JSON='${{ toJson(github.event.pull_request.labels) }}'
+          HAS_ARCH_CHANGE=$(grep -x "architecture-change" "$RUNNER_TEMP/labels.txt" || true)
 
-          HAS_ARCH_CHANGE=$(echo "$LABELS_JSON"             | grep -oE '"name":\s*"[^"]*"'             | grep -oE '"[^"]*"$'             | tr -d '"'             | grep -x "architecture-change" || true)
-
-          HAS_RFC_APPROVED=$(echo "$LABELS_JSON"             | grep -oE '"name":\s*"[^"]*"'             | grep -oE '"[^"]*"$'             | tr -d '"'             | grep -x "rfc-approved" || true)
+          HAS_RFC_APPROVED=$(grep -x "rfc-approved" "$RUNNER_TEMP/labels.txt" || true)
 
           if [ -n "$HAS_ARCH_CHANGE" ] && [ -z "$HAS_RFC_APPROVED" ]; then
             echo "result=FAIL" >> "$GITHUB_OUTPUT"

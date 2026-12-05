@@ -128,6 +128,7 @@
     "parser.expected_token": "dijangka {expected} pada {line}:{column}, ditemui `{found}`",
     "parser.unexpected_token": "token tidak dijangka `{found}` pada {line}:{column}",
     "parser.invalid_integer": "literal integer tidak sah `{literal}` pada {line}:{column}",
+    "parser.nesting_too_deep": "Kedalaman bersarang melebihi had {limit}.",
     "cli.internal_compiler_error": "Ralat dalaman pengkompil: ini ialah kecacatan dalam pengkompil Logicodex, bukan dalam program anda. Sila laporkannya dan sertakan baris perincian di bawah.",
     "cli.unknown_profile": "profil tidak dikenali `{profile}` (dijangka: bare, std, safe, actor, service)",
     "cli.profile_safe_not_implemented": "profil `safe` (penguatkuasaan keupayaan) belum dilaksanakan; jenis keupayaan wujud tetapi tidak dikuatkuasakan semasa larian. Gunakan `--profile std` (print + sleep + yield) atau `--profile bare`. Lihat docs/runtime/PROFILES.md untuk kesediaan profil semasa.",

@@ -926,6 +926,13 @@
       ],
       "class": "U"
     },
+    "parser.nesting_too_deep": {
+      "en": "Nesting depth exceeds the limit of {limit}.",
+      "params": [
+        "limit"
+      ],
+      "class": "U"
+    },
     "cli.internal_compiler_error": {
       "en": "Internal compiler error: this is a defect in the Logicodex compiler, not in your program. Please report it and include the detail line below.",
       "params": [],

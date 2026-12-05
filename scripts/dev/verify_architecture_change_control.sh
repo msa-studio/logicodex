@@ -23,6 +23,8 @@ test -s docs/governance/architecture-freeze-exit-2026-07-13.md
 test -s docs/governance/architecture-change-control.md
 test -s .github/workflows/gatekeeper.yml
 test -s scripts/dev/evaluate_policy_summary.py
+test -s scripts/dev/evaluate_size_gate.py
+test -s scripts/dev/verify_fuzz_lock_parity.py
 test -s ROADMAP_v2.md
 test -s SPECIFICATION.md
 
@@ -89,6 +91,7 @@ echo "---------->>> YAML AND JOB STRUCTURE"
 
 python3 - <<'PY'
 from pathlib import Path
+import re
 import yaml
 
 path = Path(".github/workflows/gatekeeper.yml")
@@ -190,6 +193,47 @@ stale_text = [
 for item in stale_text:
     if item in text:
         raise SystemExit(f"ERROR: stale freeze mechanic remains: {item}")
+
+# A24-1 D24-8: labels are read live, never interpolated into shell, and the
+# size decision lives in evaluate_size_gate.py.
+if "toJson(github.event.pull_request.labels)" in text:
+    raise SystemExit("ERROR: stale event-payload labels are used")
+
+for job_name, job in jobs.items():
+    for step in job.get("steps", []):
+        run = step.get("run", "") if isinstance(step, dict) else ""
+        if re.search(r"\$\{\{\s*steps\.", run):
+            raise SystemExit(
+                f"ERROR: {job_name}: step outputs interpolated into a run body"
+            )
+        if "github.event.pull_request.labels" in run:
+            raise SystemExit(
+                f"ERROR: {job_name}: label payload interpolated into a run body"
+            )
+
+live_label_jobs = [
+    "check_documentation",
+    "check_size",
+    "check_architecture_control",
+]
+for job_name in live_label_jobs:
+    runs = "\n".join(
+        step.get("run", "") for step in jobs[job_name]["steps"] if isinstance(step, dict)
+    )
+    if 'gh api "repos/$REPO/issues/$PR/labels"' not in runs:
+        raise SystemExit(f"ERROR: {job_name}: live label fetch missing")
+
+size_runs = "\n".join(
+    step.get("run", "") for step in jobs["check_size"]["steps"] if isinstance(step, dict)
+)
+if "scripts/dev/evaluate_size_gate.py" not in size_runs:
+    raise SystemExit("ERROR: Size Check does not call evaluate_size_gate.py")
+
+concurrency = data.get("concurrency")
+if not isinstance(concurrency, dict) or concurrency.get("cancel-in-progress") is not True:
+    raise SystemExit("ERROR: gatekeeper concurrency with cancel-in-progress missing")
+if "gatekeeper-" not in str(concurrency.get("group", "")):
+    raise SystemExit("ERROR: gatekeeper concurrency group missing")
 
 print("yaml_jobs=" + ",".join(sorted(jobs)))
 print("workflow_structure=PASS")
@@ -313,6 +357,19 @@ echo "---------->>> POLICY SUMMARY EVALUATOR"
 python3 scripts/dev/evaluate_policy_summary.py --self-test
 
 echo "policy_summary_evaluator=PASS"
+
+echo "---------->>> SIZE GATE EVALUATOR"
+
+python3 -B scripts/dev/evaluate_size_gate.py --self-test
+
+echo "size_gate_evaluator=PASS"
+
+echo "---------->>> FUZZ LOCK PARITY"
+
+python3 -B scripts/dev/verify_fuzz_lock_parity.py --self-test
+python3 -B scripts/dev/verify_fuzz_lock_parity.py
+
+echo "fuzz_lock_parity=PASS"
 
 echo "---------->>> STALE ACTIVE POLICY TEXT"
 
