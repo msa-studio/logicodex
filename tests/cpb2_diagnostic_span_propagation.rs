@@ -229,11 +229,14 @@ fn synthetic_ast_statements_lower_with_unknown_span() {
                 declared_type: Some(Type::I64),
                 value: Expr::Integer(1),
                 span: Span::unknown(),
+                initializer_span: Span::unknown(),
             },
             Stmt::Assign {
                 target: Expr::Variable("x".to_string()),
                 value: Expr::Integer(2),
                 span: Span::unknown(),
+                target_span: Span::unknown(),
+                value_span: Span::unknown(),
             },
             Stmt::Return {
                 value: Expr::Variable("x".to_string()),

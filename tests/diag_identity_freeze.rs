@@ -37,7 +37,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 31] = [
+const ALL: [DiagnosticCode; 34] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -69,6 +69,9 @@ const ALL: [DiagnosticCode; 31] = [
     DiagnosticCode::GenericAffineCopy,
     DiagnosticCode::IoUnavailableOnTarget,
     DiagnosticCode::IoCapabilityDenied,
+    DiagnosticCode::AffineAcrossActorBoundary,
+    DiagnosticCode::LiteralOutOfRange,
+    DiagnosticCode::InvalidCast,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -104,7 +107,10 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::GenericInstanceLimit
         | D::GenericAffineCopy
         | D::IoUnavailableOnTarget
-        | D::IoCapabilityDenied => ALL.len(),
+        | D::IoCapabilityDenied
+        | D::AffineAcrossActorBoundary
+        | D::LiteralOutOfRange
+        | D::InvalidCast => ALL.len(),
     }
 }
 
@@ -121,7 +127,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 31);
+    assert_eq!(exhaustive_guard(ALL[0]), 34);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -584,6 +590,30 @@ fn source_io_capability_denied() {
 }
 
 #[test]
+fn source_affine_across_actor_boundary() {
+    check_rejects(
+        "BINA ch: Channel<Penghantar, Penerima, I64> = Channel::baru(2);\nBINA t: STR[4] = \"abc\";\nch.send(t);\n",
+        DiagnosticCode::AffineAcrossActorBoundary,
+    );
+}
+
+#[test]
+fn source_literal_out_of_range() {
+    check_rejects(
+        &main_fn("    let x: U8 = 256u8;\n    return 0;"),
+        DiagnosticCode::LiteralOutOfRange,
+    );
+}
+
+#[test]
+fn source_invalid_cast() {
+    check_rejects(
+        &main_fn("    let a: I64 = 1;\n    let b: Bool = a as Bool;\n    return 0;"),
+        DiagnosticCode::InvalidCast,
+    );
+}
+
+#[test]
 fn internal_callable_metadata_integrity() {
     // Test-only fixture on the public path used by cpb2_callable_semantic_consumers:
     // lower a well-formed program, corrupt its frozen callable metadata, validate.
@@ -915,6 +945,35 @@ fn catalog_keys_at_freeze_are_never_removed_or_renamed() {
         missing.is_empty(),
         "frozen catalog keys removed or renamed: {missing:?}"
     );
+    let frozen_labels = strings(&catalog["label_ids"]);
+    assert_eq!(
+        catalog["label_count"].as_u64(),
+        Some(frozen_labels.len() as u64)
+    );
+    let live_labels: BTreeSet<String> = canonical["labels"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    let missing: Vec<_> = frozen_labels
+        .iter()
+        .filter(|id| !live_labels.contains(*id))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "frozen catalog labels removed or renamed: {missing:?}"
+    );
+    for id in &frozen_labels {
+        for language in ["en", "ms"] {
+            assert!(
+                logicodex::messages::catalog()
+                    .label(id, language)
+                    .is_some_and(|t| !t.is_empty()),
+                "label {id}: missing {language}"
+            );
+        }
+    }
     for key in &frozen {
         let entry = &canonical["messages"][key];
         assert!(
@@ -949,48 +1008,16 @@ fn catalog_keys_at_freeze_are_never_removed_or_renamed() {
 // 7. Planned names ----------------------------------------------------------------------------
 
 #[test]
-fn planned_names_are_not_variants_yet() {
+fn planned_lists_are_empty() {
+    // PR-26b-1 landed every planned identity (AffineAcrossActorBoundary,
+    // LiteralOutOfRange, InvalidCast): both planned lists must stay empty.
     let registry = registry();
-    let live: BTreeSet<String> = code_names().into_iter().collect();
-    let span_rs =
-        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/span.rs")).unwrap();
-    let unimplemented = registry["planned_unimplemented"].as_array().expect("list");
-    let distinct = registry["planned_distinct_codes"].as_array().expect("list");
-    let names = |list: &Vec<Value>| -> Vec<String> {
-        list.iter()
-            .map(|e| e["name"].as_str().unwrap().to_string())
-            .collect()
-    };
-    assert_eq!(names(unimplemented), ["AffineAcrossActorBoundary"]);
-    assert_eq!(names(distinct), ["LiteralOutOfRange", "InvalidCast"]);
-    for name in names(unimplemented).into_iter().chain(names(distinct)) {
-        assert!(
-            !live.contains(&name),
-            "{name} is already a variant: move it into identities[]"
-        );
-        assert!(
-            !span_rs.contains(&format!("    {name},")),
-            "{name} appears in span.rs"
-        );
-    }
-    let d14 = &unimplemented[0];
-    assert_eq!(
-        (d14["decision"].as_str(), d14["severity"].as_str()),
-        (Some("D14"), Some("soundness"))
-    );
-    let canonical: Value = serde_json::from_str(
-        &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("dict/messages.json"))
-            .unwrap(),
-    )
-    .unwrap();
-    for entry in distinct {
-        let current = entry["current_code"].as_str().unwrap();
-        assert!(live.contains(current), "{current} is not a live code");
-        for key in strings(&entry["current_keys"]) {
-            assert!(
-                canonical["messages"].get(&key).is_some(),
-                "{key} not in catalog"
-            );
-        }
-    }
+    assert!(registry["planned_unimplemented"]
+        .as_array()
+        .expect("list")
+        .is_empty());
+    assert!(registry["planned_distinct_codes"]
+        .as_array()
+        .expect("list")
+        .is_empty());
 }

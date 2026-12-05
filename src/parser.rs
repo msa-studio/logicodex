@@ -651,7 +651,10 @@ impl Parser {
         let index = self.expression()?;
         self.consume(TokenKind::RightBracket, "']' after index")?;
         self.consume(TokenKind::Assign, "'=' after index expression")?;
+        let target_end = self.previous().clone();
+        let value_start = self.peek().clone();
         let value = self.expression()?;
+        let value_end = self.previous().clone();
         self.consume_statement_terminator("; after assignment", false)?;
         let end = self.previous_statement_end();
         Ok(Stmt::Assign {
@@ -661,6 +664,8 @@ impl Parser {
             },
             value,
             span: Self::span_between(&start, &end),
+            target_span: Self::span_between(&start, &target_end),
+            value_span: Self::span_between(&value_start, &value_end),
         })
     }
 
@@ -680,14 +685,19 @@ impl Parser {
             .consume(TokenKind::Identifier, "variable name")?
             .lexeme
             .clone();
+        let target_end = self.previous().clone();
         self.consume(TokenKind::Assign, "'=' after variable name")?;
+        let value_start = self.peek().clone();
         let value = self.expression()?;
+        let value_end = self.previous().clone();
         self.consume_statement_terminator("; after assignment", false)?;
         let end = self.previous_statement_end();
         Ok(Stmt::Assign {
             target: Expr::Variable(name),
             value,
             span: Self::span_between(&start, &end),
+            target_span: Self::span_between(&start, &target_end),
+            value_span: Self::span_between(&value_start, &value_end),
         })
     }
 
@@ -697,8 +707,9 @@ impl Parser {
             let beginner = self.allows_beginner_line_terminator(&start.lexeme);
             self.let_statement(beginner, start)?
         } else if self.matches(TokenKind::Print) {
-            let beginner = self.allows_beginner_line_terminator(&self.previous().lexeme);
-            self.print_statement(beginner)?
+            let start = self.previous().clone();
+            let beginner = self.allows_beginner_line_terminator(&start.lexeme);
+            self.print_statement(beginner, start)?
         } else if self.matches(TokenKind::Return) {
             let start = self.previous().clone();
             let beginner = self.allows_beginner_line_terminator(&start.lexeme);
@@ -740,14 +751,19 @@ impl Parser {
         } else {
             let start = self.peek().clone();
             let expr = self.expression()?;
+            let target_end = self.previous().clone();
             if self.matches(TokenKind::Assign) {
+                let value_start = self.peek().clone();
                 let value = self.expression()?;
+                let value_end = self.previous().clone();
                 self.consume_statement_terminator("; after assignment", false)?;
                 let end = self.previous_statement_end();
                 Stmt::Assign {
                     target: expr,
                     value,
                     span: Self::span_between(&start, &end),
+                    target_span: Self::span_between(&start, &target_end),
+                    value_span: Self::span_between(&value_start, &value_end),
                 }
             } else {
                 self.consume_statement_terminator("; after expression", false)?;
@@ -883,7 +899,9 @@ impl Parser {
             None
         };
         self.consume(TokenKind::Assign, "=")?;
+        let initializer_start = self.peek().clone();
         let value = self.expression()?;
+        let initializer_end = self.previous().clone();
         self.consume_statement_terminator("; after let statement", beginner)?;
         let end = self.previous_statement_end();
         Ok(Stmt::Let {
@@ -891,13 +909,18 @@ impl Parser {
             declared_type,
             value,
             span: Self::span_between(&start, &end),
+            initializer_span: Self::span_between(&initializer_start, &initializer_end),
         })
     }
 
-    fn print_statement(&mut self, beginner: bool) -> Result<Stmt, ParseError> {
+    fn print_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
         let value = self.expression()?;
         self.consume_statement_terminator("; after print statement", beginner)?;
-        Ok(Stmt::Print { value })
+        let end = self.previous_statement_end();
+        Ok(Stmt::Print {
+            value,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn return_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
@@ -911,7 +934,9 @@ impl Parser {
     }
 
     fn if_statement(&mut self) -> Result<Stmt, ParseError> {
+        let condition_start = self.peek().clone();
         let condition = self.expression()?;
+        let condition_span = Self::span_between(&condition_start, &self.previous_statement_end());
         self.matches(TokenKind::Then);
         self.consume_newlines();
         let then_branch = self.block()?;
@@ -924,6 +949,7 @@ impl Parser {
         };
         Ok(Stmt::If {
             condition,
+            condition_span,
             then_branch,
             else_branch,
         })
@@ -1596,10 +1622,14 @@ impl Parser {
         // Expression context handles: [a, b, c]
         if self.matches(TokenKind::LeftBracket) {
             let mut elements = Vec::new();
+            let mut element_spans = Vec::new();
 
             if !self.check(TokenKind::RightBracket) {
                 loop {
+                    let element_start = self.peek().clone();
                     elements.push(self.expression()?);
+                    let element_end = self.previous().clone();
+                    element_spans.push(Self::span_between(&element_start, &element_end));
                     if !self.matches(TokenKind::Comma) {
                         break;
                     }
@@ -1612,7 +1642,10 @@ impl Parser {
             }
 
             self.consume(TokenKind::RightBracket, "']' after array literal")?;
-            return Ok(Expr::ArrayLiteral { elements });
+            return Ok(Expr::ArrayLiteral {
+                elements,
+                element_spans,
+            });
         }
 
         if self.matches(TokenKind::Identifier) {

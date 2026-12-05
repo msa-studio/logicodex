@@ -112,10 +112,13 @@ fn canonical_catalog_is_schema_2_english_only_with_params_and_class() {
     for (key, entry) in messages {
         let entry = entry.as_object().unwrap_or_else(|| panic!("{key}: entry"));
         let keys: BTreeSet<&str> = entry.keys().map(String::as_str).collect();
+        let mut expected = BTreeSet::from(["class", "en", "params"]);
+        if entry.contains_key("label_params") {
+            expected.insert("label_params");
+        }
         assert_eq!(
-            keys,
-            BTreeSet::from(["class", "en", "params"]),
-            "{key}: canonical entry holds only en, params and class"
+            keys, expected,
+            "{key}: canonical entry holds only en, params, class and optional label_params"
         );
         assert!(
             matches!(entry["class"].as_str(), Some("U") | Some("R")),

@@ -330,6 +330,7 @@ mod tests {
     fn trivial_body() -> Stmt {
         Stmt::Print {
             value: Expr::Integer(0),
+            span: crate::span::Span::unknown(),
         }
     }
 

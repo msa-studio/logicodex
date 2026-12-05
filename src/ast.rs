@@ -55,9 +55,13 @@ pub enum Stmt {
         value: Expr,
         /// Source span of the complete `let` statement.
         span: Span,
+        /// Source span of the initializer expression.
+        initializer_span: Span,
     },
     Print {
         value: Expr,
+        /// Source span of the complete print statement (keyword to terminator).
+        span: Span,
     },
     Return {
         value: Expr,
@@ -69,6 +73,9 @@ pub enum Stmt {
     },
     If {
         condition: Expr,
+        /// Source span of the condition expression (`Span::unknown()` when the
+        /// statement is synthesized rather than parsed).
+        condition_span: Span,
         then_branch: Vec<Stmt>,
         else_branch: Vec<Stmt>,
     },
@@ -148,6 +155,9 @@ pub enum Stmt {
         value: Expr,
         /// Source span of the complete assignment statement.
         span: Span,
+        /// Source spans of the target and value expressions.
+        target_span: Span,
+        value_span: Span,
     },
     /// Buffer index assignment: buf[index] = value
     IndexAssign {
@@ -296,6 +306,8 @@ pub enum Expr {
     /// Collections Foundation Stage 0: fixed array literal — [a, b, c]
     ArrayLiteral {
         elements: Vec<Expr>,
+        /// Source span for each element, parallel to `elements`.
+        element_spans: Vec<Span>,
     },
     /// Ketuk 2: Result construction — Ok(value)
     Ok {

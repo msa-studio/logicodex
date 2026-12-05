@@ -436,9 +436,10 @@ fn rejected_fixture_emits_no_backend_artifacts() {
 fn assignment_target_error_is_exact_and_pre_llvm() {
     let (mut lowered, types) =
         lower("fn main() -> I64 begin\n    let x: I64 = 1;\n    x = 2;\n    return 0;\nend\n");
-    let span = at(3, 5, 3, 11);
+    let statement_span = at(3, 5, 3, 11);
+    let target_span = at(3, 9, 3, 10);
     let assign = &mut body_mut(&mut lowered, "main").statements[1];
-    assign.span = span;
+    assign.span = statement_span;
     match &mut assign.node {
         HirStmt::Assign { target, value } => {
             assert!(matches!(target.kind, HirExprKind::Local(_)));
@@ -456,7 +457,7 @@ fn assignment_target_error_is_exact_and_pre_llvm() {
             DiagnosticCode::TypeMismatch,
             "Ralat: Sasaran tugasan tidak boleh ditulis: literal",
             "Error: Assignment target is not writable: literal",
-            span,
+            target_span,
         )],
     );
 }

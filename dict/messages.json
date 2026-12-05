@@ -106,6 +106,17 @@
       ],
       "class": "U"
     },
+    "semantic_gate.affine_across_actor_boundary": {
+      "en": "Error: Owned value of type {type} cannot cross an actor boundary ({boundary}); only scalar values passed by value may cross",
+      "params": [
+        "type",
+        "boundary"
+      ],
+      "label_params": [
+        "boundary"
+      ],
+      "class": "U"
+    },
     "semantic_gate.aggregate_maybe_moved": {
       "en": "Error: Aggregate value may have been moved on some control-flow paths",
       "params": [],
@@ -166,6 +177,9 @@
         "expected",
         "left",
         "right"
+      ],
+      "label_params": [
+        "expected"
       ],
       "class": "U"
     },
@@ -402,6 +416,9 @@
         "expected",
         "actual"
       ],
+      "label_params": [
+        "expected"
+      ],
       "class": "U"
     },
     "semantic_gate.generic_affine_copy": {
@@ -494,6 +511,17 @@
       "en": "Error: Function returning {type} must have a guaranteed return path",
       "params": [
         "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.non_scalar_across_actor_boundary": {
+      "en": "Error: Value of type {type} cannot cross an actor boundary ({boundary}); only scalar values passed by value may cross",
+      "params": [
+        "type",
+        "boundary"
+      ],
+      "label_params": [
+        "boundary"
       ],
       "class": "U"
     },
@@ -609,6 +637,9 @@
       "params": [
         "expected",
         "actual"
+      ],
+      "label_params": [
+        "expected"
       ],
       "class": "U"
     },
@@ -1216,6 +1247,41 @@
         "os_error"
       ],
       "class": "U"
+    }
+  },
+  "labels": {
+    "actor_capture": {
+      "en": "actor capture"
+    },
+    "actor_capture_inout": {
+      "en": "inout actor capture"
+    },
+    "bool": {
+      "en": "Bool"
+    },
+    "channel_send": {
+      "en": "channel send"
+    },
+    "channel_try_send": {
+      "en": "channel try-send"
+    },
+    "fixed_array_non_text": {
+      "en": "fixed array of non-text elements"
+    },
+    "integer": {
+      "en": "integer"
+    },
+    "integer_comparison": {
+      "en": "integer comparison"
+    },
+    "matching": {
+      "en": "matching"
+    },
+    "numeric": {
+      "en": "numeric"
+    },
+    "text": {
+      "en": "text"
     }
   }
 }

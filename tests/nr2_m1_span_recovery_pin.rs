@@ -90,7 +90,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
-span: file 0:2:5-2:33
+span: file 0:2:27-2:31
 Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen 2: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Array literal element 2 type mismatch: expected Primitive(I64), got Primitive(Bool)
 "#,
     },
@@ -117,7 +117,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
-span: file 0:2:5-2:11
+span: file 0:2:5-2:6
 Ralat: Sasaran tugasan tidak boleh ditulis: literal / Error: Assignment target is not writable: literal
 "#,
     },
@@ -173,7 +173,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
-span: file 0:2:5-2:15
+span: file 0:2:8-2:9
 Ralat: Jenis syarat if tidak sepadan: dijangka Bool, diterima Primitive(I64) / Error: if condition type mismatch: expected Bool, got Primitive(I64)
 "#,
     },
@@ -346,7 +346,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: TextLiteralExceedsCapacity
-span: file 0:2:5-2:30
+span: file 0:2:21-2:27
 Ralat: Literal teks (6 bait) melebihi kapasiti STR[2] / Error: Text literal (6 bytes) exceeds the STR[2] capacity
 "#,
     },
@@ -412,7 +412,7 @@ end
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
 span: file 0:2:5-2:18
-Ralat: Jenis operand operator unari tidak sah: dijangka numeric, diterima Primitive(Bool) / Error: Invalid unary operator operand type: expected numeric, got Primitive(Bool)
+Ralat: Jenis operand operator unari tidak sah: dijangka numerik, diterima Primitive(Bool) / Error: Invalid unary operator operand type: expected numeric, got Primitive(Bool)
 code: TypeMismatch
 span: file 0:2:5-2:18
 Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)
