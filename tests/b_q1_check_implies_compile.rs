@@ -116,7 +116,7 @@ fn run_unit(
             if ok {
                 return ("program", None, None);
             }
-            if permitted_hit(&text, "cli.actor_runtime_unavailable") && !linker(&text) {
+            if failure_classes(&text) == ["cli.actor_runtime_unavailable"] {
                 let (ok, text) = cli(
                     &compile_args(target, false, Some("actor")),
                     &item.path,
@@ -170,7 +170,7 @@ fn run_unit(
             }
             let (ok, text) = cli(&["test", "--target", target], &item.path, None);
             let fine = if target == "native" {
-                ok || renders_key(&text, "cli.test_failures")
+                ok || failure_classes(&text) == ["cli.test_failures"]
             } else {
                 // `logicodex test` is hosted-Linux/native only by design.
                 !ok && renders_key(&text, "cli.test_requires_hosted_linux")
