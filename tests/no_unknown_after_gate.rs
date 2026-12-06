@@ -354,7 +354,7 @@ const PROBES: [(&str, &str, &str, &str); 4] = [
         "missing struct field `s.nope`",
         "struct S begin\n    a: I64;\nend\nfunction main() -> I64 begin\n    let s: S = S(1);\n    return s.nope;\nend\n",
         "code: TypeMismatch",
-        "",
+        "semantic_gate.struct_field_not_found",
     ),
     (
         "untyped `let x;` used as a value",
@@ -366,13 +366,13 @@ const PROBES: [(&str, &str, &str, &str); 4] = [
         "call with no registered return type used as a value",
         "function main() -> I64 begin\n    UNSAFE begin\n        let y: I64 = ext(1);\n        return y;\n    end\n    return 0;\nend\nextern \"C\" fn ext(a: I64);\n",
         "code: TypeMismatch",
-        "",
+        "semantic_gate.unit_call_used_as_value",
     ),
     (
         "untyped HardwareDecl used as a value",
         "HW h: Nope = addr 4096;\nfunction main() -> I64 begin\n    return h;\nend\n",
         "code: UnknownType",
-        "",
+        "hir.type_not_found",
     ),
 ];
 
