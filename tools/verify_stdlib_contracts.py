@@ -469,7 +469,24 @@ def validate_case_values(label: str, case: dict[str, Any], module_name: str) -> 
             raise ContractError(f"{label}: expect_text exceeds text_capacity {capacity} bytes")
 
 
-def validate_contract(path: Path, *, run_cases: bool, emit_hashes: bool, command: list[str]) -> None:
+def emit_case_programs(data: dict[str, Any], out_dir: Path) -> None:
+    """Write the generated program of every case to `out_dir` (output only)."""
+    module_name = data["module"]["name"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for index, case in enumerate(data["cases"]):
+        target = out_dir / f"{module_name.replace('.', '_')}__{index:03d}.ldx"
+        target.write_text(generated_case_program(module_name, case), encoding="utf-8")
+    print(f"  emitted programs: {len(data['cases'])}")
+
+
+def validate_contract(
+    path: Path,
+    *,
+    run_cases: bool,
+    emit_hashes: bool,
+    command: list[str],
+    emit_programs: Path | None = None,
+) -> None:
     data = load_toml(path)
 
     assert_exact_keys("top-level", set(data.keys()), EXPECTED_TOP_LEVEL)
@@ -582,6 +599,9 @@ def validate_contract(path: Path, *, run_cases: bool, emit_hashes: bool, command
     if emit_hashes:
         emit_contract_hashes(path, data)
 
+    if emit_programs is not None:
+        emit_case_programs(data, emit_programs)
+
     if run_cases:
         run_contract_cases(path, data, command)
 
@@ -609,6 +629,13 @@ def main() -> int:
         action="store_true",
         help="Print SHA-256 hashes for each contract sidecar and paired .ldx source file",
     )
+    parser.add_argument(
+        "--emit-programs",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="Write the generated program of every case to DIR (output only; validation is unchanged)",
+    )
     args = parser.parse_args()
 
     if args.contracts:
@@ -631,7 +658,13 @@ def main() -> int:
     for path in paths:
         path = path.resolve()
         try:
-            validate_contract(path, run_cases=args.run_cases, emit_hashes=args.emit_hashes, command=command)
+            validate_contract(
+                path,
+                run_cases=args.run_cases,
+                emit_hashes=args.emit_hashes,
+                command=command,
+                emit_programs=args.emit_programs,
+            )
         except ContractError as exc:
             failed = True
             print(f"FAIL {path.relative_to(REPO_ROOT)}: {exc}", file=sys.stderr)

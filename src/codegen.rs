@@ -3422,6 +3422,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(element_ty.array_type(*len as u32).into())
             }
             TypeKind::Primitive(PrimitiveType::Unit) => Ok(self.context.i8_type().into()),
+            TypeKind::Unknown => Err(anyhow!(
+                "hir_type_to_llvm: TypeKind::Unknown reached LLVM lowering; the semantic gate rejects it"
+            )),
             // Non-integer aggregates and handles keep the i64 working model.
             _ => Ok(self.i64_type.into()),
         }

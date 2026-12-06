@@ -8,7 +8,7 @@ set -euo pipefail
 FUZZ_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$FUZZ_DIR/.." && pwd)"
 MAX_BYTES=4096
-TARGETS=(lexer parser hir_lowering semantic_gate)
+TARGETS=(lexer parser hir_lowering semantic_gate memory_affine text_ops)
 
 mapfile -d '' seeds < <(
   cd "$REPO_ROOT" &&
