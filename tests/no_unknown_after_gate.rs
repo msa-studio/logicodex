@@ -11,23 +11,24 @@
 mod support;
 
 use logicodex::hir::{HirBlock, HirExpr, HirExprKind, HirItem, HirStmt};
-use logicodex::types::{TypeId, TypeKind, TypeRegistry};
+use logicodex::hir::{HirCallableKind, HirCallableSignature, HirCallableValueUse};
+use logicodex::types::{CallableId, TypeId, TypeKind, TypeRegistry};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use support::corpus::{build_corpus, cli, lower_file, renders_key, scratch, TARGETS};
 
-#[derive(Default)]
-struct Walk {
+struct Walk<'a> {
+    callables: &'a HashMap<CallableId, HirCallableSignature>,
     nodes: usize,
     unknown: Vec<String>,
 }
 
-impl Walk {
+impl Walk<'_> {
     fn ty(&mut self, types: &TypeRegistry, id: TypeId, what: &str) {
         self.nodes += 1;
-        if let Some(found) = unknown_in(types, id) {
+        if let Some(found) = unknown_in(types, self.callables, id) {
             self.unknown.push(format!("{what}: {found}"));
         }
     }
@@ -160,7 +161,11 @@ fn variant(kind: &HirExprKind) -> String {
 /// arrays), or `None`. The traversal has no depth limit: it is an explicit
 /// worklist with a visited set, so a cyclic registry still terminates after
 /// every reachable type was examined.
-fn unknown_in(types: &TypeRegistry, id: TypeId) -> Option<String> {
+fn unknown_in(
+    types: &TypeRegistry,
+    callables: &HashMap<CallableId, HirCallableSignature>,
+    id: TypeId,
+) -> Option<String> {
     let mut seen = HashSet::new();
     let mut pending = vec![id];
     while let Some(id) = pending.pop() {
@@ -177,12 +182,23 @@ fn unknown_in(types: &TypeRegistry, id: TypeId) -> Option<String> {
                 pending.push(*err);
             }
             Some(TypeKind::Array { element, .. }) => pending.push(*element),
+            Some(TypeKind::Function(callable)) => match callables.get(callable) {
+                Some(signature) => {
+                    pending.extend(signature.params.iter().copied());
+                    pending.push(signature.return_type);
+                }
+                None => {
+                    return Some(format!(
+                        "function type CallableId({}) has no signature",
+                        callable.0
+                    ))
+                }
+            },
             Some(
                 TypeKind::Primitive(_)
                 | TypeKind::Struct(_)
                 | TypeKind::Enum(_)
                 | TypeKind::OwnedText { .. }
-                | TypeKind::Function(_)
                 | TypeKind::Never,
             ) => {}
         }
@@ -190,9 +206,13 @@ fn unknown_in(types: &TypeRegistry, id: TypeId) -> Option<String> {
     None
 }
 
-fn walk_lowered(lowered: &support::corpus::Lowered) -> Walk {
+fn walk_lowered(lowered: &support::corpus::Lowered) -> Walk<'_> {
     let types = &lowered.types;
-    let mut walk = Walk::default();
+    let mut walk = Walk {
+        callables: &lowered.module.callable_signatures,
+        nodes: 0,
+        unknown: Vec::new(),
+    };
     for item in &lowered.module.module.items {
         match &item.node {
             HirItem::Function(function) => {
@@ -384,4 +404,49 @@ fn unknown_producing_probes_are_rejected() {
         println!("no_unknown: probe `{name}` rejected on all targets");
     }
     let _ = fs::remove_dir_all(&dir);
+}
+
+fn signature(id: u32, params: Vec<TypeId>, return_type: TypeId) -> HirCallableSignature {
+    HirCallableSignature {
+        callable: CallableId(id),
+        name: format!("f{id}"),
+        kind: HirCallableKind::UserExtern,
+        param_enums: vec![None; params.len()],
+        param_modes: vec![logicodex::ast::ParamMode::Let; params.len()],
+        params,
+        return_type,
+        return_enum: None,
+        is_variadic: false,
+        value_use: HirCallableValueUse::Value,
+    }
+}
+
+#[test]
+fn function_types_are_traversed_through_their_signatures() {
+    let mut types = TypeRegistry::new();
+    let unknown = types.intern(TypeKind::Unknown);
+    let ok = types.intern(TypeKind::Never);
+    let mut callables = HashMap::new();
+    callables.insert(CallableId(1), signature(1, vec![unknown], ok));
+    callables.insert(CallableId(2), signature(2, vec![ok], unknown));
+    callables.insert(CallableId(3), signature(3, vec![ok], ok));
+    for (id, expect_unknown) in [(1, true), (2, true), (3, false)] {
+        let f = types.intern(TypeKind::Function(CallableId(id)));
+        let nested = types.intern(TypeKind::Pointer {
+            pointee: f,
+            mutability: logicodex::types::Mutability::Immutable,
+        });
+        for ty in [f, nested] {
+            assert_eq!(
+                unknown_in(&types, &callables, ty).is_some(),
+                expect_unknown,
+                "callable {id}"
+            );
+        }
+    }
+    let missing = types.intern(TypeKind::Function(CallableId(99)));
+    assert!(
+        unknown_in(&types, &callables, missing).is_some(),
+        "a function type without a signature must fail closed"
+    );
 }
