@@ -8,7 +8,9 @@ runtime profile selection, or capability enforcement.
 
 When --run-cases is enabled, this tool generates temporary Logicodex programs
 from [[cases]], compiles them with the Logicodex compiler, runs the produced
-binary, and compares bounded stdout against expect_i64.
+binary, and compares bounded stdout against the case's single expect_* key:
+expect_i64 (stdout token), expect_bool (stdout token 1/0 from a generated
+`if <expr>` program) or expect_text (exact stdout bytes of a STR[N] result).
 """
 
 from __future__ import annotations
@@ -54,7 +56,31 @@ EXPECTED_TABLE_KEYS = {
     "capabilities": {"requires"},
 }
 
-EXPECTED_CASE_KEYS = {"name", "expr", "expect_i64"}
+EXPECT_KEYS = ("expect_i64", "expect_bool", "expect_text")
+
+# Per-kind case schema (A26b2-1 Q26B2-13): (required keys, optional keys).
+CASE_KEY_SCHEMA = {
+    "expect_i64": ({"name", "expr", "expect_i64"}, set()),
+    "expect_bool": ({"name", "expr", "expect_bool"}, {"body"}),
+    "expect_text": ({"name", "body", "text_capacity", "expect_text"}, set()),
+}
+
+TEXT_CAPACITY_MAX = 4096
+
+# core.text Stage 2 intrinsics (TX-9/TX-10). They are not exported functions,
+# so core.text case bodies may call them instead of `core.text.<fn>`.
+CORE_TEXT_INTRINSICS = (
+    "text_len",
+    "text_scalar_count",
+    "text_eq",
+    "text_byte_at",
+    "text_append",
+    "text_copy",
+    "text_clear",
+    "text_slice",
+    "text_push_byte",
+    "text_append_i64",
+)
 
 OFFICIAL_LAYERS = {"core", "std", "framework"}
 
@@ -95,8 +121,11 @@ def require_table(data: dict[str, Any], table: str) -> dict[str, Any]:
     return value
 
 
-def assert_exact_keys(label: str, actual: set[str], expected: set[str]) -> None:
-    extra = sorted(actual - expected)
+def assert_exact_keys(
+    label: str, actual: set[str], expected: set[str], optional: set[str] | None = None
+) -> None:
+    optional = optional or set()
+    extra = sorted(actual - expected - optional)
     missing = sorted(expected - actual)
     if extra:
         raise ContractError(f"{label}: unknown keys: {extra}")
@@ -155,16 +184,129 @@ def logicodex_command(binary: Path | None) -> list[str]:
     return ["cargo", "run", "--quiet", "--"]
 
 
-def modules_referenced_by_expr(module_name: str, expr: str) -> list[str]:
+def modules_referenced(module_name: str, *texts: str) -> list[str]:
     modules = {module_name}
-    for match in re.findall(r"\b(?:core|std|framework)\.[A-Za-z_][A-Za-z0-9_]*(?=\.)", expr):
-        modules.add(match)
+    for text in texts:
+        # Same code-only view as reference validation: comments and string
+        # contents must not add generated imports.
+        for match in re.findall(r"\b(?:core|std|framework)\.[A-Za-z_][A-Za-z0-9_]*(?=\.)", code_only(text)):
+            modules.add(match)
     return sorted(modules)
 
 
-def generated_case_program(module_name: str, expr: str) -> str:
-    imports = "\n".join(f"import {name};" for name in modules_referenced_by_expr(module_name, expr))
-    return f"{imports}\nPAPAR {expr};\n"
+def case_kind(label: str, case: dict[str, Any]) -> str:
+    present = [key for key in EXPECT_KEYS if key in case]
+    if len(present) != 1:
+        raise ContractError(f"{label}: exactly one of expect_i64/expect_bool/expect_text required")
+    return present[0]
+
+
+def code_only(text: str) -> str:
+    """Drop `#`/`//` line comments and string contents (lexer rules: no escapes).
+
+    String literals keep their quotes but lose their contents, so neither
+    comments nor strings can supply a module or intrinsic reference.
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == "#" or text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+        elif ch == '"':
+            out.append('""')
+            i += 1
+            while i < len(text) and text[i] not in '"\n':
+                i += 1
+            i += 1
+        else:
+            out.append(ch)
+            i += 1
+    # Normalise `a . b` so whitespace cannot hide a qualified name.
+    return re.sub(r"\s*\.\s*", ".", "".join(out))
+
+
+def references_module(text: str, module_name: str) -> bool:
+    pattern = rf"(?<![\w.]){re.escape(module_name)}\."
+    return re.search(pattern, code_only(text)) is not None
+
+
+def calls_core_text_intrinsic(text: str) -> bool:
+    """True only for a direct, unqualified intrinsic call in code."""
+    names = "|".join(CORE_TEXT_INTRINSICS)
+    return re.search(rf"(?<![\w.])(?:{names})\s*\(", code_only(text)) is not None
+
+
+def indent_body(body: str) -> str:
+    return "\n".join(f"    {line}" if line.strip() else line for line in body.splitlines())
+
+
+def generated_case_program(module_name: str, case: dict[str, Any]) -> str:
+    kind = case_kind("case", case)
+    texts = [case.get("expr", ""), case.get("body", "")]
+    imports = "\n".join(f"import {name};" for name in modules_referenced(module_name, *texts))
+
+    if kind == "expect_i64":
+        return f"{imports}\nPAPAR {case['expr']};\n"
+
+    if kind == "expect_bool":
+        body = f"{indent_body(case['body'])}\n" if "body" in case else ""
+        return (
+            f"{imports}\n"
+            "function probe() -> I64 begin\n"
+            "    let n: I64 = 0;\n"
+            f"{body}"
+            f"    if {case['expr']} begin\n"
+            "        n = 1;\n"
+            "    end\n"
+            "    return n;\n"
+            "end\n"
+            "PAPAR probe();\n"
+        )
+
+    return (
+        f"{imports}\n"
+        "function probe() -> I64 begin\n"
+        f"    let out: STR[{case['text_capacity']}] = \"\";\n"
+        f"{indent_body(case['body'])}\n"
+        "    PAPAR out;\n"
+        "    return 0;\n"
+        "end\n"
+        "PAPAR probe();\n"
+    )
+
+
+def check_case_stdout(case_name: str, case: dict[str, Any], stdout: bytes, program: str) -> str:
+    """Compare stdout with the case oracle; return a display form of the expectation."""
+    if "expect_text" in case:
+        expected_bytes = case["expect_text"].encode("utf-8") + b"\n0\n"
+        try:
+            stdout.decode("utf-8", errors="strict")
+        except UnicodeDecodeError as exc:
+            raise ContractError(f"{case_name!r}: stdout is not valid UTF-8: {exc}") from exc
+        if stdout != expected_bytes:
+            raise ContractError(
+                f"{case_name!r}: stdout oracle mismatch\n"
+                f"expected bytes: {expected_bytes!r}\n"
+                f"actual bytes:   {stdout!r}\n"
+                f"program:\n{program}"
+            )
+        return repr(case["expect_text"])
+
+    if "expect_bool" in case:
+        expected = "1" if case["expect_bool"] else "0"
+    else:
+        expected = str(case["expect_i64"])
+    got = stdout.decode("utf-8", errors="replace").split()
+    if got != [expected]:
+        raise ContractError(
+            f"{case_name!r}: stdout oracle mismatch for {case.get('expr', case.get('body'))}\n"
+            f"expected tokens: {[expected]}\n"
+            f"actual tokens:   {got}\n"
+            f"program:\n{program}"
+        )
+    return expected if "expect_bool" not in case else str(case["expect_bool"]).lower()
 
 
 def run_contract_case(
@@ -180,8 +322,6 @@ def run_contract_case(
     stdout_limit = int(limits["stdout_limit_bytes"])
 
     case_name = case["name"]
-    expr = case["expr"]
-    expected = str(case["expect_i64"])
 
     env = os.environ.copy()
     env["LOGICODEX_STD"] = str(STDLIB_ROOT)
@@ -189,7 +329,8 @@ def run_contract_case(
     with tempfile.TemporaryDirectory(prefix="ldx_std_contract_") as tmp:
         tmpdir = Path(tmp)
         main_path = tmpdir / "main.ldx"
-        main_path.write_text(generated_case_program(module_name, expr), encoding="utf-8")
+        program = generated_case_program(module_name, case)
+        main_path.write_text(program, encoding="utf-8")
 
         compile_cmd = command + ["compile", "--emit-ir", str(main_path)]
         try:
@@ -233,18 +374,9 @@ def run_contract_case(
                 f"{case_name!r}: stdout size {len(stdout)} exceeds limit {stdout_limit}"
             )
 
-        decoded = stdout.decode("utf-8", errors="replace")
-        got = decoded.split()
+        shown = check_case_stdout(case_name, case, stdout, program)
 
-        if got != [expected]:
-            raise ContractError(
-                f"{case_name!r}: stdout oracle mismatch for {expr}\n"
-                f"expected tokens: {[expected]}\n"
-                f"actual tokens:   {got}\n"
-                f"program:\n{main_path.read_text(encoding='utf-8')}"
-            )
-
-    print(f"  OK case: {case_name} -> {expected}")
+    print(f"  OK case: {case_name} -> {shown}")
 
 
 def run_contract_cases(path: Path, data: dict[str, Any], command: list[str]) -> None:
@@ -287,6 +419,56 @@ def validate_stage0_pairing() -> None:
         raise ContractError(f"contract sidecar missing source file: {missing_source_for_contract}")
 
 
+def validate_case_values(label: str, case: dict[str, Any], module_name: str) -> None:
+    kind = case_kind(label, case)
+
+    if not isinstance(case["name"], str) or not case["name"]:
+        raise ContractError("case.name must be non-empty string")
+
+    if "expr" in case:
+        expr = case["expr"]
+        # core.text intrinsics are not exports, so a core.text bool case may
+        # test one directly instead of `core.text.<fn>`.
+        intrinsic_expr = (
+            kind == "expect_bool"
+            and module_name == "core.text"
+            and isinstance(expr, str)
+            and re.match(r"(?:%s)\s*\(" % "|".join(CORE_TEXT_INTRINSICS), expr) is not None
+        )
+        if not isinstance(expr, str) or not (expr.startswith(f"{module_name}.") or intrinsic_expr):
+            raise ContractError(f"case.expr must start with {module_name}.")
+
+    if "body" in case:
+        body = case["body"]
+        if not isinstance(body, str) or not body.strip():
+            raise ContractError(f"{label}: body must be a non-empty string")
+        if not references_module(body, module_name) and not (
+            module_name == "core.text" and calls_core_text_intrinsic(body)
+        ):
+            raise ContractError(f"{label}: body must reference {module_name}.")
+
+    if kind == "expect_i64":
+        value = case["expect_i64"]
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ContractError("case.expect_i64 must be integer")
+    elif kind == "expect_bool":
+        if not isinstance(case["expect_bool"], bool):
+            raise ContractError(f"{label}: expect_bool must be a bool")
+    else:
+        capacity = case["text_capacity"]
+        if isinstance(capacity, bool) or not isinstance(capacity, int):
+            raise ContractError(f"{label}: text_capacity must be an integer")
+        if not 1 <= capacity <= TEXT_CAPACITY_MAX:
+            raise ContractError(f"{label}: text_capacity must be in 1..={TEXT_CAPACITY_MAX}")
+        text = case["expect_text"]
+        if not isinstance(text, str):
+            raise ContractError(f"{label}: expect_text must be a string")
+        if any(ch in text for ch in ("\n", "\r", "\0")):
+            raise ContractError(f"{label}: expect_text must not contain newline, carriage return or NUL")
+        if len(text.encode("utf-8")) > capacity:
+            raise ContractError(f"{label}: expect_text exceeds text_capacity {capacity} bytes")
+
+
 def validate_contract(path: Path, *, run_cases: bool, emit_hashes: bool, command: list[str]) -> None:
     data = load_toml(path)
 
@@ -304,7 +486,9 @@ def validate_contract(path: Path, *, run_cases: bool, emit_hashes: bool, command
     for index, case in enumerate(cases):
         if not isinstance(case, dict):
             raise ContractError(f"case #{index}: must be a table")
-        assert_exact_keys(f"case #{index}", set(case.keys()), EXPECTED_CASE_KEYS)
+        label = f"case #{index}"
+        required, optional = CASE_KEY_SCHEMA[case_kind(label, case)]
+        assert_exact_keys(label, set(case.keys()), required, optional)
 
     contract = data["contract"]
     module = data["module"]
@@ -387,13 +571,8 @@ def validate_contract(path: Path, *, run_cases: bool, emit_hashes: bool, command
         if feature in CORE_FORBIDDEN_FEATURES and contains_forbidden_feature(source, feature):
             raise ContractError(f"forbidden feature token found in source: {feature}")
 
-    for case in cases:
-        if not isinstance(case["name"], str) or not case["name"]:
-            raise ContractError("case.name must be non-empty string")
-        if not isinstance(case["expr"], str) or not case["expr"].startswith(f"{module_name}."):
-            raise ContractError(f"case.expr must start with {module_name}.")
-        if not isinstance(case["expect_i64"], int):
-            raise ContractError("case.expect_i64 must be integer")
+    for index, case in enumerate(cases):
+        validate_case_values(f"case #{index}", case, module_name)
 
     print(f"OK {path.relative_to(REPO_ROOT)}")
     print(f"  module: {module_name}")

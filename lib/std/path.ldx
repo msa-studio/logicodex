@@ -1,14 +1,22 @@
 // std.path -- lexical path predicates (CPB Phase 1 / Stdlib Stage 1).
 //
-// P1-B4a is intentionally narrow:
-// - pure String-to-I64 helpers only
-// - no filesystem access
-// - no normalization
-// - no separator inspection
-// - no absolute/relative path semantics
+// Surface (exactly the exports in `path.std.toml`):
+// - Stage 1 String-to-I64 emptiness helpers: is_empty_path_i64,
+//   not_empty_path_i64, same_emptiness_path_i64, select_by_empty_path_i64
+// - Stage B (PR-18, PA-1..PA-3) lexical operations over `STR[1024]`:
+//   path_is_absolute, path_join, path_normalize, path_basename, path_dirname,
+//   path_extension
+// - no filesystem access; POSIX `/` is the only separator
 //
-// Current compiler String behaviour safely supports emptiness-style predicates.
-// Rich path parsing must wait for stronger string operations.
+// Security note (AUD2-05). `std.path` functions are purely lexical. They read
+// only the bytes of the path text: they do not access the filesystem, do not
+// resolve symbolic links, and do not check that a path exists. `path_normalize`
+// resolves `.` and `..` as text, so its result can name a different file from
+// the original when symbolic links are involved. These functions are **not a
+// sandbox** and must not be used as a security or access-control check (for
+// example, to keep a path inside a directory). Stage B I/O access control is
+// the compile-time grant model (`--grant`, `[capabilities]`), which is also not
+// a runtime sandbox.
 
 import core.text;
 

@@ -159,7 +159,7 @@ fn even_working_value_survives_bool_storage() {
     assert_eq!(exit_code("even", src), 9);
 }
 
-// 5. Boundary matrix: narrow integers, F32, F64 --------------------------------------
+// 5. Boundary matrix: integers, F32, F64 --------------------------------------
 
 struct Ty {
     name: &'static str,
@@ -169,7 +169,10 @@ struct Ty {
     ir: &'static str,
 }
 
-const TYPES: [Ty; 8] = [
+// I64 and U64 (A26b2-1 Q26B2-15, A26b2-3 Q26B2B-6) carry values with the high
+// bit set (`-7`, `u64::MAX`), so a sign- or zero-extension error at a boundary
+// is observable. `u64::MAX as I64` is the NU-3 two's-complement wrap, `-1`.
+const TYPES: [Ty; 10] = [
     Ty {
         name: "I8",
         lit: "7",
@@ -207,6 +210,18 @@ const TYPES: [Ty; 8] = [
         ir: "i32",
     },
     Ty {
+        name: "I64",
+        lit: "-7",
+        to_i64: "",
+        ir: "i64",
+    },
+    Ty {
+        name: "U64",
+        lit: "18446744073709551615u64",
+        to_i64: " as I64",
+        ir: "i64",
+    },
+    Ty {
         name: "F32",
         lit: "7.5f32",
         to_i64: " as I64",
@@ -225,6 +240,8 @@ fn expected(t: &Ty) -> i64 {
         "U8" => 200,
         "U16" => 60000,
         "U32" => 4_000_000_000,
+        "I64" => -7,
+        "U64" => -1,
         _ => 7,
     }
 }

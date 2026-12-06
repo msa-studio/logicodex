@@ -104,3 +104,70 @@ expect_i64 = 7
 name = "select nonempty"
 expr = "core.text.select_by_empty_i64(\"abc\", 7, 9)"
 expect_i64 = 9
+
+[[cases]]
+name = "text_eq equal"
+body = '''
+let a: STR[8] = "";
+text_copy(a, "abc");
+let b: STR[16] = "";
+text_copy(b, "abc");
+'''
+expr = 'text_eq(a, b)'
+expect_bool = true
+
+[[cases]]
+name = "text_eq different"
+body = '''
+let a: STR[8] = "";
+text_copy(a, "abc");
+let b: STR[16] = "";
+text_copy(b, "abd");
+'''
+expr = 'text_eq(a, b)'
+expect_bool = false
+
+[[cases]]
+name = "text_copy overwrites"
+body = '''
+text_copy(out, "old-value");
+text_copy(out, "new");
+'''
+text_capacity = 64
+expect_text = "new"
+
+[[cases]]
+name = "text_append concatenates"
+body = '''
+text_copy(out, "foo");
+text_append(out, "bar");
+'''
+text_capacity = 64
+expect_text = "foobar"
+
+[[cases]]
+name = "text_append_i64 negative"
+body = '''
+text_copy(out, "n=");
+text_append_i64(out, -42);
+'''
+text_capacity = 64
+expect_text = "n=-42"
+
+[[cases]]
+name = "text_slice half open"
+body = '''
+let s: STR[16] = "hello";
+text_slice(out, s, 1, 3);
+'''
+text_capacity = 64
+expect_text = "el"
+
+[[cases]]
+name = "text_push_byte ascii"
+body = '''
+text_push_byte(out, 65);
+text_push_byte(out, 66);
+'''
+text_capacity = 64
+expect_text = "AB"
