@@ -1,6 +1,7 @@
 # Stage B P0 Type-Checking Evidence
 
-Status: evidence record for PR-26b-2b (A26b2-1 Q26B2-16, A26b2-3 Q26B2B-1).
+Status: evidence record for PR-26b-2b (A26b2-1 Q26B2-16, A26b2-3 Q26B2B-1), updated by
+PR-26b-3 (A26b3-1 Q26B3-7; A26b3-2 for the authorized HIR typing agreement).
 Executable truth is `tests/p0_type_checking.rs`; this table is its index and the
 meta-test in that file keeps the two aligned.
 
@@ -31,9 +32,12 @@ hashes; the per-check CI table is PR-30.
 | P0-NUM-02 | ENFORCED | inline fixture in the test | check (lib) | REJECT LiteralOutOfRange `semantic_gate.literal_out_of_range` | `p0_num_02` |
 | P0-NUM-03 | ENFORCED | inline fixture in the test | check (CLI + lib) | REJECT TypeMismatch `semantic_gate.binary_operand_types` | `p0_num_03` |
 | P0-NUM-04 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.binary_operand_types` | `p0_num_04` |
-| P0-NUM-D1 | DEFECT | inline fixture in the test | check (lib) | ACCEPT today (DEFECT NU-3-D1: I32 variable to I64 must be rejected by NU-3) | `p0_num_d1` |
-| P0-NUM-D2 | DEFECT | inline fixture in the test | check (lib) | ACCEPT today (DEFECT NU-3-D1: I64 variable to I32 must be rejected by NU-3) | `p0_num_d2` |
-| P0-NUM-D3 | DEFECT | inline fixture in the test | check (lib) | ACCEPT today (DEFECT NU-3-D1: unsuffixed out-of-range literal must be a compile error under NU-2) | `p0_num_d3` |
+| P0-NUM-D1 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.implicit_integer_conversion` (was DEFECT NU-3-D1: I32 variable to I64; inverted by PR-26b-3) | `p0_num_d1` |
+| P0-NUM-D2 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.implicit_integer_conversion` (was DEFECT NU-3-D1: I64 variable to I32; inverted by PR-26b-3) | `p0_num_d2` |
+| P0-NUM-D3 | ENFORCED | inline fixture in the test | check (lib) | REJECT LiteralOutOfRange `semantic_gate.literal_out_of_range` (was DEFECT NU-3-D1: unsuffixed out-of-range literal; inverted by PR-26b-3) | `p0_num_d3` |
+| P0-NUM-D4 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.binary_operand_types` (mixed-width integer operands, including `I8 << I64`) | `p0_num_d4` |
+| P0-NUM-D5 | ENFORCED | inline fixture in the test | check (lib) | ACCEPT `-128` into `I8`; REJECT LiteralOutOfRange `semantic_gate.literal_out_of_range` for `-129` into `I8` and `-1` into `U8` | `p0_num_d5` |
+| P0-NUM-D6 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.implicit_integer_conversion` (`let n = 5; let a: I8 = n`, `n` is `I64`) | `p0_num_d6` |
 | P0-FLT-01 | ENFORCED | inline fixture in the test | native run (F32) | ACCEPT, stdout `10 5 18 3`, exit 0 | `p0_flt_01` |
 | P0-FLT-02 | ENFORCED | inline fixture in the test | native run (F64) | ACCEPT, stdout `10 5 18 3`, exit 0 | `p0_flt_02` |
 | P0-FLT-03 | ENFORCED | inline fixture in the test | native run (F32) | ACCEPT, six comparisons, stdout `35 26`, exit 0 | `p0_flt_03` |
@@ -60,37 +64,35 @@ hashes; the per-check CI table is PR-30.
 | P0-BND-02 | ENFORCED | inline fixture in the test | check/compile --target wasm (CLI) | REJECT RuntimeFailureUnavailableOnTarget `semantic_gate.dynamic_index_unavailable_on_target` | `p0_bnd_02` |
 | P0-BND-03 | ENFORCED | inline fixture in the test | check/compile --target wasm (CLI) | REJECT IoUnavailableOnTarget `semantic_gate.print_owned_text_unavailable_on_target` | `p0_bnd_03` |
 
-`ENFORCED` rows assert behaviour the compiler must keep. `DEFECT` rows are
-defect pins, described below.
+`ENFORCED` rows assert behaviour the compiler must keep. No row is a `DEFECT`
+row any more.
 
-## Defects found by this pack
+## NU-3-D1 history and its closure
 
-**NU-3-D1: integer width conversion and unsuffixed literal range are not
-enforced.** `semantic_gate.rs` `value_type_against` raises
-`implicit_integer_conversion` only when the value is a typed integer literal or
-a `Cast`, and `check_integer_literal_fits` runs only for typed literals. So today:
+**NU-3-D1: integer width conversion and unsuffixed literal range were not
+enforced.** PR-26b-2b recorded three `DEFECT` rows (`P0-NUM-D1..D3`) as SR-3
+acceptance pins, because `semantic_gate.rs` accepted every integer-to-integer
+flow, did not range-check unsuffixed literals and let binary operands of
+different widths mix.
 
-- an `I32` variable flows into an `I64` binding or parameter (`P0-NUM-D1`), and
-  an `I64` variable into an `I32` one (`P0-NUM-D2`), with no diagnostic;
-- an unsuffixed out-of-range literal such as `let a: I8 = 300` or
-  `let a: U8 = 256` is accepted and not range-checked (`P0-NUM-D3`).
+PR-26b-3 (owner amendments A26b3-1 and A26b3-2) fixes it. Enforcement and
+meaning stay in `src/semantic_gate.rs`, which remains the sole Meaning
+Authority; the authorized A26b3-2 `src/hir.rs` contextual-LPE typing repair only
+makes canonical HIR execution typing agree with the gate's contextual integer
+type and adds no semantic rule. `src/codegen.rs` is untouched. The gate rules:
 
-This contradicts NU-2 (an out-of-range literal is a compile error) and NU-3 (no
-implicit numeric conversions anywhere). It is a **defect, not an acceptable
-behaviour and not a tracked residual**. PR-26b-2b makes no source change.
+- exact integer type equality at every value-flow site and every integer binary
+  operator, shifts included (`implicit_integer_conversion` for value flow,
+  `binary_operand_types` for operators);
+- Rule A: a literal-polymorphic expression takes the expected integer type (or
+  the other operand's type) and each literal is range-checked there, with
+  negation folded first (`literal_out_of_range`);
+- explicit casts and the `Unknown` wildcard are unchanged.
 
-- Each `P0-NUM-D*` test asserts today's acceptance and carries a
-  `DEFECT-PIN NU-3-D1` marker (SR-3): the fix PR inverts it to `REJECT`.
-- Owner: **PR-26b-3** ("NU-2/NU-3 enforcement"), which needs its own amendment
-  and must first settle whether an unsuffixed literal takes its type from
-  context (with a range check) or is strictly `I64`, after a corpus impact survey
-  of `lib/**`, `examples/**` and `tests/**`.
-- **Stage B cannot close while P0 has `DEFECT` rows.** PR-26b-3 must land before
-  PR-25's B-Q1 corpus freeze.
-
-The authorized negative NUM rows stay enforced: `5u8` bound to `I64` is
-`implicit_integer_conversion` (`P0-NUM-01`) and `256u8` is `LiteralOutOfRange`
-(`P0-NUM-02`).
+`P0-NUM-D1..D3` keep their original fixtures and now assert rejection; the test
+bodies carry a `DEFECT-PIN-INVERTED NU-3-D1` marker (SR-3). `P0-NUM-D4..D6` are
+new. Native evidence that accepted Rule A programs compute in the contextual
+type is in `tests/numeric_contextual_width.rs`.
 
 ## Span disclosure
 
@@ -101,5 +103,7 @@ the code and catalog key only, per Q26B2-16; no span repair is part of this PR.
 
 ## Non-claims
 
-No source, dictionary or catalog change. This record does not close Stage B,
-does not close the P0 category, and does not claim NU-2/NU-3 enforcement.
+No dictionary or catalog change and no new diagnostic identity. This record does
+not close Stage B and does not close the P0 category. It claims NU-2/NU-3
+enforcement only for the sites and operators listed in A26b3-1 Q26B3-2; the
+residual `Unknown` integer flows are listed in the PR-26b-3 body.

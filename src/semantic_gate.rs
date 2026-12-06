@@ -617,15 +617,107 @@ impl SemanticContext {
             self.check_text_literal_fits(text.len(), capacity, value.span);
             return expected;
         }
-        if Self::is_explicit_integer_typed(value)
-            && self.is_integer_type(expected)
-            && self.is_integer_type(value.ty.id)
-            && !self.types.is_equivalent(expected, value.ty.id)
-        {
-            self.push_implicit_integer_conversion(expected, value.ty.id, value.span);
-            return expected;
+        if self.is_integer_type(expected) {
+            // Rule A (A26b3-1): a literal-polymorphic expression takes the
+            // expected integer type and each literal is range-checked there.
+            if self.is_literal_polymorphic(value) {
+                self.check_lpe_literals(value, expected, false);
+                return expected;
+            }
+            // NU-3: any other integer value must have exactly the expected type.
+            let actual = self.expression_effective_type(value);
+            if self.is_integer_type(actual) && !self.types.is_equivalent(expected, actual) {
+                self.push_implicit_integer_conversion(expected, actual, value.span);
+                return expected;
+            }
         }
+        self.check_payload_flow(expected, value);
         self.expression_effective_type(value)
+    }
+
+    /// `Some`/`Ok`/`Err` payloads flow into the payload type of the expected
+    /// `Option`/`Result` (NU-3). Only integer payload mismatches are added here;
+    /// the constructor's own scalar-ABI type is judged by the caller.
+    fn check_payload_flow(&mut self, expected: crate::types::TypeId, value: &HirExpr) {
+        let (HirExprKind::OptionSome { value: payload }
+        | HirExprKind::ResultOk { value: payload }
+        | HirExprKind::ResultErr { value: payload }) = &value.kind
+        else {
+            return;
+        };
+        let target = match (&value.kind, self.types.resolve(expected)) {
+            (HirExprKind::OptionSome { .. }, crate::types::TypeKind::Option { some }) => *some,
+            (HirExprKind::ResultOk { .. }, crate::types::TypeKind::Result { ok, .. }) => *ok,
+            (HirExprKind::ResultErr { .. }, crate::types::TypeKind::Result { err, .. }) => *err,
+            _ => return,
+        };
+        if self.is_integer_type(target) {
+            self.value_type_against(target, payload);
+        }
+    }
+
+    /// Literal-polymorphic expression (A26b3-1 Q26B3-1): an unsuffixed integer
+    /// literal, a negation of one, or an arithmetic/bitwise/shift operator over
+    /// two of them.
+    fn is_literal_polymorphic(&self, expr: &HirExpr) -> bool {
+        match &expr.kind {
+            // An `Unknown`-stamped literal stays a wildcard, not a literal.
+            HirExprKind::Literal(LiteralAst::Integer(_)) => self.is_integer_type(expr.ty.id),
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => self.is_literal_polymorphic(inner),
+            HirExprKind::Binary { left, op, right } => {
+                Self::is_integer_arithmetic_op(op)
+                    && self.is_literal_polymorphic(left)
+                    && self.is_literal_polymorphic(right)
+            }
+            _ => false,
+        }
+    }
+
+    fn is_integer_arithmetic_op(op: &BinaryOpAst) -> bool {
+        matches!(
+            op,
+            BinaryOpAst::Add
+                | BinaryOpAst::Sub
+                | BinaryOpAst::Mul
+                | BinaryOpAst::Div
+                | BinaryOpAst::Mod
+                | BinaryOpAst::BitAnd
+                | BinaryOpAst::BitOr
+                | BinaryOpAst::BitXor
+                | BinaryOpAst::ShiftLeft
+                | BinaryOpAst::ShiftRight
+        )
+    }
+
+    /// Range-check every unsuffixed literal of a literal-polymorphic expression
+    /// against the integer type `id` it took. A negation directly over a literal
+    /// is folded first, so `-128` is checked as `-128`. Folded constant results
+    /// are not checked (A26b3-1 Rule A item 6).
+    fn check_lpe_literals(&mut self, expr: &HirExpr, id: crate::types::TypeId, negated: bool) {
+        match &expr.kind {
+            HirExprKind::Literal(LiteralAst::Integer(value)) => {
+                record_lpe_type(id, expr);
+                let value = i128::from(*value);
+                let value = if negated { -value } else { value };
+                self.check_integer_literal_fits(value, id, expr.span);
+            }
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => {
+                record_lpe_type(id, expr);
+                self.check_lpe_literals(inner, id, !negated)
+            }
+            HirExprKind::Binary { left, right, .. } => {
+                record_lpe_type(id, expr);
+                self.check_lpe_literals(left, id, false);
+                self.check_lpe_literals(right, id, false);
+            }
+            _ => {}
+        }
     }
 
     fn push_implicit_integer_conversion(
@@ -643,15 +735,6 @@ impl SemanticContext {
                 ("actual", self.type_label(actual)),
             ],
         );
-    }
-
-    /// New numeric surface: a suffixed literal or an explicit cast carries a
-    /// type that no implicit conversion may change (NU-3).
-    fn is_explicit_integer_typed(expr: &HirExpr) -> bool {
-        matches!(
-            &expr.kind,
-            HirExprKind::Literal(LiteralAst::TypedInteger { .. }) | HirExprKind::Cast { .. }
-        )
     }
 
     /// Inclusive value range of an integer type.
@@ -2657,8 +2740,44 @@ impl SemanticContext {
     /// Call result stamps equal the frozen callable return type: lowering
     /// stamps them from the frozen table, and `check_lowered_module` rejects a
     /// stale stamp before this is consulted.
+    ///
+    /// Integer arithmetic is typed here by Rule A (A26b3-1): HIR stamps an
+    /// unsuffixed literal `I64`, so a literal-polymorphic operand takes the type
+    /// of the other operand, and a negation keeps its operand's type.
     fn expression_effective_type(&self, expr: &HirExpr) -> crate::types::TypeId {
-        expr.ty.id
+        let ty = self.expression_effective_type_untraced(expr);
+        if lpe_trace_active() && self.is_literal_polymorphic(expr) {
+            record_lpe_type(ty, expr);
+        }
+        ty
+    }
+
+    fn expression_effective_type_untraced(&self, expr: &HirExpr) -> crate::types::TypeId {
+        match &expr.kind {
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => {
+                let inner_ty = self.expression_effective_type(inner);
+                if self.is_integer_type(inner_ty) {
+                    inner_ty
+                } else {
+                    expr.ty.id
+                }
+            }
+            HirExprKind::Binary { left, op, right } if Self::is_integer_arithmetic_op(op) => {
+                let left_ty = self.expression_effective_type(left);
+                let right_ty = self.expression_effective_type(right);
+                if !(self.is_integer_type(left_ty) && self.is_integer_type(right_ty)) {
+                    expr.ty.id
+                } else if self.is_literal_polymorphic(left) && !self.is_literal_polymorphic(right) {
+                    right_ty
+                } else {
+                    left_ty
+                }
+            }
+            _ => expr.ty.id,
+        }
     }
 
     fn check_call_result_used_as_value(
@@ -2901,20 +3020,41 @@ impl SemanticContext {
     }
 
     fn check_array_literal_elements(&mut self, elements: &[HirExpr], _span: Span) {
-        let Some(expected) = elements
+        // A literal-polymorphic element takes the type of the others (Rule A), so
+        // a leading one defers to the first non-literal integer element.
+        let Some(first) = elements
             .iter()
-            .map(|element| element.ty.id)
-            .find(|id| !self.is_unknown_type(*id))
+            .find(|element| !self.is_unknown_type(self.expression_effective_type(element)))
         else {
             return;
         };
+        let expected = if self.is_literal_polymorphic(first) {
+            elements
+                .iter()
+                .find(|element| {
+                    !self.is_literal_polymorphic(element)
+                        && self.is_integer_type(self.expression_effective_type(element))
+                })
+                .unwrap_or(first)
+        } else {
+            first
+        };
+        let expected = self.expression_effective_type(expected);
 
         for (idx, element) in elements.iter().enumerate() {
-            if self.is_unknown_type(element.ty.id) {
+            let actual = self.expression_effective_type(element);
+            if self.is_unknown_type(actual) {
                 continue;
             }
 
-            if !self.types_compatible(expected, element.ty.id) {
+            if self.is_integer_type(expected) && self.is_literal_polymorphic(element) {
+                self.check_lpe_literals(element, expected, false);
+            } else if self.is_integer_type(expected)
+                && self.is_integer_type(actual)
+                && !self.types.is_equivalent(expected, actual)
+            {
+                self.push_implicit_integer_conversion(expected, actual, element.span);
+            } else if !self.types_compatible(expected, actual) {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
                     element.span,
@@ -2922,7 +3062,7 @@ impl SemanticContext {
                     &[
                         ("position", (idx + 1).to_string()),
                         ("expected", self.type_label(expected)),
-                        ("actual", self.type_label(element.ty.id)),
+                        ("actual", self.type_label(actual)),
                     ],
                 );
             }
@@ -3020,26 +3160,31 @@ impl SemanticContext {
             | BinaryOpAst::BitXor
             | BinaryOpAst::ShiftLeft
             | BinaryOpAst::ShiftRight => {
-                if !(self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id)) {
-                    self.push_binary_operator_error(span, label::INTEGER, left.ty.id, right.ty.id);
-                } else if !matches!(op, BinaryOpAst::ShiftLeft | BinaryOpAst::ShiftRight)
-                    && !self.integer_operands_match(left, right)
-                {
-                    // NU-3: no implicit conversion for suffixed/cast operands. A shift
-                    // count is not an operand conversion and keeps its type.
-                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
+                let (left_ty, right_ty) = (
+                    self.expression_effective_type(left),
+                    self.expression_effective_type(right),
+                );
+                if !(self.is_integer_type(left_ty) && self.is_integer_type(right_ty)) {
+                    self.push_binary_operator_error(span, label::INTEGER, left_ty, right_ty);
+                } else {
+                    // NU-3: operands (and a shift count) share one integer type.
+                    self.check_integer_operands_match(left, right, span);
                 }
             }
             BinaryOpAst::Lt | BinaryOpAst::Lte | BinaryOpAst::Gt | BinaryOpAst::Gte => {
-                if !(self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id)) {
+                let (left_ty, right_ty) = (
+                    self.expression_effective_type(left),
+                    self.expression_effective_type(right),
+                );
+                if !(self.is_integer_type(left_ty) && self.is_integer_type(right_ty)) {
                     self.push_binary_operator_error(
                         span,
                         label::INTEGER_COMPARISON,
-                        left.ty.id,
-                        right.ty.id,
+                        left_ty,
+                        right_ty,
                     );
-                } else if !self.integer_operands_match(left, right) {
-                    self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
+                } else {
+                    self.check_integer_operands_match(left, right, span);
                 }
             }
             BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr => {
@@ -3055,15 +3200,10 @@ impl SemanticContext {
                     if !(self.is_text_operand(left) && self.is_text_operand(right)) {
                         self.push_binary_operator_error(span, label::TEXT, left.ty.id, right.ty.id);
                     }
-                } else if self.is_integer_type(left.ty.id) && self.is_integer_type(right.ty.id) {
-                    if !self.integer_operands_match(left, right) {
-                        self.push_binary_operator_error(
-                            span,
-                            label::MATCHING,
-                            left.ty.id,
-                            right.ty.id,
-                        );
-                    }
+                } else if self.is_integer_type(self.expression_effective_type(left))
+                    && self.is_integer_type(self.expression_effective_type(right))
+                {
+                    self.check_integer_operands_match(left, right, span);
                 } else if !self.types_compatible(left.ty.id, right.ty.id) {
                     self.push_binary_operator_error(span, label::MATCHING, left.ty.id, right.ty.id);
                 }
@@ -3117,11 +3257,28 @@ impl SemanticContext {
         }
     }
 
-    /// Operands that carry new-surface types (suffixed literal, cast) must match
-    /// exactly. Legacy integer operands keep their pinned lenient behaviour.
-    fn integer_operands_match(&self, left: &HirExpr, right: &HirExpr) -> bool {
-        self.types.is_equivalent(left.ty.id, right.ty.id)
-            || !(Self::is_explicit_integer_typed(left) || Self::is_explicit_integer_typed(right))
+    /// NU-3 for integer binary operators (A26b3-1 Q26B3-2 item 8): both operands
+    /// have the same integer type. A literal-polymorphic operand opposite a
+    /// non-literal one takes that type and is range-checked against it (Rule A
+    /// item 2); two literal-polymorphic operands are `I64` and need no check.
+    fn check_integer_operands_match(&mut self, left: &HirExpr, right: &HirExpr, span: Span) {
+        let (left_ty, right_ty) = (
+            self.expression_effective_type(left),
+            self.expression_effective_type(right),
+        );
+        match (
+            self.is_literal_polymorphic(left),
+            self.is_literal_polymorphic(right),
+        ) {
+            (true, true) => {}
+            (true, false) => self.check_lpe_literals(left, right_ty, false),
+            (false, true) => self.check_lpe_literals(right, left_ty, false),
+            (false, false) => {
+                if !self.types.is_equivalent(left_ty, right_ty) {
+                    self.push_binary_operator_error(span, label::MATCHING, left_ty, right_ty);
+                }
+            }
+        }
     }
 
     /// Owned text value or string literal, as accepted by `==` and `!=`.
@@ -3264,7 +3421,6 @@ impl SemanticContext {
         self.types.is_equivalent(expected, actual)
             || self.is_unknown_type(expected)
             || self.is_unknown_type(actual)
-            || (self.is_integer_type(expected) && self.is_integer_type(actual))
             || self.is_transitional_scalar_abi_compatible(expected, actual)
     }
 
@@ -4402,6 +4558,64 @@ pub fn validate_module(module: &HirModule, types: TypeRegistry) -> Result<(), Ve
         io_gate: IoGate::deny_all(),
     };
     ctx.check_module(module)
+}
+
+/// One literal-polymorphic node: the type the gate assigned it (Rule A) and
+/// the type HIR stamped on it. They must be equal (A26b3-2 §4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LpeTypeObservation {
+    pub span: Span,
+    /// Address of the observed `HirExpr` inside the borrowed `LoweredModule`:
+    /// a stable node identity for the duration of the call (spans are not
+    /// unique, e.g. a parenthesized operand shares its parent's span).
+    pub node: usize,
+    pub gate_ty: crate::types::TypeId,
+    pub hir_ty: crate::types::TypeId,
+}
+
+thread_local! {
+    static LPE_TRACE: std::cell::RefCell<Option<Vec<LpeTypeObservation>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+fn lpe_trace_active() -> bool {
+    LPE_TRACE.with(|trace| trace.borrow().is_some())
+}
+
+/// Records one observation per (node, gate type): the gate may re-type a node
+/// while checking, and an identical recomputation adds nothing, but a node typed
+/// two different ways yields two observations so the test can reject it.
+fn record_lpe_type(gate_ty: crate::types::TypeId, expr: &HirExpr) {
+    let node = expr as *const HirExpr as usize;
+    LPE_TRACE.with(|trace| {
+        if let Some(trace) = trace.borrow_mut().as_mut() {
+            if trace.iter().any(|o| o.node == node && o.gate_ty == gate_ty) {
+                return;
+            }
+            trace.push(LpeTypeObservation {
+                span: expr.span,
+                node,
+                gate_ty,
+                hir_ty: expr.ty.id,
+            });
+        }
+    });
+}
+
+/// Test helper (A26b3-2 §4): validate like `validate_lowered_module_with_gate`
+/// and also return the gate-computed vs HIR-stamped type of every LPE node the
+/// gate typed. Diagnostics are unchanged.
+pub fn validate_lowered_module_tracing_lpe_types(
+    lowered: &LoweredModule,
+    types: TypeRegistry,
+    callables: CallableRegistry,
+    policy: crate::ffi::CapabilityPolicy,
+    io_gate: IoGate,
+) -> (Result<(), Vec<Diagnostic>>, Vec<LpeTypeObservation>) {
+    LPE_TRACE.with(|trace| *trace.borrow_mut() = Some(Vec::new()));
+    let result = validate_lowered_module_with_gate(lowered, types, callables, policy, io_gate);
+    let observed = LPE_TRACE.with(|trace| trace.borrow_mut().take().unwrap_or_default());
+    (result, observed)
 }
 
 /// Defensive revalidation of the canonical lowering artifact with the same

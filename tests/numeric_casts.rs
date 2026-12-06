@@ -87,7 +87,7 @@ fn pin_unsuffixed_literal_defaults_to_i64() {
 
 #[test]
 fn pin_unsuffixed_literal_fits_narrow_context() {
-    let src = main_returning("    let a: U8 = 250;\n    return a;");
+    let src = main_returning("    let a: U8 = 250;\n    return a as I64;");
     assert_eq!(exit_code("pin_u8_ctx", &src), 250);
 }
 
@@ -149,7 +149,7 @@ fn typed_literal_values_are_exact() {
     assert_eq!(
         exit_code(
             "v_u8",
-            &main_returning("    let a: U8 = 255u8;\n    return a;")
+            &main_returning("    let a: U8 = 255u8;\n    return a as I64;")
         ),
         255
     );
@@ -225,13 +225,16 @@ fn cast_returns(name: &str, body: &str) -> i32 {
 fn integer_to_integer_casts_wrap_in_twos_complement() {
     // narrowing truncates: 300 -> 44; 4294967297 -> 1 as U32
     assert_eq!(
-        cast_returns("c_300_u8", "    let a: U8 = 300 as U8;\n    return a;"),
+        cast_returns(
+            "c_300_u8",
+            "    let a: U8 = 300 as U8;\n    return a as I64;"
+        ),
         44
     );
     assert_eq!(
         cast_returns(
             "c_wide_u32",
-            "    let a: U32 = 4294967297 as U32;\n    return a;"
+            "    let a: U32 = 4294967297 as U32;\n    return a as I64;"
         ),
         1
     );
@@ -239,14 +242,17 @@ fn integer_to_integer_casts_wrap_in_twos_complement() {
     let neg = "    let a: I8 = 255u8 as I8;\n    if a < 0 begin\n        return 1;\n    end\n    return 2;";
     assert_eq!(cast_returns("c_u8_i8", neg), 1);
     assert_eq!(
-        cast_returns("c_neg_u8", "    let a: U8 = (-1) as U8;\n    return a;"),
+        cast_returns(
+            "c_neg_u8",
+            "    let a: U8 = (-1) as U8;\n    return a as I64;"
+        ),
         255
     );
     // widening extends by the *source* signedness: -1i8 -> U16 is 65535, 200u8 -> I64 is 200
     assert_eq!(
         cast_returns(
             "c_i8_u16",
-            "    let a: U16 = -1i8 as U16;\n    return a / 256;"
+            "    let a: U16 = -1i8 as U16;\n    return (a / 256) as I64;"
         ),
         255
     );
@@ -266,10 +272,13 @@ fn integer_to_integer_casts_wrap_in_twos_complement() {
 
 #[test]
 fn cast_works_on_locals_and_chains() {
-    let src = "    let big: I64 = 513;\n    let a: U8 = big as U8;\n    return a;";
+    let src = "    let big: I64 = 513;\n    let a: U8 = big as U8;\n    return a as I64;";
     assert_eq!(cast_returns("c_local", src), 1);
     assert_eq!(
-        cast_returns("c_chain", "    let a: I8 = 300 as U8 as I8;\n    return a;"),
+        cast_returns(
+            "c_chain",
+            "    let a: I8 = 300 as U8 as I8;\n    return a as I64;"
+        ),
         44
     );
     assert_eq!(
@@ -283,9 +292,9 @@ fn cast_works_on_locals_and_chains() {
 
 #[test]
 fn malay_alias_sebagai_is_the_same_cast() {
-    let src = main_returning("    let a: U8 = 300 SEBAGAI U8;\n    return a;");
+    let src = main_returning("    let a: U8 = 300 SEBAGAI U8;\n    return a as I64;");
     assert_eq!(exit_code("c_sebagai", &src), 44);
-    let upper = main_returning("    let a: U8 = 300 AS U8;\n    return a;");
+    let upper = main_returning("    let a: U8 = 300 AS U8;\n    return a as I64;");
     assert_eq!(exit_code("c_as_upper", &upper), 44);
 }
 

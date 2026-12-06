@@ -103,7 +103,7 @@ fn pin_unsuffixed_arithmetic_is_i64() {
 #[test]
 fn pin_narrow_arithmetic_wraps_two_complement() {
     // NU-4: wraps in safe code. 250 + 10 = 260 -> 4 in U8; 100 + 100 in I8 = -56.
-    let u8_src = "function main() -> I64 begin\n    let a: U8 = 250;\n    let b: U8 = 10;\n    let sum: U8 = a + b;\n    return sum;\nend\n";
+    let u8_src = "function main() -> I64 begin\n    let a: U8 = 250;\n    let b: U8 = 10;\n    let sum: U8 = a + b;\n    return sum as I64;\nend\n";
     assert_eq!(exit_code("pin_u8_wrap", u8_src), 4);
     let i8_src = "function main() -> I64 begin\n    let a: I8 = 100;\n    let b: I8 = 100;\n    let sum: I8 = a + b;\n    if sum < 0 begin\n        return 1;\n    end\n    return 2;\nend\n";
     assert_eq!(exit_code("pin_i8_wrap", i8_src), 1);
@@ -150,15 +150,15 @@ fn narrow_values_round_trip_through_calls_with_correct_extension() {
     // Sign-extension for signed, zero-extension for unsigned, observed natively.
     let src_i8 = "function id(a: I8) -> I8 begin\n    return a;\nend\nfunction main() -> I64 begin\n    let n: I8 = 100;\n    let m: I8 = id(n);\n    let d: I8 = m + m;\n    if d < 0 begin\n        return 7;\n    end\n    return 8;\nend\n";
     assert_eq!(exit_code("rt_i8", src_i8), 7);
-    let src_u16 = "function id(a: U16) -> U16 begin\n    return a;\nend\nfunction main() -> I64 begin\n    let n: U16 = 200;\n    let m: U16 = id(n);\n    return m + 1;\nend\n";
+    let src_u16 = "function id(a: U16) -> U16 begin\n    return a;\nend\nfunction main() -> I64 begin\n    let n: U16 = 200;\n    let m: U16 = id(n);\n    return (m + 1) as I64;\nend\n";
     assert_eq!(exit_code("rt_u16", src_u16), 201);
-    let src_u32 = "function id(a: U32) -> U32 begin\n    return a;\nend\nfunction main() -> I64 begin\n    let n: U32 = 41;\n    let m: U32 = id(n);\n    return m + 1;\nend\n";
+    let src_u32 = "function id(a: U32) -> U32 begin\n    return a;\nend\nfunction main() -> I64 begin\n    let n: U32 = 41;\n    let m: U32 = id(n);\n    return (m + 1) as I64;\nend\n";
     assert_eq!(exit_code("rt_u32", src_u32), 42);
 }
 
 #[test]
 fn mixed_width_parameters_keep_their_own_widths() {
-    let source = "function mix(a: I8, b: U16, w: I32, d: U64) -> I32 begin\n    return w;\nend\nfunction main() -> I64 begin\n    let r: I32 = mix(1, 2, 3, 4);\n    return r;\nend\n";
+    let source = "function mix(a: I8, b: U16, w: I32, d: U64) -> I32 begin\n    return w;\nend\nfunction main() -> I64 begin\n    let r: I32 = mix(1, 2, 3, 4);\n    return r as I64;\nend\n";
     let (ir, code) = run_native("mixed_params", source);
     assert_eq!(code, 3);
     let mix = extract_function(&ir, "mix");
@@ -172,7 +172,7 @@ fn mixed_width_parameters_keep_their_own_widths() {
 
 #[test]
 fn struct_fields_use_real_widths_and_agree_with_layout_engine() {
-    let source = "struct Mixed begin\n    a: I8;\n    b: I16;\n    w: I32;\n    d: U64;\nend\nfunction main() -> I64 begin\n    let m: Mixed = Mixed(1, 2, 3, 4);\n    return m.a + m.b + m.w + m.d;\nend\n";
+    let source = "struct Mixed begin\n    a: I8;\n    b: I16;\n    w: I32;\n    d: U64;\nend\nfunction main() -> I64 begin\n    let m: Mixed = Mixed(1, 2, 3, 4);\n    return m.a as I64 + m.b as I64 + m.w as I64 + m.d as I64;\nend\n";
     let (ir, code) = run_native("struct_mixed", source);
     assert_eq!(code, 10);
     assert!(ir.contains("{ i8, i16, i32, i64 }"), "{ir}");
@@ -259,7 +259,7 @@ fn c_interop_aliases_resolve_to_the_expected_widths() {
 
 #[test]
 fn u8_array_uses_i8_elements_and_runs() {
-    let source = "function main() -> I64 begin\n    let a: U8 = 10;\n    let b: U8 = 20;\n    let d: U8 = 30;\n    let e: U8 = 250;\n    let xs: [U8; 4] = [a, b, d, e];\n    xs[0] = 255;\n    return xs[1] + xs[2];\nend\n";
+    let source = "function main() -> I64 begin\n    let a: U8 = 10;\n    let b: U8 = 20;\n    let d: U8 = 30;\n    let e: U8 = 250;\n    let xs: [U8; 4] = [a, b, d, e];\n    xs[0] = 255;\n    return (xs[1] + xs[2]) as I64;\nend\n";
     let (ir, code) = run_native("u8_array", source);
     assert_eq!(code, 50);
     assert!(ir.contains("[4 x i8]"), "{ir}");
@@ -268,13 +268,15 @@ fn u8_array_uses_i8_elements_and_runs() {
 
 #[test]
 fn u8_array_element_zero_extends_on_read() {
-    let source = "function main() -> I64 begin\n    let a: U8 = 200;\n    let b: U8 = 100;\n    let xs: [U8; 2] = [a, b];\n    return xs[0] - xs[1];\nend\n";
+    let source = "function main() -> I64 begin\n    let a: U8 = 200;\n    let b: U8 = 100;\n    let xs: [U8; 2] = [a, b];\n    return (xs[0] - xs[1]) as I64;\nend\n";
     assert_eq!(exit_code("u8_array_zext", source), 100);
 }
 
 #[test]
-fn text_len_stays_u32_with_u8_bytes() {
-    let source = "function main() -> I64 begin\n    let s: STR[8] = \"abc\";\n    let n: U32 = text_len(s);\n    return n;\nend\n";
+fn text_len_returns_i64_and_text_slot_stays_u32() {
+    // text_len returns I64 semantically (gate signature); the U32 is the slot storage,
+    // observed in the IR. Bound to I64 with no cast so a changed return type fails to compile.
+    let source = "function main() -> I64 begin\n    let s: STR[8] = \"abc\";\n    let n: I64 = text_len(s);\n    return n;\nend\n";
     let (ir, code) = run_native("text_len_u32", source);
     assert_eq!(code, 3);
     assert!(ir.contains("{ i32, [8 x i8] }"), "{ir}");
@@ -284,7 +286,7 @@ fn text_len_stays_u32_with_u8_bytes() {
 
 #[test]
 fn inout_narrow_local_is_updated_through_its_real_width_storage() {
-    let source = "function bump(UBAH n: U8, by: U8) begin\n    n = n + by;\nend\nfunction main() -> I64 begin\n    let x: U8 = 250;\n    let by: U8 = 10;\n    bump(x, by);\n    return x;\nend\n";
+    let source = "function bump(UBAH n: U8, by: U8) begin\n    n = n + by;\nend\nfunction main() -> I64 begin\n    let x: U8 = 250;\n    let by: U8 = 10;\n    bump(x, by);\n    return x as I64;\nend\n";
     let (ir, code) = run_native("inout_u8", source);
     assert_eq!(code, 4);
     assert!(ir.contains("alloca i8"), "{ir}");
@@ -292,6 +294,6 @@ fn inout_narrow_local_is_updated_through_its_real_width_storage() {
 
 #[test]
 fn struct_field_assignment_stores_at_field_width() {
-    let source = "struct Pair begin\n    lo: U8;\n    hi: I16;\nend\nfunction main() -> I64 begin\n    let p: Pair = Pair(1, 2);\n    p.lo = 255;\n    p.hi = 300;\n    return p.lo + p.hi - 500;\nend\n";
+    let source = "struct Pair begin\n    lo: U8;\n    hi: I16;\nend\nfunction main() -> I64 begin\n    let p: Pair = Pair(1, 2);\n    p.lo = 255;\n    p.hi = 300;\n    return p.lo as I64 + p.hi as I64 - 500;\nend\n";
     assert_eq!(exit_code("field_assign", source), 55);
 }

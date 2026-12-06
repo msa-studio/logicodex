@@ -89,7 +89,7 @@ const MUTATION_EXIT: i32 = 104;
 const RETURN: &str = "function make() -> [I64; 3] begin\n    let r: [I64; 3] = [4, 5, 6];\n    return r;\nend\nfunction main() -> I64 begin\n    let xs: [I64; 3] = make();\n    return xs[0] * 100 + xs[1] * 10 + xs[2] - 440;\nend\n";
 const RETURN_EXIT: i32 = 16;
 
-const NESTED: &str = "function pick(AMBIL g: [[I8; 4]; 3]) -> [I8; 4] begin\n    let m: [I8; 4] = g[1];\n    m[2] = 9;\n    return m;\nend\nfunction main() -> I64 begin\n    let v1: I8 = 1;\n    let v2: I8 = 2;\n    let v3: I8 = 3;\n    let v4: I8 = 4;\n    let v7: I8 = 7;\n    let p: [I8; 4] = [v1, v2, v3, v4];\n    let q: [I8; 4] = [v4, v3, v7, v1];\n    let s: [I8; 4] = [v2, v2, v2, v2];\n    let g: [[I8; 4]; 3] = [p, q, s];\n    let r: [I8; 4] = pick(g);\n    let x: I64 = r[2];\n    let w: [I8; 4] = g[1];\n    let y: I64 = w[2];\n    return x * 10 + y;\nend\n";
+const NESTED: &str = "function pick(AMBIL g: [[I8; 4]; 3]) -> [I8; 4] begin\n    let m: [I8; 4] = g[1];\n    m[2] = 9;\n    return m;\nend\nfunction main() -> I64 begin\n    let v1: I8 = 1;\n    let v2: I8 = 2;\n    let v3: I8 = 3;\n    let v4: I8 = 4;\n    let v7: I8 = 7;\n    let p: [I8; 4] = [v1, v2, v3, v4];\n    let q: [I8; 4] = [v4, v3, v7, v1];\n    let s: [I8; 4] = [v2, v2, v2, v2];\n    let g: [[I8; 4]; 3] = [p, q, s];\n    let r: [I8; 4] = pick(g);\n    let x: I64 = r[2] as I64;\n    let w: [I8; 4] = g[1];\n    let y: I64 = w[2] as I64;\n    return x * 10 + y;\nend\n";
 // callee result 9, caller still 7.
 const NESTED_EXIT: i32 = 97;
 
@@ -127,7 +127,7 @@ const LARGE_I64_EXIT: i32 = 65;
 fn large_i8() -> String {
     let lit = literal((0..300).map(|_| "one".to_string()));
     format!(
-        "function f(AMBIL xs: [I8; 300]) -> [I8; 300] begin\n    xs[0] = 5;\n    return xs;\nend\nfunction main() -> I64 begin\n    let one: I8 = 1;\n    let a: [I8; 300] = {lit};\n    let b: [I8; 300] = f(a);\n    let x: I64 = b[0];\n    let y: I64 = a[0];\n    let z: I64 = b[299];\n    return x * 10 + y + z;\nend\n"
+        "function f(AMBIL xs: [I8; 300]) -> [I8; 300] begin\n    xs[0] = 5;\n    return xs;\nend\nfunction main() -> I64 begin\n    let one: I8 = 1;\n    let a: [I8; 300] = {lit};\n    let b: [I8; 300] = f(a);\n    let x: I64 = b[0] as I64;\n    let y: I64 = a[0] as I64;\n    let z: I64 = b[299] as I64;\n    return x * 10 + y + z;\nend\n"
     )
 }
 // 5 * 10 + 1 + 1.

@@ -338,7 +338,7 @@ fn f_rep_001_integer_widths_still_collapse_to_i64_in_codegen() {
     let path = dir.join("main.ldx");
     fs::write(
         &path,
-        "struct Mix begin\n    a: I8;\n    b: U16;\n    z: I64;\nend\nfunction main() -> I64 begin\n    let m: Mix = Mix(1, 2, 3);\n    return m.a;\nend\n",
+        "struct Mix begin\n    a: I8;\n    b: U16;\n    z: I64;\nend\nfunction main() -> I64 begin\n    let m: Mix = Mix(1, 2, 3);\n    return m.a as I64;\nend\n",
     )
     .expect("write source");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))

@@ -76,7 +76,7 @@ fn arithmetic_print() {
 #[test]
 fn fixed_width_i8_wraps() {
     // I8 stores wrap to 8 bits: 300 -> 300-256 = 44.
-    let (_code, out) = compile_and_run("i8wrap", "BINA a: I8 = 300; PAPAR a;\n");
+    let (_code, out) = compile_and_run("i8wrap", "BINA a: I8 = 300 AS I8; PAPAR a;\n");
     assert_eq!(out.trim(), "44", "300 wrapped to I8");
 }
 
