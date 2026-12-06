@@ -137,7 +137,7 @@ fn pin_bounds_failure_is_runtime_1001() {
 
 #[test]
 fn pin_narrow_integer_array_widths() {
-    let source = "function main() -> I64 begin\n    let a: U8 = 10;\n    let b: U8 = 20;\n    let xs: [U8; 2] = [a, b];\n    xs[0] = 1;\n    return xs[0] + xs[1];\nend\n";
+    let source = "function main() -> I64 begin\n    let a: U8 = 10;\n    let b: U8 = 20;\n    let xs: [U8; 2] = [a, b];\n    xs[0] = 1;\n    return (xs[0] + xs[1]) as I64;\nend\n";
     let (ir, code, _) = run_native("pin_u8_array", source);
     assert_eq!(code, 21);
     assert!(ir.contains("[2 x i8]"), "{ir}");

@@ -740,7 +740,7 @@ fn float_to_float_casts_round_and_extend() {
 
 #[test]
 fn float_casts_work_on_locals_and_call_results() {
-    let src = "function half_up(v: F64) -> F64 begin\n    return v;\nend\nfunction main() -> I64 begin\n    let n: I64 = 300;\n    let f: F64 = n as F64;\n    let g: F64 = half_up(f);\n    let u: U8 = g as U8;\n    return u;\nend\n";
+    let src = "function half_up(v: F64) -> F64 begin\n    return v;\nend\nfunction main() -> I64 begin\n    let n: I64 = 300;\n    let f: F64 = n as F64;\n    let g: F64 = half_up(f);\n    let u: U8 = g as U8;\n    return u as I64;\nend\n";
     assert_eq!(exit_code("local_casts", src), 255);
 }
 

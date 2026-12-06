@@ -7,9 +7,10 @@
 //! library API (`Diagnostic::code`, `Diagnostic::template`), never from prose;
 //! CLI rows assert the exit status and the `code:` identity line only.
 //!
-//! `P0-NUM-D1..D3` are DEFECT pins (SR-3): they assert today's acceptance of
-//! programs NU-2/NU-3 say must be rejected, and carry a `DEFECT-PIN NU-3-D1`
-//! marker so the fix PR (PR-26b-3) inverts them.
+//! `P0-NUM-D1..D3` were DEFECT pins (SR-3) asserting acceptance of programs
+//! NU-2/NU-3 say must be rejected. PR-26b-3 (A26b3-1) inverted them to rejection
+//! rows; they keep the original fixtures and a `DEFECT-PIN-INVERTED NU-3-D1`
+//! marker. `P0-NUM-D4..D6` are the PR-26b-3 additions.
 
 use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
 use logicodex::hir::{LoweringContext, SymbolTable};
@@ -223,23 +224,85 @@ fn p0_num_04() {
 
 #[test]
 fn p0_num_d1() {
-    // DEFECT-PIN NU-3-D1: NU-3 forbids this implicit conversion; the fix PR (PR-26b-3) inverts this pin.
-    accept(&"function main() -> I64 begin\n    let a: I32 = 1i32;\n    let b: I64 = a;\n    return 0;\nend\n");
-    accept(&"function take(v: I64) -> I64 begin\n    return 0;\nend\nfunction main() -> I64 begin\n    let a: I32 = 1i32;\n    return take(a);\nend\n");
+    // DEFECT-PIN-INVERTED NU-3-D1 (SR-3): this fixture was an acceptance pin; PR-26b-3 rejects it.
+    reject(
+        &"function main() -> I64 begin\n    let a: I32 = 1i32;\n    let b: I64 = a;\n    return 0;\nend\n",
+        "TypeMismatch",
+        "semantic_gate.implicit_integer_conversion",
+    );
+    reject(
+        &"function take(v: I64) -> I64 begin\n    return 0;\nend\nfunction main() -> I64 begin\n    let a: I32 = 1i32;\n    return take(a);\nend\n",
+        "TypeMismatch",
+        "semantic_gate.implicit_integer_conversion",
+    );
 }
 
 #[test]
 fn p0_num_d2() {
-    // DEFECT-PIN NU-3-D1: NU-3 forbids this implicit conversion; the fix PR (PR-26b-3) inverts this pin.
-    accept(&"function main() -> I64 begin\n    let a: I64 = 1;\n    let b: I32 = a;\n    return 0;\nend\n");
-    accept(&"function take(v: I32) -> I64 begin\n    return 0;\nend\nfunction main() -> I64 begin\n    let a: I64 = 1;\n    return take(a);\nend\n");
+    // DEFECT-PIN-INVERTED NU-3-D1 (SR-3): this fixture was an acceptance pin; PR-26b-3 rejects it.
+    reject(
+        &"function main() -> I64 begin\n    let a: I64 = 1;\n    let b: I32 = a;\n    return 0;\nend\n",
+        "TypeMismatch",
+        "semantic_gate.implicit_integer_conversion",
+    );
+    reject(
+        &"function take(v: I32) -> I64 begin\n    return 0;\nend\nfunction main() -> I64 begin\n    let a: I64 = 1;\n    return take(a);\nend\n",
+        "TypeMismatch",
+        "semantic_gate.implicit_integer_conversion",
+    );
 }
 
 #[test]
 fn p0_num_d3() {
-    // DEFECT-PIN NU-3-D1: NU-2 requires an out-of-range literal to be rejected; the fix PR (PR-26b-3) inverts this pin.
-    accept(&"function main() -> I64 begin\n    let a: I8 = 300;\n    return 0;\nend\n");
-    accept(&"function main() -> I64 begin\n    let a: U8 = 256;\n    return 0;\nend\n");
+    // DEFECT-PIN-INVERTED NU-3-D1 (SR-3): this fixture was an acceptance pin; PR-26b-3 rejects it.
+    reject(
+        &"function main() -> I64 begin\n    let a: I8 = 300;\n    return 0;\nend\n",
+        "LiteralOutOfRange",
+        "semantic_gate.literal_out_of_range",
+    );
+    reject(
+        &"function main() -> I64 begin\n    let a: U8 = 256;\n    return 0;\nend\n",
+        "LiteralOutOfRange",
+        "semantic_gate.literal_out_of_range",
+    );
+}
+
+#[test]
+fn p0_num_d4() {
+    reject(
+        &"function main() -> I64 begin\n    let x8: I8 = 1i8;\n    let x32: I32 = 2i32;\n    let r: I32 = x8 + x32;\n    return 0;\nend\n",
+        "TypeMismatch",
+        "semantic_gate.binary_operand_types",
+    );
+    reject(
+        &"function main() -> I64 begin\n    let x8: I8 = 1i8;\n    let x64: I64 = 2;\n    let r: I64 = x8 << x64;\n    return 0;\nend\n",
+        "TypeMismatch",
+        "semantic_gate.binary_operand_types",
+    );
+}
+
+#[test]
+fn p0_num_d5() {
+    accept(&"function main() -> I64 begin\n    let a: I8 = -128;\n    return 0;\nend\n");
+    reject(
+        &"function main() -> I64 begin\n    let a: I8 = -129;\n    return 0;\nend\n",
+        "LiteralOutOfRange",
+        "semantic_gate.literal_out_of_range",
+    );
+    reject(
+        &"function main() -> I64 begin\n    let a: U8 = -1;\n    return 0;\nend\n",
+        "LiteralOutOfRange",
+        "semantic_gate.literal_out_of_range",
+    );
+}
+
+#[test]
+fn p0_num_d6() {
+    reject(
+        &"function main() -> I64 begin\n    let n = 5;\n    let a: I8 = n;\n    return 0;\nend\n",
+        "TypeMismatch",
+        "semantic_gate.implicit_integer_conversion",
+    );
 }
 
 #[test]
@@ -598,27 +661,25 @@ fn p0_meta_defect_rows_are_pinned_to_nu_3_d1() {
         .map(|r| r.id.as_str())
         .collect();
     defects.sort_unstable();
-    assert_eq!(defects, ["P0-NUM-D1", "P0-NUM-D2", "P0-NUM-D3"]);
-    for row in rows.iter().filter(|r| r.status == "DEFECT") {
+    assert!(
+        defects.is_empty(),
+        "no P0 row may stay a DEFECT: {defects:?}"
+    );
+    // The three inverted pins keep the historical SR-3 marker; no other row
+    // carries a pin marker.
+    for id in ["P0-NUM-D1", "P0-NUM-D2", "P0-NUM-D3"] {
+        let row = rows.iter().find(|r| r.id == id).expect("inverted row");
+        assert_eq!(row.status, "ENFORCED", "{id}");
+        assert!(row.expected.contains("NU-3-D1"), "{id}: expected cell");
         assert!(
-            row.expected.contains("NU-3-D1"),
-            "{}: expected cell",
-            row.id
-        );
-        assert!(
-            !row.expected.to_lowercase().contains("tracked residual"),
-            "{}: a defect is not a residual",
-            row.id
-        );
-        let body = function_body(&source, &row.test);
-        assert!(
-            body.contains("DEFECT-PIN NU-3-D1"),
-            "{}: missing DEFECT-PIN marker",
-            row.id
+            function_body(&source, &row.test).contains("DEFECT-PIN-INVERTED NU-3-D1"),
+            "{id}: missing DEFECT-PIN-INVERTED marker"
         );
     }
-    // Only defect rows carry the marker.
-    for row in rows.iter().filter(|r| r.status != "DEFECT") {
+    for row in rows
+        .iter()
+        .filter(|r| !["P0-NUM-D1", "P0-NUM-D2", "P0-NUM-D3"].contains(&r.id.as_str()))
+    {
         assert!(
             !function_body(&source, &row.test).contains("DEFECT-PIN"),
             "{}",

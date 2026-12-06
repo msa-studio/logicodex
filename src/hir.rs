@@ -1891,17 +1891,19 @@ impl<'a> LoweringContext<'a> {
                 self.current_return_enum = return_type_ast
                     .as_ref()
                     .and_then(|ty| self.enum_annotation_name(ty));
-                let body = self.lower_block(function.body);
+                let mut body = self.lower_block(function.body);
                 self.current_return_enum = previous_return_enum;
                 self.symbols.exit_scope();
+                let return_type = return_type_ast
+                    .map(|ty| self.lower_type(ty))
+                    .unwrap_or_else(|| unit_ref(self.types));
+                retype_block_returns(self.types, &mut body, return_type.id);
                 HirItem::Function(HirFunction {
                     callable,
                     name,
                     symbol,
                     params,
-                    return_type: return_type_ast
-                        .map(|ty| self.lower_type(ty))
-                        .unwrap_or_else(|| unit_ref(self.types)),
+                    return_type,
                     body,
                     safety: if function.is_unsafe {
                         SafetyContext::Unsafe
@@ -1988,9 +1990,12 @@ impl<'a> LoweringContext<'a> {
                     self.check_expr_matches_expected_enum(expected, expr, span, "binding");
                 }
 
-                let value = value.map(|expr| self.lower_expr(expr, initializer_span));
-                let ty = ty
-                    .map(|ty| self.lower_type(ty))
+                let mut value = value.map(|expr| self.lower_expr(expr, initializer_span));
+                let declared = ty.map(|ty| self.lower_type(ty));
+                if let (Some(declared), Some(value)) = (declared, value.as_mut()) {
+                    retype_to_expected(self.types, value, declared.id);
+                }
+                let ty = declared
                     .or_else(|| value.as_ref().map(|expr| expr.ty))
                     .unwrap_or_else(|| unknown_ref(self.types));
                 let local = self.symbols.define_local(name, ty);
@@ -2001,10 +2006,12 @@ impl<'a> LoweringContext<'a> {
                 value,
                 target_span,
                 value_span,
-            } => HirStmt::Assign {
-                target: self.lower_expr(target, target_span),
-                value: self.lower_expr(value, value_span),
-            },
+            } => {
+                let target = self.lower_expr(target, target_span);
+                let mut value = self.lower_expr(value, value_span);
+                retype_to_expected(self.types, &mut value, target.ty.id);
+                HirStmt::Assign { target, value }
+            }
             StmtAst::If {
                 condition,
                 condition_span,
@@ -2069,6 +2076,16 @@ impl<'a> LoweringContext<'a> {
     ///
     /// TODO(type-check): verify the resolved local has type Channel<_, _, I64>
     /// (or handle-compatible). The semantic pass does not yet enforce this.
+    /// Arguments flow into the callee's frozen parameter types (A26b3-2).
+    fn retype_call_arguments(&mut self, callee: CallableId, args: &mut [HirExpr]) {
+        let Some(params) = self.symbols.callable_params(callee).map(<[TypeId]>::to_vec) else {
+            return;
+        };
+        for (arg, param) in args.iter_mut().zip(params) {
+            retype_to_expected(self.types, arg, param);
+        }
+    }
+
     fn lower_channel_ref(&mut self, name: &str, span: Span) -> HirExpr {
         if let Some((local, ty)) = self.symbols.lookup_local(name) {
             HirExpr {
@@ -2134,8 +2151,9 @@ impl<'a> LoweringContext<'a> {
                 }
             }
             ExprAst::Binary { left, op, right } => {
-                let left = self.lower_expr(*left, span);
-                let right = self.lower_expr(*right, span);
+                let mut left = self.lower_expr(*left, span);
+                let mut right = self.lower_expr(*right, span);
+                retype_lpe_operand(self.types, &mut left, &mut right);
                 let ty = binary_type(self.types, op, left.ty, right.ty);
                 HirExpr {
                     kind: HirExprKind::Binary {
@@ -2178,7 +2196,7 @@ impl<'a> LoweringContext<'a> {
                 arg_spans,
             } => {
                 let raw_args = args.clone();
-                let lowered_args: Vec<_> = args
+                let mut lowered_args: Vec<_> = args
                     .into_iter()
                     .enumerate()
                     .map(|(index, arg)| {
@@ -2204,6 +2222,7 @@ impl<'a> LoweringContext<'a> {
                     }
                 };
                 self.check_call_argument_enum_qualifiers(callee_id, &raw_args, call_span);
+                self.retype_call_arguments(callee_id, &mut lowered_args);
                 HirExpr {
                     kind: HirExprKind::Call {
                         callee: callee_id,
@@ -2223,7 +2242,7 @@ impl<'a> LoweringContext<'a> {
                 args,
             } => {
                 let raw_args = args.clone();
-                let lowered_args: Vec<_> = args
+                let mut lowered_args: Vec<_> = args
                     .into_iter()
                     .map(|arg| self.lower_expr(arg, span))
                     .collect();
@@ -2261,6 +2280,7 @@ impl<'a> LoweringContext<'a> {
                     );
                 }
                 self.check_call_argument_enum_qualifiers(callee_id, &raw_args, span);
+                self.retype_call_arguments(callee_id, &mut lowered_args);
                 HirExpr {
                     kind: HirExprKind::Call {
                         callee: callee_id,
@@ -2294,7 +2314,7 @@ impl<'a> LoweringContext<'a> {
                 elements,
                 element_spans,
             } => {
-                let lowered: Vec<HirExpr> = elements
+                let mut lowered: Vec<HirExpr> = elements
                     .into_iter()
                     .enumerate()
                     .map(|(index, element)| {
@@ -2302,10 +2322,24 @@ impl<'a> LoweringContext<'a> {
                     })
                     .collect();
                 let len = lowered.len();
-                let element_id = lowered
-                    .first()
-                    .map(|element| element.ty.id)
-                    .unwrap_or_else(|| self.types.primitive(PrimitiveType::I64));
+                // Rule A: a literal-polymorphic element takes the type of the
+                // others, so a leading one defers to the first non-literal
+                // integer element (the selection `semantic_gate` makes).
+                let element_id = match lowered.first() {
+                    Some(first) if is_lpe(self.types, first) => {
+                        lowered
+                            .iter()
+                            .find(|e| !is_lpe(self.types, e) && is_integer_ty(self.types, e.ty.id))
+                            .unwrap_or(first)
+                            .ty
+                            .id
+                    }
+                    Some(first) => first.ty.id,
+                    None => self.types.primitive(PrimitiveType::I64),
+                };
+                for element in lowered.iter_mut() {
+                    retype_to_expected(self.types, element, element_id);
+                }
                 let array_id = self.types.intern(TypeKind::Array {
                     element: element_id,
                     len,
@@ -2659,6 +2693,154 @@ fn binary_type(registry: &TypeRegistry, op: BinaryOpAst, left: TypeRef, right: T
         | BinaryOpAst::LogicalOr => bool_ref(registry),
         _ if left == right => left,
         _ => right,
+    }
+}
+
+fn is_integer_ty(registry: &TypeRegistry, id: TypeId) -> bool {
+    matches!(
+        registry.resolve(id),
+        TypeKind::Primitive(
+            PrimitiveType::I8
+                | PrimitiveType::I16
+                | PrimitiveType::I32
+                | PrimitiveType::I64
+                | PrimitiveType::U8
+                | PrimitiveType::U16
+                | PrimitiveType::U32
+                | PrimitiveType::U64
+        )
+    )
+}
+
+/// Literal-polymorphic expression (A26b3-1 Q26B3-1): an unsuffixed integer
+/// literal, a negation of one, or an integer arithmetic/bitwise/shift operator
+/// over two of them. Mirrors the gate's `is_literal_polymorphic`.
+fn is_lpe(registry: &TypeRegistry, expr: &HirExpr) -> bool {
+    match &expr.kind {
+        HirExprKind::Literal(LiteralAst::Integer(_)) => is_integer_ty(registry, expr.ty.id),
+        HirExprKind::Unary {
+            op: UnaryOpAst::Negate,
+            expr: inner,
+        } => is_lpe(registry, inner),
+        HirExprKind::Binary { left, op, right } => {
+            is_lpe_arithmetic_op(*op) && is_lpe(registry, left) && is_lpe(registry, right)
+        }
+        _ => false,
+    }
+}
+
+fn is_lpe_arithmetic_op(op: BinaryOpAst) -> bool {
+    matches!(
+        op,
+        BinaryOpAst::Add
+            | BinaryOpAst::Sub
+            | BinaryOpAst::Mul
+            | BinaryOpAst::Div
+            | BinaryOpAst::Mod
+            | BinaryOpAst::BitAnd
+            | BinaryOpAst::BitOr
+            | BinaryOpAst::BitXor
+            | BinaryOpAst::ShiftLeft
+            | BinaryOpAst::ShiftRight
+    )
+}
+
+/// Give every node of an LPE subtree the integer type `id` (A26b3-2).
+fn retype_lpe(expr: &mut HirExpr, id: TypeId) {
+    expr.ty = TypeRef { id };
+    match &mut expr.kind {
+        HirExprKind::Unary { expr: inner, .. } => retype_lpe(inner, id),
+        HirExprKind::Binary { left, right, .. } => {
+            retype_lpe(left, id);
+            retype_lpe(right, id);
+        }
+        _ => {}
+    }
+}
+
+/// Rule A item 2: an LPE operand opposite a non-LPE integer operand takes that
+/// operand's type, so the binary expression is typed the same either way round.
+fn retype_lpe_operand(registry: &TypeRegistry, left: &mut HirExpr, right: &mut HirExpr) {
+    match (is_lpe(registry, left), is_lpe(registry, right)) {
+        (true, false) if is_integer_ty(registry, right.ty.id) => retype_lpe(left, right.ty.id),
+        (false, true) if is_integer_ty(registry, left.ty.id) => retype_lpe(right, left.ty.id),
+        _ => {}
+    }
+}
+
+/// Rule A item 1: an LPE flowing into a place of integer type takes that type.
+/// Array elements and `Some`/`Ok`/`Err` payloads are reached through the
+/// expected aggregate type.
+fn retype_to_expected(registry: &TypeRegistry, expr: &mut HirExpr, expected: TypeId) {
+    if registry.get(expected).is_none() {
+        return;
+    }
+    if is_integer_ty(registry, expected) {
+        if is_lpe(registry, expr) {
+            retype_lpe(expr, expected);
+        }
+        return;
+    }
+    match (&mut expr.kind, registry.resolve(expected)) {
+        (HirExprKind::ArrayLiteral { elements }, TypeKind::Array { element, len })
+            if elements.len() == *len =>
+        {
+            let element = *element;
+            for item in elements.iter_mut() {
+                retype_to_expected(registry, item, element);
+            }
+            if elements.iter().all(|item| item.ty.id == element) {
+                expr.ty = TypeRef { id: expected };
+            }
+        }
+        (HirExprKind::OptionSome { value }, TypeKind::Option { some }) => {
+            let some = *some;
+            retype_to_expected(registry, value, some);
+            if value.ty.id == some {
+                expr.ty = TypeRef { id: expected };
+            }
+        }
+        (HirExprKind::ResultOk { value }, TypeKind::Result { ok, .. }) => {
+            let ok = *ok;
+            retype_to_expected(registry, value, ok);
+            if value.ty.id == ok {
+                expr.ty = TypeRef { id: expected };
+            }
+        }
+        (HirExprKind::ResultErr { value }, TypeKind::Result { err, .. }) => {
+            let err = *err;
+            retype_to_expected(registry, value, err);
+            if value.ty.id == err {
+                expr.ty = TypeRef { id: expected };
+            }
+        }
+        _ => {}
+    }
+}
+
+/// `return` values flow into the function's declared return type.
+fn retype_block_returns(registry: &TypeRegistry, block: &mut HirBlock, expected: TypeId) {
+    for stmt in &mut block.statements {
+        match &mut stmt.node {
+            HirStmt::Return(Some(value)) => retype_to_expected(registry, value, expected),
+            HirStmt::If {
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                retype_block_returns(registry, then_branch, expected);
+                if let Some(else_branch) = else_branch {
+                    retype_block_returns(registry, else_branch, expected);
+                }
+            }
+            HirStmt::While { body, .. } | HirStmt::Loop { body } => {
+                retype_block_returns(registry, body, expected);
+            }
+            HirStmt::UnsafeBlock(body) | HirStmt::HardwareZone(body) => {
+                retype_block_returns(registry, body, expected);
+            }
+            _ => {}
+        }
     }
 }
 
