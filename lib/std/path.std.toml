@@ -45,9 +45,19 @@ functions = [
 #   path_basename(INOUT dst: STR[1024], p: STR[1024])
 #   path_dirname(INOUT dst: STR[1024], p: STR[1024])
 #   path_extension(INOUT dst: STR[1024], p: STR[1024])
-# The verifier supports `expect_i64` only (A18-1.3), so no case covers these
-# functions here; `tests/std_path_stage_b.rs` proves their behaviour natively.
-# `expect_bool` / `expect_text` back-fill is PR-26b scope.
+# Security note (AUD2-05). `std.path` functions are purely lexical. They read
+# only the bytes of the path text: they do not access the filesystem, do not
+# resolve symbolic links, and do not check that a path exists. `path_normalize`
+# resolves `.` and `..` as text, so its result can name a different file from
+# the original when symbolic links are involved. These functions are **not a
+# sandbox** and must not be used as a security or access-control check (for
+# example, to keep a path inside a directory). Stage B I/O access control is
+# the compile-time grant model (`--grant`, `[capabilities]`), which is also not
+# a runtime sandbox.
+#
+# `path_is_absolute` cases use `expect_bool`; the INOUT writers use
+# `expect_text` (A26b2-1 Q26B2-12/13). `tests/std_path_stage_b.rs` remains the
+# exhaustive native behaviour suite.
 
 [constraints]
 allowed_imports = ["core.*"]
@@ -101,3 +111,89 @@ expect_i64 = 7
 name = "select nonempty path"
 expr = 'std.path.select_by_empty_path_i64("src/main.ldx", 7, 9)'
 expect_i64 = 9
+
+[[cases]]
+name = "absolute with root"
+expr = 'std.path.path_is_absolute("/a/b")'
+expect_bool = true
+
+[[cases]]
+name = "absolute root only"
+expr = 'std.path.path_is_absolute("/")'
+expect_bool = true
+
+[[cases]]
+name = "relative is not absolute"
+expr = 'std.path.path_is_absolute("a/b")'
+expect_bool = false
+
+[[cases]]
+name = "empty is not absolute"
+expr = 'std.path.path_is_absolute("")'
+expect_bool = false
+
+[[cases]]
+name = "join two components"
+body = 'std.path.path_join(out, "a", "b");'
+text_capacity = 1024
+expect_text = "a/b"
+
+[[cases]]
+name = "join absolute right wins"
+body = 'std.path.path_join(out, "a", "/b");'
+text_capacity = 1024
+expect_text = "/b"
+
+[[cases]]
+name = "join empty parts is empty"
+body = 'std.path.path_join(out, "", "");'
+text_capacity = 1024
+expect_text = ""
+
+[[cases]]
+name = "normalize parent component"
+body = 'std.path.path_normalize(out, "a/b/../c");'
+text_capacity = 1024
+expect_text = "a/c"
+
+[[cases]]
+name = "normalize empty is dot"
+body = 'std.path.path_normalize(out, "");'
+text_capacity = 1024
+expect_text = "."
+
+[[cases]]
+name = "basename of file"
+body = 'std.path.path_basename(out, "a/b/c.txt");'
+text_capacity = 1024
+expect_text = "c.txt"
+
+[[cases]]
+name = "basename of empty is empty"
+body = 'std.path.path_basename(out, "");'
+text_capacity = 1024
+expect_text = ""
+
+[[cases]]
+name = "dirname of nested"
+body = 'std.path.path_dirname(out, "a/b/c");'
+text_capacity = 1024
+expect_text = "a/b"
+
+[[cases]]
+name = "dirname of empty is dot"
+body = 'std.path.path_dirname(out, "");'
+text_capacity = 1024
+expect_text = "."
+
+[[cases]]
+name = "extension of archive"
+body = 'std.path.path_extension(out, "a.tar.gz");'
+text_capacity = 1024
+expect_text = "gz"
+
+[[cases]]
+name = "extension of no dot is empty"
+body = 'std.path.path_extension(out, "file");'
+text_capacity = 1024
+expect_text = ""

@@ -5,7 +5,7 @@
 **Status:** OWNER DECISION, in force once committed. Commit it as `docs/governance/stage-b-pr26b2-amendment-a26b2-3.md`, as the first commit on `feat/stage-b-pr26b2b-verifier-20261206`.
 **Responds to:** `pr26b2b-owner-clarification-20261206.md` (Q26B2B-1 … Q26B2B-6)
 **Verified base:** `origin/main = 21be8319e0cb3e903404d1e77687e41cc470af51` (re-fetched).
-**Verification method:** static only. This review host has LLVM 18 and the crate needs `llvm23-1`, so nothing was built or run here. Runtime facts below come from the agent's probes.
+**Verification method:** static only. This review host has an older LLVM than the crate needs (`llvm23-1`), so nothing was built or run here. Runtime facts below come from the agent's probes.
 
 ---
 
