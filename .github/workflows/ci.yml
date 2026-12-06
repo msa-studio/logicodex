@@ -310,7 +310,7 @@ jobs:
         run: cargo +"$NIGHTLY" fuzz build --sanitizer none --debug-assertions
       - name: Build seed corpus
         run: ./fuzz/seed-corpus.sh
-      - name: Run bounded fuzz smoke (4 targets x 20000 runs)
+      - name: Run bounded fuzz smoke (6 targets x 20000 runs)
         env:
           RUSTFLAGS: "-L/usr/lib/llvm-23/lib"
           LLVM_SYS_231_PREFIX: /usr/lib/llvm-23
@@ -318,7 +318,7 @@ jobs:
           RAYLIB_NO_LINK: "1"
         run: |
           set -euo pipefail
-          for target in lexer parser hir_lowering semantic_gate; do
+          for target in lexer parser hir_lowering semantic_gate memory_affine text_ops; do
             echo "=== fuzz target: ${target} ==="
             cargo +"$NIGHTLY" fuzz run "$target" --sanitizer none --debug-assertions \
               "fuzz/corpus/${target}" -- \

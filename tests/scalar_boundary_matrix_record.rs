@@ -2,9 +2,12 @@
 //! `docs/governance/stage-b-scalar-boundary-matrix.json`.
 //!
 //! The record must hold exactly one cell per `(type, boundary)` pair, and every
-//! cell's `test` must name an existing `fn` in the named test file. A
-//! `NOT_COVERED` cell needs a reason and `owner_approved: false`; this test does
-//! not fail on `NOT_COVERED` (that check belongs to PR-25).
+//! cell's `test` must name an existing `fn` in the named test file.
+//!
+//! PR-25 (A25-1 Q25-4): a `NOT_COVERED` cell is allowed only with a non-empty
+//! `reason`, `owner_approved: true` and an `approved_by` amendment id that names
+//! a file under `docs/governance/` (for example `A25-1`). Any other
+//! `NOT_COVERED` cell fails the test. There are zero such cells today.
 
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -34,6 +37,63 @@ fn root() -> &'static Path {
 fn record() -> Value {
     serde_json::from_str(&fs::read_to_string(root().join(RECORD)).expect("read record"))
         .expect("parse record")
+}
+
+/// True when `id` is exactly an amendment identity (`A<digits>-<digits>`, as
+/// written in A25-1: `"A25-1"`) and the approved amendment artifact for it
+/// exists: `docs/governance/stage-b-pr<N>-amendment-<id lowercase>.md`
+/// whose header names the same id in its title
+/// and carries an `OWNER DECISION` status. A suffix match on any other file
+/// does not count.
+fn names_approved_amendment(id: &str) -> bool {
+    let shape = id.strip_prefix('A').and_then(|rest| rest.split_once('-'));
+    let Some((major, minor)) = shape else {
+        return false;
+    };
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    if !digits(major) || !digits(minor) {
+        return false;
+    }
+    let suffix = format!("-amendment-{}.md", id.to_ascii_lowercase());
+    let dir = root().join("docs/governance");
+    fs::read_dir(dir)
+        .expect("read docs/governance")
+        .any(|entry| {
+            let name = entry.expect("entry").file_name();
+            let name = name.to_string_lossy();
+            let Some(prefix) = name.strip_suffix(&suffix) else {
+                return false;
+            };
+            if !prefix.starts_with("stage-b-pr") {
+                return false;
+            }
+            let text = fs::read_to_string(root().join("docs/governance").join(&*name))
+                .expect("read amendment");
+            let title_names_id = text
+                .lines()
+                .next()
+                .is_some_and(|title| title.starts_with("# ") && title.contains(&format!("({id})")));
+            let owner_decision = text
+                .lines()
+                .any(|l| l.starts_with("**Status:** OWNER DECISION"));
+            title_names_id && owner_decision
+        })
+}
+
+/// The Q25-4 rule for one `NOT_COVERED` cell; `Some(reason)` when it fails.
+fn not_covered_violation(cell: &Value) -> Option<String> {
+    if cell["reason"].as_str().unwrap_or("").is_empty() {
+        return Some("NOT_COVERED needs a non-empty reason".to_string());
+    }
+    if cell["owner_approved"] != Value::Bool(true) {
+        return Some("NOT_COVERED needs owner_approved true".to_string());
+    }
+    match cell["approved_by"].as_str() {
+        Some(id) if names_approved_amendment(id) => None,
+        other => Some(format!(
+            "NOT_COVERED approved_by {other:?} is not an approved amendment under docs/governance/"
+        )),
+    }
 }
 
 fn strings(value: &Value) -> Vec<&str> {
@@ -84,13 +144,9 @@ fn every_cell_has_a_valid_status_and_an_existing_test() {
         match cell["status"].as_str().expect("status") {
             "COVERED" | "REJECTED" => {}
             "NOT_COVERED" => {
-                let reason = cell["reason"].as_str().unwrap_or("");
-                assert!(!reason.is_empty(), "{label}: NOT_COVERED needs a reason");
-                assert_eq!(
-                    cell["owner_approved"],
-                    Value::Bool(false),
-                    "{label}: NOT_COVERED needs owner_approved false"
-                );
+                if let Some(problem) = not_covered_violation(cell) {
+                    panic!("{label}: {problem}");
+                }
             }
             other => panic!("{label}: unknown status {other}"),
         }
@@ -103,4 +159,42 @@ fn every_cell_has_a_valid_status_and_an_existing_test() {
             "{label}: `fn {name}` not found in {file}"
         );
     }
+}
+
+#[test]
+fn not_covered_needs_reason_owner_approval_and_a_governance_amendment() {
+    use serde_json::json;
+    let ok = json!({"reason": "r", "owner_approved": true, "approved_by": "A25-1"});
+    assert_eq!(not_covered_violation(&ok), None);
+    let bad = [
+        json!({"owner_approved": true, "approved_by": "A25-1"}),
+        json!({"reason": "", "owner_approved": true, "approved_by": "A25-1"}),
+        json!({"reason": "r", "owner_approved": false, "approved_by": "A25-1"}),
+        json!({"reason": "r", "approved_by": "A25-1"}),
+        json!({"reason": "r", "owner_approved": true}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": ""}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "A99-9"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "A25"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "a25-1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "pr25-amendment-a25-1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "A25-1.md"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "-A25-1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "A25-2"}),
+    ];
+    for cell in &bad {
+        assert!(not_covered_violation(cell).is_some(), "{cell} must fail");
+    }
+}
+
+#[test]
+fn no_cell_is_not_covered_today() {
+    let doc = record();
+    let open = doc["cells"]
+        .as_array()
+        .expect("cells")
+        .iter()
+        .filter(|c| c["status"] == "NOT_COVERED")
+        .count();
+    assert_eq!(open, 0, "A25-1 approves no NOT_COVERED cell");
 }

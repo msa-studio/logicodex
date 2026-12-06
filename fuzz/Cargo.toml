@@ -44,5 +44,19 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "memory_affine"
+path = "fuzz_targets/memory_affine.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_ops"
+path = "fuzz_targets/text_ops.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]
