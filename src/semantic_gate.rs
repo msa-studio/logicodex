@@ -344,6 +344,8 @@ impl SemanticContext {
         for item in &module.items {
             self.check_item(item, signatures);
         }
+        self.check_text_array_backstop();
+        self.resolve_declaration_value_names(module);
 
         if self.diagnostics.is_empty() {
             Ok(())
@@ -388,6 +390,207 @@ impl SemanticContext {
                     "semantic_gate.extern_owned_text_type",
                     &[("name", ext.name.to_string())],
                 );
+                continue;
+            }
+            // LG-007 (A26b2-1 Q26B2-9): an extern signature allows only what
+            // `type_id_to_llvm` lowers. One diagnostic per extern; a struct by
+            // value is reported earlier by the callable integrity check.
+            let signature_types: Vec<crate::types::TypeId> = ext
+                .params
+                .iter()
+                .copied()
+                .chain(std::iter::once(ext.return_type))
+                .collect();
+            if signature_types
+                .iter()
+                .any(|ty| self.contains_text_array(*ty))
+            {
+                self.push_error(
+                    DiagnosticCode::UnsupportedConstruct,
+                    item.span,
+                    "semantic_gate.text_array_element_unsupported",
+                    &[],
+                );
+            } else if let Some(bad) = signature_types
+                .iter()
+                .copied()
+                .find(|ty| !self.is_extern_signature_type(*ty))
+            {
+                self.push_error(
+                    DiagnosticCode::FfiBoundaryViolation,
+                    item.span,
+                    "semantic_gate.extern_signature_type_unsupported",
+                    &[
+                        ("name", ext.name.to_string()),
+                        ("type", self.type_label(bad)),
+                    ],
+                );
+            }
+        }
+    }
+
+    /// Types an extern signature may use: exactly what `type_id_to_llvm` lowers.
+    fn is_extern_signature_type(&self, id: crate::types::TypeId) -> bool {
+        use crate::types::PrimitiveType as P;
+        match self.types.resolve(id) {
+            crate::types::TypeKind::Primitive(primitive) => {
+                primitive.int_bits().is_some()
+                    || matches!(primitive, P::Bool | P::F32 | P::F64 | P::Unit)
+            }
+            crate::types::TypeKind::Pointer { .. } => true,
+            _ => false,
+        }
+    }
+
+    /// `true` when `id` is, or wraps in an array/`Option`/`Result`, an array of
+    /// owned text (LG-003). Struct fields are declaration sites of their own.
+    /// Traversal is visited-set bounded, never depth-bounded: no nesting depth
+    /// can make an unsupported type look supported.
+    fn contains_text_array(&self, id: crate::types::TypeId) -> bool {
+        let mut visited = std::collections::HashSet::new();
+        self.contains_text_array_in(id, &mut visited)
+    }
+
+    fn contains_text_array_in(
+        &self,
+        id: crate::types::TypeId,
+        visited: &mut std::collections::HashSet<crate::types::TypeId>,
+    ) -> bool {
+        if !visited.insert(id) {
+            return false;
+        }
+        match self.types.resolve(id) {
+            crate::types::TypeKind::Array { element, .. } => {
+                self.text_capacity(*element).is_some()
+                    || self.contains_text_array_in(*element, visited)
+            }
+            crate::types::TypeKind::Option { some } => self.contains_text_array_in(*some, visited),
+            crate::types::TypeKind::Result { ok, err } => {
+                self.contains_text_array_in(*ok, visited)
+                    || self.contains_text_array_in(*err, visited)
+            }
+            _ => false,
+        }
+    }
+
+    /// `true` when a value of `id` owns text at any depth (visited-set bounded).
+    fn contains_owned_text(&self, id: crate::types::TypeId) -> bool {
+        let mut visited = std::collections::HashSet::new();
+        self.contains_owned_text_in(id, &mut visited)
+    }
+
+    fn contains_owned_text_in(
+        &self,
+        id: crate::types::TypeId,
+        visited: &mut std::collections::HashSet<crate::types::TypeId>,
+    ) -> bool {
+        if !visited.insert(id) {
+            return false;
+        }
+        match self.types.resolve(id) {
+            crate::types::TypeKind::OwnedText { .. } => true,
+            crate::types::TypeKind::Array { element, .. } => {
+                self.contains_owned_text_in(*element, visited)
+            }
+            crate::types::TypeKind::Option { some } => self.contains_owned_text_in(*some, visited),
+            crate::types::TypeKind::Result { ok, err } => {
+                self.contains_owned_text_in(*ok, visited)
+                    || self.contains_owned_text_in(*err, visited)
+            }
+            crate::types::TypeKind::Struct(layout) => {
+                self.types.get_struct_layout(*layout).is_some_and(|layout| {
+                    layout
+                        .fields
+                        .iter()
+                        .any(|field| self.contains_owned_text_in(field.ty, visited))
+                })
+            }
+            _ => false,
+        }
+    }
+
+    /// LG-003 at one declaration site, with the real span.
+    fn check_text_array_site(&mut self, ty: crate::types::TypeId, span: Span) {
+        if self.contains_text_array(ty) {
+            self.push_error(
+                DiagnosticCode::UnsupportedConstruct,
+                span,
+                "semantic_gate.text_array_element_unsupported",
+                &[],
+            );
+        }
+    }
+
+    /// LG-003 backstop over every interned type: a text array that no
+    /// declaration site reported still never reaches codegen.
+    fn check_text_array_backstop(&mut self) {
+        if self
+            .diagnostics
+            .iter()
+            .any(|d| d.template() == "semantic_gate.text_array_element_unsupported")
+        {
+            return;
+        }
+        let found = (0..self.types.len()).any(|index| {
+            matches!(
+                self.types.get(crate::types::TypeId(index as u32)),
+                Some(crate::types::TypeKind::Array { element, .. })
+                    if self.text_capacity(*element).is_some()
+            )
+        });
+        if found {
+            self.push_error(
+                DiagnosticCode::UnsupportedConstruct,
+                Span::unknown(),
+                "semantic_gate.text_array_element_unsupported",
+                &[],
+            );
+        }
+    }
+
+    /// LG-002 names travel as `#<symbol id>` placeholders (the gate never sees
+    /// the lowering-time symbol table); resolve them from the module's items.
+    fn resolve_declaration_value_names(&mut self, module: &HirModule) {
+        const KEY: &str = "semantic_gate.declaration_used_as_value";
+        if !self.diagnostics.iter().any(|d| d.template() == KEY) {
+            return;
+        }
+        let mut names: HashMap<u32, String> = HashMap::new();
+        for item in &module.items {
+            match &item.node {
+                HirItem::Function(function) => {
+                    names.insert(function.symbol.0, function.name.clone());
+                }
+                HirItem::Struct(decl) => {
+                    names.insert(decl.symbol.0, decl.name.clone());
+                }
+                HirItem::Enum(_) | HirItem::ExternFunction(_) => {}
+            }
+        }
+        for diagnostic in &mut self.diagnostics {
+            if diagnostic.template() != KEY {
+                continue;
+            }
+            let resolved = diagnostic
+                .field("name")
+                .and_then(|raw| raw.strip_prefix('#'))
+                .and_then(|id| id.parse::<u32>().ok())
+                .map(|id| {
+                    names
+                        .get(&id)
+                        .cloned()
+                        .unwrap_or_else(|| "<enum>".to_string())
+                });
+            if let Some(name) = resolved {
+                let mut rebuilt = Diagnostic::from_catalog(
+                    diagnostic.code,
+                    diagnostic.severity,
+                    KEY,
+                    vec![("name", name)],
+                    diagnostic.primary_span,
+                );
+                rebuilt.notes = diagnostic.notes.clone();
+                *diagnostic = rebuilt;
             }
         }
     }
@@ -520,6 +723,21 @@ impl SemanticContext {
         let Some(spec) = text_intrinsic_spec(name) else {
             return;
         };
+        if matches!(
+            name,
+            "text_append"
+                | "text_copy"
+                | "text_append_i64"
+                | "text_byte_at"
+                | "text_push_byte"
+                | "text_slice"
+        ) {
+            self.check_target_runtime_failure(
+                "semantic_gate.text_operation_unavailable_on_target",
+                span,
+                &[("name", name.to_string())],
+            );
+        }
         if args.len() != spec.len() {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
@@ -650,6 +868,58 @@ impl SemanticContext {
                 ],
             ),
         }
+    }
+
+    /// LG-005: `print` of owned text exists only on hosted Linux x86_64. An
+    /// `Unspecified` target has no lowering and is never rejected here.
+    fn check_print_owned_text_target(&mut self, args: &[HirExpr], span: Span) {
+        let target = self.io_gate.target;
+        if matches!(
+            target,
+            TargetClass::HostedLinuxX86_64 | TargetClass::Unspecified
+        ) {
+            return;
+        }
+        if args
+            .iter()
+            .any(|arg| self.text_capacity(arg.ty.id).is_some())
+        {
+            self.push_error(
+                DiagnosticCode::IoUnavailableOnTarget,
+                span,
+                "semantic_gate.print_owned_text_unavailable_on_target",
+                &[("target", target.label().to_string())],
+            );
+        }
+    }
+
+    /// LG-006: target classes with no defined runtime failure action. Hosted
+    /// Linux x86_64 (syscall) and freestanding (`llvm.trap`) define one;
+    /// `Unspecified` has no lowering, so nothing target-dependent is rejected.
+    fn target_lacks_runtime_failure_action(&self) -> bool {
+        matches!(
+            self.io_gate.target,
+            TargetClass::Wasm | TargetClass::HostedOther
+        )
+    }
+
+    fn check_target_runtime_failure(
+        &mut self,
+        key: &'static str,
+        span: Span,
+        fields: &[(&'static str, String)],
+    ) {
+        if !self.target_lacks_runtime_failure_action() {
+            return;
+        }
+        let mut fields = fields.to_vec();
+        fields.push(("target", self.io_gate.target.label().to_string()));
+        self.push_error(
+            DiagnosticCode::RuntimeFailureUnavailableOnTarget,
+            span,
+            key,
+            &fields,
+        );
     }
 
     /// Typing of `array_len(a)` (AR-3): exactly one argument that is a local
@@ -966,7 +1236,14 @@ impl SemanticContext {
                     .any(|ty| {
                         matches!(self.types.get(*ty), Some(crate::types::TypeKind::Struct(_)))
                     });
-                if struct_typed {
+                let uses_text = signature
+                    .params
+                    .iter()
+                    .chain(std::iter::once(&signature.return_type))
+                    .any(|ty| self.text_capacity(*ty).is_some());
+                // Q26B2-9 precedence: owned text is reported first, by
+                // `check_owned_text_declarations`.
+                if struct_typed && !uses_text {
                     self.push_error(
                         DiagnosticCode::FfiBoundaryViolation,
                         item.span,
@@ -1330,6 +1607,14 @@ impl SemanticContext {
                 self.current_return_type = Some(function.return_type.id);
                 self.affine_states.clear();
                 for param in &function.params {
+                    self.check_text_array_site(param.ty.id, item.span);
+                    if param.mode != crate::ast::ParamMode::Inout {
+                        self.check_affine_array_by_value(param.ty.id, item.span);
+                    }
+                }
+                self.check_text_array_site(function.return_type.id, item.span);
+                self.check_affine_array_by_value(function.return_type.id, item.span);
+                for param in &function.params {
                     if self.is_affine_type(param.ty.id) {
                         let state = match param.mode {
                             crate::ast::ParamMode::Let => AffineState::Borrowed,
@@ -1352,6 +1637,23 @@ impl SemanticContext {
             }
             HirItem::Enum(_) | HirItem::ExternFunction(_) => {}
         }
+    }
+
+    /// LG-001 (A26b2-1 Q26B2-1): a fixed array whose elements own text cannot
+    /// be passed or returned by value; `UBAH`/`INOUT` stays available.
+    fn check_affine_array_by_value(&mut self, ty: crate::types::TypeId, span: Span) {
+        if !matches!(self.types.resolve(ty), crate::types::TypeKind::Array { .. })
+            || self.contains_text_array(ty)
+            || !self.contains_owned_text(ty)
+        {
+            return;
+        }
+        self.push_error(
+            DiagnosticCode::UnsupportedConstruct,
+            span,
+            "semantic_gate.affine_array_by_value_unsupported",
+            &[("type", self.type_label(ty))],
+        );
     }
 
     /// D13: a generic function is checked at every concrete instance (HIR
@@ -1397,7 +1699,19 @@ impl SemanticContext {
     fn check_struct_declaration(&mut self, struct_decl: &crate::hir::HirStructDecl, span: Span) {
         let mut seen_fields = std::collections::BTreeSet::new();
 
+        // LG-004: codegen routes these constructor names to the Raylib packed
+        // layouts, so a user struct of the same name would silently miscompile.
+        if crate::ffi::raylib::is_struct_constructor(&struct_decl.name) {
+            self.push_error(
+                DiagnosticCode::DuplicateDefinition,
+                span,
+                "semantic_gate.struct_name_reserved",
+                &[("name", struct_decl.name.to_string())],
+            );
+        }
+
         for field in &struct_decl.fields {
+            self.check_text_array_site(field.ty.id, span);
             if !seen_fields.insert(field.name.clone()) {
                 self.push_error(
                     DiagnosticCode::LayoutError,
@@ -1567,8 +1881,14 @@ impl SemanticContext {
                 if self.is_affine_type(ty.id) {
                     self.affine_states.insert(*local, AffineState::Owned);
                 }
+                self.check_text_array_site(ty.id, stmt.span);
                 if let Some(value) = value {
-                    self.check_expression(value, signatures);
+                    if matches!(value.kind, HirExprKind::ArrayLiteral { .. }) {
+                        // The typed local initializer is the one position codegen lowers.
+                        self.check_array_literal(value, signatures);
+                    } else {
+                        self.check_expression(value, signatures);
+                    }
                     if self.is_affine_type(ty.id) {
                         self.consume_local_source(value, Some(*local));
                     }
@@ -2068,7 +2388,18 @@ impl SemanticContext {
             HirExprKind::Literal(LiteralAst::Float { bits, ty }) => {
                 self.check_float_literal_finite(*bits, *ty, expr.span);
             }
-            HirExprKind::Literal(_) | HirExprKind::Global(_) => {}
+            HirExprKind::Literal(_) => {}
+            HirExprKind::Global(symbol) => {
+                // `u32::MAX` is the lowering's unresolved name (`hir.name_not_found`).
+                if symbol.0 != u32::MAX {
+                    self.push_error(
+                        DiagnosticCode::UnsupportedConstruct,
+                        expr.span,
+                        "semantic_gate.declaration_used_as_value",
+                        &[("name", format!("#{}", symbol.0))],
+                    );
+                }
+            }
             HirExprKind::Local(local) => self.check_affine_read(*local, expr.span),
             HirExprKind::Binary { left, op, right } => {
                 self.check_expression(left, signatures);
@@ -2097,18 +2428,15 @@ impl SemanticContext {
                 self.check_expression(index, signatures);
                 self.check_index_expression(base, index, expr.span);
             }
-            HirExprKind::ArrayLiteral { elements } => {
-                for element in elements {
-                    self.check_expression(element, signatures);
-                }
-                self.check_array_literal_elements(elements, expr.span);
-                // An array literal stores its affine elements: that moves them.
-                let mut moved = Vec::new();
-                for element in elements {
-                    if self.is_affine_type(element.ty.id) {
-                        self.consume_sequential(element, &mut moved);
-                    }
-                }
+            HirExprKind::ArrayLiteral { .. } => {
+                // Reached only outside a typed local initializer (LG-001).
+                self.push_error(
+                    DiagnosticCode::UnsupportedConstruct,
+                    expr.span,
+                    "semantic_gate.array_literal_position_unsupported",
+                    &[],
+                );
+                self.check_array_literal(expr, signatures);
             }
             HirExprKind::Call { callee, args } => {
                 for arg in args {
@@ -2188,8 +2516,28 @@ impl SemanticContext {
                     }
                 }
 
+                if callable.kind == HirCallableKind::Constructor
+                    && name == "Color"
+                    && args.len() == 4
+                    && !args.iter().all(|arg| {
+                        matches!(
+                            arg.kind,
+                            HirExprKind::Literal(LiteralAst::Integer(value)) if (0..=255).contains(&value)
+                        )
+                    })
+                {
+                    // LG-004: the Raylib `Color` constructor packs literal bytes only.
+                    self.push_error(
+                        DiagnosticCode::UnsupportedConstruct,
+                        expr.span,
+                        "semantic_gate.color_constructor_literal_only",
+                        &[],
+                    );
+                }
+
                 if callable.kind == HirCallableKind::Builtin {
                     match name.as_str() {
+                        "print" => self.check_print_owned_text_target(args, expr.span),
                         name if text_intrinsic_spec(name).is_some() => {
                             self.check_text_intrinsic(name, args, expr.span)
                         }
@@ -2461,6 +2809,18 @@ impl SemanticContext {
         }
 
         self.check_constant_index_bounds(base, index, span);
+
+        // LG-006: an index that is not an integer literal needs the runtime bounds guard.
+        if !matches!(
+            index.kind,
+            HirExprKind::Literal(LiteralAst::Integer(_) | LiteralAst::TypedInteger { .. })
+        ) {
+            self.check_target_runtime_failure(
+                "semantic_gate.dynamic_index_unavailable_on_target",
+                span,
+                &[],
+            );
+        }
     }
 
     /// Reject a constant fixed-array index outside `[0, len)`.
@@ -2514,6 +2874,30 @@ impl SemanticContext {
                 self.types.resolve(base.ty.id),
                 crate::types::TypeKind::Array { .. }
             )
+    }
+
+    /// Element checks of an array literal (shared by the initializer position
+    /// and the rejected positions).
+    fn check_array_literal(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
+        let HirExprKind::ArrayLiteral { elements } = &expr.kind else {
+            return;
+        };
+        for element in elements {
+            // A nested literal stays inside the permitted initializer context.
+            if matches!(element.kind, HirExprKind::ArrayLiteral { .. }) {
+                self.check_array_literal(element, signatures);
+            } else {
+                self.check_expression(element, signatures);
+            }
+        }
+        self.check_array_literal_elements(elements, expr.span);
+        // An array literal stores its affine elements: that moves them.
+        let mut moved = Vec::new();
+        for element in elements {
+            if self.is_affine_type(element.ty.id) {
+                self.consume_sequential(element, &mut moved);
+            }
+        }
     }
 
     fn check_array_literal_elements(&mut self, elements: &[HirExpr], _span: Span) {
@@ -3746,7 +4130,7 @@ mod tests {
             1,
         );
         affine_ok(
-            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = a;\n    a = [5, 6];\n    return a[0] + b[0];\nend\n",
+            "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    let b: [I64; 2] = a;\n    let n: [I64; 2] = [5, 6];\n    a = n;\n    return a[0] + b[0];\nend\n",
         );
     }
 
@@ -3901,20 +4285,24 @@ mod tests {
     #[test]
     fn affine_inout_argument_must_be_a_whole_local() {
         let bump = format!("function bump(INOUT x: {ARR}) begin\n    x[0] = 9;\nend\n");
-        let prelude = format!("{bump}function pick() -> {ARR} begin\n    return [5, 6];\nend\n");
+        let prelude = format!("{bump}function pick() -> {ARR} begin\n    let r: {ARR} = [5, 6];\n    return r;\nend\n");
         affine_codes(
             &modes(&prelude, "    bump(pick());\n"),
             DiagnosticCode::InoutArgumentNotLocal,
             1,
         );
-        affine_codes(
-            &modes(&prelude, "    bump([7, 8]);\n"),
-            DiagnosticCode::InoutArgumentNotLocal,
-            1,
+        // A bare array literal argument is also an LG-001 position rejection.
+        let _guard = test_affine_override::Guard::enable();
+        assert_eq!(
+            check_source(&modes(&prelude, "    bump([7, 8]);\n")),
+            [
+                DiagnosticCode::UnsupportedConstruct,
+                DiagnosticCode::InoutArgumentNotLocal
+            ]
         );
         affine_codes(
             &format!(
-                "{bump}function main() -> I64 begin\n    let g: [[I64; 2]; 1] = [[1, 2]];\n    bump(g[0]);\n    return 0;\nend\n"
+                "{bump}function main() -> I64 begin\n    let r: [I64; 2] = [1, 2];\n    let g: [[I64; 2]; 1] = [r];\n    bump(g[0]);\n    return 0;\nend\n"
             ),
             DiagnosticCode::InoutArgumentNotLocal,
             1,

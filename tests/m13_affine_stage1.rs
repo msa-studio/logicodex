@@ -63,7 +63,7 @@ fn array_copies_remain_usable() {
 fn nested_copy_aggregates_copy() {
     assert_ok(
         "nested_array_copy",
-        "function main() -> I64 begin\n    let a: [[I64; 2]; 2] = [[1, 2], [3, 4]];\n    let b: [[I64; 2]; 2] = a;\n    let r: [I64; 2] = b[1];\n    let q: [I64; 2] = a[0];\n    return r[1] + q[0];\nend\n",
+        "function main() -> I64 begin\n    let p: [I64; 2] = [1, 2];\n    let s: [I64; 2] = [3, 4];\n    let a: [[I64; 2]; 2] = [p, s];\n    let b: [[I64; 2]; 2] = a;\n    let r: [I64; 2] = b[1];\n    let q: [I64; 2] = a[0];\n    return r[1] + q[0];\nend\n",
     );
     assert_ok(
         "array_of_struct_copy",

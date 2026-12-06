@@ -117,6 +117,13 @@
       ],
       "class": "U"
     },
+    "semantic_gate.affine_array_by_value_unsupported": {
+      "en": "Error: Fixed array type {type} contains owned values and cannot be passed or returned by value in Stage B; pass it with UBAH/INOUT",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
     "semantic_gate.aggregate_maybe_moved": {
       "en": "Error: Aggregate value may have been moved on some control-flow paths",
       "params": [],
@@ -154,6 +161,11 @@
         "expected",
         "actual"
       ],
+      "class": "U"
+    },
+    "semantic_gate.array_literal_position_unsupported": {
+      "en": "Error: An array literal is only supported as the initializer of a typed local fixed array in Stage B; bind it to a typed local first",
+      "params": [],
       "class": "U"
     },
     "semantic_gate.assignment_target_not_writable": {
@@ -342,11 +354,23 @@
       ],
       "class": "U"
     },
+    "semantic_gate.color_constructor_literal_only": {
+      "en": "Error: Color(r, g, b, a) requires four integer literals in 0..=255 in Stage B",
+      "params": [],
+      "class": "U"
+    },
     "semantic_gate.condition_type_mismatch": {
       "en": "Error: {context} condition type mismatch: expected Bool, got {label}",
       "params": [
         "context",
         "label"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.declaration_used_as_value": {
+      "en": "Error: `{name}` names a declaration, not a value, and cannot be used as a value in Stage B",
+      "params": [
+        "name"
       ],
       "class": "U"
     },
@@ -362,10 +386,25 @@
       ],
       "class": "U"
     },
+    "semantic_gate.dynamic_index_unavailable_on_target": {
+      "en": "Error: Indexing an array with a non-literal index needs a runtime bounds check, whose failure action is not defined for target class `{target}`; only hosted Linux x86_64 and freestanding define it",
+      "params": [
+        "target"
+      ],
+      "class": "U"
+    },
     "semantic_gate.extern_owned_text_type": {
       "en": "Error: Extern function '{name}' cannot use owned text types (STR[N]) in Stage B",
       "params": [
         "name"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.extern_signature_type_unsupported": {
+      "en": "Error: extern `{name}` uses type {type}, which the FFI boundary does not support in Stage B; extern signatures allow only Bool, integer, F32, F64 and pointer types",
+      "params": [
+        "name",
+        "type"
       ],
       "class": "U"
     },
@@ -530,6 +569,13 @@
       "params": [],
       "class": "U"
     },
+    "semantic_gate.print_owned_text_unavailable_on_target": {
+      "en": "Error: `print` of owned text (STR[N]) is unavailable on target class `{target}`; it exists only on hosted Linux x86_64",
+      "params": [
+        "target"
+      ],
+      "class": "U"
+    },
     "semantic_gate.return_requires_value": {
       "en": "Error: Return requires a value of type {expected}",
       "params": [
@@ -582,12 +628,24 @@
       ],
       "class": "U"
     },
+    "semantic_gate.struct_name_reserved": {
+      "en": "Error: Struct name `{name}` is reserved for a built-in Raylib type in Stage B; choose another name",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
     "semantic_gate.struct_recursive_field": {
       "en": "Error: Struct `{struct}` contains recursive by-value field `{field}`",
       "params": [
         "struct",
         "field"
       ],
+      "class": "U"
+    },
+    "semantic_gate.text_array_element_unsupported": {
+      "en": "Error: Arrays of owned text (STR[N]) are not supported in Stage B",
+      "params": [],
       "class": "U"
     },
     "semantic_gate.text_capacity_out_of_range": {
@@ -629,6 +687,14 @@
       "params": [
         "len",
         "capacity"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.text_operation_unavailable_on_target": {
+      "en": "Error: Text intrinsic `{name}` needs a runtime failure action, which is not defined for target class `{target}`; only hosted Linux x86_64 and freestanding define it",
+      "params": [
+        "name",
+        "target"
       ],
       "class": "U"
     },
@@ -1177,7 +1243,7 @@
         "native_triple",
         "feature"
       ],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.failure_action_unsupported_wasm": {
       "en": "runtime {what} failure action is not implemented for the wasm target; {feature} is rejected until a per-target policy exists",
@@ -1185,44 +1251,44 @@
         "what",
         "feature"
       ],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.callable_signature_type_unsupported": {
       "en": "unsupported codegen path: type {kind} is not lowered in callable signatures yet",
       "params": [
         "kind"
       ],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.global_symbol_unsupported": {
       "en": "unsupported codegen path: global symbol expressions are not implemented yet",
       "params": [],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.array_literal_not_local_initializer": {
       "en": "unsupported codegen path: array literals are only supported as typed local initializers",
       "params": [],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.text_array_element_unsupported": {
       "en": "unsupported codegen path: owned text (STR[N]) array elements are not lowered in Stage B",
       "params": [],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.color_constructor_literal_only": {
       "en": "unsupported codegen path: Color constructor currently requires literal byte arguments",
       "params": [],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.print_owned_text_needs_hosted_target": {
       "en": "unsupported codegen path: `print` of owned text requires the hosted Linux x86_64 target",
       "params": [],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.semantic_gate_rejected_lowered_input": {
       "en": "semantic gate rejected lowered codegen input:",
       "params": [],
-      "class": "R"
+      "class": "retired"
     },
     "codegen.emit_object_failed": {
       "en": "failed to emit object file {path}: {os_error}",

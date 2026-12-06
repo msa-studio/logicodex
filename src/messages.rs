@@ -48,6 +48,10 @@ pub enum MessageClass {
     U,
     /// Reachable lowering rejection (temporary; tracked in the known-gaps file).
     R,
+    /// Superseded key (A26b2-1 Q26B2-7): kept so the frozen catalog never loses
+    /// a key, but no production code may emit it. Recorded in
+    /// `retired_catalog_keys` of the diagnostic identity registry.
+    Retired,
 }
 
 /// One canonical entry: English template, named placeholders, class.
@@ -166,6 +170,7 @@ impl Catalog {
             let class = match entry.get("class").and_then(serde_json::Value::as_str) {
                 Some("U") => MessageClass::U,
                 Some("R") => MessageClass::R,
+                Some("retired") => MessageClass::Retired,
                 other => return Err(format!("message `{id}` has unknown class {other:?}")),
             };
             let declared: BTreeSet<String> = params.iter().cloned().collect();

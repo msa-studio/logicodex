@@ -7,7 +7,7 @@ use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
 use logicodex::hir::{LoweredModule, LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::parser::{CompilerPipeline, Parser};
-use logicodex::semantic_gate;
+use logicodex::semantic_gate::{self, IoGate, IoGrants, TargetClass};
 use logicodex::span::{Diagnostic, Span};
 use logicodex::types::TypeRegistry;
 
@@ -145,6 +145,11 @@ const CROSS_LINE_SOURCE_MARKERS: [(&str, &str); 5] = [
 ];
 
 fn lower(source: &str) -> (LoweredModule, TypeRegistry) {
+    let (lowered, types, _) = lower_with_symbols(source);
+    (lowered, types)
+}
+
+fn lower_with_symbols(source: &str) -> (LoweredModule, TypeRegistry, SymbolTable) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon)
@@ -166,7 +171,7 @@ fn lower(source: &str) -> (LoweredModule, TypeRegistry) {
     let lowered = lowering
         .lower_program_with_metadata(program)
         .expect("lower baseline case");
-    (lowered, types)
+    (lowered, types, symbols)
 }
 
 fn diagnostics(source: &str) -> Vec<Diagnostic> {
@@ -254,5 +259,276 @@ fn f2_all_twenty_cases_have_expected_keys_and_span_evidence() {
         residuals,
         ["case01"],
         "new unknown spans beyond the named residuals"
+    );
+}
+
+// A26b2-1 Q26B2-7: every new key reports a real source span. Wasm cases drive
+// the target-dependent keys through the same gate `check --target wasm` uses.
+const A26B2_CASES: [(&str, TargetClass, &str); 10] = [
+    (
+        "semantic_gate.array_literal_position_unsupported",
+        TargetClass::Unspecified,
+        "function f(a: [I64; 3]) -> I64 begin\n    return a[0];\nend\nfunction main() -> I64 begin\n    return f([1, 2, 3]);\nend\n",
+    ),
+    (
+        "semantic_gate.affine_array_by_value_unsupported",
+        TargetClass::Unspecified,
+        "struct P begin\n    name: STR[8];\nend\nfunction f(a: [P; 2]) -> I64 begin\n    return 0;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.declaration_used_as_value",
+        TargetClass::Unspecified,
+        "function main() -> I64 begin\n    let x = main;\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.text_array_element_unsupported",
+        TargetClass::Unspecified,
+        "function f(a: [STR[8]; 2]) -> I64 begin\n    return 0;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.struct_name_reserved",
+        TargetClass::Unspecified,
+        "struct Color begin\n    r: I64;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.color_constructor_literal_only",
+        TargetClass::Unspecified,
+        "struct Color begin\n    r: I64;\n    g: I64;\n    b: I64;\n    a: I64;\nend\nfunction main() -> I64 begin\n    let n: I64 = 1;\n    let paint = Color(n, 2, 3, 4);\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.print_owned_text_unavailable_on_target",
+        TargetClass::Wasm,
+        "function main() -> I64 begin\n    let s: STR[8] = \"a\";\n    PAPAR s;\n    return 0;\nend\n",
+    ),
+    (
+        "semantic_gate.dynamic_index_unavailable_on_target",
+        TargetClass::Wasm,
+        "function main() -> I64 begin\n    let xs: [I64; 3] = [1, 2, 3];\n    let i: I64 = 1;\n    return xs[i];\nend\n",
+    ),
+    (
+        "semantic_gate.text_operation_unavailable_on_target",
+        TargetClass::Wasm,
+        "function main() -> I64 begin\n    let s: STR[8] = \"ab\";\n    return text_byte_at(s, 0);\nend\n",
+    ),
+    (
+        "semantic_gate.extern_signature_type_unsupported",
+        TargetClass::Unspecified,
+        "function main() -> I64 begin\n    return 0;\nend\nextern \"C\" fn take(s: STR) -> I32;\n",
+    ),
+];
+
+#[test]
+fn a26b2_new_keys_report_real_source_spans() {
+    for (expected_key, target, source) in A26B2_CASES {
+        let (lowered, types) = lower(source);
+        let gate = IoGate {
+            target,
+            grants: IoGrants {
+                storage_read: true,
+                storage_write: true,
+                console: true,
+            },
+        };
+        let all = semantic_gate::validate_lowered_module_with_gate(
+            &lowered,
+            types,
+            CallableRegistry::default(),
+            CapabilityPolicy::with_runtime_builtins(),
+            gate,
+        )
+        .expect_err("case must diagnose");
+        let diagnostic = all
+            .iter()
+            .find(|diagnostic| diagnostic.template() == expected_key)
+            .unwrap_or_else(|| panic!("{expected_key}: missing from {all:?}"));
+        assert!(
+            !unknown(diagnostic.primary_span),
+            "{expected_key}: span is unknown"
+        );
+        let slice = source_slice(source, diagnostic.primary_span);
+        assert!(
+            !slice.trim().is_empty(),
+            "{expected_key}: span has no source slice"
+        );
+        // A26b2-2: declaration diagnostics start on the declaring keyword.
+        let keyword = match expected_key {
+            "semantic_gate.struct_name_reserved" => Some("struct"),
+            "semantic_gate.extern_signature_type_unsupported" => Some("extern"),
+            _ => None,
+        };
+        if let Some(keyword) = keyword {
+            let line = source
+                .lines()
+                .nth((diagnostic.primary_span.start_line - 1) as usize)
+                .expect("span start line exists");
+            assert!(
+                line.trim_start().starts_with(keyword),
+                "{expected_key}: span must start on the `{keyword}` line, got {line:?}"
+            );
+            assert!(
+                slice.trim_start().starts_with(keyword),
+                "{expected_key}: span slice must start at `{keyword}`, got {slice:?}"
+            );
+        }
+    }
+}
+
+// A26b2-2 normalized-output guard: the complete HIR (all fields, all nested
+// spans) is compared against the committed origin/main (6c97a4b) baseline,
+// normalizing only top-level struct/extern item spans; span assertions below
+// are separate. The repair changes only those item spans.
+// Source text covered by a (possibly multi-line) span; columns are 1-based,
+// end column exclusive.
+fn multiline_slice(source: &str, span: Span) -> String {
+    let lines: Vec<&str> = source.lines().collect();
+    let (sl, el) = (span.start_line as usize - 1, span.end_line as usize - 1);
+    let mut out = Vec::new();
+    for (i, line) in lines.iter().enumerate().take(el + 1).skip(sl) {
+        let from = if i == sl {
+            span.start_col as usize - 1
+        } else {
+            0
+        };
+        let to = if i == el {
+            span.end_col as usize - 1
+        } else {
+            line.len()
+        };
+        out.push(&line[from..to]);
+    }
+    out.join("\n")
+}
+
+/// Complete `{:?}` of `HirModule` for `A26B2_2_FIXTURE` as produced by
+/// origin/main at commit `6c97a4b` (the PR-26b-1 merge). Every HIR field and
+/// every nested/body span is preserved verbatim. Generated by lowering the
+/// fixture on that commit and formatting `lowered.module` after setting only
+/// the top-level struct/extern item spans to `Span::unknown()`. Self-contained:
+/// nothing is read at test runtime. Ids (symbols, callables, types) are the
+/// registry values the fixture yields on that commit and must not change.
+const A26B2_2_MAIN_BASELINE_6C97A4B: &str = r####"HirModule { items: [Spanned { node: Struct(HirStructDecl { name: "P", symbol: SymbolId(0), fields: [HirField { name: "x", ty: TypeRef { id: TypeId(4) } }, HirField { name: "y", ty: TypeRef { id: TypeId(4) } }], declaration_field_enums: [None, None] }), span: Span { file_id: FileId(0), start_line: 0, start_col: 0, end_line: 0, end_col: 0 } }, Spanned { node: Enum(HirEnumDecl { symbol: SymbolId(1), variants: [HirEnumVariant { name: "A", payload: [] }, HirEnumVariant { name: "B", payload: [] }] }), span: Span { file_id: FileId(0), start_line: 0, start_col: 0, end_line: 0, end_col: 0 } }, Spanned { node: Function(HirFunction { callable: CallableId(21), name: "main", symbol: SymbolId(2), params: [], return_type: TypeRef { id: TypeId(4) }, body: HirBlock { statements: [Spanned { node: Return(Some(HirExpr { kind: Literal(Integer(0)), ty: TypeRef { id: TypeId(4) }, span: Span { file_id: FileId(0), start_line: 10, start_col: 5, end_line: 10, end_col: 14 } })), span: Span { file_id: FileId(0), start_line: 10, start_col: 5, end_line: 10, end_col: 14 } }] }, safety: Safe, declaration_param_enums: [], declaration_return_enum: None }), span: Span { file_id: FileId(0), start_line: 9, start_col: 1, end_line: 9, end_col: 29 } }, Spanned { node: ExternFunction(HirExternFunction { callable: CallableId(22), name: "f1", params: [TypeId(4)], return_type: TypeId(4), is_variadic: false }), span: Span { file_id: FileId(0), start_line: 0, start_col: 0, end_line: 0, end_col: 0 } }, Spanned { node: ExternFunction(HirExternFunction { callable: CallableId(23), name: "f2", params: [TypeId(3)], return_type: TypeId(12), is_variadic: false }), span: Span { file_id: FileId(0), start_line: 0, start_col: 0, end_line: 0, end_col: 0 } }] }"####;
+
+const A26B2_2_FIXTURE: &str = "struct P begin\n    x: I64;\n    y: I64;\nend\nenum E begin\n    A;\n    B;\nend\nfunction main() -> I64 begin\n    return 0;\nend\nextern \"C\" fn f1(a: I64) -> I64;\nfn f2(b: I32);\n";
+
+/// Complete structured representation of the lowered module: a clone with
+/// only the authorized top-level struct/extern item spans normalized to the
+/// unknown sentinel. Enum/function item spans and all nested spans are kept.
+fn normalized_hir(lowered: &LoweredModule) -> String {
+    use logicodex::hir::HirItem;
+    let mut module = lowered.module.clone();
+    for item in &mut module.items {
+        if matches!(item.node, HirItem::Struct(_) | HirItem::ExternFunction(_)) {
+            item.span = Span::unknown();
+        }
+    }
+    format!("{module:?}")
+}
+
+#[test]
+fn a26b2_2_span_repair_changes_only_struct_and_extern_spans() {
+    use logicodex::hir::HirItem;
+
+    let source = A26B2_2_FIXTURE;
+    let (lowered, types, symbols) = lower_with_symbols(source);
+    // Complete equivalence with origin/main (6c97a4b): any change to any HIR
+    // field or to any enum/function/nested span fails here; only the
+    // top-level struct and extern item spans are normalized.
+    assert_eq!(
+        normalized_hir(&lowered),
+        A26B2_2_MAIN_BASELINE_6C97A4B,
+        "HIR (struct/extern item spans normalized) must equal the origin/main (6c97a4b) baseline"
+    );
+    let i64_ty = types.primitive(logicodex::types::PrimitiveType::I64);
+    let i32_ty = types.primitive(logicodex::types::PrimitiveType::I32);
+    let items = &lowered.module.items;
+    let mut seen = Vec::new();
+    let mut block_spans = Vec::new();
+    for item in items {
+        match &item.node {
+            HirItem::Struct(s) => {
+                assert_eq!(s.name, "P");
+                assert_eq!(s.fields.len(), 2);
+                assert_eq!(s.fields[0].name, "x");
+                assert_eq!(s.fields[1].name, "y");
+                assert_eq!(s.fields[0].ty.id, i64_ty);
+                assert_eq!(s.fields[1].ty.id, i64_ty);
+                assert!(!unknown(item.span), "struct span must be real");
+                assert_eq!(item.span.start_line, 1);
+                assert_eq!(item.span.end_line, 4);
+                seen.push("struct");
+            }
+            HirItem::Enum(e) => {
+                assert_eq!(symbols.lookup_symbol("E"), Some(e.symbol));
+                let variants: Vec<_> = e.variants.iter().map(|v| v.name.as_str()).collect();
+                assert_eq!(variants, ["A", "B"]);
+                assert!(e.variants.iter().all(|v| v.payload.is_empty()));
+                // EnumDecl carries no source span (A26b2-2 §2 "Not permitted").
+                assert!(unknown(item.span), "enum span must stay unknown");
+                seen.push("enum");
+            }
+            HirItem::ExternFunction(f) => {
+                assert!(!unknown(item.span), "extern span must be real");
+                // Owner authority A26b2-2 (docs/governance/
+                // stage-b-pr26b2-amendment-a26b2-2.md) accepts ONE
+                // whole-extern-block span for every function in the block;
+                // per-function extern spans are FUT / out of Stage B. This
+                // supersedes the span review's per-function (f2 line 13)
+                // demand. Do not weaken to non-unknown: the block span must
+                // start at the `extern` keyword and have an exact end.
+                assert_eq!(
+                    (item.span.start_line, item.span.start_col),
+                    (12, 1),
+                    "extern span must start at the `extern` keyword"
+                );
+                assert_eq!((item.span.end_line, item.span.end_col), (13, 15));
+                assert_eq!(
+                    multiline_slice(source, item.span),
+                    "extern \"C\" fn f1(a: I64) -> I64;\nfn f2(b: I32);"
+                );
+                block_spans.push(item.span);
+                match f.name.as_str() {
+                    "f1" => {
+                        assert_eq!(f.params, vec![i64_ty]);
+                        assert_eq!(f.return_type, i64_ty);
+                        seen.push("f1");
+                    }
+                    "f2" => {
+                        assert_eq!(f.params, vec![i32_ty]);
+                        assert_eq!(
+                            f.return_type,
+                            types.primitive(logicodex::types::PrimitiveType::Unit)
+                        );
+                        seen.push("f2");
+                    }
+                    other => panic!("unexpected extern {other}"),
+                }
+                assert!(!f.is_variadic);
+            }
+            HirItem::Function(f) => {
+                assert_eq!(f.name, "main");
+                assert!(f.params.is_empty());
+                assert_eq!(f.return_type.id, i64_ty);
+                // Function span is untouched by the repair (pre-existing header span).
+                assert_eq!(
+                    (item.span.start_line, item.span.start_col),
+                    (9, 1),
+                    "main span must start at `function`"
+                );
+                assert_eq!((item.span.end_line, item.span.end_col), (9, 29));
+                // Nested body spans are untouched by the repair.
+                for stmt in &f.body.statements {
+                    assert_eq!((stmt.span.start_line, stmt.span.start_col), (10, 5));
+                    assert_eq!((stmt.span.end_line, stmt.span.end_col), (10, 14));
+                }
+                assert_eq!(f.body.statements.len(), 1);
+                seen.push("main");
+            }
+        }
+    }
+    assert_eq!(seen, ["struct", "enum", "main", "f1", "f2"]);
+    assert_eq!(block_spans.len(), 2);
+    assert_eq!(
+        block_spans[0], block_spans[1],
+        "f1 and f2 must share the exact same whole-extern-block span"
     );
 }

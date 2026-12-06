@@ -428,6 +428,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::IoUnavailableOnTarget | D::IoCapabilityDenied => ElsewhereCli("tests/std_io_stage_b.rs"),
         D::AffineAcrossActorBoundary => ElsewhereCli("tests/actor_boundary.rs"),
         D::LiteralOutOfRange | D::InvalidCast => ElsewhereCli("tests/numeric_casts.rs, tests/diag_identity_freeze.rs"),
+        D::UnsupportedConstruct | D::RuntimeFailureUnavailableOnTarget => ElsewhereCli("tests/diag_identity_freeze.rs, tests/diag_span_coverage.rs"),
     }
 }
 

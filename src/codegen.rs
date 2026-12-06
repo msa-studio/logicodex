@@ -153,13 +153,6 @@ enum IndexFailureAction {
     LinuxX86_64Syscall,
 }
 
-/// A reachable lowering rejection (class R, A19-1): a catalog-backed error that
-/// `main` prints as a user failure. Each key is listed in
-/// `docs/governance/stage-b-known-lowering-gaps.json`.
-fn catalog_error(id: &str, fields: &[(&str, String)]) -> anyhow::Error {
-    anyhow::Error::new(crate::messages::CatalogError::new(id, fields))
-}
-
 /// Route the D1 failure action from the codegen target. `native_triple` is
 /// the LLVM triple of the hosted `Native` target; it, not Rust `cfg`, decides
 /// hosted support. Only Linux x86_64 is defined; every other hosted triple and
@@ -186,19 +179,18 @@ fn runtime_failure_action(
             if arch == "x86_64" && linux {
                 Ok(IndexFailureAction::LinuxX86_64Syscall)
             } else {
-                Err(catalog_error(
-                    "codegen.failure_action_unsupported_hosted_target",
-                    &[
-                        ("what", what.to_string()),
-                        ("native_triple", native_triple.to_string()),
-                        ("feature", feature.to_string()),
-                    ],
+                // Class I (PR-26b-2a): `semantic_gate` rejects every source form
+                // that needs a failure action on this target (LG-006).
+                Err(anyhow!(
+                    "runtime {what} failure action requested for hosted target `{native_triple}` \
+                     (only Linux x86_64 is defined): {feature} reached LLVM lowering without \
+                     passing the semantic gate for this target"
                 ))
             }
         }
-        CompilationTarget::Wasm => Err(catalog_error(
-            "codegen.failure_action_unsupported_wasm",
-            &[("what", what.to_string()), ("feature", feature.to_string())],
+        CompilationTarget::Wasm => Err(anyhow!(
+            "runtime {what} failure action requested for the wasm target: {feature} reached \
+             LLVM lowering without passing the semantic gate for this target"
         )),
     }
 }
@@ -258,6 +250,9 @@ pub struct LlvmCompiler<'ctx> {
     // sret: caller-provided return buffer + its LLVM type, for the current
     // struct-returning function (None when the function returns a scalar).
     current_sret: Option<(PointerValue<'ctx>, inkwell::types::StructType<'ctx>)>,
+    // LG-001: hidden destination pointer + array type of the current
+    // array-returning function (None otherwise). The LLVM function returns void.
+    current_array_ret: Option<(PointerValue<'ctx>, inkwell::types::ArrayType<'ctx>)>,
     // Declared return type of the function being emitted, for fixed-width
     // wrapping of returned scalar values.
     current_return_ty: Option<crate::types::TypeRef>,
@@ -310,6 +305,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             hw_zone_depth: 0,
             hw_decl_addrs: HashMap::new(),
             current_sret: None,
+            current_array_ret: None,
             current_return_ty: None,
             actor_handles: HashMap::new(),
             target: CompilationTarget::Native,
@@ -356,9 +352,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .i8_type()
                 .ptr_type(inkwell::AddressSpace::default())
                 .into()),
-            other => Err(catalog_error(
-                "codegen.callable_signature_type_unsupported",
-                &[("kind", format!("{other:?}"))],
+            other => Err(anyhow!(
+                "type {other:?} is not lowered in callable signatures; the semantic gate rejects it at the extern declaration"
             )),
         }
     }
@@ -587,17 +582,15 @@ pub fn compile_v130_lowered_with_gate(
         io_gate,
     )
     .map_err(|diagnostics| {
-        // Class R (LG-001). The English header is unchanged; the catalog adds the
-        // Malay half (A19-2 1.2, pinned by the cpb2 codegen-gate tests).
-        anyhow::Error::new(
-            crate::messages::CatalogError::new("codegen.semantic_gate_rejected_lowered_input", &[])
-                .with_detail(
-                    diagnostics
-                        .iter()
-                        .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                ),
+        // Class I (PR-26b-2a): the production path validates before lowering, so
+        // this defensive revalidation fires only for direct library callers.
+        anyhow!(
+            "semantic gate rejected lowered codegen input:\n{}",
+            diagnostics
+                .iter()
+                .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
+                .collect::<Vec<_>>()
+                .join("\n")
         )
     })?;
     let hir_module = &lowered.module;
@@ -818,6 +811,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         for param in &function.params {
             if param.mode == crate::ast::ParamMode::Inout {
                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+            } else if self.array_llvm_type(param.ty)?.is_some() {
+                // LG-001: a by-value fixed array arrives as a pointer to the
+                // caller's storage; the callee copies it in its entry block.
+                param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
             } else {
                 param_types.push(self.hir_type_to_llvm(param.ty)?);
             }
@@ -834,7 +831,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
         // 2. Determine return type. A Unit-returning function must be an LLVM
         // `void` function (not i8) so the implicit `ret void` terminator below
         // matches the declared type and passes module verification.
-        let is_unit_return = function.return_type.id == self.unit_type_id();
+        let array_return = self.array_llvm_type(function.return_type)?;
+        if array_return.is_some() {
+            // LG-001: hidden destination pointer first; the function returns void.
+            param_types.insert(0, self.i64_type.ptr_type(AddressSpace::default()).into());
+        }
+        let is_unit_return =
+            function.return_type.id == self.unit_type_id() || array_return.is_some();
         let fn_type = if is_unit_return {
             let meta_params: Vec<inkwell::types::BasicMetadataTypeEnum<'ctx>> =
                 param_types.iter().map(|t| (*t).into()).collect();
@@ -868,8 +871,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let pv = func.get_nth_param(0).unwrap().into_pointer_value();
             (pv, st)
         });
+        self.current_array_ret = match self.array_llvm_type(function.return_type)? {
+            Some(array_ty) => Some((
+                func.get_nth_param(0).unwrap().into_pointer_value(),
+                array_ty,
+            )),
+            None => None,
+        };
         self.current_return_ty = Some(function.return_type);
-        let param_offset = if self.current_sret.is_some() { 1 } else { 0 };
+        let param_offset = if self.current_sret.is_some() || self.current_array_ret.is_some() {
+            1
+        } else {
+            0
+        };
 
         // 4. Clear locals from previous function
         self.hir_local_allocs.clear();
@@ -885,6 +899,20 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 self.hir_local_types.insert(local.0, *ty);
                 self.hir_local_allocs
                     .insert(local.0, param_val.into_pointer_value());
+                continue;
+            }
+            if let Some(array_ty) = self.array_llvm_type(*ty)? {
+                // LG-001 callee copy: the incoming pointer is read-only by
+                // contract. Copy it into the callee's own alloca; every later
+                // read and write uses that alloca.
+                let copy = self.create_entry_alloca_typed(
+                    func,
+                    &format!("param_{}_copy", idx),
+                    array_ty.into(),
+                );
+                self.emit_array_copy(copy, param_val.into_pointer_value(), array_ty, func)?;
+                self.hir_local_types.insert(local.0, *ty);
+                self.hir_local_allocs.insert(local.0, copy);
                 continue;
             }
             // Float parameters arrive as native floats and are kept as their bit pattern.
@@ -963,6 +991,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
 
         self.current_sret = None;
+        self.current_array_ret = None;
         self.current_return_ty = None;
         Ok(())
     }
@@ -1133,6 +1162,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 } else if let Some(val_expr) = value {
                     if let crate::hir::HirExprKind::ArrayLiteral { elements } = &val_expr.kind {
                         self.emit_hir_array_literal_init(*ty, alloca, elements, func)?;
+                    } else if let Some(array_ty) = self.array_llvm_type(*ty)? {
+                        // LG-001: `let a: [T; N] = <array value>` copies the source.
+                        let address = self.emit_hir_expr(val_expr, func)?;
+                        let src = self.int_to_array_ptr(address, array_ty)?;
+                        self.emit_array_copy(alloca, src, array_ty, func)?;
                     } else {
                         let val = self.emit_hir_expr(val_expr, func)?;
                         let val = self.wrap_to_width(val, *ty)?;
@@ -1148,6 +1182,24 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(())
             }
             HirStmt::Assign { target, value } => {
+                if let Some(array_ty) = self.array_llvm_type(target.ty)? {
+                    // LG-001: whole-array assignment copies the source into the place.
+                    let address = self.emit_hir_expr(value, func)?;
+                    let src = self.int_to_array_ptr(address, array_ty)?;
+                    let dst = match &target.kind {
+                        crate::hir::HirExprKind::Local(local_id) => self.local_ptr(local_id.0)?,
+                        crate::hir::HirExprKind::Index { base, index } => {
+                            self.emit_hir_index_slot(base, index, func)?
+                        }
+                        _ => {
+                            return Err(anyhow!(
+                                "array assignment target is not a local or an array element"
+                            ))
+                        }
+                    };
+                    self.emit_array_copy(dst, src, array_ty, func)?;
+                    return Ok(());
+                }
                 if let (Some(capacity), crate::hir::HirExprKind::Local(local_id)) =
                     (self.text_capacity_of(target.ty.id), &target.kind)
                 {
@@ -1305,6 +1357,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(())
             }
             HirStmt::Return(expr) => {
+                if let (Some(val_expr), Some((dest, array_ty))) = (expr, self.current_array_ret) {
+                    // LG-001: copy the returned array into the hidden destination.
+                    let address = self.emit_hir_expr(val_expr, func)?;
+                    let src = self.int_to_array_ptr(address, array_ty)?;
+                    self.emit_array_copy(dest, src, array_ty, func)?;
+                    self.builder
+                        .build_return(None)
+                        .context("failed to build array return")?;
+                    return Ok(());
+                }
                 if let (Some(val_expr), Some((sret_ptr, _)), Some(capacity)) = (
                     expr,
                     self.current_sret,
@@ -1808,6 +1870,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
             },
             HirExprKind::Local(local_id) => {
                 let ptr = self.local_ptr(local_id.0)?;
+                if self.array_llvm_type(expr.ty)?.is_some() {
+                    // LG-001: an array-valued expression is the address of its storage.
+                    return self
+                        .builder
+                        .build_ptr_to_int(ptr, self.i64_type, "array_addr")
+                        .context("array local address");
+                }
                 let name = format!("local_{}", local_id.0);
                 let storage_ty = self.local_storage_type(local_id.0);
                 let loaded = if self.hw_zone_depth > 0 {
@@ -1823,9 +1892,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     None => Ok(loaded),
                 }
             }
-            HirExprKind::Global(_symbol_id) => {
-                Err(catalog_error("codegen.global_symbol_unsupported", &[]))
-            }
+            HirExprKind::Global(_symbol_id) => Err(anyhow!(
+                "global symbol expression reached LLVM lowering; the semantic gate rejects a declaration used as a value"
+            )),
             HirExprKind::Binary { left, op, right } => {
                 if matches!(op, BinaryOpAst::Eq | BinaryOpAst::NotEq)
                     && [left, right]
@@ -2450,9 +2519,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
             }
             HirExprKind::Index { base, index } => self.emit_hir_index_load(base, index, func),
-            HirExprKind::ArrayLiteral { .. } => Err(catalog_error(
-                "codegen.array_literal_not_local_initializer",
-                &[],
+            HirExprKind::ArrayLiteral { .. } => Err(anyhow!(
+                "array literal outside a typed local initializer reached LLVM lowering; the semantic gate rejects it"
             )),
         }
     }
@@ -2572,9 +2640,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
             None => None,
         };
 
+        // LG-001: an array-returning callee takes a hidden destination first.
+        let array_ret = match self.array_llvm_type(ret_ty)? {
+            Some(array_ty) => Some((
+                self.create_entry_alloca_typed(func, "array_ret_buf", array_ty.into()),
+                array_ty,
+            )),
+            None => None,
+        };
+
         // Evaluate arguments and emit the call.
         let mut llvm_args: Vec<BasicValueEnum<'ctx>> = Vec::new();
         if let Some(buf) = sret_buf {
+            llvm_args.push(buf.into());
+        }
+        if let Some((buf, _)) = array_ret {
             llvm_args.push(buf.into());
         }
         for (idx, arg) in args.iter().enumerate() {
@@ -2592,6 +2672,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     ));
                 };
                 llvm_args.push(self.local_ptr(local.0)?.into());
+                continue;
+            }
+            if let Some(array_ty) = signature
+                .params
+                .get(idx)
+                .map(|param| crate::types::TypeRef { id: *param })
+                .map(|param| self.array_llvm_type(param))
+                .transpose()?
+                .flatten()
+            {
+                // LG-001: pass a pointer to the caller's own storage; the callee copies.
+                let address = self.emit_hir_expr(arg, func)?;
+                llvm_args.push(self.int_to_array_ptr(address, array_ty)?.into());
                 continue;
             }
             // Owned text parameters are passed as a fresh by-value copy.
@@ -2664,6 +2757,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
             )
             .with_context(|| format!("failed to build call to '{}'", label))?;
 
+        if let Some((buf, _)) = array_ret {
+            return self
+                .builder
+                .build_ptr_to_int(buf, self.i64_type, "array_ret_addr")
+                .context("array return address");
+        }
         match call_site.try_as_basic_value().basic() {
             Some(BasicValueEnum::IntValue(iv)) => {
                 let widened = self.widen_from_storage(iv, ret_ty)?;
@@ -2870,7 +2969,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .build_in_bounds_gep(array_ty, alloca, &[zero, idx], "array_init_slot")
                     .context("array literal element gep")?
             };
+            if let crate::hir::HirExprKind::ArrayLiteral { elements: inner } = &element.kind {
+                // A nested literal initializes its slot in place.
+                self.emit_hir_array_literal_init(element_ref, slot, inner, func)?;
+                continue;
+            }
             let value = self.emit_hir_expr(element, func)?;
+            if let Some(inner) = self.array_llvm_type(element_ref)? {
+                // LG-001: a nested array element is copied from its source array.
+                let src = self.int_to_array_ptr(value, inner)?;
+                self.emit_array_copy(slot, src, inner, func)?;
+                continue;
+            }
             let value = self.wrap_to_width(value, element_ref)?;
             let value = self.narrow_for_storage(value, element_ref)?;
             self.builder
@@ -2896,11 +3006,143 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_index_slot")
                 .context("array index gep")?
         };
+        if element_ty.is_array_type() {
+            // LG-001: a nested array element is the address of its slot.
+            return self
+                .builder
+                .build_ptr_to_int(slot, self.i64_type, "array_element_addr")
+                .context("array element address");
+        }
         let loaded = self
             .builder
             .build_load(self.bits_storage_type(element_ty), slot, "array_index_load")
             .context("array index load")?;
         self.widen_from_storage(loaded.into_int_value(), element_ref)
+    }
+
+    /// Address of `base[index]` after the bounds guard (array-valued elements).
+    fn emit_hir_index_slot(
+        &mut self,
+        base: &crate::hir::HirExpr,
+        index: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
+        let (array_ty, _element_ty, _element_ref, ptr) = self.local_array_info(base)?;
+        let zero = self.i64_type.const_int(0, false);
+        let idx = self.emit_hir_expr(index, func)?;
+        self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
+        unsafe {
+            self.builder
+                .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_place_slot")
+                .context("array place gep")
+        }
+    }
+
+    /// LLVM `[N x T]` type of a HIR fixed-array type; `None` for every other type.
+    fn array_llvm_type(
+        &self,
+        ty: crate::types::TypeRef,
+    ) -> Result<Option<inkwell::types::ArrayType<'ctx>>> {
+        match self.types.as_ref().map(|types| types.resolve(ty.id)) {
+            Some(TypeKind::Array { .. }) => Ok(Some(self.hir_type_to_llvm(ty)?.into_array_type())),
+            _ => Ok(None),
+        }
+    }
+
+    fn int_to_array_ptr(
+        &self,
+        address: IntValue<'ctx>,
+        array_ty: inkwell::types::ArrayType<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
+        self.builder
+            .build_int_to_ptr(
+                address,
+                array_ty.ptr_type(AddressSpace::default()),
+                "array_src",
+            )
+            .context("array address int->ptr")
+    }
+
+    /// Copy a fixed array with an explicit IR loop (element-wise, recursive for
+    /// nested arrays). Never `llvm.memcpy`/`memmove`/`memset` and never a
+    /// first-class `[N x T]` load or store, so no backend aggregate move can
+    /// introduce a libc symbol (LG-001, A8-1/A12-2 precedent). Floats copy as
+    /// their bit pattern. Leaves the builder after the loop.
+    fn emit_array_copy(
+        &mut self,
+        dst: PointerValue<'ctx>,
+        src: PointerValue<'ctx>,
+        array_ty: inkwell::types::ArrayType<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let zero = self.i64_type.const_zero();
+        let len = self.i64_type.const_int(array_ty.len() as u64, false);
+        let preheader = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("array copy: no insertion block"))?;
+        let cond_bb = self.context.append_basic_block(func, "acopy.cond");
+        let body_bb = self.context.append_basic_block(func, "acopy.body");
+        let exit_bb = self.context.append_basic_block(func, "acopy.exit");
+        self.builder
+            .build_unconditional_branch(cond_bb)
+            .context("array copy entry branch")?;
+
+        self.builder.position_at_end(cond_bb);
+        let index = self
+            .builder
+            .build_phi(self.i64_type, "acopy_i")
+            .context("array copy index phi")?;
+        index.add_incoming(&[(&zero, preheader)]);
+        let index_val = index.as_basic_value().into_int_value();
+        let more = self
+            .builder
+            .build_int_compare(IntPredicate::ULT, index_val, len, "acopy_more")
+            .context("array copy compare")?;
+        self.builder
+            .build_conditional_branch(more, body_bb, exit_bb)
+            .context("array copy branch")?;
+
+        self.builder.position_at_end(body_bb);
+        let dst_slot = unsafe {
+            self.builder
+                .build_in_bounds_gep(array_ty, dst, &[zero, index_val], "acopy_dst")
+                .context("array copy dst gep")?
+        };
+        let src_slot = unsafe {
+            self.builder
+                .build_in_bounds_gep(array_ty, src, &[zero, index_val], "acopy_src")
+                .context("array copy src gep")?
+        };
+        match array_ty.get_element_type() {
+            BasicTypeEnum::ArrayType(inner) => {
+                self.emit_array_copy(dst_slot, src_slot, inner, func)?;
+            }
+            element => {
+                let bits = self.bits_storage_type(element);
+                let value = self
+                    .builder
+                    .build_load(bits, src_slot, "acopy_v")
+                    .context("array copy load")?;
+                self.builder
+                    .build_store(dst_slot, value)
+                    .context("array copy store")?;
+            }
+        }
+        let next = self
+            .builder
+            .build_int_add(index_val, self.i64_type.const_int(1, false), "acopy_next")
+            .context("array copy increment")?;
+        let tail = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("array copy: no insertion block"))?;
+        self.builder
+            .build_unconditional_branch(cond_bb)
+            .context("array copy back edge")?;
+        index.add_incoming(&[(&next, tail)]);
+        self.builder.position_at_end(exit_bb);
+        Ok(())
     }
 
     fn emit_hir_index_store(
@@ -3172,7 +3414,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
             TypeKind::Primitive(PrimitiveType::F64) => Ok(self.context.f64_type().into()),
             TypeKind::Array { element, len } => {
                 if self.text_capacity_of(*element).is_some() {
-                    return Err(catalog_error("codegen.text_array_element_unsupported", &[]));
+                    return Err(anyhow!(
+                        "array of owned text (STR[N]) reached LLVM lowering; the semantic gate rejects it"
+                    ));
                 }
                 let element_ty = self.hir_type_to_llvm(crate::types::TypeRef { id: *element })?;
                 Ok(element_ty.array_type(*len as u32).into())
@@ -3267,10 +3511,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                             packed |= (*v as u32) << (24 - i * 8);
                         }
                         _ => {
-                            let _val = self.emit_hir_expr(arg, func)?;
-                            return Err(catalog_error(
-                                "codegen.color_constructor_literal_only",
-                                &[],
+                            return Err(anyhow!(
+                                "Color constructor with a non-literal argument reached LLVM lowering; the semantic gate rejects it"
                             ));
                         }
                     }
@@ -3806,9 +4048,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         );
         if !hosted {
             if capacity.is_some() {
-                return Err(catalog_error(
-                    "codegen.print_owned_text_needs_hosted_target",
-                    &[],
+                return Err(anyhow!(
+                    "print of owned text on a non-hosted-Linux-x86_64 target reached LLVM lowering; the semantic gate rejects it"
                 ));
             }
             return Ok(None);
@@ -5568,7 +5809,7 @@ mod tests {
         ] {
             let err = index_failure_action(CompilationTarget::Native, bad).unwrap_err();
             assert!(
-                err.to_string().contains("not implemented for this hosted"),
+                err.to_string().contains("only Linux x86_64 is defined"),
                 "{bad}"
             );
             assert!(failure_ir(CompilationTarget::Native, bad).is_err());

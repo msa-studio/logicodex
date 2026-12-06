@@ -85,7 +85,7 @@ fn array_literal_expression_does_not_silently_lower_to_zero() {
     );
 
     assert!(
-        output.contains("unsupported codegen path") || output.contains("not supported"),
+        output.contains("only supported as the initializer"),
         "expected unsupported-path wording, got:\n{output}"
     );
 }

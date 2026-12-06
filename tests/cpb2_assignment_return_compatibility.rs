@@ -258,8 +258,7 @@ fn assert_codegen_fails_at_gate(
     let (result, object, ir) = codegen_lowered(name, lowered, types);
     let error = result.err().expect("codegen must reject").to_string();
     let expected = format!(
-        "gerbang semantik menolak input codegen yang diturunkan: / \
-         semantic gate rejected lowered codegen input:\n{}",
+        "semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
             .map(|d| format!("[{:?}] {}", d.code, d.message_en()))

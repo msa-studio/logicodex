@@ -219,7 +219,7 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: code: LayoutError
-span: file 0:0:0-0:0
+span: file 0:1:1-4:4
 Ralat: Medan struct `x` diisytihar lebih daripada sekali dalam `R` / Error: Struct field `x` is declared more than once in `R`
 "#,
     },
@@ -447,7 +447,7 @@ fn semantic_gate_diagnostics_and_spans_are_pinned() {
 /// start (or stop) recovering.
 #[test]
 fn unknown_span_cases_stay_unrecovered() {
-    for name in ["whilec", "strcap0", "dupfld"] {
+    for name in ["whilec", "strcap0"] {
         let case = CASES.iter().find(|c| c.name == name).expect("case");
         assert!(case.stderr.contains("span: file 0:0:0-0:0"), "{name}");
         run(case);
