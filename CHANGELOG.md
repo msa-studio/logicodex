@@ -46,6 +46,8 @@
 
 ### Documentation
 
+- DOC-1 A-DOC1-1 authority and README fact refresh (2026-12-07, baseline `6854930`, docs only; owner records `docs/governance/stage-b-doc1-amendment-a-doc1-1.md` and `docs/governance/stage-b-owner-decisions-od-1.md`). `docs/architecture/current-authority.md`: corrected the Stage B track status lines (Text, Diagnostics, Generics, I/O, Numerics, `std.path`/arrays, Quality and closure) to the merged PRs through #180, each with PR citations. `README.md`: replaced the hand-written test count with a CI pointer; corrected the float, I/O and collections limitation lines; documented OBS-ENTRY-1 (native `compile` links unless `--object-only`; freestanding and wasm never link); recorded F-ENTRY-002 (`utama` is not an entry point; use `main` or top-level statements). `examples/poc/03-native/README.md` states the same; `hello_native.ldx` is unchanged (PR-28). No `src/**`, `tests/**`, decision, roadmap or workflow change, and no capability or maturity score added.
+
 - Repaired the Stage B B-01 RFC design set from external review report
   `external-review-20261201-065248-97b31a81c0` (2026-12-01; RFC design repair
   only; docs-only). In `docs/architecture/rfc-stage-b-memory-model.md`: a
