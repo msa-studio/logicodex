@@ -12,7 +12,7 @@ mod support;
 
 use logicodex::hir::{HirBlock, HirExpr, HirExprKind, HirItem, HirStmt};
 use logicodex::types::{TypeId, TypeKind, TypeRegistry};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -27,7 +27,7 @@ struct Walk {
 impl Walk {
     fn ty(&mut self, types: &TypeRegistry, id: TypeId, what: &str) {
         self.nodes += 1;
-        if let Some(found) = unknown_in(types, id, 0) {
+        if let Some(found) = unknown_in(types, id) {
             self.unknown.push(format!("{what}: {found}"));
         }
     }
@@ -81,39 +81,56 @@ impl Walk {
             expr.ty.id,
             &format!("expression {:?}", variant(&expr.kind)),
         );
+        // Exhaustive and field-complete (no `..`): a new variant or field must
+        // be classified here before this test compiles. `channel_name` /
+        // `actor_name` / `field_name` are names, `callee` / `actor_callable`
+        // are callable ids, `Local`/`Global` are symbol ids: none carries a type.
         match &expr.kind {
             HirExprKind::Literal(_)
             | HirExprKind::Local(_)
             | HirExprKind::Global(_)
             | HirExprKind::OptionNone
-            | HirExprKind::Join { .. }
             | HirExprKind::Yield
-            | HirExprKind::ChannelTryRecv { .. } => {}
-            HirExprKind::Binary { left, right, .. } => {
+            | HirExprKind::Join { actor_name: _ }
+            | HirExprKind::ChannelTryRecv { channel_name: _ } => {}
+            HirExprKind::Binary { left, op: _, right } => {
                 self.expr(types, left);
                 self.expr(types, right);
             }
-            HirExprKind::Unary { expr, .. }
+            HirExprKind::Unary { op: _, expr }
             | HirExprKind::ResultOk { value: expr }
             | HirExprKind::ResultErr { value: expr }
             | HirExprKind::OptionSome { value: expr }
             | HirExprKind::ChannelCreate { capacity: expr }
             | HirExprKind::ChannelRecv { channel: expr }
-            | HirExprKind::ChannelTrySend { value: expr, .. }
+            | HirExprKind::ChannelTrySend {
+                channel_name: _,
+                value: expr,
+            }
             | HirExprKind::Sleep { duration_ms: expr }
             | HirExprKind::ChannelTimeoutRecv {
-                timeout_ms: expr, ..
+                channel_name: _,
+                timeout_ms: expr,
             } => self.expr(types, expr),
             HirExprKind::Cast { expr, target } => {
                 self.ty(types, target.id, "cast target");
                 self.expr(types, expr);
             }
-            HirExprKind::Call { args, .. } | HirExprKind::Spawn { args, .. } => {
+            HirExprKind::Call { callee: _, args }
+            | HirExprKind::Spawn {
+                actor_name: _,
+                actor_callable: _,
+                args,
+            } => {
                 for arg in args {
                     self.expr(types, arg);
                 }
             }
-            HirExprKind::Field { base, .. } => self.expr(types, base),
+            HirExprKind::Field {
+                base,
+                field_index: _,
+                field_name: _,
+            } => self.expr(types, base),
             HirExprKind::Index { base, index } => {
                 self.expr(types, base);
                 self.expr(types, index);
@@ -140,22 +157,37 @@ fn variant(kind: &HirExprKind) -> String {
 }
 
 /// A path to an `Unknown` inside `id` (through pointers, options, results and
-/// arrays), or `None`.
-fn unknown_in(types: &TypeRegistry, id: TypeId, depth: usize) -> Option<String> {
-    if depth > 16 {
-        return None;
-    }
-    match types.get(id) {
-        None => Some(format!("TypeId({}) is not in the registry", id.0)),
-        Some(TypeKind::Unknown) => Some("TypeKind::Unknown".to_string()),
-        Some(TypeKind::Pointer { pointee, .. }) => unknown_in(types, *pointee, depth + 1),
-        Some(TypeKind::Option { some }) => unknown_in(types, *some, depth + 1),
-        Some(TypeKind::Result { ok, err }) => {
-            unknown_in(types, *ok, depth + 1).or_else(|| unknown_in(types, *err, depth + 1))
+/// arrays), or `None`. The traversal has no depth limit: it is an explicit
+/// worklist with a visited set, so a cyclic registry still terminates after
+/// every reachable type was examined.
+fn unknown_in(types: &TypeRegistry, id: TypeId) -> Option<String> {
+    let mut seen = HashSet::new();
+    let mut pending = vec![id];
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id.0) {
+            continue;
         }
-        Some(TypeKind::Array { element, .. }) => unknown_in(types, *element, depth + 1),
-        Some(_) => None,
+        match types.get(id) {
+            None => return Some(format!("TypeId({}) is not in the registry", id.0)),
+            Some(TypeKind::Unknown) => return Some("TypeKind::Unknown".to_string()),
+            Some(TypeKind::Pointer { pointee, .. }) => pending.push(*pointee),
+            Some(TypeKind::Option { some }) => pending.push(*some),
+            Some(TypeKind::Result { ok, err }) => {
+                pending.push(*ok);
+                pending.push(*err);
+            }
+            Some(TypeKind::Array { element, .. }) => pending.push(*element),
+            Some(
+                TypeKind::Primitive(_)
+                | TypeKind::Struct(_)
+                | TypeKind::Enum(_)
+                | TypeKind::OwnedText { .. }
+                | TypeKind::Function(_)
+                | TypeKind::Never,
+            ) => {}
+        }
     }
+    None
 }
 
 fn walk_lowered(lowered: &support::corpus::Lowered) -> Walk {

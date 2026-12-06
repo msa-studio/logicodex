@@ -1,7 +1,7 @@
 //! Stage B PR-25 (A25-1 Q25-1): deterministic hand-rolled program generator.
 //!
 //! No dependency: a fixed-seed splitmix64 PRNG drives three grammars
-//! (affine, text, scalar boundary). `LOGICODEX_PROPERTY_CASES` (default 256)
+//! (affine, text, scalar boundary). `LOGICODEX_PROPERTY_CASES` (default 256, minimum 64; invalid or smaller values fail)
 //! and `LOGICODEX_PROPERTY_SEED` (default 1) select the run. A failing case
 //! must print the seed, the case index and the full source.
 
@@ -15,18 +15,35 @@ use std::fmt::Write as _;
 pub const DEFAULT_CASES: usize = 256;
 pub const DEFAULT_SEED: u64 = 1;
 
+/// Smallest configured case count that still exercises every category (both
+/// affine labels, passing and failing text programs); anything lower would
+/// let a property test pass vacuously.
+pub const MIN_CASES: usize = 64;
+
+fn env_number<T: std::str::FromStr>(name: &str, default: T) -> T {
+    match std::env::var(name) {
+        Err(std::env::VarError::NotPresent) => default,
+        Err(error) => panic!("{name} is not usable: {error}"),
+        Ok(value) => value
+            .trim()
+            .parse()
+            .unwrap_or_else(|_| panic!("{name}={value:?} is not a number")),
+    }
+}
+
+/// `LOGICODEX_PROPERTY_CASES`; fails closed on an unparsable value or one below
+/// `MIN_CASES` (so `0` can never make a property test vacuous).
 pub fn property_cases() -> usize {
-    std::env::var("LOGICODEX_PROPERTY_CASES")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(DEFAULT_CASES)
+    let cases = env_number("LOGICODEX_PROPERTY_CASES", DEFAULT_CASES);
+    assert!(
+        cases >= MIN_CASES,
+        "LOGICODEX_PROPERTY_CASES={cases} is below the minimum {MIN_CASES}: a smaller run is vacuous"
+    );
+    cases
 }
 
 pub fn property_seed() -> u64 {
-    std::env::var("LOGICODEX_PROPERTY_SEED")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(DEFAULT_SEED)
+    env_number("LOGICODEX_PROPERTY_SEED", DEFAULT_SEED)
 }
 
 /// splitmix64.

@@ -33,8 +33,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 use support::corpus::{
-    build_corpus, class_u_keys, cli, lower_file, rel, renders_key, root, scratch, Class, Item,
-    C0_PATHS,
+    build_corpus, class_u_keys, cli, failure_classes, lower_file, rel, renders_key, root, scratch,
+    Class, Item, C0_PATHS,
 };
 use support::{property_cases, property_seed};
 
@@ -156,7 +156,10 @@ fn run_unit(
         }
         Class::TestFile => {
             let (ok, text) = cli(&compile_args(target, false, None), &item.path, Some(out));
-            if ok || !permitted_hit(&text, "cli.compile_test_only_file") || linker(&text) {
+            // Structural: the failure classification is exactly the one permitted
+            // key, with no other catalog key and no diagnostic code alongside.
+            let only_test_file = failure_classes(&text) == ["cli.compile_test_only_file"];
+            if ok || !only_test_file || !permitted_hit(&text, "cli.compile_test_only_file") {
                 return (
                     "test-file",
                     None,
@@ -402,6 +405,31 @@ fn permitted_failure_set_is_closed() {
         ]
     );
     assert!(!PERMITTED_FAILURE_KEYS.contains(&"cli.linker_failed"));
+}
+
+/// TEST-FILE failure is classified structurally: the real failure is exactly
+/// `[cli.compile_test_only_file]`, and any extra catalog key or diagnostic code
+/// alongside it is a different classification.
+#[test]
+fn test_file_failure_classification_is_exact() {
+    let dir = scratch("test_file_exact");
+    let path = dir.join("test_file.ldx");
+    fs::write(&path, "test function passes() -> I64 begin return 0; end\n")
+        .expect("write test file");
+    let (ok, text) = cli(
+        &["compile", "--target", "native"],
+        &path,
+        Some(&dir.join("o")),
+    );
+    assert!(!ok);
+    assert_eq!(
+        failure_classes(&text),
+        ["cli.compile_test_only_file"],
+        "{text}"
+    );
+    let with_code = format!("{text}\ncode: UseAfterMove\n");
+    assert_ne!(failure_classes(&with_code), ["cli.compile_test_only_file"]);
+    let _ = fs::remove_dir_all(&dir);
 }
 
 /// The corpus has no accepted TEST-FILE or ACTOR-PROGRAM unit, so the two class

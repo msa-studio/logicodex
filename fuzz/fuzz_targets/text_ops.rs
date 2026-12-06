@@ -39,6 +39,7 @@ fn program(bytes: &mut Bytes) -> String {
     let mut code = String::new();
     let _ = writeln!(code, "    let s: STR[16] = \"{src}\";");
     let _ = writeln!(code, "    let d: STR[{cap}] = \"\";");
+    let mut reads = 0;
     for _ in 0..1 + bytes.below(12) {
         match bytes.below(9) {
             0 => {
@@ -60,7 +61,8 @@ fn program(bytes: &mut Bytes) -> String {
             6 => code.push_str("    text_append(d, s);\n"),
             7 => {
                 let at = bytes.below(40);
-                let _ = writeln!(code, "    let b: I64 = text_byte_at(d, {at});");
+                let _ = writeln!(code, "    let b{reads}: I64 = text_byte_at(d, {at});");
+                reads += 1;
             }
             _ => code.push_str("    print(d);\n    print(text_len(d));\n    print(text_scalar_count(d));\n"),
         }

@@ -31,7 +31,8 @@ fn generated_text_sequences_match_the_reference_model() {
     let (mut failing, mut sequences) = (0usize, 0usize);
     for index in 0..programs {
         let mut rng = Rng::for_case(seed, index);
-        let fail_last = rng.chance(1, 2);
+        // Alternate so both outcomes occur in every configured run.
+        let fail_last = index % 2 == 1;
         let mut body = String::new();
         let mut expected: Vec<u8> = Vec::new();
         let mut failure = None;
@@ -118,6 +119,11 @@ fn generated_text_sequences_match_the_reference_model() {
             }
         }
     }
+    assert!(sequences >= cases, "fewer sequences than cases");
+    assert!(
+        failing > 0 && failing < programs,
+        "vacuous run: failing={failing} of programs={programs}"
+    );
     println!(
         "property_text: seed={seed} sequences={sequences} programs={programs} failing={failing}"
     );

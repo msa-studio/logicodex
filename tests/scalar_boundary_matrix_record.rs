@@ -39,21 +39,44 @@ fn record() -> Value {
         .expect("parse record")
 }
 
-/// True when some file under `docs/governance/` ends its stem with `-<id>`
-/// (case-insensitive), e.g. `A25-1` names `stage-b-pr25-amendment-a25-1.md`.
-fn names_a_governance_file(id: &str) -> bool {
-    let id = id.to_ascii_lowercase();
-    if id.is_empty() {
+/// True when `id` is exactly an amendment identity (`A<digits>-<digits>`, as
+/// written in A25-1: `"A25-1"`) and the approved amendment artifact for it
+/// exists: `docs/governance/stage-b-pr<N>-amendment-<id lowercase>.md`
+/// whose header names the same id in its title
+/// and carries an `OWNER DECISION` status. A suffix match on any other file
+/// does not count.
+fn names_approved_amendment(id: &str) -> bool {
+    let shape = id.strip_prefix('A').and_then(|rest| rest.split_once('-'));
+    let Some((major, minor)) = shape else {
+        return false;
+    };
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    if !digits(major) || !digits(minor) {
         return false;
     }
+    let suffix = format!("-amendment-{}.md", id.to_ascii_lowercase());
     let dir = root().join("docs/governance");
     fs::read_dir(dir)
         .expect("read docs/governance")
         .any(|entry| {
             let name = entry.expect("entry").file_name();
-            let stem = name.to_string_lossy().to_ascii_lowercase();
-            let stem = stem.rsplit_once('.').map_or(stem.as_str(), |(s, _)| s);
-            stem.ends_with(&format!("-{id}"))
+            let name = name.to_string_lossy();
+            let Some(prefix) = name.strip_suffix(&suffix) else {
+                return false;
+            };
+            if !prefix.starts_with("stage-b-pr") {
+                return false;
+            }
+            let text = fs::read_to_string(root().join("docs/governance").join(&*name))
+                .expect("read amendment");
+            let title_names_id = text
+                .lines()
+                .next()
+                .is_some_and(|title| title.starts_with("# ") && title.contains(&format!("({id})")));
+            let owner_decision = text
+                .lines()
+                .any(|l| l.starts_with("**Status:** OWNER DECISION"));
+            title_names_id && owner_decision
         })
 }
 
@@ -66,9 +89,9 @@ fn not_covered_violation(cell: &Value) -> Option<String> {
         return Some("NOT_COVERED needs owner_approved true".to_string());
     }
     match cell["approved_by"].as_str() {
-        Some(id) if names_a_governance_file(id) => None,
+        Some(id) if names_approved_amendment(id) => None,
         other => Some(format!(
-            "NOT_COVERED approved_by {other:?} names no file under docs/governance/"
+            "NOT_COVERED approved_by {other:?} is not an approved amendment under docs/governance/"
         )),
     }
 }
@@ -152,6 +175,12 @@ fn not_covered_needs_reason_owner_approval_and_a_governance_amendment() {
         json!({"reason": "r", "owner_approved": true, "approved_by": ""}),
         json!({"reason": "r", "owner_approved": true, "approved_by": "A99-9"}),
         json!({"reason": "r", "owner_approved": true, "approved_by": "A25"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "a25-1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "pr25-amendment-a25-1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "A25-1.md"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "-A25-1"}),
+        json!({"reason": "r", "owner_approved": true, "approved_by": "A25-2"}),
     ];
     for cell in &bad {
         assert!(not_covered_violation(cell).is_some(), "{cell} must fail");

@@ -62,7 +62,6 @@ fn generated_affine_programs_match_the_model() {
         }
     }
     println!("property_affine: seed={seed} cases={cases} uam={uam} clean={clean}");
-    if cases >= 64 {
-        assert!(uam > 0 && clean > 0, "vacuous run: uam={uam} clean={clean}");
-    }
+    assert_eq!(uam + clean, cases, "every case was classified");
+    assert!(uam > 0 && clean > 0, "vacuous run: uam={uam} clean={clean}");
 }

@@ -352,6 +352,28 @@ pub fn renders_key(output: &str, key: &str) -> bool {
     })
 }
 
+/// The complete failure classification of `output`: every catalog key it
+/// renders plus every structural `code: <Diagnostic>` line, sorted. A failure is
+/// "exactly K" only when this is `[K]`.
+pub fn failure_classes(output: &str) -> Vec<String> {
+    let mut classes: Vec<String> = catalogs().en["messages"]
+        .as_object()
+        .expect("messages object")
+        .keys()
+        .filter(|key| renders_key(output, key))
+        .cloned()
+        .collect();
+    classes.extend(
+        output
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("code:"))
+            .map(|code| format!("code:{}", code.trim())),
+    );
+    classes.sort();
+    classes.dedup();
+    classes
+}
+
 /// Every class-U catalog key.
 pub fn class_u_keys() -> Vec<String> {
     catalogs().en["messages"]
