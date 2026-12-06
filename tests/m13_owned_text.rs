@@ -532,7 +532,7 @@ fn wasm_append_is_rejected_with_an_explicit_message() {
         .expect("compile wasm");
     assert!(!output.status.success());
     assert!(
-        render(&output).contains("runtime text capacity failure action is not implemented"),
+        render(&output).contains("Text intrinsic `text_append` needs a runtime failure action"),
         "{}",
         render(&output)
     );

@@ -108,13 +108,16 @@ fn pin_inout_array_parameter_mutates_caller_storage() {
 
 #[test]
 fn pin_by_value_array_parameter_is_still_a_codegen_barrier() {
+    // DEFECT-PIN-INVERTED (SR-3 / A26b2-1 Q26B2-4): LG-001 fixed; the same
+    // program now compiles (callee-copy ABI). Old: compile failed with
+    // "Call parameter type does not match function signature".
     let source = "function first(xs: [I64; 3]) -> I64 begin\n    return xs[0];\nend\nfunction main() -> I64 begin\n    let xs: [I64; 3] = [10, 20, 30];\n    return first(xs);\nend\n";
     let (check_ok, out) = check("pin_let_param", source);
     assert!(check_ok, "{out}");
     let (ok, out, _) = compile("pin_let_param", source);
-    assert!(!ok, "by-value array ABI is outside PR-16\n{out}");
+    assert!(ok, "LG-001 fixed: by-value array parameter compiles\n{out}");
     assert!(
-        out.contains("Call parameter type does not match function signature"),
+        !out.contains("Call parameter type does not match function signature"),
         "{out}"
     );
 }
@@ -146,7 +149,7 @@ fn pin_text_element_arrays_stay_rejected_at_codegen() {
     let (ok, out, _) = compile("pin_text_array", source);
     assert!(!ok, "{out}");
     assert!(
-        out.contains("owned text (STR[N]) array elements are not lowered in Stage B"),
+        out.contains("Arrays of owned text (STR[N]) are not supported in Stage B"),
         "{out}"
     );
 }

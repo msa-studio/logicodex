@@ -121,7 +121,10 @@ fn canonical_catalog_is_schema_2_english_only_with_params_and_class() {
             "{key}: canonical entry holds only en, params, class and optional label_params"
         );
         assert!(
-            matches!(entry["class"].as_str(), Some("U") | Some("R")),
+            matches!(
+                entry["class"].as_str(),
+                Some("U") | Some("R") | Some("retired")
+            ),
             "{key}: class"
         );
         let en = entry["en"].as_str().expect("en text");
@@ -314,44 +317,75 @@ fn class_i_renders_bilingual_header_then_english_detail() {
 }
 
 #[test]
-fn class_r_renders_bilingual_and_is_listed_in_the_gaps_file() {
-    let id = "codegen.global_symbol_unsupported";
-    assert_eq!(
-        messages::catalog().entry(id).expect("entry").class,
-        MessageClass::R
-    );
-    let (ms, en) = messages::render(id, &[]);
-    assert_ne!(ms, en);
+fn retired_keys_render_bilingual_are_recorded_and_never_listed_as_gaps() {
+    // A26b2-1 Q26B2-7: the nine former class-R codegen keys are retired, not removed.
+    let registry = json("docs/governance/stage-b-diagnostic-identities.json");
+    let retired = registry["retired_catalog_keys"]
+        .as_array()
+        .expect("retired_catalog_keys");
+    assert_eq!(retired.len(), 9);
     let gaps = json("docs/governance/stage-b-known-lowering-gaps.json");
-    let listed = gaps["gaps"].as_array().expect("gaps").iter().any(|gap| {
-        gap["catalog_keys"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|k| k == id)
-    });
-    assert!(listed, "{id} must be in the known lowering gaps file");
+    assert!(gaps["gaps"].as_array().unwrap().is_empty());
+    let catalog = embedded();
+    for record in retired {
+        let id = record["key"].as_str().unwrap();
+        assert!(id.starts_with("codegen."), "{id}");
+        assert_eq!(
+            catalog.entry(id).expect("entry").class,
+            MessageClass::Retired,
+            "{id}"
+        );
+        assert_eq!(record["retired_by"], "PR-26b-2", "{id}");
+        let (ms, en) = messages::render(id, &[]);
+        assert_ne!(ms, en, "{id}");
+    }
+    let recorded: BTreeSet<&str> = retired.iter().map(|r| r["key"].as_str().unwrap()).collect();
+    for id in catalog.ids() {
+        let retired_class = catalog.entry(id).unwrap().class == MessageClass::Retired;
+        assert_eq!(
+            retired_class,
+            recorded.contains(id),
+            "`{id}`: retired class and retired_catalog_keys disagree"
+        );
+    }
+}
 
-    let path = temp_source(
-        "class_r",
-        "function main() -> I64 begin\n    let x = main;\n    return 0;\nend\n",
-    );
-    let (code, out) = run_cli(&["check", path.to_str().unwrap()]);
-    assert_eq!(code, 0, "R programs pass check: {out}");
-    let object = path.with_extension("o");
-    let (code, out) = run_cli(&[
-        "compile",
-        path.to_str().unwrap(),
-        "--emit-ir",
-        "-o",
-        object.to_str().unwrap(),
-    ]);
-    assert_eq!(code, 1, "{out}");
-    assert!(out.contains(&format!("Error: {ms} / {en}\n")), "{out}");
-    assert!(
-        !out.contains(&messages::render(ICE_HEADER_ID, &[]).1),
-        "{out}"
-    );
+#[test]
+fn no_production_string_literal_names_a_retired_key() {
+    let catalog = embedded();
+    let retired: BTreeSet<&str> = catalog
+        .ids()
+        .filter(|id| catalog.entry(id).unwrap().class == MessageClass::Retired)
+        .collect();
+    assert!(!retired.is_empty());
+    let mut files = Vec::new();
+    let mut pending = vec![root().join("src")];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(&dir).expect("read src") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                files.push(path);
+            }
+        }
+    }
+    assert!(!files.is_empty());
+    for path in files {
+        let rel = path
+            .strip_prefix(root())
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_string();
+        let code = strip_comments(&production_code(&rel));
+        for (line, text) in string_literals(&code) {
+            assert!(
+                !retired.contains(text.as_str()),
+                "{rel}:{line}: production code names retired key `{text}`"
+            );
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -485,6 +519,9 @@ fn every_pr19_catalog_key_is_used_by_an_in_scope_site() {
     for key in catalog.ids() {
         if key.starts_with("semantic_gate.") {
             continue; // M1 keys, covered by tests/nr2_m1_catalog_conformance.rs
+        }
+        if catalog.entry(key).unwrap().class == MessageClass::Retired {
+            continue; // retired keys have no production site by definition
         }
         assert!(
             used.contains(key),
@@ -622,7 +659,9 @@ fn classification_covers_every_message_site_in_scope() {
         .filter_map(|s| s["key"].as_str())
         .collect();
     for key in catalog.ids() {
-        if key.starts_with("semantic_gate.") {
+        if key.starts_with("semantic_gate.")
+            || catalog.entry(key).unwrap().class == MessageClass::Retired
+        {
             continue;
         }
         assert!(keys.contains(key), "`{key}` is not in the classification");

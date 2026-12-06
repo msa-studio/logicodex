@@ -244,6 +244,13 @@ pub enum DiagnosticCode {
     /// Stage B A26b1-1 Q5: a cast between types that the language does not
     /// allow. Previously reported as `TypeMismatch` with the same catalog key.
     InvalidCast,
+    /// Stage B A26b2-1 Q26B2-5: a source form that has no Stage B lowering
+    /// (array literal position, affine array by value, declaration used as a
+    /// value, owned-text array, reserved struct name, Color constructor form).
+    UnsupportedConstruct,
+    /// Stage B A26b2-1 Q26B2-8: an operation needs a runtime failure action
+    /// that the selected target class does not define (LG-006).
+    RuntimeFailureUnavailableOnTarget,
 }
 
 impl DiagnosticCode {

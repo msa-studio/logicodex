@@ -195,8 +195,7 @@ fn assert_codegen_fails_at_gate(
     let (result, object, ir) = codegen_lowered(name, lowered, types, registry, allowed);
     let error = result.err().expect("codegen must reject").to_string();
     let expected = format!(
-        "gerbang semantik menolak input codegen yang diturunkan: / \
-         semantic gate rejected lowered codegen input:\n{}",
+        "semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
             .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
@@ -883,7 +882,7 @@ fn user_extern_identity_mismatch_is_rejected() {
         &[(
             DiagnosticCode::CallableMetadataIntegrity,
             "Error: callable metadata is missing or inconsistent for declaration `first`",
-            Span::unknown(),
+            at(7, 1, 7, 40),
         )],
     );
 }
@@ -1470,6 +1469,16 @@ fn semantic_call_checks_reach_every_child_expression_form() {
                     Span::unknown(),
                 ),
             ],
+            // A26b2-1 Q26B2-1: an array literal outside a typed local
+            // initialiser is rejected by the gate before its elements are visited.
+            "ArrayLiteral.elements" => vec![
+                (
+                    DiagnosticCode::UnsupportedConstruct,
+                    "Error: An array literal is only supported as the initializer of a typed local fixed array in Stage B; bind it to a typed local first",
+                    Span::unknown(),
+                ),
+                arity,
+            ],
             _ => vec![arity],
         };
         assert_exact(&diagnostics, &expected);
@@ -1992,7 +2001,7 @@ fn constructor_return_must_be_its_own_struct_type() {
                 (
                     DiagnosticCode::CallableMetadataIntegrity,
                     "Error: callable metadata shape for `Titik` does not match its HIR declaration",
-                    Span::unknown(),
+                    at(1, 1, 3, 6),
                 ),
                 (
                     DiagnosticCode::CallableMetadataIntegrity,
@@ -2030,7 +2039,7 @@ fn constructor_return_must_be_its_own_struct_type() {
             &[(
                 DiagnosticCode::CallableMetadataIntegrity,
                 "Error: callable metadata shape for `Garis` does not match its HIR declaration",
-                Span::unknown(),
+                at(4, 1, 6, 6),
             )],
         );
     }
@@ -2236,7 +2245,7 @@ fn struct_typed_user_extern_fails_closed_at_semantic_gate() {
         &types,
         &CallableRegistry::default(),
         &["ambil", "beri"],
-        &[(DiagnosticCode::FfiBoundaryViolation, "Error: extern `ambil` uses a struct type by value, which the FFI boundary does not support", Span::unknown()), (DiagnosticCode::FfiBoundaryViolation, "Error: extern `beri` uses a struct type by value, which the FFI boundary does not support", Span::unknown())],
+        &[(DiagnosticCode::FfiBoundaryViolation, "Error: extern `ambil` uses a struct type by value, which the FFI boundary does not support", at(7, 1, 7, 38)), (DiagnosticCode::FfiBoundaryViolation, "Error: extern `beri` uses a struct type by value, which the FFI boundary does not support", at(8, 1, 8, 37))],
     );
 }
 

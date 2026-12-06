@@ -37,7 +37,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 34] = [
+const ALL: [DiagnosticCode; 36] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -72,6 +72,8 @@ const ALL: [DiagnosticCode; 34] = [
     DiagnosticCode::AffineAcrossActorBoundary,
     DiagnosticCode::LiteralOutOfRange,
     DiagnosticCode::InvalidCast,
+    DiagnosticCode::UnsupportedConstruct,
+    DiagnosticCode::RuntimeFailureUnavailableOnTarget,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -110,7 +112,9 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::IoCapabilityDenied
         | D::AffineAcrossActorBoundary
         | D::LiteralOutOfRange
-        | D::InvalidCast => ALL.len(),
+        | D::InvalidCast
+        | D::UnsupportedConstruct
+        | D::RuntimeFailureUnavailableOnTarget => ALL.len(),
     }
 }
 
@@ -127,7 +131,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 34);
+    assert_eq!(exhaustive_guard(ALL[0]), 36);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -606,6 +610,24 @@ fn source_literal_out_of_range() {
 }
 
 #[test]
+fn source_unsupported_construct() {
+    check_rejects(
+        &main_fn("    let x = main;\n    return 0;"),
+        DiagnosticCode::UnsupportedConstruct,
+    );
+}
+
+#[test]
+fn source_runtime_failure_unavailable_on_target() {
+    let source = main_fn("    let a: [I64; 3] = [1, 2, 3];\n    let i: I64 = 1;\n    return a[i];");
+    rejected_with(
+        &["check", "--target", "wasm"],
+        &source,
+        DiagnosticCode::RuntimeFailureUnavailableOnTarget,
+    );
+}
+
+#[test]
 fn source_invalid_cast() {
     check_rejects(
         &main_fn("    let a: I64 = 1;\n    let b: Bool = a as Bool;\n    return 0;"),
@@ -1003,6 +1025,51 @@ fn catalog_keys_at_freeze_are_never_removed_or_renamed() {
             );
         }
     }
+}
+
+#[test]
+fn retired_catalog_keys_are_recorded_superseded_and_kept() {
+    let registry = registry();
+    let catalog = &registry["catalog"];
+    let frozen: BTreeSet<String> = strings(&catalog["keys"]).into_iter().collect();
+    let retired = registry["retired_catalog_keys"]
+        .as_array()
+        .expect("retired");
+    assert_eq!(retired.len(), 9);
+    let canonical: Value = serde_json::from_str(
+        &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("dict/messages.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    for record in retired {
+        let key = record["key"].as_str().expect("key");
+        assert!(frozen.contains(key), "{key}: retired key left the freeze");
+        assert_eq!(canonical["messages"][key]["class"], "retired", "{key}");
+        assert_eq!(record["retired_by"], "PR-26b-2", "{key}");
+        assert!(
+            record["reason"].as_str().is_some_and(|r| !r.is_empty()),
+            "{key}: reason"
+        );
+        if let Some(next) = record["superseded_by"].as_str() {
+            for part in next.split(" / ") {
+                assert!(frozen.contains(part), "{key}: successor `{part}` unknown");
+            }
+        } else {
+            assert!(record["superseded_by"].is_null(), "{key}");
+        }
+    }
+    let live_retired: BTreeSet<&str> = canonical["messages"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, entry)| entry["class"] == "retired")
+        .map(|(key, _)| key.as_str())
+        .collect();
+    let recorded: BTreeSet<&str> = retired
+        .iter()
+        .map(|record| record["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(live_retired, recorded);
 }
 
 // 7. Planned names ----------------------------------------------------------------------------

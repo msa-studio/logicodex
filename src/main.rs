@@ -235,6 +235,8 @@ enum Commands {
             help = "Compatibility selector: v1.30 (canonical name) or v1.21 (deprecated alias); both use the single HIR engine"
         )]
         pipeline: String,
+        #[arg(long, default_value = "native", value_parser = ["native", "host", "freestanding", "wasm"], help = "Select target: native, freestanding, or wasm (WebAssembly)")]
+        target: String,
         #[arg(
             long,
             value_delimiter = ',',
@@ -359,11 +361,13 @@ fn run() -> Result<()> {
             file,
             dict,
             pipeline,
+            target,
             grant,
         }) => {
             {
                 let _ = pipeline;
-                let _ = v130_validate_file(&file, dict.as_deref(), &grant)?;
+                let target = CompilationTarget::parse(&target)?;
+                let _ = v130_validate_file(&file, dict.as_deref(), target, &grant)?;
             }
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
@@ -1193,6 +1197,7 @@ fn lowered_defines_main(module: &hir::HirModule) -> bool {
 fn v130_validate_file(
     file: &Path,
     dict: Option<&Path>,
+    target: CompilationTarget,
     grant: &[String],
 ) -> Result<hir::LoweredModule> {
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
@@ -1240,7 +1245,7 @@ fn v130_validate_file(
             policy.allow_symbol(sym);
         }
     }
-    let io_gate = io_gate_for(file, CompilationTarget::Native, grant)?;
+    let io_gate = io_gate_for(file, target, grant)?;
     let mut semantic = semantic_gate::SemanticContext {
         types,
         symbols,
@@ -1301,7 +1306,7 @@ fn run_native_tests(
     }
 
     // Type-check every test (and everything they use) before running any.
-    let lowered = v130_validate_file(file, dict, grant)?;
+    let lowered = v130_validate_file(file, dict, target, grant)?;
     let names: Vec<String> = lowered
         .tests
         .iter()

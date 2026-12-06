@@ -103,6 +103,8 @@ pub enum Stmt {
     StructDecl {
         name: String,
         fields: Vec<Param>,
+        /// Source span of the complete declaration.
+        span: Span,
     },
     EnumDecl {
         name: String,
@@ -133,6 +135,8 @@ pub enum Stmt {
     ExternBlock {
         abi: String,
         functions: Vec<ExternFnDecl>,
+        /// Source span of the complete declaration.
+        span: Span,
     },
     /// Ketuk 2: Pattern matching on Result<T, E>.
     /// Syntax: `match expr { Ok(v) => body, Err(e) => body }`

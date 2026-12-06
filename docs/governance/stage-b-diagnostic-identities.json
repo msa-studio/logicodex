@@ -210,6 +210,18 @@
    "trigger": "source",
    "test": "source_invalid_cast",
    "runtime_id": null
+  },
+  {
+   "code": "UnsupportedConstruct",
+   "trigger": "source",
+   "test": "source_unsupported_construct",
+   "runtime_id": null
+  },
+  {
+   "code": "RuntimeFailureUnavailableOnTarget",
+   "trigger": "source",
+   "test": "source_runtime_failure_unavailable_on_target",
+   "runtime_id": null
   }
  ],
  "runtime_ids": [
@@ -446,7 +458,7 @@
    "en",
    "ms"
   ],
-  "key_count": 164,
+  "key_count": 174,
   "keys": [
    "cli.actor_runtime_unavailable",
    "cli.capability_check_failed",
@@ -539,12 +551,14 @@
    "semantic_gate.actor_callable_missing",
    "semantic_gate.actor_callable_shape_mismatch",
    "semantic_gate.affine_across_actor_boundary",
+   "semantic_gate.affine_array_by_value_unsupported",
    "semantic_gate.aggregate_maybe_moved",
    "semantic_gate.aggregate_use_after_move",
    "semantic_gate.array_index_not_integer",
    "semantic_gate.array_index_out_of_bounds",
    "semantic_gate.array_index_type_unknown",
    "semantic_gate.array_literal_element_mismatch",
+   "semantic_gate.array_literal_position_unsupported",
    "semantic_gate.assignment_target_not_writable",
    "semantic_gate.assignment_type_mismatch",
    "semantic_gate.binary_operand_types",
@@ -571,10 +585,14 @@
    "semantic_gate.callable_metadata_without_declaration",
    "semantic_gate.callable_result_stamp_mismatch",
    "semantic_gate.callable_shape_mismatch",
+   "semantic_gate.color_constructor_literal_only",
    "semantic_gate.condition_type_mismatch",
+   "semantic_gate.declaration_used_as_value",
    "semantic_gate.division_by_zero",
    "semantic_gate.duplicate_function_definition",
+   "semantic_gate.dynamic_index_unavailable_on_target",
    "semantic_gate.extern_owned_text_type",
+   "semantic_gate.extern_signature_type_unsupported",
    "semantic_gate.extern_struct_by_value",
    "semantic_gate.ffi_binding_incompatible",
    "semantic_gate.field_access_base_not_struct",
@@ -596,6 +614,7 @@
    "semantic_gate.missing_return_path",
    "semantic_gate.non_scalar_across_actor_boundary",
    "semantic_gate.partial_move_not_supported",
+   "semantic_gate.print_owned_text_unavailable_on_target",
    "semantic_gate.return_requires_value",
    "semantic_gate.return_type_mismatch",
    "semantic_gate.return_type_unknown",
@@ -603,12 +622,15 @@
    "semantic_gate.struct_field_never",
    "semantic_gate.struct_field_not_found",
    "semantic_gate.struct_field_unknown_type",
+   "semantic_gate.struct_name_reserved",
    "semantic_gate.struct_recursive_field",
+   "semantic_gate.text_array_element_unsupported",
    "semantic_gate.text_capacity_out_of_range",
    "semantic_gate.text_intrinsic_argument_count",
    "semantic_gate.text_intrinsic_argument_not_integer",
    "semantic_gate.text_intrinsic_argument_not_owned_text",
    "semantic_gate.text_literal_exceeds_capacity",
+   "semantic_gate.text_operation_unavailable_on_target",
    "semantic_gate.unary_operand_type",
    "semantic_gate.unit_call_used_as_value",
    "semantic_gate.unit_function_returns_value"
@@ -629,5 +651,61 @@
   ]
  },
  "planned_unimplemented": [],
- "planned_distinct_codes": []
+ "planned_distinct_codes": [],
+ "retired_catalog_keys": [
+  {
+   "key": "codegen.array_literal_not_local_initializer",
+   "superseded_by": "semantic_gate.array_literal_position_unsupported",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.semantic_gate_rejected_lowered_input",
+   "superseded_by": null,
+   "retired_by": "PR-26b-2",
+   "reason": "Defensive revalidation of lowered input is now class I (`ice`); no user-facing successor."
+  },
+  {
+   "key": "codegen.global_symbol_unsupported",
+   "superseded_by": "semantic_gate.declaration_used_as_value",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.text_array_element_unsupported",
+   "superseded_by": "semantic_gate.text_array_element_unsupported",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.color_constructor_literal_only",
+   "superseded_by": "semantic_gate.color_constructor_literal_only",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.print_owned_text_needs_hosted_target",
+   "superseded_by": "semantic_gate.print_owned_text_unavailable_on_target",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.failure_action_unsupported_wasm",
+   "superseded_by": "semantic_gate.dynamic_index_unavailable_on_target / semantic_gate.text_operation_unavailable_on_target",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.failure_action_unsupported_hosted_target",
+   "superseded_by": "semantic_gate.dynamic_index_unavailable_on_target / semantic_gate.text_operation_unavailable_on_target",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "codegen.callable_signature_type_unsupported",
+   "superseded_by": "semantic_gate.extern_signature_type_unsupported",
+   "retired_by": "PR-26b-2",
+   "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  }
+ ]
 }

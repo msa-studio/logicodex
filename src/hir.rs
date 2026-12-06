@@ -1265,7 +1265,7 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
-                Stmt::StructDecl { name, fields } => {
+                Stmt::StructDecl { name, fields, span } => {
                     functions.push(Spanned {
                         node: ItemAst::Struct(StructDeclAst {
                             name,
@@ -1279,7 +1279,7 @@ impl<'a> LoweringContext<'a> {
                                 .collect(),
                             attributes: Vec::new(),
                         }),
-                        span: Span::unknown(),
+                        span,
                     });
                 }
                 Stmt::EnumDecl { name, variants } => {
@@ -1301,6 +1301,7 @@ impl<'a> LoweringContext<'a> {
                 Stmt::ExternBlock {
                     abi,
                     functions: decls,
+                    span,
                 } => {
                     functions.push(Spanned {
                         node: ItemAst::ExternBlock(ExternBlockAst {
@@ -1331,7 +1332,7 @@ impl<'a> LoweringContext<'a> {
                                 })
                                 .collect(),
                         }),
-                        span: Span::unknown(),
+                        span,
                     });
                 }
                 // Actor declaration: lower the body into a callable function named
@@ -3401,7 +3402,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                             ),
                         );
                     }
-                    Stmt::StructDecl { name, fields } => {
+                    Stmt::StructDecl { name, fields, .. } => {
                         mono.reject_builtin_redeclaration(name, Span::unknown());
                         mono.structs.insert(name.clone());
                         mono.struct_fields.insert(
@@ -3975,6 +3976,7 @@ impl Monomorphizer {
         self.enum_items.push(ast::Stmt::StructDecl {
             name: name.clone(),
             fields,
+            span: Span::unknown(),
         });
         Some(name)
     }

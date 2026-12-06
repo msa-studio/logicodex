@@ -178,7 +178,7 @@ impl Parser {
     }
 
     fn struct_declaration(&mut self) -> Result<Stmt, ParseError> {
-        self.advance(); // consume 'struct'
+        let start = self.advance().clone(); // consume 'struct'
         let name = self
             .consume(TokenKind::Identifier, "struct name")?
             .lexeme
@@ -201,8 +201,14 @@ impl Parser {
             self.consume_statement_terminator("; after field declaration", false)?;
             self.consume_newlines();
         }
-        self.consume(TokenKind::End, "block end TAMAT or }")?;
-        Ok(Stmt::StructDecl { name, fields })
+        let end = self
+            .consume(TokenKind::End, "block end TAMAT or }")?
+            .clone();
+        Ok(Stmt::StructDecl {
+            name,
+            fields,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     /// Optional type-parameter list `<T, U>` after a function or enum name
@@ -313,7 +319,7 @@ impl Parser {
     }
 
     fn extern_block(&mut self) -> Result<Stmt, ParseError> {
-        self.advance(); // consume 'extern'
+        let start = self.advance().clone(); // consume 'extern'
         let abi = if self.matches(TokenKind::StringLiteral) {
             self.previous().lexeme.clone()
         } else {
@@ -364,7 +370,12 @@ impl Parser {
             }
             self.advance(); // consume 'fn'
         }
-        Ok(Stmt::ExternBlock { abi, functions })
+        let end = self.previous_statement_end();
+        Ok(Stmt::ExternBlock {
+            abi,
+            functions,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn use_declaration(&mut self) -> Result<Stmt, ParseError> {
