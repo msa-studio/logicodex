@@ -3,9 +3,10 @@
 **Date:** 2026-12-06
 **Owner:** Ady (`adyabd79`)
 **Status:** OWNER DECISION — in force once committed as `docs/governance/stage-b-pr26b3-amendment-a26b3-1.md`, as the first commit on the PR-26b-3 branch.
+**Erratum (2026-12-06, owner):** verification-method sentence reworded for version-reference hygiene (Q26B3-T1); meaning unchanged.
 **Responds to:** `pr26b3-clarification-request-20261206.md` (Q26B3-1 … Q26B3-8)
 **Verified base:** `origin/main = 39ef50f5be4a99ca8e5e0d55236fa97b17e946d7` (re-fetched).
-**Verification method:** static reading only. The review host has LLVM 18 and the crate needs `llvm23-1`, so nothing was built here.
+**Verification method:** static reading only. The review host has an older LLVM than the crate needs (`llvm23-1`), so nothing was built here.
 **Sequencing:** PR-26b-3 is inserted after PR-26b-2b. PR-25's entry gate becomes "PR-26b-2 **and** PR-26b-3 merged".
 
 ---
