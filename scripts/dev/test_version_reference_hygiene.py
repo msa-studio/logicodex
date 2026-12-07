@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 
 from verify_version_reference_hygiene import (
+    LLVM_INSTALL_SCRIPT,
+    LLVM_LOCK,
     RELEASE_WORKFLOW,
     ValidationError,
     validate_repository,
@@ -23,6 +25,7 @@ from version_reference_hygiene_runtime import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+CI_WORKFLOW = ".github/workflows/ci.yml"
 
 # Retired tokens are assembled at runtime so this file never self-matches.
 RETIRED_LLVM_LINE = (
@@ -31,6 +34,21 @@ RETIRED_LLVM_LINE = (
 RETIRED_RUST_LINE = (
     'toolchain: "' + RETIRED_RUST_MINOR + '.0"\n'
 )
+
+
+INSTALL = (
+    '          exports="$(bash scripts/dev/install_llvm_pinned.sh '
+    '--prefix "$RUNNER_TEMP/llvm")"\n'
+)
+
+
+def llvm_cache_and_install_steps(text: str) -> tuple[str, str]:
+    """First pinned-archive cache step and the install step after it."""
+
+    start = text.index("      - name: Cache pinned LLVM archive\n")
+    install = text.index("      - name: Install LLVM 23", start)
+    end = text.index("\n      - ", install) + 1
+    return text[start:install], text[install:end]
 
 
 def write(
@@ -208,31 +226,16 @@ def create_fixture(root: Path) -> None:
             "verify_version_reference_hygiene.py\n",
         )
 
-    write(
-        root,
-        ".github/workflows/ci.yml",
-        "\n".join(
-            f"grep -Fq '{script}' {hook}"
-            for hook in (
-                "scripts/dev/verify_quick_integrity.sh",
-                "scripts/dev/verify_full_integrity.sh",
-            )
-            for script in (
-                "test_version_reference_hygiene.py",
-                "verify_version_reference_hygiene.py",
-            )
+    for relative in (
+        CI_WORKFLOW,
+        LLVM_LOCK,
+        LLVM_INSTALL_SCRIPT,
+    ):
+        write(
+            root,
+            relative,
+            (REPO_ROOT / relative).read_text(encoding="utf-8"),
         )
-        + "\n"
-        + "".join(
-            f"grep -Fq 'BASE_SHA=\"${{BASE_SHA:-}}\"' {hook}\n"
-            for hook in (
-                "scripts/dev/verify_quick_integrity.sh",
-                "scripts/dev/verify_full_integrity.sh",
-            )
-        )
-        + "python3 -B scripts/dev/test_version_reference_hygiene.py\n"
-        + "python3 -B scripts/dev/verify_version_reference_hygiene.py\n",
-    )
 
     write(
         root,
@@ -902,15 +905,79 @@ def run_release_workflow_self_test() -> None:
                 "build-macos-x86 must run on macos-15-intel",
             ),
             (
-                "linux_llvm_patch_drift",
-                "23.1.8",
-                "23.1.5",
+                "linux_llvm_patch_hardcoded",
+                "          expected=\"$(python3 -c \"import json; "
+                "print(json.load(open('toolchain/llvm.lock.json'))"
+                "['llvm_version'])\")\"\n"
+                "          [[ \"$(\"$LLVM_CONFIG_PATH\" --version)\" == \"$expected\" ]]\n",
+                "          [[ \"$(\"$LLVM_CONFIG_PATH\" --version)\" == '23.1.5' ]]\n",
+                "must not hard-code an LLVM 23.1.x patch version",
+            ),
+            (
+                "linux_llvm_lock_version_check_removed",
+                "          [[ \"$(\"$LLVM_CONFIG_PATH\" --version)\" == \"$expected\" ]]\n",
+                "",
                 "build-linux missing toolchain marker",
             ),
             (
-                "linux_llvm_package_pin_removed",
-                '            [[ "$version" =~ ^1:23\\.1\\.8~ ]]\n',
+                "linux_pinned_install_script_removed",
+                INSTALL,
                 "",
+                "build-linux missing toolchain marker",
+            ),
+            (
+                "linux_apt_llvm_source_reintroduced",
+                INSTALL,
+                INSTALL
+                + "          echo 'deb https://apt.llvm.org/noble/ "
+                "llvm-toolchain-noble main'\n",
+                "live LLVM install text 'apt.llvm.org'",
+            ),
+            (
+                "linux_llvm_snapshot_key_reintroduced",
+                INSTALL,
+                INSTALL
+                + "          gpg --dearmor llvm-snapshot.gpg\n",
+                "live LLVM install text 'llvm-snapshot'",
+            ),
+            (
+                "linux_apt_llvm_dev_reintroduced",
+                "sudo apt-get install -y libzstd-dev pkg-config\n",
+                "sudo apt-get install -y libzstd-dev pkg-config llvm-23-dev\n",
+                "live LLVM install text 'llvm-23-dev'",
+            ),
+            (
+                "linux_github_env_export_removed",
+                "          printf '%s=%s\\n' \"$key\" \"$value\" >> \"$GITHUB_ENV\"\n",
+                "",
+                "build-linux missing toolchain marker",
+            ),
+            (
+                "linux_llvm_archive_cache_removed",
+                "      - name: Cache pinned LLVM archive\n"
+                "        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.2.0\n"
+                "        with:\n"
+                "          path: ${{ runner.temp }}/llvm-cache\n"
+                "          key: llvm-archive-${{ hashFiles('toolchain/llvm.lock.json') }}\n",
+                "",
+                "build-linux missing toolchain marker",
+            ),
+            (
+                "linux_llvm_archive_cache_key_not_lock_hash",
+                "          key: llvm-archive-${{ hashFiles('toolchain/llvm.lock.json') }}\n",
+                "          key: llvm-archive-static\n",
+                "build-linux missing toolchain marker",
+            ),
+            (
+                "linux_llvm_archive_cache_after_install",
+                "".join(llvm_cache_and_install_steps(valid)),
+                "".join(reversed(llvm_cache_and_install_steps(valid))),
+                "must restore the LLVM archive cache before installing",
+            ),
+            (
+                "linux_cargo_cache_key_drops_lock_hash",
+                "ubuntu24.04-llvm-${{ hashFiles('toolchain/llvm.lock.json') }}-rust1.100.0-cargo-release-${{ hashFiles('**/Cargo.lock') }}",
+                "ubuntu24.04-llvm-rust1.100.0-cargo-release-${{ hashFiles('**/Cargo.lock') }}",
                 "build-linux missing toolchain marker",
             ),
             (
@@ -945,17 +1012,18 @@ def run_release_workflow_self_test() -> None:
                 "exact fail-closed publication condition",
             ),
             (
-                "linux_llvm_pin_in_shell_comment",
-                '            [[ "$version" =~ ^1:23\\.1\\.8~ ]]\n',
-                '            # [[ "$version" =~ ^1:23\\.1\\.8~ ]]\n',
+                "linux_pinned_install_in_shell_comment",
+                INSTALL,
+                "          # " + INSTALL.strip() + "\n",
                 "build-linux missing toolchain marker",
             ),
             (
-                "linux_env_in_comment",
-                "      LLVM_SYS_231_PREFIX: /usr/lib/llvm-23\n",
-                "      # LLVM_SYS_231_PREFIX: /usr/lib/llvm-23\n",
-                "missing toolchain marker "
-                "'LLVM_SYS_231_PREFIX: /usr/lib/llvm-23'",
+                "linux_static_llvm_env_reintroduced",
+                "    runs-on: ubuntu-24.04\n    steps:\n      - name: Resolve tag ref",
+                "    runs-on: ubuntu-24.04\n    env:\n"
+                "      LLVM_SYS_231_PREFIX: /usr/lib/llvm-23\n"
+                "    steps:\n      - name: Resolve tag ref",
+                "live LLVM install text '/usr/lib/llvm-23'",
             ),
             (
                 "binary_arch_check_removed",
@@ -1036,11 +1104,188 @@ def run_release_workflow_self_test() -> None:
     print("release_workflow_contract_self_test=PASS")
 
 
+def run_llvm_pin_self_test() -> None:
+    with tempfile.TemporaryDirectory(
+        prefix="logicodex-llvm-pin-",
+    ) as temp:
+        root = Path(temp)
+        create_fixture(root)
+        validate_repository(root)
+        print("self_test_llvm_pin_valid_fixture=PASS")
+
+        ci_path = root / CI_WORKFLOW
+        lock_path = root / LLVM_LOCK
+        ci = ci_path.read_text(encoding="utf-8")
+        lock = lock_path.read_text(encoding="utf-8")
+        install = INSTALL
+        cache = (
+            "      - name: Cache pinned LLVM archive\n"
+            "        uses: actions/cache@v5\n"
+            "        with:\n"
+            "          path: ${{ runner.temp }}/llvm-cache\n"
+            "          key: llvm-archive-${{ hashFiles("
+            "'toolchain/llvm.lock.json') }}\n"
+        )
+        sha = next(
+            line.split('"')[3]
+            for line in lock.splitlines()
+            if '"sha256"' in line
+        )
+
+        # A comment that explains the TC-2 change is not live install text.
+        ci_path.write_text(
+            ci.replace(
+                "jobs:\n",
+                "# TC-2 replaced apt.llvm.org llvm-snapshot.gpg with the "
+                "pinned archive.\njobs:\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        validate_repository(root)
+        print("self_test_llvm_pin_historical_comment_allowed=PASS")
+
+        for name, target, old, new, expected in (
+            (
+                "ci_installer_removed",
+                CI_WORKFLOW, install, "",
+                "must restore the pinned LLVM archive cache",
+            ),
+            (
+                "ci_installer_in_comment",
+                CI_WORKFLOW, install, "          # " + install.strip() + "\n",
+                "must restore the pinned LLVM archive cache",
+            ),
+            (
+                "ci_archive_cache_removed",
+                CI_WORKFLOW, cache, "",
+                "must restore the pinned LLVM archive cache",
+            ),
+            (
+                "ci_archive_cache_after_install",
+                CI_WORKFLOW,
+                "".join(llvm_cache_and_install_steps(ci)),
+                "".join(reversed(llvm_cache_and_install_steps(ci))),
+                "must restore the LLVM archive cache before",
+            ),
+            (
+                "ci_apt_llvm_source_reintroduced",
+                CI_WORKFLOW, install,
+                install + "          echo https://apt.llvm.org/noble/\n",
+                "live LLVM install text 'apt.llvm.org'",
+            ),
+            (
+                "ci_snapshot_key_reintroduced",
+                CI_WORKFLOW, install,
+                install + "          echo llvm-snapshot.gpg\n",
+                "live LLVM install text 'llvm-snapshot'",
+            ),
+            (
+                "ci_static_llvm_env_reintroduced",
+                CI_WORKFLOW, "  CARGO_TERM_COLOR: always\n",
+                "  CARGO_TERM_COLOR: always\n"
+                "  LLVM_CONFIG_PATH: /opt/llvm/bin/llvm-config\n",
+                "must not set LLVM prefix variables statically",
+            ),
+            (
+                "ci_llvm_patch_hardcoded",
+                CI_WORKFLOW,
+                '          [[ "$("$LLVM_CONFIG_PATH" --version)" == "$expected" ]]\n',
+                "          [[ \"$(\"$LLVM_CONFIG_PATH\" --version)\" == '23.1.7' ]]\n",
+                "must not hard-code an LLVM 23.1.x patch version",
+            ),
+            (
+                "ci_verify_ignores_lock",
+                CI_WORKFLOW,
+                '          [[ "$("$LLVM_CONFIG_PATH" --version)" == "$expected" ]]\n',
+                '          [[ "$("$LLVM_CONFIG_PATH" --version)" == "${expected%.*}.0" ]]\n',
+                "LLVM verification must compare llvm-config",
+            ),
+            (
+                "lock_sha256_malformed",
+                LLVM_LOCK, sha, sha[:-1],
+                "sha256 must be 64 lowercase hex characters",
+            ),
+            (
+                "lock_sha256_uppercase",
+                LLVM_LOCK, sha, sha.upper(),
+                "sha256 must be 64 lowercase hex characters",
+            ),
+            (
+                "lock_url_not_github_release",
+                LLVM_LOCK,
+                "https://github.com/llvm/llvm-project/releases/download/"
+                "llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.xz\"",
+                "https://apt.llvm.org/LLVM-23.1.7-Linux-X64.tar.xz\"",
+                "platforms.linux-x64.url must be",
+            ),
+            (
+                "lock_url_not_https",
+                LLVM_LOCK, "\"url\": \"https://", "\"url\": \"http://",
+                "platforms.linux-x64.url must be",
+            ),
+            (
+                "lock_version_not_official_23_1",
+                LLVM_LOCK, '"llvm_version": "23.1.7"',
+                '"llvm_version": "23.1.7~snapshot"',
+                "llvm_version must be an official",
+            ),
+            (
+                "lock_asset_version_mismatch",
+                LLVM_LOCK, '"asset_name": "LLVM-23.1.7-',
+                '"asset_name": "LLVM-23.1.6-',
+                "platforms.linux-x64.asset_name must be",
+            ),
+            (
+                "lock_linux_not_pinned",
+                LLVM_LOCK, '"status": "pinned"', '"status": "deferred"',
+                "platforms.linux-x64.status must be",
+            ),
+            (
+                "lock_macos_entry_removed",
+                LLVM_LOCK, '"macos": {', '"macos-removed": {',
+                "platforms.macos.status is required",
+            ),
+            (
+                "lock_invalid_json",
+                LLVM_LOCK, '"schema_version": 1,', '"schema_version": 1',
+                "invalid JSON",
+            ),
+        ):
+            source = ci if target == CI_WORKFLOW else lock
+            path = ci_path if target == CI_WORKFLOW else lock_path
+
+            if old not in source:
+                raise RuntimeError(
+                    f"llvm_pin_{name}: mutation anchor missing"
+                )
+
+            ci_path.write_text(ci, encoding="utf-8")
+            lock_path.write_text(lock, encoding="utf-8")
+            path.write_text(
+                source.replace(old, new, 1),
+                encoding="utf-8",
+            )
+            expect_failure(f"llvm_pin_{name}", root, expected)
+
+        ci_path.write_text(ci, encoding="utf-8")
+        lock_path.write_text(lock, encoding="utf-8")
+        (root / LLVM_INSTALL_SCRIPT).unlink()
+        expect_failure(
+            "llvm_pin_installer_missing",
+            root,
+            f"required file is missing: {LLVM_INSTALL_SCRIPT}",
+        )
+
+    print("llvm_pin_contract_self_test=PASS")
+
+
 def main() -> int:
     run_self_test()
     run_runtime_self_test()
     run_toolchain_self_test()
     run_release_workflow_self_test()
+    run_llvm_pin_self_test()
     return 0
 
 
