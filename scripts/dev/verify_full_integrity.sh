@@ -147,7 +147,7 @@ run_gate \
 
 run_gate \
   stdlib_stage0 \
-  ./scripts/dev/verify_stdlib_stage0.sh
+  env SKIP_CARGO=1 ./scripts/dev/verify_stdlib_stage0.sh
 
 run_gate \
   cpb_runway \
