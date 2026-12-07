@@ -27,4 +27,5 @@ Preserve canonical HIR and `semantic_gate` Meaning Authority. Do not reactivate
 legacy paths or perform broad cleanup without an approved scoped task. Keep code,
 tests, lifecycle records, changelog, and the current-authority entry point aligned.
 Run the repository quick gate while iterating and full integrity before push or
-task-complete delivery.
+task-complete delivery. `make integrity` already runs the full `cargo test`; do
+not run it again afterwards unless asked.
