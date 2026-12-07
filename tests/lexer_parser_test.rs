@@ -65,6 +65,13 @@ fn malay_start_end_and_expert_braces_map_to_same_token_kinds() {
     assert_eq!(expert, vec!["Start".to_string(), "End".to_string()]);
 }
 
+/// Examples that need extra `logicodex check` args (capability grants), keyed by
+/// file name. Every example not listed here is checked with no extra flags.
+const EXAMPLE_EXTRA_CHECK_ARGS: &[(&str, &[&str])] = &[
+    ("stage_b_exit_proof.ldx", &["--grant", "storage.read"]),
+    ("stage_b_exit_proof_ms.ldx", &["--grant", "storage.read"]),
+];
+
 #[test]
 fn shipped_examples_pass_semantic_check() {
     // Drift-resistant: auto-discover every shipped example rather than naming
@@ -76,8 +83,14 @@ fn shipped_examples_pass_semantic_check() {
         if path.extension().and_then(|e| e.to_str()) != Some("ldx") {
             continue;
         }
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        let extra_args = EXAMPLE_EXTRA_CHECK_ARGS
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map_or(&[][..], |(_, args)| *args);
         let output = Command::new(logicodex_bin())
             .arg("check")
+            .args(extra_args)
             .arg(&path)
             .output()
             .expect("failed to run logicodex check command");
