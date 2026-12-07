@@ -1230,6 +1230,8 @@ impl<'a> LoweringContext<'a> {
         use ast::Stmt;
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
         let program = monomorphize(program)?;
+        self.diagnostics
+            .extend(channel_message_type_diagnostics(&program.statements));
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
         let mut top_level_stmts: Vec<Spanned<StmtAst>> = Vec::new();
@@ -1342,7 +1344,9 @@ impl<'a> LoweringContext<'a> {
                 // separate concern handled by the runtime; the *semantics* of
                 // the actor (ownership, capability, lifetime) remain
                 // Logicodex-owned and are layered on top of this lowering.
-                Stmt::Actor { name, params, body } => {
+                Stmt::Actor {
+                    name, params, body, ..
+                } => {
                     functions.push(Spanned {
                         node: ItemAst::Function(FunctionAst {
                             name: format!("__actor_{name}"),
@@ -1530,7 +1534,7 @@ impl<'a> LoweringContext<'a> {
         use ast::Stmt;
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
-        let mut errors: Vec<Diagnostic> = Vec::new();
+        let mut errors: Vec<Diagnostic> = channel_message_type_diagnostics(&program.statements);
         for stmt in program.statements {
             match stmt {
                 Stmt::Function {
@@ -2866,6 +2870,90 @@ fn unknown_ref(registry: &TypeRegistry) -> TypeRef {
 }
 
 // AST -> HIR conversion helpers
+
+/// A26b4-1: Stage B channels carry `I64` messages only (the runtime ABI is
+/// `int64`). `lower_type_ast` erases `Msg`, so annotations are checked here,
+/// on the AST, before erasure: `let` annotations and function/actor parameters.
+fn channel_message_type_diagnostics(stmts: &[ast::Stmt]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    collect_channel_message_diagnostics(stmts, Span::unknown(), &mut out);
+    out
+}
+
+fn check_channel_annotation(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
+    if let ast::Type::Channel { message_type, .. } = ty {
+        if !message_type.eq_ignore_ascii_case("i64") {
+            out.push(catalog_diagnostic(
+                DiagnosticCode::UnsupportedConstruct,
+                span,
+                "hir.channel_message_type_unsupported",
+                &[("type", message_type.clone())],
+            ));
+        }
+    }
+}
+
+fn collect_channel_message_diagnostics(
+    stmts: &[ast::Stmt],
+    enclosing: Span,
+    out: &mut Vec<Diagnostic>,
+) {
+    use ast::Stmt;
+    for stmt in stmts {
+        match stmt {
+            Stmt::Let {
+                declared_type: Some(ty),
+                span,
+                ..
+            } => check_channel_annotation(ty, *span, out),
+            Stmt::Function {
+                params, body, span, ..
+            }
+            | Stmt::GenericFunction {
+                params, body, span, ..
+            } => {
+                for param in params {
+                    check_channel_annotation(&param.ty, *span, out);
+                }
+                collect_channel_message_diagnostics(body, *span, out);
+            }
+            // A26b4-3: the whole actor declaration span (`Param` carries none).
+            Stmt::Actor {
+                params, body, span, ..
+            } => {
+                for param in params {
+                    check_channel_annotation(&param.ty, *span, out);
+                }
+                collect_channel_message_diagnostics(body, enclosing, out);
+            }
+            Stmt::TestFunction { body, span, .. } => {
+                collect_channel_message_diagnostics(body, *span, out)
+            }
+            Stmt::If {
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                collect_channel_message_diagnostics(then_branch, enclosing, out);
+                collect_channel_message_diagnostics(else_branch, enclosing, out);
+            }
+            Stmt::While { body, .. }
+            | Stmt::Loop { body }
+            | Stmt::For { body, .. }
+            | Stmt::UnsafeBlock { body }
+            | Stmt::HardwareZone { body } => {
+                collect_channel_message_diagnostics(body, enclosing, out)
+            }
+            Stmt::Block(body) => collect_channel_message_diagnostics(body, enclosing, out),
+            Stmt::Match { arms, .. } => {
+                for arm in arms {
+                    collect_channel_message_diagnostics(&arm.body, enclosing, out);
+                }
+            }
+            _ => {}
+        }
+    }
+}
 
 fn lower_type_ast(ty: ast::Type) -> TypeAst {
     match ty {

@@ -22,6 +22,7 @@ use support::corpus::{build_corpus, cli, lower_file, renders_key, scratch, TARGE
 struct Walk<'a> {
     callables: &'a HashMap<CallableId, HirCallableSignature>,
     nodes: usize,
+    channel_sends: usize,
     unknown: Vec<String>,
 }
 
@@ -142,6 +143,7 @@ impl Walk<'_> {
                 }
             }
             HirExprKind::ChannelSend { channel, value } => {
+                self.channel_sends += 1;
                 self.expr(types, channel);
                 self.expr(types, value);
             }
@@ -211,6 +213,7 @@ fn walk_lowered(lowered: &support::corpus::Lowered) -> Walk<'_> {
     let mut walk = Walk {
         callables: &lowered.module.callable_signatures,
         nodes: 0,
+        channel_sends: 0,
         unknown: Vec::new(),
     };
     for item in &lowered.module.module.items {
@@ -344,6 +347,43 @@ fn no_unknown_type_reaches_codegen_for_the_whole_corpus() {
             "vacuous: {target} has {programs} programs, {nodes} nodes"
         );
     }
+}
+
+/// A26b4-2 Blocker 5: the inline channel programs are in the corpus walked above
+/// (source `7-inline-channel`); this prints their HIR node counts and asserts that
+/// each is accepted, contains a channel send, and has no `Unknown`.
+#[test]
+fn inline_channel_programs_are_walked_with_positive_node_counts() {
+    let work = scratch("no_unknown_channel");
+    let (items, _) = build_corpus(&work);
+    let channel: Vec<_> = items
+        .iter()
+        .filter(|item| item.source == "7-inline-channel" && item.target == "native")
+        .collect();
+    assert_eq!(channel.len(), support::corpus::INLINE_CHANNEL.len());
+    for item in channel {
+        let (checked, out) = cli(&["check", "--target", item.target], &item.path, None);
+        assert!(checked, "{} must pass check\n{out}", item.label);
+        let lowered = lower_file(&item.path).expect("lower channel program");
+        let walk = walk_lowered(&lowered);
+        assert!(walk.nodes > 0, "{}: vacuous walk", item.label);
+        assert!(
+            walk.channel_sends > 0,
+            "{}: no ChannelSend node was visited",
+            item.label
+        );
+        assert!(
+            walk.unknown.is_empty(),
+            "{}: {:?}",
+            item.label,
+            walk.unknown
+        );
+        println!(
+            "no_unknown: channel program {} hir_type_nodes={} channel_sends={}",
+            item.label, walk.nodes, walk.channel_sends
+        );
+    }
+    let _ = fs::remove_dir_all(&work);
 }
 
 /// A25-2 §2: each probe must be rejected on every target with an existing key.

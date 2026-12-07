@@ -15,9 +15,10 @@
 use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
-use logicodex::parser::{CompilerPipeline, Parser};
+use logicodex::messages::render_pair;
+use logicodex::parser::{CompilerPipeline, ParseError, Parser};
 use logicodex::semantic_gate::{self, IoGate, IoGrants, TargetClass};
-use logicodex::span::Diagnostic;
+use logicodex::span::{Diagnostic, DiagnosticCode, Span};
 use logicodex::types::TypeRegistry;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -477,6 +478,148 @@ fn p0_cast_02() {
     assert_eq!(code, 7);
 }
 
+const CHAN_HEAD: &str = "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n";
+
+// A26b4-1 (F-CHAN-TYPE-001): Stage B channels carry I64 messages only.
+#[test]
+fn p0_chan_01() {
+    // I32 / F64 / Bool annotations are rejected in HIR with the new key.
+    for msg in ["I32", "F64", "Bool"] {
+        let src = format!(
+            "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, {msg}> = Channel::baru(2);\n    return 0;\nend\n"
+        );
+        reject(
+            &src,
+            "UnsupportedConstruct",
+            "hir.channel_message_type_unsupported",
+        );
+    }
+    cli_reject(
+        &["check"],
+        "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, F64> = Channel::baru(2);\n    return 0;\nend\n",
+        "UnsupportedConstruct",
+    );
+    // A26b4-3 §2 / A26b4-4: `STR[8]` is rejected earlier, by the parser, with a
+    // real span. Structural assertion through the public lexer/parser API.
+    let src = "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, STR[8]> = Channel::baru(2);\n    return 0;\nend\n";
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
+    let tokens = Lexer::new(src, &lexicon).tokenize().expect("tokenize");
+    let err = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::V130)
+        .parse()
+        .expect_err("STR[8] message type must fail to parse");
+    match &err {
+        ParseError::Expected {
+            expected,
+            found,
+            line,
+            column,
+        } => {
+            assert_eq!(expected, "'>' after message type");
+            assert_eq!(found, "[");
+            assert_eq!((*line, *column), (2, 42));
+            assert_eq!(
+                err.to_string(),
+                render_pair(
+                    "parser.expected_token",
+                    &[
+                        ("expected", expected.clone()),
+                        ("found", found.clone()),
+                        ("line", line.to_string()),
+                        ("column", column.to_string()),
+                    ],
+                )
+            );
+        }
+        other => panic!("expected ParseError::Expected, got {other:?}"),
+    }
+}
+
+#[test]
+fn p0_chan_02() {
+    let src = format!("{CHAN_HEAD}    let v: I32 = 7i32;\n    ch.send(v);\n    return 0;\nend\n");
+    reject(
+        &src,
+        "TypeMismatch",
+        "semantic_gate.implicit_integer_conversion",
+    );
+}
+
+#[test]
+fn p0_chan_03() {
+    let src = format!("{CHAN_HEAD}    let v: F64 = 1.5;\n    ch.send(v);\n    return 0;\nend\n");
+    reject(&src, "TypeMismatch", "semantic_gate.binding_type_mismatch");
+}
+
+// A26b4-3 §1 / A26b4-4 §3: `timeout_recv` keeps the pre-existing HIR rejection
+// (F-CHAN-TIMEOUT-001); no new gate diagnostic. Library HIR-lowering API.
+#[test]
+fn p0_chan_04() {
+    let src = format!("{CHAN_HEAD}    let r = ch.timeout_recv(10);\n    return 0;\nend\n");
+    let diagnostics = analyze_on(&src, TargetClass::Unspecified);
+    let first = diagnostics.first().expect("timeout_recv must be rejected");
+    assert_eq!(first.code, DiagnosticCode::UnknownFunction);
+    assert_eq!(first.template(), "hir.function_not_found");
+    assert_eq!(first.primary_span, Span::unknown());
+    assert!(
+        diagnostics
+            .iter()
+            .all(|d| d.template() != "semantic_gate.channel_operation_unavailable"),
+        "{:?}",
+        identities(&diagnostics)
+    );
+}
+
+#[test]
+fn p0_chan_05() {
+    let src = format!("{CHAN_HEAD}    let r = ch.try_send(1);\n    return 0;\nend\n");
+    reject(
+        &src,
+        "UnsupportedConstruct",
+        "semantic_gate.channel_operation_unavailable",
+    );
+}
+
+#[test]
+fn p0_chan_06() {
+    let src = format!("{CHAN_HEAD}    let r = ch.try_recv();\n    return 0;\nend\n");
+    reject(
+        &src,
+        "UnsupportedConstruct",
+        "semantic_gate.channel_operation_unavailable",
+    );
+}
+
+#[test]
+fn p0_chan_07() {
+    if !linux_x86_64() {
+        return;
+    }
+    let src = format!("{CHAN_HEAD}    ch.send(-9223372036854775807 - 1);\n    let got: I64 = ch.recv();\n    PAPAR got;\n    return 0;\nend\n");
+    accept(&src);
+    let dir = scratch("chan_roundtrip");
+    let path = dir.join("main.ldx");
+    fs::write(&path, &src).expect("write source");
+    let exe = dir.join("prog");
+    let built = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env(
+            "LOGICODEX_STD",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("lib"),
+        )
+        .args(["compile", "--profile", "actor", "-o"])
+        .arg(&exe)
+        .arg(&path)
+        .output()
+        .expect("compile");
+    assert!(built.status.success(), "{}", render(&built));
+    let run = Command::new(&exe).output().expect("run");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout).trim(),
+        "-9223372036854775808"
+    );
+}
+
 #[test]
 fn p0_bnd_01() {
     if !linux_x86_64() {
@@ -532,7 +675,7 @@ fn p0_bnd_03() {
 // Meta-test --------------------------------------------------------------------
 
 const DOC: &str = "docs/architecture/stage-b-p0-type-checking.md";
-const CATEGORIES: [&str; 6] = ["NUM", "FLT", "STR", "ARR", "CAST", "BND"];
+const CATEGORIES: [&str; 7] = ["NUM", "FLT", "STR", "ARR", "CAST", "BND", "CHAN"];
 
 struct DocRow {
     id: String,
@@ -634,6 +777,7 @@ fn p0_meta_minimum_categories_are_present() {
         ("ARR", 7),
         ("CAST", 2),
         ("BND", 3),
+        ("CHAN", 5),
     ] {
         let in_category: Vec<&DocRow> = rows
             .iter()

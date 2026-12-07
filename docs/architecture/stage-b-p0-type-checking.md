@@ -60,6 +60,13 @@ hashes; the per-check CI table is PR-30.
 | P0-ARR-07 | ENFORCED | inline fixture in the test | native run | ACCEPT (LG-001 by-value array parameter and return), exit 3 | `p0_arr_07` |
 | P0-CAST-01 | ENFORCED | inline fixture in the test | check (CLI + lib) | REJECT InvalidCast `semantic_gate.invalid_cast` | `p0_cast_01` |
 | P0-CAST-02 | ENFORCED | inline fixture in the test | native run | ACCEPT (NU-3 explicit I32 -> I64 cast), exit 7 | `p0_cast_02` |
+| P0-CHAN-01 | ENFORCED | inline fixture in the test | check (lib + CLI); lexer/parser (lib) | REJECT UnsupportedConstruct `hir.channel_message_type_unsupported` (`I32`/`F64`/`Bool` annotations; A26b4-1). `STR[8]`: REJECT by the parser, `ParseError::Expected` (no DiagnosticCode, pre-existing), `expected` `'>' after message type`, `found` `[`, span 2:42, catalog key `parser.expected_token` via `render_pair` (A26b4-3 §2, A26b4-4) | `p0_chan_01` |
+| P0-CHAN-02 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.implicit_integer_conversion` (send of an `I32` value) | `p0_chan_02` |
+| P0-CHAN-03 | ENFORCED | inline fixture in the test | check (lib) | REJECT TypeMismatch `semantic_gate.binding_type_mismatch` (send of an `F64` value) | `p0_chan_03` |
+| P0-CHAN-04 | ENFORCED | inline fixture in the test | HIR lowering (lib) | REJECT UnknownFunction `hir.function_not_found` (`timeout_recv`; pre-existing HIR rejection, span `Span::unknown()`; F-CHAN-TIMEOUT-001; A26b4-3 §1, A26b4-4 §3) | `p0_chan_04` |
+| P0-CHAN-05 | ENFORCED | inline fixture in the test | check (lib) | REJECT UnsupportedConstruct `semantic_gate.channel_operation_unavailable` (`try_send`) | `p0_chan_05` |
+| P0-CHAN-06 | ENFORCED | inline fixture in the test | check (lib) | REJECT UnsupportedConstruct `semantic_gate.channel_operation_unavailable` (`try_recv`) | `p0_chan_06` |
+| P0-CHAN-07 | ENFORCED | inline fixture in the test | native run (Linux x86_64, `--profile actor`) | ACCEPT, `I64::MIN` send and recv round-trip, stdout `-9223372036854775808` | `p0_chan_07` |
 | P0-BND-01 | ENFORCED | inline fixture in the test | native run (Linux x86_64) | RUNTIME 1001, exit 70, stderr `logicodex-rt:1001` | `p0_bnd_01` |
 | P0-BND-02 | ENFORCED | inline fixture in the test | check/compile --target wasm (CLI) | REJECT RuntimeFailureUnavailableOnTarget `semantic_gate.dynamic_index_unavailable_on_target` | `p0_bnd_02` |
 | P0-BND-03 | ENFORCED | inline fixture in the test | check/compile --target wasm (CLI) | REJECT IoUnavailableOnTarget `semantic_gate.print_owned_text_unavailable_on_target` | `p0_bnd_03` |
@@ -94,6 +101,35 @@ bodies carry a `DEFECT-PIN-INVERTED NU-3-D1` marker (SR-3). `P0-NUM-D4..D6` are
 new. Native evidence that accepted Rule A programs compute in the contextual
 type is in `tests/numeric_contextual_width.rs`.
 
+## Channel typing (A26b4-1)
+
+Stage B channels carry `I64` messages only (runtime ABI is `int64`). F-CHAN-TYPE-001
+is closed by `P0-CHAN-01..07`; residual R-CHAN-1 (the handle is an untyped `I64`)
+stays accepted until a channel `TypeKind` exists (Stage C).
+
+| Operation | Rejecting layer | Key |
+|---|---|---|
+| `try_send` | `semantic_gate` | `semantic_gate.channel_operation_unavailable` |
+| `try_recv` | `semantic_gate` | `semantic_gate.channel_operation_unavailable` |
+| `timeout_recv` | HIR (pre-existing) | `hir.function_not_found` |
+
+F-CHAN-TIMEOUT-001 (accepted residual, Stage C): `timeout_recv` lowers to a call of
+the unregistered `logicodex_timeout_recv`, so the rejection message names an
+internal symbol, its span may be unknown, and `HirExprKind::ChannelTimeoutRecv`
+is unreachable from source (dead in the gate and codegen). The fix belongs with
+the Stage C actor runtime. `Channel<_, _, STR[8]>` is rejected earlier by the
+parser (A26b4-3 §2: an existing rejection with a real span fires first); actor-parameter
+channel diagnostics use the whole `Stmt::Actor` span (A26b4-3 §3; per-parameter
+span is FUT).
+
+Unknown-send evidence (A26b4-2 Blocker 5): the send check follows the gate's
+`Unknown`-skip convention (R-UNK-1). `tests/channel_typing.rs`
+`send_of_unknown_value_is_rejected_upstream` shows an unresolved name and an
+unregistered call as the send value are rejected by `check` upstream
+(`UnknownName`, `UnknownFunction`). The accepted inline channel programs are corpus
+source `7-inline-channel` (`tests/support/corpus.inc`), walked by
+`tests/no_unknown_after_gate.rs`; HIR type-node counts 13, 22, 24, 13, no `Unknown`.
+
 ## Span disclosure
 
 `P0-STR-02` and `P0-STR-03` (`TextCapacityInvalid`): span: unknown
@@ -103,7 +139,7 @@ the code and catalog key only, per Q26B2-16; no span repair is part of this PR.
 
 ## Non-claims
 
-No dictionary or catalog change and no new diagnostic identity. This record does
+A26b4-1 adds exactly two catalog keys (`hir.channel_message_type_unsupported`, `semantic_gate.channel_operation_unavailable`) and no `DiagnosticCode`; PR-26b-3 and earlier added none. This record does
 not close Stage B and does not close the P0 category. It claims NU-2/NU-3
 enforcement only for the sites and operators listed in A26b3-1 Q26B3-2; the
 residual `Unknown` integer flows are listed in the PR-26b-3 body.

@@ -458,7 +458,7 @@
    "en",
    "ms"
   ],
-  "key_count": 174,
+  "key_count": 176,
   "keys": [
    "cli.actor_runtime_unavailable",
    "cli.capability_check_failed",
@@ -505,6 +505,7 @@
    "hir.call_returns_wrong_enum",
    "hir.callable_metadata_incomplete",
    "hir.callable_prepass_identity_missing",
+   "hir.channel_message_type_unsupported",
    "hir.cross_actor_channel_capture",
    "hir.dynamic_callee_unsupported",
    "hir.enum_variant_mismatch",
@@ -585,6 +586,7 @@
    "semantic_gate.callable_metadata_without_declaration",
    "semantic_gate.callable_result_stamp_mismatch",
    "semantic_gate.callable_shape_mismatch",
+   "semantic_gate.channel_operation_unavailable",
    "semantic_gate.color_constructor_literal_only",
    "semantic_gate.condition_type_mismatch",
    "semantic_gate.declaration_used_as_value",

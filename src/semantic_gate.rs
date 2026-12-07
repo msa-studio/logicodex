@@ -1641,6 +1641,38 @@ impl SemanticContext {
         }
     }
 
+    /// A26b4-1: Stage B channels carry `I64` only (runtime ABI is `int64`), so a
+    /// sent value must have exactly type `I64`; Rule A lets a literal take it.
+    fn check_channel_send_value(&mut self, value: &HirExpr) {
+        let expected = self.types.primitive(crate::types::PrimitiveType::I64);
+        let actual = self.value_type_against(expected, value);
+        // Exactly `I64`: the transitional `Option`/`Result` scalar-ABI
+        // compatibility of ordinary bindings does not apply to a channel send.
+        if !(self.types.is_equivalent(expected, actual) || self.is_unknown_type(actual)) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                value.span,
+                "semantic_gate.binding_type_mismatch",
+                &[
+                    ("expected", self.type_label(expected)),
+                    ("actual", self.type_label(actual)),
+                ],
+            );
+        }
+    }
+
+    /// A26b4-1/A26b4-3: `try_send` and `try_recv` have no runtime backend in
+    /// Stage B (FUT, Stage C actor runtime). `timeout_recv` is rejected earlier,
+    /// in HIR, as `hir.function_not_found` (F-CHAN-TIMEOUT-001).
+    fn push_channel_operation_unavailable(&mut self, op: &str, span: Span) {
+        self.push_error(
+            DiagnosticCode::UnsupportedConstruct,
+            span,
+            "semantic_gate.channel_operation_unavailable",
+            &[("op", op.to_string())],
+        );
+    }
+
     /// Affine type, or an `Option`/`Result` instance that wraps one.
     fn contains_affine(&self, id: crate::types::TypeId) -> bool {
         match self.types.resolve(id) {
@@ -2661,7 +2693,7 @@ impl SemanticContext {
                 value,
             } => {
                 self.check_expression(value, signatures);
-                self.check_thread_boundary(value, label::CHANNEL_TRY_SEND);
+                self.push_channel_operation_unavailable("try_send", expr.span);
             }
             HirExprKind::ResultOk { value }
             | HirExprKind::ResultErr { value }
@@ -2671,18 +2703,22 @@ impl SemanticContext {
             HirExprKind::ChannelSend { channel, value } => {
                 self.check_expression(channel, signatures);
                 self.check_expression(value, signatures);
+                let before = self.diagnostics.len();
                 self.check_thread_boundary(value, label::CHANNEL_SEND);
+                if self.diagnostics.len() == before {
+                    self.check_channel_send_value(value);
+                }
             }
             HirExprKind::Sleep { duration_ms } => self.check_expression(duration_ms, signatures),
             HirExprKind::ChannelTimeoutRecv {
                 channel_name: _,
                 timeout_ms,
             } => self.check_expression(timeout_ms, signatures),
+            HirExprKind::ChannelTryRecv { channel_name: _ } => {
+                self.push_channel_operation_unavailable("try_recv", expr.span);
+            }
             // No expression-bearing fields (bound explicitly, see above).
-            HirExprKind::OptionNone
-            | HirExprKind::Join { actor_name: _ }
-            | HirExprKind::ChannelTryRecv { channel_name: _ }
-            | HirExprKind::Yield => {}
+            HirExprKind::OptionNone | HirExprKind::Join { actor_name: _ } | HirExprKind::Yield => {}
         }
     }
 

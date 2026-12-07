@@ -532,3 +532,135 @@ fn a26b2_2_span_repair_changes_only_struct_and_extern_spans() {
         "f1 and f2 must share the exact same whole-extern-block span"
     );
 }
+
+// A26b4-1: the new channel keys report real source spans.
+fn lowering_errors(source: &str) -> Vec<Diagnostic> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
+    let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+    let program = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::V130)
+        .parse()
+        .expect("parse");
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let mut lowering = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    lowering
+        .lower_program_with_metadata(program)
+        .expect_err("source must fail lowering")
+}
+
+#[test]
+fn a26b4_channel_message_type_unsupported_reports_real_span() {
+    let source = "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, F64> = Channel::baru(2);\n    return 0;\nend\n";
+    let all = lowering_errors(source);
+    let diagnostic = all
+        .iter()
+        .find(|d| d.template() == "hir.channel_message_type_unsupported")
+        .unwrap_or_else(|| panic!("missing from {all:?}"));
+    assert!(!unknown(diagnostic.primary_span), "span is unknown");
+    assert!(
+        source_slice(source, diagnostic.primary_span)
+            .trim_start()
+            .starts_with("let ch"),
+        "span must cover the `let` statement"
+    );
+}
+
+#[test]
+fn a26b4_channel_operation_unavailable_reports_real_span() {
+    for (op, call) in [
+        ("try_send", "ch.try_send(1)"),
+        ("try_recv", "ch.try_recv()"),
+    ] {
+        let source = format!(
+            "function main() -> I64 begin\n    let ch = Channel::baru(2);\n    let r = {call};\n    return 0;\nend\n"
+        );
+        let all = diagnostics(&source);
+        let diagnostic = all
+            .iter()
+            .find(|d| d.template() == "semantic_gate.channel_operation_unavailable")
+            .unwrap_or_else(|| panic!("{op}: missing from {all:?}"));
+        assert!(!unknown(diagnostic.primary_span), "{op}: span is unknown");
+        assert!(
+            !source_slice(&source, diagnostic.primary_span)
+                .trim()
+                .is_empty(),
+            "{op}: span has no source slice"
+        );
+    }
+}
+
+// A26b4-3 §3: actor-parameter channel diagnostics use the whole `Stmt::Actor`
+// span, which starts on the actor keyword line and ends at the closing token.
+const ACTOR_CHANNEL_PARAM: &str = "function main() -> I64 begin\n    return 0;\nend\n\nACTOR worker(ch: Channel<Sender, Receiver, F64>) MULA\n    PAPAR 1;\nTAMAT\n";
+
+#[test]
+fn a26b4_actor_parameter_channel_diagnostic_starts_on_actor_keyword_line() {
+    let all = lowering_errors(ACTOR_CHANNEL_PARAM);
+    let diagnostic = all
+        .iter()
+        .find(|d| d.template() == "hir.channel_message_type_unsupported")
+        .unwrap_or_else(|| panic!("missing from {all:?}"));
+    assert!(!unknown(diagnostic.primary_span), "span is unknown");
+    assert_eq!(diagnostic.primary_span.start_line, 5, "actor keyword line");
+    assert_eq!(diagnostic.primary_span.end_line, 7, "closing token line");
+    assert!(
+        source_slice(ACTOR_CHANNEL_PARAM, diagnostic.primary_span)
+            .trim_start()
+            .to_ascii_lowercase()
+            .starts_with("actor worker"),
+        "span must cover the actor declaration"
+    );
+}
+
+/// Normalized-output guard: the new `Stmt::Actor` span never reaches HIR. Lowering
+/// the parsed program and the same program with every actor span reset to
+/// `Span::unknown()` yields identical HIR (so HIR equals `main`'s apart from the
+/// parser-side span), for a fixture whose actor takes a channel parameter.
+#[test]
+fn a26b4_actor_span_does_not_change_lowered_hir() {
+    let source = "ACTOR worker(ch: Channel<Sender, Receiver, I64>, n: I64) MULA\n    ch.send(n);\nTAMAT\nfunction main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    SPAWN worker(ch, 41);\n    let got: I64 = ch.recv();\n    JOIN worker;\n    return got;\nend\n";
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
+    let parse = || {
+        let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+        Parser::new(tokens)
+            .with_pipeline(CompilerPipeline::V130)
+            .parse()
+            .expect("parse")
+    };
+    let lower = |program: logicodex::ast::Program| {
+        let mut symbols = SymbolTable::default();
+        let mut types = TypeRegistry::new();
+        let mut lowering = LoweringContext {
+            symbols: &mut symbols,
+            types: &mut types,
+            diagnostics: Vec::new(),
+            current_module: String::new(),
+            current_return_enum: None,
+        };
+        let lowered = lowering
+            .lower_program_with_metadata(program)
+            .expect("fixture lowers");
+        format!("{:?}", lowered.module)
+    };
+    let real = parse();
+    let mut actors = 0;
+    let mut stripped = real.clone();
+    for stmt in &mut stripped.statements {
+        if let logicodex::ast::Stmt::Actor { span, .. } = stmt {
+            assert!(!unknown(*span), "parser must set the actor span");
+            *span = Span::unknown();
+            actors += 1;
+        }
+    }
+    assert_eq!(actors, 1);
+    assert_eq!(lower(real), lower(stripped));
+}

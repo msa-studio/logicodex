@@ -1450,6 +1450,18 @@ fn semantic_call_checks_reach_every_child_expression_form() {
             "Error: Function `add` argument count mismatch: expected 2, got 1",
             Span::unknown(),
         );
+        let channel_unavailable = |op: &str| -> Expected {
+            (
+                DiagnosticCode::UnsupportedConstruct,
+                Box::leak(
+                    format!(
+                        "Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"
+                    )
+                    .into_boxed_str(),
+                ),
+                Span::unknown(),
+            )
+        };
         let expected: Vec<Expected> = match field_of(label) {
             // The form's own check also rejects an I64 base, after the call
             // check has reached the nested call.
@@ -1471,6 +1483,10 @@ fn semantic_call_checks_reach_every_child_expression_form() {
             ],
             // A26b2-1 Q26B2-1: an array literal outside a typed local
             // initialiser is rejected by the gate before its elements are visited.
+            // A26b4-1: try_send is unavailable in Stage B; the gate still
+            // reaches the nested call first. ChannelTimeoutRecv is not rejected
+            // by the gate (A26b4-3: unreachable from source, F-CHAN-TIMEOUT-001).
+            "ChannelTrySend.value" => vec![arity, channel_unavailable("try_send")],
             "ArrayLiteral.elements" => vec![
                 (
                     DiagnosticCode::UnsupportedConstruct,
@@ -1955,13 +1971,27 @@ fn stale_call_stamp_inside_every_operand_is_rejected_before_llvm() {
 fn operand_free_forms_carry_no_callable_reference() {
     let (base, types) = lower(ORDINARY);
     for expr in operand_free_forms(&types) {
-        gate(
-            &with_statement(&base, expr),
+        let result = gate(
+            &with_statement(&base, expr.clone()),
             &types,
             &CallableRegistry::default(),
             &[],
-        )
-        .expect("Join / ChannelTryRecv contain no callable operand to reject");
+        );
+        if matches!(expr.kind, HirExprKind::ChannelTryRecv { .. }) {
+            // A26b4-1: try_recv is unavailable in Stage B; that is the only
+            // diagnostic (no callable operand to reject).
+            let diagnostics = result.expect_err("try_recv is unavailable");
+            assert_exact(
+                &diagnostics,
+                &[(
+                    DiagnosticCode::UnsupportedConstruct,
+                    "Error: channel operation `try_recv` has no runtime backend in Stage B; use blocking send and receive",
+                    Span::unknown(),
+                )],
+            );
+        } else {
+            result.expect("Join contains no callable operand to reject");
+        }
     }
 }
 
