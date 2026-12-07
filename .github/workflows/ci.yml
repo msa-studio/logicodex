@@ -47,7 +47,10 @@ jobs:
           grep -Fq 'cargo test --quiet --lib' scripts/dev/verify_quick_integrity.sh
           grep -Fq 'FOCUSED_TEST' scripts/dev/verify_quick_integrity.sh
           grep -Fq 'cargo test --quiet' scripts/dev/verify_full_integrity.sh
-          grep -Fq 'cargo build --release' scripts/dev/verify_full_integrity.sh
+          grep -Fq 'target/debug/logicodex' scripts/dev/verify_full_integrity.sh
+          grep -Fq 'SKIP_CARGO=1' scripts/dev/verify_full_integrity.sh
+          grep -Fq 'integrity-release' Makefile
+          grep -Fq 'release-build:' .github/workflows/ci.yml
           grep -Fq 'make boot-evidence' scripts/dev/verify_full_integrity.sh
           grep -Fq 'make boot-e2e' scripts/dev/verify_full_integrity.sh
           grep -Fq 'validate_v144_freestanding.py' scripts/dev/verify_full_integrity.sh
@@ -173,10 +176,6 @@ jobs:
             ~/.cargo/git
             target/
           key: ${{ runner.os }}-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
-      - name: Build
-        run: cargo build --release
-      - name: Run stdlib contract cases
-        run: python3 tools/verify_stdlib_contracts.py --run-cases --bin target/release/logicodex
       - name: Run full test suite
         run: cargo test 2>&1 | tee test-output.log
       - name: Upload test log
@@ -185,6 +184,48 @@ jobs:
         with:
           name: test-output-log
           path: test-output.log
+
+  release-build:
+    name: Release build + contract cases
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install LLVM 23
+        run: |
+          set -euo pipefail
+          sudo install -d -m 0755 /etc/apt/keyrings
+          curl --fail --silent --show-error --location https://apt.llvm.org/llvm-snapshot.gpg.key \
+            | sudo gpg --dearmor --batch --yes -o /etc/apt/keyrings/llvm-snapshot.gpg
+          actual=$(gpg --show-keys --with-colons /etc/apt/keyrings/llvm-snapshot.gpg \
+            | awk -F: '$1 == "fpr" {print $10}')
+          grep -Fxq 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421 <<<"$actual"
+          grep -Fxq 56E1477F57BAB5ECF37818045B3D8846AF9463CE <<<"$actual"
+          printf '%s\n' 'deb [signed-by=/etc/apt/keyrings/llvm-snapshot.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main' \
+            | sudo tee /etc/apt/sources.list.d/llvm23.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config
+          for package in llvm-23-dev libclang-23-dev libpolly-23-dev; do
+            version=$(dpkg-query -W -f='${Version}' "$package")
+            [[ "$version" =~ ^1:23\.1\.8~ ]]
+            printf '%s=%s\n' "$package" "$version"
+          done
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Verify LLVM 23 + Rust 1.100.0
+        run: |
+          set -euo pipefail
+          [[ "$(rustc --version | awk '{print $2}')" == '1.100.0' ]]
+          [[ "$(cargo --version | awk '{print $2}')" == '1.100.0' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/
+          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
+      - name: Release build and contract cases
+        run: make integrity-release
 
   freestanding:
     name: Freestanding x86_64 QEMU boot

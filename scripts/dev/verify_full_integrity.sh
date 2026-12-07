@@ -116,10 +116,6 @@ run_gate \
   cargo clippy --all-targets
 
 run_gate \
-  release_build \
-  cargo build --release
-
-run_gate \
   test_inventory \
   cargo test --quiet -- --list
 
@@ -143,7 +139,7 @@ run_gate \
   contract_cases \
   python3 tools/verify_stdlib_contracts.py \
     --run-cases \
-    --bin target/release/logicodex
+    --bin target/debug/logicodex
 
 run_gate \
   stdlib_stage0 \
