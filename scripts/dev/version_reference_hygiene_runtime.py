@@ -174,7 +174,7 @@ def validate_active_runtime_labels(
 
 # ------------------------------------------------------------------
 # Toolchain version policy: the only approved active toolchain is
-# LLVM 23 (23.1.6 pinned by the workflows) + Rust 1.100 (1.100.0).
+# LLVM 23 (23.1.8 pinned by the Linux workflows; MacPorts remains 23.1.6 under accepted residual R-TC-1) + Rust 1.100 (1.100.0).
 # Every other LLVM major and Rust 1.x release in toolchain context is
 # rejected outside historical zones and exact exceptions. The retired
 # toolchain constants remain for self-tests. Token literals

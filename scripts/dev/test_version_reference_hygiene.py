@@ -903,13 +903,13 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "linux_llvm_patch_drift",
-                "23.1.6",
+                "23.1.8",
                 "23.1.5",
                 "build-linux missing toolchain marker",
             ),
             (
                 "linux_llvm_package_pin_removed",
-                '            [[ "$version" =~ ^1:23\\.1\\.6~ ]]\n',
+                '            [[ "$version" =~ ^1:23\\.1\\.8~ ]]\n',
                 "",
                 "build-linux missing toolchain marker",
             ),
@@ -946,8 +946,8 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "linux_llvm_pin_in_shell_comment",
-                '            [[ "$version" =~ ^1:23\\.1\\.6~ ]]\n',
-                '            # [[ "$version" =~ ^1:23\\.1\\.6~ ]]\n',
+                '            [[ "$version" =~ ^1:23\\.1\\.8~ ]]\n',
+                '            # [[ "$version" =~ ^1:23\\.1\\.8~ ]]\n',
                 "build-linux missing toolchain marker",
             ),
             (
