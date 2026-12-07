@@ -551,6 +551,7 @@ impl Parser {
 
     /// Parse `kotak Name { ... }`
     fn actor_statement(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone(); // the actor keyword
         let name = self
             .consume(TokenKind::Identifier, "Actor name after 'actor'")?
             .lexeme
@@ -581,7 +582,13 @@ impl Parser {
             self.consume(TokenKind::RightParen, ") after actor parameter list")?;
         }
         let body = self.block()?;
-        Ok(Stmt::Actor { name, params, body })
+        let end = self.previous().clone();
+        Ok(Stmt::Actor {
+            name,
+            params,
+            body,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     // Service manifest — deterministic network reactor

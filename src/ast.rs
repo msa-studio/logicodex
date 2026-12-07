@@ -152,6 +152,8 @@ pub enum Stmt {
         /// a channel. Empty for a niladic actor (uses the old spawn ABI).
         params: Vec<Param>,
         body: Vec<Stmt>,
+        /// Source span of the complete actor declaration.
+        span: Span,
     },
     /// Variable assignment: target = value (target can be any Expr)
     Assign {

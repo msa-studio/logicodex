@@ -1,6 +1,6 @@
 //! D14 / BND-1 (A26b1-1): only a scalar passed by value may cross a thread
-//! boundary. The boundaries are a `ChannelSend` value, a `ChannelTrySend` value
-//! and a `Spawn` argument. Affine types report `AffineAcrossActorBoundary`;
+//! boundary. The boundaries are a `ChannelSend` value and a `Spawn` argument
+//! (A26b4-1: `try_send` is rejected outright, see `channel_typing.rs`). Affine types report `AffineAcrossActorBoundary`;
 //! every other non-scalar reports `TypeMismatch` with the
 //! `non_scalar_across_actor_boundary` key.
 
@@ -12,17 +12,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Boundary {
     Send,
-    TrySend,
     Spawn,
 }
 
-const BOUNDARIES: [Boundary; 3] = [Boundary::Send, Boundary::TrySend, Boundary::Spawn];
+const BOUNDARIES: [Boundary; 2] = [Boundary::Send, Boundary::Spawn];
 
 impl Boundary {
     fn label_en(self) -> &'static str {
         match self {
             Boundary::Send => "channel send",
-            Boundary::TrySend => "channel try-send",
             Boundary::Spawn => "actor capture",
         }
     }
@@ -30,7 +28,6 @@ impl Boundary {
     fn label_ms(self) -> &'static str {
         match self {
             Boundary::Send => "hantar saluran",
-            Boundary::TrySend => "cuba-hantar saluran",
             Boundary::Spawn => "tangkapan aktor",
         }
     }
@@ -118,7 +115,6 @@ const HANDLE: Value = Value {
 fn program(boundary: Boundary, value: &Value) -> String {
     let crossing = match boundary {
         Boundary::Send => "    ch.send(v);\n",
-        Boundary::TrySend => "    ch.try_send(v);\n",
         Boundary::Spawn => "    SPAWN worker(v);\n",
     };
     let actor = if boundary == Boundary::Spawn {
@@ -253,21 +249,35 @@ fn non_scalar_copy_values_are_rejected_at_every_boundary() {
     }
 }
 
+const SCALARS: [&Value; 8] = [
+    &I64,
+    &I32,
+    &BOOL,
+    &F32,
+    &F64,
+    &HANDLE,
+    &OPTION_I64,
+    &RESULT_I64,
+];
+
 #[test]
-fn scalar_values_are_accepted_at_every_boundary() {
-    for boundary in BOUNDARIES {
-        for value in [
-            &I64,
-            &I32,
-            &BOOL,
-            &F32,
-            &F64,
-            &HANDLE,
-            &OPTION_I64,
-            &RESULT_I64,
-        ] {
-            assert_accepted(boundary, value);
-        }
+fn scalar_values_are_accepted_at_the_spawn_boundary() {
+    for value in SCALARS {
+        assert_accepted(Boundary::Spawn, value);
+    }
+}
+
+/// A26b4-1: a channel send carries `I64` only (the handle is an `I64`).
+#[test]
+fn only_i64_values_are_accepted_at_the_send_boundary() {
+    for value in [&I64, &HANDLE] {
+        assert_accepted(Boundary::Send, value);
+    }
+    for value in [&I32, &BOOL, &F32, &F64, &OPTION_I64, &RESULT_I64] {
+        let source = program(Boundary::Send, value);
+        let (accepted, text) = check("send_non_i64", &source);
+        assert!(!accepted, "{}: accepted\n{text}", value.ty);
+        assert_eq!(codes(&text), vec!["TypeMismatch"], "{}\n{text}", value.ty);
     }
 }
 
@@ -326,10 +336,16 @@ fn accepted_scalar_spawn_and_send_compile_and_run() {
     }
     let spawn = "ACTOR worker(ch: Channel<Sender, Receiver, I64>, n: I64) MULA\n    ch.send(n);\nTAMAT\nfunction main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    SPAWN worker(ch, 41);\n    let got: I64 = ch.recv();\n    PAPAR got;\n    JOIN worker;\n    return 0;\nend\n";
     assert_eq!(compile_and_run("run_spawn", spawn), "41");
-    for (ty, init, expected) in [("Bool", "true", "1"), ("I32", "7", "7")] {
+    // A26b4-1: a channel send carries I64 only (round-trip incl. extremes).
+    for (init, expected) in [
+        ("0", "0"),
+        ("-5", "-5"),
+        ("9223372036854775807", "9223372036854775807"),
+        ("-9223372036854775807 - 1", "-9223372036854775808"),
+    ] {
         let send = format!(
-            "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    let v: {ty} = {init};\n    ch.send(v);\n    let got: I64 = ch.recv();\n    PAPAR got;\n    return 0;\nend\n"
+            "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    let v: I64 = {init};\n    ch.send(v);\n    let got: I64 = ch.recv();\n    PAPAR got;\n    return 0;\nend\n"
         );
-        assert_eq!(compile_and_run("run_send", &send), expected, "{ty}");
+        assert_eq!(compile_and_run("run_send", &send), expected, "{init}");
     }
 }

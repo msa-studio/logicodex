@@ -34,7 +34,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 use support::corpus::{
     build_corpus, class_u_keys, cli, failure_classes, lower_file, rel, renders_key, root, scratch,
-    Class, Item, C0_PATHS,
+    Class, Item, C0_PATHS, INLINE_CHANNEL,
 };
 use support::{property_cases, property_seed};
 
@@ -469,6 +469,53 @@ fn test_file_and_actor_program_rules_hold_on_inline_units() {
         assert_eq!(mismatch, None, "{name}");
         assert_eq!(got, label, "{name}");
         println!("b_q1: inline {name} -> {got} {note:?}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A26b4-1: inline actor programs over every channel operation. Accepted ones
+/// pass `check` and compile with `--profile actor`; rejected ones fail `check`,
+/// so no `check`-accepted program can fail at link (the pre-A26b4-1 hole).
+#[test]
+fn channel_operation_programs_hold_b_q1_on_inline_units() {
+    let dir = scratch("inline_channel_ops");
+    let accepted = INLINE_CHANNEL
+        .into_iter()
+        .enumerate()
+        .map(|(index, text)| (format!("chan_{index}.ldx"), text.to_string()))
+        .collect::<Vec<_>>();
+    for (name, text) in &accepted {
+        let path = dir.join(name);
+        fs::write(&path, text).expect("write inline unit");
+        let (checked, out) = cli(&["check", "--target", "native"], &path, None);
+        assert!(checked, "{name} must pass check\n{out}");
+        let item = Item {
+            source: "inline-channel",
+            label: name.to_string(),
+            path: path.clone(),
+            target: "native",
+            text: None,
+        };
+        let lowered = lower_file(&path).expect("lower inline unit");
+        let class = Class::of(&lowered);
+        let (got, note, mismatch) = run_unit(&item, class, &dir.join("out"));
+        assert_eq!(mismatch, None, "{name}: {got} {note:?}");
+    }
+    let head = "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n";
+    let rejected = [
+        ("chan_try_send.ldx", format!("{head}    let r = ch.try_send(1);\n    return 0;\nend\n")),
+        ("chan_try_recv.ldx", format!("{head}    let r = ch.try_recv();\n    return 0;\nend\n")),
+        ("chan_timeout_recv.ldx", format!("{head}    let r = ch.timeout_recv(10);\n    return 0;\nend\n")),
+        ("chan_send_i32.ldx", format!("{head}    let v: I32 = 7i32;\n    ch.send(v);\n    return 0;\nend\n")),
+        ("chan_send_f64.ldx", format!("{head}    let v: F64 = 1.5;\n    ch.send(v);\n    return 0;\nend\n")),
+        ("chan_send_bool.ldx", format!("{head}    let v: Bool = true;\n    ch.send(v);\n    return 0;\nend\n")),
+        ("chan_msg_i32.ldx", "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I32> = Channel::baru(1);\n    return 0;\nend\n".to_string()),
+    ];
+    for (name, text) in &rejected {
+        let path = dir.join(name);
+        fs::write(&path, text).expect("write inline unit");
+        let (checked, out) = cli(&["check", "--target", "native"], &path, None);
+        assert!(!checked, "{name} must be rejected by check\n{out}");
     }
     let _ = fs::remove_dir_all(&dir);
 }

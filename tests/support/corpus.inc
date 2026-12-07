@@ -33,6 +33,16 @@ pub const C0_PATHS: [&str; 12] = [
     "examples/05_comprehensive.ldx",
 ];
 
+/// Source 7 (A26b4-2 Blocker 5): the accepted inline channel programs of the
+/// B-Q1 `channel_operation_programs_hold_b_q1_on_inline_units` test, so
+/// `no_unknown_after_gate` walks them too.
+pub const INLINE_CHANNEL: [&str; 4] = [
+    "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    ch.send(7);\n    let got: I64 = ch.recv();\n    PAPAR got;\n    return 0;\nend\n",
+    "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    ch.send(0);\n    ch.send(-5);\n    let a: I64 = ch.recv();\n    let b: I64 = ch.recv();\n    PAPAR a;\n    PAPAR b;\n    return 0;\nend\n",
+    "function main() -> I64 begin\n    let ch: Channel<Sender, Receiver, I64> = Channel::baru(2);\n    ch.send(9223372036854775807);\n    ch.send(-9223372036854775807 - 1);\n    let a: I64 = ch.recv();\n    let b: I64 = ch.recv();\n    PAPAR a;\n    PAPAR b;\n    return 0;\nend\n",
+    "function main() -> I64 begin\n    let ch = Channel::baru(1);\n    ch.send(3);\n    let got: I64 = ch.recv();\n    PAPAR got;\n    return 0;\nend\n",
+];
+
 /// Source 6 (Q25-11): inline Bool-returning and Bool-taking programs.
 pub const INLINE_BOOL: [&str; 6] = [
     "function yes() -> Bool begin\n    return true;\nend\nfunction no() -> Bool begin\n    return false;\nend\nfunction gt(a: I64, b: I64) -> Bool begin\n    return a > b;\nend\nfunction main() -> I64 begin\n    let n: I64 = 0;\n    if yes() begin n = n + 1; end\n    if no() begin n = n + 10; end\n    if gt(5, 3) begin n = n + 20; end\n    return n;\nend\n",
@@ -159,6 +169,17 @@ pub fn build_corpus(work: &Path) -> (Vec<Item>, Vec<PathBuf>) {
         inline.push(path);
     }
     add_all("6-inline-bool", inline);
+
+    // Source 7: inline channel programs (A26b4-2 Blocker 5).
+    let channel_dir = work.join("inline_channel");
+    fs::create_dir_all(&channel_dir).expect("inline channel dir");
+    let mut channel = Vec::new();
+    for (i, text) in INLINE_CHANNEL.iter().enumerate() {
+        let path = channel_dir.join(format!("channel_{i:02}.ldx"));
+        fs::write(&path, text).expect("write inline channel");
+        channel.push(path);
+    }
+    add_all("7-inline-channel", channel);
 
     // Source 5: generated programs.
     let gen_dir = work.join("generated");

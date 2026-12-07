@@ -468,6 +468,13 @@
       ],
       "class": "U"
     },
+    "semantic_gate.channel_operation_unavailable": {
+      "en": "Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive",
+      "params": [
+        "op"
+      ],
+      "class": "U"
+    },
     "semantic_gate.implicit_integer_conversion": {
       "en": "Error: Implicit integer conversion is not allowed: expected {expected}, got {actual}; use `as`",
       "params": [
@@ -768,6 +775,13 @@
       "en": "Cross-actor channel capture is not implemented yet. Channel '{name}' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).",
       "params": [
         "name"
+      ],
+      "class": "U"
+    },
+    "hir.channel_message_type_unsupported": {
+      "en": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
+      "params": [
+        "type"
       ],
       "class": "U"
     },
