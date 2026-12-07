@@ -116,10 +116,6 @@ run_gate \
   cargo clippy --all-targets
 
 run_gate \
-  cargo_check \
-  cargo check --all-targets
-
-run_gate \
   release_build \
   cargo build --release
 
