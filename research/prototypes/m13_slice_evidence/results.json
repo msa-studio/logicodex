@@ -1,0 +1,1121 @@
+{
+  "baseline_sha": "f89a066",
+  "c0_acceptance": {
+    "acceptance_rate": "11/12",
+    "accepted": 11,
+    "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+    "corpus_hash_mismatches": [],
+    "correct_rejections": "NOT_YET_VERIFIED",
+    "correct_rejections_reason": "the C0 manifest has no negative cases; negative cases live in repository tests, which this harness does not run",
+    "false_rejections": [],
+    "note": "no mechanical rewrite is recorded, so every rejected valid program is a false rejection (plan 6a.1)",
+    "output_mismatches": [
+      "C0-B-01C"
+    ],
+    "per_case_head": {
+      "C0-B-00": {
+        "compile_exit": 0,
+        "exe_sha256": "28d19f822980e5df4108790a78a2ef2ad251cdeef24304a8e303dbd1ffe7b74c",
+        "object_sha256": "9d852f7b19cea66d13b88d9a7408e10a5ce19a1fb2039628a737d0e521764ab7",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 26
+      },
+      "C0-B-01A": {
+        "compile_exit": 0,
+        "exe_sha256": "401c6092edca1d2b2697d588cad2afe2ed9cfd6fb9db7df81c9ba8f2d7291a4c",
+        "object_sha256": "c7145654a6731e7d9de016230e766a5230088b767a55e0bbae5548b7cab65878",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 74
+      },
+      "C0-B-01B": {
+        "compile_exit": 0,
+        "exe_sha256": "1a8b3acb255ccb6ec93ecd7b14ba8f1a4436eef8acc19ade884100fbc6c0c621",
+        "object_sha256": "1380c5bd3731b6259bab00ef90f04a666d8544cf31d9a85dbb195da64ca6301e",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 138
+      },
+      "C0-B-01C": {
+        "compile_exit": 0,
+        "exe_sha256": "7a752d901c141798dc0a42051ec68e5638ee8bac06a68026c7e4bedabf1865e2",
+        "object_sha256": "f6f3c2c9b23c6abdf37b4cf2a959ea93e6d9b9a0e6812e58be15555b8b783987",
+        "outcome": "OUTPUT_MISMATCH",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": false,
+        "text_bytes": 74
+      },
+      "C0-B-02A": {
+        "compile_exit": 0,
+        "exe_sha256": "377da6e56cd75b999d1b3bdc5c2d0b351f49833fd71fd217089de42a8ef07b00",
+        "object_sha256": "0311309d66a0a0c5482951d0b4c63d2587a7c95fb48c77dbf1e942071fd29e6d",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 58
+      },
+      "C0-B-02B": {
+        "compile_exit": 0,
+        "exe_sha256": "28a65b1cd20eef2d60c61e545beaa2853d1e63a2f5ab35518d1d4227bf011536",
+        "object_sha256": "07296ce53a98b4883228bcdc94d2d79ad42ea6f8763e458fd7df8660796eb897",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 58
+      },
+      "C0-B-02C": {
+        "compile_exit": 0,
+        "exe_sha256": "d7a2a4ec69d605dcfc3ce06542e9eb4580024f0fd120fae99b3317035bd02191",
+        "object_sha256": "62137d285ae969994faa387c803bd3da99ad455940ce4bf440cb996da48117c7",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 74
+      },
+      "C0-B-03A": {
+        "compile_exit": 0,
+        "exe_sha256": "227d5f67d02ed3453d95e06187f8bfef52e77351854c5adbd2de0e5401c3560b",
+        "object_sha256": "d6df66c6e0c92fcdc0a05fab910cf782f652a87e24b12d606faeee4b1ad4cd95",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 58
+      },
+      "C0-B-03B": {
+        "compile_exit": 0,
+        "exe_sha256": "bb5b6167ea4379db8533a69d3a943fe61dfdd348e8cdc3ebf1c9dd1225da7f33",
+        "object_sha256": "465c1a1511ec10a38c5c976529b5ecfb59adb840d93d371e478ca062869407a7",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 90
+      },
+      "C0-B-04A": {
+        "compile_exit": 0,
+        "exe_sha256": "724388297851943fdb1d3df8c9ba410c3f56477ceef92e3c2562b1ff57cea8c2",
+        "object_sha256": "4f73ca766163db4b9b4afb79e75c001315a98bb8c286a8521418534febe1d1a7",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 74
+      },
+      "C0-B-04B": {
+        "compile_exit": 0,
+        "exe_sha256": "9b95208cd32f05aa054110c2fcdef00018a086c2de8549657473eed5900b19c6",
+        "object_sha256": "73f0ba7035049febb5914fe767dcf0ed08a3ad40731f42fb38cada73a66e0749",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 74
+      },
+      "C0-B-05": {
+        "compile_exit": 0,
+        "exe_sha256": "f8c156a1b5133ecba284b0d8012acf00c3504384ee2758bdbef31e773cd82130",
+        "object_sha256": "0486f13b67dda1f399f5edff55affee397eeca8cdab5a640cc36474d9e85d978",
+        "outcome": "ACCEPTED",
+        "peak_rss_kb": 22624,
+        "run_exit": 0,
+        "source_sha_ok": true,
+        "stderr_match": true,
+        "stdout_match": true,
+        "text_bytes": 138
+      }
+    },
+    "reason": "positive C0 cases did not all pass: ['C0-B-01C']",
+    "rewrites_recorded": 0,
+    "status": "BLOCKED",
+    "total": 12
+  },
+  "claims": {
+    "memory_model_selected": false,
+    "native_performance_claim": false,
+    "production_compiler_changed": false,
+    "stage_b_closed": false
+  },
+  "determinism": {
+    "identical": true,
+    "reruns": 3,
+    "status": "MEASURED",
+    "view_sha256": [
+      "e24e32daa80029854f82edcd5e74d0f17d85d3e27ccd71f09bfe195f85ccc559",
+      "e24e32daa80029854f82edcd5e74d0f17d85d3e27ccd71f09bfe195f85ccc559",
+      "e24e32daa80029854f82edcd5e74d0f17d85d3e27ccd71f09bfe195f85ccc559"
+    ]
+  },
+  "evidence_class": "M13_SLICE_NATIVE_EVIDENCE_PR27",
+  "evidence_hashes": {
+    "compiler": "2cb5a24e9a7c40037c03ea1cb6583c052fac27ebcdc00fd31b2d8f6797abb4c1",
+    "fixtures": {
+      "fail_1001.ldx": "c3813a97af195d7d02680148f68b37b2800d0f38ace55c87a64d7b46e530953f",
+      "fail_1002.ldx": "5ae782a56db486ced57b387a1fd121f94b4550a05aa7d5a6348a3fc2b2aed193",
+      "fail_1003.ldx": "e297616dc9e97f7663b644475edf77327468322d2e500d90c7e12b77ccb20164",
+      "fail_1004.ldx": "d3f8f3f12b3cab328e4d80882b845e47125ffb50c52ed669f9697612b67b2b05",
+      "fail_1005.ldx": "2c166941cb14f4e85a7d7a64f51567027b47e64fecca691f00f09222fb2c9971",
+      "float_ops.ldx": "ea9e592762bbdf7c490fb3e0dd2b236d365e4e8cbc98da67e1a2d0b8c0136ecb",
+      "option_text.ldx": "6e8108a7fee1fc6f1353422008df8a0ed825e243090f9b9752f68c566b22a618",
+      "pass_freestanding.ldx": "75ee7a7bf51acf3e895fa0017cca837d054d2504278203d555723aeeaab12a74",
+      "struct_text.ldx": "bbe75a45a5c985d20638298b175d9ad97a8bb15d8da15a89f5ecafb315790ca8"
+    },
+    "harness": "b2644a1266dfba54f56c8670446ed226759be29e9ff73ceca1e6fe11c2a659c5",
+    "layout_probe": "4eb4bcf16baa5ee628d834ab2871c85fb3b9677c310f940efce498bb639a60c0",
+    "manifest": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd"
+  },
+  "execution_sha": "bf8e5a85740345688fe0d30b9edcb61804fa5acb",
+  "float_bit_carry": {
+    "functions": {
+      "addf32": {
+        "bitcast": 6,
+        "carry_instrs_per_float_op": 12.0,
+        "carry_instrs_total": 12,
+        "float_ops": 1,
+        "trunc": 3,
+        "zext": 3
+      },
+      "addf64": {
+        "bitcast": 6,
+        "carry_instrs_per_float_op": 6.0,
+        "carry_instrs_total": 6,
+        "float_ops": 1,
+        "trunc": 0,
+        "zext": 0
+      }
+    },
+    "kind": "static IR instruction counts for one binary op per type (callee only); not timing",
+    "status": "MEASURED"
+  },
+  "freestanding_runtime_ids": {
+    "cases": {
+      "fail_1001": {
+        "command_contract": "compile fixtures/fail_1001.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "executed": true,
+        "exit_code": -4,
+        "ir_has_llvm_trap": true,
+        "matches_expected_trap": true,
+        "object_has_ud2": true,
+        "object_sha256": "56c17f8c0db687b1a61382be04679401b7b5faba9846a72ee555a8bbcb4e0d83",
+        "observed": "SIGILL (llvm.trap -> ud2)",
+        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "runtime_id": 1001,
+        "status": "NOT_YET_VERIFIED",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "undefined_symbols": []
+      },
+      "fail_1002": {
+        "command_contract": "compile fixtures/fail_1002.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "executed": true,
+        "exit_code": -4,
+        "ir_has_llvm_trap": true,
+        "matches_expected_trap": true,
+        "object_has_ud2": true,
+        "object_sha256": "56054ddd199f2d82da6ca288817573bdbcfadc24a39db5ab5841f1b3d305fa7a",
+        "observed": "SIGILL (llvm.trap -> ud2)",
+        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "runtime_id": 1002,
+        "status": "NOT_YET_VERIFIED",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "undefined_symbols": []
+      },
+      "fail_1003": {
+        "command_contract": "compile fixtures/fail_1003.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "executed": true,
+        "exit_code": -4,
+        "ir_has_llvm_trap": true,
+        "matches_expected_trap": true,
+        "object_has_ud2": true,
+        "object_sha256": "1d54c1b4feb7052b22a50560604192cb8a0a3033923dcddb1d563b88a01f4821",
+        "observed": "SIGILL (llvm.trap -> ud2)",
+        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "runtime_id": 1003,
+        "status": "NOT_YET_VERIFIED",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "undefined_symbols": []
+      },
+      "fail_1004": {
+        "command_contract": "compile fixtures/fail_1004.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "executed": true,
+        "exit_code": -4,
+        "ir_has_llvm_trap": true,
+        "matches_expected_trap": true,
+        "object_has_ud2": true,
+        "object_sha256": "6298482382361b817833398a76e46540104d1c1726a0074228f58a8196233300",
+        "observed": "SIGILL (llvm.trap -> ud2)",
+        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "runtime_id": 1004,
+        "status": "NOT_YET_VERIFIED",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "undefined_symbols": []
+      },
+      "fail_1005": {
+        "command_contract": "compile fixtures/fail_1005.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "executed": true,
+        "exit_code": -4,
+        "ir_has_llvm_trap": true,
+        "matches_expected_trap": true,
+        "object_has_ud2": true,
+        "object_sha256": "df55349d751c8a91d8f3e03f6c1cfaa5c9b364666ee3d359e33bc49ca6f62bcf",
+        "observed": "SIGILL (llvm.trap -> ud2)",
+        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "runtime_id": 1005,
+        "status": "NOT_YET_VERIFIED",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "undefined_symbols": []
+      },
+      "pass_freestanding": {
+        "executed": true,
+        "exit_code": 20,
+        "ir_has_llvm_trap": true,
+        "matches_expected_normal_exit": true,
+        "normal_exit_expected": true,
+        "object_has_ud2": true,
+        "object_sha256": "ed23fff6b0e82444a0fdf26dec65b2f3176bc20c68a55a78d469d9ded8513f34",
+        "observed": "exit 20",
+        "runtime_id": 0,
+        "status": "MEASURED",
+        "stderr_bytes": 0,
+        "stdout_bytes": 0,
+        "undefined_symbols": []
+      }
+    },
+    "command_contract": "compile fixtures/fail_1001.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+    "evidence_class": "Linux x86_64 execution of freestanding objects under a minimal _start stub (no QEMU); failure is an llvm.trap, not the hosted logicodex-rt record",
+    "reason": "freestanding runtime IDs has non-measured child measurements",
+    "status": "NOT_YET_VERIFIED",
+    "stub_asm": ".globl _start\n_start:\n  call main\n  mov %eax, %edi\n  mov $60, %eax\n  syscall\n"
+  },
+  "head_compiler_provenance": {
+    "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+    "reason": "compiler binary hash is recorded, but source-commit-to-binary provenance is not authenticated",
+    "status": "NOT_YET_VERIFIED"
+  },
+  "ir_checks": {
+    "cases": {
+      "fail_1001": {
+        "ir_sha256": "0336cd168b321157d4e029352bde548d0c1542f9a37d7905d62f3413e979377e",
+        "main_check_sites": 2,
+        "main_conditional_branches": 1,
+        "main_failure_calls": 1,
+        "main_memory_ops": 9,
+        "status": "MEASURED"
+      },
+      "fail_1002": {
+        "ir_sha256": "baac1c526819a7e0d13e1a89be9e5768e56eca306723a4e1aea6abcf41cf0483",
+        "main_check_sites": 6,
+        "main_conditional_branches": 3,
+        "main_failure_calls": 3,
+        "main_memory_ops": 33,
+        "status": "MEASURED"
+      },
+      "fail_1003": {
+        "ir_sha256": "2e5afa30542e5cea1dd290a30435e8265e12c2e518491b846f5be872773b0379",
+        "main_check_sites": 6,
+        "main_conditional_branches": 3,
+        "main_failure_calls": 3,
+        "main_memory_ops": 33,
+        "status": "MEASURED"
+      },
+      "fail_1004": {
+        "ir_sha256": "ee86e6825e1337a0fa8418c907027b1481a0be2be37ea504db84f02d7e6d2f9e",
+        "main_check_sites": 5,
+        "main_conditional_branches": 3,
+        "main_failure_calls": 2,
+        "main_memory_ops": 29,
+        "status": "MEASURED"
+      },
+      "fail_1005": {
+        "ir_sha256": "3da920c7eab72dffe0f039224668faecdb3713042ccf16326469e844940b9e52",
+        "main_check_sites": 1,
+        "main_conditional_branches": 0,
+        "main_failure_calls": 1,
+        "main_memory_ops": 5,
+        "status": "MEASURED"
+      },
+      "option_text": {
+        "ir_sha256": "575c224be5161911f28b27ca2aeb9ead354e39daf268bc7dea0677cc251874e8",
+        "main_check_sites": 0,
+        "main_conditional_branches": 0,
+        "main_failure_calls": 0,
+        "main_memory_ops": 12,
+        "status": "MEASURED"
+      },
+      "struct_text": {
+        "ir_sha256": "c0ee7df6ddb7d6f380bc99f9e53ca9b0d01137ab96c92018d90669f06e407269",
+        "main_check_sites": 0,
+        "main_conditional_branches": 0,
+        "main_failure_calls": 0,
+        "main_memory_ops": 13,
+        "status": "MEASURED"
+      }
+    },
+    "check_definition": "conditional branches plus calls to @__logicodex_* failure functions",
+    "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+    "kind": "static IR counts in @main, not dynamic execution counts",
+    "memory_op_definition": "getelementptr + load + store",
+    "reason": null,
+    "status": "MEASURED"
+  },
+  "lg001_array_by_value": {
+    "frame_note": "frames above 4 KiB are a freestanding risk; no limit is set here (AUD4 section 5)",
+    "kind": "static IR counts and disassembly frame sizes; dynamic bytes copied are not measured",
+    "reason": null,
+    "sizes": {
+      "1024": {
+        "array_bytes": 8192,
+        "freestanding": {
+          "frame_over_4KiB": true,
+          "ir_array_aggregate_load_store_sites": 0,
+          "ir_array_allocas_in_functions": {
+            "main": 2,
+            "mk": 1,
+            "take": 1
+          },
+          "ir_memcpy_bytes_static": 0,
+          "ir_memcpy_sites": 0,
+          "max_frame_bytes": 16392,
+          "stack_frames_bytes": {
+            "main": 16392,
+            "mk": 8064,
+            "take": 8064
+          },
+          "status": "MEASURED"
+        },
+        "hosted": {
+          "frame_over_4KiB": true,
+          "ir_array_aggregate_load_store_sites": 0,
+          "ir_array_allocas_in_functions": {
+            "main": 2,
+            "mk": 1,
+            "take": 1
+          },
+          "ir_memcpy_bytes_static": 0,
+          "ir_memcpy_sites": 0,
+          "max_frame_bytes": 16392,
+          "stack_frames_bytes": {
+            "main": 16392,
+            "mk": 8064,
+            "take": 8064
+          },
+          "status": "MEASURED"
+        }
+      },
+      "512": {
+        "array_bytes": 4096,
+        "freestanding": {
+          "frame_over_4KiB": true,
+          "ir_array_aggregate_load_store_sites": 0,
+          "ir_array_allocas_in_functions": {
+            "main": 2,
+            "mk": 1,
+            "take": 1
+          },
+          "ir_memcpy_bytes_static": 0,
+          "ir_memcpy_sites": 0,
+          "max_frame_bytes": 8200,
+          "stack_frames_bytes": {
+            "main": 8200,
+            "mk": 3968,
+            "take": 3968
+          },
+          "status": "MEASURED"
+        },
+        "hosted": {
+          "frame_over_4KiB": true,
+          "ir_array_aggregate_load_store_sites": 0,
+          "ir_array_allocas_in_functions": {
+            "main": 2,
+            "mk": 1,
+            "take": 1
+          },
+          "ir_memcpy_bytes_static": 0,
+          "ir_memcpy_sites": 0,
+          "max_frame_bytes": 8200,
+          "stack_frames_bytes": {
+            "main": 8200,
+            "mk": 3968,
+            "take": 3968
+          },
+          "status": "MEASURED"
+        }
+      },
+      "64": {
+        "array_bytes": 512,
+        "freestanding": {
+          "frame_over_4KiB": false,
+          "ir_array_aggregate_load_store_sites": 0,
+          "ir_array_allocas_in_functions": {
+            "main": 2,
+            "mk": 1,
+            "take": 1
+          },
+          "ir_memcpy_bytes_static": 0,
+          "ir_memcpy_sites": 0,
+          "max_frame_bytes": 1032,
+          "stack_frames_bytes": {
+            "main": 1032,
+            "mk": 384,
+            "take": 384
+          },
+          "status": "MEASURED"
+        },
+        "hosted": {
+          "frame_over_4KiB": false,
+          "ir_array_aggregate_load_store_sites": 0,
+          "ir_array_allocas_in_functions": {
+            "main": 2,
+            "mk": 1,
+            "take": 1
+          },
+          "ir_memcpy_bytes_static": 0,
+          "ir_memcpy_sites": 0,
+          "max_frame_bytes": 1032,
+          "stack_frames_bytes": {
+            "main": 1032,
+            "mk": 384,
+            "take": 384
+          },
+          "status": "MEASURED"
+        }
+      }
+    },
+    "status": "MEASURED"
+  },
+  "metadata_bytes": {
+    "caveats": [
+      "LayoutEngine reports Option<T> as pointer-sized (transitional scalar ABI), so its Option row is NOT an inline-text size; the IR types above are the codegen view.",
+      "No 32-bit codegen target exists in --target (x86_64/aarch64/riscv64 only); 32-bit IR/object size is NOT_YET_VERIFIED, only LayoutEngine 32-bit is measured."
+    ],
+    "command_contract": "rustc +<toolchain> --edition 2021 layout_probe.rs --extern logicodex=<target>/debug/liblogicodex.rlib -L dependency=<each target/debug/build/*/*/out> -L native=<raylib libdir> -C link-arg=-fuse-ld=bfd",
+    "header_measurement": {
+      "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+      "reason": "runtime representation/header width is not exposed by LayoutEngine",
+      "status": "NOT_YET_VERIFIED"
+    },
+    "header_source": "not measured; the probe reports LayoutEngine struct sizes only",
+    "ir_struct_types_64bit_only": {
+      "option_text": [],
+      "struct_text": []
+    },
+    "layout_engine_32_and_64": {
+      "command_contract": "rustc +<toolchain> --edition 2021 layout_probe.rs --extern logicodex=<target>/debug/liblogicodex.rlib -L dependency=<each target/debug/build/*/*/out> -L native=<raylib libdir> -C link-arg=-fuse-ld=bfd",
+      "rows": [
+        {
+          "capacity": 1,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 32,
+          "str_n_header_bytes": null,
+          "str_n_size": 8,
+          "struct_i64_option_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_option_text": {
+            "align": 4,
+            "size": 4
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 8
+          },
+          "struct_text_i64": {
+            "align": 4,
+            "size": 16
+          }
+        },
+        {
+          "capacity": 4,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 32,
+          "str_n_header_bytes": null,
+          "str_n_size": 8,
+          "struct_i64_option_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_option_text": {
+            "align": 4,
+            "size": 4
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 8
+          },
+          "struct_text_i64": {
+            "align": 4,
+            "size": 16
+          }
+        },
+        {
+          "capacity": 8,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 32,
+          "str_n_header_bytes": null,
+          "str_n_size": 12,
+          "struct_i64_option_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_option_text": {
+            "align": 4,
+            "size": 4
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_text_i64": {
+            "align": 4,
+            "size": 20
+          }
+        },
+        {
+          "capacity": 16,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 32,
+          "str_n_header_bytes": null,
+          "str_n_size": 20,
+          "struct_i64_option_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_option_text": {
+            "align": 4,
+            "size": 4
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 20
+          },
+          "struct_text_i64": {
+            "align": 4,
+            "size": 28
+          }
+        },
+        {
+          "capacity": 64,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 32,
+          "str_n_header_bytes": null,
+          "str_n_size": 68,
+          "struct_i64_option_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_option_text": {
+            "align": 4,
+            "size": 4
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 68
+          },
+          "struct_text_i64": {
+            "align": 4,
+            "size": 76
+          }
+        },
+        {
+          "capacity": 255,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 32,
+          "str_n_header_bytes": null,
+          "str_n_size": 260,
+          "struct_i64_option_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_option_text": {
+            "align": 4,
+            "size": 4
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 260
+          },
+          "struct_text_i64": {
+            "align": 4,
+            "size": 268
+          }
+        },
+        {
+          "capacity": 1,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 64,
+          "str_n_header_bytes": null,
+          "str_n_size": 8,
+          "struct_i64_option_text": {
+            "align": 8,
+            "size": 16
+          },
+          "struct_option_text": {
+            "align": 8,
+            "size": 8
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 8
+          },
+          "struct_text_i64": {
+            "align": 8,
+            "size": 16
+          }
+        },
+        {
+          "capacity": 4,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 64,
+          "str_n_header_bytes": null,
+          "str_n_size": 8,
+          "struct_i64_option_text": {
+            "align": 8,
+            "size": 16
+          },
+          "struct_option_text": {
+            "align": 8,
+            "size": 8
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 8
+          },
+          "struct_text_i64": {
+            "align": 8,
+            "size": 16
+          }
+        },
+        {
+          "capacity": 8,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 64,
+          "str_n_header_bytes": null,
+          "str_n_size": 12,
+          "struct_i64_option_text": {
+            "align": 8,
+            "size": 16
+          },
+          "struct_option_text": {
+            "align": 8,
+            "size": 8
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 12
+          },
+          "struct_text_i64": {
+            "align": 8,
+            "size": 24
+          }
+        },
+        {
+          "capacity": 16,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 64,
+          "str_n_header_bytes": null,
+          "str_n_size": 20,
+          "struct_i64_option_text": {
+            "align": 8,
+            "size": 16
+          },
+          "struct_option_text": {
+            "align": 8,
+            "size": 8
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 20
+          },
+          "struct_text_i64": {
+            "align": 8,
+            "size": 32
+          }
+        },
+        {
+          "capacity": 64,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 64,
+          "str_n_header_bytes": null,
+          "str_n_size": 68,
+          "struct_i64_option_text": {
+            "align": 8,
+            "size": 16
+          },
+          "struct_option_text": {
+            "align": 8,
+            "size": 8
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 68
+          },
+          "struct_text_i64": {
+            "align": 8,
+            "size": 80
+          }
+        },
+        {
+          "capacity": 255,
+          "header_bytes_status": "NOT_YET_VERIFIED",
+          "pointer_bits": 64,
+          "str_n_header_bytes": null,
+          "str_n_size": 260,
+          "struct_i64_option_text": {
+            "align": 8,
+            "size": 16
+          },
+          "struct_option_text": {
+            "align": 8,
+            "size": 8
+          },
+          "struct_text": {
+            "align": 4,
+            "size": 260
+          },
+          "struct_text_i64": {
+            "align": 8,
+            "size": 272
+          }
+        }
+      ],
+      "status": "MEASURED"
+    },
+    "reason": "metadata evidence has non-measured child measurements",
+    "status": "NOT_YET_VERIFIED",
+    "str_n_header_bytes": null
+  },
+  "nq": {
+    "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+    "lanes": {
+      "NQ-01": {
+        "command_contract": "cargo test --locked semantic_gate",
+        "reason": "semantic_gate routing is not measured by this harness",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-02": {
+        "command_contract": "cargo test --locked hir",
+        "reason": "HIR canonical representation is not measured by this harness",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-03": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "LayoutEngine 32/64-bit sizes measured, but target propagation to codegen is not tested",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-04": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "LayoutEngine checked arithmetic is not measured here",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-05": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "LLVM IR and objects emitted for the C0 corpus and fixtures; this is lowering evidence for the corpus only",
+        "status": "MEASURED"
+      },
+      "NQ-06": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "ABI evidence is limited to the LG-001 static counts; no cross-ABI call is exercised",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-07": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "freestanding objects checked for undefined symbols and executed under a stub; see freestanding_runtime_ids",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-08": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "deterministic checked failure measured directly against D1 (OD-RFP-1 is IN_FORCE, decided in stage-b-decisions-final.json): fixtures 1001-1005 each produce the D1 freestanding llvm.trap (observed SIGILL/ud2) identically across reruns, and pass_freestanding produces the expected normal exit; see freestanding_runtime_ids.cases. This measures that the checked failure fires deterministically per D1, not that the specific runtime ID is distinguishable in the emitted artifact (that remains NOT_YET_VERIFIED under freestanding_runtime_ids, a separate claim)",
+        "status": "MEASURED"
+      },
+      "NQ-09": {
+        "command_contract": "cargo test --locked ownership aliasing lifetime",
+        "reason": "ownership/aliasing/lifetime safety needs affine/SCR evidence; not re-run here",
+        "status": "NOT_YET_VERIFIED"
+      },
+      "NQ-10": {
+        "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --baseline-compiler <native-compiler> --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+        "reason": "host-vs-native parity is not measured; hosted C0 results only",
+        "status": "NOT_YET_VERIFIED"
+      }
+    },
+    "reason": "NQ lanes has non-measured child measurements",
+    "status": "NOT_YET_VERIFIED"
+  },
+  "peak_rss": {
+    "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+    "compiler_peak_rss": {
+      "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+      "reason": "peak RSS is recorded for produced hosted programs only; baseline M00 comparison is not available",
+      "status": "NOT_YET_VERIFIED"
+    },
+    "max": 197984,
+    "per_case": {
+      "C0-B-00": 197984,
+      "C0-B-01A": 197984,
+      "C0-B-01B": 197984,
+      "C0-B-01C": 197984,
+      "C0-B-02A": 197984,
+      "C0-B-02B": 197984,
+      "C0-B-02C": 197984,
+      "C0-B-03A": 197984,
+      "C0-B-03B": 197984,
+      "C0-B-04A": 197984,
+      "C0-B-04B": 197984,
+      "C0-B-05": 197984
+    },
+    "per_rerun": [
+      {
+        "C0-B-00": 22624,
+        "C0-B-01A": 22624,
+        "C0-B-01B": 22624,
+        "C0-B-01C": 22624,
+        "C0-B-02A": 22624,
+        "C0-B-02B": 22624,
+        "C0-B-02C": 22624,
+        "C0-B-03A": 22624,
+        "C0-B-03B": 22624,
+        "C0-B-04A": 22624,
+        "C0-B-04B": 22624,
+        "C0-B-05": 22624
+      },
+      {
+        "C0-B-00": 197216,
+        "C0-B-01A": 197216,
+        "C0-B-01B": 197216,
+        "C0-B-01C": 197216,
+        "C0-B-02A": 197216,
+        "C0-B-02B": 197216,
+        "C0-B-02C": 197216,
+        "C0-B-03A": 197216,
+        "C0-B-03B": 197216,
+        "C0-B-04A": 197216,
+        "C0-B-04B": 197216,
+        "C0-B-05": 197216
+      },
+      {
+        "C0-B-00": 197984,
+        "C0-B-01A": 197984,
+        "C0-B-01B": 197984,
+        "C0-B-01C": 197984,
+        "C0-B-02A": 197984,
+        "C0-B-02B": 197984,
+        "C0-B-02C": 197984,
+        "C0-B-03A": 197984,
+        "C0-B-03B": 197984,
+        "C0-B-04A": 197984,
+        "C0-B-04B": 197984,
+        "C0-B-05": 197984
+      }
+    ],
+    "reason": "ru_maxrss is contaminated by the long-lived Python harness across reruns; no isolated target-process RSS claim is made",
+    "status": "NOT_YET_VERIFIED",
+    "unit": "KiB (raw ru_maxrss observations; not an isolated program measurement)"
+  },
+  "q": {
+    "formula": "q = max(lines/600, files/8)",
+    "missing_prs": [],
+    "pr_list_is_harness_default": true,
+    "pr_list_owner_confirmation": {
+      "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+      "reason": "PR list is a harness default and has not received owner confirmation",
+      "status": "NOT_YET_VERIFIED"
+    },
+    "prs": {
+      "149": {
+        "all_files": 16,
+        "all_lines": 937,
+        "commit": "184c325fdba4",
+        "q_all": 2.0,
+        "q_source": 0.875,
+        "source_files": 7,
+        "source_lines": 415,
+        "subject": "feat: implement D7 parameter passing modes (#149)"
+      },
+      "150": {
+        "all_files": 24,
+        "all_lines": 2583,
+        "commit": "7bb052e2f6d9",
+        "q_all": 4.305,
+        "q_source": 1.595,
+        "source_files": 10,
+        "source_lines": 957,
+        "subject": "feat: implement D8 owned fixed-capacity text (#150)"
+      },
+      "156": {
+        "all_files": 6,
+        "all_lines": 504,
+        "commit": "bcf13a14b9c4",
+        "q_all": 0.84,
+        "q_source": 0.25,
+        "source_files": 2,
+        "source_lines": 63,
+        "subject": "feat: close Stage B memory soundness gaps (#156)"
+      },
+      "157": {
+        "all_files": 15,
+        "all_lines": 1597,
+        "commit": "80c856f0b64f",
+        "q_all": 2.662,
+        "q_source": 1.51,
+        "source_files": 4,
+        "source_lines": 906,
+        "subject": "feat: implement Stage B text operations (#157)"
+      },
+      "163": {
+        "all_files": 12,
+        "all_lines": 1648,
+        "commit": "82692cfa317c",
+        "q_all": 2.747,
+        "q_source": 1.2,
+        "source_files": 4,
+        "source_lines": 720,
+        "subject": "feat: add generic Option Result and IoError (#163)"
+      },
+      "166": {
+        "all_files": 9,
+        "all_lines": 498,
+        "commit": "2ad6e41a7441",
+        "q_all": 1.125,
+        "q_source": 0.375,
+        "source_files": 3,
+        "source_lines": 73,
+        "subject": "feat: add core.array Stage 1 (#166)"
+      }
+    },
+    "source_definition": "q_source counts only src/** (tests and docs excluded, per A7-1); q_all counts every changed file",
+    "status": "MEASURED"
+  },
+  "schema": "logicodex.pr27.m13_slice_evidence.v1",
+  "text_delta": {
+    "baseline_c0_summary": {
+      "acceptance_rate": "12/12",
+      "accepted": 12,
+      "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
+      "corpus_hash_mismatches": [],
+      "correct_rejections": "NOT_YET_VERIFIED",
+      "correct_rejections_reason": "the C0 manifest has no negative cases; negative cases live in repository tests, which this harness does not run",
+      "false_rejections": [],
+      "note": "no mechanical rewrite is recorded, so every rejected valid program is a false rejection (plan 6a.1)",
+      "output_mismatches": [],
+      "reason": null,
+      "rewrites_recorded": 0,
+      "status": "MEASURED",
+      "total": 12
+    },
+    "baseline_compiler_sha256": "445e001b7562b53a625b8bdb18533ee185b467bd580de7f6ff9ecdf35417e397",
+    "baseline_root_commit": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
+    "baseline_sha": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
+    "caveat": "both compilers compile the HEAD corpus sources; C0 .text only, one host",
+    "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler <head>/logicodex --baseline-compiler <f89a066-build>/logicodex --baseline-root <f89a066-source> --baseline-provenance provenance.json --output-dir <empty dir> --json-out results.json",
+    "per_case": {
+      "C0-B-00": {
+        "baseline": 26,
+        "delta": 0,
+        "head": 26
+      },
+      "C0-B-01A": {
+        "baseline": 90,
+        "delta": -16,
+        "head": 74
+      },
+      "C0-B-01B": {
+        "baseline": 154,
+        "delta": -16,
+        "head": 138
+      },
+      "C0-B-01C": {
+        "baseline": 90,
+        "delta": -16,
+        "head": 74
+      },
+      "C0-B-02A": {
+        "baseline": 58,
+        "delta": 0,
+        "head": 58
+      },
+      "C0-B-02B": {
+        "baseline": 58,
+        "delta": 0,
+        "head": 58
+      },
+      "C0-B-02C": {
+        "baseline": 74,
+        "delta": 0,
+        "head": 74
+      },
+      "C0-B-03A": {
+        "baseline": 74,
+        "delta": -16,
+        "head": 58
+      },
+      "C0-B-03B": {
+        "baseline": 106,
+        "delta": -16,
+        "head": 90
+      },
+      "C0-B-04A": {
+        "baseline": 74,
+        "delta": 0,
+        "head": 74
+      },
+      "C0-B-04B": {
+        "baseline": 90,
+        "delta": -16,
+        "head": 74
+      },
+      "C0-B-05": {
+        "baseline": 138,
+        "delta": 0,
+        "head": 138
+      }
+    },
+    "reason": null,
+    "status": "MEASURED",
+    "tool": "llvm-size -A -x (.text)",
+    "total_baseline": 1032,
+    "total_delta": -96,
+    "total_head": 936
+  },
+  "toolchain": {
+    "llvm_size": true,
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+  }
+}
