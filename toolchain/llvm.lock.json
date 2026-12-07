@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "description": "Single source of truth for the pinned LLVM toolchain used by Logicodex CI, release and local development (TC-2, A-TC2-1, A-TC2-2). CI, release.yml's Linux jobs, scripts/dev/install_llvm_pinned.sh and the version-reference hygiene scanner all read this file; no LLVM version, URL or SHA-256 is hard-coded elsewhere.",
+  "llvm_version": "23.1.7",
+  "source": "official llvm/llvm-project GitHub release archive, verified by SHA-256 and a Sigstore/SLSA attestation (A-TC2-1 Option 2)",
+  "release_tag": "llvmorg-23.1.7",
+  "release_commit": "6532c21545b74e8dbc62183785d397da73e2442e",
+  "platforms": {
+    "linux-x64": {
+      "status": "pinned",
+      "asset_name": "LLVM-23.1.7-Linux-X64.tar.xz",
+      "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.xz",
+      "sha256": "18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78",
+      "attestation_bundle_name": "LLVM-23.1.7-Linux-X64.tar.xz.jsonl",
+      "attestation_bundle_url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-Linux-X64.tar.xz.jsonl",
+      "attestation_repo": "llvm/llvm-project",
+      "archive_root_dir": "LLVM-23.1.7-Linux-X64",
+      "contents_check": {
+        "checked_at": "2026-12-08",
+        "llvm_config_version": "23.1.7",
+        "static_lib_count": 222,
+        "shared_mode": "static",
+        "includes_clang": true,
+        "includes_libclang": true,
+        "includes_polly": true,
+        "system_libs_required": ["-lrt", "-ldl", "-lm", "-lz", "/usr/lib/x86_64-linux-gnu/libzstd.a", "-lxml2"],
+        "note": "libzstd.a and the other system_libs_required stay apt packages per A-TC2-1 section 3.6; only llvm-23-dev/libclang-23-dev/libpolly-23-dev move to this pinned archive"
+      }
+    },
+    "macos": {
+      "status": "deferred",
+      "reason": "llvm-project has never published an official macOS-Intel (x86_64) archive for any 23.1.x release, and the two most recent releases (23.1.6, 23.1.7) publish no macOS archive of either architecture. No single release covers both platforms release.yml builds for macOS.",
+      "record": "docs/governance/stage-b-tc2-amendment-a-tc2-2.md",
+      "current_source": "MacPorts llvm-23 (accepted residual R-TC-1, pinned at the MacPorts package version), unchanged by TC-2",
+      "recheck_at": "PR-30 candidate preparation"
+    }
+  }
+}

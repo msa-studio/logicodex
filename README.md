@@ -105,6 +105,10 @@ issue links remain in `ROADMAP_v2.md` as provenance only.
 ## Quick start
 
 ```bash
+# Linux x86_64: install the pinned LLVM and export its llvm-sys variables
+# (details in CONTRIBUTING.md; macOS: see CONTRIBUTING.md)
+eval "$(scripts/dev/install_llvm_pinned.sh)"
+
 # Build the compiler (the v1_30 feature is required)
 cargo build
 

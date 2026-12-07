@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import re
@@ -107,22 +108,65 @@ RELEASE_VERIFY_LINES = (
     "[[ \"$(cargo --version | awk '{print $2}')\" == '1.100.0' ]]",
 )
 
-RELEASE_LINUX_ENV = {
-    "LLVM_SYS_231_PREFIX": "/usr/lib/llvm-23",
-    "LLVM_CONFIG_PATH": "/usr/lib/llvm-23/bin/llvm-config",
-    "RUSTFLAGS": "-L/usr/lib/llvm-23/lib",
-}
-
-RELEASE_LINUX_INSTALL_LINES = (
-    "sudo apt-get install -y llvm-23-dev libclang-23-dev "
-    "libpolly-23-dev libzstd-dev pkg-config",
-    '[[ "$version" =~ ^1:23\\.1\\.8~ ]]',
-    "[[ \"$(/usr/lib/llvm-23/bin/llvm-config --version)\" "
-    "== '23.1.8' ]]",
+# TC-2 (A-TC2-1/A-TC2-2): Linux LLVM comes from the official archive
+# pinned in toolchain/llvm.lock.json and installed by
+# scripts/dev/install_llvm_pinned.sh. The workflows carry no LLVM
+# version, URL, SHA-256 or apt repository text of their own.
+LLVM_LOCK = "toolchain/llvm.lock.json"
+LLVM_INSTALL_SCRIPT = "scripts/dev/install_llvm_pinned.sh"
+LLVM_RELEASE_URL_PREFIX = (
+    "https://github.com/llvm/llvm-project/releases/download/"
+)
+LLVM_ARCHIVE_CACHE_PATH = "${{ runner.temp }}/llvm-cache"
+LLVM_ARCHIVE_CACHE_KEY = (
+    "llvm-archive-${{ hashFiles('toolchain/llvm.lock.json') }}"
+)
+LLVM_CARGO_CACHE_MARKER = (
+    "llvm-${{ hashFiles('toolchain/llvm.lock.json') }}"
 )
 
-RELEASE_LINUX_APT_SOURCE = (
-    "https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main"
+_LLVM_VERSION_FROM_LOCK = (
+    "python3 -c \"import json; "
+    "print(json.load(open('toolchain/llvm.lock.json'))"
+    "['llvm_version'])\""
+)
+
+# Executable lines of the pinned install step (comments excluded).
+LINUX_LLVM_INSTALL_LINES = (
+    'exports="$(bash scripts/dev/install_llvm_pinned.sh '
+    '--prefix "$RUNNER_TEMP/llvm")"',
+    "printf '%s=%s\\n' \"$key\" \"$value\" >> \"$GITHUB_ENV\"",
+    f'expected="$({_LLVM_VERSION_FROM_LOCK})"',
+    '[[ "$("$llvm_config" --version)" == "$expected" ]]',
+)
+
+# Executable lines of the later toolchain verification step.
+LINUX_LLVM_VERIFY_LINES = (
+    f'expected="$({_LLVM_VERSION_FROM_LOCK})"',
+    '[[ "$("$LLVM_CONFIG_PATH" --version)" == "$expected" ]]',
+)
+
+# Live install-path text that must not return to the Linux LLVM setup.
+# Parsed workflow strings exclude comments, so a historical comment that
+# explains the TC-2 change is not live install text.
+LINUX_LLVM_FORBIDDEN_LIVE_TEXT = (
+    "apt.llvm.org",
+    "llvm-snapshot",
+    "llvm-toolchain-noble",
+    "/usr/lib/llvm-23",
+    "llvm-23-dev",
+    "libclang-23-dev",
+    "libpolly-23-dev",
+    "dpkg-query",
+)
+LINUX_LLVM_PATCH_LITERAL = re.compile(r"23\.1\.[0-9]+")
+
+CI_LLVM_JOBS = (
+    "check",
+    "test",
+    "release-build",
+    "freestanding",
+    "fuzz-smoke",
 )
 
 RELEASE_MACOS_INSTALL_LINES = (
@@ -171,7 +215,10 @@ RELEASE_MACPORTS_ENV_LINES = (
 RELEASE_MACOS_VERIFY_LINE = "[[ \"${llvm_version%%.*}\" == '23' ]]"
 
 RELEASE_CACHE_KEY_MARKERS = {
-    "build-linux": "-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-release-",
+    "build-linux": (
+        "-ubuntu24.04-" + LLVM_CARGO_CACHE_MARKER
+        + "-rust1.100.0-cargo-release-"
+    ),
     "build-macos-x86": "-llvm23-rust1.100.0-cargo-release-",
     "build-macos-aarch64": "-llvm23-rust1.100.0-cargo-release-",
 }
@@ -564,6 +611,227 @@ def _runs_lines(step: dict[str, object], *lines: str) -> bool:
     return all(line in executable for line in lines)
 
 
+def _llvm_pin_step_indexes(
+    steps: list[dict[str, object]],
+) -> tuple[int | None, int | None]:
+    """Indexes of the pinned-archive cache step and the install step."""
+
+    cache = _step_index(
+        steps,
+        lambda step: str(step.get("uses", "")).startswith("actions/cache@")
+        and _mapping_at(step, "with").get("path") == LLVM_ARCHIVE_CACHE_PATH
+        and _mapping_at(step, "with").get("key") == LLVM_ARCHIVE_CACHE_KEY,
+    )
+    install = _step_index(
+        steps,
+        lambda step: _runs_lines(step, *LINUX_LLVM_INSTALL_LINES)
+        and _mapping_at(step, "env").get("LOGICODEX_LLVM_CACHE")
+        == LLVM_ARCHIVE_CACHE_PATH,
+    )
+    return cache, install
+
+
+def _linux_llvm_text_errors(label: str, strings: list[str]) -> list[str]:
+    """Reject live apt/hard-coded LLVM text in parsed (comment-free) YAML."""
+
+    flat = "\n".join(strings)
+    errors = [
+        f"{label} must not contain live LLVM install text {marker!r}; "
+        f"Linux LLVM comes from {LLVM_LOCK} via {LLVM_INSTALL_SCRIPT}"
+        for marker in LINUX_LLVM_FORBIDDEN_LIVE_TEXT
+        if marker in flat
+    ]
+
+    if LINUX_LLVM_PATCH_LITERAL.search(flat):
+        errors.append(
+            f"{label} must not hard-code an LLVM 23.1.x patch version; "
+            f"read it from {LLVM_LOCK}"
+        )
+
+    return errors
+
+
+def validate_llvm_lock(root: Path) -> list[str]:
+    """Check toolchain/llvm.lock.json and the installer that reads it."""
+
+    prefix = f"{LLVM_LOCK}: "
+
+    try:
+        raw = read_text(root, LLVM_LOCK)
+    except ValidationError as error:
+        return error.errors
+
+    try:
+        lock = json.loads(raw)
+    except ValueError as error:
+        return [prefix + f"invalid JSON: {error}"]
+
+    if not isinstance(lock, dict):
+        return [prefix + "root must be an object"]
+
+    errors: list[str] = []
+
+    if lock.get("schema_version") != 1:
+        errors.append(prefix + "schema_version must be 1")
+
+    version = lock.get("llvm_version")
+    version = version if isinstance(version, str) else ""
+
+    if not re.fullmatch(
+        re.escape(APPROVED_LLVM_MAJOR) + r"\.1\.[0-9]+",
+        version,
+    ):
+        errors.append(
+            prefix + f"llvm_version must be an official "
+            f"{APPROVED_LLVM_MAJOR}.1.x release, got {version!r}"
+        )
+
+    if lock.get("release_tag") != f"llvmorg-{version}":
+        errors.append(prefix + "release_tag must be llvmorg-<llvm_version>")
+
+    platforms = lock.get("platforms")
+    platforms = platforms if isinstance(platforms, dict) else {}
+    linux = platforms.get("linux-x64")
+    linux = linux if isinstance(linux, dict) else {}
+    asset = f"LLVM-{version}-Linux-X64.tar.xz"
+    url = f"{LLVM_RELEASE_URL_PREFIX}llvmorg-{version}/{asset}"
+
+    expected = {
+        "status": "pinned",
+        "asset_name": asset,
+        "url": url,
+        "attestation_bundle_name": asset + ".jsonl",
+        "attestation_bundle_url": url + ".jsonl",
+        "attestation_repo": "llvm/llvm-project",
+        "archive_root_dir": f"LLVM-{version}-Linux-X64",
+    }
+
+    for key, value in expected.items():
+        if linux.get(key) != value:
+            errors.append(
+                prefix + f"platforms.linux-x64.{key} must be {value!r}, "
+                f"got {linux.get(key)!r}"
+            )
+
+    sha256 = linux.get("sha256")
+
+    if not (
+        isinstance(sha256, str)
+        and re.fullmatch(r"[0-9a-f]{64}", sha256)
+    ):
+        errors.append(
+            prefix + "platforms.linux-x64.sha256 must be 64 lowercase "
+            "hex characters"
+        )
+
+    macos = platforms.get("macos")
+
+    if not (isinstance(macos, dict) and isinstance(macos.get("status"), str)):
+        errors.append(prefix + "platforms.macos.status is required")
+
+    try:
+        installer = read_text(root, LLVM_INSTALL_SCRIPT)
+    except ValidationError as error:
+        errors.extend(error.errors)
+    else:
+        if "toolchain/llvm.lock.json" not in installer:
+            errors.append(
+                f"{LLVM_INSTALL_SCRIPT}: must read {LLVM_LOCK}"
+            )
+
+    return errors
+
+
+def _ci_job_blocks(text: str) -> tuple[list[str], dict[str, list[str]]]:
+    """Comment-free lines of ci.yml and the stripped lines of each job.
+
+    ci.yml uses flow sequences the strict release parser rejects, so it
+    is checked line-wise; whole-line comments never count.
+    """
+
+    lines = [
+        line.rstrip()
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    jobs: dict[str, list[str]] = {}
+    in_jobs = False
+    current: str | None = None
+
+    for line in lines:
+        if not line.startswith(" "):
+            in_jobs = line == "jobs:"
+            current = None
+            continue
+
+        match = re.fullmatch(r"  ([A-Za-z0-9_-]+):", line)
+
+        if in_jobs and match:
+            current = match.group(1)
+            jobs[current] = []
+        elif in_jobs and current is not None:
+            jobs[current].append(line.strip())
+
+    return lines, jobs
+
+
+def validate_ci_workflow(root: Path) -> list[str]:
+    """Check that every ci.yml job installs the pinned Linux LLVM."""
+
+    relative = ".github/workflows/ci.yml"
+    prefix = f"{relative}: "
+
+    try:
+        text = read_text(root, relative)
+    except ValidationError as error:
+        return error.errors
+
+    lines, jobs = _ci_job_blocks(text)
+    errors = _linux_llvm_text_errors(relative, lines)
+
+    for line in lines:
+        if re.match(r"\s*(LLVM_SYS_[0-9]+_PREFIX|LLVM_CONFIG_PATH):", line):
+            errors.append(
+                prefix + "must not set LLVM prefix variables statically; "
+                f"{LLVM_INSTALL_SCRIPT} exports them through GITHUB_ENV"
+            )
+
+    cache_lines = (
+        f"key: {LLVM_ARCHIVE_CACHE_KEY}",
+        f"path: {LLVM_ARCHIVE_CACHE_PATH}",
+    )
+    install_lines = (
+        f"LOGICODEX_LLVM_CACHE: {LLVM_ARCHIVE_CACHE_PATH}",
+        *LINUX_LLVM_INSTALL_LINES,
+    )
+
+    for job_name in CI_LLVM_JOBS:
+        block = [" ".join(line.split()) for line in jobs.get(job_name, [])]
+
+        if any(line not in block for line in (*cache_lines, *install_lines)):
+            errors.append(
+                prefix + f"{job_name} must restore the pinned LLVM "
+                f"archive cache and install it with {LLVM_INSTALL_SCRIPT}"
+            )
+            continue
+
+        if block.index(cache_lines[0]) > block.index(install_lines[1]):
+            errors.append(
+                prefix + f"{job_name} must restore the LLVM archive "
+                "cache before installing LLVM"
+            )
+
+        if any(line.startswith("- name: Verify LLVM") for line in block) and any(
+            line not in block for line in LINUX_LLVM_VERIFY_LINES
+        ):
+            errors.append(
+                prefix + f"{job_name} LLVM verification must compare "
+                f"llvm-config against {LLVM_LOCK}"
+            )
+
+    return errors
+
+
 def _validate_build_job(
     job_name: str,
     job: dict[str, object],
@@ -616,30 +884,28 @@ def _validate_build_job(
     cache_marker = RELEASE_CACHE_KEY_MARKERS[job_name]
 
     if linux:
-        env = _mapping_at(job, "env")
-
-        for key, value in RELEASE_LINUX_ENV.items():
-            if env.get(key) != value:
-                missing(f"{key}: {value}")
-
-        llvm_install = _step_index(
-            steps,
-            lambda step: _runs_lines(step, *RELEASE_LINUX_INSTALL_LINES)
-            and any(
-                RELEASE_LINUX_APT_SOURCE in line
-                for line in _shell_lines(step.get("run"))
-            ),
+        errors.extend(
+            _linux_llvm_text_errors(prefix + job_name, _strings(job))
         )
+
+        llvm_cache, llvm_install = _llvm_pin_step_indexes(steps)
+
+        if llvm_cache is None:
+            missing(f"actions/cache key: {LLVM_ARCHIVE_CACHE_KEY}")
 
         if llvm_install is None:
-            for line in RELEASE_LINUX_INSTALL_LINES + (
-                RELEASE_LINUX_APT_SOURCE,
-            ):
+            for line in LINUX_LLVM_INSTALL_LINES:
                 missing(line)
 
-        llvm_verify_lines: tuple[str, ...] = (
-            RELEASE_LINUX_INSTALL_LINES[-1],
-        )
+        if None not in (llvm_cache, llvm_install) and not (
+            llvm_cache < llvm_install
+        ):
+            errors.append(
+                prefix + f"{job_name} must restore the LLVM archive "
+                "cache before installing LLVM"
+            )
+
+        llvm_verify_lines: tuple[str, ...] = LINUX_LLVM_VERIFY_LINES
     else:
         if job_name == "build-macos-x86":
             install_lines = RELEASE_MACPORTS_INSTALL_LINES
@@ -873,6 +1139,8 @@ def validate_repository(
         toolchain_summary = None
 
     errors.extend(validate_release_workflow(root))
+    errors.extend(validate_llvm_lock(root))
+    errors.extend(validate_ci_workflow(root))
 
     try:
         runtime_summary = (

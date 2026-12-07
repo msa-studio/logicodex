@@ -44,11 +44,10 @@ install:
 
 dev-setup:
 	@echo "Installing development dependencies..."
-	@echo "Toolchain: Rust 1.100.0 (rust-toolchain.toml) + LLVM 23.1.8"
-	@echo "Ubuntu 24.04: add apt.llvm.org llvm-toolchain-noble-23, then"
-	@echo "  sudo apt-get install llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config"
+	@echo "Toolchain: Rust 1.100.0 (rust-toolchain.toml) + the LLVM pinned in toolchain/llvm.lock.json"
+	@echo "Linux x86_64: sudo apt-get install -y libzstd-dev pkg-config, then"
+	@echo "  eval \"\$$(scripts/dev/install_llvm_pinned.sh)\"   # exports LLVM_SYS_231_PREFIX, LLVM_CONFIG_PATH, RUSTFLAGS"
 	@echo "macOS: brew install llvm (LLVM 23 major line; export LLVM_SYS_231_PREFIX=\$$(brew --prefix llvm))"
-	@echo "Set env: export LLVM_SYS_231_PREFIX=/usr/lib/llvm-23 RUSTFLAGS=\"-L/usr/lib/llvm-23/lib\""
 
 validate:
 	@echo "=== Format check ==="
