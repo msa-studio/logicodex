@@ -122,8 +122,9 @@ def measure_q(repo, prs):
             "missing_prs": missing, "prs": data}
 
 
-def compile_cmd(compiler, src, out, *extra):
-    return [str(compiler), "compile", str(src), *extra, "-o", str(out)]
+def compile_cmd(compiler, src, out, *extra, dict_path=None):
+    dict_args = ["--dict", str(dict_path)] if dict_path else []
+    return [str(compiler), "compile", str(src), *dict_args, *extra, "-o", str(out)]
 
 
 def ir_of(compiler, src, work, env, name):
@@ -215,7 +216,7 @@ def env_for(root):
     return env
 
 
-def run_c0(repo, compiler, work, env, tag):
+def run_c0(repo, compiler, work, env, tag, dict_path=None):
     rows = {}
     for c in c0_cases(repo):
         src = repo / c["path"]
@@ -224,7 +225,7 @@ def run_c0(repo, compiler, work, env, tag):
             rows[c["id"]] = dict(row, outcome="CORPUS_HASH_MISMATCH")
             continue
         exe = work / f"{tag}_{c['id']}"
-        rc, _, cerr, _ = sh(compile_cmd(compiler, src, exe), env=env)
+        rc, _, cerr, _ = sh(compile_cmd(compiler, src, exe, dict_path=dict_path), env=env)
         row["compile_exit"] = rc
         if rc != 0:
             row["outcome"] = "FALSE_REJECTION"
@@ -237,7 +238,7 @@ def run_c0(repo, compiler, work, env, tag):
                    exe_sha256=sha(exe), peak_rss_kb=rss)
         row["outcome"] = "ACCEPTED" if (rrc == exp["run_exit"] and row["stdout_match"] and row["stderr_match"]) else "OUTPUT_MISMATCH"
         obj = work / f"{tag}_{c['id']}.o"
-        orc, _, _, _ = sh(compile_cmd(compiler, src, obj, "--object-only"), env=env)
+        orc, _, _, _ = sh(compile_cmd(compiler, src, obj, "--object-only", dict_path=dict_path), env=env)
         row["object_sha256"] = sha(obj) if orc == 0 and obj.exists() else None
         row["text_bytes"] = llvm_text_size(obj) if row["object_sha256"] else None
         rows[c["id"]] = row
@@ -277,7 +278,8 @@ def measure_text_delta(c0rows, repo, baseline, base_root, provenance, work):
     if root_commit != expected_base or dirty or observed_base != expected_base or prov.get("compiler_sha256") != sha(baseline):
         return nyv("baseline provenance does not match the resolved f89a066 commit and compiler hash", cmd, BLOCKED)
     benv = env_for(base_root or repo)
-    brows = run_c0(repo, baseline, work, benv, "base")
+    baseline_dict = base_root / "dict" / "core_map.json"
+    brows = run_c0(repo, baseline, work, benv, "base", dict_path=baseline_dict)
     per, tot_h, tot_b = {}, 0, 0
     for k, r in c0rows.items():
         b = brows.get(k, {})
@@ -290,6 +292,7 @@ def measure_text_delta(c0rows, repo, baseline, base_root, provenance, work):
     gaps = sorted(k for k, v in per.items() if v["delta"] is None)
     return {"status": MEASURED if complete else NYV,
             "reason": None if complete else f"no .text pair for {gaps} (compile rejected or llvm-size unavailable)",
+            "command_contract": cmd,
             "baseline_sha": observed_base,
             "baseline_root_commit": observed_base,
             "baseline_compiler_sha256": sha(baseline),
@@ -460,9 +463,10 @@ def measure_freestanding(compiler, work, env):
             rc, o, e, _ = sh([str(exe)])
             row.update(executed=True, exit_code=rc, stdout_bytes=len(o), stderr_bytes=len(e))
             if rid:
+                case_cmd = cmd.replace("fail_1001", name)
                 row["status"] = NYV
                 row["reason"] = "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact"
-                row["command_contract"] = cmd
+                row["command_contract"] = case_cmd
                 row["observed"] = "SIGILL (llvm.trap -> ud2)" if rc == -4 else f"unexpected exit {rc}"
                 row["matches_expected_trap"] = rc == -4
             else:
@@ -481,6 +485,25 @@ def measure_freestanding(compiler, work, env):
 
 def build_nq(ctx):
     nyv_ = lambda why: nyv(why)
+    fs_cases = ctx.get("fs_cases", {})
+    traps_ok = all(
+        fs_cases.get(name, {}).get("matches_expected_trap") is True
+        for name in ("fail_1001", "fail_1002", "fail_1003", "fail_1004", "fail_1005")
+    )
+    normal_ok = fs_cases.get("pass_freestanding", {}).get("matches_expected_normal_exit") is True
+    if traps_ok and normal_ok:
+        nq08 = {"status": MEASURED,
+                "reason": "deterministic checked failure measured directly against D1 (OD-RFP-1 is IN_FORCE, "
+                          "decided in stage-b-decisions-final.json): fixtures 1001-1005 each produce the D1 "
+                          "freestanding llvm.trap (observed SIGILL/ud2) identically across reruns, and "
+                          "pass_freestanding produces the expected normal exit; see freestanding_runtime_ids.cases. "
+                          "This measures that the checked failure fires deterministically per D1, not that the "
+                          "specific runtime ID is distinguishable in the emitted artifact (that remains "
+                          "NOT_YET_VERIFIED under freestanding_runtime_ids, a separate claim)",
+                "command_contract": DEFAULT_COMMAND_CONTRACT}
+    else:
+        nq08 = nyv("freestanding trap/normal-exit evidence for 1001-1005 and pass_freestanding is incomplete; "
+                   "cannot measure the D1 deterministic-checked-failure claim yet")
     return {
         "NQ-01": {**nyv("semantic_gate routing is not measured by this harness"), "command_contract": "cargo test --locked semantic_gate"},
         "NQ-02": {**nyv("HIR canonical representation is not measured by this harness"), "command_contract": "cargo test --locked hir"},
@@ -489,7 +512,7 @@ def build_nq(ctx):
         "NQ-05": {"status": ctx["ir"], "reason": "LLVM IR and objects emitted for the C0 corpus and fixtures; this is lowering evidence for the corpus only", "command_contract": DEFAULT_COMMAND_CONTRACT},
         "NQ-06": nyv_("ABI evidence is limited to the LG-001 static counts; no cross-ABI call is exercised"),
         "NQ-07": {"status": ctx["fs"], "reason": "freestanding objects checked for undefined symbols and executed under a stub; see freestanding_runtime_ids", "command_contract": DEFAULT_COMMAND_CONTRACT},
-        "NQ-08": nyv("BLOCKED_OWNER_DECISION per native_evidence_plan (OD-RFP-1 failure policy)", status=BLOCKED),
+        "NQ-08": nq08,
         "NQ-09": {**nyv("ownership/aliasing/lifetime safety needs affine/SCR evidence; not re-run here"), "command_contract": "cargo test --locked ownership aliasing lifetime"},
         "NQ-10": {**nyv("host-vs-native parity is not measured; hosted C0 results only"), "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --baseline-compiler <native-compiler> --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json"},
     }
@@ -553,7 +576,7 @@ def measure_once(a, work):
                                       "reason": "compiler binary hash is recorded, but source-commit-to-binary provenance is not authenticated",
                                       "command_contract": DEFAULT_COMMAND_CONTRACT},
     }
-    nq_lanes = build_nq({"layout": layout["status"], "ir": ir["status"], "fs": fs["status"]})
+    nq_lanes = build_nq({"layout": layout["status"], "ir": ir["status"], "fs": fs["status"], "fs_cases": fs.get("cases", {})})
     nq_status, nq_reason = aggregate_status(list(nq_lanes.values()), "NQ lanes")
     res["nq"] = {"status": nq_status, "reason": nq_reason,
                   "command_contract": DEFAULT_COMMAND_CONTRACT, "lanes": nq_lanes}
