@@ -221,7 +221,7 @@ impl IoCapability {
 /// The capability required by an I/O intrinsic; `None` for every other name.
 pub fn io_intrinsic_capability(name: &str) -> Option<IoCapability> {
     match name {
-        "file_read_text" | "file_exists" => Some(IoCapability::StorageRead),
+        "file_read_text" | "file_read_at" | "file_exists" => Some(IoCapability::StorageRead),
         "file_write_text" => Some(IoCapability::StorageWrite),
         "stdin_read_line" | "stdout_write" | "stderr_write" => Some(IoCapability::Console),
         _ => None,
@@ -886,6 +886,8 @@ impl SemanticContext {
         // `true` = destination buffer (owned text only), `false` = read-only text.
         let spec: &[bool] = match name {
             "file_read_text" => &[false, true],
+            // The middle entry is the `I64` offset, typed separately below.
+            "file_read_at" => &[false, false, true],
             "file_write_text" => &[false, false],
             "stdin_read_line" => &[true],
             _ => &[false],
@@ -904,6 +906,10 @@ impl SemanticContext {
             return;
         }
         for (idx, (arg, is_buffer)) in args.iter().zip(spec).enumerate() {
+            if name == "file_read_at" && idx == 1 {
+                self.check_io_offset_argument(arg);
+                continue;
+            }
             let literal = matches!(
                 &arg.kind,
                 HirExprKind::Literal(crate::hir::LiteralAst::String(_))
@@ -923,6 +929,24 @@ impl SemanticContext {
                     ],
                 );
             }
+        }
+    }
+
+    /// IO-9: the `file_read_at` offset must have exactly type `I64`; Rule A
+    /// lets a literal take it (as for a channel send).
+    fn check_io_offset_argument(&mut self, arg: &HirExpr) {
+        let expected = self.types.primitive(crate::types::PrimitiveType::I64);
+        let actual = self.value_type_against(expected, arg);
+        if !(self.types.is_equivalent(expected, actual) || self.is_unknown_type(actual)) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                arg.span,
+                "semantic_gate.binding_type_mismatch",
+                &[
+                    ("expected", self.type_label(expected)),
+                    ("actual", self.type_label(actual)),
+                ],
+            );
         }
     }
 
@@ -1402,10 +1426,11 @@ impl SemanticContext {
                 return shape(ids.bool_, HirCallableValueUse::Value)
                     && text_intrinsic(&[ParamMode::Let])
             }
-            "file_read_text" | "file_write_text" | "stdin_read_line" | "stdout_write"
-            | "stderr_write" => {
+            "file_read_text" | "file_read_at" | "file_write_text" | "stdin_read_line"
+            | "stdout_write" | "stderr_write" => {
                 let modes: &[ParamMode] = match signature.name.as_str() {
                     "file_read_text" => &[ParamMode::Let, ParamMode::Inout],
+                    "file_read_at" => &[ParamMode::Let, ParamMode::Let, ParamMode::Inout],
                     "file_write_text" => &[ParamMode::Let, ParamMode::Let],
                     "stdin_read_line" => &[ParamMode::Inout],
                     _ => &[ParamMode::Let],
@@ -3549,8 +3574,9 @@ mod tests {
         }
     }
 
-    const IO_NAMES: [&str; 6] = [
+    const IO_NAMES: [&str; 7] = [
         "file_read_text",
+        "file_read_at",
         "file_write_text",
         "file_exists",
         "stdin_read_line",
@@ -3589,7 +3615,7 @@ mod tests {
         for name in ["stdin_read_line", "stdout_write", "stderr_write"] {
             assert_eq!(default.check(name), None);
         }
-        for name in ["file_read_text", "file_exists"] {
+        for name in ["file_read_text", "file_read_at", "file_exists"] {
             assert_eq!(
                 default.check(name),
                 Some(IoGateViolation::CapabilityDenied(IoCapability::StorageRead))

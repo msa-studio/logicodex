@@ -609,6 +609,12 @@
       "aliases": [],
       "description": "Read a whole file into an owned bounded text value; returns Result<I64, IoError>."
     },
+    "file_read_at": {
+      "canonical": "file_read_at",
+      "primary_ms": "fail_baca_pada",
+      "aliases": [],
+      "description": "Read bytes of a file starting at an I64 offset into an owned bounded text value, ending at the last complete UTF-8 scalar that fits; returns Result<I64, IoError>."
+    },
     "file_write_text": {
       "canonical": "file_write_text",
       "primary_ms": "fail_tulis_teks",

@@ -695,17 +695,17 @@ fn stdin_empty_input_is_end_of_input() {
 }
 
 #[test]
-fn stdin_exact_n_succeeds_and_n_plus_one_is_too_large_leaving_later_lines() {
+fn stdin_exact_n_succeeds_and_n_plus_one_is_too_large_discarding_the_rest_of_the_line() {
     if !hosted_linux_x86_64() {
         return;
     }
     // N = 4: "abcd\n" fits exactly.
     let (_, out) = stdin_log("stdin_exact", b"abcd\nz\n", 4);
     assert_eq!(out, "4:abcd|1:z|104:|");
-    // "abcdef": byte N + 1 (`e`) is the last one consumed; `TooLarge` leaves
-    // buf empty and the rest of the input unread, so `f` is the next line.
+    // "abcdef": `TooLarge` leaves buf empty and, per IO-8 (A28-2), the rest of
+    // that line is discarded, so `xy` is the next line.
     let (_, out) = stdin_log("stdin_over", b"abcdef\nxy\n", 4);
-    assert_eq!(out, "102:|1:f|2:xy|");
+    assert_eq!(out, "102:|2:xy|104:|");
 }
 
 #[test]

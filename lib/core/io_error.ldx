@@ -8,7 +8,7 @@
 // Variants, in order: NotFound, PermissionDenied, TooLarge, InvalidUtf8,
 // EndOfInput, Interrupted, Other. Use them as `IoError::NotFound` and as the
 // error side of `Result<I64, IoError>`, which the I/O intrinsics
-// (`file_read_text`, `file_write_text`, `stdin_read_line`, `stdout_write`,
+// (`file_read_text`, `file_read_at`, `file_write_text`, `stdin_read_line`, `stdout_write`,
 // `stderr_write`) return.
 //
 // This file declares nothing on purpose. The legacy declarations it held

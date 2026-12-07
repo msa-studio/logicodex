@@ -101,9 +101,10 @@ Names are English in code; Malay aliases live only in `dict/` (NR-1).
 | Intrinsic | Result | Behavior |
 |---|---|---|
 | `file_read_text(path, UBAH buf: STR[N])` | `Result<I64, IoError>` | Reads the whole file into `buf`; `Ok(n)` with `buf` holding n bytes. If the file exceeds N bytes: `Err(TooLarge)` and `buf` is left empty (no partial content). |
+| `file_read_at(path, offset: I64, UBAH buf: STR[N])` | `Result<I64, IoError>` | IO-9 (A28-2): reads from byte `offset` into `buf`; see IO-9 below. |
 | `file_write_text(path, text)` | `Result<I64, IoError>` | Creates or truncates the file and writes all of `text`; `Ok(n)` bytes written. |
 | `file_exists(path)` | `Bool` | `true` iff `open` for read succeeds (then closes). Any failure, including `PermissionDenied`, yields `false`; this probe has no error channel. |
-| `stdin_read_line(UBAH buf: STR[N])` | `Result<I64, IoError>` | Reads one line into `buf` without the trailing newline; `Ok(n)`. `Err(EndOfInput)` at EOF when no byte was read; a final line with no newline is returned as a line. `Err(TooLarge)` if the line exceeds N, with `buf` left empty. |
+| `stdin_read_line(UBAH buf: STR[N])` | `Result<I64, IoError>` | Reads one line into `buf` without the trailing newline; `Ok(n)`. `Err(EndOfInput)` at EOF when no byte was read; a final line with no newline is returned as a line. `Err(TooLarge)` if the line exceeds N, with `buf` left empty; IO-8 (A28-2): the rest of that line, up to and including the newline (or EOF), is then read and discarded, so the next call starts at the following line. |
 | `stdout_write(text)` | `Result<I64, IoError>` | Writes all of `text` to fd 1; `Ok(n)`. |
 | `stderr_write(text)` | `Result<I64, IoError>` | Writes all of `text` to fd 2; `Ok(n)`. |
 
@@ -115,13 +116,36 @@ Rules common to the table:
   `Other`. They do not invoke the D1 failure policy, which covers runtime
   checks only.
 - `stdin_read_line` consumes no more bytes than the line and its newline
-  (one `read` of one byte at a time), so a `TooLarge` or `InvalidUtf8` failure
-  leaves later lines unread. Bytes already consumed are not pushed back.
+  (one `read` of one byte at a time), so an `InvalidUtf8` failure leaves
+  later lines unread. A `TooLarge` failure consumes the rest of the over-long
+  line and its newline (IO-8, A28-2) and no more. Bytes already consumed are
+  not pushed back.
 - Whole-file read needs one extra byte of stack scratch to detect N+1 bytes
   without a heap; this is a stack local inside the lowering, not a buffer
   visible to the program.
 - On every `Err` return `buf` has length 0. On `Ok(n)` `buf` has length n and
   n ≤ N.
+
+### IO-9 — `file_read_at` (A28-2)
+
+`file_read_at(path: STR[P], offset: I64, UBAH buf: STR[N]) -> Result<I64, IoError>`
+(Malay primary name `fail_baca_pada`). Grant `storage.read`, hosted Linux
+x86_64 only, class-U rejection on other targets through the IO-1 gate, and the
+same parameter modes as `file_read_text`. Lowering is inline `open` +
+`pread64` (syscall 17) + `close`: no new runtime file and no heap.
+
+| Case | Result | `buf` |
+|---|---|---|
+| bytes available at `offset` | `Ok(n)`, `n` ≥ 1: bytes copied, ending at the last complete UTF-8 scalar that fits in N. The caller advances `offset` by `n`; no offset state is kept | the decoded text |
+| `offset` at or past EOF | `Ok(0)` | empty |
+| `offset` < 0 | `Err(Other)`, checked before any syscall | empty |
+| invalid UTF-8 inside the bytes read, or a scalar cut off by EOF | `Err(InvalidUtf8)` | empty |
+| bytes available but no complete scalar fits in N | `Err(TooLarge)` | empty |
+| open or read failure | the IO-6 `errno` mapping used by `file_read_text` | empty |
+
+A scalar cut off by the buffer end (not EOF) is not an error: the copy stops
+before it. One extra byte of stack scratch probes whether the file continues
+past the window.
 
 ### IO-5 — UTF-8 validation
 

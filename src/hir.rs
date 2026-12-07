@@ -1168,6 +1168,15 @@ impl<'a> LoweringContext<'a> {
                 vec![ast::ParamMode::Let, ast::ParamMode::Inout],
             ),
             (
+                "file_read_at",
+                i64_type,
+                vec![
+                    ast::ParamMode::Let,
+                    ast::ParamMode::Let,
+                    ast::ParamMode::Inout,
+                ],
+            ),
+            (
                 "file_write_text",
                 i64_type,
                 vec![ast::ParamMode::Let, ast::ParamMode::Let],
@@ -3719,8 +3728,9 @@ const IO_ERROR: &str = "IoError";
 /// Instance name of the built-in `Result<I64, IoError>` (see `instance_name`).
 pub(crate) const IO_RESULT_INSTANCE: &str = "Result<I64,IoError>";
 /// I/O intrinsics that return `Result<I64, IoError>` (`file_exists` returns `Bool`).
-const IO_RESULT_INTRINSICS: [&str; 5] = [
+const IO_RESULT_INTRINSICS: [&str; 6] = [
     "file_read_text",
+    "file_read_at",
     "file_write_text",
     "stdin_read_line",
     "stdout_write",
