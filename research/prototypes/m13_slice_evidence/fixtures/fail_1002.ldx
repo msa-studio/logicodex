@@ -1,0 +1,6 @@
+function main() -> I64 begin
+    let s: STR[16] = "hello";
+    let d: STR[2] = "";
+    text_slice(d, s, 0, 5);
+    return 0;
+end

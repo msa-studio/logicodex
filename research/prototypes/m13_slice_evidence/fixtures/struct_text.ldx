@@ -1,0 +1,8 @@
+struct Person begin
+    name: STR[8];
+    age: I64;
+end
+function main() -> I64 begin
+    let p: Person = Person("ab", 3);
+    return text_len(p.name) + p.age - 5;
+end

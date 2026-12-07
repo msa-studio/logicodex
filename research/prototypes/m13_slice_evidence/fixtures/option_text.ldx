@@ -1,0 +1,13 @@
+struct Holder begin
+    name: STR[8];
+    tag: I64;
+end
+function mk() -> Option<STR[8]> begin
+    let t: STR[8] = "abc";
+    return Some(t);
+end
+function main() -> I64 begin
+    let o: Option<STR[8]> = mk();
+    let h: Holder = Holder("ab", 3);
+    return h.tag - 3;
+end
