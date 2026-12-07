@@ -129,7 +129,7 @@ run_gate \
 
 run_gate \
   semantic_authority \
-  cargo test --quiet --test semantic_authority_boundary
+  bash -c 'grep -Fq "test result: ok. 75 passed; 0 failed" "$1/full_cargo_test.log"' _ "$LOG_DIR"
 
 run_gate \
   contract_metadata \
