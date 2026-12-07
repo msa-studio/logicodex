@@ -1,0 +1,14 @@
+# F32/F64 bit-carry cost fixture: one binary op per type.
+function addf64(a: F64, b: F64) -> F64 begin
+    return a + b;
+end
+function addf32(a: F32, b: F32) -> F32 begin
+    return a + b;
+end
+function main() -> I64 begin
+    let x: F64 = addf64(1.5, 2.25);
+    let p: F32 = 1.5 as F32;
+    let q: F32 = 2.25 as F32;
+    let y: F32 = addf32(p, q);
+    return 0;
+end
