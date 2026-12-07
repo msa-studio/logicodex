@@ -225,9 +225,9 @@ Important scope limits:
 - `core.text` proves empty/non-empty text helpers, not full string manipulation.
 - `core.option` is currently `Option<I64>` focused.
 - `core.result` is currently `Result<I64, I64>` focused.
-- Collections are `CompilerFoundationPartial`: fixed local arrays are proven and
-  `core.array` Stage 1 exists (#166), but `core.slice`, `Vec`, `List`, and heap
-  collections are not production-ready.
+- Collections are `CompilerFoundationPartial`: fixed local arrays are proven,
+  but `core.array`, `core.slice`, `Vec`, `List`, and heap collections are not
+  production-ready.
 - I/O is limited to whole-file and console operations on hosted Linux x86_64
   with `IoError` (#163, #167) and `std.path` (#168); high-level IO and a runtime
   capability sandbox remain deferred.
