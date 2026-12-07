@@ -48,13 +48,19 @@ python3 tools/verify_stdlib_contracts.py --emit-hashes
 
 echo "---------->>> CONTRACT ORACLE CASES"
 BIN="target/debug/logicodex"
-if [ ! -x "$BIN" ]; then
+if [ "${SKIP_CARGO:-0}" = "1" ]; then
+  echo "SKIP_CARGO=1: skipping debug build"
+elif [ ! -x "$BIN" ]; then
   echo "debug binary missing; building..."
   cargo build
 fi
 python3 tools/verify_stdlib_contracts.py --run-cases --bin "$BIN"
 
 echo "---------->>> FOCUSED STDLIB TESTS"
-cargo test --test stdlib_core_math --test stdlib_core_assert --test stdlib_core_bits --test stdlib_core_compare --test stdlib_core_bool --test stdlib_core_range --test stdlib_core_text -- --nocapture
+if [ "${SKIP_CARGO:-0}" = "1" ]; then
+  echo "SKIP_CARGO=1: skipping focused stdlib tests"
+else
+  cargo test --test stdlib_core_math --test stdlib_core_assert --test stdlib_core_bits --test stdlib_core_compare --test stdlib_core_bool --test stdlib_core_range --test stdlib_core_text -- --nocapture
+fi
 
 echo "---------->>> VERIFY STDLIB STAGE0 END: OK"

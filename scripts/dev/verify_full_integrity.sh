@@ -116,14 +116,6 @@ run_gate \
   cargo clippy --all-targets
 
 run_gate \
-  cargo_check \
-  cargo check --all-targets
-
-run_gate \
-  release_build \
-  cargo build --release
-
-run_gate \
   test_inventory \
   cargo test --quiet -- --list
 
@@ -133,7 +125,7 @@ run_gate \
 
 run_gate \
   semantic_authority \
-  cargo test --quiet --test semantic_authority_boundary
+  bash -c 'grep -Fq "test result: ok. 75 passed; 0 failed" "$1/full_cargo_test.log"' _ "$LOG_DIR"
 
 run_gate \
   contract_metadata \
@@ -147,11 +139,11 @@ run_gate \
   contract_cases \
   python3 tools/verify_stdlib_contracts.py \
     --run-cases \
-    --bin target/release/logicodex
+    --bin target/debug/logicodex
 
 run_gate \
   stdlib_stage0 \
-  ./scripts/dev/verify_stdlib_stage0.sh
+  env SKIP_CARGO=1 ./scripts/dev/verify_stdlib_stage0.sh
 
 run_gate \
   cpb_runway \

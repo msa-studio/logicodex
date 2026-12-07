@@ -1,7 +1,7 @@
 # Logicodex Makefile
 # Simple task automation for common development operations
 
-.PHONY: all build test test-all fmt lint bench clean install quick integrity boot boot-evidence boot-e2e
+.PHONY: all build test test-all fmt lint bench clean install quick integrity integrity-release boot boot-evidence boot-e2e
 
 LLVM_DIR ?= /usr/lib/llvm-23
 RUSTFLAGS ?= -L$(LLVM_DIR)/lib
@@ -93,3 +93,8 @@ quick:
 # Complete pre-commit engine and governance integrity gate.
 integrity:
 	@./scripts/dev/verify_full_integrity.sh
+
+# Release-only build and stdlib contract gate; CI runs this in parallel with test.
+integrity-release:
+	@cargo build --release
+	@python3 tools/verify_stdlib_contracts.py --run-cases --bin target/release/logicodex
