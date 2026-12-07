@@ -1,0 +1,140 @@
+// examples/stage_b_exit_proof_ms.ldx
+//
+// Stage B exit proof (PR-28, EXIT-1): a native CLI program that reads a file
+// path from stdin, reads that file, counts lines/words/bytes, builds an
+// uppercase ASCII copy of the first line, and prints a deterministic report.
+//
+// LINES  = number of 0x0A (newline) bytes in the file content.
+// WORDS  = number of whitespace-separated tokens (space/tab/CR/newline are
+//          whitespace); matches a simple split-on-whitespace count.
+// BYTES  = text_len(content) (total byte length).
+// FIRST_UPPER = the bytes before the first newline (or the whole content if
+//          there is no newline), ASCII a-z uppercased, other bytes
+//          unchanged, capped at 255 bytes.
+//
+// On any I/O error (reading the path from stdin, or reading the file) the
+// program prints `ERROR:STDIN:<code>` or `ERROR:FILE:<code>` where `<code>`
+// is a negative, IoError-variant-specific integer, and returns exit code 1.
+// `--grant storage.read` is required to read the file; stdin/stdout need no
+// grant (IO-1, console intrinsics).
+
+FUNGSI code(r: Result<I64, IoError>) -> I64 MULA
+    match r MULA
+        Ok(n) => MULA
+            PULANG n;
+        TAMAT,
+        Err(e) => MULA
+            match e MULA
+                IoError::NotFound => MULA PULANG -1; TAMAT,
+                IoError::PermissionDenied => MULA PULANG -2; TAMAT,
+                IoError::TooLarge => MULA PULANG -3; TAMAT,
+                IoError::InvalidUtf8 => MULA PULANG -4; TAMAT,
+                IoError::EndOfInput => MULA PULANG -5; TAMAT,
+                IoError::Interrupted => MULA PULANG -6; TAMAT,
+                IoError::Other => MULA PULANG -7; TAMAT
+            TAMAT
+        TAMAT
+    TAMAT
+    PULANG -99;
+TAMAT
+
+FUNGSI to_upper_ascii(UBAH dst: STR[256], src: STR[256]) MULA
+    BINA n: I64 = text_len(src);
+    BINA i: I64 = 0;
+    SELAGI i < n MULA
+        BINA b: I64 = text_byte_at(src, i);
+        BINA u: I64 = b;
+        JIKA b >= 97 MULA
+            JIKA b <= 122 MULA
+                u = b - 32;
+            TAMAT
+        TAMAT
+        text_push_byte(dst, u);
+        i = i + 1;
+    TAMAT
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA path: STR[1024] = "";
+    BINA path_status: I64 = code(stdin_read_line(path));
+    JIKA path_status < 0 MULA
+        BINA estat: STR[32] = "ERROR:STDIN:";
+        text_append_i64(estat, path_status);
+        text_push_byte(estat, 10);
+        BINA _ws: I64 = code(stdout_write(estat));
+        PULANG 1;
+    TAMAT
+
+    BINA content: STR[4096] = "";
+    BINA file_status: I64 = code(file_read_text(path, content));
+    JIKA file_status < 0 MULA
+        BINA estat2: STR[32] = "ERROR:FILE:";
+        text_append_i64(estat2, file_status);
+        text_push_byte(estat2, 10);
+        BINA _wf: I64 = code(stdout_write(estat2));
+        PULANG 1;
+    TAMAT
+
+    BINA total_bytes: I64 = text_len(content);
+    BINA lines: I64 = 0;
+    BINA words: I64 = 0;
+    BINA in_word: I64 = 0;
+    BINA first_line: STR[256] = "";
+    BINA first_done: I64 = 0;
+    BINA i: I64 = 0;
+    SELAGI i < total_bytes MULA
+        BINA b: I64 = text_byte_at(content, i);
+        JIKA b == 10 MULA
+            lines = lines + 1;
+            first_done = 1;
+            in_word = 0;
+        TAMAT
+        JIKA b != 10 MULA
+            JIKA first_done == 0 MULA
+                JIKA text_len(first_line) < 255 MULA
+                    text_push_byte(first_line, b);
+                TAMAT
+            TAMAT
+            BINA is_space: I64 = 0;
+            JIKA b == 32 MULA
+                is_space = 1;
+            TAMAT
+            JIKA b == 9 MULA
+                is_space = 1;
+            TAMAT
+            JIKA b == 13 MULA
+                is_space = 1;
+            TAMAT
+            JIKA is_space == 1 MULA
+                in_word = 0;
+            TAMAT
+            JIKA is_space == 0 MULA
+                JIKA in_word == 0 MULA
+                    words = words + 1;
+                    in_word = 1;
+                TAMAT
+            TAMAT
+        TAMAT
+        i = i + 1;
+    TAMAT
+
+    BINA upper: STR[256] = "";
+    to_upper_ascii(upper, first_line);
+
+    BINA report: STR[4096] = "";
+    text_append(report, "LINES=");
+    text_append_i64(report, lines);
+    text_push_byte(report, 10);
+    text_append(report, "WORDS=");
+    text_append_i64(report, words);
+    text_push_byte(report, 10);
+    text_append(report, "BYTES=");
+    text_append_i64(report, total_bytes);
+    text_push_byte(report, 10);
+    text_append(report, "FIRST_UPPER=");
+    text_append(report, upper);
+    text_push_byte(report, 10);
+
+    BINA _wr: I64 = code(stdout_write(report));
+    PULANG 0;
+TAMAT

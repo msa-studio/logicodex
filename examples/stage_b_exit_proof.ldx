@@ -1,0 +1,140 @@
+// examples/stage_b_exit_proof.ldx
+//
+// Stage B exit proof (PR-28, EXIT-1): a native CLI program that reads a file
+// path from stdin, reads that file, counts lines/words/bytes, builds an
+// uppercase ASCII copy of the first line, and prints a deterministic report.
+//
+// LINES  = number of 0x0A (newline) bytes in the file content.
+// WORDS  = number of whitespace-separated tokens (space/tab/CR/newline are
+//          whitespace); matches a simple split-on-whitespace count.
+// BYTES  = text_len(content) (total byte length).
+// FIRST_UPPER = the bytes before the first newline (or the whole content if
+//          there is no newline), ASCII a-z uppercased, other bytes
+//          unchanged, capped at 255 bytes.
+//
+// On any I/O error (reading the path from stdin, or reading the file) the
+// program prints `ERROR:STDIN:<code>` or `ERROR:FILE:<code>` where `<code>`
+// is a negative, IoError-variant-specific integer, and returns exit code 1.
+// `--grant storage.read` is required to read the file; stdin/stdout need no
+// grant (IO-1, console intrinsics).
+
+function code(r: Result<I64, IoError>) -> I64 begin
+    match r begin
+        Ok(n) => begin
+            return n;
+        end,
+        Err(e) => begin
+            match e begin
+                IoError::NotFound => begin return -1; end,
+                IoError::PermissionDenied => begin return -2; end,
+                IoError::TooLarge => begin return -3; end,
+                IoError::InvalidUtf8 => begin return -4; end,
+                IoError::EndOfInput => begin return -5; end,
+                IoError::Interrupted => begin return -6; end,
+                IoError::Other => begin return -7; end
+            end
+        end
+    end
+    return -99;
+end
+
+function to_upper_ascii(UBAH dst: STR[256], src: STR[256]) begin
+    let n: I64 = text_len(src);
+    let i: I64 = 0;
+    while i < n begin
+        let b: I64 = text_byte_at(src, i);
+        let u: I64 = b;
+        if b >= 97 begin
+            if b <= 122 begin
+                u = b - 32;
+            end
+        end
+        text_push_byte(dst, u);
+        i = i + 1;
+    end
+end
+
+function main() -> I64 begin
+    let path: STR[1024] = "";
+    let path_status: I64 = code(stdin_read_line(path));
+    if path_status < 0 begin
+        let estat: STR[32] = "ERROR:STDIN:";
+        text_append_i64(estat, path_status);
+        text_push_byte(estat, 10);
+        let _ws: I64 = code(stdout_write(estat));
+        return 1;
+    end
+
+    let content: STR[4096] = "";
+    let file_status: I64 = code(file_read_text(path, content));
+    if file_status < 0 begin
+        let estat2: STR[32] = "ERROR:FILE:";
+        text_append_i64(estat2, file_status);
+        text_push_byte(estat2, 10);
+        let _wf: I64 = code(stdout_write(estat2));
+        return 1;
+    end
+
+    let total_bytes: I64 = text_len(content);
+    let lines: I64 = 0;
+    let words: I64 = 0;
+    let in_word: I64 = 0;
+    let first_line: STR[256] = "";
+    let first_done: I64 = 0;
+    let i: I64 = 0;
+    while i < total_bytes begin
+        let b: I64 = text_byte_at(content, i);
+        if b == 10 begin
+            lines = lines + 1;
+            first_done = 1;
+            in_word = 0;
+        end
+        if b != 10 begin
+            if first_done == 0 begin
+                if text_len(first_line) < 255 begin
+                    text_push_byte(first_line, b);
+                end
+            end
+            let is_space: I64 = 0;
+            if b == 32 begin
+                is_space = 1;
+            end
+            if b == 9 begin
+                is_space = 1;
+            end
+            if b == 13 begin
+                is_space = 1;
+            end
+            if is_space == 1 begin
+                in_word = 0;
+            end
+            if is_space == 0 begin
+                if in_word == 0 begin
+                    words = words + 1;
+                    in_word = 1;
+                end
+            end
+        end
+        i = i + 1;
+    end
+
+    let upper: STR[256] = "";
+    to_upper_ascii(upper, first_line);
+
+    let report: STR[4096] = "";
+    text_append(report, "LINES=");
+    text_append_i64(report, lines);
+    text_push_byte(report, 10);
+    text_append(report, "WORDS=");
+    text_append_i64(report, words);
+    text_push_byte(report, 10);
+    text_append(report, "BYTES=");
+    text_append_i64(report, total_bytes);
+    text_push_byte(report, 10);
+    text_append(report, "FIRST_UPPER=");
+    text_append(report, upper);
+    text_push_byte(report, 10);
+
+    let _wr: I64 = code(stdout_write(report));
+    return 0;
+end
