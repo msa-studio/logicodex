@@ -21,7 +21,11 @@ native ELF binary that runs without any Logicodex runtime dependency.
 
 ## The Program
 
-`hello_native.ldx` defines a `main` function (`utama()`) that:
+`hello_native.ldx` defines `FUNGSI utama()`, which the compiler does **not** treat
+as an entry point (F-ENTRY-002): only `main` or top-level statements (which
+synthesize `main`) produce an entry. The `.ldx` file is unchanged here and is
+rewritten in a separate change (PR-28); until then the steps below do not
+produce a runnable executable from it. Intended behavior of the program:
 1. Declares a variable `nombor` with value `42`
 2. Prints it to stdout via the `print` statement
 3. Returns `0` (success) to the OS

@@ -4,7 +4,7 @@ Thank you for your interest in **Logicodex** (engine `v0.46.0-alpha`), a researc
 
 ## Development Environment
 
-Logicodex is implemented in Rust and uses LLVM through the `inkwell` crate. `rust-toolchain.toml` pins **Rust 1.100.0**, and `Cargo.toml` selects the inkwell `llvm23-1` feature, so CI and releases build against **LLVM 23.1.6** on Ubuntu 24.04 (apt.llvm.org). Local development should match that environment as closely as practical.
+Logicodex is implemented in Rust and uses LLVM through the `inkwell` crate. `rust-toolchain.toml` pins **Rust 1.100.0**, and `Cargo.toml` selects the inkwell `llvm23-1` feature, so CI and releases build against **LLVM 23.1.8** on Ubuntu 24.04 (apt.llvm.org). Local development should match that environment as closely as practical.
 
 ```bash
 rustup toolchain install 1.100.0 --component rustfmt,clippy

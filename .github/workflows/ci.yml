@@ -107,10 +107,10 @@ jobs:
           sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config
           for package in llvm-23-dev libclang-23-dev libpolly-23-dev; do
             version=$(dpkg-query -W -f='${Version}' "$package")
-            [[ "$version" =~ ^1:23\.1\.6~ ]]
+            [[ "$version" =~ ^1:23\.1\.8~ ]]
             printf '%s=%s\n' "$package" "$version"
           done
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt, clippy
@@ -119,14 +119,14 @@ jobs:
           set -euo pipefail
           [[ "$(rustc --version | awk '{print $2}')" == '1.100.0' ]]
           [[ "$(cargo --version | awk '{print $2}')" == '1.100.0' ]]
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target/
-          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.6-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
       - name: Format check
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -155,24 +155,24 @@ jobs:
           sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config
           for package in llvm-23-dev libclang-23-dev libpolly-23-dev; do
             version=$(dpkg-query -W -f='${Version}' "$package")
-            [[ "$version" =~ ^1:23\.1\.6~ ]]
+            [[ "$version" =~ ^1:23\.1\.8~ ]]
             printf '%s=%s\n' "$package" "$version"
           done
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - uses: dtolnay/rust-toolchain@1.100.0
       - name: Verify LLVM 23 + Rust 1.100.0
         run: |
           set -euo pipefail
           [[ "$(rustc --version | awk '{print $2}')" == '1.100.0' ]]
           [[ "$(cargo --version | awk '{print $2}')" == '1.100.0' ]]
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target/
-          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.6-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
       - name: Build
         run: cargo build --release
       - name: Run stdlib contract cases
@@ -209,10 +209,10 @@ jobs:
           sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config qemu-system-x86 binutils
           for package in llvm-23-dev libclang-23-dev libpolly-23-dev; do
             version=$(dpkg-query -W -f='${Version}' "$package")
-            [[ "$version" =~ ^1:23\.1\.6~ ]]
+            [[ "$version" =~ ^1:23\.1\.8~ ]]
             printf '%s=%s\n' "$package" "$version"
           done
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - uses: dtolnay/rust-toolchain@1.100.0
         with:
           targets: x86_64-unknown-none
@@ -221,14 +221,14 @@ jobs:
           set -euo pipefail
           [[ "$(rustc --version | awk '{print $2}')" == '1.100.0' ]]
           [[ "$(cargo --version | awk '{print $2}')" == '1.100.0' ]]
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target/
-          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.6-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
       - name: Boot evidence (multiboot -> long-mode -> serial 'Logicodex' -> clean exit 33)
         # build.sh unsets RUSTFLAGS internally so the inherited LLVM -L flag does
         # not override the freestanding target's relocation-model/linker rustflags.
@@ -264,10 +264,10 @@ jobs:
           sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config
           for package in llvm-23-dev libclang-23-dev libpolly-23-dev; do
             version=$(dpkg-query -W -f='${Version}' "$package")
-            [[ "$version" =~ ^1:23\.1\.6~ ]]
+            [[ "$version" =~ ^1:23\.1\.8~ ]]
             printf '%s=%s\n' "$package" "$version"
           done
-          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.6' ]]
+          [[ "$(/usr/lib/llvm-23/bin/llvm-config --version)" == '23.1.8' ]]
       - name: Install pinned nightly (from fuzz/rust-toolchain.toml)
         run: |
           set -euo pipefail
@@ -281,7 +281,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             fuzz/target/
-          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.6-fuzz-${{ hashFiles('fuzz/rust-toolchain.toml') }}-${{ hashFiles('fuzz/Cargo.lock') }}
+          key: ${{ runner.os }}-ubuntu24.04-llvm23.1.8-fuzz-${{ hashFiles('fuzz/rust-toolchain.toml') }}-${{ hashFiles('fuzz/Cargo.lock') }}
       - uses: actions/cache@v5
         id: cargo-fuzz-cache
         with:

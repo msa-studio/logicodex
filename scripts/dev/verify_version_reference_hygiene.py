@@ -116,9 +116,9 @@ RELEASE_LINUX_ENV = {
 RELEASE_LINUX_INSTALL_LINES = (
     "sudo apt-get install -y llvm-23-dev libclang-23-dev "
     "libpolly-23-dev libzstd-dev pkg-config",
-    '[[ "$version" =~ ^1:23\\.1\\.6~ ]]',
+    '[[ "$version" =~ ^1:23\\.1\\.8~ ]]',
     "[[ \"$(/usr/lib/llvm-23/bin/llvm-config --version)\" "
-    "== '23.1.6' ]]",
+    "== '23.1.8' ]]",
 )
 
 RELEASE_LINUX_APT_SOURCE = (
@@ -171,7 +171,7 @@ RELEASE_MACPORTS_ENV_LINES = (
 RELEASE_MACOS_VERIFY_LINE = "[[ \"${llvm_version%%.*}\" == '23' ]]"
 
 RELEASE_CACHE_KEY_MARKERS = {
-    "build-linux": "-ubuntu24.04-llvm23.1.6-rust1.100.0-cargo-release-",
+    "build-linux": "-ubuntu24.04-llvm23.1.8-rust1.100.0-cargo-release-",
     "build-macos-x86": "-llvm23-rust1.100.0-cargo-release-",
     "build-macos-aarch64": "-llvm23-rust1.100.0-cargo-release-",
 }

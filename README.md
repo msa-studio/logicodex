@@ -51,19 +51,20 @@ in `examples/`.
 These are **runtime-profile** work per the doctrine — labelled, not pretended:
 
 - Actor runtime (thread pool / mailbox scheduler) — types parse, no execution
-- Channels / async / sandboxed I/O
+- Channels / async / sandboxed I/O — file and console I/O exist only on hosted Linux x86_64 behind compile-time `--grant` authorization (#167); `--grant` is not a runtime sandbox
 - Runtime capability **enforcement** (compile-time validation works; runtime gate does not)
 - Capability provider-topology (`docs/architecture/capability-topology.md`)
 - WASM linking — emits a `wasm32` object, but final `.wasm` needs `wasm-ld` (not bundled)
 - Freestanding x86_64 **boots in QEMU** (multiboot1 -> long-mode -> serial -> clean exit); runtime in shared crate `logicodex-os`. All 4 freestanding gaps closed: IDT-256+32 handlers, panic->UART, SSE2, MMIO codegen complete (`ZON_PERKAKASAN` + `HW reg: ty = ALAMAT n;` -> volatile load/store to inttoptr(address)). **End-to-end `.ldx` -> bootable kernel works:** a `.ldx` program compiles to a freestanding object, links with the `logicodex-os` runtime, and boots in QEMU running its own code (CI-guarded via `make boot-e2e`; tested with structs, recursion, functions, if/else, nested loops). Deferred: full crt0 (zero-BSS/.data, trigger-based)
 - Network reactor / sharded runtime (`src/net` is not compiled)
 - Raylib FFI is not wired into the HIR path
-- Float literals (`3.14`) do not yet parse (`.` is field-access); `^` (xor) has no token
+- Float support is limited to `F32`/`F64` literals, explicit casts, and same-type arithmetic and comparisons (#165, #175); no libm, no implicit int/float or `F32`/`F64` conversion. `^` (xor) has no token
+- `utama` is not an entry point (F-ENTRY-002): use `main` or top-level statements, which synthesize `main`. `examples/poc/03-native/hello_native.ldx` still defines only `utama`; it is rewritten in a separate change
 
 ## Testing
 
-`cargo test` compiles and runs green: **229 passing, 0 failing,
-3 ignored** (g1/g10/g14 string-test crt0, deferred — see #3; the live kernel uses a multiboot _start). Two drift-resistant phase
+CI is the authority for test results: see the `ci.yml` workflow and run `cargo test` locally. This README carries no test count. Some
+tests are ignored (g1/g10/g14 string-test crt0, deferred — see #3; the live kernel uses a multiboot _start). Two drift-resistant phase
 gates guard behaviour via the real binary:
 
 - `tests/e2e_pipeline.rs` — compiles/checks fixtures through the CLI
@@ -135,6 +136,11 @@ phase-gate test.
 `logicodex-os` runtime links into a bootable x86_64 kernel (see `make boot-e2e`);
 `wasm` emits an object needing external linking. Targets sit under the runtime
 profiles described in the doctrine.
+
+Linking behavior (OBS-ENTRY-1): native `compile` links an executable unless
+`--object-only` is given, including with `--emit-ir`; a library unit without an
+entry point therefore fails to link on native. Freestanding and wasm emit an
+object or module and never link.
 
 ```bash
 # Compile a .ldx program to a freestanding object, link it into the kernel,
@@ -222,8 +228,9 @@ Important scope limits:
 - Collections are `CompilerFoundationPartial`: fixed local arrays are proven,
   but `core.array`, `core.slice`, `Vec`, `List`, and heap collections are not
   production-ready.
-- High-level IO remains deferred until callable IO, path handling, `IoError`,
-  and runtime capability/profile policy are designed.
+- I/O is limited to whole-file and console operations on hosted Linux x86_64
+  with `IoError` (#163, #167) and `std.path` (#168); high-level IO and a runtime
+  capability sandbox remain deferred.
 
 See:
 

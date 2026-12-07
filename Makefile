@@ -44,7 +44,7 @@ install:
 
 dev-setup:
 	@echo "Installing development dependencies..."
-	@echo "Toolchain: Rust 1.100.0 (rust-toolchain.toml) + LLVM 23.1.6"
+	@echo "Toolchain: Rust 1.100.0 (rust-toolchain.toml) + LLVM 23.1.8"
 	@echo "Ubuntu 24.04: add apt.llvm.org llvm-toolchain-noble-23, then"
 	@echo "  sudo apt-get install llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config"
 	@echo "macOS: brew install llvm (LLVM 23 major line; export LLVM_SYS_231_PREFIX=\$$(brew --prefix llvm))"
