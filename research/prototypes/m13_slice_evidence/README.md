@@ -224,10 +224,21 @@ is the authoritative, final answer for each item:
 | `nq.lanes.NQ-09` | NOT_TESTED_BY_HARNESS | supplementary `cargo test --locked ownership` = 0 matched; `aliasing` = 1 passed/0 failed; `lifetime` = 2 passed/0 failed, under pinned LLVM |
 | `head_compiler_provenance` | NOT_TESTED | LayoutEngine-rlib-to-execution_sha binding was never implemented; redesigning it is a harness-architecture change outside A27-3's re-run scope. Provenance is instead recorded manually in this README section |
 | `metadata_bytes.header_measurement` | NOT_TESTED | LayoutEngine exposes struct sizes only, not a runtime header width; unchanged from #184/#186 |
+| `metadata_bytes` (container) | NOT_TESTED | rolled up from children (`header_measurement`, `layout_engine_32_and_64`), each classified individually; the container's own `status` is `NOT_YET_VERIFIED` only because it aggregates them |
+| `metadata_bytes.layout_engine_32_and_64` (container) | NOT_TESTED | rolled up from its 12 rows below; struct sizes within each row ARE measured, only `header_bytes_status` per row is not |
+| `metadata_bytes.layout_engine_32_and_64.rows[*].header_bytes_status` (12 rows, 32-bit and 64-bit, capacities 1/4/8/16/64/255) | NOT_TESTED | same reason as `header_measurement`: LayoutEngine does not expose a runtime `STR[N]` header width; adding that is a production-code change outside this PR's scope |
+| `nq` (container) | NOT_TESTED | rolled up from `nq.lanes`' non-uniform child statuses (MEASURED/NOT_TESTED/NOT_TESTED_BY_HARNESS, each classified individually in the rows above); the container's own `status` is `NOT_YET_VERIFIED` only because it aggregates them |
 | `peak_rss.compiler_peak_rss` | NOT_TESTED | no M00 baseline compiler build exists to compare against; unchanged from #184/#186 |
+| `peak_rss` (container) | NOT_TESTED | `ru_maxrss` is contaminated by the long-lived Python harness across reruns; no isolated target-process RSS claim is made (unchanged limitation, same reason as the `compiler_peak_rss` child) |
+| `c0_acceptance.correct_rejections` | NOT_TESTED | the C0 manifest has no negative cases; negative cases live in repository tests, which this harness does not run |
+| `text_delta.baseline_c0_summary.correct_rejections` | NOT_TESTED | same reason as `c0_acceptance.correct_rejections` above (the `f89a066` baseline's C0 corpus also has no negative cases) |
 | `q.pr_list_owner_confirmation` | NOT_TESTED | owner confirmation is a human governance action, not a harness measurement |
 
-No item is left ambiguously `NOT_YET_VERIFIED` without a terminal reason.
+No item is left `NOT_YET_VERIFIED` without a paired `terminal_classification`
+and an exact reason, including every roll-up container and every per-row
+leaf (checked programmatically: a full walk of `results.json` for any
+`"...": "NOT_YET_VERIFIED"` field without a matching `*_terminal_classification`
+sibling finds none).
 
 ### `f89a066` `.text` delta under the pinned LLVM
 

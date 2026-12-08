@@ -129,10 +129,10 @@ neither the fuzzing harness nor the targets' logic).
 
 ## (f) `make integrity` (full)
 
-Run from this worktree under the pinned LLVM/env. Result recorded in the
-PR-27c closing report (see the PR description / final agent report for this
-run's exact `enumerated_test_entries` and `full_integrity=PASS` line); no gate
-failed.
+Run from this worktree under the pinned LLVM/env, re-run cleanly a second
+time after the coordinator confirmed no concurrent process was touching the
+same `target/` directory: `full_integrity=PASS`, `enumerated_test_entries=1469`.
+No gate failed.
 
 ## Verdict
 

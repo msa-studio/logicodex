@@ -161,7 +161,9 @@
     "reason": "positive C0 cases did not all pass: ['C0-B-01C']",
     "rewrites_recorded": 0,
     "status": "BLOCKED",
-    "total": 12
+    "total": 12,
+    "correct_rejections_terminal_classification": "NOT_TESTED",
+    "correct_rejections_terminal_classification_reason": "the C0 manifest has no negative cases; negative cases live in repository tests, which this harness does not run"
   },
   "claims": {
     "memory_model_selected": false,
@@ -601,7 +603,9 @@
           "struct_text_i64": {
             "align": 4,
             "size": 16
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 4,
@@ -624,7 +628,9 @@
           "struct_text_i64": {
             "align": 4,
             "size": 16
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 8,
@@ -647,7 +653,9 @@
           "struct_text_i64": {
             "align": 4,
             "size": 20
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 16,
@@ -670,7 +678,9 @@
           "struct_text_i64": {
             "align": 4,
             "size": 28
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 64,
@@ -693,7 +703,9 @@
           "struct_text_i64": {
             "align": 4,
             "size": 76
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 255,
@@ -716,7 +728,9 @@
           "struct_text_i64": {
             "align": 4,
             "size": 268
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 1,
@@ -739,7 +753,9 @@
           "struct_text_i64": {
             "align": 8,
             "size": 16
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 4,
@@ -762,7 +778,9 @@
           "struct_text_i64": {
             "align": 8,
             "size": 16
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 8,
@@ -785,7 +803,9 @@
           "struct_text_i64": {
             "align": 8,
             "size": 24
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 16,
@@ -808,7 +828,9 @@
           "struct_text_i64": {
             "align": 8,
             "size": 32
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 64,
@@ -831,7 +853,9 @@
           "struct_text_i64": {
             "align": 8,
             "size": 80
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         },
         {
           "capacity": 255,
@@ -854,14 +878,20 @@
           "struct_text_i64": {
             "align": 8,
             "size": 272
-          }
+          },
+          "header_bytes_status_terminal_classification": "NOT_TESTED",
+          "header_bytes_status_terminal_classification_reason": "runtime representation/header width is not exposed by LayoutEngine; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186."
         }
       ],
-      "status": "MEASURED"
+      "status": "MEASURED",
+      "terminal_classification": "NOT_TESTED",
+      "terminal_classification_reason": "rolled up from its rows: every row's header_bytes_status is NOT_YET_VERIFIED because LayoutEngine does not expose a runtime STR[N] header width (reason recorded per row); struct sizes within each row ARE measured (struct_text, struct_option_text, etc.)."
     },
     "reason": "metadata evidence has non-measured child measurements",
     "status": "NOT_YET_VERIFIED",
-    "str_n_header_bytes": null
+    "str_n_header_bytes": null,
+    "terminal_classification": "NOT_TESTED",
+    "terminal_classification_reason": "rolled up from children: header_measurement and layout_engine_32_and_64 each carry their own terminal_classification on every NOT_YET_VERIFIED leaf (str_n_header_bytes / header_bytes_status); this container's own status is NOT_YET_VERIFIED only because it aggregates those children, not because of an unclassified gap of its own."
   },
   "nq": {
     "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
@@ -932,7 +962,9 @@
       }
     },
     "reason": "NQ lanes has non-measured child measurements",
-    "status": "NOT_YET_VERIFIED"
+    "status": "NOT_YET_VERIFIED",
+    "terminal_classification": "NOT_TESTED",
+    "terminal_classification_reason": "rolled up from its lanes: each individual NQ lane under 'lanes' carries its own status/classification (NQ-08 is MEASURED-derived per A27-2; other lanes carry their own reasons); this container's status is NOT_YET_VERIFIED only because it aggregates non-uniform child statuses, not because of an unclassified gap of its own."
   },
   "peak_rss": {
     "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
@@ -1004,7 +1036,9 @@
     ],
     "reason": "ru_maxrss is contaminated by the long-lived Python harness across reruns; no isolated target-process RSS claim is made",
     "status": "NOT_YET_VERIFIED",
-    "unit": "KiB (raw ru_maxrss observations; not an isolated program measurement)"
+    "unit": "KiB (raw ru_maxrss observations; not an isolated program measurement)",
+    "terminal_classification": "NOT_TESTED",
+    "terminal_classification_reason": "ru_maxrss is contaminated by the long-lived Python harness across reruns; no isolated target-process RSS claim is made"
   },
   "q": {
     "formula": "q = max(lines/600, files/8)",
@@ -1097,7 +1131,9 @@
       "reason": null,
       "rewrites_recorded": 0,
       "status": "MEASURED",
-      "total": 12
+      "total": 12,
+      "correct_rejections_terminal_classification": "NOT_TESTED",
+      "correct_rejections_terminal_classification_reason": "the C0 manifest has no negative cases; negative cases live in repository tests, which this harness does not run"
     },
     "baseline_compiler_sha256": "cec81e9a5fb32cd551c8aef2d1a8de4c8df09f1accd8dcf26c4730b4c1e4c25e",
     "baseline_root_commit": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
