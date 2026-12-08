@@ -862,17 +862,6 @@ fn compile_v130_pipeline(
         return Err(catalog_error("cli.compile_test_only_file", &[]));
     }
 
-    // F-ENTRY-001 (A28-2 §5, A25-4 finding): a native build without
-    // `--object-only` that reaches `link_executable` on a unit with no
-    // `main` and no top-level statements used to fail at the linker with
-    // raw `ld` text. `logicodex test` builds its own synthesized entry and
-    // is exempt (test_entry.is_some()); `--object-only` and the
-    // freestanding/wasm targets never link and are exempt too. Checked
-    // AFTER `semantic_gate` validation below, not before: a program with a
-    // real semantic error (e.g. a type mismatch) must still report that
-    // error, not this one — this key is only for units that are otherwise
-    // semantically valid and simply have no entry point.
-
     // Actor/channel runtime is reserved for Phase B (pthread-based). The HIR is
     // lowered and codegen can emit calls to logicodex_spawn/join/channel_*, but
     // those symbols have no runtime definition yet, so linking would fail with a

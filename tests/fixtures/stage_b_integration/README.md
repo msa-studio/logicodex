@@ -80,4 +80,36 @@ Net effect: all 12 programs can live as ordinary fixtures under this
 directory with zero extensions to the corpus-walk test file's allowlists,
 `compile_args`, or `run_unit`. `cargo test --locked --test
 b_q1_check_implies_compile` was re-run after adding these fixtures and still
-passes (see the PR body / commit message for the class-count delta).
+passes.
+
+## Class counts after adding these 12 fixtures (source `2-fixtures`)
+
+Re-run with `cargo test --locked --test b_q1_check_implies_compile
+check_implies_compile_for_the_whole_corpus -- --nocapture`, on this branch,
+at the commit that adds this directory:
+
+| target | accepted | rejected |
+|---|---|---|
+| native | 22 | 19 |
+| freestanding | 17 | 24 |
+| wasm | 16 | 25 |
+
+By accepted class (program / actor-program / library-unit / test-file):
+
+| target | program | actor-program | library-unit | test-file |
+|---|---|---|---|---|
+| native | 14 | 2 | 5 | 1 |
+| freestanding | 9 | 2 | 5 | 1 |
+| wasm | 8 | 2 | 5 | 1 |
+
+The `library-unit` count (5) and its `rejected` contribution are unchanged
+from before this PR (A28-3 F-ENTRY-001 fixed `hello_native.ldx`, which was
+never counted under `2-fixtures` — it lives under `examples/`, source
+`1-examples`, whose counts are unaffected: 16 accepted / 5 rejected on every
+target, unchanged). The 12 new programs account for the rest of the
+`2-fixtures` increase: 9 (p01, p02, p03, p07, p08, p09, p10, p11, plus one
+of p04/p12's native-target success) classify `program` or `actor-program`
+and `accepted`; `p05` and `p06` are the deliberate, by-design `rejected`
+pair described above (no grant/stdin available in the blind walk); `p09`
+contributes the one `test-file` row; `p10`/`p11` are accepted on all 3
+targets, not just their named one, per the hand-verification above.
