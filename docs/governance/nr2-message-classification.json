@@ -26,13 +26,13 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 509,
-  "U": 99,
+  "total": 510,
+  "U": 100,
   "I": 410,
   "R": 0,
   "per_file": {
    "src/main.rs": {
-    "U": 34,
+    "U": 35,
     "I": 2
    },
    "src/hir.rs": {
@@ -6415,7 +6415,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 552,
+   "line": 553,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile",
@@ -6428,7 +6428,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 564,
+   "line": 565,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile",
@@ -6441,7 +6441,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 716,
+   "line": 717,
    "anchor": {
     "file": "src/main.rs",
     "function": "hir_lowering_error",
@@ -6454,7 +6454,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 763,
+   "line": 764,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6467,7 +6467,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 783,
+   "line": 784,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6480,7 +6480,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 797,
+   "line": 798,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6494,7 +6494,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 806,
+   "line": 807,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6508,7 +6508,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 833,
+   "line": 835,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6521,7 +6521,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 860,
+   "line": 862,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6534,7 +6534,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 872,
+   "line": 885,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6547,7 +6547,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 895,
+   "line": 908,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_v130_pipeline",
@@ -6560,7 +6560,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1033,
+   "line": 1061,
    "anchor": {
     "file": "src/main.rs",
     "function": "write_security_attestation_plan",
@@ -6573,7 +6573,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1095,
+   "line": 1123,
    "anchor": {
     "file": "src/main.rs",
     "function": "write_freestanding_plan",
@@ -6586,7 +6586,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1153,
+   "line": 1181,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6599,7 +6599,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1163,
+   "line": 1191,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6612,7 +6612,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1176,
+   "line": 1204,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6625,7 +6625,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1206,
+   "line": 1234,
    "anchor": {
     "file": "src/main.rs",
     "function": "v130_validate_file",
@@ -6638,7 +6638,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1281,
+   "line": 1309,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6651,7 +6651,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1285,
+   "line": 1313,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6664,7 +6664,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1294,
+   "line": 1322,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6677,7 +6677,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1304,
+   "line": 1332,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6690,7 +6690,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1318,
+   "line": 1346,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6703,7 +6703,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1332,
+   "line": 1360,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6716,7 +6716,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1364,
+   "line": 1392,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_test_entries",
@@ -6729,7 +6729,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1384,
+   "line": 1412,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_test_entries",
@@ -6742,7 +6742,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1543,
+   "line": 1571,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse_and_analyze_for_target",
@@ -6755,7 +6755,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1556,
+   "line": 1584,
    "anchor": {
     "file": "src/main.rs",
     "function": "print_tokens",
@@ -6768,7 +6768,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1571,
+   "line": 1599,
    "anchor": {
     "file": "src/main.rs",
     "function": "load_lexicon",
@@ -6781,7 +6781,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1580,
+   "line": 1608,
    "anchor": {
     "file": "src/main.rs",
     "function": "ensure_ldx_source",
@@ -6794,7 +6794,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1675,
+   "line": 1703,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -6807,7 +6807,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1680,
+   "line": 1708,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -7098,6 +7098,19 @@
    "text": "io buffer address",
    "class": "I",
    "key": "ice"
+  },
+  {
+   "file": "src/main.rs",
+   "line": 963,
+   "anchor": {
+    "file": "src/main.rs",
+    "function": "compile_v130_pipeline",
+    "key": "cli.compile_no_entry_point",
+    "ordinal": 1
+   },
+   "text": "this file has no `main` function and no top-level statements; it compiles only with `--object-only`.",
+   "class": "U",
+   "key": "cli.compile_no_entry_point"
   }
  ],
  "m3": {

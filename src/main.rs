@@ -867,14 +867,11 @@ fn compile_v130_pipeline(
     // `main` and no top-level statements used to fail at the linker with
     // raw `ld` text. `logicodex test` builds its own synthesized entry and
     // is exempt (test_entry.is_some()); `--object-only` and the
-    // freestanding/wasm targets never link and are exempt too.
-    if test_entry.is_none()
-        && matches!(target, CompilationTarget::Native)
-        && !object_only
-        && !lowered_defines_main(&lowered.module)
-    {
-        return Err(catalog_error("cli.compile_no_entry_point", &[]));
-    }
+    // freestanding/wasm targets never link and are exempt too. Checked
+    // AFTER `semantic_gate` validation below, not before: a program with a
+    // real semantic error (e.g. a type mismatch) must still report that
+    // error, not this one — this key is only for units that are otherwise
+    // semantically valid and simply have no entry point.
 
     // Actor/channel runtime is reserved for Phase B (pthread-based). The HIR is
     // lowered and codegen can emit calls to logicodex_spawn/join/channel_*, but
@@ -950,6 +947,21 @@ fn compile_v130_pipeline(
         .check_lowered_module(&lowered)
         .map_err(|diagnostics| semantic_diagnostics_error(diagnostics))?;
     let codegen_policy = semantic.policy.clone();
+
+    // F-ENTRY-001 (A28-2 §5, A25-4 finding): now that the unit is proven
+    // otherwise semantically valid, a native build without `--object-only`
+    // that would reach `link_executable` on a unit with no `main` and no
+    // top-level statements used to fail at the linker with raw `ld` text.
+    // `logicodex test` builds its own synthesized entry and is exempt
+    // (test_entry.is_some()); `--object-only` and the freestanding/wasm
+    // targets never link and are exempt too.
+    if test_entry.is_none()
+        && matches!(target, CompilationTarget::Native)
+        && !object_only
+        && !lowered_defines_main(&lowered.module)
+    {
+        return Err(catalog_error("cli.compile_no_entry_point", &[]));
+    }
 
     // Step 6: frozen HIR artifact → LLVM object with defensive revalidation
     codegen::compile_v130_lowered_with_gate(
