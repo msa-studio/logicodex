@@ -1,0 +1,1 @@
+one two three four five six xxxxxxxxxxxxxxxxxxxxxxsuperlongwordthatcrossesaboundary red green blue cat dog sun sky sea yyyyyyyy€ more words here to pad past three buffers of sixty four bytes each so the stream must loop several times before reaching the end of this fixture file content

@@ -1,22 +1,32 @@
 // examples/stage_b_exit_proof_ms.ldx
 //
-// Stage B exit proof (PR-28, EXIT-1): a native CLI program that reads a file
-// path from stdin, reads that file, counts lines/words/bytes, builds an
-// uppercase ASCII copy of the first line, and prints a deterministic report.
+// Stage B exit proof (PR-28, EXIT-1 completion, A28-2 section 3): a native
+// CLI program that reads a file path from stdin, streams that file through
+// `file_read_at` in fixed-size chunks (no whole-file buffer), counts
+// lines/words/bytes, builds an uppercase ASCII copy of the first line, and
+// prints a deterministic report. A file larger than one chunk succeeds.
 //
 // LINES  = number of 0x0A (newline) bytes in the file content.
 // WORDS  = number of whitespace-separated tokens (space/tab/CR/newline are
-//          whitespace); matches a simple split-on-whitespace count.
-// BYTES  = text_len(content) (total byte length).
+//          whitespace); matches a simple split-on-whitespace count. A word
+//          split across a chunk boundary is counted once, because the
+//          word/line counters persist across chunks.
+// BYTES  = total bytes streamed (sum of every `file_read_at` chunk length).
 // FIRST_UPPER = the bytes before the first newline (or the whole content if
 //          there is no newline), ASCII a-z uppercased, other bytes
-//          unchanged, capped at 255 bytes.
+//          unchanged, capped at 255 bytes. Also persists across chunks.
+//
+// `file_read_at` never returns a chunk that ends mid UTF-8 scalar (A28-2
+// section 2), so a multi-byte scalar that straddles a chunk boundary is
+// handled correctly without any special case here.
 //
 // On any I/O error (reading the path from stdin, or reading the file) the
 // program prints `ERROR:STDIN:<code>` or `ERROR:FILE:<code>` where `<code>`
 // is a negative, IoError-variant-specific integer, and returns exit code 1.
-// `--grant storage.read` is required to read the file; stdin/stdout need no
-// grant (IO-1, console intrinsics).
+// A path too long for the stdin buffer (IO-8) is the `ERROR:STDIN:<code>`
+// path, replacing the old whole-file `TooLarge` case from the PR-28a
+// single-buffer baseline. `--grant storage.read` is required to read the
+// file; stdin/stdout need no grant (IO-1, console intrinsics).
 
 FUNGSI code(r: Result<I64, IoError>) -> I64 MULA
     match r MULA
@@ -39,18 +49,45 @@ FUNGSI code(r: Result<I64, IoError>) -> I64 MULA
 TAMAT
 
 FUNGSI to_upper_ascii(UBAH dst: STR[256], src: STR[256]) MULA
+    // Byte-by-byte text_push_byte only accepts ASCII 0-127 (TX-7); a
+    // multi-byte UTF-8 scalar's lead/continuation bytes are >=128 and must
+    // be copied whole via text_slice, never pushed one byte at a time.
     BINA n: I64 = text_len(src);
     BINA i: I64 = 0;
     SELAGI i < n MULA
         BINA b: I64 = text_byte_at(src, i);
-        BINA u: I64 = b;
-        JIKA b >= 97 MULA
-            JIKA b <= 122 MULA
-                u = b - 32;
+        JIKA b < 128 MULA
+            BINA u: I64 = b;
+            JIKA b >= 97 MULA
+                JIKA b <= 122 MULA
+                    u = b - 32;
+                TAMAT
             TAMAT
+            text_push_byte(dst, u);
+            i = i + 1;
         TAMAT
-        text_push_byte(dst, u);
-        i = i + 1;
+        JIKA b >= 128 MULA
+            BINA scalar_len: I64 = 1;
+            JIKA b >= 192 MULA
+                JIKA b <= 223 MULA
+                    scalar_len = 2;
+                TAMAT
+            TAMAT
+            JIKA b >= 224 MULA
+                JIKA b <= 239 MULA
+                    scalar_len = 3;
+                TAMAT
+            TAMAT
+            JIKA b >= 240 MULA
+                JIKA b <= 247 MULA
+                    scalar_len = 4;
+                TAMAT
+            TAMAT
+            BINA piece: STR[4] = "";
+            text_slice(piece, src, i, i + scalar_len);
+            text_append(dst, piece);
+            i = i + scalar_len;
+        TAMAT
     TAMAT
 TAMAT
 
@@ -65,57 +102,117 @@ FUNGSI main() -> I64 MULA
         PULANG 1;
     TAMAT
 
-    BINA content: STR[4096] = "";
-    BINA file_status: I64 = code(file_read_text(path, content));
-    JIKA file_status < 0 MULA
-        BINA estat2: STR[32] = "ERROR:FILE:";
-        text_append_i64(estat2, file_status);
-        text_push_byte(estat2, 10);
-        BINA _wf: I64 = code(stdout_write(estat2));
-        PULANG 1;
-    TAMAT
-
-    BINA total_bytes: I64 = text_len(content);
+    BINA chunk: STR[64] = "";
+    BINA offset: I64 = 0;
+    BINA total_bytes: I64 = 0;
     BINA lines: I64 = 0;
     BINA words: I64 = 0;
     BINA in_word: I64 = 0;
     BINA first_line: STR[256] = "";
     BINA first_done: I64 = 0;
-    BINA i: I64 = 0;
-    SELAGI i < total_bytes MULA
-        BINA b: I64 = text_byte_at(content, i);
-        JIKA b == 10 MULA
-            lines = lines + 1;
-            first_done = 1;
-            in_word = 0;
+    BINA first_capped: I64 = 0;
+    BINA read_error: I64 = 0;
+    BINA more: I64 = 1;
+    SELAGI more == 1 MULA
+        text_clear(chunk);
+        BINA r: I64 = code(file_read_at(path, offset, chunk));
+        JIKA r < 0 MULA
+            read_error = r;
+            more = 0;
         TAMAT
-        JIKA b != 10 MULA
+        JIKA r == 0 MULA
+            more = 0;
+        TAMAT
+        JIKA r > 0 MULA
+            offset = offset + r;
+            total_bytes = total_bytes + r;
+            BINA n: I64 = text_len(chunk);
+            BINA was_pending: I64 = 0;
             JIKA first_done == 0 MULA
-                JIKA text_len(first_line) < 255 MULA
-                    text_push_byte(first_line, b);
+                JIKA first_capped == 0 MULA
+                    was_pending = 1;
                 TAMAT
             TAMAT
-            BINA is_space: I64 = 0;
-            JIKA b == 32 MULA
-                is_space = 1;
+            BINA newline_idx: I64 = 0 - 1;
+            BINA i: I64 = 0;
+            SELAGI i < n MULA
+                BINA b: I64 = text_byte_at(chunk, i);
+                JIKA b == 10 MULA
+                    lines = lines + 1;
+                    JIKA first_done == 0 MULA
+                        first_done = 1;
+                        newline_idx = i;
+                    TAMAT
+                    in_word = 0;
+                TAMAT
+                JIKA b != 10 MULA
+                    BINA is_space: I64 = 0;
+                    JIKA b == 32 MULA
+                        is_space = 1;
+                    TAMAT
+                    JIKA b == 9 MULA
+                        is_space = 1;
+                    TAMAT
+                    JIKA b == 13 MULA
+                        is_space = 1;
+                    TAMAT
+                    JIKA is_space == 1 MULA
+                        in_word = 0;
+                    TAMAT
+                    JIKA is_space == 0 MULA
+                        JIKA in_word == 0 MULA
+                            words = words + 1;
+                            in_word = 1;
+                        TAMAT
+                    TAMAT
+                TAMAT
+                i = i + 1;
             TAMAT
-            JIKA b == 9 MULA
-                is_space = 1;
-            TAMAT
-            JIKA b == 13 MULA
-                is_space = 1;
-            TAMAT
-            JIKA is_space == 1 MULA
-                in_word = 0;
-            TAMAT
-            JIKA is_space == 0 MULA
-                JIKA in_word == 0 MULA
-                    words = words + 1;
-                    in_word = 1;
+            // `first_line` is built with whole-scalar slicing (text_slice /
+            // text_append), never per-byte text_push_byte, because
+            // text_push_byte rejects any non-ASCII byte (TX-7) and a raw
+            // byte copy would corrupt a multi-byte UTF-8 scalar anyway.
+            // `file_read_at` guarantees `chunk` never ends mid scalar, and a
+            // newline is single-byte ASCII, so both slice endpoints below are
+            // always on a scalar boundary.
+            JIKA was_pending == 1 MULA
+                BINA copy_len: I64 = n;
+                JIKA newline_idx >= 0 MULA
+                    copy_len = newline_idx;
+                TAMAT
+                BINA room: I64 = 255 - text_len(first_line);
+                JIKA room < 0 MULA
+                    room = 0;
+                TAMAT
+                JIKA copy_len > room MULA
+                    first_capped = 1;
+                    copy_len = room;
+                    SELAGI copy_len > 0 MULA
+                        BINA boundary_byte: I64 = text_byte_at(chunk, copy_len);
+                        JIKA boundary_byte < 128 MULA
+                            BREAK;
+                        TAMAT
+                        JIKA boundary_byte > 191 MULA
+                            BREAK;
+                        TAMAT
+                        copy_len = copy_len - 1;
+                    TAMAT
+                TAMAT
+                JIKA copy_len > 0 MULA
+                    BINA piece: STR[64] = "";
+                    text_slice(piece, chunk, 0, copy_len);
+                    text_append(first_line, piece);
                 TAMAT
             TAMAT
         TAMAT
-        i = i + 1;
+    TAMAT
+
+    JIKA read_error < 0 MULA
+        BINA estat2: STR[32] = "ERROR:FILE:";
+        text_append_i64(estat2, read_error);
+        text_push_byte(estat2, 10);
+        BINA _wf: I64 = code(stdout_write(estat2));
+        PULANG 1;
     TAMAT
 
     BINA upper: STR[256] = "";

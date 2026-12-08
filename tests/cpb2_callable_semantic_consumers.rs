@@ -463,6 +463,7 @@ fn builtin_inventory_and_provenance_are_exact() {
         BTreeSet::from([
             "array_len",
             "file_exists",
+            "file_read_at",
             "file_read_text",
             "file_write_text",
             "logicodex_sleep",
@@ -738,7 +739,7 @@ fn missing_callee_metadata_is_rejected_before_llvm_construction() {
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(20)",
+                "Error: callable metadata is missing for reference CallableId(21)",
                 at(5, 11, 5, 20),
             ),
         ],
@@ -750,7 +751,7 @@ fn spawn_without_frozen_actor_metadata_fails_closed() {
     let (mut lowered, types) = lower(ACTOR);
     let actor = callable_named(&lowered, "__actor_pekerja");
     lowered.callable_signatures.remove(&actor);
-    assert_integrity_rejected("spawn_missing", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `__actor_pekerja`", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: frozen actor callable CallableId(20) is missing for spawn `pekerja`", Span::unknown())]);
+    assert_integrity_rejected("spawn_missing", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `__actor_pekerja`", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: frozen actor callable CallableId(21) is missing for spawn `pekerja`", Span::unknown())]);
 }
 
 #[test]
@@ -777,7 +778,7 @@ fn inconsistent_identity_key_is_rejected() {
     let (mut lowered, types) = lower(ORDINARY);
     let add = callable_named(&lowered, "add");
     lowered.callable_signatures.get_mut(&add).unwrap().callable = CallableId(9_999);
-    assert_integrity_rejected("key_mismatch", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: corrupt callable metadata: key CallableId(20) does not match identity CallableId(9999)", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `add`", at(1, 1, 1, 42))]);
+    assert_integrity_rejected("key_mismatch", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: corrupt callable metadata: key CallableId(21) does not match identity CallableId(9999)", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `add`", at(1, 1, 1, 42))]);
 }
 
 #[test]
@@ -912,7 +913,7 @@ fn registry_cannot_substitute_for_missing_frozen_metadata() {
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(20)",
+                "Error: callable metadata is missing for reference CallableId(21)",
                 at(5, 11, 5, 20),
             ),
         ],
@@ -946,7 +947,7 @@ fn empty_metadata_map_is_rejected_at_llvm_entry() {
             ),
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(20)",
+                "Error: callable metadata is missing for reference CallableId(21)",
                 at(5, 11, 5, 20),
             ),
         ],
@@ -980,7 +981,7 @@ fn plain_hir_codegen_entry_point_fails_closed() {
         &[
             (
                 DiagnosticCode::CallableMetadataIntegrity,
-                "Error: callable metadata is missing for reference CallableId(20)",
+                "Error: callable metadata is missing for reference CallableId(21)",
                 at(5, 11, 5, 20),
             ),
             (
@@ -1121,7 +1122,7 @@ fn spawn_with_mismatched_or_missing_actor_id_is_rejected_before_llvm() {
         &types,
         &[(
             DiagnosticCode::CallableMetadataIntegrity,
-            "Error: spawn `pekerja` does not match its frozen actor callable CallableId(21)",
+            "Error: spawn `pekerja` does not match its frozen actor callable CallableId(22)",
             Span::unknown(),
         )],
     );
