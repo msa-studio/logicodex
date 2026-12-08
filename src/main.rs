@@ -497,6 +497,7 @@ fn compile(
             dict,
             &object_path,
             emit_ir,
+            object_only,
             target,
             profile,
             grant,
@@ -823,6 +824,7 @@ fn compile_v130_pipeline(
     dict: Option<&Path>,
     object_path: &Path,
     emit_ir: bool,
+    object_only: bool,
     target: CompilationTarget,
     profile: Profile,
     grant: &[String],
@@ -858,6 +860,20 @@ fn compile_v130_pipeline(
     // PR-23 TF-1: a file with tests but no `main` is a test file, not a program.
     if test_entry.is_none() && !lowered.tests.is_empty() && !lowered_defines_main(&lowered.module) {
         return Err(catalog_error("cli.compile_test_only_file", &[]));
+    }
+
+    // F-ENTRY-001 (A28-2 §5, A25-4 finding): a native build without
+    // `--object-only` that reaches `link_executable` on a unit with no
+    // `main` and no top-level statements used to fail at the linker with
+    // raw `ld` text. `logicodex test` builds its own synthesized entry and
+    // is exempt (test_entry.is_some()); `--object-only` and the
+    // freestanding/wasm targets never link and are exempt too.
+    if test_entry.is_none()
+        && matches!(target, CompilationTarget::Native)
+        && !object_only
+        && !lowered_defines_main(&lowered.module)
+    {
+        return Err(catalog_error("cli.compile_no_entry_point", &[]));
     }
 
     // Actor/channel runtime is reserved for Phase B (pthread-based). The HIR is

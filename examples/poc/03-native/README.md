@@ -21,17 +21,20 @@ native ELF binary that runs without any Logicodex runtime dependency.
 
 ## The Program
 
-`hello_native.ldx` defines `FUNGSI utama()`, which the compiler does **not** treat
-as an entry point (F-ENTRY-002): only `main` or top-level statements (which
-synthesize `main`) produce an entry. The `.ldx` file is unchanged here and is
-rewritten in a separate change (PR-28); until then the steps below do not
-produce a runnable executable from it. Intended behavior of the program:
+`hello_native.ldx` uses top-level statements (Malay spelling: `BINA`, `PAPAR`),
+which the compiler synthesizes into a zero-parameter `main` (F-ENTRY-001 /
+OD-1.1). That synthesized `main` is always wrapped to **exit 0** — top-level
+code has no language feature to set a different exit status (see
+`wrap_native_entry_point` in `src/codegen.rs`). The program:
 1. Declares a variable `nombor` with value `42`
-2. Prints it to stdout via the `print` statement
-3. Returns `0` (success) to the OS
+2. Prints it to stdout via `PAPAR` (a single `write(1)` syscall, no libc
+   `printf`)
+3. Exits with status `0`
 
-The file includes both Malay and Expert syntax versions. Only one should be
-active at a time (the other is commented out).
+There is only one syntax version now (previously the file also showed an
+`fn utama()` wrapper, which the compiler does **not** treat as an entry
+point per F-ENTRY-002 — recorded separately, FUT).
+
 
 ## Manual Compilation Steps
 
