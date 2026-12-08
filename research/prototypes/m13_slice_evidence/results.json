@@ -18,7 +18,7 @@
         "exe_sha256": "28d19f822980e5df4108790a78a2ef2ad251cdeef24304a8e303dbd1ffe7b74c",
         "object_sha256": "9d852f7b19cea66d13b88d9a7408e10a5ce19a1fb2039628a737d0e521764ab7",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -30,7 +30,7 @@
         "exe_sha256": "401c6092edca1d2b2697d588cad2afe2ed9cfd6fb9db7df81c9ba8f2d7291a4c",
         "object_sha256": "c7145654a6731e7d9de016230e766a5230088b767a55e0bbae5548b7cab65878",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -42,7 +42,7 @@
         "exe_sha256": "1a8b3acb255ccb6ec93ecd7b14ba8f1a4436eef8acc19ade884100fbc6c0c621",
         "object_sha256": "1380c5bd3731b6259bab00ef90f04a666d8544cf31d9a85dbb195da64ca6301e",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -54,7 +54,7 @@
         "exe_sha256": "7a752d901c141798dc0a42051ec68e5638ee8bac06a68026c7e4bedabf1865e2",
         "object_sha256": "f6f3c2c9b23c6abdf37b4cf2a959ea93e6d9b9a0e6812e58be15555b8b783987",
         "outcome": "OUTPUT_MISMATCH",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -66,7 +66,7 @@
         "exe_sha256": "377da6e56cd75b999d1b3bdc5c2d0b351f49833fd71fd217089de42a8ef07b00",
         "object_sha256": "0311309d66a0a0c5482951d0b4c63d2587a7c95fb48c77dbf1e942071fd29e6d",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -78,7 +78,7 @@
         "exe_sha256": "28a65b1cd20eef2d60c61e545beaa2853d1e63a2f5ab35518d1d4227bf011536",
         "object_sha256": "07296ce53a98b4883228bcdc94d2d79ad42ea6f8763e458fd7df8660796eb897",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -90,7 +90,7 @@
         "exe_sha256": "d7a2a4ec69d605dcfc3ce06542e9eb4580024f0fd120fae99b3317035bd02191",
         "object_sha256": "62137d285ae969994faa387c803bd3da99ad455940ce4bf440cb996da48117c7",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -102,7 +102,7 @@
         "exe_sha256": "227d5f67d02ed3453d95e06187f8bfef52e77351854c5adbd2de0e5401c3560b",
         "object_sha256": "d6df66c6e0c92fcdc0a05fab910cf782f652a87e24b12d606faeee4b1ad4cd95",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -114,7 +114,7 @@
         "exe_sha256": "bb5b6167ea4379db8533a69d3a943fe61dfdd348e8cdc3ebf1c9dd1225da7f33",
         "object_sha256": "465c1a1511ec10a38c5c976529b5ecfb59adb840d93d371e478ca062869407a7",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -126,7 +126,7 @@
         "exe_sha256": "724388297851943fdb1d3df8c9ba410c3f56477ceef92e3c2562b1ff57cea8c2",
         "object_sha256": "4f73ca766163db4b9b4afb79e75c001315a98bb8c286a8521418534febe1d1a7",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -138,7 +138,7 @@
         "exe_sha256": "9b95208cd32f05aa054110c2fcdef00018a086c2de8549657473eed5900b19c6",
         "object_sha256": "73f0ba7035049febb5914fe767dcf0ed08a3ad40731f42fb38cada73a66e0749",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -150,7 +150,7 @@
         "exe_sha256": "f8c156a1b5133ecba284b0d8012acf00c3504384ee2758bdbef31e773cd82130",
         "object_sha256": "0486f13b67dda1f399f5edff55affee397eeca8cdab5a640cc36474d9e85d978",
         "outcome": "ACCEPTED",
-        "peak_rss_kb": 22624,
+        "peak_rss_kb": 22616,
         "run_exit": 0,
         "source_sha_ok": true,
         "stderr_match": true,
@@ -174,14 +174,14 @@
     "reruns": 3,
     "status": "MEASURED",
     "view_sha256": [
-      "e24e32daa80029854f82edcd5e74d0f17d85d3e27ccd71f09bfe195f85ccc559",
-      "e24e32daa80029854f82edcd5e74d0f17d85d3e27ccd71f09bfe195f85ccc559",
-      "e24e32daa80029854f82edcd5e74d0f17d85d3e27ccd71f09bfe195f85ccc559"
+      "7543aca61226e02ab5d53901a67fff8ee833967415291072462248f6e354ebb1",
+      "7543aca61226e02ab5d53901a67fff8ee833967415291072462248f6e354ebb1",
+      "7543aca61226e02ab5d53901a67fff8ee833967415291072462248f6e354ebb1"
     ]
   },
   "evidence_class": "M13_SLICE_NATIVE_EVIDENCE_PR27",
   "evidence_hashes": {
-    "compiler": "2cb5a24e9a7c40037c03ea1cb6583c052fac27ebcdc00fd31b2d8f6797abb4c1",
+    "compiler": "769c4fc73edacece66fb02f5bca0918d1ace22fd756c68dcbd20b0c8950b5997",
     "fixtures": {
       "fail_1001.ldx": "c3813a97af195d7d02680148f68b37b2800d0f38ace55c87a64d7b46e530953f",
       "fail_1002.ldx": "5ae782a56db486ced57b387a1fd121f94b4550a05aa7d5a6348a3fc2b2aed193",
@@ -197,7 +197,7 @@
     "layout_probe": "4eb4bcf16baa5ee628d834ab2871c85fb3b9677c310f940efce498bb639a60c0",
     "manifest": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd"
   },
-  "execution_sha": "bf8e5a85740345688fe0d30b9edcb61804fa5acb",
+  "execution_sha": "438fa862841e2518e724f09f3b05b204273a7bb9",
   "float_bit_carry": {
     "functions": {
       "addf32": {
@@ -224,6 +224,14 @@
     "cases": {
       "fail_1001": {
         "command_contract": "compile fixtures/fail_1001.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "status": "MEASURED",
+        "d1_contract_status": "PASS",
+        "d1_static_attribution": {
+          "guard_function": "__logicodex_index_oob",
+          "guard_kind": "index bounds guard",
+          "ir_block": "array_bounds_fail",
+          "trap_path": "entry -> array_bounds_fail (icmp ult i64 %local_13, 3 is false) -> call __logicodex_index_oob -> llvm.trap"
+        },
         "executed": true,
         "exit_code": -4,
         "ir_has_llvm_trap": true,
@@ -231,15 +239,22 @@
         "object_has_ud2": true,
         "object_sha256": "56c17f8c0db687b1a61382be04679401b7b5faba9846a72ee555a8bbcb4e0d83",
         "observed": "SIGILL (llvm.trap -> ud2)",
-        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "reason": "freestanding trap observed (3/3 reruns, SIGILL/ud2) AND static attribution confirms the trap is reached from the guard matching this fixture's failure kind (see d1_static_attribution). Per A27-3 section 2 this makes the D1 contract PASS for this fixture; runtime-ID distinguishability in the emitted artifact is OBS-FS-ID-1, not required for Stage B, and remains a separate (non-blocking) observation.",
         "runtime_id": 1001,
-        "status": "NOT_YET_VERIFIED",
         "stderr_bytes": 0,
         "stdout_bytes": 0,
         "undefined_symbols": []
       },
       "fail_1002": {
         "command_contract": "compile fixtures/fail_1002.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "status": "MEASURED",
+        "d1_contract_status": "PASS",
+        "d1_static_attribution": {
+          "guard_function": "__logicodex_text_capacity",
+          "guard_kind": "text capacity guard",
+          "ir_block": "text_guard_ok24",
+          "trap_path": "entry -> text_guard_ok (range+boundary checks pass) -> text_guard_ok24 (dest STR[2] cannot hold 5-byte slice) -> call __logicodex_text_capacity -> llvm.trap"
+        },
         "executed": true,
         "exit_code": -4,
         "ir_has_llvm_trap": true,
@@ -247,15 +262,22 @@
         "object_has_ud2": true,
         "object_sha256": "56054ddd199f2d82da6ca288817573bdbcfadc24a39db5ab5841f1b3d305fa7a",
         "observed": "SIGILL (llvm.trap -> ud2)",
-        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "reason": "freestanding trap observed (3/3 reruns, SIGILL/ud2) AND static attribution confirms the trap is reached from the guard matching this fixture's failure kind (see d1_static_attribution). Per A27-3 section 2 this makes the D1 contract PASS for this fixture; runtime-ID distinguishability in the emitted artifact is OBS-FS-ID-1, not required for Stage B, and remains a separate (non-blocking) observation.",
         "runtime_id": 1002,
-        "status": "NOT_YET_VERIFIED",
         "stderr_bytes": 0,
         "stdout_bytes": 0,
         "undefined_symbols": []
       },
       "fail_1003": {
         "command_contract": "compile fixtures/fail_1003.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "status": "MEASURED",
+        "d1_contract_status": "PASS",
+        "d1_static_attribution": {
+          "guard_function": "__logicodex_text_range",
+          "guard_kind": "text range guard",
+          "ir_block": "text_guard_fail",
+          "trap_path": "entry: text_range_ok = and i1 false, %text_end_ok folds to false at compile time -> text_guard_fail -> call __logicodex_text_range -> llvm.trap"
+        },
         "executed": true,
         "exit_code": -4,
         "ir_has_llvm_trap": true,
@@ -263,15 +285,22 @@
         "object_has_ud2": true,
         "object_sha256": "1d54c1b4feb7052b22a50560604192cb8a0a3033923dcddb1d563b88a01f4821",
         "observed": "SIGILL (llvm.trap -> ud2)",
-        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "reason": "freestanding trap observed (3/3 reruns, SIGILL/ud2) AND static attribution confirms the trap is reached from the guard matching this fixture's failure kind (see d1_static_attribution). Per A27-3 section 2 this makes the D1 contract PASS for this fixture; runtime-ID distinguishability in the emitted artifact is OBS-FS-ID-1, not required for Stage B, and remains a separate (non-blocking) observation.",
         "runtime_id": 1003,
-        "status": "NOT_YET_VERIFIED",
         "stderr_bytes": 0,
         "stdout_bytes": 0,
         "undefined_symbols": []
       },
       "fail_1004": {
         "command_contract": "compile fixtures/fail_1004.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "status": "MEASURED",
+        "d1_contract_status": "PASS",
+        "d1_static_attribution": {
+          "guard_function": "__logicodex_text_scalar_boundary",
+          "guard_kind": "scalar boundary guard",
+          "ir_block": "text_guard_fail23",
+          "trap_path": "entry -> text_guard_ok (range ok) -> offset 2 lands on a UTF-8 continuation byte of 'a\u00e9' -> text_boundary_ok false -> text_guard_fail23 -> call __logicodex_text_scalar_boundary -> llvm.trap"
+        },
         "executed": true,
         "exit_code": -4,
         "ir_has_llvm_trap": true,
@@ -279,15 +308,22 @@
         "object_has_ud2": true,
         "object_sha256": "6298482382361b817833398a76e46540104d1c1726a0074228f58a8196233300",
         "observed": "SIGILL (llvm.trap -> ud2)",
-        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "reason": "freestanding trap observed (3/3 reruns, SIGILL/ud2) AND static attribution confirms the trap is reached from the guard matching this fixture's failure kind (see d1_static_attribution). Per A27-3 section 2 this makes the D1 contract PASS for this fixture; runtime-ID distinguishability in the emitted artifact is OBS-FS-ID-1, not required for Stage B, and remains a separate (non-blocking) observation.",
         "runtime_id": 1004,
-        "status": "NOT_YET_VERIFIED",
         "stderr_bytes": 0,
         "stdout_bytes": 0,
         "undefined_symbols": []
       },
       "fail_1005": {
         "command_contract": "compile fixtures/fail_1005.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+        "status": "MEASURED",
+        "d1_contract_status": "PASS",
+        "d1_static_attribution": {
+          "guard_function": "__logicodex_text_invalid_byte",
+          "guard_kind": "invalid-byte guard",
+          "ir_block": "entry (direct)",
+          "trap_path": "entry: text_push_byte(d, 200) is statically known to be an invalid single UTF-8 byte -> call __logicodex_text_invalid_byte -> llvm.trap"
+        },
         "executed": true,
         "exit_code": -4,
         "ir_has_llvm_trap": true,
@@ -295,9 +331,8 @@
         "object_has_ud2": true,
         "object_sha256": "df55349d751c8a91d8f3e03f6c1cfaa5c9b364666ee3d359e33bc49ca6f62bcf",
         "observed": "SIGILL (llvm.trap -> ud2)",
-        "reason": "freestanding trap was observed, but this harness does not prove the runtime ID survives into the emitted artifact",
+        "reason": "freestanding trap observed (3/3 reruns, SIGILL/ud2) AND static attribution confirms the trap is reached from the guard matching this fixture's failure kind (see d1_static_attribution). Per A27-3 section 2 this makes the D1 contract PASS for this fixture; runtime-ID distinguishability in the emitted artifact is OBS-FS-ID-1, not required for Stage B, and remains a separate (non-blocking) observation.",
         "runtime_id": 1005,
-        "status": "NOT_YET_VERIFIED",
         "stderr_bytes": 0,
         "stdout_bytes": 0,
         "undefined_symbols": []
@@ -319,14 +354,18 @@
       }
     },
     "command_contract": "compile fixtures/fail_1001.ldx --target freestanding --object-only -o X.o; as stub.s -o stub.o; ld -static -nostdlib stub.o X.o -o X; ./X   # expect SIGILL from llvm.trap",
+    "d1_aggregate_status": "PASS",
+    "d1_decision_ref": "docs/governance/stage-b-pr27-amendment-a27-3.md section 2",
     "evidence_class": "Linux x86_64 execution of freestanding objects under a minimal _start stub (no QEMU); failure is an llvm.trap, not the hosted logicodex-rt record",
-    "reason": "freestanding runtime IDs has non-measured child measurements",
-    "status": "NOT_YET_VERIFIED",
+    "reason": "D1 aggregate is PASS per A27-3 section 2: each of fixtures 1001-1005 traps (SIGILL/ud2, 3/3 reruns, matches_expected_trap=true) and static attribution (see each case's d1_static_attribution) shows the trap reached from the guard matching its own failure kind. Runtime-ID distinguishability on freestanding is recorded as OBS-FS-ID-1 (not a Stage B requirement, not a gap). The top-level JSON 'status' field stays MEASURED (schema enum is {MEASURED, NOT_YET_VERIFIED, BLOCKED}); the D1 verdict is PASS, recorded here and in the README.",
+    "status": "MEASURED",
     "stub_asm": ".globl _start\n_start:\n  call main\n  mov %eax, %edi\n  mov $60, %eax\n  syscall\n"
   },
   "head_compiler_provenance": {
     "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
     "reason": "compiler binary hash is recorded, but source-commit-to-binary provenance is not authenticated",
+    "terminal_classification": "NOT_TESTED",
+    "terminal_classification_reason": "the harness's own LayoutEngine-rlib-to-execution_sha binding was never implemented and redesigning that authentication is a harness-architecture change outside A27-3's re-run scope; this is an unchanged limitation carried from #184 through #186 to this PR-27c re-run, not a new gap. Compiler provenance for this re-run is instead recorded manually, outside the JSON schema, in README.md's reproduce section: execution_sha, compiler SHA-256, pinned LLVM toolchain manifest SHA-256, and build profile.",
     "status": "NOT_YET_VERIFIED"
   },
   "ir_checks": {
@@ -529,6 +568,8 @@
     "header_measurement": {
       "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
       "reason": "runtime representation/header width is not exposed by LayoutEngine",
+      "terminal_classification": "NOT_TESTED",
+      "terminal_classification_reason": "LayoutEngine exposes struct sizes only, not a runtime header layout; there is no live instrumentation path to this value without adding new LayoutEngine API surface, which is a production-code change outside this research-evidence PR's declared scope (research/prototypes/m13_slice_evidence/**, this record, CHANGELOG.md). Unchanged limitation carried from #184/#186.",
       "status": "NOT_YET_VERIFIED"
     },
     "header_source": "not measured; the probe reports LayoutEngine struct sizes only",
@@ -828,21 +869,29 @@
       "NQ-01": {
         "command_contract": "cargo test --locked semantic_gate",
         "reason": "semantic_gate routing is not measured by this harness",
+        "terminal_classification": "NOT_TESTED_BY_HARNESS",
+        "terminal_classification_reason": "the harness itself does not run cargo test. Supplementary, outside-harness evidence under the pinned LLVM: `cargo test --locked semantic_gate` -> 68 passed, 0 failed (summed across every test binary where the name substring matched) on this execution_sha. This is a broad substring match, not a scoped routing proof, so the lane's own claim stays unmeasured by this harness; the supplementary run is evidence only, consistent with how peak_rss's supplementary measurement was treated in #186.",
         "status": "NOT_YET_VERIFIED"
       },
       "NQ-02": {
         "command_contract": "cargo test --locked hir",
         "reason": "HIR canonical representation is not measured by this harness",
+        "terminal_classification": "NOT_TESTED_BY_HARNESS",
+        "terminal_classification_reason": "the harness itself does not run cargo test. Supplementary, outside-harness evidence under the pinned LLVM: `cargo test --locked hir` -> 46 passed, 0 failed (summed across every test binary where the name substring matched) on this execution_sha, including `every_corpus_program_and_its_malay_twin_have_identical_ast_and_hir`. Evidence only; the lane's own HIR-canonical-representation claim stays unmeasured by this harness.",
         "status": "NOT_YET_VERIFIED"
       },
       "NQ-03": {
         "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
         "reason": "LayoutEngine 32/64-bit sizes measured, but target propagation to codegen is not tested",
+        "terminal_classification": "NOT_TESTED",
+        "terminal_classification_reason": "the harness measures LayoutEngine sizes only and never exercises --target propagation into codegen; closing this requires new harness instrumentation, not a re-run of the existing one. Unchanged limitation carried from #184/#186; not a regression introduced by the LLVM pin.",
         "status": "NOT_YET_VERIFIED"
       },
       "NQ-04": {
         "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
         "reason": "LayoutEngine checked arithmetic is not measured here",
+        "terminal_classification": "NOT_TESTED",
+        "terminal_classification_reason": "no instrumentation in this harness exercises LayoutEngine's checked-arithmetic paths; unchanged limitation carried from #184/#186, not a regression introduced by the LLVM pin.",
         "status": "NOT_YET_VERIFIED"
       },
       "NQ-05": {
@@ -853,12 +902,14 @@
       "NQ-06": {
         "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
         "reason": "ABI evidence is limited to the LG-001 static counts; no cross-ABI call is exercised",
+        "terminal_classification": "NOT_TESTED",
+        "terminal_classification_reason": "the harness never exercises a cross-ABI call boundary; unchanged limitation carried from #184/#186, not a regression introduced by the LLVM pin.",
         "status": "NOT_YET_VERIFIED"
       },
       "NQ-07": {
         "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
-        "reason": "freestanding objects checked for undefined symbols and executed under a stub; see freestanding_runtime_ids",
-        "status": "NOT_YET_VERIFIED"
+        "reason": "freestanding objects checked for undefined symbols and executed under a stub; D1 aggregate is PASS per A27-3 section 2 (execution + static guard attribution); see freestanding_runtime_ids",
+        "status": "MEASURED"
       },
       "NQ-08": {
         "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
@@ -868,11 +919,15 @@
       "NQ-09": {
         "command_contract": "cargo test --locked ownership aliasing lifetime",
         "reason": "ownership/aliasing/lifetime safety needs affine/SCR evidence; not re-run here",
+        "terminal_classification": "NOT_TESTED_BY_HARNESS",
+        "terminal_classification_reason": "the harness itself does not run cargo test. Supplementary, outside-harness evidence under the pinned LLVM: `cargo test --locked ownership` -> 0 matched (no test name contains 'ownership'); `cargo test --locked aliasing` -> 1 passed, 0 failed; `cargo test --locked lifetime` -> 2 passed, 0 failed. These are broad substring matches, not a scoped affine/SCR safety proof, so the lane's own claim stays unmeasured by this harness.",
         "status": "NOT_YET_VERIFIED"
       },
       "NQ-10": {
         "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --baseline-compiler <native-compiler> --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
         "reason": "host-vs-native parity is not measured; hosted C0 results only",
+        "terminal_classification": "NOT_TESTED",
+        "terminal_classification_reason": "the harness never executes the produced objects on non-host native targets (aarch64/riscv64); this re-run keeps the same hosted-only scope as #184/#186. Not a regression introduced by the LLVM pin.",
         "status": "NOT_YET_VERIFIED"
       }
     },
@@ -884,65 +939,67 @@
     "compiler_peak_rss": {
       "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
       "reason": "peak RSS is recorded for produced hosted programs only; baseline M00 comparison is not available",
+      "terminal_classification": "NOT_TESTED",
+      "terminal_classification_reason": "no M00 baseline compiler build exists to compare against; unchanged limitation carried from #184/#186, not a regression introduced by the LLVM pin.",
       "status": "NOT_YET_VERIFIED"
     },
-    "max": 197984,
+    "max": 189416,
     "per_case": {
-      "C0-B-00": 197984,
-      "C0-B-01A": 197984,
-      "C0-B-01B": 197984,
-      "C0-B-01C": 197984,
-      "C0-B-02A": 197984,
-      "C0-B-02B": 197984,
-      "C0-B-02C": 197984,
-      "C0-B-03A": 197984,
-      "C0-B-03B": 197984,
-      "C0-B-04A": 197984,
-      "C0-B-04B": 197984,
-      "C0-B-05": 197984
+      "C0-B-00": 189416,
+      "C0-B-01A": 189416,
+      "C0-B-01B": 189416,
+      "C0-B-01C": 189416,
+      "C0-B-02A": 189416,
+      "C0-B-02B": 189416,
+      "C0-B-02C": 189416,
+      "C0-B-03A": 189416,
+      "C0-B-03B": 189416,
+      "C0-B-04A": 189416,
+      "C0-B-04B": 189416,
+      "C0-B-05": 189416
     },
     "per_rerun": [
       {
-        "C0-B-00": 22624,
-        "C0-B-01A": 22624,
-        "C0-B-01B": 22624,
-        "C0-B-01C": 22624,
-        "C0-B-02A": 22624,
-        "C0-B-02B": 22624,
-        "C0-B-02C": 22624,
-        "C0-B-03A": 22624,
-        "C0-B-03B": 22624,
-        "C0-B-04A": 22624,
-        "C0-B-04B": 22624,
-        "C0-B-05": 22624
+        "C0-B-00": 22616,
+        "C0-B-01A": 22616,
+        "C0-B-01B": 22616,
+        "C0-B-01C": 22616,
+        "C0-B-02A": 22616,
+        "C0-B-02B": 22616,
+        "C0-B-02C": 22616,
+        "C0-B-03A": 22616,
+        "C0-B-03B": 22616,
+        "C0-B-04A": 22616,
+        "C0-B-04B": 22616,
+        "C0-B-05": 22616
       },
       {
-        "C0-B-00": 197216,
-        "C0-B-01A": 197216,
-        "C0-B-01B": 197216,
-        "C0-B-01C": 197216,
-        "C0-B-02A": 197216,
-        "C0-B-02B": 197216,
-        "C0-B-02C": 197216,
-        "C0-B-03A": 197216,
-        "C0-B-03B": 197216,
-        "C0-B-04A": 197216,
-        "C0-B-04B": 197216,
-        "C0-B-05": 197216
+        "C0-B-00": 188888,
+        "C0-B-01A": 188888,
+        "C0-B-01B": 188888,
+        "C0-B-01C": 188888,
+        "C0-B-02A": 188888,
+        "C0-B-02B": 188888,
+        "C0-B-02C": 188888,
+        "C0-B-03A": 188888,
+        "C0-B-03B": 188888,
+        "C0-B-04A": 188888,
+        "C0-B-04B": 188888,
+        "C0-B-05": 188888
       },
       {
-        "C0-B-00": 197984,
-        "C0-B-01A": 197984,
-        "C0-B-01B": 197984,
-        "C0-B-01C": 197984,
-        "C0-B-02A": 197984,
-        "C0-B-02B": 197984,
-        "C0-B-02C": 197984,
-        "C0-B-03A": 197984,
-        "C0-B-03B": 197984,
-        "C0-B-04A": 197984,
-        "C0-B-04B": 197984,
-        "C0-B-05": 197984
+        "C0-B-00": 189416,
+        "C0-B-01A": 189416,
+        "C0-B-01B": 189416,
+        "C0-B-01C": 189416,
+        "C0-B-02A": 189416,
+        "C0-B-02B": 189416,
+        "C0-B-02C": 189416,
+        "C0-B-03A": 189416,
+        "C0-B-03B": 189416,
+        "C0-B-04A": 189416,
+        "C0-B-04B": 189416,
+        "C0-B-05": 189416
       }
     ],
     "reason": "ru_maxrss is contaminated by the long-lived Python harness across reruns; no isolated target-process RSS claim is made",
@@ -956,6 +1013,8 @@
     "pr_list_owner_confirmation": {
       "command_contract": "python3 research/prototypes/m13_slice_evidence/harness.py run --repo-root $PWD --compiler $PWD/target/debug/logicodex --output-dir /absolute/scratch/pr27 --json-out /absolute/scratch/pr27/results.json",
       "reason": "PR list is a harness default and has not received owner confirmation",
+      "terminal_classification": "NOT_TESTED",
+      "terminal_classification_reason": "owner confirmation of the PR list is a human governance action, not something this harness or re-run can measure; unchanged from #184/#186.",
       "status": "NOT_YET_VERIFIED"
     },
     "prs": {
@@ -1040,7 +1099,7 @@
       "status": "MEASURED",
       "total": 12
     },
-    "baseline_compiler_sha256": "445e001b7562b53a625b8bdb18533ee185b467bd580de7f6ff9ecdf35417e397",
+    "baseline_compiler_sha256": "cec81e9a5fb32cd551c8aef2d1a8de4c8df09f1accd8dcf26c4730b4c1e4c25e",
     "baseline_root_commit": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
     "baseline_sha": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
     "caveat": "both compilers compile the HEAD corpus sources; C0 .text only, one host",
@@ -1117,5 +1176,17 @@
   "toolchain": {
     "llvm_size": true,
     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+  },
+  "toolchain_pinned": {
+    "llvm_version": "23.1.7",
+    "llvm_release_tag": "llvmorg-23.1.7",
+    "llvm_lock_manifest_sha256": "9b6080ab40f1ce195265c1835788e7f1d9566282e95278bfe50ff17632a83906",
+    "llvm_asset_sha256": "18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78",
+    "install_method": "scripts/dev/install_llvm_pinned.sh --prefix <prefix>, toolchain/llvm.lock.json linux-x64 archive",
+    "head_compiler_sha256": "769c4fc73edacece66fb02f5bca0918d1ace22fd756c68dcbd20b0c8950b5997",
+    "head_compiler_build": "cargo build --locked --bin logicodex, dev/unoptimized+debuginfo, at execution_sha",
+    "baseline_f89a066_compiler_sha256": "cec81e9a5fb32cd551c8aef2d1a8de4c8df09f1accd8dcf26c4730b4c1e4c25e",
+    "baseline_f89a066_build": "git worktree add --detach <dir> f89a0668eefa8d4859d98d1907ae8a1d62113c2d; cargo build --locked --bin logicodex, same pinned LLVM 23.1.7",
+    "note": "TC-2 (#187) replaced the apt.llvm.org LLVM snapshot used to build PR-27b's (#186, b150105) HEAD and f89a066 baseline binaries with this SHA-256-verified official release archive. A27-3 required re-building both HEAD and the f89a066 baseline under this pinned toolchain for the PR-27c re-run."
   }
 }
