@@ -26,9 +26,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 504,
+  "total": 509,
   "U": 99,
-  "I": 405,
+  "I": 410,
   "R": 0,
   "per_file": {
    "src/main.rs": {
@@ -55,7 +55,7 @@
    },
    "src/codegen.rs": {
     "U": 3,
-    "I": 398
+    "I": 403
    },
    "src/semantic/registry.rs": {
     "U": 7
@@ -123,7 +123,7 @@
     "ordinal": 1,
     "text_anchor": "type_id_to_llvm: TypeRegistry not attach"
    },
-   "text": "type_id_to_llvm: TypeRegistry not attached — call with_callables()",
+   "text": "type_id_to_llvm: TypeRegistry not attached \u2014 call with_callables()",
    "class": "I",
    "key": "ice"
   },
@@ -2415,9 +2415,9 @@
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "then→merge"
+    "text_anchor": "then\u2192merge"
    },
-   "text": "then→merge",
+   "text": "then\u2192merge",
    "class": "I",
    "key": "ice"
   },
@@ -2443,9 +2443,9 @@
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "else→merge"
+    "text_anchor": "else\u2192merge"
    },
-   "text": "else→merge",
+   "text": "else\u2192merge",
    "class": "I",
    "key": "ice"
   },
@@ -2471,9 +2471,9 @@
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "while→cond"
+    "text_anchor": "while\u2192cond"
    },
-   "text": "while→cond",
+   "text": "while\u2192cond",
    "class": "I",
    "key": "ice"
   },
@@ -2499,9 +2499,9 @@
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "while body→cond"
+    "text_anchor": "while body\u2192cond"
    },
-   "text": "while body→cond",
+   "text": "while body\u2192cond",
    "class": "I",
    "key": "ice"
   },
@@ -2513,9 +2513,9 @@
     "function": "emit_hir_loop",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "loop→body"
+    "text_anchor": "loop\u2192body"
    },
-   "text": "loop→body",
+   "text": "loop\u2192body",
    "class": "I",
    "key": "ice"
   },
@@ -2527,9 +2527,9 @@
     "function": "emit_hir_loop",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "loop body→body"
+    "text_anchor": "loop body\u2192body"
    },
-   "text": "loop body→body",
+   "text": "loop body\u2192body",
    "class": "I",
    "key": "ice"
   },
@@ -3213,9 +3213,9 @@
     "function": "emit_hir_struct_constructor",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "Vector2 i32→f32 bitcast"
+    "text_anchor": "Vector2 i32\u2192f32 bitcast"
    },
-   "text": "Vector2 i32→f32 bitcast",
+   "text": "Vector2 i32\u2192f32 bitcast",
    "class": "I",
    "key": "ice"
   },
@@ -3269,9 +3269,9 @@
     "function": "emit_hir_struct_constructor",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "Rectangle i32→f32 bitcast"
+    "text_anchor": "Rectangle i32\u2192f32 bitcast"
    },
-   "text": "Rectangle i32→f32 bitcast",
+   "text": "Rectangle i32\u2192f32 bitcast",
    "class": "I",
    "key": "ice"
   },
@@ -5069,7 +5069,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4867,
+   "line": 4869,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_cmp",
@@ -5083,7 +5083,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4871,
+   "line": 4873,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_add",
@@ -5097,7 +5097,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4875,
+   "line": 4877,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_sub",
@@ -5111,7 +5111,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4886,
+   "line": 4888,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_select",
@@ -5125,7 +5125,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4891,
+   "line": 4893,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_and",
@@ -5139,7 +5139,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4895,
+   "line": 4897,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_or",
@@ -5153,7 +5153,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4907,
+   "line": 4909,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_call",
@@ -5167,7 +5167,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4911,
+   "line": 4913,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_call",
@@ -5181,7 +5181,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4917,
+   "line": 4919,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_byte_ptr",
@@ -5195,7 +5195,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4929,
+   "line": 4931,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_load_byte",
@@ -5209,7 +5209,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4933,
+   "line": 4935,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_load_byte",
@@ -5223,7 +5223,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4940,
+   "line": 4942,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_slot",
@@ -5237,7 +5237,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4943,
+   "line": 4945,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_slot",
@@ -5251,7 +5251,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4951,
+   "line": 4953,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_get",
@@ -5265,7 +5265,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4958,
+   "line": 4960,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_set",
@@ -5279,7 +5279,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4965,
+   "line": 4967,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_ret",
@@ -5293,7 +5293,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4977,
+   "line": 4979,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_branch",
@@ -5307,7 +5307,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4984,
+   "line": 4986,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_jump",
@@ -5321,7 +5321,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5020,
+   "line": 5022,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_param",
@@ -5335,10 +5335,10 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5044,
+   "line": 5066,
    "anchor": {
     "file": "src/codegen.rs",
-    "function": "io_syscall_helper",
+    "function": "io_syscall_helper_n",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "io syscall"
@@ -5349,10 +5349,10 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5047,
+   "line": 5069,
    "anchor": {
     "file": "src/codegen.rs",
-    "function": "io_syscall_helper",
+    "function": "io_syscall_helper_n",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "syscall returned no value"
@@ -5363,7 +5363,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5186,
+   "line": 5211,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5377,7 +5377,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5190,
+   "line": 5215,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5391,7 +5391,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5215,
+   "line": 5240,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5405,7 +5405,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5218,
+   "line": 5243,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5419,7 +5419,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5230,
+   "line": 5255,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5433,7 +5433,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5382,
+   "line": 5407,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_helper",
@@ -5447,7 +5447,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5386,
+   "line": 5411,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_helper",
@@ -5461,7 +5461,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5529,
+   "line": 5833,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5475,7 +5475,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5533,
+   "line": 5837,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5489,7 +5489,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5582,
+   "line": 5916,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5503,7 +5503,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5586,
+   "line": 5920,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5517,7 +5517,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5619,
+   "line": 5953,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_text_source",
@@ -5531,7 +5531,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5623,
+   "line": 5957,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_text_source",
@@ -5545,7 +5545,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5632,
+   "line": 5966,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_text_source",
@@ -5559,7 +5559,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5652,
+   "line": 5986,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5573,7 +5573,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5655,
+   "line": 5989,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5587,7 +5587,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5680,
+   "line": 6014,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5601,7 +5601,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5683,
+   "line": 6017,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5615,7 +5615,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5687,
+   "line": 6021,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5629,7 +5629,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5703,
+   "line": 6037,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5643,7 +5643,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5732,
+   "line": 6066,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5657,7 +5657,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5745,
+   "line": 6081,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5671,7 +5671,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5752,
+   "line": 6101,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5776,7 +5776,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1460,
+   "line": 1469,
    "anchor": {
     "file": "src/hir.rs",
     "function": "prepare_tests",
@@ -5789,7 +5789,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1579,
+   "line": 1588,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_module_program_with_metadata",
@@ -5802,7 +5802,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1833,
+   "line": 1842,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_module_with_metadata",
@@ -5815,7 +5815,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 1863,
+   "line": 1872,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_item",
@@ -5828,7 +5828,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2889,
+   "line": 2898,
    "anchor": {
     "file": "src/hir.rs",
     "function": "check_channel_annotation",
@@ -5841,7 +5841,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2110,
+   "line": 2119,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_channel_ref",
@@ -5854,7 +5854,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2147,
+   "line": 2156,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5867,7 +5867,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2216,
+   "line": 2225,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5880,7 +5880,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2224,
+   "line": 2233,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5893,7 +5893,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2263,
+   "line": 2272,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5906,7 +5906,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2279,
+   "line": 2288,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5919,7 +5919,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2366,
+   "line": 2375,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5932,7 +5932,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2473,
+   "line": 2482,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_expr",
@@ -5945,7 +5945,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 2575,
+   "line": 2584,
    "anchor": {
     "file": "src/hir.rs",
     "function": "lower_type",
@@ -5958,7 +5958,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3773,
+   "line": 3783,
    "anchor": {
     "file": "src/hir.rs",
     "function": "reserved_prefix_diagnostic",
@@ -5971,7 +5971,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3842,
+   "line": 3852,
    "anchor": {
     "file": "src/hir.rs",
     "function": "reject_builtin_redeclaration",
@@ -5984,7 +5984,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 3961,
+   "line": 3971,
    "anchor": {
     "file": "src/hir.rs",
     "function": "check_generic_declarations",
@@ -5997,7 +5997,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4151,
+   "line": 4161,
    "anchor": {
     "file": "src/hir.rs",
     "function": "reserve_instance",
@@ -6010,7 +6010,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4182,
+   "line": 4192,
    "anchor": {
     "file": "src/hir.rs",
     "function": "request_enum",
@@ -6023,7 +6023,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4193,
+   "line": 4203,
    "anchor": {
     "file": "src/hir.rs",
     "function": "request_enum",
@@ -6036,7 +6036,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4498,
+   "line": 4508,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -6049,7 +6049,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4528,
+   "line": 4538,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -6062,7 +6062,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4552,
+   "line": 4562,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -6075,7 +6075,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4578,
+   "line": 4588,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_match",
@@ -6088,7 +6088,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4687,
+   "line": 4697,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_expr",
@@ -6102,7 +6102,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4857,
+   "line": 4867,
    "anchor": {
     "file": "src/hir.rs",
     "function": "walk_builtin_constructor",
@@ -6115,7 +6115,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4932,
+   "line": 4942,
    "anchor": {
     "file": "src/hir.rs",
     "function": "instantiate_call",
@@ -6128,7 +6128,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4950,
+   "line": 4960,
    "anchor": {
     "file": "src/hir.rs",
     "function": "instantiate_call",
@@ -6141,7 +6141,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4983,
+   "line": 4993,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -6154,7 +6154,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 4995,
+   "line": 5005,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -6167,7 +6167,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 5044,
+   "line": 5054,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -6180,7 +6180,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 5062,
+   "line": 5072,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -6193,7 +6193,7 @@
   },
   {
    "file": "src/hir.rs",
-   "line": 5088,
+   "line": 5098,
    "anchor": {
     "file": "src/hir.rs",
     "function": "construct",
@@ -7028,6 +7028,76 @@
    "text": "Internal compiler error: this is a defect in the Logicodex compiler, not in your program. Please report it and include the detail line below.",
    "class": "U",
    "key": "cli.internal_compiler_error"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 5491,
+   "anchor": {
+    "file": "src/codegen.rs",
+    "function": "io_not",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "io not"
+   },
+   "text": "io not",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 5630,
+   "anchor": {
+    "file": "src/codegen.rs",
+    "function": "io_file_read_at_helper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "io probe"
+   },
+   "text": "io probe",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 5634,
+   "anchor": {
+    "file": "src/codegen.rs",
+    "function": "io_file_read_at_helper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "io probe address"
+   },
+   "text": "io probe address",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 5699,
+   "anchor": {
+    "file": "src/codegen.rs",
+    "function": "io_file_read_at_helper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "io prefix"
+   },
+   "text": "io prefix",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen.rs",
+   "line": 6094,
+   "anchor": {
+    "file": "src/codegen.rs",
+    "function": "emit_io_intrinsic",
+    "key": "ice",
+    "ordinal": 3,
+    "text_anchor": "io buffer address"
+   },
+   "text": "io buffer address",
+   "class": "I",
+   "key": "ice"
   }
  ],
  "m3": {
@@ -7366,7 +7436,7 @@
      "ordinal": 1,
      "text_anchor": "logicodex: macOS CPU affinity for core {"
     },
-    "text": "logicodex: macOS CPU affinity for core {} — "
+    "text": "logicodex: macOS CPU affinity for core {} \u2014 "
    },
    {
     "class": "I",
@@ -7405,7 +7475,7 @@
      "ordinal": 1,
      "text_anchor": "logicodex: Windows CPU affinity for core"
     },
-    "text": "logicodex: Windows CPU affinity for core {} — "
+    "text": "logicodex: Windows CPU affinity for core {} \u2014 "
    },
    {
     "class": "I",
@@ -7457,7 +7527,7 @@
      "ordinal": 1,
      "text_anchor": "logicodex: Connection fd={} closed (RAII"
     },
-    "text": "logicodex: Connection fd={} closed (RAII) — service='{}', rx={}B tx={}B age={}ms"
+    "text": "logicodex: Connection fd={} closed (RAII) \u2014 service='{}', rx={}B tx={}B age={}ms"
    },
    {
     "class": "I",
@@ -7871,9 +7941,9 @@
      "function": "fmt",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "Port {} is already used by '{}' — attemp"
+     "text_anchor": "Port {} is already used by '{}' \u2014 attemp"
     },
-    "text": "Port {} is already used by '{}' — attempted registration by '{}'"
+    "text": "Port {} is already used by '{}' \u2014 attempted registration by '{}'"
    },
    {
     "class": "I",
@@ -8432,7 +8502,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Variable `{name}` is not a reg"
     },
-    "text": "CRITICAL: Variable `{name}` is not a registered Buffer — must be declared with `let {name}: Buffer<T>`"
+    "text": "CRITICAL: Variable `{name}` is not a registered Buffer \u2014 must be declared with `let {name}: Buffer<T>`"
    },
    {
     "class": "I",
@@ -8456,9 +8526,9 @@
      "function": "<module>",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "CRITICAL: `match` is non-exhaustive — mu"
+     "text_anchor": "CRITICAL: `match` is non-exhaustive \u2014 mu"
     },
-    "text": "CRITICAL: `match` is non-exhaustive — must handle `{missing}`"
+    "text": "CRITICAL: `match` is non-exhaustive \u2014 must handle `{missing}`"
    },
    {
     "class": "I",
@@ -8497,7 +8567,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Operation `{operation}` denied"
     },
-    "text": "CRITICAL: Operation `{operation}` denied for handle `{name}` — insufficient permission"
+    "text": "CRITICAL: Operation `{operation}` denied for handle `{name}` \u2014 insufficient permission"
    },
    {
     "class": "I",
@@ -8510,7 +8580,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Actor `{name}` does not exist "
     },
-    "text": "CRITICAL: Actor `{name}` does not exist — must be declared before use"
+    "text": "CRITICAL: Actor `{name}` does not exist \u2014 must be declared before use"
    },
    {
     "class": "I",
@@ -8536,7 +8606,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Channel from `{from}` to `{to}"
     },
-    "text": "CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving mailbox does not exist"
+    "text": "CRITICAL: Channel from `{from}` to `{to}` is invalid \u2014 receiving mailbox does not exist"
    },
    {
     "class": "I",
@@ -8575,7 +8645,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Variable `{name}` has already "
     },
-    "text": "CRITICAL: Variable `{name}` has already been sent through Channel — ownership has been transferred"
+    "text": "CRITICAL: Variable `{name}` has already been sent through Channel \u2014 ownership has been transferred"
    },
    {
     "class": "I",
@@ -8586,9 +8656,9 @@
      "function": "<module>",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "CRITICAL: Channel `{name}` is full — sen"
+     "text_anchor": "CRITICAL: Channel `{name}` is full \u2014 sen"
     },
-    "text": "CRITICAL: Channel `{name}` is full — send rejected (backpressure)"
+    "text": "CRITICAL: Channel `{name}` is full \u2014 send rejected (backpressure)"
    },
    {
     "class": "I",
@@ -8614,7 +8684,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Capability Contract Violation "
     },
-    "text": "CRITICAL: Capability Contract Violation — '{symbol}' requires Gate '{gate}' but no module provides it"
+    "text": "CRITICAL: Capability Contract Violation \u2014 '{symbol}' requires Gate '{gate}' but no module provides it"
    },
    {
     "class": "I",
@@ -8627,7 +8697,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Privilege Escalation Detected "
     },
-    "text": "CRITICAL: Privilege Escalation Detected — '{symbol}' now requires Gate '{gate}' (sensitive access)"
+    "text": "CRITICAL: Privilege Escalation Detected \u2014 '{symbol}' now requires Gate '{gate}' (sensitive access)"
    },
    {
     "class": "I",
@@ -9002,9 +9072,9 @@
      "function": "to_cap",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "door {} → {} {{ type: {}, capacity: {} }"
+     "text_anchor": "door {} \u2192 {} {{ type: {}, capacity: {} }"
     },
-    "text": "door {} → {} {{ type: {}, capacity: {} }}"
+    "text": "door {} \u2192 {} {{ type: {}, capacity: {} }}"
    },
    {
     "class": "I",
@@ -9054,9 +9124,9 @@
      "function": "to_wit_stub",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  // Imports — required capabilities"
+     "text_anchor": "  // Imports \u2014 required capabilities"
     },
-    "text": "  // Imports — required capabilities"
+    "text": "  // Imports \u2014 required capabilities"
    },
    {
     "class": "I",
@@ -9067,9 +9137,9 @@
      "function": "to_wit_stub",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  {}: func() → result<string, error>;"
+     "text_anchor": "  {}: func() \u2192 result<string, error>;"
     },
-    "text": "  {}: func() → result<string, error>;"
+    "text": "  {}: func() \u2192 result<string, error>;"
    },
    {
     "class": "I",
@@ -9277,7 +9347,7 @@
      "ordinal": 1,
      "text_anchor": "logicodex:host-reactor/{}-{}: func(pin: "
     },
-    "text": "logicodex:host-reactor/{}-{}: func(pin: u32, mode: string) → result<u32, error>"
+    "text": "logicodex:host-reactor/{}-{}: func(pin: u32, mode: string) \u2192 result<u32, error>"
    },
    {
     "class": "I",
@@ -9301,9 +9371,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "// Source: CapabilityGraph → WASM compon"
+     "text_anchor": "// Source: CapabilityGraph \u2192 WASM compon"
     },
-    "text": "// Source: CapabilityGraph → WASM component interfaces"
+    "text": "// Source: CapabilityGraph \u2192 WASM component interfaces"
    },
    {
     "class": "I",
@@ -9340,9 +9410,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  import {}: func() → result<string, err"
+     "text_anchor": "  import {}: func() \u2192 result<string, err"
     },
-    "text": "  import {}: func() → result<string, error>; // {}"
+    "text": "  import {}: func() \u2192 result<string, error>; // {}"
    },
    {
     "class": "I",
@@ -9353,9 +9423,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  // Host Reactor imports (HW gates — ho"
+     "text_anchor": "  // Host Reactor imports (HW gates \u2014 ho"
     },
-    "text": "  // Host Reactor imports (HW gates — host-mediated)"
+    "text": "  // Host Reactor imports (HW gates \u2014 host-mediated)"
    },
    {
     "class": "I",
@@ -9368,7 +9438,7 @@
      "ordinal": 1,
      "text_anchor": "  import host-reactor-{}: func(pin: u32,"
     },
-    "text": "  import host-reactor-{}: func(pin: u32, mode: string) → result<u32, error>; // {}"
+    "text": "  import host-reactor-{}: func(pin: u32, mode: string) \u2192 result<u32, error>; // {}"
    },
    {
     "class": "I",
@@ -9392,9 +9462,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  {}: func() → result<string, error>; //"
+     "text_anchor": "  {}: func() \u2192 result<string, error>; //"
     },
-    "text": "  {}: func() → result<string, error>; // auto-generated"
+    "text": "  {}: func() \u2192 result<string, error>; // auto-generated"
    },
    {
     "class": "I",
@@ -9405,9 +9475,9 @@
      "function": "generate_host_reactor_stub",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "// Host Reactor Stub — Auto-generated by"
+     "text_anchor": "// Host Reactor Stub \u2014 Auto-generated by"
     },
-    "text": "// Host Reactor Stub — Auto-generated by Logicodex CTL Mapper v{}"
+    "text": "// Host Reactor Stub \u2014 Auto-generated by Logicodex CTL Mapper v{}"
    },
    {
     "class": "I",
@@ -9561,9 +9631,9 @@
      "function": "summary",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  ⚠️  Unknown domains: {}"
+     "text_anchor": "  \u26a0\ufe0f  Unknown domains: {}"
     },
-    "text": "  ⚠️  Unknown domains: {}"
+    "text": "  \u26a0\ufe0f  Unknown domains: {}"
    },
    {
     "class": "I",
@@ -9665,9 +9735,9 @@
      "function": "fmt",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "Invalid gate format '{}' — expected 'Dom"
+     "text_anchor": "Invalid gate format '{}' \u2014 expected 'Dom"
     },
-    "text": "Invalid gate format '{}' — expected 'Domain.Operation'"
+    "text": "Invalid gate format '{}' \u2014 expected 'Domain.Operation'"
    },
    {
     "class": "I",
@@ -9691,9 +9761,9 @@
      "function": "fmt",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "Unknown gate type '{}' — use DirectCall/"
+     "text_anchor": "Unknown gate type '{}' \u2014 use DirectCall/"
     },
-    "text": "Unknown gate type '{}' — use DirectCall/Message/Hardware"
+    "text": "Unknown gate type '{}' \u2014 use DirectCall/Message/Hardware"
    },
    {
     "class": "I",
@@ -9901,7 +9971,7 @@
      "ordinal": 1,
      "text_anchor": "PRIVILEGE ESCALATION: '{}' now requires "
     },
-    "text": "PRIVILEGE ESCALATION: '{}' now requires '{}' — sensitive access detected!"
+    "text": "PRIVILEGE ESCALATION: '{}' now requires '{}' \u2014 sensitive access detected!"
    },
    {
     "class": "I",
@@ -9938,9 +10008,9 @@
      "function": "summary",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "⚠️  PRIVILEGE ESCALATION detected: {}"
+     "text_anchor": "\u26a0\ufe0f  PRIVILEGE ESCALATION detected: {}"
     },
-    "text": "⚠️  PRIVILEGE ESCALATION detected: {}"
+    "text": "\u26a0\ufe0f  PRIVILEGE ESCALATION detected: {}"
    }
   ]
  }

@@ -1,22 +1,32 @@
 // examples/stage_b_exit_proof.ldx
 //
-// Stage B exit proof (PR-28, EXIT-1): a native CLI program that reads a file
-// path from stdin, reads that file, counts lines/words/bytes, builds an
-// uppercase ASCII copy of the first line, and prints a deterministic report.
+// Stage B exit proof (PR-28, EXIT-1 completion, A28-2 section 3): a native
+// CLI program that reads a file path from stdin, streams that file through
+// `file_read_at` in fixed-size chunks (no whole-file buffer), counts
+// lines/words/bytes, builds an uppercase ASCII copy of the first line, and
+// prints a deterministic report. A file larger than one chunk succeeds.
 //
 // LINES  = number of 0x0A (newline) bytes in the file content.
 // WORDS  = number of whitespace-separated tokens (space/tab/CR/newline are
-//          whitespace); matches a simple split-on-whitespace count.
-// BYTES  = text_len(content) (total byte length).
+//          whitespace); matches a simple split-on-whitespace count. A word
+//          split across a chunk boundary is counted once, because the
+//          word/line counters persist across chunks.
+// BYTES  = total bytes streamed (sum of every `file_read_at` chunk length).
 // FIRST_UPPER = the bytes before the first newline (or the whole content if
 //          there is no newline), ASCII a-z uppercased, other bytes
-//          unchanged, capped at 255 bytes.
+//          unchanged, capped at 255 bytes. Also persists across chunks.
+//
+// `file_read_at` never returns a chunk that ends mid UTF-8 scalar (A28-2
+// section 2), so a multi-byte scalar that straddles a chunk boundary is
+// handled correctly without any special case here.
 //
 // On any I/O error (reading the path from stdin, or reading the file) the
 // program prints `ERROR:STDIN:<code>` or `ERROR:FILE:<code>` where `<code>`
 // is a negative, IoError-variant-specific integer, and returns exit code 1.
-// `--grant storage.read` is required to read the file; stdin/stdout need no
-// grant (IO-1, console intrinsics).
+// A path too long for the stdin buffer (IO-8) is the `ERROR:STDIN:<code>`
+// path, replacing the old whole-file `TooLarge` case from the PR-28a
+// single-buffer baseline. `--grant storage.read` is required to read the
+// file; stdin/stdout need no grant (IO-1, console intrinsics).
 
 function code(r: Result<I64, IoError>) -> I64 begin
     match r begin
@@ -39,18 +49,45 @@ function code(r: Result<I64, IoError>) -> I64 begin
 end
 
 function to_upper_ascii(UBAH dst: STR[256], src: STR[256]) begin
+    // Byte-by-byte text_push_byte only accepts ASCII 0-127 (TX-7); a
+    // multi-byte UTF-8 scalar's lead/continuation bytes are >=128 and must
+    // be copied whole via text_slice, never pushed one byte at a time.
     let n: I64 = text_len(src);
     let i: I64 = 0;
     while i < n begin
         let b: I64 = text_byte_at(src, i);
-        let u: I64 = b;
-        if b >= 97 begin
-            if b <= 122 begin
-                u = b - 32;
+        if b < 128 begin
+            let u: I64 = b;
+            if b >= 97 begin
+                if b <= 122 begin
+                    u = b - 32;
+                end
             end
+            text_push_byte(dst, u);
+            i = i + 1;
         end
-        text_push_byte(dst, u);
-        i = i + 1;
+        if b >= 128 begin
+            let scalar_len: I64 = 1;
+            if b >= 192 begin
+                if b <= 223 begin
+                    scalar_len = 2;
+                end
+            end
+            if b >= 224 begin
+                if b <= 239 begin
+                    scalar_len = 3;
+                end
+            end
+            if b >= 240 begin
+                if b <= 247 begin
+                    scalar_len = 4;
+                end
+            end
+            let piece: STR[4] = "";
+            text_slice(piece, src, i, i + scalar_len);
+            text_append(dst, piece);
+            i = i + scalar_len;
+        end
     end
 end
 
@@ -65,57 +102,135 @@ function main() -> I64 begin
         return 1;
     end
 
-    let content: STR[4096] = "";
-    let file_status: I64 = code(file_read_text(path, content));
-    if file_status < 0 begin
-        let estat2: STR[32] = "ERROR:FILE:";
-        text_append_i64(estat2, file_status);
-        text_push_byte(estat2, 10);
-        let _wf: I64 = code(stdout_write(estat2));
-        return 1;
-    end
-
-    let total_bytes: I64 = text_len(content);
+    let chunk: STR[64] = "";
+    let offset: I64 = 0;
+    let total_bytes: I64 = 0;
     let lines: I64 = 0;
     let words: I64 = 0;
     let in_word: I64 = 0;
     let first_line: STR[256] = "";
     let first_done: I64 = 0;
-    let i: I64 = 0;
-    while i < total_bytes begin
-        let b: I64 = text_byte_at(content, i);
-        if b == 10 begin
-            lines = lines + 1;
-            first_done = 1;
-            in_word = 0;
+    let first_capped: I64 = 0;
+    let read_error: I64 = 0;
+    let more: I64 = 1;
+    while more == 1 begin
+        text_clear(chunk);
+        let r: I64 = code(file_read_at(path, offset, chunk));
+        if r < 0 begin
+            read_error = r;
+            more = 0;
         end
-        if b != 10 begin
+        if r == 0 begin
+            more = 0;
+        end
+        if r > 0 begin
+            offset = offset + r;
+            total_bytes = total_bytes + r;
+            let n: I64 = text_len(chunk);
+            let was_pending: I64 = 0;
             if first_done == 0 begin
-                if text_len(first_line) < 255 begin
-                    text_push_byte(first_line, b);
+                if first_capped == 0 begin
+                    was_pending = 1;
                 end
             end
-            let is_space: I64 = 0;
-            if b == 32 begin
-                is_space = 1;
+            let newline_idx: I64 = 0 - 1;
+            let i: I64 = 0;
+            while i < n begin
+                let b: I64 = text_byte_at(chunk, i);
+                if b == 10 begin
+                    lines = lines + 1;
+                    if first_done == 0 begin
+                        first_done = 1;
+                        newline_idx = i;
+                    end
+                    in_word = 0;
+                end
+                if b != 10 begin
+                    let is_space: I64 = 0;
+                    if b == 32 begin
+                        is_space = 1;
+                    end
+                    if b == 9 begin
+                        is_space = 1;
+                    end
+                    if b == 13 begin
+                        is_space = 1;
+                    end
+                    if is_space == 1 begin
+                        in_word = 0;
+                    end
+                    if is_space == 0 begin
+                        if in_word == 0 begin
+                            words = words + 1;
+                            in_word = 1;
+                        end
+                    end
+                end
+                i = i + 1;
             end
-            if b == 9 begin
-                is_space = 1;
-            end
-            if b == 13 begin
-                is_space = 1;
-            end
-            if is_space == 1 begin
-                in_word = 0;
-            end
-            if is_space == 0 begin
-                if in_word == 0 begin
-                    words = words + 1;
-                    in_word = 1;
+            // `first_line` is built with whole-scalar slicing (text_slice /
+            // text_append), never per-byte text_push_byte, because
+            // text_push_byte rejects any non-ASCII byte (TX-7) and a raw
+            // byte copy would corrupt a multi-byte UTF-8 scalar anyway.
+            // `file_read_at` guarantees `chunk` never ends mid scalar, and a
+            // newline is single-byte ASCII, so both slice endpoints below are
+            // always on a scalar boundary.
+            if was_pending == 1 begin
+                let copy_len: I64 = n;
+                if newline_idx >= 0 begin
+                    copy_len = newline_idx;
+                end
+                let room: I64 = 255 - text_len(first_line);
+                if room < 0 begin
+                    room = 0;
+                end
+                if copy_len > room begin
+                    // The 255-byte cap can land inside a multi-byte UTF-8
+                    // scalar (the newline/full-chunk cuts above are always
+                    // scalar-safe; this one is not, because `room` is an
+                    // arbitrary byte count). Back off to the nearest scalar
+                    // boundary: a continuation byte (128..191) right after
+                    // the cut means the scalar starting earlier is not yet
+                    // finished, so shrink `copy_len` until the byte right
+                    // after the cut is a lead byte, plain ASCII, or there is
+                    // nothing left to copy.
+                    //
+                    // The cap means `first_line` stops short of the real
+                    // first line's end. If a later chunk still has `room`
+                    // left (e.g. the backoff above dropped a scalar, so
+                    // `text_len(first_line)` did not reach 255), it must
+                    // NOT append more bytes after the gap the cap created —
+                    // that would make FIRST_UPPER a non-prefix of the real
+                    // first line. `first_capped` latches this chunk's cap
+                    // and keeps `was_pending` false for every later chunk.
+                    first_capped = 1;
+                    copy_len = room;
+                    while copy_len > 0 begin
+                        let boundary_byte: I64 = text_byte_at(chunk, copy_len);
+                        if boundary_byte < 128 begin
+                            BREAK;
+                        end
+                        if boundary_byte > 191 begin
+                            BREAK;
+                        end
+                        copy_len = copy_len - 1;
+                    end
+                end
+                if copy_len > 0 begin
+                    let piece: STR[64] = "";
+                    text_slice(piece, chunk, 0, copy_len);
+                    text_append(first_line, piece);
                 end
             end
         end
-        i = i + 1;
+    end
+
+    if read_error < 0 begin
+        let estat2: STR[32] = "ERROR:FILE:";
+        text_append_i64(estat2, read_error);
+        text_push_byte(estat2, 10);
+        let _wf: I64 = code(stdout_write(estat2));
+        return 1;
     end
 
     let upper: STR[256] = "";

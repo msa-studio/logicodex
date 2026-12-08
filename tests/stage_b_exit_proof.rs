@@ -1,13 +1,15 @@
-//! Stage B PR-28 exit proof (EXIT-1).
+//! Stage B PR-28b exit proof (EXIT-1 completion, A28-2 section 3).
 //!
-//! `examples/stage_b_exit_proof.ldx` reads a path from stdin, reads that
-//! file, counts lines/words/bytes, builds an uppercase ASCII copy of the
-//! first line, and prints a deterministic report. This test builds the
-//! program through the production CLI, runs it against fixture files, and
-//! compares its exact stdout against golden files for the success case and
-//! every error path (missing file, too large, invalid UTF-8). It also
-//! proves the English and Malay dictionary spellings of the program lower
-//! to identical LLVM IR and produce identical runtime output.
+//! `examples/stage_b_exit_proof.ldx` reads a path from stdin, streams that
+//! file through `file_read_at` in fixed-size chunks, counts lines/words/
+//! bytes, builds an uppercase ASCII copy of the first line, and prints a
+//! deterministic report. A file larger than one chunk succeeds. This test
+//! builds the program through the production CLI, runs it against fixture
+//! files, and compares its exact stdout against golden files for the
+//! success case, the chunk-boundary case, and every error path (missing
+//! file, invalid UTF-8, an over-long path on stdin). It also proves the
+//! English and Malay dictionary spellings of the program lower to
+//! identical LLVM IR and produce identical runtime output.
 
 use std::fs;
 use std::io::Write;
@@ -191,13 +193,85 @@ fn missing_file_reports_not_found_error() {
 }
 
 #[test]
-fn too_large_file_reports_too_large_error() {
+fn file_over_4096_bytes_now_streams_and_succeeds() {
+    // EXIT-1 completion (A28-2 section 3): the PR-28a single-buffer
+    // baseline returned ERROR:FILE:-3 (TooLarge) for this 5000-byte file.
+    // Streaming through file_read_at must now succeed.
     if !hosted_linux_x86_64() {
         return;
     }
     let dir = scratch("too_large");
     let exe = build(&dir, "examples/stage_b_exit_proof.ldx");
-    check_case(&exe, "input_too_large.txt", "golden_too_large.txt", 1);
+    check_case(&exe, "input_too_large.txt", "golden_too_large.txt", 0);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn chunk_boundary_word_and_scalar_are_counted_correctly() {
+    // A fixture with a long word straddling the 64-byte chunk boundary and
+    // a 3-byte UTF-8 scalar straddling a later chunk boundary.
+    if !hosted_linux_x86_64() {
+        return;
+    }
+    let dir = scratch("boundary");
+    let exe = build(&dir, "examples/stage_b_exit_proof.ldx");
+    check_case(&exe, "input_boundary.txt", "golden_boundary.txt", 0);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn first_line_cap_backs_off_a_scalar_it_would_otherwise_split() {
+    // The 255-byte FIRST_UPPER cap is not a scalar boundary by itself (it
+    // is an arbitrary byte count), unlike the newline and full-chunk-length
+    // cuts used elsewhere. A 3-byte UTF-8 scalar (the Euro sign) starts at
+    // byte 254 of the first line, so bytes 254/255/256 are its 3 bytes and
+    // the naive 255-byte cap would land on byte 255 — the scalar's middle
+    // byte. Without the boundary back-off this traps on
+    // `text.slice.not_on_boundary` (runtime error 1004) instead of
+    // printing a cleanly capped line; with it, the cap backs off to byte
+    // 254 and excludes the whole scalar.
+    if !hosted_linux_x86_64() {
+        return;
+    }
+    let dir = scratch("cap_boundary");
+    let exe = build(&dir, "examples/stage_b_exit_proof.ldx");
+    check_case(&exe, "input_cap_boundary.txt", "golden_cap_boundary.txt", 0);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn first_line_cap_does_not_resume_after_a_mid_chunk_scalar_drop() {
+    // The scalar back-off above drops a 4-byte emoji inside one chunk,
+    // leaving `room` > 0 even though the real first line is not finished.
+    // A later chunk starting with plain ASCII bytes must NOT be appended
+    // after the gap the cap created — that would make FIRST_UPPER a
+    // non-prefix of the real first line (e.g. 252 'A' followed by stray
+    // 'B's with the dropped emoji silently skipped over). `first_capped`
+    // must latch once the cap triggers and stay latched for every later
+    // chunk, even across a 64-byte chunk-read boundary.
+    if !hosted_linux_x86_64() {
+        return;
+    }
+    let dir = scratch("cap_gap");
+    let exe = build(&dir, "examples/stage_b_exit_proof.ldx");
+    check_case(&exe, "input_cap_gap.txt", "golden_cap_gap.txt", 0);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn path_too_long_on_stdin_is_io8_too_large() {
+    // IO-8: a path too long for the stdin buffer replaces the old
+    // whole-file TooLarge case as the TooLarge-producing error path.
+    if !hosted_linux_x86_64() {
+        return;
+    }
+    let dir = scratch("path_too_long");
+    let exe = build(&dir, "examples/stage_b_exit_proof.ldx");
+    let long_path = format!("/tmp/{}", "x".repeat(1100));
+    let ran = run_with_path_on_stdin(&exe, &long_path);
+    let stdout = String::from_utf8(ran.stdout).expect("stdout is UTF-8");
+    assert_eq!(stdout, golden("golden_path_too_long.txt"));
+    assert_eq!(ran.code, 1);
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -237,8 +311,11 @@ fn english_and_malay_spellings_produce_identical_runtime_output() {
         ("input_success.txt", 0),
         ("input_no_trailing_newline.txt", 0),
         ("input_empty.txt", 0),
-        ("input_too_large.txt", 1),
+        ("input_too_large.txt", 0),
         ("input_invalid_utf8.bin", 1),
+        ("input_boundary.txt", 0),
+        ("input_cap_boundary.txt", 0),
+        ("input_cap_gap.txt", 0),
     ] {
         let en_ran = run_with_path_on_stdin(&en_exe, &fixture_path(fixture).to_string_lossy());
         let ms_ran = run_with_path_on_stdin(&ms_exe, &fixture_path(fixture).to_string_lossy());
