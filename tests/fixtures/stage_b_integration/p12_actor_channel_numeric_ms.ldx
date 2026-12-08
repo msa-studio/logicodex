@@ -1,0 +1,16 @@
+// Stage B integration suite (A28-2 section 4), program 12/12 (Malay spelling).
+// Areas: I64 channels (--profile actor); numeric widths and casts.
+ACTOR worker(ch: Channel<Sender, Receiver, I64>, n: I64) MULA
+    ch.send(n);
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA ch: Channel<Sender, Receiver, I64> = Channel::baru(2);
+    BINA w: I32 = 6;
+    BINA w64: I64 = w SEBAGAI I64;
+    SPAWN worker(ch, w64 * 7);
+    BINA got: I64 = ch.recv();
+    PAPAR got;
+    JOIN worker;
+    PULANG 0;
+TAMAT

@@ -1168,6 +1168,11 @@
       "params": [],
       "class": "U"
     },
+    "cli.compile_no_entry_point": {
+      "en": "this file has no `main` function and no top-level statements; it compiles only with `--object-only`.",
+      "params": [],
+      "class": "U"
+    },
     "cli.test_requires_hosted_linux": {
       "en": "`logicodex test` runs tests natively and is supported only on hosted Linux x86_64 with the native target",
       "params": [],

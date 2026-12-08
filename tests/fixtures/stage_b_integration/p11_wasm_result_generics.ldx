@@ -1,0 +1,24 @@
+// Stage B integration suite (A28-2 section 4), program 11/12.
+// Areas: one program compiled for --target wasm (--emit-ir); generics with
+// Option/Result. Also compiled and run natively for its golden stdout.
+function safe_div(a: I64, b: I64) -> Result<I64, I64> begin
+    if b == 0 begin
+        return Err(0 - 1);
+    end
+    return Ok(a / b);
+end
+
+function main() -> I64 begin
+    let r: Result<I64, I64> = safe_div(42, 6);
+    let total: I64 = 0;
+    match r begin
+        Ok(v) => begin
+            total = v;
+        end,
+        Err(e) => begin
+            total = e;
+        end
+    end
+    PAPAR total;
+    return 0;
+end

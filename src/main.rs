@@ -497,6 +497,7 @@ fn compile(
             dict,
             &object_path,
             emit_ir,
+            object_only,
             target,
             profile,
             grant,
@@ -823,6 +824,7 @@ fn compile_v130_pipeline(
     dict: Option<&Path>,
     object_path: &Path,
     emit_ir: bool,
+    object_only: bool,
     target: CompilationTarget,
     profile: Profile,
     grant: &[String],
@@ -934,6 +936,21 @@ fn compile_v130_pipeline(
         .check_lowered_module(&lowered)
         .map_err(|diagnostics| semantic_diagnostics_error(diagnostics))?;
     let codegen_policy = semantic.policy.clone();
+
+    // F-ENTRY-001 (A28-2 §5, A25-4 finding): now that the unit is proven
+    // otherwise semantically valid, a native build without `--object-only`
+    // that would reach `link_executable` on a unit with no `main` and no
+    // top-level statements used to fail at the linker with raw `ld` text.
+    // `logicodex test` builds its own synthesized entry and is exempt
+    // (test_entry.is_some()); `--object-only` and the freestanding/wasm
+    // targets never link and are exempt too.
+    if test_entry.is_none()
+        && matches!(target, CompilationTarget::Native)
+        && !object_only
+        && !lowered_defines_main(&lowered.module)
+    {
+        return Err(catalog_error("cli.compile_no_entry_point", &[]));
+    }
 
     // Step 6: frozen HIR artifact → LLVM object with defensive revalidation
     codegen::compile_v130_lowered_with_gate(

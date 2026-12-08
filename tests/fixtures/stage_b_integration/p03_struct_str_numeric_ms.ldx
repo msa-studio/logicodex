@@ -1,0 +1,15 @@
+// Stage B integration suite (A28-2 section 4), program 3/12 (Malay spelling).
+// Areas: structs with STR[N] fields; numeric widths and casts.
+BENTUK Rekod MULA
+    label: STR[8];
+    skor: I64;
+TAMAT
+FUNGSI main() -> I64 MULA
+    BINA r: Rekod = Rekod("ab", 7);
+    BINA w: I32 = 9;
+    BINA w64: I64 = w SEBAGAI I64;
+    BINA jumlah: I64 = r.skor + w64;
+    PAPAR r.label;
+    PAPAR jumlah;
+    PULANG 0;
+TAMAT

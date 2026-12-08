@@ -4,66 +4,40 @@
 // This program demonstrates end-to-end compilation
 // from Logicodex source to a native ELF binary.
 //
-// It contains BOTH syntax versions:
-//   - Malay syntax (active by default)
-//   - Expert syntax (commented out, interchangeable)
+// It uses top-level statements (Malay spelling, F-ENTRY-001 / OD-1.1):
+// the compiler synthesizes a zero-parameter `main` from them (see
+// `src/hir.rs`'s top-level-statement wrapping). The synthesized `main`
+// is `void`-returning and is always wrapped to exit 0 (see
+// `wrap_native_entry_point` in `src/codegen.rs`) — top-level code has no
+// language feature to set a different exit status. This program instead
+// PRINTS 42 to stdout and exits 0; see README.md for the corrected claim.
 //
 // Compile with:
-//   logicodex compile hello_native.ldx -o hello_native.o
-//   ld hello_native.o -o hello_native  (or clang)
+//   logicodex compile hello_native.ldx -o hello_native
 //   ./hello_native
-//   echo $?   # Should print 42
+//   echo $?   # 0
+//   # stdout: 42
 // ============================================
 
-// ============================================
-// VERSION A: Malay Syntax (Default)
-// ============================================
+// Tetapkan nombor untuk dicetak
+BINA nombor: I64 = 42;
 
-// Fungsi utama - titik masuk program
-// Returns I32 per convention (0 = success)
-FUNGSI utama() -> I32 MULA
-    // Tetapkan nombor untuk dicetak
-    BINA nombor = 42;
-
-    // Cetak nombor ke konsol
-    PAPAR nombor;
-
-    // Pulang 0 menandakan kejayaan
-    PULANG 0;
-TAMAT
-
-// ============================================
-// VERSION B: Expert Syntax (Alternate)
-// ============================================
-// UNCOMMENT THE FOLLOWING AND COMMENT OUT
-// THE MALAY VERSION ABOVE TO USE EXPERT SYNTAX.
-// BOTH PRODUCE IDENTICAL MACHINE CODE.
-// ============================================
-
-// // Main function - program entry point
-// // Returns I32 per convention (0 = success)
-// fn utama() -> I32 {
-//     // Set number to print
-//     let nombor = 42;
-//
-//     // Print number to console
-//     print nombor;
-//
-//     // Return 0 indicates success
-//     return 0;
-// }
+// Cetak nombor ke konsol
+PAPAR nombor;
 
 // ============================================
 // NOTES ON NATIVE COMPILATION:
 // ============================================
 // Step 1: Compile .ldx to LLVM IR (.ll)
-//   $ logicodex compile --emit=llvm-ir hello_native.ldx -o hello_native.ll
+//   $ logicodex compile --emit-ir hello_native.ldx -o hello_native
 //
-// Step 2: Compile LLVM IR to object file (.o)
-//   $ llc -filetype=obj hello_native.ll -o hello_native.o
-//   OR: logicodex compile hello_native.ldx -o hello_native.o
+// Step 2: logicodex compile also links a native executable directly
+// (unless --object-only is given), so step 1 already produces a
+// runnable binary. To inspect the intermediate object file instead:
+//   $ logicodex compile --object-only hello_native.ldx -o hello_native.o
 //
-// Step 3: Link object file to native binary
+// Step 3: Link object file to native binary (only needed with
+// --object-only above)
 //   $ clang hello_native.o -o hello_native
 //   OR: ld hello_native.o -o hello_native -lc
 //
@@ -74,7 +48,8 @@ TAMAT
 //   0
 //
 // The binary is a standard ELF executable that:
-// - Links against libc for printf
-// - Returns I32 exit code to the OS
+// - Writes its output with a single `write(1)` syscall (no libc printf)
+// - Returns exit status 0 to the OS (top-level code has no feature to
+//   set a different status; see the header comment above)
 // - Has no Logicodex runtime dependency
 // ============================================

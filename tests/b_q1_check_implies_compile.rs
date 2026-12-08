@@ -47,9 +47,17 @@ const PERMITTED_FAILURE_KEYS: [&str; 2] = [
 
 /// The seven committed stop-report units (A25-4 §2); the eighth, the reproducer
 /// `native_no_main.ldx`, is deleted and is covered by `STOP_REPORT_INLINE`.
-const STOP_REPORT_FILES: [&str; 7] = [
+///
+/// SR-3 inversion (PR-28c, F-ENTRY-001 / OD-1.1): `hello_native.ldx` was one
+/// of the original eight A25-4 LIBRARY-UNIT reproducers (no `main`, failed at
+/// the linker with raw `ld` text). PR-28c rewrote it with Malay top-level
+/// statements, which the compiler synthesizes into a `main`; it is now a
+/// PROGRAM, not a LIBRARY-UNIT, and is removed from this list rather than
+/// deleted from history — the historical A25-4 finding stands, this just
+/// records that the defect it names is now fixed for this one file. Six
+/// committed units remain, plus the inline reproducer, below.
+const STOP_REPORT_FILES: [&str; 6] = [
     "fuzz/regressions/parser/f-fuzz-001.ldx",
-    "examples/poc/03-native/hello_native.ldx",
     "tests/fixtures/stdlib_contract_negatives/test.ldx",
     "tests/fixtures/stdlib_contract_negatives/text.ldx",
     "tests/fixtures/stdlib_contracts/negative/export_not_public.ldx",
@@ -369,7 +377,9 @@ fn check_implies_compile_for_the_whole_corpus() {
     );
 }
 
-/// A25-4 §2: all eight stop-report units are LIBRARY-UNIT, decided by content.
+/// A25-4 §2: seven of the original eight stop-report units are LIBRARY-UNIT,
+/// decided by content (SR-3 inversion, PR-28c: see the comment above
+/// `STOP_REPORT_FILES` for the fixed eighth, `hello_native.ldx`).
 #[test]
 fn stop_report_units_are_library_units_by_content() {
     for path in STOP_REPORT_FILES {
@@ -391,7 +401,117 @@ fn stop_report_units_are_library_units_by_content() {
         "reproducer content"
     );
     let _ = fs::remove_dir_all(&dir);
-    assert_eq!(STOP_REPORT_FILES.len() + 1, 8);
+    // SR-3 inversion count: 6 committed units + 1 inline reproducer = 7 of
+    // the original 8 A25-4 LIBRARY-UNIT reproducers remain reproducing the
+    // finding; the 8th (`hello_native.ldx`) is fixed, see the comment above
+    // `STOP_REPORT_FILES`.
+    assert_eq!(STOP_REPORT_FILES.len() + 1, 7);
+}
+
+/// F-ENTRY-001 / OD-1.1 (PR-28c): `hello_native.ldx` was fixed to use
+/// top-level statements, which synthesize a `main`; it must now compile,
+/// link and run as an ordinary native PROGRAM, printing `42` and exiting 0
+/// (the synthesized top-level `main` is always wrapped to exit 0 — see
+/// `wrap_native_entry_point` in `src/codegen.rs` — so this is not the old
+/// "returns 42" claim, it is "prints 42").
+#[test]
+fn hello_native_example_is_fixed_and_runs() {
+    let path = root().join("examples/poc/03-native/hello_native.ldx");
+    let lowered = lower_file(&path).expect("lower hello_native.ldx");
+    assert_eq!(
+        Class::of(&lowered),
+        Class::Program,
+        "hello_native.ldx must now be a PROGRAM (F-ENTRY-001 fixed)"
+    );
+    assert!(lowered.defines_main(), "hello_native.ldx");
+    let dir = scratch("hello_native_fixed");
+    let exe = dir.join("hello_native");
+    let compile = std::process::Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .arg("compile")
+        .arg(&path)
+        .arg("-o")
+        .arg(&exe)
+        .output()
+        .expect("spawn logicodex compile");
+    assert!(
+        compile.status.success(),
+        "hello_native.ldx must compile and link:\n{}",
+        String::from_utf8_lossy(&compile.stderr)
+    );
+    let run = std::process::Command::new(&exe)
+        .output()
+        .expect("run hello_native");
+    assert_eq!(run.status.code(), Some(0), "hello_native.ldx exit code");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout).trim(),
+        "42",
+        "hello_native.ldx stdout"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// F-ENTRY-001 (A28-2 §5, A25-4 finding, fixed by PR-28c): every remaining
+/// LIBRARY-UNIT reproducer (6 committed + 1 inline) compiled natively
+/// without `--object-only` gets exactly `cli.compile_no_entry_point`, and
+/// the linker is **not** invoked (no raw `ld` text on stderr); with
+/// `--object-only` the same units still succeed, unaffected.
+#[test]
+fn library_units_report_no_entry_point_before_linking() {
+    let logicodex = || std::process::Command::new(env!("CARGO_BIN_EXE_logicodex"));
+    let render = |out: &std::process::Output| {
+        let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+        text.push_str(&String::from_utf8_lossy(&out.stderr));
+        text
+    };
+    let dir = scratch("fentry001");
+    let mut units: Vec<(String, PathBuf)> = STOP_REPORT_FILES
+        .iter()
+        .map(|p| (p.to_string(), root().join(p)))
+        .collect();
+    let inline_path = dir.join("fentry001_inline.ldx");
+    fs::write(&inline_path, STOP_REPORT_INLINE).expect("write inline reproducer");
+    units.push(("STOP_REPORT_INLINE".to_string(), inline_path));
+
+    for (label, path) in &units {
+        let exe = dir.join(format!("{}_native", label.replace(['/', '.'], "_")));
+        let out = logicodex()
+            .arg("compile")
+            .arg(path)
+            .arg("-o")
+            .arg(&exe)
+            .output()
+            .expect("spawn logicodex compile");
+        let text = render(&out);
+        assert!(
+            !out.status.success(),
+            "{label}: native compile without --object-only must fail"
+        );
+        assert!(
+            renders_key(&text, "cli.compile_no_entry_point"),
+            "{label}: expected cli.compile_no_entry_point:\n{text}"
+        );
+        assert!(
+            !text.to_lowercase().contains("ld:") && !text.contains("undefined reference"),
+            "{label}: linker must not be invoked (no raw ld text):\n{text}"
+        );
+        assert!(!exe.exists(), "{label}: no executable must be written");
+
+        let obj = dir.join(format!("{}_obj.o", label.replace(['/', '.'], "_")));
+        let out = logicodex()
+            .arg("compile")
+            .arg("--object-only")
+            .arg(path)
+            .arg("-o")
+            .arg(&obj)
+            .output()
+            .expect("spawn logicodex compile --object-only");
+        assert!(
+            out.status.success(),
+            "{label}: --object-only must still succeed:\n{}",
+            render(&out)
+        );
+    }
+    let _ = fs::remove_dir_all(&dir);
 }
 
 /// The closed permitted-failure set is exactly the two A25-4 keys.

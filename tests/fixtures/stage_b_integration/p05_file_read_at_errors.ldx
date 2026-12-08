@@ -1,0 +1,43 @@
+// Stage B integration suite (A28-2 section 4), program 5/12.
+// Areas: file I/O through file_read_at, with error paths.
+// `__STAGE_B_INPUT_FILE__` is substituted by the test harness with the
+// absolute path of `data/p05_input.txt` before this file is compiled; the
+// B-Q1 corpus auto-walk (tests/b_q1_check_implies_compile.rs) never passes
+// `--grant storage.read`, so it hits this file's `IoCapabilityDenied` at the
+// `check` step and harmlessly records it as "rejected" (not a mismatch).
+function code(r: Result<I64, IoError>) -> I64 begin
+    match r begin
+        Ok(n) => begin
+            return n;
+        end,
+        Err(e) => begin
+            match e begin
+                IoError::NotFound => begin return 0 - 1; end,
+                IoError::PermissionDenied => begin return 0 - 2; end,
+                IoError::TooLarge => begin return 0 - 3; end,
+                IoError::InvalidUtf8 => begin return 0 - 4; end,
+                IoError::EndOfInput => begin return 0 - 5; end,
+                IoError::Interrupted => begin return 0 - 6; end,
+                IoError::Other => begin return 0 - 7; end
+            end
+        end
+    end
+    return 0 - 99;
+end
+
+function main() -> I64 begin
+    let buf: STR[64] = "";
+    let r: Result<I64, IoError> = file_read_at("__STAGE_B_INPUT_FILE__", 0, buf);
+    let n: I64 = code(r);
+    PAPAR n;
+    PAPAR buf;
+    let buf2: STR[64] = "";
+    let r2: Result<I64, IoError> = file_read_at("/no/such/path.txt", 0, buf2);
+    let n2: I64 = code(r2);
+    PAPAR n2;
+    let buf3: STR[64] = "";
+    let r3: Result<I64, IoError> = file_read_at("__STAGE_B_INPUT_FILE__", 0 - 1, buf3);
+    let n3: I64 = code(r3);
+    PAPAR n3;
+    return 0;
+end

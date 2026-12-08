@@ -1,0 +1,13 @@
+// Stage B integration suite (A28-2 section 4), program 8/12 (Malay spelling).
+// Areas: a runtime failure (exit 70, D1 record); structs with STR[N] fields.
+BENTUK Rekod MULA
+    label: STR[8];
+    skor: I64;
+TAMAT
+FUNGSI main() -> I64 MULA
+    BINA r: Rekod = Rekod("zz", 4);
+    BINA arr: [I64; 3] = [1, 2, 3];
+    BINA i: I64 = r.skor;
+    PAPAR arr[i];
+    PULANG 0;
+TAMAT

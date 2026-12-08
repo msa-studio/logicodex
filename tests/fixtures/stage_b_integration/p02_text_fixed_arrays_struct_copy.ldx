@@ -1,0 +1,41 @@
+// Stage B integration suite (A28-2 section 4), program 2/12.
+// Areas: text intrinsics with fixed arrays; structs with STR[N] fields and
+// Copy arrays by value (the array is a separate local, copied by value into
+// `sum3`, not read back out of a struct field -- see the stop-report note in
+// this directory's README for why).
+struct Greeting begin
+    name: STR[16];
+    loud: Bool;
+end
+
+function sum3(a: [I64; 3]) -> I64 begin
+    return a[0] + a[1] + a[2];
+end
+
+function shout(UBAH dst: STR[32], src: STR[16]) begin
+    let n: I64 = text_len(src);
+    let i: I64 = 0;
+    while i < n begin
+        let b: I64 = text_byte_at(src, i);
+        let u: I64 = b;
+        if b >= 97 begin
+            if b <= 122 begin
+                u = b - 32;
+            end
+        end
+        text_push_byte(dst, u);
+        i = i + 1;
+    end
+end
+
+function main() -> I64 begin
+    let g: Greeting = Greeting("hiya", true);
+    let loud: STR[32] = "";
+    shout(loud, g.name);
+    let nums: [I64; 3] = [10, 20, 30];
+    let nums2: [I64; 3] = nums;
+    let total: I64 = sum3(nums2);
+    PAPAR loud;
+    PAPAR total;
+    return 0;
+end

@@ -162,6 +162,7 @@
     "cli.load_dictionary_failed": "gagal memuatkan kamus {path}",
     "cli.source_extension_required": "fail sumber Logicodex mesti menggunakan sambungan rasmi .ldx: {path}",
     "cli.compile_test_only_file": "fail ini mentakrifkan fungsi ujian tetapi tiada `main`; ia fail ujian, bukan program. Jalankan ujiannya dengan `logicodex test`.",
+    "cli.compile_no_entry_point": "fail ini tiada fungsi `main` dan tiada pernyataan aras atas; ia hanya boleh dikompil dengan `--object-only`.",
     "cli.test_requires_hosted_linux": "`logicodex test` menjalankan ujian secara natif dan hanya disokong pada Linux x86_64 dihoskan dengan sasaran natif",
     "cli.test_root_defines_main": "fail yang dijalankan dengan `logicodex test` tidak boleh mentakrifkan `main`; fail ujian bukan program. Gunakan `logicodex compile` untuk program yang mempunyai `main`.",
     "cli.test_top_level_statement": "fail ujian hanya boleh mengandungi pengisytiharan dan item `test function`; pernyataan aras atas yang boleh dilaksanakan tidak dibenarkan",
