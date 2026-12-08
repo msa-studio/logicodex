@@ -1,0 +1,25 @@
+// Stage B integration suite (A28-2 section 4), program 6/12 (Malay spelling).
+// Areas: stdin_read_line (IO-8); numeric widths and casts.
+FUNGSI status(r: Result<I64, IoError>) -> I64 MULA
+    match r begin
+        Ok(n) => begin
+            PULANG n;
+        end,
+        Err(e) => begin
+            PULANG 0 - 1;
+        end
+    end
+TAMAT
+FUNGSI main() -> I64 MULA
+    BINA baris1: STR[8] = "";
+    BINA s1: I64 = status(stdin_read_line(baris1));
+    BINA baris2: STR[8] = "";
+    BINA s2: I64 = status(stdin_read_line(baris2));
+    BINA w: I32 = 11;
+    BINA w64: I64 = w SEBAGAI I64;
+    PAPAR s1;
+    PAPAR baris1;
+    PAPAR s2;
+    PAPAR w64;
+    PULANG 0;
+TAMAT

@@ -1,0 +1,30 @@
+// Stage B integration suite (A28-2 section 4), program 7/12.
+// Areas: std.path; text intrinsics with fixed arrays.
+// Top-level-statement style (no explicit `function main`): a program that
+// `import`s a module AND declares an explicit `function main` triggers a
+// `DuplicateDefinition` for `main` in this compiler version (see this
+// directory's README) -- the top-level-statement form, already used by
+// `tests/std_path_stage_b.rs` and the fixed `hello_native.ldx`, avoids it.
+import std.path;
+
+function mark(name: STR[1024]) -> STR[1024] begin
+    let out: STR[1024] = "";
+    text_append(out, "[");
+    text_append(out, name);
+    text_append(out, "]");
+    return out;
+end
+
+function run() -> I64 begin
+    let abs1: Bool = std.path.path_is_absolute("/a/b");
+    let abs2: Bool = std.path.path_is_absolute("rel/x");
+    let joined: STR[1024] = "";
+    std.path.path_join(joined, "/a/b", "c.txt");
+    let tagged: STR[1024] = mark(joined);
+    PAPAR abs1;
+    PAPAR abs2;
+    PAPAR tagged;
+    return 0;
+end
+
+PAPAR run();

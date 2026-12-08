@@ -1,0 +1,23 @@
+// Stage B integration suite (A28-2 section 4), program 10/12.
+// Areas: one program compiled for --target freestanding (--emit-ir);
+// generics with Option/Result; numeric widths and casts. Also compiled and
+// run natively for its golden stdout.
+function pick(o: Option<I64>) -> I64 begin
+    match o begin
+        Some(v) => begin
+            return v;
+        end,
+        None => begin
+            return 0;
+        end
+    end
+end
+
+function main() -> I64 begin
+    let a: Option<I64> = Some(5);
+    let w: I32 = 9;
+    let w64: I64 = w AS I64;
+    let total: I64 = pick(a) + w64;
+    PAPAR total;
+    return 0;
+end
