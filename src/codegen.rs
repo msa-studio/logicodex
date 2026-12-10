@@ -2080,7 +2080,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .builder
                     .build_load(self.bits_storage_type(field_ty), field_ptr, "field_val")
                     .context("field load")?;
-                self.widen_from_storage(loaded.into_int_value(), field_ref)
+                self.field_value_as_working(loaded, field_ptr, field_ref)
             }
             HirExprKind::Cast { expr, target } => {
                 // NU-3: integer -> integer wraps in two's complement. The working
@@ -3676,10 +3676,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         self.emit_text_into(field_ptr, capacity, arg, func)?;
                         continue;
                     }
+                    let field_ref = layout.fields.get(i).map(|f| self.type_ref(f.ty));
                     let val = self.emit_hir_expr(arg, func)?;
-                    let val = match layout.fields.get(i) {
-                        Some(field) => {
-                            let field_ref = crate::types::TypeRef { id: field.ty };
+                    let val = match field_ref {
+                        Some(field_ref) => {
                             let wrapped = self.wrap_to_width(val, field_ref)?;
                             self.narrow_for_storage(wrapped, field_ref)?
                         }
@@ -3695,8 +3695,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                             )
                             .context("struct field gep")?
                     };
-                    self.builder
-                        .build_store(field_ptr, val)
+
+                    self.store_struct_field(field_ptr, val, field_ref, func)
                         .context("struct field store")?;
                 }
                 let ptr_as_int = self
@@ -6779,5 +6779,66 @@ mod tests {
         assert_eq!(IO_OPEN_WRITE_FLAGS, 0o1 | 0o100 | 0o1000);
         assert_eq!(IO_OPEN_WRITE_MODE, 420);
         assert_eq!(IO_EINTR_RETRIES, 8);
+    }
+}
+
+trait FieldValueAsWorking<'ctx> {
+    fn field_value_as_working(
+        &mut self,
+        loaded: BasicValueEnum<'ctx>,
+        field_ptr: PointerValue<'ctx>,
+        field_ref: crate::types::TypeRef,
+    ) -> Result<IntValue<'ctx>>;
+
+    fn type_ref(&self, id: TypeId) -> crate::types::TypeRef;
+
+    fn store_struct_field(
+        &mut self,
+        field_ptr: PointerValue<'ctx>,
+        val: IntValue<'ctx>,
+        field_ref: Option<crate::types::TypeRef>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()>;
+}
+
+impl<'ctx> FieldValueAsWorking<'ctx> for LlvmCompiler<'ctx> {
+    fn field_value_as_working(
+        &mut self,
+        loaded: BasicValueEnum<'ctx>,
+        field_ptr: PointerValue<'ctx>,
+        field_ref: crate::types::TypeRef,
+    ) -> Result<IntValue<'ctx>> {
+        if self.array_llvm_type(field_ref)?.is_some() {
+            // LG-001: array-valued field expressions use the address of their
+            // inline storage, matching array locals and by-value parameters.
+            return self
+                .builder
+                .build_ptr_to_int(field_ptr, self.i64_type, "array_field_addr")
+                .map_err(anyhow::Error::new);
+        }
+        self.widen_from_storage(loaded.into_int_value(), field_ref)
+    }
+
+    fn type_ref(&self, id: TypeId) -> crate::types::TypeRef {
+        crate::types::TypeRef { id }
+    }
+
+    fn store_struct_field(
+        &mut self,
+        field_ptr: PointerValue<'ctx>,
+        val: IntValue<'ctx>,
+        field_ref: Option<crate::types::TypeRef>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        if let Some(field_ref) = field_ref {
+            if let Some(array_ty) = self.array_llvm_type(field_ref)? {
+                let src = self.int_to_array_ptr(val, array_ty)?;
+                return self.emit_array_copy(field_ptr, src, array_ty, func);
+            }
+        }
+        self.builder
+            .build_store(field_ptr, val)
+            .map_err(anyhow::Error::new)?;
+        Ok(())
     }
 }
