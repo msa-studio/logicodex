@@ -90,7 +90,7 @@ From `docs/architecture/master-roadmap.md` (Stage B — Usable Core):
 
 **D18 — V1 fuzzing.** Separate `fuzz/` crate (cargo-fuzz layout), not a dependency of the compiler crate. Targets cover lexer, parser, HIR lowering, `semantic_gate` (roadmap V1) and the memory paths. A bounded CI smoke run is the closure evidence.
 
-**D19 — Closure authority.** MEM-B closure and Stage B closure are recorded only by owner-signed records after their predicates hold and two independent reviews.
+**D19 — Closure authority (A-LEAN-CLOSURE-AUDIT).** MEM-B closure and Stage B / CPB-3 closure remain separate sequential owner-signed decisions. They share one consolidated independent technical audit on one frozen candidate and one canonical evidence package, with separate conclusions for MEM-B and Stage B / CPB-3. The audit must be genuinely independent and reproduce the mandatory predicates; no duplicate PR-29/PR-30 reviewer quota or separate external audit is required solely by the superseded Stage B proposal.
 
 **NR-2.** Message text lives in `dict/messages.json`; see section 4.6. The owner copy `naming-rule-nr2-message-catalog.md` is committed by PR-01 and its M1 card is PR-05.
 
@@ -417,12 +417,12 @@ Every card's file list is indicative and must be re-verified at the current `mai
 ### PR-29 — MEM-B closure
 
 - **Files:** `docs/governance/stage-b-memory-track-closure.json`, RFC-B-MEM Appendix A filled for M13.
-- **Predicates:** section 8.1 all true with evidence links; two reviews; owner signature.
+- **Predicates:** section 8.1 all true with evidence links; covered by the one consolidated independent technical audit shared with PR-30; owner signature.
 
 ### PR-30 — CPB-3 freeze and Stage B closure
 
 - **Files:** `docs/architecture/compiler-api-freeze.md`, `tests/cpb3_api_freeze.rs`, `docs/governance/stage-b-closure.json`, `current-authority.md`, `master-roadmap.md` status line (owner-approved protected change), `CHANGELOG.md`.
-- **Predicates:** section 8.2 all true; full gate on clean checkout; two reviews; owner signature.
+- **Predicates:** section 8.2 all true; full gate on clean checkout; the one consolidated independent technical audit has separate Stage B / CPB-3 conclusions; owner signature.
 
 ---
 
@@ -450,7 +450,7 @@ Every card's file list is indicative and must be re-verified at the current `mai
 7. P0 type-checking evidence (PR-26).
 8. Exit proof (PR-28) passes on a clean checkout.
 9. CPB-3 freeze (PR-30) recorded.
-10. Full gate (`cargo test`, `make quick`, `make integrity`) on a clean checkout; two independent reviews; owner signature.
+10. Full gate (`cargo test`, `make quick`, `make integrity`) on a clean checkout; one consolidated independent technical audit covering MEM-B and Stage B / CPB-3 at one frozen candidate, with separate conclusions; owner signature.
 
 ---
 

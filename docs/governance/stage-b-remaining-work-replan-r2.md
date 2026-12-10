@@ -65,7 +65,7 @@ Recorded as `DEFERRED_UNTIL_STAGE_B_CLOSED` in `stage-bc-modularization-gate-and
 | SR-1 / SR-2 / SR-3 / SR-4 | Mechanical test fixtures; forced display/reject arms; defect-pin inversion by the fixing PR; changelog/authority | A7-1, A8-2, A13-1, 2.1 |
 | Entry gate line | `Entry gate: … — MET \| WAIVED by <ID>` in every PR body | A8-2 |
 | Check waivers | Red check needs `Check waivers:` owner line; never merge with a pending check | A17-1 §6.2 |
-| Large PRs | > 1,000 changed lines → two independent reviews; responsibility, duplication and workaround statement | AUD-1 §3.1 |
+| Large PRs | > 1,000 changed lines → two independent reviews for ordinary PR review; this generic rule does not create a duplicate PR-29/PR-30 closure-review quota, which is governed by A-LEAN-CLOSURE-AUDIT | AUD-1 §3.1, A-LEAN-CLOSURE-AUDIT |
 | Review records | `docs/governance/reviews/pr-<nn>-review-<k>.md` | A19-2 §1.4 |
 | Defect pins | Never count as feature evidence; list remaining pins at closure | AUD-1 §3.2 |
 | `.ldx` first | Library code in Logicodex unless a compiler capability is required; justify every new intrinsic | AUD-2 |
@@ -206,9 +206,9 @@ Entry gate: PR-26b-1 merged.
 4. `tests/stage_b_integration.rs`: ≥ 12 native programs combining generics × text, `Result<I64, IoError>` × I/O × text, arrays × casts × floats, structs with text across calls, passing modes × generics; golden stdout and exit codes.
 Entry gate: PR-26b-2 merged (and PR-23 if tests use the framework).
 
-**PR-29 — MEM-B closure record.** `docs/governance/stage-b-memory-track-closure.json`; RFC-B-MEM Appendix A for M13. Predicates in 6.1. Two reviews; owner signature. Entry gate: PR-25, PR-27, PR-28 merged.
+**PR-29 — MEM-B closure record.** `docs/governance/stage-b-memory-track-closure.json`; RFC-B-MEM Appendix A for M13. Predicates in 6.1. Covered by the one consolidated independent technical audit shared with PR-30; owner signature. Entry gate: PR-25, PR-27, PR-28 merged.
 
-**PR-30 — CPB-3 freeze and Stage B closure.** `docs/architecture/compiler-api-freeze.md` + `tests/cpb3_api_freeze.rs` (includes the `Diagnostic` API); `docs/governance/stage-b-closure.json`; generated README maturity section; generated per-check CI table at each merge SHA (AUD2-01); `current-authority.md` and master-roadmap status (protected change); CHANGELOG complete PR-01..PR-30; **external closure audit** recorded; two reviews; owner signature. Predicates in 6.2. Entry gate: PR-29 merged.
+**PR-30 — CPB-3 freeze and Stage B closure.** `docs/architecture/compiler-api-freeze.md` + `tests/cpb3_api_freeze.rs` (includes the `Diagnostic` API); `docs/governance/stage-b-closure.json`; generated README maturity section; generated per-check CI table at each merge SHA (AUD2-01); `current-authority.md` and master-roadmap status (protected change); CHANGELOG complete PR-01..PR-30; one consolidated independent technical audit with separate MEM-B and Stage B / CPB-3 conclusions; owner signature. Predicates in 6.2. Entry gate: PR-29 merged.
 
 ---
 
@@ -236,7 +236,7 @@ Entry gate: PR-26b-2 merged (and PR-23 if tests use the framework).
 7. CPB-3 freeze recorded; identity registry consistent.
 8. `ms.review.json` `REVIEWED` and empty; NR-3 enforcement green.
 9. CHANGELOG complete; README maturity generated; per-check CI table generated.
-10. External closure audit + two reviews + owner signature.
+10. One consolidated independent technical audit covers MEM-B and Stage B / CPB-3 at one frozen candidate, with separate conclusions; owner signature.
 
 ---
 

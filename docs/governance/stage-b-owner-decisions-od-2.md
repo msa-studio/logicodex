@@ -23,8 +23,8 @@ For PR-28a, PR-28b, PR-27b and TC-2, when the external reviewer is unavailable:
 - the PR body records the reviewer identity, the verdict and the reason the external review was skipped;
 - the external review is requested again when it becomes available, and its findings are handled as follow-ups.
 
-PR-29 and PR-30 still need the OD-1.3 closure audit (lanes T and G); this policy does not replace it.
+PR-29 and PR-30 use the one consolidated independent technical audit defined by A-LEAN-CLOSURE-AUDIT, covering both closure decisions at one frozen candidate with separate conclusions; this policy does not add a duplicate reviewer quota.
 
 ## OD-2.3 — Owner reminders
 
-The OD-1.3 auditors (lanes T and G) are to be appointed before the PR-30 candidate exists.
+The independent auditor for A-LEAN-CLOSURE-AUDIT is to be appointed before the PR-30 candidate is frozen.
