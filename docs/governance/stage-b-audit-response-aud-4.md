@@ -43,7 +43,7 @@ PR-27 adds F32/F64 bit-carry instruction cost from IR and LG-001 by-value-array 
 
 PR-29 removes F-CHAN-TYPE-001 from triage after PR-26b-4 and lists R-UNK-1 as an accepted residual.
 
-PR-30 adds current-authority/CHANGELOG drift testing, generated README facts, owner confirmation of the Malay `integer_comparison` label, and an independent external closure audit. Entry gate includes PR-26b-4.
+PR-30 adds current-authority/CHANGELOG drift testing, generated README facts, owner confirmation of the Malay `integer_comparison` label, and the one consolidated independent technical closure audit with separate MEM-B and Stage B / CPB-3 conclusions. Entry gate includes PR-26b-4.
 
 ## 6. Updated remaining sequence (R3)
 

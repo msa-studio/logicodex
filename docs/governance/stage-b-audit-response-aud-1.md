@@ -84,7 +84,7 @@ Beyond the planned metrics: stack frame size per function for the C0 corpus (LLV
 
 ### 2.6 PR-30 strengthened
 
-- Entry gate adds: B-Q1..B-Q5 evidence table complete; `stage-b-known-lowering-gaps.json` empty; one **independent external closure audit** (not an implementing agent) with verdict recorded, in addition to the two reviews.
+- Entry gate adds: B-Q1..B-Q5 evidence table complete; `stage-b-known-lowering-gaps.json` empty; one **consolidated independent technical audit** (not an implementing agent) with separate MEM-B and Stage B / CPB-3 conclusions at one frozen candidate.
 - Files add: `README.md` maturity section (test counts generated from the actual run, not typed by hand).
 
 ---
@@ -123,4 +123,4 @@ Coordinator schedules remaining work so that integration testing, soundness audi
 3. PR-26 becomes PR-26a (float arithmetic/comparison) then PR-26b (by-value arrays + P0 evidence).
 4. PR-25 adds the B-Q1 property and corpus test; `stage-b-known-lowering-gaps.json` is created there with the by-value array entry.
 5. PR-27 and PR-28 gain the metrics and integration suite above.
-6. PR-30 requires an external closure audit and a generated README maturity section.
+6. PR-30 requires the consolidated independent technical closure audit and a generated README maturity section.
