@@ -1381,6 +1381,7 @@ impl<'a> LoweringContext<'a> {
                         span: Span::unknown(),
                     });
                 }
+                Stmt::Use { .. } => {}
                 other => {
                     let span = ast_stmt_span(&other);
                     top_level_stmts.push(Spanned {
@@ -1390,7 +1391,6 @@ impl<'a> LoweringContext<'a> {
                 }
             }
         }
-
         // Wrap remaining top-level statements into a main function
         if !top_level_stmts.is_empty() {
             functions.push(Spanned {
