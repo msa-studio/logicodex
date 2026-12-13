@@ -139,10 +139,10 @@
           "lg_gate_target_agreement": "2/2",
           "diag_identity_freeze": "45/45",
           "b_q1_check_implies_compile": "8/8",
-          "m13_soundness_sweep": "45/45",
-          "m13_affine_stage1": "15/15",
-          "m13_owned_text": "7/7",
-          "m13_pass_modes": "22/22",
+          "m13_soundness_sweep": "15/15",
+          "m13_affine_stage1": "7/7",
+          "m13_owned_text": "22/22",
+          "m13_pass_modes": "15/15",
           "cpb_fixed_array_boundary": "2/2"
         }
       },

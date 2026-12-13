@@ -147,12 +147,11 @@ Authority for the predicate list is `stage-b-remaining-work-replan-r2.md` sectio
 
 Among the MEMB rows, six are `NOT_TESTED` (1b, 3a, 4, 6e, 6f, 8) and four are `BLOCKED` (2, 6a, 6d, 9). The qualification and fuzz/property evidence now passes for the executed suites, NR-3 enforcement is PASS, and a current HG matrix records six design/empirical rows PASS with HG-3 BLOCKED. The candidate remains not closable because PR-27 has unresolved C0/NQ/freestanding classifications and the independent-audit/owner-signature gate is not complete. Remaining work: resolve or owner-govern the PR-27 limitations, complete the floor/rejection/defect-pin qualification, then commission the consolidated audit and obtain the owner signature.
 
-## 8. Files changed by this reconciliation
+## 8. Files changed by this qualification update
 
-- NEW `docs/governance/stage-b-memory-evidence-reconciliation-20261213.md` (this file)
-- `docs/governance/stage-b-implementation-evidence-manifest.json` (reconciled; old values kept under `historical_state`)
-- NEW `docs/governance/stage-b-memory-track-closure.json` (`CANDIDATE_NOT_CLOSED`)
-- NEW `docs/governance/stage-b-mem-b-hg-qualification-20261213.json` (current HG matrix; overall `BLOCKED`)
-- `CHANGELOG.md` (one SR-4 entry for PR #192)
+- `docs/governance/stage-b-memory-evidence-reconciliation-20261213.md` (updated candidate binding, qualification result and audit disposition)
+- `docs/governance/stage-b-implementation-evidence-manifest.json` (updated candidate binding, raw-run summaries and limitations)
+- `docs/governance/stage-b-memory-track-closure.json` (updated predicate results and audit disposition)
+- `docs/governance/stage-b-mem-b-hg-qualification-20261213.json` (current HG matrix; overall `BLOCKED`)
 
-No change to `src/**`, `tests/**`, `research/**`, RFC historical sections, `current-authority.md`, the master roadmap, or any owner or historical decision record. `current-authority.md` still needs an owner-approved update before any current-state reading changes; that is outside this scope.
+The earlier PR #193 governance candidate also contains the historical SR-4 `CHANGELOG.md` entry; `CHANGELOG.md` is not changed by this qualification update. No change to `src/**`, `tests/**`, `research/**`, RFC historical sections, `current-authority.md`, the master roadmap, or any owner or historical decision record. `current-authority.md` still needs an owner-approved update before any current-state reading changes; that is outside this scope.

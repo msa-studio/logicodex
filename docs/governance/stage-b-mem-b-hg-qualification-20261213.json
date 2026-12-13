@@ -54,7 +54,7 @@
         "src/layout.rs checked arithmetic and supplied-target retention",
         "tests/compiler_collections_foundation.rs",
         "tests/cpb_fixed_array_boundary.rs: 2/2",
-        "tests/m13_soundness_sweep.rs: F-REP-001 width assertion 45/45"
+        "tests/m13_soundness_sweep.rs: F-REP-001 width assertion 15/15"
       ],
       "limitation": "Historical common-foundation audit text is preserved unchanged; independent audit must confirm the disposition."
     },
@@ -64,8 +64,8 @@
       "evidence": [
         "docs/governance/stage-b-memory-owner-decisions-d5-d9.json D5-D9",
         "tests/generics_core.rs and tests/generic_option_result.rs",
-        "tests/m13_affine_stage1.rs: 15/15",
-        "tests/m13_owned_text.rs: 7/7"
+        "tests/m13_affine_stage1.rs: 7/7",
+        "tests/m13_owned_text.rs: 22/22"
       ],
       "limitation": "The matrix records the bounded Stage B slice; it does not authorize Stage C features."
     },
