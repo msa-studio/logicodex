@@ -1,10 +1,30 @@
 {
   "record_type": "STAGE_B_IMPLEMENTATION_EVIDENCE_MANIFEST",
-  "status": "NOT_STARTED_NO_AUTHORIZATION",
+  "status": "RECONCILED_EVIDENCE_CANDIDATE_NOT_FINAL_CLOSURE",
   "owner_identity": "adyabd79",
-  "updated_utc": "2026-12-01T08:37:23Z",
-  "implementation_authorized": false,
-  "memory_model_selected": false,
+  "updated_utc": "2026-12-13T00:00:00Z",
+  "implementation_authorized": true,
+  "memory_model_selected": true,
+  "final_closure": false,
+  "closure_statement": "This manifest is a reconciled evidence-candidate record. It is not final closure: MEM-B and Stage B are not closed, no owner signature is recorded, and the independent audit is pending.",
+  "reconciliation": {
+    "record": "docs/governance/stage-b-memory-evidence-reconciliation-20261213.md",
+    "directive": "Owner Option A (authorize and reconcile MEM-B closure evidence), new bounded directive, 2026-12-13",
+    "blocker_record": "docs/governance/stage-b-pr29-mem-b-blocker-clarification-20261210.md",
+    "closure_candidate_record": "docs/governance/stage-b-memory-track-closure.json"
+  },
+  "candidate": {
+    "sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+    "source": "PR #192 merge commit on origin/main",
+    "worktree_head_at_reconciliation": "5ab99b9dea218fb7109e19429e9363bd930581fe",
+    "worktree_head_note": "docs-only blocker clarification on top of the candidate"
+  },
+  "memory_model_selection": {
+    "decision": "D10",
+    "record": "docs/governance/stage-b-decisions-final.json",
+    "model": "M13 core with M00 fixed-capacity inline storage",
+    "note": "CS-4 (all hard gates PASS, owner records selection) remains mandatory and is not satisfied by this manifest."
+  },
   "planning_artifact": {
     "path": "docs/architecture/stage-b-memory-model-implementation-plan.md",
     "status": "OWNER_APPROVED_RESEARCH_AND_SELECTION_PLAN"
@@ -13,18 +33,129 @@
     "path": "docs/governance/stage-b-rfc-design-approval.json",
     "decision": "RFC_DESIGN_APPROVED_NO_IMPLEMENTATION_AUTHORIZATION"
   },
+  "implementation_authorization": {
+    "bounded": true,
+    "basis": [
+      "D2 in docs/governance/stage-b-decisions-final.json (record docs/governance/stage-b-memory-owner-decisions-d1-d3.json): foundation fixes authorized",
+      "D6 and D10 in docs/governance/stage-b-decisions-final.json; D4 SUPERSEDED by D6 and PRs #143-#150",
+      "PR cards PR-01..PR-28 (docs/governance/stage-b-remaining-work-replan-r2.md and CHANGELOG.md)",
+      "Owner Option A directive, 2026-12-13, limited to evidence reconciliation and a closure candidate"
+    ],
+    "does_not_authorize": [
+      "MEM-B closure",
+      "Stage B or CPB-2L closure",
+      "PR-30",
+      "Stage C or MOD-BC",
+      "release, publication, push or merge"
+    ]
+  },
   "implementation_evidence": {
-    "status": "NOT_CREATED_IMPLEMENTATION_NOT_AUTHORIZED",
-    "commits": [],
-    "validation_runs": [],
+    "status": "CREATED_CANDIDATE_NOT_CLOSED",
+    "commits": [
+      {"pr": 143, "sha": "e457201dd3aa1ecddebb2163f6d7b676c0555985", "subject": "research: add M13 affine stage one candidate"},
+      {"pr": 144, "sha": "35194483a33fafe460c58bdafa90643d226cc6c3", "subject": "research: add M13 affine stage C2 metrics mode"},
+      {"pr": 145, "sha": "d6b5496b93ab014bb6e9e985c4bbba558c3329c6", "subject": "research: add M13 affine semantic probe evidence"},
+      {"pr": 146, "sha": "e87034c9cb4c203bd2f85965e60c5b8a91ff3d2a", "subject": "research: record M13 SCR feasibility boundary"},
+      {"pr": 147, "sha": "9d01d401d829897e29e77442ab86f3ba1921a98e", "subject": "docs: record accepted M13 D5-D9 direction"},
+      {"pr": 148, "sha": "f7c1c2f2fd1e3cbaf060d1e4029b2a397d852321", "subject": "fix: classify existing values as copy under D5"},
+      {"pr": 149, "sha": "184c325fdba4dc57d9b0f8092f0037353c4479da", "subject": "feat: implement D7 parameter passing modes"},
+      {"pr": 150, "sha": "7bb052e2f6d926e5d1b03ac79810c90741407c6e", "subject": "feat: implement D8 owned fixed-capacity text"},
+      {"pr": 192, "sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9", "subject": "fix: close PR-29 integration regressions"}
+    ],
+    "validation_runs": [
+      {
+        "id": "focused-local-20261213",
+        "at": "worktree HEAD 5ab99b9dea218fb7109e19429e9363bd930581fe",
+        "log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/focused-retry-20261213.log",
+        "result": "FOCUSED_RETRY_EXIT=0",
+        "suites": {
+          "actor_boundary": "7/7",
+          "b_q1_check_implies_compile": "8/8",
+          "cpb_fixed_array_boundary": "2/2",
+          "diag_identity_freeze": "45/45",
+          "f_txt_001_aggregate_text": "6/6",
+          "generic_option_result": "20/20",
+          "m13_affine_stage1": "7/7",
+          "m13_owned_text": "22/22",
+          "m13_pass_modes": "15/15",
+          "m13_soundness_sweep": "15/15",
+          "pr29_regressions": "2/2",
+          "stage_b_exit_proof": "12/12",
+          "stage_b_integration": "13/13",
+          "std_io_stage_b": "38/38"
+        },
+        "total": "212 passed, 0 failed across 14 suites",
+        "note": "Per-suite counts are taken from the log; they differ from the counts in the task brief, and the log is authoritative."
+      },
+      {
+        "id": "pr27-fresh-candidate",
+        "at": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+        "toolchain": "pinned LLVM 23.1.7",
+        "baseline": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
+        "files": [
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-candidate-results.json",
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-candidate-run.log",
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-candidate-validate.log",
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/baseline-provenance.json"
+        ],
+        "run_exit": 0,
+        "validate_exit": 0,
+        "execution_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+        "determinism": "MEASURED, 3 identical reruns",
+        "text_delta_bytes": -96,
+        "c0_acceptance": "BLOCKED 11/12 (C0-B-01C output mismatch)",
+        "freestanding_runtime_ids": "NOT_YET_VERIFIED",
+        "nq": "NOT_YET_VERIFIED"
+      },
+      {
+        "id": "github-ci-post-merge",
+        "at": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+        "reference": "GitHub Actions run 49088389507",
+        "result": "success; all five CI jobs successful"
+      },
+      {
+        "id": "github-pr-192-checks",
+        "reference": "GitHub PR #192",
+        "result": "all 10 checks successful"
+      }
+    ],
+    "limitations": [
+      "Fresh PR-27 overall result is not PASS: C0 acceptance is BLOCKED at 11/12; freestanding_runtime_ids and nq are NOT_YET_VERIFIED.",
+      "HG-1..HG-7 evaluation, the floor table, V1 fuzz and property runs and NR-3 enforcement were not run in the focused suite and are NOT_TESTED in the closure candidate.",
+      "The focused suite ran at the docs-only worktree HEAD, not at the candidate commit itself; the delta is one docs file.",
+      "Evidence logs are local files outside the repository and are not committed.",
+      "Common-foundation unit tests in src/layout.rs and tests/core_array_stage1.rs are not in the focused log.",
+      "Independent technical audit is PENDING and the owner signature is not recorded."
+    ],
     "release_or_publication": false
   },
   "next_evidence_requirements": [
-    "owner-approved bounded implementation plan with selected model or explicitly authorized comparison",
-    "exact implementation file and test manifest",
-    "implementation commit reference",
-    "local validation output and GitHub check references",
-    "rollback and non-claim evidence"
+    "resolve or owner-dispose the PR-27 C0-B-01C block, the NQ gap and the freestanding runtime-ID gap",
+    "HG-1..HG-7 evaluation for M13 with evidence",
+    "fuzz, property, NR-3 and full-integrity runs at the candidate",
+    "one consolidated independent technical audit at a frozen candidate",
+    "owner signature"
   ],
-  "boundary": "This manifest links the planning record to the future implementation evidence without claiming that implementation has started or completed."
+  "boundary": "This manifest is a reconciled evidence-candidate record linking the planning record to the implementation evidence at the frozen candidate. It does not claim MEM-B, Stage B or CPB-2L closure, and does not authorize PR-30, release or publication.",
+  "historical_state": {
+    "note": "Values below are the original contents of this manifest (updated_utc 2026-12-01T08:37:23Z), preserved as provenance. They are superseded for current state by the fields above.",
+    "status": "NOT_STARTED_NO_AUTHORIZATION",
+    "updated_utc": "2026-12-01T08:37:23Z",
+    "implementation_authorized": false,
+    "memory_model_selected": false,
+    "implementation_evidence": {
+      "status": "NOT_CREATED_IMPLEMENTATION_NOT_AUTHORIZED",
+      "commits": [],
+      "validation_runs": [],
+      "release_or_publication": false
+    },
+    "next_evidence_requirements": [
+      "owner-approved bounded implementation plan with selected model or explicitly authorized comparison",
+      "exact implementation file and test manifest",
+      "implementation commit reference",
+      "local validation output and GitHub check references",
+      "rollback and non-claim evidence"
+    ],
+    "boundary": "This manifest links the planning record to the future implementation evidence without claiming that implementation has started or completed."
+  }
 }
