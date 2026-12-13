@@ -37,7 +37,7 @@
     {"id":"MEMB-7a","name":"Diagnostic planned lists empty","status":"PASS","evidence":"docs/governance/stage-b-diagnostic-identities.json has planned_unimplemented=[] and planned_distinct_codes=[]."},
     {"id":"MEMB-7b","name":"NR-3 enforcement complete","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log: nr3_enforcement 37/37 and nr3_language_catalog 61/61; no_unknown_after_gate 4/4; diag_identity_freeze 45/45."},
     {"id":"MEMB-8","name":"No defect pin remains as evidence","status":"NOT_TESTED","evidence":"A full defect-pin sweep and disposition record is not included."},
-    {"id":"MEMB-9","name":"One consolidated independent audit and owner signature","status":"BLOCKED","evidence":"Audit is PENDING and owner_signature is null; final closure authority remains owner-only."},
+    {"id":"MEMB-9","name":"One consolidated independent audit and owner signature","status":"BLOCKED","evidence":"Implementation-stage audit completed with verdict CHANGES_REQUIRED; report /home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.md, usage /home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.usage.json and state /home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.state.json. The audit confirms MEM-B is not ready; owner_signature remains null/PENDING."},
     {"id":"EXTRA-1","name":"PR-28 exit proof and integration","status":"PASS","evidence":"focused-retry-20261213.log: stage_b_exit_proof 12/12; stage_b_integration 13/13; b_q1_check_implies_compile 8/8."},
     {"id":"EXTRA-2","name":"PR-192 regression fixes","status":"PASS","evidence":"focused-retry-20261213.log: pr29_regressions 2/2; origin/main is 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9."},
     {"id":"EXTRA-3","name":"Post-merge GitHub CI","status":"PASS","evidence":"GitHub Actions run 49088389507 on 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9 completed successfully; five CI jobs passed."},
@@ -46,9 +46,17 @@
     {"id":"QUAL-1","name":"Exact-candidate qualification batch","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log; 19 suites, every wrapper rc=0 and every suite test result reports 0 failed. Includes property_affine 256 cases, property_text 256 sequences/16 programs, no_unknown_after_gate 4/4, nr3_enforcement 37/37, nr3_language_catalog 61/61, scalar_boundary_matrix_record 5/5, p0_hardening_closure_matrix 1/1, p0_type_checking 45/45, core_array_stage1 17/17, fuzz_pipeline_parity 1/1, freestanding_v144_gaps 29 passed/3 ignored, lg_gate_target_agreement 2/2, diag_identity_freeze 45/45, B-Q1 8/8, m13_soundness_sweep 45/45, m13_affine_stage1 15/15, m13_owned_text 7/7, m13_pass_modes 22/22, cpb_fixed_array_boundary 2/2."}
   ],
   "independent_audit": {
-    "status": "PENDING",
+    "status": "BLOCKED",
+    "verdict": "CHANGES_REQUIRED",
+    "engine": "hermes-loaded",
+    "stage": "implementation",
+    "invocation_id": "20261213-111351-59e5cb0d6a",
     "scope": "One consolidated independent technical audit covering MEM-B and Stage B/CPB-3 with separate conclusions on one frozen candidate.",
-    "report": null
+    "report": "/home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.md",
+    "usage": "/home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.usage.json",
+    "state": "/home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.state.json",
+    "completed": true,
+    "owner_signature": "PENDING"
   },
   "owner_signature": null,
   "owner_signature_status": "PENDING",

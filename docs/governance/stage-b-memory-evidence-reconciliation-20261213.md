@@ -12,7 +12,7 @@ This document reconciles stale authority and evidence records and prepares MEM-B
 
 - MEM-B is **not closed**. `docs/governance/stage-b-memory-track-closure.json` has status `CANDIDATE_NOT_CLOSED`.
 - Stage B / CPB-2L is **not closed**. MOD-BC and Stage C are not started.
-- The independent technical audit is `PENDING`. The owner signature is `null` / `PENDING` and is not fabricated.
+- The independent technical audit completed with verdict `CHANGES_REQUIRED`; the owner signature is `null` / `PENDING` and is not fabricated.
 - No release, push, merge, PR creation, or audit commissioning is authorized by this document.
 
 ## 2. Authorization: owner Option A directive

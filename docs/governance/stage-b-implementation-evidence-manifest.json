@@ -158,7 +158,7 @@
       "HG-1..HG-7 evaluation, the complete floor/rejection/defect-pin qualification and CPB-3/Stage B closure record remain outstanding.",
       "Evidence logs are local files outside the repository and are not committed.",
       "Common-foundation unit tests in src/layout.rs and tests/core_array_stage1.rs are now covered by the exact qualification batch, but the historical audit text remains unchanged.",
-      "Independent technical audit is PENDING and the owner signature is not recorded."
+      "Independent technical audit completed with verdict CHANGES_REQUIRED; owner signature is not recorded."
     ],
     "release_or_publication": false
   },
