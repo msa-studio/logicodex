@@ -1,0 +1,37 @@
+{
+  "record_type": "OWNER_APPROVED_C0_DISPOSITION",
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "date": "2026-12-13",
+  "status": "VERIFIED_CURRENT_SEMANTICS_PENDING_FULL_C0_RECOMPUTE",
+  "case_id": "C0-B-01C",
+  "fixture": "examples/01c_boolean.ldx",
+  "fixture_blob_sha1": "205f973879a2a24a4ad0ea51ed0f35d759da34b0",
+  "fixture_sha256": "0988b8ee30b2f336f620e18d3ae0d65cbb422f422188add27b36940cd3b13f0d",
+  "baseline_sha": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_candidate_sha": "c83527cfb3dcc4a21d95470c7977df8979f58a1b",
+  "historical_manifest": {
+    "path": "research/prototypes/c0_corpus/manifest.json",
+    "sha256": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd",
+    "expected_output": "0\n257\n",
+    "historical_result": "OUTPUT_MISMATCH",
+    "historical_acceptance": "11/12",
+    "preserve": true
+  },
+  "current_semantic_result": {
+    "expected_output": "0\n1\n",
+    "observed_output": "0\n1\n",
+    "exit_code": 0,
+    "regression_command": "target/debug/logicodex compile examples/01c_boolean.ldx -o /home/msastudio/.hermes/cache/scratch/lcx-mem-b/01c_boolean && /home/msastudio/.hermes/cache/scratch/lcx-mem-b/01c_boolean",
+    "evidence_log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/bool-example-run-20261213.log",
+    "status": "PASS"
+  },
+  "related_regression_tests": {
+    "p0_type_checking": "45/45 passed",
+    "stdlib_core_bool": "3/3 passed",
+    "evidence_log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/bool-regression-20261213.log"
+  },
+  "disposition": "BASELINE_DEFECT_FIXED",
+  "scope_rule": "Apply only to C0-B-01C; do not suppress or normalize unrelated mismatches.",
+  "remaining_action": "Run the supplementary C0 recomputation for all cases and report historical baseline conformity separately from current semantic acceptance."
+}
