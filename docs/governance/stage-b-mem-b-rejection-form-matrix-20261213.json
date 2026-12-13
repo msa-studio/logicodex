@@ -1,0 +1,27 @@
+{
+  "record_type": "MEM_B_REJECTION_FORM_MATRIX",
+  "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
+  "authority": "docs/architecture/rfc-stage-b-memory-model.md sections 4-5; D10 M13+M00",
+  "execution_basis": "cargo test --locked --test diag_identity_freeze; cargo test --locked --test m13_soundness_sweep; cargo test --locked --test generic_option_result; all included in make integrity",
+  "status": "PASS_WITH_TRACEABLE_COVERAGE",
+  "rows": [
+    {"form":"use-after-move","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_use_after_move","tests/m13_affine_stage1.rs"]},
+    {"form":"move-from-maybe-moved","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_move_from_maybe_moved_value","tests/m13_soundness_sweep.rs::inout_of_a_moved_or_maybe_moved_local_is_rejected"]},
+    {"form":"partial-move","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_partial_move_not_supported","tests/m13_soundness_sweep.rs::partial_move_out_of_a_field_is_rejected","tests/m13_soundness_sweep.rs::partial_move_out_of_an_array_element_is_rejected"]},
+    {"form":"inout-alias","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_inout_alias_conflict","tests/m13_soundness_sweep.rs::two_arguments_from_one_local_are_rejected_when_inout_is_involved"]},
+    {"form":"inout-non-local","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_inout_argument_not_local"]},
+    {"form":"move-out-of-borrowed-param","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_move_out_of_borrowed_param"]},
+    {"form":"text-capacity-invalid","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_text_capacity_invalid"]},
+    {"form":"text-literal-exceeds-capacity","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_text_literal_exceeds_capacity"]},
+    {"form":"text-runtime-capacity-exceeded","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_text_capacity_exceeded"]},
+    {"form":"text-range-out-of-bounds","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_text_range_out_of_bounds"]},
+    {"form":"text-scalar-boundary","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_text_scalar_boundary"]},
+    {"form":"text-invalid-byte","status":"PASS","evidence":["tests/diag_identity_freeze.rs::source_text_invalid_byte"]},
+    {"form":"match-scrutinee-affine","status":"PASS","evidence":["tests/generic_option_result.rs::match_consumes_affine_scrutinee","tests/generic_option_result.rs::match_consumes_affine_scrutinee_across_branch"]},
+    {"form":"match-borrowed-affine-param","status":"PASS","evidence":["tests/generic_option_result.rs::match_on_borrowed_affine_parameter"]}
+  ],
+  "coverage_count": 14,
+  "uncovered_forms": [],
+  "limitation": "This matrix proves source-level rejection/affine coverage. It does not by itself resolve PR-27 C0 baseline disposition, aggregate NQ lanes, or owner signature."
+}

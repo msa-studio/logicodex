@@ -29,7 +29,8 @@
       "evidence": [
         "tests/freestanding_v144_gaps.rs: 29 passed, 3 ignored",
         "make integrity: freestanding_boot_evidence, freestanding_boot_e2e and freestanding_validator rc=0",
-        "PR-27 committed D1 static attribution in research/prototypes/m13_slice_evidence/README.md"
+        "PR-27 committed D1 static attribution in research/prototypes/m13_slice_evidence/README.md",
+        "fresh exact-candidate static attribution: /home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-freestanding-static-attribution-20261213.log; fail_1001..fail_1005 expected guards present"
       ],
       "limitation": "The fresh PR-27 harness still reports freestanding_runtime_ids NOT_YET_VERIFIED; this row proves the no-mandatory-runtime build/run boundary, not runtime-ID distinguishability."
     },
