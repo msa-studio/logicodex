@@ -15,9 +15,10 @@
   },
   "candidate": {
     "sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
-    "source": "PR #192 merge commit on origin/main",
-    "worktree_head_at_reconciliation": "5ab99b9dea218fb7109e19429e9363bd930581fe",
-    "worktree_head_note": "docs-only blocker clarification on top of the candidate"
+    "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
+    "source": "PR #192 technical merge plus PR #193 governance merge on origin/main",
+    "worktree_head_at_reconciliation": "7e038819f6cd32081d74741a28282fcb208154e9",
+    "worktree_head_note": "current origin/main governance candidate"
   },
   "memory_model_selection": {
     "decision": "D10",
@@ -117,22 +118,54 @@
         "id": "github-pr-192-checks",
         "reference": "GitHub PR #192",
         "result": "all 10 checks successful"
+      },
+      {
+        "id": "candidate-qualification-20261213",
+        "at": "governance candidate 7e038819f6cd32081d74741a28282fcb208154e9",
+        "file": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log",
+        "result": "19 suites; all wrapper rc=0; all 19 test-result lines report 0 failed",
+        "notable_runs": {
+          "property_affine": "256 cases; 1/1",
+          "property_text": "256 sequences, 16 programs; 1/1",
+          "no_unknown_after_gate": "4/4",
+          "nr3_enforcement": "37/37",
+          "nr3_language_catalog": "61/61",
+          "scalar_boundary_matrix_record": "5/5",
+          "p0_hardening_closure_matrix": "1/1",
+          "p0_type_checking": "45/45",
+          "core_array_stage1": "17/17",
+          "fuzz_pipeline_parity": "1/1",
+          "freestanding_v144_gaps": "29 passed, 3 ignored",
+          "lg_gate_target_agreement": "2/2",
+          "diag_identity_freeze": "45/45",
+          "b_q1_check_implies_compile": "8/8",
+          "m13_soundness_sweep": "45/45",
+          "m13_affine_stage1": "15/15",
+          "m13_owned_text": "7/7",
+          "m13_pass_modes": "22/22",
+          "cpb_fixed_array_boundary": "2/2"
+        }
+      },
+      {
+        "id": "v1-fuzz-smoke-20261213",
+        "at": "governance candidate 7e038819f6cd32081d74741a28282fcb208154e9",
+        "file": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log",
+        "result": "FUZZ_EXIT=0; six targets; each target executed 20000 units; zero ERROR markers; no fuzz/artifacts files"
       }
     ],
     "limitations": [
       "Fresh PR-27 overall result is not PASS: C0 acceptance is BLOCKED at 11/12; freestanding_runtime_ids and nq are NOT_YET_VERIFIED.",
-      "HG-1..HG-7 evaluation, the floor table, V1 fuzz and property runs and NR-3 enforcement were not run in the focused suite and are NOT_TESTED in the closure candidate.",
-      "The focused suite ran at the docs-only worktree HEAD, not at the candidate commit itself; the delta is one docs file.",
+      "HG-1..HG-7 evaluation, the complete floor/rejection/defect-pin qualification and CPB-3/Stage B closure record remain outstanding.",
       "Evidence logs are local files outside the repository and are not committed.",
-      "Common-foundation unit tests in src/layout.rs and tests/core_array_stage1.rs are not in the focused log.",
+      "Common-foundation unit tests in src/layout.rs and tests/core_array_stage1.rs are now covered by the exact qualification batch, but the historical audit text remains unchanged.",
       "Independent technical audit is PENDING and the owner signature is not recorded."
     ],
     "release_or_publication": false
   },
   "next_evidence_requirements": [
     "resolve or owner-dispose the PR-27 C0-B-01C block, the NQ gap and the freestanding runtime-ID gap",
-    "HG-1..HG-7 evaluation for M13 with evidence",
-    "fuzz, property, NR-3 and full-integrity runs at the candidate",
+    "current HG-1..HG-7 qualification matrix for M13 with written evidence and floor mapping",
+    "complete rejection-form matrix and defect-pin sweep",
     "one consolidated independent technical audit at a frozen candidate",
     "owner signature"
   ],

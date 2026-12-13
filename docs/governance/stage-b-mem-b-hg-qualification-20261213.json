@@ -1,0 +1,97 @@
+{
+  "record_type": "MEM_B_HG_QUALIFICATION_CANDIDATE",
+  "status": "CANDIDATE_BLOCKED",
+  "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
+  "model": "M13 core with M00 fixed-capacity inline storage",
+  "authority": [
+    "docs/architecture/rfc-stage-b-memory-model.md sections 4-5 and HG-1..HG-7 definitions",
+    "docs/governance/stage-b-decisions-final.json D10",
+    "docs/governance/stage-b-memory-owner-decisions-d5-d9.json"
+  ],
+  "qualification_log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log",
+  "fuzz_log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log",
+  "rows": [
+    {
+      "id": "HG-1",
+      "status": "PASS",
+      "evidence": [
+        "docs/governance/stage-b-decisions-final.json D10",
+        "tests/no_unknown_after_gate.rs: 4/4",
+        "tests/semantic_authority_boundary.rs",
+        "tests/m13_soundness_sweep.rs: 45/45"
+      ],
+      "limitation": "Independent audit has not yet confirmed the complete semantic-authority argument."
+    },
+    {
+      "id": "HG-2",
+      "status": "PASS",
+      "evidence": [
+        "tests/freestanding_v144_gaps.rs: 29 passed, 3 ignored",
+        "make integrity: freestanding_boot_evidence, freestanding_boot_e2e and freestanding_validator rc=0",
+        "PR-27 committed D1 static attribution in research/prototypes/m13_slice_evidence/README.md"
+      ],
+      "limitation": "The fresh PR-27 harness still reports freestanding_runtime_ids NOT_YET_VERIFIED; this row proves the no-mandatory-runtime build/run boundary, not runtime-ID distinguishability."
+    },
+    {
+      "id": "HG-3",
+      "status": "BLOCKED",
+      "evidence": [
+        "docs/architecture/rfc-stage-b-memory-model.md section 4",
+        "tests/property_affine.rs: 256 cases",
+        "tests/property_text.rs: 256 sequences / 16 programs",
+        "docs/governance/stage-b-scalar-boundary-matrix.json: 0 NOT_COVERED cells"
+      ],
+      "blockers": [
+        "PR-27 C0 acceptance remains BLOCKED at 11/12 due C0-B-01C output mismatch against the frozen baseline manifest.",
+        "Fresh PR-27 aggregate freestanding runtime IDs and NQ lanes remain NOT_YET_VERIFIED."
+      ]
+    },
+    {
+      "id": "HG-4",
+      "status": "PASS",
+      "evidence": [
+        "src/layout.rs checked arithmetic and supplied-target retention",
+        "tests/compiler_collections_foundation.rs",
+        "tests/cpb_fixed_array_boundary.rs: 2/2",
+        "tests/m13_soundness_sweep.rs: F-REP-001 width assertion 45/45"
+      ],
+      "limitation": "Historical common-foundation audit text is preserved unchanged; independent audit must confirm the disposition."
+    },
+    {
+      "id": "HG-5",
+      "status": "PASS",
+      "evidence": [
+        "docs/governance/stage-b-memory-owner-decisions-d5-d9.json D5-D9",
+        "tests/generics_core.rs and tests/generic_option_result.rs",
+        "tests/m13_affine_stage1.rs: 15/15",
+        "tests/m13_owned_text.rs: 7/7"
+      ],
+      "limitation": "The matrix records the bounded Stage B slice; it does not authorize Stage C features."
+    },
+    {
+      "id": "HG-6",
+      "status": "PASS",
+      "evidence": [
+        "tests/diag_identity_freeze.rs: 45/45",
+        "tests/nr3_enforcement.rs: 37/37",
+        "tests/nr3_language_catalog.rs: 61/61",
+        "tests/freestanding_v144_gaps.rs: 29 passed, 3 ignored"
+      ],
+      "limitation": "PR-27 runtime-ID distinguishability remains a separate NOT_YET_VERIFIED aggregate."
+    },
+    {
+      "id": "HG-7",
+      "status": "PASS",
+      "evidence": [
+        "docs/governance/stage-b-decisions-final.json D10",
+        "docs/governance/stage-b-memory-owner-decisions-d5-d9.json D5-D9",
+        "research/prototypes/m13_slice_evidence/README.md",
+        "tests/m13_affine_stage1.rs, tests/m13_owned_text.rs, tests/core_array_stage1.rs"
+      ],
+      "limitation": "This is the bounded first slice; it does not authorize allocation/ownership features outside M13+M00 Stage B scope."
+    }
+  ],
+  "overall": "BLOCKED",
+  "next_gate": "Resolve or owner-govern the PR-27 C0/NQ/freestanding limitations, then obtain the consolidated independent audit and owner signature."
+}

@@ -4,7 +4,8 @@
   "owner_identity": "adyabd79",
   "candidate": {
     "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
-    "source": "PR #192 merge commit on origin/main",
+    "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
+    "source": "PR #192 merge commit plus PR #193 governance merge on origin/main",
     "repository": "msa-studio/logicodex",
     "post_merge_ci": {
       "run": 49088389507,
@@ -21,12 +22,12 @@
   "predicates": [
     {"id":"MEMB-1a","name":"Memory decisions D5-D16 IN_FORCE","status":"PASS","evidence":"docs/governance/stage-b-decisions-final.json; docs/governance/stage-b-memory-owner-decisions-d5-d9.json"},
     {"id":"MEMB-1b","name":"RFC-B-MEM statuses consistent","status":"NOT_TESTED","evidence":"docs/architecture/rfc-stage-b-memory-model.md sections 10-11 are current decision pointers, but the historical Appendix A remains an unscored ledger; no independent reconciliation audit has been completed."},
-    {"id":"MEMB-2","name":"HG-1 through HG-7 PASS for M13 (CS-4)","status":"NOT_TESTED","evidence":"No complete predicate-level HG-1..HG-7 qualification run is recorded at the frozen candidate."},
+    {"id":"MEMB-2","name":"HG-1 through HG-7 PASS for M13 (CS-4)","status":"BLOCKED","evidence":"docs/governance/stage-b-mem-b-hg-qualification-20261213.json records HG-1, HG-2, HG-4, HG-5, HG-6 and HG-7 PASS, but HG-3 is BLOCKED by the unresolved PR-27 C0/NQ/freestanding limitations; CS-4 therefore cannot be PASS."},
     {"id":"MEMB-3a","name":"Guarantee floor fully evidenced","status":"NOT_TESTED","evidence":"The RFC floor is defined, but the complete three-profile evidence matrix is not recorded at the frozen candidate."},
     {"id":"MEMB-3b","name":"D14 implemented and tested","status":"PASS","evidence":"tests/actor_boundary.rs; focused-retry-20261213.log; actor_boundary 7/7 and diag_identity_freeze 45/45."},
     {"id":"MEMB-3c","name":"F-TXT-001 passing","status":"PASS","evidence":"tests/f_txt_001_aggregate_text.rs; focused-retry-20261213.log; f_txt_001_aggregate_text 6/6."},
     {"id":"MEMB-4","name":"Required rejection forms mapped one-to-one","status":"NOT_TESTED","evidence":"Relevant tests exist, but no frozen-candidate predicate reconciliation proves the full required matrix one-to-one."},
-    {"id":"MEMB-5","name":"V1 fuzz and memory property tests green","status":"NOT_TESTED","evidence":"Post-merge CI fuzz smoke is PASS, but the required memory/property predicate reconciliation and exact current-run evidence are not recorded in this candidate."},
+    {"id":"MEMB-5","name":"V1 fuzz and memory property tests green","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log: pinned nightly nightly-2026-12-01, lock parity self-test/pass, six targets lexer/parser/hir_lowering/semantic_gate/memory_affine/text_ops, each 20,000 executed units, zero ERROR markers, FUZZ_EXIT=0, no fuzz/artifacts files; memb-qualification-20261213.log: property_affine and property_text both 0 failed; fuzz_pipeline_parity 1/1."},
     {"id":"MEMB-6a","name":"PR-27 fresh evidence overall","status":"BLOCKED","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-candidate-results.json; harness run and validate exit 0, but C0 acceptance is BLOCKED at 11/12 and freestanding/NQ aggregate statuses are not verified."},
     {"id":"MEMB-6b","name":"PR-27 deterministic reruns","status":"PASS","evidence":"Fresh exact-candidate harness: determinism MEASURED, reruns=3, identical=true, view_sha256 repeated three times."},
     {"id":"MEMB-6c","name":"PR-27 text delta","status":"PASS","evidence":"Fresh exact-candidate harness: text_delta status MEASURED, total_delta=-96 bytes."},
@@ -34,14 +35,15 @@
     {"id":"MEMB-6e","name":"PR-27 freestanding execution 1001-1005","status":"NOT_TESTED","evidence":"Fresh harness observes the trap cases but reports freestanding_runtime_ids NOT_YET_VERIFIED; the committed PR-27c static attribution is historical and not re-bound to this candidate."},
     {"id":"MEMB-6f","name":"PR-27 NQ lanes","status":"NOT_TESTED","evidence":"Fresh exact-candidate harness reports nq NOT_YET_VERIFIED for multiple lanes."},
     {"id":"MEMB-7a","name":"Diagnostic planned lists empty","status":"PASS","evidence":"docs/governance/stage-b-diagnostic-identities.json has planned_unimplemented=[] and planned_distinct_codes=[]."},
-    {"id":"MEMB-7b","name":"NR-3 enforcement complete","status":"NOT_TESTED","evidence":"No exact-candidate NR-3 enforcement run is included in this candidate evidence pack."},
+    {"id":"MEMB-7b","name":"NR-3 enforcement complete","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log: nr3_enforcement 37/37 and nr3_language_catalog 61/61; no_unknown_after_gate 4/4; diag_identity_freeze 45/45."},
     {"id":"MEMB-8","name":"No defect pin remains as evidence","status":"NOT_TESTED","evidence":"A full defect-pin sweep and disposition record is not included."},
     {"id":"MEMB-9","name":"One consolidated independent audit and owner signature","status":"BLOCKED","evidence":"Audit is PENDING and owner_signature is null; final closure authority remains owner-only."},
     {"id":"EXTRA-1","name":"PR-28 exit proof and integration","status":"PASS","evidence":"focused-retry-20261213.log: stage_b_exit_proof 12/12; stage_b_integration 13/13; b_q1_check_implies_compile 8/8."},
     {"id":"EXTRA-2","name":"PR-192 regression fixes","status":"PASS","evidence":"focused-retry-20261213.log: pr29_regressions 2/2; origin/main is 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9."},
     {"id":"EXTRA-3","name":"Post-merge GitHub CI","status":"PASS","evidence":"GitHub Actions run 49088389507 on 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9 completed successfully; five CI jobs passed."},
     {"id":"EXTRA-4","name":"Common-foundation source dispositions","status":"PASS","evidence":"Current source verifies supplied-target retention, checked layout arithmetic, guarded array indexing, and width-aware storage/codegen; historical audit remains unchanged and limitations are recorded in the reconciliation document."},
-    {"id":"EXTRA-5","name":"F-LEG-001 legacy path counted as active evidence","status":"NOT_APPLICABLE","evidence":"semantic.rs::Analyzer remains LegacyReferenceOnly; no legacy-only result is used as qualification evidence."}
+    {"id":"EXTRA-5","name":"F-LEG-001 legacy path counted as active evidence","status":"NOT_APPLICABLE","evidence":"semantic.rs::Analyzer remains LegacyReferenceOnly; no legacy-only result is used as qualification evidence."},
+    {"id":"QUAL-1","name":"Exact-candidate qualification batch","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log; 19 suites, every wrapper rc=0 and every suite test result reports 0 failed. Includes property_affine 256 cases, property_text 256 sequences/16 programs, no_unknown_after_gate 4/4, nr3_enforcement 37/37, nr3_language_catalog 61/61, scalar_boundary_matrix_record 5/5, p0_hardening_closure_matrix 1/1, p0_type_checking 45/45, core_array_stage1 17/17, fuzz_pipeline_parity 1/1, freestanding_v144_gaps 29 passed/3 ignored, lg_gate_target_agreement 2/2, diag_identity_freeze 45/45, B-Q1 8/8, m13_soundness_sweep 45/45, m13_affine_stage1 15/15, m13_owned_text 7/7, m13_pass_modes 22/22, cpb_fixed_array_boundary 2/2."}
   ],
   "independent_audit": {
     "status": "PENDING",
