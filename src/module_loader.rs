@@ -217,7 +217,7 @@ pub fn imports_of(program: &Program) -> Vec<String> {
 
 /// A function that lexes+parses one source string into a `Program`. Injected so
 /// the loader stays testable without wiring the whole lexicon/lexer/parser chain
-/// into its unit tests. The real compiler passes a closure that runs the v1.30
+/// into its unit tests. The real compiler passes a closure that runs the HIR
 /// pipeline; tests pass a tiny stub.
 pub type ParseFn<'a> = dyn Fn(&str, &Path) -> Result<Program, String> + 'a;
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Logicodex v1.45 — Layer 4: Slowloris Attack Simulator
+Logicodex — Layer 4: Slowloris Attack Simulator
 
 Tests the Taint FSM under slow partial-read conditions.
 Expected: Connection transitions Healthy→Suspicious→Closing.

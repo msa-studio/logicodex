@@ -57,7 +57,7 @@ fn analyze_on(source: &str, target: TargetClass) -> Vec<Diagnostic> {
     let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();
@@ -506,7 +506,7 @@ fn p0_chan_01() {
     let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
     let tokens = Lexer::new(src, &lexicon).tokenize().expect("tokenize");
     let err = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect_err("STR[8] message type must fail to parse");
     match &err {

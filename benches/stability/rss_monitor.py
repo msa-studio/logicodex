@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Logicodex v1.45 — Layer 3: RSS Memory Stability Monitor
+Logicodex — Layer 3: RSS Memory Stability Monitor
 
 Snapshots /proc/[pid]/status every N seconds to track RSS over time.
 Detects memory creep (the slope of RSS vs time must be ~0).

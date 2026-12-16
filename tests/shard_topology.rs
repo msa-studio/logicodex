@@ -1,5 +1,5 @@
 // =========================================================================
-// Logicodex v1.34.0-alpha — Shard Topology Tests
+// Logicodex — Shard Topology Tests
 //
 // Tests: ShardAssignment, ServiceGraph, ShardTopology, verify()
 // =========================================================================

@@ -1,5 +1,5 @@
 // =========================================================================
-// Logicodex v1.40.0-alpha — WASM Codegen Backend Tests
+// Logicodex — WASM Codegen Backend Tests
 //
 // Tests: CompilationTarget::Wasm parsing, triple, LLVM WASM backend
 // =========================================================================

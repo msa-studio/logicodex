@@ -156,7 +156,7 @@ fn lower_with_symbols(source: &str) -> (LoweredModule, TypeRegistry, SymbolTable
         .tokenize()
         .expect("tokenize baseline case");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse baseline case");
     let mut symbols = SymbolTable::default();
@@ -539,7 +539,7 @@ fn lowering_errors(source: &str) -> Vec<Diagnostic> {
     let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();
@@ -632,7 +632,7 @@ fn a26b4_actor_span_does_not_change_lowered_hir() {
     let parse = || {
         let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
         Parser::new(tokens)
-            .with_pipeline(CompilerPipeline::V130)
+            .with_pipeline(CompilerPipeline::Hir)
             .parse()
             .expect("parse")
     };

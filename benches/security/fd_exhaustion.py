@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Logicodex v1.45 — Layer 4: File Descriptor Exhaustion Test
+Logicodex — Layer 4: File Descriptor Exhaustion Test
 
 Opens connections until EMFILE (process FD limit).
 Expected: Graceful degradation — no panic, controlled error.

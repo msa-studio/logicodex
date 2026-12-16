@@ -138,12 +138,12 @@
             "lines": 147
           },
           {
-            "name": "emit_v130_function",
+            "name": "emit_hir_function",
             "start_line": 857,
             "lines": 141
           },
           {
-            "name": "compile_v130_lowered_with_gate",
+            "name": "compile_lowered_with_gate",
             "start_line": 568,
             "lines": 134
           },
@@ -1075,7 +1075,7 @@
         "functions": 59,
         "longest_functions": [
           {
-            "name": "compile_v130_pipeline",
+            "name": "compile_pipeline",
             "start_line": 822,
             "lines": 149
           },
@@ -1085,7 +1085,7 @@
             "lines": 126
           },
           {
-            "name": "run_v130_subsystem_self_check",
+            "name": "run_subsystem_self_check",
             "start_line": 1420,
             "lines": 91
           },
@@ -1095,7 +1095,7 @@
             "lines": 86
           },
           {
-            "name": "v130_validate_file",
+            "name": "validate_file",
             "start_line": 1214,
             "lines": 70
           },
@@ -1145,7 +1145,7 @@
             "lines": 24
           },
           {
-            "name": "format_v130_diagnostic",
+            "name": "format_diagnostic",
             "start_line": 1527,
             "lines": 23
           },
@@ -4725,7 +4725,7 @@
         "tests": 22
       },
       {
-        "path": "tests/freestanding_v144_gaps.rs",
+        "path": "tests/freestanding_gaps.rs",
         "group": "tests",
         "lines": 479,
         "tests": 32

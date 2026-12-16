@@ -1,7 +1,7 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 1 Micro-Benchmark: CallableRegistry Lookup
+// Logicodex — Layer 1 Micro-Benchmark: CallableRegistry Lookup
 //
-// Measures: by-name lookup in CallableRegistry (v1.30, v1.42)
+// Measures: by-name lookup in CallableRegistry
 // Target: < 30ns mean, < 42ns p99
 // Architecture: CallableRegistry with name→signature mapping
 // =========================================================================
@@ -47,7 +47,7 @@ fn make_registry() -> CallableRegistry {
             return_type: "void".into(), is_extern: true,
         });
     }
-    // Audio (v1.43)
+    // Audio
     for name in &["InitAudioDevice", "PlaySound", "LoadMusicStream",
         "PlayMusicStream", "SetAudioStreamCallback"] {
         sigs.insert(name.to_string(), CallableSignature {
@@ -55,7 +55,7 @@ fn make_registry() -> CallableRegistry {
             return_type: "void".into(), is_extern: true,
         });
     }
-    // Math (v1.42)
+    // Math
     for name in &["clamp", "lerp", "remap", "normalize"] {
         sigs.insert(name.to_string(), CallableSignature {
             name: name.to_string(), params: vec!["f32".into()],
@@ -97,7 +97,7 @@ fn bench_callable_lookup(c: &mut Criterion) {
         });
     });
 
-    // Audio callback — the critical security path (v1.43)
+    // Audio callback — the critical security path
     group.bench_function("audio_SetAudioStreamCallback", |b| {
         b.iter(|| {
             let sig = black_box(registry.find_by_name(black_box("SetAudioStreamCallback")));

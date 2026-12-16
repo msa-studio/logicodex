@@ -1,6 +1,6 @@
 #!/bin/bash
 # =========================================================================
-# Logicodex v1.45 — Layer 3: Valgrind Leak Check
+# Logicodex — Layer 3: Valgrind Leak Check
 #
 # Runs the Logicodex compiler under valgrind to detect memory leaks.
 # Target: 0 leaks, 0 errors.
@@ -16,7 +16,7 @@ TIMEOUT="${2:-60}"
 RESULTS_DIR="${RESULTS_DIR:-../results/stability}"
 VALGRIND_LOG="${RESULTS_DIR}/valgrind.log"
 
-echo "=== Logicodex v1.45 — Valgrind Leak Check ==="
+echo "=== Logicodex — Valgrind Leak Check ==="
 echo "Test program: ${TEST_PROG}"
 echo "Timeout: ${TIMEOUT}s"
 echo ""

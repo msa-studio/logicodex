@@ -5,9 +5,9 @@
 // Project capability model INTO the WASM ecosystem, not borrow from it.
 //
 // CapabilityGraph unifies:
-//   - v1.31 SemanticSummary (effects, inline_cost)
-//   - v1.32 CapabilityTopology (gates, providers/consumers)
-//   - v1.34 ShardTopology (shards, services, doors, budgets)
+//   - SemanticSummary (effects, inline_cost)
+//   - CapabilityTopology (gates, providers/consumers)
+//   - ShardTopology (shards, services, doors, budgets)
 //
 // Generates:
 //   1. Native (ELF) — capability checks inlined by codegen
@@ -282,7 +282,7 @@ impl CapabilityGraph {
 
     // ─── Integration: Build from existing structures ───
 
-    /// Build from SemanticSummary (v1.31) — services/functions.
+    /// Build from SemanticSummary — services/functions.
     pub fn from_semantic_summaries(&mut self, summaries: &[SemanticSummary]) {
         for s in summaries {
             let node = IRServiceNode {
@@ -302,7 +302,7 @@ impl CapabilityGraph {
         }
     }
 
-    /// Build from CapabilityTopology (v1.32) — gate contracts.
+    /// Build from CapabilityTopology — gate contracts.
     /// Fully implemented — imports all gate contracts as IRGateEdge.
     pub fn from_topology(&mut self, topology: &CapabilityTopology) {
         // Create service nodes for each contract's module
@@ -338,7 +338,7 @@ impl CapabilityGraph {
         }
     }
 
-    /// Build from ShardTopology (v1.34) — shards + services + doors.
+    /// Build from ShardTopology — shards + services + doors.
     pub fn from_shard_topology(&mut self, topology: &ShardTopology) {
         // Import shards
         for assignment in &topology.assignments {
@@ -367,7 +367,7 @@ impl CapabilityGraph {
     // ─── Unified Verification ───
 
     /// Verify unified CapabilityGraph.
-    /// Combines all checks from v1.32 topology + v1.34 shard topology.
+    /// Combines all checks from the capability topology + shard topology.
     pub fn verify(&self) -> IRVerifyResult {
         let mut violations = Vec::new();
 

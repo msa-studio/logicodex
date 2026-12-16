@@ -270,7 +270,7 @@ fn mask_spans(dump: &str) -> String {
 fn dumps(source: &str, lexicon: &Lexicon) -> (String, String) {
     let tokens = Lexer::new(source, lexicon).tokenize().expect("lex");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let ast = mask_spans(&format!("{program:?}"));

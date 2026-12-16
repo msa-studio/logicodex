@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Logicodex v1.45 — Baseline Comparison Tool
+Logicodex — Baseline Comparison Tool
 
 Compares benchmark results against BASELINE.json.
 Reports regressions, warnings, and passes.

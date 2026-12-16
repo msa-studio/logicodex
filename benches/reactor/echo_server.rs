@@ -1,8 +1,8 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 2: Reactor Throughput Benchmark — Echo Server
+// Logicodex — Layer 2: Reactor Throughput Benchmark — Echo Server
 //
 // Single-threaded epoll echo server for measuring PPS.
-// Mirrors the Sharded Reactor pattern (v1.34/v1.39).
+// Mirrors the Sharded Reactor pattern.
 //
 // Usage: ./echo_server <port> [core_id]
 //   If core_id is set, pins to that CPU core (via sched_setaffinity).
@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Connection state for taint FSM (mirrors v1.33).
+/// Connection state for taint FSM (mirrors the reactor connection FSM).
 #[derive(Debug, Clone, Copy)]
 enum ConnState {
     Healthy,

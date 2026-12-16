@@ -266,7 +266,7 @@ enum Commands {
         hide = true,
         about = "Run the compatibility subsystem self-check (legacy command name: v130-check)"
     )]
-    V130Check {
+    SelfCheck {
         #[arg(value_name = "FILE")]
         file: PathBuf,
         #[arg(long, help = "Override the embedded default dictionary")]
@@ -367,7 +367,7 @@ fn run() -> Result<()> {
             {
                 let _ = pipeline;
                 let target = CompilationTarget::parse(&target)?;
-                let _ = v130_validate_file(&file, dict.as_deref(), target, &grant)?;
+                let _ = validate_file(&file, dict.as_deref(), target, &grant)?;
             }
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
@@ -378,7 +378,7 @@ fn run() -> Result<()> {
             target,
             grant,
         }) => run_native_tests(&file, dict.as_deref(), &target, &grant),
-        Some(Commands::V130Check { file, dict }) => v130_check(&file, dict.as_deref()),
+        Some(Commands::SelfCheck { file, dict }) => self_check(&file, dict.as_deref()),
         Some(Commands::Tokens { file, dict }) => print_tokens(&file, dict.as_deref()),
         None => {
             println!("{LOGICODEX_LOGO}\n");
@@ -492,7 +492,7 @@ fn compile(
 
     // Compile through the HIR pipeline (CallableRegistry-backed).
     let artifact = match pipeline {
-        CompilerPipeline::V130 => compile_v130_pipeline(
+        CompilerPipeline::Hir => compile_pipeline(
             file,
             dict,
             &object_path,
@@ -706,7 +706,7 @@ fn recover_hir_lowering_spans(source: &str, diagnostics: &mut [span::Diagnostic]
 }
 
 fn semantic_diagnostics_error(diagnostics: Vec<span::Diagnostic>) -> anyhow::Error {
-    rendered_diagnostics(format_v130_diagnostics(&diagnostics))
+    rendered_diagnostics(format_diagnostics(&diagnostics))
 }
 
 fn hir_lowering_error(source: &str, mut diagnostics: Vec<span::Diagnostic>) -> anyhow::Error {
@@ -715,7 +715,7 @@ fn hir_lowering_error(source: &str, mut diagnostics: Vec<span::Diagnostic>) -> a
     // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
     anyhow::Error::new(
         messages::CatalogError::new("cli.hir_lowering_frame", &[])
-            .with_detail(format_v130_diagnostics(&diagnostics)),
+            .with_detail(format_diagnostics(&diagnostics)),
     )
 }
 
@@ -756,7 +756,7 @@ fn lower_with_modules(
         let tokens = Lexer::new(source, &lexicon)
             .tokenize()
             .map_err(|e| format!("{e}"))?;
-        let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
+        let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
         parser.parse().map_err(|e| format!("{e}"))
     };
 
@@ -819,7 +819,7 @@ fn lower_with_modules(
     })
 }
 
-fn compile_v130_pipeline(
+fn compile_pipeline(
     file: &Path,
     dict: Option<&Path>,
     object_path: &Path,
@@ -835,7 +835,7 @@ fn compile_v130_pipeline(
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
+    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
     let program = parser.parse()?;
     // HIR lowering + semantic_gate perform validation (the legacy Analyzer was retired).
 
@@ -953,7 +953,7 @@ fn compile_v130_pipeline(
     }
 
     // Step 6: frozen HIR artifact → LLVM object with defensive revalidation
-    codegen::compile_v130_lowered_with_gate(
+    codegen::compile_lowered_with_gate(
         &lowered,
         object_path,
         &CodegenOptions {
@@ -1211,7 +1211,7 @@ fn lowered_defines_main(module: &hir::HirModule) -> bool {
 
 /// Returns the lowered artifact so `logicodex test` can read its test metadata;
 /// `check` ignores it.
-fn v130_validate_file(
+fn validate_file(
     file: &Path,
     dict: Option<&Path>,
     target: CompilationTarget,
@@ -1223,7 +1223,7 @@ fn v130_validate_file(
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::V130);
+    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
     let program = parser.parse()?;
 
     // Compile-time capability check (tier2 Capability Fabric vocabulary).
@@ -1303,7 +1303,7 @@ fn run_native_tests(
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()?;
     for stmt in &program.statements {
         match stmt {
@@ -1323,7 +1323,7 @@ fn run_native_tests(
     }
 
     // Type-check every test (and everything they use) before running any.
-    let lowered = v130_validate_file(file, dict, target, grant)?;
+    let lowered = validate_file(file, dict, target, grant)?;
     let names: Vec<String> = lowered
         .tests
         .iter()
@@ -1371,7 +1371,7 @@ fn run_test_entries(
             false,
             false,
             "native",
-            CompilerPipeline::V130,
+            CompilerPipeline::Hir,
             Profile::Std,
             grant,
             Some(index),
@@ -1407,9 +1407,9 @@ fn run_test_entries(
     Ok(failed)
 }
 
-fn v130_check(file: &Path, dict: Option<&Path>) -> Result<()> {
-    parse_and_analyze(file, dict, CompilerPipeline::V130)?;
-    run_v130_subsystem_self_check()?;
+fn self_check(file: &Path, dict: Option<&Path>) -> Result<()> {
+    parse_and_analyze(file, dict, CompilerPipeline::Hir)?;
+    run_subsystem_self_check()?;
     println!(
         "{}: single-engine semantic validation and compatibility subsystem check succeeded",
         file.display()
@@ -1417,7 +1417,7 @@ fn v130_check(file: &Path, dict: Option<&Path>) -> Result<()> {
     Ok(())
 }
 
-fn run_v130_subsystem_self_check() -> Result<()> {
+fn run_subsystem_self_check() -> Result<()> {
     let mut types = types::TypeRegistry::new();
     let ids = types.primitive_ids();
     let pointer_to_i64 = types.intern(types::TypeKind::Pointer {
@@ -1432,7 +1432,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
         };
         layout_engine
             .compute_struct_layout(layout::LayoutRequest {
-                name: "V130Probe".to_string(),
+                name: "SelfCheckProbe".to_string(),
                 fields: vec![
                     layout::LayoutFieldRequest {
                         name: "tag".to_string(),
@@ -1448,7 +1448,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
                 attributes: Vec::new(),
                 span: span::Span::unknown(),
             })
-            .map_err(|diagnostic| rendered_diagnostics(format_v130_diagnostic(&diagnostic)))?;
+            .map_err(|diagnostic| rendered_diagnostics(format_diagnostic(&diagnostic)))?;
     }
 
     let mut symbols = hir::SymbolTable::default();
@@ -1487,7 +1487,7 @@ fn run_v130_subsystem_self_check() -> Result<()> {
     };
     let lowered = lowering
         .lower_module_with_metadata(module_ast)
-        .map_err(|diagnostics| rendered_diagnostics(format_v130_diagnostics(&diagnostics)))?;
+        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics)))?;
 
     let mut semantic = semantic_gate::SemanticContext {
         types,
@@ -1504,32 +1504,32 @@ fn run_v130_subsystem_self_check() -> Result<()> {
     };
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| rendered_diagnostics(format_v130_diagnostics(&diagnostics)))?;
+        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics)))?;
 
     Ok(())
 }
 
-fn format_v130_diagnostics(diagnostics: &[span::Diagnostic]) -> String {
+fn format_diagnostics(diagnostics: &[span::Diagnostic]) -> String {
     diagnostics
         .iter()
-        .map(format_v130_diagnostic)
+        .map(format_diagnostic)
         .collect::<Vec<_>>()
         .join("\n")
 }
 
-fn format_v130_span(span: span::Span) -> String {
+fn format_span(span: span::Span) -> String {
     format!(
         "file {}:{}:{}-{}:{}",
         span.file_id.0, span.start_line, span.start_col, span.end_line, span.end_col
     )
 }
 
-fn format_v130_diagnostic(diagnostic: &span::Diagnostic) -> String {
+fn format_diagnostic(diagnostic: &span::Diagnostic) -> String {
     let language = diagnostic_language();
     let mut rendered = format!(
         "code: {:?}\nspan: {}\n{}",
         diagnostic.code,
-        format_v130_span(diagnostic.primary_span),
+        format_span(diagnostic.primary_span),
         language.join(diagnostic.message_ms(), diagnostic.message_en())
     );
 
@@ -1537,7 +1537,7 @@ fn format_v130_diagnostic(diagnostic: &span::Diagnostic) -> String {
         let message = language.join(note.message_ms(), note.message_en());
         match note.span {
             Some(span) => {
-                rendered.push_str(&format!("\nnote: {message} [{}]", format_v130_span(span)));
+                rendered.push_str(&format!("\nnote: {message} [{}]", format_span(span)));
             }
             None => {
                 rendered.push_str(&format!("\nnote: {message}"));

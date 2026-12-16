@@ -644,7 +644,7 @@ fn internal_callable_metadata_integrity() {
     let lexicon = Lexicon::from_path(&dict).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();

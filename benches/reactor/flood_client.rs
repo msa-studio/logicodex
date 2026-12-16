@@ -1,5 +1,5 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 2: Reactor Throughput — Flood Client
+// Logicodex — Layer 2: Reactor Throughput — Flood Client
 //
 // Multi-threaded UDP/TCP packet generator for stress testing.
 // Sends fixed-size payloads as fast as possible, reports PPS.

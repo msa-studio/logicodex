@@ -1,7 +1,7 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 1 Micro-Benchmark: Gate Invocation Latency
+// Logicodex — Layer 1 Micro-Benchmark: Gate Invocation Latency
 //
-// Measures: Capability Fabric gate check cost (v1.32)
+// Measures: Capability Fabric gate check cost
 // Target: < 50ns mean, < 68ns p99
 // Architecture: Capability Fabric — Gate/Door split
 // =========================================================================

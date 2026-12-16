@@ -140,7 +140,7 @@ that the lexer always meets; it is unchanged and not reachable from any fuzz tar
 
 ## Divergences from `logicodex check` (MOD-BC input)
 
-`pipeline.rs` mirrors `v130_validate_file` in `src/main.rs`. It differs on purpose:
+`pipeline.rs` mirrors `validate_file` in `src/main.rs`. It differs on purpose:
 
 1. no module loading (no filesystem access from fuzz input; programs with imports return early);
 2. no `validate_capabilities` (CLI-level, AST-only);

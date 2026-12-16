@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use logicodex::codegen::{self, CodegenOptions, PLAIN_HIR_CODEGEN_RETIRED};
+use logicodex::codegen::{self, CodegenOptions};
 use logicodex::ffi::{
     CallableRegistry, CallableSafety, CallableSignature, CallingConvention, CapabilityPolicy,
     SafetyContext,
@@ -46,7 +46,7 @@ fn lower(source: &str) -> (LoweredModule, TypeRegistry) {
     let lexicon = Lexicon::from_path(&dict()).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();
@@ -121,7 +121,7 @@ fn codegen_lowered(
         !object.exists() && !object.with_extension("ll").exists(),
         "artifact paths must be clean before codegen"
     );
-    let result = codegen::compile_v130_lowered(
+    let result = codegen::compile_lowered(
         lowered,
         &object,
         &options(name),
@@ -159,7 +159,7 @@ fn assert_exact(diagnostics: &[Diagnostic], expected: &[Expected]) {
 
 /// Assert that the semantic gate rejects `lowered` with exactly `expected`,
 /// and that codegen fails with exactly those gate diagnostics and writes no
-/// object or IR. Because `compile_v130_lowered` reports this message only from
+/// object or IR. Because `compile_lowered` reports this message only from
 /// the defensive gate step that precedes `Context::create`, equality proves
 /// the rejection happened before LLVM construction.
 fn assert_rejected_before_llvm(
@@ -955,23 +955,13 @@ fn empty_metadata_map_is_rejected_at_llvm_entry() {
 }
 
 #[test]
-fn plain_hir_codegen_entry_point_fails_closed() {
+fn plain_hir_codegen_has_no_entry_point_and_fails_closed() {
+    // The production codegen path takes the frozen `LoweredModule` artifact only.
+    let codegen_source = include_str!("../src/codegen.rs");
+    assert!(codegen_source.contains("pub fn compile_lowered("));
+    assert!(codegen_source.contains("pub fn compile_lowered_with_gate("));
+    assert!(!codegen_source.contains("PLAIN_HIR_CODEGEN_RETIRED"));
     let (lowered, types) = lower(ORDINARY);
-    let object = scratch("plain").join("plain.o");
-    let error = codegen::compile_v130(
-        &lowered.module,
-        &object,
-        &options("plain"),
-        CallableRegistry::default(),
-        types.clone(),
-        Default::default(),
-    )
-    .err()
-    .expect("plain-HIR codegen must be rejected")
-    .to_string();
-    assert_eq!(error, PLAIN_HIR_CODEGEN_RETIRED);
-    assert!(error.contains("compile_v130_lowered"));
-    assert!(!object.exists() && !object.with_extension("ll").exists());
 
     // Plain-HIR semantic validation has no frozen metadata: calls fail closed.
     let diagnostics = semantic_gate::validate_module(&lowered.module, types)
@@ -2290,7 +2280,7 @@ fn supplemental_source_guards_for_retired_fallbacks() {
     assert!(!codegen_source.contains("predeclare_callables warning"));
     assert!(!codegen_source.contains("fn frozen_callable_id"));
     let lowered_entry = codegen_source
-        .split("pub fn compile_v130_lowered(")
+        .split("pub fn compile_lowered(")
         .nth(1)
         .expect("lowered entry point");
     let gate_at = lowered_entry

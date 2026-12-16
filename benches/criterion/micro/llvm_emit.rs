@@ -1,7 +1,7 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 1 Micro-Benchmark: LLVM IR Generation
+// Logicodex — Layer 1 Micro-Benchmark: LLVM IR Generation
 //
-// Measures: LLVM IR instruction emission (v1.30 codegen)
+// Measures: LLVM IR instruction emission (codegen)
 // Target: < 500ns mean, < 620ns p99 for i64 + i64
 // Architecture: inkwell-based LLVM codegen
 // =========================================================================
