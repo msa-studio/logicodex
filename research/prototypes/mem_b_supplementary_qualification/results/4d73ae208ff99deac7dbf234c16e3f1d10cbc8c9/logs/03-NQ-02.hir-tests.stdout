@@ -43,3 +43,4 @@ test inline_channel_programs_are_walked_with_positive_node_counts ... ok
 test no_unknown_type_reaches_codegen_for_the_whole_corpus ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.71s
+

@@ -189,6 +189,19 @@ machine-readable record
 
 ## Stage B tracks and master plan
 
+> **Current status (supersession note, 2026-12-16):** Stage B, MEM-B, CPB-3 and the
+> compiler API freeze are formally **CLOSED** under owner decision
+> `OD-STAGE-B-FINAL-ACCEPTANCE-01`, merged in PR #194
+> (`5c6dc80aa1e18f594fd3180379ec20bff1fcb40c`). The `NOT CLOSED`, `in progress`
+> and audit/owner-signature-pending wording in this section, the track table and
+> the non-claims below is retained as historical record and is superseded by this
+> note and the status at the top of this file. Deferred scope remains deferred;
+> closure authorizes no release, publication or scope expansion.
+
+Historical pre-closure wording: the active status is the closure note above (Stage B,
+MEM-B, CPB-3 and the compiler API freeze are `CLOSED`); the plan status below is
+retained as record only.
+
 Status: owner-accepted plan, baseline `7bb052e2f6d926e5d1b03ac79810c90741407c6e`
 (#150). Owner `adyabd79` signed `ACCEPT` with no amendments on `2026-12-02`
 (section 12 of the plan). Stage B / CPB-2L is in progress under the plan and is
@@ -202,7 +215,10 @@ the dates they carry. Nothing here reorders the
   future register (section 10) and the agent stops.
 - Decision register (machine-readable; D10–D19, TX, AR, GN, IO, PA, NU, OUT, DIC,
   V2, TF, CPB3, EXIT `IN_FORCE`; D4 `SUPERSEDED`): [`../governance/stage-b-decisions-final.json`](../governance/stage-b-decisions-final.json).
-- Stage B technical acceptance reset (owner decision `OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01`,
+- Historical pre-closure wording: the active status is the closure note above; the
+  `NOT CLOSED` and audit/owner-signature-pending statements in this paragraph
+  predate `OD-STAGE-B-FINAL-ACCEPTANCE-01`.
+  Stage B technical acceptance reset (owner decision `OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01`,
   2026-12-15): [`../governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md`](../governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md)
   is the single decision record. It supersedes, only as stated there, the LLVM
   `23.1.7` audit-acceptance requirement (qualification accepts any LLVM `23.1.x`; the
