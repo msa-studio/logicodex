@@ -101,7 +101,9 @@ perf_inner() { # out_json
       [[ -x "$exe" ]] || { status=BLOCKED; break; }
       timeout --kill-after=5s 15s "$exe" </dev/null >/dev/null 2>&1 || true
       for i in 1 2 3 4 5; do
-        local s; s="$( { /usr/bin/time -f '%e' timeout --kill-after=5s 15s "$exe" </dev/null >/dev/null 2>/dev/null; } 2>&1 | tail -1)"
+        local s; rm -f "$scratch/sample_time.txt"
+        /usr/bin/time -f '%e' -o "$scratch/sample_time.txt" timeout --kill-after=5s 15s "$exe" </dev/null >/dev/null 2>&1 || true
+        s="$(tail -1 "$scratch/sample_time.txt" 2>/dev/null || true)"
         printf '%s\t%s\n' "$unit" "$s" >> "$samples_file"
       done
     done <<< "$list"
