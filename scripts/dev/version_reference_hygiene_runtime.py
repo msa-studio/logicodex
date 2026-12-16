@@ -278,6 +278,14 @@ TOOLCHAIN_HISTORICAL_EXCEPTIONS: dict[str, tuple[str, ...]] = {
     "docs/audit/stdlib-core-to-main-merge-readiness.md": (
         f"  validator). Toolchain Rust {_R}.0, LLVM {_L}.",
     ),
+    # OD-MOD-BC-A-MOD-1 work order, Part I.5: planning-environment provenance, not a project toolchain claim.
+    "docs/governance/mod-bc-work-order-a-mod-1.md": (
+        "- All numbers are static measurements of the source at `a10be6d`. "
+        "The project was not built during planning (the planning workspace "
+        "had " + "LLVM " + "1" + "8" + "; the project pins `inkwell` to "
+        "LLVM 23.1). MOD-01 records build time, binary size and compile "
+        "time.",
+    ),
     # Mock IR placeholder ident from the v1.21 proof-of-concept demo.
     "examples/poc/03-native/build.sh": (
         '!1 = !{!"Logicodex v1.21 - LLVM ' + "1" + '7.0"}',
