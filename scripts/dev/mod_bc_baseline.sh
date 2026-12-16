@@ -73,7 +73,7 @@ capture() { # out_dir revision-env...
 # ---------------------------------------------------------------- perf
 perf_inner() { # out_json
   local out="$1" scratch; scratch="$(mktemp -d)"
-  trap 'rm -rf "$scratch"' EXIT
+  trap "rm -rf '$scratch'" EXIT
   mkdir -p "$scratch/src" "$scratch/bin"
   git archive HEAD | tar -x -C "$scratch/src"
   export CARGO_TARGET_DIR="$scratch/target"
@@ -152,7 +152,7 @@ cmd_record() {
   echo "source_revision=$SOURCE_REVISION harness_revision=$HARNESS_REVISION"
   pinned_llvm
   [[ -f "$BASE_DIR/README.md" ]] || die "README.md missing from the harness commit"
-  local tmp; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+  local tmp; tmp="$(mktemp -d)"; trap "rm -rf '$tmp'" EXIT
   capture "$tmp"
   local perf="$tmp/perf.json"; perf_run "$perf" || true
   [[ -s "$perf" ]] || die "perf capture produced no output"
@@ -192,7 +192,7 @@ assert [u["path"] for u in p["units"]] == spec["performance_units"], "unit ident
 assert all(len(u["samples"]) >= 5 for u in p["units"]), "samples"
 assert p["toolchain"]["llvm"] == json.load(open("toolchain/llvm.lock.json"))["llvm_version"], "llvm"
 PY
-  local tmp i; tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+  local tmp i; tmp="$(mktemp -d)"; trap "rm -rf '$tmp'" EXIT
   for i in 1 2; do
     capture "$tmp/run$i"
     cmp -s "$tmp/run$i/corpus.json" "$BASE_DIR/corpus.json" || die "MANIFEST-DRIFT: corpus.json differs (run $i)"
@@ -207,7 +207,7 @@ cmd_perf() {
   MODE=perf
   require_clean
   local pre; pre="$(state)"
-  local out; out="$(mktemp)"; trap 'rm -f "$out"' EXIT
+  local out; out="$(mktemp)"; trap "rm -f '$out'" EXIT
   perf_run "$out" || { cat "$out" 2>/dev/null; die "perf not OK" 3; }
   cat "$out"
   [[ "$(state)" == "$pre" ]] || die "perf changed the repository state"
@@ -215,7 +215,7 @@ cmd_perf() {
 
 cmd_perf_accept() {
   require_clean
-  local out; out="$(mktemp)"; trap 'rm -f "$out"' EXIT
+  local out; out="$(mktemp)"; trap "rm -f '$out'" EXIT
   perf_run "$out" || blocked "current performance capture not OK"
   python3 - "$BASE_DIR/perf.json" "$out" <<'PY'
 import json, sys
