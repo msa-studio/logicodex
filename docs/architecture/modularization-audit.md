@@ -114,3 +114,15 @@ The following plan amendments are confirmed for the next PRs:
 - [x] Target map and owner amendment recorded.
 
 MOD-00 does not claim the complete MOD-BC track is ready to close. MOD-01 must establish the equivalence corpus, baseline and ratchet before any source move.
+
+## Addendum (MOD-00b)
+
+This append-only addendum supersedes the earlier current-state statements listed below for current MOD-BC governance; historical audit bytes above remain unchanged.
+
+- **E5 — post-merge CI:** CI run `#515` / run `49723701990` on head `a10be6dcb9935e48179ae9b6817838ab1e788ef3` concluded `success`: https://github.com/msa-studio/logicodex/actions/runs/49723701990
+- **E6 — off-machine evidence copy:** `PENDING OWNER CONFIRMATION`. The owner must confirm in the MOD-00 PR conversation that an off-machine copy of `stage-b-post194-evidence-20261216.tar.gz` exists.
+- **Malay review:** `dict/lang/ms.review.json` is `status: REVIEWED` with `pending: []`.
+- **Inventory correction:** for the measured `a10be6d` source, the `main.rs` row names `compile_v130_pipeline`; the inventory JSON is correct.
+- **Superseding layer map:** MOD-13 fitness rules follow the five layers in work-order Part I.4: L0 `span`/`messages`; L1 `ast`/`hir` model/`types`+`layout`/`abi`/`naming`; L2 pipeline stages; L3 `driver`; L4 binary.
+
+The following authority boundaries remain unchanged: `semantic_gate` is the sole Meaning Authority; HIR is the canonical execution path; LLVM is the sole production backend; `semantic.rs::Analyzer` remains `LegacyReferenceOnly`; `LayoutEngine` remains the sole target-sensitive layout authority; Community semantics do not receive private Enterprise semantics; Dormant/FutureReserved code must not activate silently; unsupported behavior fails closed; and no architecture, ABI, backend, or ownership change is authorized without the applicable RFC/owner approval.
