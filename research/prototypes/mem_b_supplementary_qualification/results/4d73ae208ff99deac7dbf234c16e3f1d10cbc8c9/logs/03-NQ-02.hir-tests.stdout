@@ -1,0 +1,45 @@
+
+running 20 tests
+test malay_twin_of_an_option_text_program_lowers_to_identical_hir ... ok
+test match_consumes_the_scrutinee ... ok
+test conditional_match_leaves_the_scrutinee_maybe_moved ... ok
+test none_requires_an_expected_type ... ok
+test match_on_a_borrowed_affine_parameter_is_rejected ... ok
+test builtin_enums_cannot_be_redeclared ... ok
+test option_text_move_then_read_is_use_after_move ... ok
+test reserved_prefix_is_rejected_for_locals_parameters_and_bindings ... ok
+test scalar_forms_coerce_but_other_instances_do_not ... ok
+test freestanding_object_with_option_text_has_no_undefined_symbols ... ok
+test user_field_move_from_an_affine_struct_is_still_a_partial_move ... ok
+test nested_option_constructs_and_matches ... ok
+test generated_match_temporaries_use_the_reserved_prefix ... ok
+test pin_scalar_abi_signatures_and_encoding_are_unchanged ... ok
+test result_i64_io_error_returns_and_matches_both_arms ... ok
+test result_text_error_pair_round_trips_across_a_call ... ok
+test shift_right_splits_only_in_type_arguments ... ok
+test option_text_constructs_returns_matches_and_reads_the_payload ... ok
+test every_io_error_variant_is_constructible_and_matchable ... ok
+test builtin_instances_count_toward_the_256_limit ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.24s
+
+
+running 7 tests
+test primitive_copy_is_accepted ... ok
+test aggregate_copies_in_control_flow_remain_usable ... ok
+test struct_copies_remain_usable ... ok
+test array_copies_remain_usable ... ok
+test nested_copy_aggregates_copy ... ok
+test shipped_aggregate_examples_still_check ... ok
+test field_and_index_reads_do_not_consume ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+running 4 tests
+test function_types_are_traversed_through_their_signatures ... ok
+test unknown_producing_probes_are_rejected ... ok
+test inline_channel_programs_are_walked_with_positive_node_counts ... ok
+test no_unknown_type_reaches_codegen_for_the_whole_corpus ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.71s

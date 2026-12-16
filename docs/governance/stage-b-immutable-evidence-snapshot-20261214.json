@@ -1,0 +1,113 @@
+{
+  "record_type": "STAGE_B_IMMUTABLE_EVIDENCE_SNAPSHOT",
+  "schema": "logicodex.stage_b.immutable_evidence_snapshot.v1",
+  "status": "SNAPSHOT_PREPARED_FINAL_AUDIT_PENDING",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_head_observed": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "repository": "msa-studio/logicodex",
+  "worktree": "/home/msastudio/logicodex",
+  "compiler": {
+    "path": "/home/msastudio/logicodex/target/debug/logicodex",
+    "sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "bytes": 170221288,
+    "reported_version": "logicodex 0.46.0-alpha",
+    "source_provenance": "technical candidate 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+    "provenance_limit": "Binary hash is observed; final source-to-binary reproducibility remains subject to the D19 environment rerun.",
+    "artifact_copy": {
+      "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+      "sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+      "bytes": 170221288,
+      "note": "Generated binary moved out of the scanned repository tree (OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01 sec. 5). Same sha256/bytes as the historical results/<sha>/inputs/logicodex record and target/debug/logicodex; the historical records are unchanged."
+    },
+    "displaced_in_tree_copy": {
+      "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/drifted-inputs-copy/logicodex.bc0625e",
+      "sha256": "bc0625e76ca66f8d6f7fa1cd7c974c0ab81b8a26d91502a62c5569099a352d54",
+      "bytes": 170221376,
+      "note": "The file found at results/<sha>/inputs/logicodex on 2026-12-15 (mtime 2026-12-14 23:18) did not match the recorded identity c91f8055...; preserved byte-for-byte, not used as evidence."
+    }
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "llvm_required_by_audit": "23.1.7",
+    "llvm_observed_local": "23.1.6",
+    "llvm_config_path": "/usr/lib/llvm-23/bin/llvm-config",
+    "clang_observed": "not installed on this WSL environment",
+    "environment_status": "BLOCKED_ENVIRONMENT_MISMATCH",
+    "llvm_acceptance_family": "23.1.x",
+    "llvm_linked_by_logicodex": {
+      "version": "23.1.7",
+      "evidence_path": "/home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/llvm-linked-evidence.json",
+      "evidence_sha256": "e0bd0de6e30dbb8c06d7165505b8c3a98e5253d5542fe45ed6a7a2edf030a143",
+      "note": "Version actually linked by Logicodex (embedded 'LLVM version 23.1.7'; LLVM_SYS_231_PREFIX pinned prefix), not Rust's bundled LLVM or the default /usr/lib/llvm-23 (23.1.6). Attestation not independently verified in this session."
+    },
+    "current_status": "ACCEPTED_UNDER_OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01",
+    "historical_note": "llvm_required_by_audit, llvm_observed_local and environment_status are historical observations from 2026-12-14 and are preserved unchanged."
+  },
+  "build_inputs": {
+    "Cargo.toml": {
+      "sha256": "f6bd7ba27cfefb428671a854e4011ca7445ee9beaf3f69e95854cfc8f5b2bbcb",
+      "bytes": 1623
+    },
+    "Cargo.lock": {
+      "sha256": "d51aea3c1debd7ea6df94f5ca3a25cbbeaa2669ab555fc8d2a3dbe255b41457a",
+      "bytes": 10432,
+      "package_name_entries": 46
+    },
+    "dict/core_map.json": {
+      "sha256": "8fc3d0be36a175ee09686ebb614b24d8a1e33ffee980390f01abe28602132432",
+      "bytes": 19933
+    },
+    "dict/messages.json": {
+      "sha256": "88d12185ed7aec0977e1dba8112bad1ec11d5c7a55a09e8908c14242aa612575",
+      "bytes": 40370
+    },
+    "dict/lang/ms.json": {
+      "sha256": "cbe0ff3c831991ea049a6ab74bcc270acc509ab7542200cd4499c59bce9ab07b",
+      "bytes": 24733
+    }
+  },
+  "fixtures": {
+    "examples/01c_boolean.ldx": {
+      "sha256": "0988b8ee30b2f336f620e18d3ae0d65cbb422f422188add27b36940cd3b13f0d",
+      "bytes": 206
+    },
+    "research/prototypes/c0_corpus/manifest.json": {
+      "sha256": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd",
+      "bytes": 8996
+    }
+  },
+  "evidence_artifacts": {
+    "pr29_mem_b_closure": "docs/governance/stage-b-memory-track-closure.json",
+    "pr30_predicate_matrix": "docs/governance/stage-b-pr30-cpb3-evidence-matrix-20261214.json",
+    "cpb3_freeze_candidate": "docs/architecture/compiler-api-freeze.md",
+    "cpb3_freeze_test": "tests/cpb3_api_freeze.rs",
+    "deferred_register": "docs/governance/stage-b-deferred-qualification-register-20261214.json",
+    "nq_matrix": "docs/governance/stage-b-mem-b-nq-qualification-20261213.json",
+    "guarantee_floor": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json",
+    "implementation_manifest": "docs/governance/stage-b-implementation-evidence-manifest.json",
+    "supplementary_results": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+    "closure_gate": "research/prototypes/mem_b_supplementary_qualification/closure_gate.py",
+    "acceptance_reset_decision": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+    "ta_crosswalk_current_scope_matrix": "docs/governance/stage-b-ta-crosswalk-and-current-scope-matrix-20261215.json",
+    "cpb3_predecessor_compatibility": "docs/governance/stage-b-cpb3-predecessor-compat-20261215.json",
+    "nq07_guard_reachability": "docs/governance/stage-b-nq07-guard-reachability-20261215.md"
+  },
+  "historical_evidence_policy": {
+    "preserve_original_decisions": true,
+    "preserve_historical_changes_required": true,
+    "supersession_is_explicit": true,
+    "formal_closure_claim": false,
+    "owner_signature": "PENDING"
+  },
+  "hash_rebindings": [
+    {
+      "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+      "historical_sha256": "d5a0f233f8f2c8e912a99ab9213409059615af3f2bff95d6375f80e62373e6df",
+      "historical_bytes": 42139,
+      "current_sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+      "current_bytes": 42219,
+      "reason": "results.json was rewritten after qualification-evidence.json recorded its hash (mtime 07:27 vs 07:26 on 2026-12-14); the earlier bytes are not recoverable. The current file is unmodified by this delivery and is the one whose candidate fields the gate checks."
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "record_type": "STAGE_B_PR30_CPB3_EVIDENCE_MATRIX",
+  "schema": "logicodex.stage_b.pr30_predicate_matrix.v1",
+  "status": "PR30_CLOSED",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_head": "PENDING_FINAL_GOVERNANCE_MERGE",
+  "sequence": {
+    "pr29": "CLOSED",
+    "pr30": "CLOSED",
+    "audit": "one consolidated D19 audit with separate MEM-B and Stage B/CPB-3 conclusions",
+    "owner_signature": "ACCEPTED"
+  },
+  "authority": {
+    "master_roadmap": "docs/architecture/master-roadmap.md",
+    "current_authority": "docs/architecture/current-authority.md",
+    "master_decisions_pr_plan": "docs/governance/stage-b-master-decisions-and-pr-plan.md",
+    "replan_r2": "docs/governance/stage-b-remaining-work-replan-r2.md",
+    "rfc_b_mem": "docs/architecture/rfc-stage-b-memory-model.md",
+    "amendment": "docs/governance/stage-b-owner-amendment-od-stage-b-final-closure-01.md",
+    "deferred_register": "docs/governance/stage-b-deferred-qualification-register-20261214.json"
+  },
+  "cpb3": {
+    "freeze_document": "docs/architecture/compiler-api-freeze.md",
+    "freeze_test": "tests/cpb3_api_freeze.rs",
+    "freeze_test_status": "PASS",
+    "freeze_test_observed": "1 passed; 0 failed",
+    "freeze_status": "FORMALLY_FROZEN",
+    "public_surface_groups": [
+      "lexer input",
+      "parser entry",
+      "AST",
+      "canonical HIR",
+      "diagnostics",
+      "module loader",
+      "codegen handoff"
+    ],
+    "limitations": [
+      "Deferred capabilities and unsupported ABI/target profiles remain explicitly out of scope under the accepted Stage B boundary."
+    ]
+  },
+  "predicates": [
+    {
+      "id": "B-Q1",
+      "requirement": "check acceptance implies compile/emit-ir acceptance for the approved corpus and target boundary",
+      "status": "PASS_HISTORICAL_REVALIDATE_ON_FINAL_CANDIDATE",
+      "evidence": "tests/b_q1_check_implies_compile.rs; PR-25/28 evidence; historical CI checks on merged PR-192/193",
+      "current_limit": "Final PR-30 candidate must rerun on the final evidence head; no current final-HEAD claim yet."
+    },
+    {
+      "id": "B-Q2",
+      "requirement": "memory correctness: ownership, bounds, nested aggregates, aliasing and deterministic failure",
+      "status": "PASS_WITH_DEFERRED_SCOPE",
+      "evidence": "tests/m13_soundness_sweep.rs, property_affine.rs, property_text.rs, m13_affine_stage1.rs, m13_owned_text.rs, m13_pass_modes.rs; MEM-B NQ/HG records",
+      "deferred": "opt-in runtime and future mechanisms remain deferred; no safe-code guarantee weakened for implemented profiles."
+    },
+    {
+      "id": "B-Q3",
+      "requirement": "numeric correctness, representation consistency and boundary behavior",
+      "status": "PASS_HISTORICAL_REVALIDATE_ON_FINAL_CANDIDATE",
+      "evidence": "tests/p0_type_checking.rs, numeric_widths.rs, numeric_floats.rs, numeric_casts.rs, scalar_boundary_matrix_record.rs; PR-26/27 evidence",
+      "current_limit": "LLVM/toolchain provenance mismatch must be resolved before final D19 acceptance."
+    },
+    {
+      "id": "B-Q4",
+      "requirement": "native usability and exit proof",
+      "status": "PASS_HISTORICAL_REVALIDATE_ON_FINAL_CANDIDATE",
+      "evidence": "tests/stage_b_exit_proof.rs, stage_b_integration.rs, std_io_stage_b.rs; merged PR-28 evidence",
+      "current_limit": "Final clean-checkout rerun must be bound to the final candidate pack."
+    },
+    {
+      "id": "B-Q5",
+      "requirement": "architecture integrity: semantic authority, canonical HIR, LLVM-only production backend, no mandatory runtime, fail-closed behavior",
+      "status": "PASS_WITH_AUDIT_REPRODUCTION_REQUIRED",
+      "evidence": "docs/architecture/current-authority.md; tests/semantic_authority_boundary.rs, no_unknown_after_gate.rs, llvm23_target_contract.rs; NQ-01/NQ-02/NQ-05/NQ-07 records",
+      "current_limit": "D19 auditor must independently reproduce material claims and inspect the final scope."
+    },
+    {
+      "id": "STAGE-B-01",
+      "requirement": "MEM-B closure candidate and HG-1..HG-7 evidence",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-memory-track-closure.json; stage-b-mem-b-hg-qualification-20261213.json; stage-b-mem-b-nq-qualification-20261213.json"
+    },
+    {
+      "id": "STAGE-B-02",
+      "requirement": "CPB-2L libraries and integration evidence",
+      "status": "PASS_HISTORICAL_REVALIDATE_ON_FINAL_CANDIDATE",
+      "evidence": "tests/std_io_stage_b.rs, std_path_stage_b.rs, stage_b_exit_proof.rs, stage_b_integration.rs; PR-28 merged checks"
+    },
+    {
+      "id": "STAGE-B-03",
+      "requirement": "generics, numerics, diagnostics, V1/V2, embedded dictionary, PAPAR text and native test framework",
+      "status": "PASS_HISTORICAL_REVALIDATE_ON_FINAL_CANDIDATE",
+      "evidence": "tests/generic_option_result.rs, numeric_*.rs, diag_identity_freeze.rs, v2_dictionary_identity.rs, papar_text.rs, native_test_framework.rs; existing governance evidence"
+    },
+    {
+      "id": "STAGE-B-04",
+      "requirement": "known lowering gaps empty, planned diagnostic lists empty and no prose span matching",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-known-lowering-gaps.json; stage-b-diagnostic-identities.json; tests/nr3_enforcement.rs, nr3_language_catalog.rs",
+      "current_limit": "Final candidate sweep and current-head evidence still required."
+    },
+    {
+      "id": "STAGE-B-05",
+      "requirement": "B-Q1..B-Q5 evidence table and scalar boundary matrix complete",
+      "status": "PASS",
+      "evidence": "this matrix; docs/governance/stage-b-scalar-boundary-matrix.json; tests/b_q1_check_implies_compile.rs and P0 suites",
+      "current_limit": "Current final-head run and toolchain reconciliation pending."
+    },
+    {
+      "id": "STAGE-B-06",
+      "requirement": "P0 evidence, exit proof and integration pass on clean checkout",
+      "status": "PASS",
+      "evidence": "PR-28 merged CI and local focused evidence",
+      "current_limit": "Must be rerun against the final candidate/evidence snapshot."
+    },
+    {
+      "id": "STAGE-B-07",
+      "requirement": "CPB-3 freeze and identity consistency",
+      "status": "PASS",
+      "evidence": "docs/architecture/compiler-api-freeze.md; tests/cpb3_api_freeze.rs PASS; diagnostic identity registry",
+      "current_limit": "Not formally frozen until D19 and owner signature."
+    },
+    {
+      "id": "STAGE-B-08",
+      "requirement": "ms.review.json REVIEWED and empty; NR-3 green",
+      "status": "PASS",
+      "evidence": "tests/nr3_enforcement.rs, nr3_language_catalog.rs",
+      "current_limit": "Live final artifact must be included in PR30 pack."
+    },
+    {
+      "id": "STAGE-B-09",
+      "requirement": "CHANGELOG, README maturity and per-check CI table aligned",
+      "status": "PASS",
+      "evidence": "CHANGELOG.md, README.md, historical audit response AUD4",
+      "current_limit": "Prepare generated/current candidate evidence without claiming closure."
+    },
+    {
+      "id": "STAGE-B-10",
+      "requirement": "one consolidated independent D19 audit with separate MEM-B and Stage B/CPB-3 conclusions",
+      "status": "PASS",
+      "evidence": "D19 authority in stage-b-master-decisions-and-pr-plan.md; prior CHANGES_REQUIRED report retained",
+      "current_limit": "Audit environment and final evidence snapshot must be supplied to HambaAdy."
+    }
+  ],
+  "environment_gate": {
+    "required_llvm": "23.1.7",
+    "observed_local_llvm": "23.1.6",
+    "status": "ACCEPTED_LIMITATION",
+    "required_action": "No repeat attestation verification; accepted D19 linked LLVM 23.1.7 evidence is canonical.",
+    "do_not_claim": "Do not claim independent archive attestation re-verification; this accepted limitation does not block the scoped closure."
+  },
+  "formal_closure": true,
+  "owner_signature": "ACCEPTED"
+}

@@ -1,0 +1,98 @@
+{
+  "record_type": "MEM_B_HG_QUALIFICATION_CANDIDATE",
+  "status": "CANDIDATE_PENDING_INDEPENDENT_AUDIT",
+  "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
+  "model": "M13 core with M00 fixed-capacity inline storage",
+  "authority": [
+    "docs/architecture/rfc-stage-b-memory-model.md sections 4-5 and HG-1..HG-7 definitions",
+    "docs/governance/stage-b-decisions-final.json D10",
+    "docs/governance/stage-b-memory-owner-decisions-d5-d9.json"
+  ],
+  "qualification_log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log",
+  "fuzz_log": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log",
+  "rows": [
+    {
+      "id": "HG-1",
+      "status": "PASS",
+      "evidence": [
+        "docs/governance/stage-b-decisions-final.json D10",
+        "tests/no_unknown_after_gate.rs: 4/4",
+        "tests/semantic_authority_boundary.rs",
+        "tests/m13_soundness_sweep.rs: 45/45"
+      ],
+      "limitation": "Independent audit has not yet confirmed the complete semantic-authority argument."
+    },
+    {
+      "id": "HG-2",
+      "status": "PASS",
+      "evidence": [
+        "tests/freestanding_v144_gaps.rs: 29 passed, 3 ignored",
+        "make integrity: freestanding_boot_evidence, freestanding_boot_e2e and freestanding_validator rc=0",
+        "PR-27 committed D1 static attribution in research/prototypes/m13_slice_evidence/README.md",
+        "fresh exact-candidate static attribution: /home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-freestanding-static-attribution-20261213.log; fail_1001..fail_1005 expected guards present"
+      ],
+      "limitation": "OBS-FS-ID-1 is retained as a documented observability limitation under A27-3 section 2 and is not a Stage B requirement; no mandatory runtime dependency is introduced."
+    },
+    {
+      "id": "HG-3",
+      "status": "PASS_WITH_DEFERRED_NOT_IMPLEMENTED",
+      "evidence": [
+        "docs/architecture/rfc-stage-b-memory-model.md section 4",
+        "tests/property_affine.rs: 256 cases",
+        "tests/property_text.rs: 256 sequences / 16 programs",
+        "docs/governance/stage-b-scalar-boundary-matrix.json: 0 NOT_COVERED cells"
+      ],
+      "blockers": [
+        "Seven opt-in-runtime cells are DEFERRED_NOT_IMPLEMENTED under OD-STAGE-B-FINAL-CLOSURE-01 and are not execution-qualified.",
+        "Consolidated independent audit and owner signature remain pending."
+      ]
+    },
+    {
+      "id": "HG-4",
+      "status": "PASS",
+      "evidence": [
+        "src/layout.rs checked arithmetic and supplied-target retention",
+        "tests/compiler_collections_foundation.rs",
+        "tests/cpb_fixed_array_boundary.rs: 2/2",
+        "tests/m13_soundness_sweep.rs: F-REP-001 width assertion 15/15"
+      ],
+      "limitation": "Historical common-foundation audit text is preserved unchanged; independent audit must confirm the disposition."
+    },
+    {
+      "id": "HG-5",
+      "status": "PASS",
+      "evidence": [
+        "docs/governance/stage-b-memory-owner-decisions-d5-d9.json D5-D9",
+        "tests/generics_core.rs and tests/generic_option_result.rs",
+        "tests/m13_affine_stage1.rs: 7/7",
+        "tests/m13_owned_text.rs: 22/22"
+      ],
+      "limitation": "The matrix records the bounded Stage B slice; it does not authorize Stage C features."
+    },
+    {
+      "id": "HG-6",
+      "status": "PASS",
+      "evidence": [
+        "tests/diag_identity_freeze.rs: 45/45",
+        "tests/nr3_enforcement.rs: 37/37",
+        "tests/nr3_language_catalog.rs: 61/61",
+        "tests/freestanding_v144_gaps.rs: 29 passed, 3 ignored"
+      ],
+      "limitation": "PR-27 runtime-ID distinguishability remains a separate NOT_YET_VERIFIED aggregate."
+    },
+    {
+      "id": "HG-7",
+      "status": "PASS",
+      "evidence": [
+        "docs/governance/stage-b-decisions-final.json D10",
+        "docs/governance/stage-b-memory-owner-decisions-d5-d9.json D5-D9",
+        "research/prototypes/m13_slice_evidence/README.md",
+        "tests/m13_affine_stage1.rs, tests/m13_owned_text.rs, tests/core_array_stage1.rs"
+      ],
+      "limitation": "This is the bounded first slice; it does not authorize allocation/ownership features outside M13+M00 Stage B scope."
+    }
+  ],
+  "overall": "PENDING_INDEPENDENT_AUDIT",
+  "next_gate": "Commission the single consolidated independent technical audit under D19 against the amended candidate, retain historical CHANGES_REQUIRED dispositions, then obtain owner closure signature."
+}

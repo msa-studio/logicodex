@@ -1,0 +1,17 @@
+
+running 2 tests
+test every_migrated_gap_is_rejected_by_check_and_compile_with_the_same_identity ... ok
+test target_dependent_gaps_are_accepted_where_the_target_defines_them ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+
+running 6 tests
+test raw_and_normalized_parity_artifacts_remain_distinct ... ok
+test target_contract_does_not_compute_layout ... ok
+test llvm23_x86_64_data_layout_contract_is_frozen ... ok
+test llvm23_wasm_data_layout_contract_is_frozen ... ok
+test llvm23_wasm_target_features_contract_is_frozen ... ok
+test target_contract_routes_layout_to_layout_engine ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s

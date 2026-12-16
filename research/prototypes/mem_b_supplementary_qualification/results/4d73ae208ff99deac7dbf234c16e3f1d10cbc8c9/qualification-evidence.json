@@ -1,0 +1,74 @@
+{
+  "compiler_provenance": {
+    "path": "target/debug/logicodex",
+    "sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "snapshot_path": "/home/msastudio/logicodex/research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+    "source_build_binding": "candidate code-path identity proven; binary build attestation not available"
+  },
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "evidence": {
+    "c0_fixture": {
+      "bytes": 206,
+      "path": "examples/01c_boolean.ldx",
+      "sha256": "0988b8ee30b2f336f620e18d3ae0d65cbb422f422188add27b36940cd3b13f0d"
+    },
+    "c0_manifest": {
+      "bytes": 8996,
+      "path": "research/prototypes/c0_corpus/manifest.json",
+      "sha256": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd"
+    },
+    "compiler_snapshot": {
+      "bytes": 170221288,
+      "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+      "sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3"
+    },
+    "nq03_nq04_nq06_nq09_log": {
+      "bytes": 490076,
+      "path": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log",
+      "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2"
+    },
+    "nq09_d14_log": {
+      "bytes": 33708,
+      "path": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq09-d14.log",
+      "sha256": "728c26903eb0ff5a323c4453ae08c0940899ca6e6e60001421ea30ff6ce875ae"
+    },
+    "supplementary_manifest": {
+      "bytes": 8804,
+      "path": "research/prototypes/mem_b_supplementary_qualification/manifest.json",
+      "sha256": "20b4eeeb4928c35f60df21684f153321d8cae6551110769e167223e9bea79892"
+    },
+    "supplementary_results": {
+      "bytes": 42139,
+      "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+      "sha256": "d5a0f233f8f2c8e912a99ab9213409059615af3f2bff95d6375f80e62373e6df"
+    }
+  },
+  "governance_head": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "guarantee_floor": {
+    "expected_cells": 30,
+    "overall": "BLOCKED",
+    "recorded_cells": 30,
+    "runtime_profile": "no opt-in runtime implemented; runtime-dependent cells remain NOT_TESTED or applicability-limited"
+  },
+  "independent_audit": "PENDING",
+  "negative_control": "PASS: validator rejects missing NQ-10 evidence (see negative-control log)",
+  "nq": {
+    "NQ-03": "PASS_WITH_SCOPE_GAP: x86_64/wasm32 static target contracts and LayoutEngine routing pass; real 32-bit execution/object validation remains NOT_TESTED",
+    "NQ-04": "PASS_WITH_SCOPE_GAP: checked layout overflow/alignment paths pass; complete nested/stride/max arithmetic matrix remains NOT_TESTED",
+    "NQ-06": "PASS_WITH_SCOPE_GAP: supported scalar/aggregate Logicodex ABI tests pass; exhaustive matrix remains NOT_TESTED; no Stage C FFI",
+    "NQ-07": "PASS_WITH_SCOPE_GAP: PR-27c/A27-3 freestanding traps, normal execution and undefined-symbol checks pass; OBS-FS-ID-1 retained",
+    "NQ-09": "PASS_WITH_SCOPE_GAP: property, D14 actor-boundary and D16 soundness suites pass; production affine proof remains NOT_TESTED",
+    "NQ-10": "PASS_WITH_SCOPE_GAP: hosted/freestanding normalized differential contract passes on Linux x86_64; non-host native execution remains NOT_TESTED"
+  },
+  "owner_closure_approval": "PENDING",
+  "qualification_harness_revision": "runner.py parser-fix plus immutable compiler snapshot; current worktree evidence",
+  "schema": "logicodex.mem_b.final_qualification_evidence.v1",
+  "schema_validation": "PASS",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "technical_qualification": "PASS_WITH_DEFERRED_EVIDENCE_PENDING_INDEPENDENT_AUDIT",
+  "toolchain": {
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "23.1.5",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+  }
+}

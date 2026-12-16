@@ -1,0 +1,35 @@
+{
+  "record_type": "D19_TARGETED_CORRECTIVE_ACTION_REGISTER",
+  "schema": "logicodex.d19.corrective_action_register.v1",
+  "date": "2026-12-14",
+  "directive": "OD-D19-TARGETED-RESOLUTION-01",
+  "status": "IN_PROGRESS_NOT_CLOSED",
+  "scope": "Targeted corrective action and independent revalidation; no wholesale run-04 repetition.",
+  "candidate": {
+    "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+    "governance_head": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+    "worktree": "/home/msastudio/logicodex"
+  },
+  "independence": {
+    "hambaady_reported": "NOT_ESTABLISHED",
+    "evidence": "/home/msastudio/independent-audit/hambaady/stage-b/run-20261214-04/HambaAdy-D19-Final-Audit-Report.md",
+    "decision": "HambaAdy evidence retained as technical verification support only; qualifying D19 verdict requires objectively independent replacement unless provenance is resolved."
+  },
+  "findings": {
+    "F-01": {"owner":"Awang","status":"RESOLVED_FOR_TECHNICAL_REVALIDATION","action":"Full integrity and cargo suites completed with persisted logs; enumerated test entries 1472; deterministic broken-pipe test timing repaired in tests/papar_text.rs without production-source change."},
+    "F-02": {"owner":"HambaAdy/replacement auditor","status":"OPEN","action":"Resolve independence provenance or appoint genuinely independent qualifying auditor."},
+    "F-03": {"owner":"Awang","status":"PARTIAL","action":"Pin LLVM 23.1.7, verify lock metadata and actual linkage; archive/attestation authenticity remains unverified because source artifact is unavailable locally."},
+    "F-04": {"owner":"Awang","status":"IN_PROGRESS","action":"Exercise real closure gate and isolated field mutations; existing named negative modes reject readiness, but identity/floor end-to-end controls need independent confirmation."},
+    "F-05": {"owner":"Awang","status":"IN_PROGRESS","action":"Complete CPB-3 B-Q1..B-Q5 and Stage B predicates without bypassing PR-29 sequencing or claiming later approval actions completed."},
+    "F-06": {"owner":"Awang","status":"PARTIAL","action":"Preserve current gate-control evidence and isolate any remaining floor-cell predicate controls in disposable fixtures."},
+    "F-07": {"owner":"HambaAdy/replacement auditor","status":"PARTIAL","action":"Adjudicate NQ-03/04/06/07/09/10 against OD-STAGE-B-FINAL-CLOSURE-01; preserve raw 4 PASS / 6 NOT_TESTED result."}
+  },
+  "current_verdicts": {
+    "MEM-B": "NOT_TESTED",
+    "CPB-3": "CHANGES_REQUIRED",
+    "Stage-B": "CHANGES_REQUIRED",
+    "formal_closure": false,
+    "owner_signature": "PENDING"
+  },
+  "next_independent_gate": "Replacement auditor or objectively resolved independence must reproduce material corrective evidence and issue one consolidated D19 report with separate MEM-B, CPB-3 and Stage B conclusions."
+}

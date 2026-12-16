@@ -1,0 +1,313 @@
+{
+  "schema": "logicodex.mem_b.supplementary_qualification.manifest.v1",
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "baseline_sha": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
+  "code_paths": [
+    "src",
+    "tests",
+    "lib",
+    "examples",
+    "fuzz",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "compiler": "target/debug/logicodex",
+  "reused_harness": "research/prototypes/m13_slice_evidence/harness.py",
+  "reused_c0_manifest": "research/prototypes/c0_corpus/manifest.json",
+  "reused_governance_inputs": [
+    "docs/governance/stage-b-c0-b-01c-owner-disposition-20261213.json",
+    "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json",
+    "docs/governance/stage-b-mem-b-nq-qualification-20261213.json",
+    "docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json",
+    "research/prototypes/m13_slice_evidence/results.json"
+  ],
+  "c0": {
+    "case": "C0-B-01C",
+    "fixture": "examples/01c_boolean.ldx",
+    "fixture_sha256": "0988b8ee30b2f336f620e18d3ae0d65cbb422f422188add27b36940cd3b13f0d",
+    "historical_expected_stdout": "0\n257\n",
+    "current_semantic_stdout": "0\n1\n",
+    "historical_acceptance": "11/12",
+    "current_semantic_acceptance": "12/12",
+    "related_tests": [
+      "f_bool_001_boundaries",
+      "stdlib_core_bool",
+      "p0_type_checking"
+    ]
+  },
+  "observations": [
+    {
+      "id": "OBS-FS-ID-1",
+      "source": "docs/governance/stage-b-pr27-amendment-a27-3.md section 2",
+      "statement": "Freestanding trap numeric runtime ID is not recoverable from the trap alone.",
+      "gating": false,
+      "handling": "Recorded as a non-gating observation. It is never counted as PASS evidence for ID recovery and never as a lane failure."
+    }
+  ],
+  "required_gap_children": [
+    "NQ-03/exec32",
+    "NQ-04/full-arithmetic-matrix",
+    "NQ-06/exhaustive-abi-matrix",
+    "NQ-09/production-affine-proof",
+    "NQ-10/non-host-native-exec"
+  ],
+  "lanes": [
+    {
+      "id": "NQ-01",
+      "title": "semantic_gate sole Meaning Authority",
+      "children": [
+        {
+          "id": "gate-tests",
+          "kind": "cargo",
+          "tests": [
+            "semantic_authority_boundary",
+            "no_unknown_after_gate",
+            "cpb2_diagnostic_conformance"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-02",
+      "title": "canonical HIR / ownership representation",
+      "children": [
+        {
+          "id": "hir-tests",
+          "kind": "cargo",
+          "tests": [
+            "no_unknown_after_gate",
+            "generic_option_result",
+            "m13_affine_stage1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-03",
+      "title": "target propagation",
+      "children": [
+        {
+          "id": "static-target-contract",
+          "kind": "cargo",
+          "tests": [
+            "llvm23_target_contract",
+            "lg_gate_target_agreement"
+          ]
+        },
+        {
+          "id": "layout-unit",
+          "kind": "cargo",
+          "filter": "layout::",
+          "lib_only": true
+        },
+        {
+          "id": "exec32",
+          "kind": "gap",
+          "reason": "No 32-bit execution environment or 32-bit runtime test exists in the repository; 32-bit is validated statically only."
+        }
+      ]
+    },
+    {
+      "id": "NQ-04",
+      "title": "checked layout arithmetic",
+      "children": [
+        {
+          "id": "layout-overflow-alignment",
+          "kind": "cargo",
+          "filter": "layout::",
+          "lib_only": true
+        },
+        {
+          "id": "collections-foundation",
+          "kind": "cargo",
+          "tests": [
+            "compiler_collections_foundation"
+          ]
+        },
+        {
+          "id": "full-arithmetic-matrix",
+          "kind": "gap",
+          "reason": "Only existing layout overflow/alignment and collection tests are reused; no complete arithmetic-failure matrix exists."
+        }
+      ]
+    },
+    {
+      "id": "NQ-05",
+      "title": "measured LLVM lowering evidence",
+      "children": [
+        {
+          "id": "lowering-tests",
+          "kind": "cargo",
+          "tests": [
+            "lg001_array_by_value",
+            "numeric_widths"
+          ]
+        },
+        {
+          "id": "ir-checks",
+          "kind": "harness",
+          "check": "ir_checks"
+        }
+      ]
+    },
+    {
+      "id": "NQ-06",
+      "title": "supported ABI call/return round trips",
+      "children": [
+        {
+          "id": "in-scope-roundtrips",
+          "kind": "cargo",
+          "tests": [
+            "lg001_array_by_value",
+            "numeric_widths",
+            "f_bool_001_boundaries"
+          ]
+        },
+        {
+          "id": "exhaustive-abi-matrix",
+          "kind": "gap",
+          "reason": "Existing tests cover in-scope scalar/array/bool representations only; no exhaustive ABI matrix and no external C ABI evidence."
+        }
+      ]
+    },
+    {
+      "id": "NQ-07",
+      "title": "freestanding D1 trap and attribution (A27-3)",
+      "children": [
+        {
+          "id": "trap-1001",
+          "kind": "harness",
+          "check": "fs_trap",
+          "fixture": "fail_1001"
+        },
+        {
+          "id": "trap-1002",
+          "kind": "harness",
+          "check": "fs_trap",
+          "fixture": "fail_1002"
+        },
+        {
+          "id": "trap-1003",
+          "kind": "harness",
+          "check": "fs_trap",
+          "fixture": "fail_1003"
+        },
+        {
+          "id": "trap-1004",
+          "kind": "harness",
+          "check": "fs_trap",
+          "fixture": "fail_1004"
+        },
+        {
+          "id": "trap-1005",
+          "kind": "harness",
+          "check": "fs_trap",
+          "fixture": "fail_1005"
+        },
+        {
+          "id": "normal-exit",
+          "kind": "harness",
+          "check": "fs_normal",
+          "fixture": "pass_freestanding"
+        },
+        {
+          "id": "guard-presence-1001",
+          "kind": "static_ir",
+          "fixture": "fail_1001",
+          "guard": "__logicodex_index_oob",
+          "exclusive": true
+        },
+        {
+          "id": "guard-presence-1002",
+          "kind": "static_ir",
+          "fixture": "fail_1002",
+          "guard": "__logicodex_text_capacity",
+          "exclusive": false
+        },
+        {
+          "id": "guard-presence-1003",
+          "kind": "static_ir",
+          "fixture": "fail_1003",
+          "guard": "__logicodex_text_range",
+          "exclusive": false
+        },
+        {
+          "id": "guard-presence-1004",
+          "kind": "static_ir",
+          "fixture": "fail_1004",
+          "guard": "__logicodex_text_scalar_boundary",
+          "exclusive": false
+        },
+        {
+          "id": "guard-presence-1005",
+          "kind": "static_ir",
+          "fixture": "fail_1005",
+          "guard": "__logicodex_text_invalid_byte",
+          "exclusive": true
+        },
+        {
+          "id": "path-trace-1002-1004",
+          "kind": "gap",
+          "reason": "Fixtures 1002-1004 share several text guards in one IR; per-fixture control-flow reachability was traced manually in PR-27 results.json (d1_static_attribution) and is not mechanically re-derived here."
+        }
+      ]
+    },
+    {
+      "id": "NQ-08",
+      "title": "deterministic failure execution",
+      "children": [
+        {
+          "id": "reruns-identical",
+          "kind": "harness",
+          "check": "determinism"
+        }
+      ]
+    },
+    {
+      "id": "NQ-09",
+      "title": "affine ownership / aliasing / text / arrays",
+      "children": [
+        {
+          "id": "affine-suites",
+          "kind": "cargo",
+          "tests": [
+            "property_affine",
+            "property_text",
+            "m13_soundness_sweep",
+            "m13_affine_stage1",
+            "m13_owned_text",
+            "core_array_stage1",
+            "generic_option_result"
+          ]
+        },
+        {
+          "id": "production-affine-proof",
+          "kind": "gap",
+          "reason": "Existing tests are source-level and runtime probes; no production affine soundness proof (formal or exhaustive) exists."
+        }
+      ]
+    },
+    {
+      "id": "NQ-10",
+      "title": "host/native differential behavior",
+      "children": [
+        {
+          "id": "hosted-c0-deterministic",
+          "kind": "harness",
+          "check": "hosted_c0"
+        },
+        {
+          "id": "profile-differential",
+          "kind": "harness",
+          "check": "profile_differential"
+        },
+        {
+          "id": "non-host-native-exec",
+          "kind": "gap",
+          "reason": "Only the Linux x86_64 host executes; no non-host native target (other OS or architecture) was executed in this harness."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "record_type": "STAGE_B_PR30_EVIDENCE_PACKAGE",
+  "schema": "logicodex.stage_b.pr30_evidence_pack.v1",
+  "status": "CLOSED",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_head": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "formal_closure": true,
+  "pr29_sequence": "PR-29 MEM-B closure remains the predecessor decision; this pack does not bypass it.",
+  "audit": {
+    "authority": "D19 / A-LEAN-CLOSURE-AUDIT",
+    "mode": "one consolidated audit with separate MEM-B and Stage B/CPB-3 conclusions",
+    "historical_changes_required_preserved": true,
+    "current_audit_status": "COMPLETED_SATISFACTORY",
+    "owner_signature": "ACCEPTED",
+    "report": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report.md.gz",
+    "report_sha256": "a1c4b3beb23939bb92bf70b48f9d66839036d4d0135dc139495f0e3d6c31874d"
+  },
+  "documents": {
+    "master_roadmap": "docs/architecture/master-roadmap.md",
+    "current_authority": "docs/architecture/current-authority.md",
+    "master_decisions_pr_plan": "docs/governance/stage-b-master-decisions-and-pr-plan.md",
+    "replan_r2": "docs/governance/stage-b-remaining-work-replan-r2.md",
+    "rfc_b_mem": "docs/architecture/rfc-stage-b-memory-model.md",
+    "owner_amendment": "docs/governance/stage-b-owner-amendment-od-stage-b-final-closure-01.md",
+    "deferred_register": "docs/governance/stage-b-deferred-qualification-register-20261214.json",
+    "immutable_snapshot": "docs/governance/stage-b-immutable-evidence-snapshot-20261214.json",
+    "pr30_predicate_matrix": "docs/governance/stage-b-pr30-cpb3-evidence-matrix-20261214.json",
+    "implementation_manifest": "docs/governance/stage-b-implementation-evidence-manifest.json",
+    "mem_b_closure_candidate": "docs/governance/stage-b-memory-track-closure.json",
+    "hg_qualification": "docs/governance/stage-b-mem-b-hg-qualification-20261213.json",
+    "nq_qualification": "docs/governance/stage-b-mem-b-nq-qualification-20261213.json",
+    "guarantee_floor": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json",
+    "c0_disposition": "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json",
+    "rfc_reconciliation": "docs/governance/stage-b-mem-b-rfc-implementation-reconciliation-20261213.json",
+    "defect_pin_inventory": "docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json",
+    "cpb3_freeze_candidate": "docs/architecture/compiler-api-freeze.md",
+    "cpb3_freeze_test": "tests/cpb3_api_freeze.rs",
+    "supplementary_results": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+    "supplementary_validator": "research/prototypes/mem_b_supplementary_qualification/validate.py",
+    "closure_gate": "research/prototypes/mem_b_supplementary_qualification/closure_gate.py"
+  },
+  "environment": {
+    "required_llvm": "23.1.7",
+    "observed_local_llvm": "23.1.6",
+    "status": "DEPENDENCY_REQUIRES_HAMBAADY_PINNED_ENVIRONMENT",
+    "compiler_sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "rustc": "1.100.0",
+    "cargo": "1.100.0"
+  },
+  "readiness": {
+    "pr29": "CLOSED",
+    "pr30": "CLOSED",
+    "next_gate": "Post-merge integrity verification; MOD-BC transition after applicable gates."
+  }
+}

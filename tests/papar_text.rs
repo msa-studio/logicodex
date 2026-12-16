@@ -6,7 +6,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn scratch(name: &str) -> PathBuf {
@@ -266,11 +266,12 @@ fn broken_pipe_matches_integer_print() {
             "    let s: STR[4] = \"y\";\n    let i: I64 = 0;\n    while i < 20000 begin\n        {line}\n        i = i + 1;\n    end"
         );
         let dir = build(name, &main_fn(&body));
+        let (reader, writer) = std::io::pipe().expect("pipe");
+        drop(reader);
         let mut child = Command::new(dir.join("main"))
-            .stdout(Stdio::piped())
+            .stdout(writer)
             .spawn()
             .expect("spawn");
-        drop(child.stdout.take());
         let status = child.wait().expect("wait");
         let _ = fs::remove_dir_all(&dir);
         status.signal()

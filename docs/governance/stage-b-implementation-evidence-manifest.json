@@ -2,22 +2,35 @@
   "record_type": "STAGE_B_IMPLEMENTATION_EVIDENCE_MANIFEST",
   "status": "RECONCILED_EVIDENCE_CANDIDATE_NOT_FINAL_CLOSURE",
   "owner_identity": "adyabd79",
-  "updated_utc": "2026-12-13T00:00:00Z",
+  "updated_utc": "2026-12-13T14:01:01Z",
   "implementation_authorized": true,
   "memory_model_selected": true,
   "final_closure": false,
   "closure_statement": "This manifest is a reconciled evidence-candidate record. It is not final closure: MEM-B and Stage B are not closed, no owner signature is recorded, and the independent audit is pending.",
   "reconciliation": {
     "record": "docs/governance/stage-b-memory-evidence-reconciliation-20261213.md",
-    "directive": "Owner Option A (authorize and reconcile MEM-B closure evidence), new bounded directive, 2026-12-13",
+    "directive": "OD-MEMB-FINAL-QUAL-01 (owner authorization for final qualification and blocker resolution), 2026-12-13",
+    "owner_decision": "docs/governance/stage-b-owner-amendment-od-stage-b-final-closure-01.md",
     "blocker_record": "docs/governance/stage-b-pr29-mem-b-blocker-clarification-20261210.md",
-    "closure_candidate_record": "docs/governance/stage-b-memory-track-closure.json"
+    "closure_candidate_record": "docs/governance/stage-b-memory-track-closure.json",
+    "consolidated_candidate_pack": "docs/governance/stage-b-mem-b-consolidated-closure-candidate-20261213.json",
+    "deferred_register": "docs/governance/stage-b-deferred-qualification-register-20261214.json",
+    "immutable_evidence_snapshot": "docs/governance/stage-b-immutable-evidence-snapshot-20261214.json",
+    "pr30_predicate_matrix": "docs/governance/stage-b-pr30-cpb3-evidence-matrix-20261214.json",
+    "pr30_evidence_package": "docs/governance/stage-b-pr30-evidence-package-20261214.json",
+    "cpb3_freeze_candidate": "docs/architecture/compiler-api-freeze.md",
+    "cpb3_freeze_test": "tests/cpb3_api_freeze.rs",
+    "acceptance_reset_decision": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+    "ta_crosswalk_current_scope_matrix": "docs/governance/stage-b-ta-crosswalk-and-current-scope-matrix-20261215.json",
+    "cpb3_predecessor_compatibility": "docs/governance/stage-b-cpb3-predecessor-compat-20261215.json",
+    "nq07_guard_reachability": "docs/governance/stage-b-nq07-guard-reachability-20261215.md"
   },
   "candidate": {
     "sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
-    "source": "PR #192 merge commit on origin/main",
-    "worktree_head_at_reconciliation": "5ab99b9dea218fb7109e19429e9363bd930581fe",
-    "worktree_head_note": "docs-only blocker clarification on top of the candidate"
+    "governance_sha": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+    "source": "PR #192 technical merge plus PR #193 governance merge on origin/main",
+    "worktree_head_at_reconciliation": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+    "worktree_head_note": "governance candidate before supplementary qualification records"
   },
   "memory_model_selection": {
     "decision": "D10",
@@ -108,6 +121,26 @@
         "nq": "NOT_YET_VERIFIED"
       },
       {
+        "id": "owner-authorized-supplementary-qualification-20261213",
+        "at": "governance head c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+        "owner_decision": "docs/governance/stage-b-owner-decision-od-memb-final-qual-01.md",
+        "c0": "historical 11/12 preserved; current semantic acceptance 12/12 under BASELINE_DEFECT_FIXED disposition",
+        "nq": "NQ-01..NQ-10 mandatory lanes resolved under OD-STAGE-B-FINAL-CLOSURE-01; NQ-03/NQ-06/NQ-10 retain explicitly deferred out-of-bound evidence; no unexecuted test is relabelled PASS",
+        "floor": "30 cells recorded across 10 classes x 3 profiles; seven opt-in-runtime cells are DEFERRED_NOT_IMPLEMENTED under OD-STAGE-B-FINAL-CLOSURE-01",
+        "defect_pins": "inventory recorded; unresolved_active_pins=[]",
+        "rfc_reconciliation": "recorded; Appendix A preserved"
+      },
+      {
+        "id": "supplementary-focused-qualification-20261213",
+        "at": "governance head c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+        "files": [
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/nq-focused-20261213.log",
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/nq-abi-20261213.log",
+          "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/layout-targeted-20261213.log"
+        ],
+        "result": "all commands rc=0; named focused suites pass"
+      },
+      {
         "id": "github-ci-post-merge",
         "at": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
         "reference": "GitHub Actions run 49088389507",
@@ -117,24 +150,54 @@
         "id": "github-pr-192-checks",
         "reference": "GitHub PR #192",
         "result": "all 10 checks successful"
+      },
+      {
+        "id": "candidate-qualification-20261213",
+        "at": "governance candidate 7e038819f6cd32081d74741a28282fcb208154e9",
+        "file": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log",
+        "result": "19 suites; all wrapper rc=0; all 19 test-result lines report 0 failed",
+        "notable_runs": {
+          "property_affine": "256 cases; 1/1",
+          "property_text": "256 sequences, 16 programs; 1/1",
+          "no_unknown_after_gate": "4/4",
+          "nr3_enforcement": "37/37",
+          "nr3_language_catalog": "61/61",
+          "scalar_boundary_matrix_record": "5/5",
+          "p0_hardening_closure_matrix": "1/1",
+          "p0_type_checking": "45/45",
+          "core_array_stage1": "17/17",
+          "fuzz_pipeline_parity": "1/1",
+          "freestanding_v144_gaps": "29 passed, 3 ignored",
+          "lg_gate_target_agreement": "2/2",
+          "diag_identity_freeze": "45/45",
+          "b_q1_check_implies_compile": "8/8",
+          "m13_soundness_sweep": "15/15",
+          "m13_affine_stage1": "7/7",
+          "m13_owned_text": "22/22",
+          "m13_pass_modes": "15/15",
+          "cpb_fixed_array_boundary": "2/2"
+        }
+      },
+      {
+        "id": "v1-fuzz-smoke-20261213",
+        "at": "governance candidate 7e038819f6cd32081d74741a28282fcb208154e9",
+        "file": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log",
+        "result": "FUZZ_EXIT=0; six targets; each target executed 20000 units; zero ERROR markers; no fuzz/artifacts files"
       }
     ],
     "limitations": [
-      "Fresh PR-27 overall result is not PASS: C0 acceptance is BLOCKED at 11/12; freestanding_runtime_ids and nq are NOT_YET_VERIFIED.",
-      "HG-1..HG-7 evaluation, the floor table, V1 fuzz and property runs and NR-3 enforcement were not run in the focused suite and are NOT_TESTED in the closure candidate.",
-      "The focused suite ran at the docs-only worktree HEAD, not at the candidate commit itself; the delta is one docs file.",
+      "Historical PR-27 result remains 11/12 by design; current semantic C0 acceptance is separately recorded as 12/12 under the owner disposition.",
+      "OBS-FS-ID-1 is a documented non-blocking freestanding observability limitation under A27-3; no mandatory runtime dependency is introduced.",
+      "Guarantee-floor matrix is complete as a 30-cell record; seven opt-in-runtime cells are DEFERRED_NOT_IMPLEMENTED under OD-STAGE-B-FINAL-CLOSURE-01 and are not execution-qualified.",
       "Evidence logs are local files outside the repository and are not committed.",
-      "Common-foundation unit tests in src/layout.rs and tests/core_array_stage1.rs are not in the focused log.",
-      "Independent technical audit is PENDING and the owner signature is not recorded."
+      "Consolidated independent technical audit and owner closure signature remain pending."
     ],
     "release_or_publication": false
   },
   "next_evidence_requirements": [
-    "resolve or owner-dispose the PR-27 C0-B-01C block, the NQ gap and the freestanding runtime-ID gap",
-    "HG-1..HG-7 evaluation for M13 with evidence",
-    "fuzz, property, NR-3 and full-integrity runs at the candidate",
-    "one consolidated independent technical audit at a frozen candidate",
-    "owner signature"
+    "refresh HG-1..HG-7 qualification and CPB-3 evidence against the amended final governance candidate",
+    "obtain one consolidated independent technical audit under D19 against the final frozen candidate and retain historical CHANGES_REQUIRED dispositions",
+    "owner closure signature"
   ],
   "boundary": "This manifest is a reconciled evidence-candidate record linking the planning record to the implementation evidence at the frozen candidate. It does not claim MEM-B, Stage B or CPB-2L closure, and does not authorize PR-30, release or publication.",
   "historical_state": {

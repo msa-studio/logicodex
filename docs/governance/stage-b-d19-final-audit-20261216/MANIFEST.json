@@ -1,0 +1,28 @@
+{
+  "record_type": "STAGE_B_D19_FINAL_AUDIT_ARCHIVE",
+  "schema": "logicodex.stage_b.d19_final_audit_archive.v1",
+  "decision_id": "OD-STAGE-B-FINAL-ACCEPTANCE-01",
+  "audit_date": "2026-12-16",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "auditor": "HambaAdy",
+  "source_workspace": "/home/msastudio/independent-audit/hambaady/stage-b/run-20261215-HambaAdy",
+  "canonical_report": {
+    "path": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report.md.gz",
+    "sha256": "a1c4b3beb23939bb92bf70b48f9d66839036d4d0135dc139495f0e3d6c31874d",
+    "bytes": 4946,
+    "original_source_sha256": "5be6fe67be3144628ed9a601943af0e286ca48fc9a0146423e741ee7875f4d71",
+    "original_source_bytes": 12099
+  },
+  "supporting_artifacts": [],
+  "source_integrity_note": "Files were copied byte-for-byte from the observed HambaAdy audit workspace; the source workspace path is retained as provenance, while repository-relative copies are canonical for review.",
+  "readable_report": {
+    "path": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report-readable.md",
+    "sha256": "2b0c64f798a3352173bb919547688b848d59104684b0b37792d761ef039b8557",
+    "bytes": 12089
+  },
+  "supporting_bundle": {
+    "path": "docs/governance/stage-b-d19-final-audit-20261216/D19-supporting-artifacts-20261216.tar.gz",
+    "sha256": "44e77516f21324e52acb78842c1ffbdf8ebc9e6cec71a5799a8a0dd85e95a5ef",
+    "bytes": 89839009
+  }
+}

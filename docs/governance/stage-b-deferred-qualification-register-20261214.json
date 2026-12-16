@@ -1,0 +1,85 @@
+{
+  "record_type": "STAGE_B_DEFERRED_QUALIFICATION_REGISTER",
+  "schema": "logicodex.stage_b.deferred_qualification.v1",
+  "decision_id": "OD-STAGE-B-FINAL-CLOSURE-01",
+  "status": "ACTIVE_REGISTER_NO_ITEM_SILENTLY_DROPPED",
+  "authority": {
+    "master_roadmap": "docs/architecture/master-roadmap.md",
+    "current_authority": "docs/architecture/current-authority.md",
+    "master_decisions_pr_plan": "docs/governance/stage-b-master-decisions-and-pr-plan.md",
+    "replan_r2": "docs/governance/stage-b-remaining-work-replan-r2.md",
+    "rfc_b_mem": "docs/architecture/rfc-stage-b-memory-model.md",
+    "hg_cs4": "docs/governance/stage-b-mem-b-hg-qualification-20261213.json",
+    "closure_predicates": "docs/governance/stage-b-memory-track-closure.json",
+    "guarantee_floor": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json",
+    "nq_evidence_contract": "docs/governance/stage-b-mem-b-nq-qualification-20261213.json",
+    "supplementary_manifest": "research/prototypes/mem_b_supplementary_qualification/manifest.json",
+    "implementation_manifest": "docs/governance/stage-b-implementation-evidence-manifest.json"
+  },
+  "rules": [
+    "Deferred means not execution-qualified; it is never PASS evidence.",
+    "Every deferred item retains its original requirement, rationale, risk, future milestone and activation prerequisites.",
+    "A deferred item may not weaken an implemented-profile safe-code guarantee.",
+    "No deferred item authorizes production implementation during Stage B closure.",
+    "Historical evidence and original decisions remain preserved; this register is an explicit supersession/applicability record."
+  ],
+  "items": [
+    {
+      "id": "DQ-NQ03-32BIT-EXEC",
+      "requirement": "Actual 32-bit execution of target propagation, layout and emitted object behavior.",
+      "rationale": "Stage B mandatory execution boundary is implemented Linux x86_64 hosted-core/freestanding; 32-bit static target-layout and representation checks remain mandatory where supported, but actual 32-bit execution is not required by the amended delivery.",
+      "risk": "A 32-bit-specific backend or ABI defect may remain undiscovered.",
+      "responsible_future_milestone": "Future target-qualification milestone after owner authorization; not MOD-BC or Stage C by implication.",
+      "activation_prerequisites": ["owner authorization", "supported 32-bit toolchain and runner", "target-specific compiler provenance", "target-layout and ABI corpus", "reproducible execution evidence", "impact review against M13/M00"],
+      "current_classification": "DEFERRED_OUT_OF_SCOPE_EXECUTION",
+      "evidence_preserved": ["docs/governance/stage-b-mem-b-nq-qualification-20261213.json", "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json"]
+    },
+    {
+      "id": "DQ-NQ04-INACTIVE-LAYOUT",
+      "requirement": "Exhaustive arithmetic qualification for inactive packed-layout and other unsupported layout capabilities.",
+      "rationale": "Material checked layout arithmetic reachable in the implemented compiler is qualified by focused overflow, alignment, collection and nested-layout tests. Unsupported inactive capabilities need not be implemented for Stage B closure.",
+      "risk": "Future activation could expose arithmetic, padding or representation defects in the inactive capability.",
+      "responsible_future_milestone": "Future layout-capability milestone before any packed-layout or equivalent feature activation.",
+      "activation_prerequisites": ["owner-approved capability scope", "implemented feature path", "complete arithmetic boundary matrix", "nested aggregate and representation tests", "negative-control overflow tests"],
+      "current_classification": "DEFERRED_NOT_IMPLEMENTED",
+      "evidence_preserved": ["docs/governance/stage-b-mem-b-nq-qualification-20261213.json", "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json"]
+    },
+    {
+      "id": "DQ-NQ06-UNSUPPORTED-ABI",
+      "requirement": "Unsupported ABIs and Stage C external C interoperability.",
+      "rationale": "Stage B qualifies supported scalar and aggregate Logicodex call/return paths only. Stage C C-FFI and unsupported ABIs are explicitly outside this closure.",
+      "risk": "Interop assumptions may be incorrectly reused before a separate ABI contract exists.",
+      "responsible_future_milestone": "Stage C ABI/FFI milestone after MOD-BC and explicit RFC/owner authorization.",
+      "activation_prerequisites": ["ABI RFC approval", "capability policy", "target matrix", "external-ABI fixtures", "calling-convention and representation evidence", "independent review"],
+      "current_classification": "DEFERRED_OUT_OF_SCOPE",
+      "evidence_preserved": ["docs/governance/stage-b-master-decisions-and-pr-plan.md", "docs/governance/stage-b-mem-b-nq-qualification-20261213.json"]
+    },
+    {
+      "id": "DQ-NQ10-NONHOST-EXEC",
+      "requirement": "Actual non-host native execution comparison beyond Linux x86_64 hosted-core/freestanding.",
+      "rationale": "The amended mandatory execution boundary is Linux x86_64. Host/freestanding normalized comparison is retained where it satisfies the contract; non-host execution is not claimed.",
+      "risk": "OS/architecture-specific lowering or runtime divergence may remain undiscovered.",
+      "responsible_future_milestone": "Future multi-target qualification milestone with explicit target support claim.",
+      "activation_prerequisites": ["owner-approved target support claim", "target runner/toolchain", "same corpus on each target", "normalized observable-semantics contract", "per-target artifact and execution evidence"],
+      "current_classification": "DEFERRED_OUT_OF_SCOPE_EXECUTION",
+      "evidence_preserved": ["docs/governance/stage-b-mem-b-nq-qualification-20261213.json", "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json"]
+    },
+    {
+      "id": "DQ-HG3-OPTIN-RUNTIME",
+      "requirement": "Execution qualification of the unimplemented opt-in runtime profile across the seven runtime-dependent guarantee-floor cells.",
+      "rationale": "The profile is intentionally unimplemented. Its approved design guarantee floor remains recorded, while unavailable runtime evidence is deferred and fail-closed applicability is preserved.",
+      "risk": "Future runtime mechanisms could alter ownership, failure, stack or aliasing behavior if activated without requalification.",
+      "responsible_future_milestone": "Future opt-in-runtime activation milestone; not part of current Stage B closure.",
+      "activation_prerequisites": ["owner authorization", "runtime implementation", "profile-specific deterministic failure tests", "fail-closed unsupported-construct checks", "full seven-cell revalidation", "independent audit of profile activation"],
+      "current_classification": "DEFERRED_NOT_IMPLEMENTED",
+      "affected_cells": ["array_slice_out_of_bounds", "text_capacity_range_boundary_byte", "use_after_free", "double_free", "uninitialized_read", "alias_violation", "stack_exhaustion"],
+      "evidence_preserved": ["docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json", "docs/governance/stage-b-mem-b-hg-qualification-20261213.json"]
+    }
+  ],
+  "integrity": {
+    "item_count": 5,
+    "opt_in_runtime_cell_count": 7,
+    "unresolved_unregistered_deferred_items": [],
+    "owner_signature": "PENDING"
+  }
+}

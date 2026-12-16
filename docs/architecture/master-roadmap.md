@@ -65,7 +65,7 @@ section only orients readers.
   aarch64 qualified (`publish=false`), record
   `docs/governance/macos-qualification-closure.json`. This is workflow
   qualification, not a release.
-- **Stage B / CPB-2L:** `NOT_STARTED` and not closed. Planning and
+- **Stage B / CPB-2L:** `CLOSED` for the owner-approved implemented boundary; MEM-B and CPB-3 closure records are canonical. MOD-BC is the next gated milestone after post-merge verification. Planning and
   implementation are authorized only through a separate bounded PR
   (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2
   remains open until CPB-2L closes.

@@ -1,0 +1,33 @@
+{
+  "record_type": "SUPPLEMENTARY_C0_CURRENT_SEMANTIC_ACCEPTANCE",
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_candidate_sha": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "baseline_sha": "f89a0668eefa8d4859d98d1907ae8a1d62113c2d",
+  "historical_harness": {
+    "results": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-candidate-results.json",
+    "historical_acceptance": "11/12",
+    "historical_mismatch": "C0-B-01C",
+    "historical_output": "0\n257\n",
+    "preserved": true
+  },
+  "supplementary_current_semantics": {
+    "method": "Reuse the exact-candidate 11 accepted C0 rows without normalization and replace only C0-B-01C historical comparison with the owner-approved semantic disposition, then verify the fixture directly against canonical BOOL behavior.",
+    "case_count": 12,
+    "accepted": 12,
+    "current_semantic_acceptance": "12/12",
+    "overridden_case": "C0-B-01C",
+    "semantic_output": "0\n1\n",
+    "semantic_exit": 0,
+    "fixture": "examples/01c_boolean.ldx",
+    "fixture_sha256": "0988b8ee30b2f336f620e18d3ae0d65cbb422f422188add27b36940cd3b13f0d",
+    "evidence": [
+      "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/bool-example-run-20261213.log",
+      "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/bool-regression-20261213.log",
+      "docs/governance/stage-b-c0-b-01c-owner-disposition-20261213.json"
+    ],
+    "unrelated_mismatches_suppressed": false
+  },
+  "verdict": "PASS_CURRENT_SEMANTICS_HISTORICAL_11_OF_12_PRESERVED",
+  "limitation": "This record does not rewrite research/prototypes/c0_corpus/manifest.json or the historical PR-27 result."
+}

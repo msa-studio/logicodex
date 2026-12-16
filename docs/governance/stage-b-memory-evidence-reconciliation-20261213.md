@@ -1,8 +1,9 @@
 # Logicodex Stage B — MEM-B closure-evidence reconciliation (Option A)
 
 **Date:** 2026-12-13
-**Worktree HEAD at authoring:** `5ab99b9dea218fb7109e19429e9363bd930581fe` (docs-only blocker clarification on top of the candidate)
-**Frozen technical candidate SHA:** `4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9` (PR #192 merge commit, `origin/main`)
+**Worktree HEAD at authoring:** `7e038819f6cd32081d74741a28282fcb208154e9` (PR #193 governance merge on `origin/main`)
+**Frozen technical candidate SHA:** `4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9` (PR #192 merge commit)
+**Governance candidate SHA:** `7e038819f6cd32081d74741a28282fcb208154e9` (PR #193 merge commit)
 **Record type:** reconciliation of stale authority records; MEM-B closure **candidate** evidence.
 
 ## 1. Status and non-claims
@@ -11,7 +12,7 @@ This document reconciles stale authority and evidence records and prepares MEM-B
 
 - MEM-B is **not closed**. `docs/governance/stage-b-memory-track-closure.json` has status `CANDIDATE_NOT_CLOSED`.
 - Stage B / CPB-2L is **not closed**. MOD-BC and Stage C are not started.
-- The independent technical audit is `PENDING`. The owner signature is `null` / `PENDING` and is not fabricated.
+- The independent technical audit completed with verdict `CHANGES_REQUIRED`; the owner signature is `null` / `PENDING` and is not fabricated.
 - No release, push, merge, PR creation, or audit commissioning is authorized by this document.
 
 ## 2. Authorization: owner Option A directive
@@ -94,6 +95,8 @@ Focused suite, taken from the log `test result` lines:
 
 **Count note.** These are the exact `Running`/`test result` lines from `focused-retry-20261213.log`: 212 passed and 0 failed across 14 suites. The log is authoritative; no other suite is counted here.
 
+**Qualification batch at governance candidate `7e038819f6cd32081d74741a28282fcb208154e9`.** `/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log` records 19 suites, all wrapper exit codes `0`, and all 19 final test-result lines with `0 failed`. The executed suites include `property_affine` (256 cases), `property_text` (256 sequences / 16 programs), `no_unknown_after_gate`, `nr3_enforcement`, `nr3_language_catalog`, `scalar_boundary_matrix_record`, `p0_hardening_closure_matrix`, `p0_type_checking`, `core_array_stage1`, `fuzz_pipeline_parity`, `freestanding_v144_gaps`, `lg_gate_target_agreement`, `diag_identity_freeze`, B-Q1, `m13_soundness_sweep`, `m13_affine_stage1`, `m13_owned_text`, `m13_pass_modes`, and `cpb_fixed_array_boundary`. This advances exact-candidate test evidence but does not by itself satisfy HG-1..HG-7, the C0 acceptance predicate, or the independent-audit/owner-signature gates.
+
 **PR-27 notes.**
 
 - The fresh run's `freestanding_runtime_ids` is `NOT_YET_VERIFIED` because the harness observes SIGILL (`llvm.trap`) but does not prove the runtime ID survives into the artifact. The PR-27c changelog entry records the D1 freestanding aggregate as `PASS` by static IR/objdump attribution, with runtime-ID distinguishability on freestanding out of Stage B scope (`OBS-FS-ID-1`). These are different evidence bases; this reconciliation does not merge them and does not claim the fresh run passes that aggregate.
@@ -120,7 +123,7 @@ Authority for the predicate list is `stage-b-remaining-work-replan-r2.md` sectio
 |---|---|---|
 | MEMB-1a | Memory decisions D5–D16 `IN_FORCE` | PASS |
 | MEMB-1b | RFC-B-MEM statuses consistent | NOT_TESTED |
-| MEMB-2 | HG-1..HG-7 PASS for M13 with evidence (CS-4) | NOT_TESTED |
+| MEMB-2 | HG-1..HG-7 PASS for M13 with evidence (CS-4) | BLOCKED |
 | MEMB-3a | Floor table fully evidenced | NOT_TESTED |
 | MEMB-3b | D14 implemented and tested | PASS |
 | MEMB-3c | F-TXT-001 test passing | PASS |
@@ -142,13 +145,13 @@ Authority for the predicate list is `stage-b-remaining-work-replan-r2.md` sectio
 | EXTRA-4 | Common-foundation F-LO-001, F-LO-002, F-ARR-001, F-REP-001 | PASS |
 | EXTRA-5 | F-LEG-001 | NOT_APPLICABLE |
 
-Among the MEMB rows, nine are `NOT_TESTED` (1b, 2, 3a, 4, 5, 6e, 6f, 7b, 8) and three are `BLOCKED` (6a, 6d, 9). The candidate is therefore not closable on this evidence. Remaining work (not authorized here): resolve C0 `C0-B-01C`, close the NQ and freestanding runtime-ID gaps or record an owner decision for them, run the HG-1..HG-7 evaluation, run fuzz/property and NR-3 checks at the candidate, then commission the consolidated audit and obtain the owner signature.
+Among the MEMB rows, six are `NOT_TESTED` (1b, 3a, 4, 6e, 6f, 8) and four are `BLOCKED` (2, 6a, 6d, 9). The qualification and fuzz/property evidence now passes for the executed suites, NR-3 enforcement is PASS, and a current HG matrix records six design/empirical rows PASS with HG-3 BLOCKED. The candidate remains not closable because PR-27 has unresolved C0/NQ/freestanding classifications and the independent-audit/owner-signature gate is not complete. Remaining work: resolve or owner-govern the PR-27 limitations, complete the floor/rejection/defect-pin qualification, then commission the consolidated audit and obtain the owner signature.
 
-## 8. Files changed by this reconciliation
+## 8. Files changed by this qualification update
 
-- NEW `docs/governance/stage-b-memory-evidence-reconciliation-20261213.md` (this file)
-- `docs/governance/stage-b-implementation-evidence-manifest.json` (reconciled; old values kept under `historical_state`)
-- NEW `docs/governance/stage-b-memory-track-closure.json` (`CANDIDATE_NOT_CLOSED`)
-- `CHANGELOG.md` (one SR-4 entry for PR #192)
+- `docs/governance/stage-b-memory-evidence-reconciliation-20261213.md` (updated candidate binding, qualification result and audit disposition)
+- `docs/governance/stage-b-implementation-evidence-manifest.json` (updated candidate binding, raw-run summaries and limitations)
+- `docs/governance/stage-b-memory-track-closure.json` (updated predicate results and audit disposition)
+- `docs/governance/stage-b-mem-b-hg-qualification-20261213.json` (current HG matrix; overall `BLOCKED`)
 
-No change to `src/**`, `tests/**`, `research/**`, RFC historical sections, `current-authority.md`, the master roadmap, or any owner or historical decision record. `current-authority.md` still needs an owner-approved update before any current-state reading changes; that is outside this scope.
+The earlier PR #193 governance candidate also contains the historical SR-4 `CHANGELOG.md` entry; `CHANGELOG.md` is not changed by this qualification update. No change to `src/**`, `tests/**`, `research/**`, RFC historical sections, `current-authority.md`, the master roadmap, or any owner or historical decision record. `current-authority.md` still needs an owner-approved update before any current-state reading changes; that is outside this scope.
