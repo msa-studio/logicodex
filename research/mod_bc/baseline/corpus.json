@@ -742,8 +742,8 @@
     {
       "path": "tests/fixtures/stage_b_integration/README.md",
       "category": "support",
-      "bytes": 6404,
-      "sha256": "6cc38faa85bf98308cfc610393f98148ca7bf9f7bf6b73813d3a759a30546077"
+      "bytes": 6399,
+      "sha256": "3aa638ca3d307eac045dccb3f2488aa3b4beb06ca38ad00dc97984360bdce43a"
     },
     {
       "path": "tests/fixtures/stage_b_integration/data/p05_input.txt",
