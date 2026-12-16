@@ -7,7 +7,7 @@ Validates Tier 1 (G1-G5), Tier 2 (G6-G10), and Tier 3 (G11-G15):
   - Architecture-specific features are correct
   - Integration points are wired up
 
-Usage: python3 scripts/validate_v144_freestanding.py
+Usage: python3 scripts/validators/tier_c_stress/validate_freestanding.py
 """
 
 import os, sys
