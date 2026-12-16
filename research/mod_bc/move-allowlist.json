@@ -1,0 +1,24 @@
+{
+  "schema": "mod-bc-move-allowlist-v1",
+  "bootstrap_paths": [
+    "research/mod_bc/allowed-edges.json",
+    "research/mod_bc/baseline/README.md",
+    "research/mod_bc/baseline/corpus.json",
+    "research/mod_bc/baseline/digest.json",
+    "research/mod_bc/baseline/env.json",
+    "research/mod_bc/baseline/perf.json",
+    "research/mod_bc/baseline/records.jsonl",
+    "research/mod_bc/corpus-spec.json",
+    "research/mod_bc/move-allowlist.json",
+    "scripts/dev/mod_bc_baseline.sh",
+    "scripts/dev/verify_move_only.py",
+    "tests/architecture_fitness.rs",
+    "tests/mod_bc_equivalence.rs",
+    "tests/support/mod_bc_capture.inc"
+  ],
+  "strict": {
+    "move_paths": [],
+    "policy_paths": ["research/mod_bc/allowed-edges.json"]
+  },
+  "ignore_untracked": [".hermes/"]
+}
