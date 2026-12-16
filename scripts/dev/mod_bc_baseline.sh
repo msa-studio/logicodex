@@ -16,6 +16,7 @@ cd "$ROOT"
 SOURCE_REVISION="d5e54ddc13197899c8f5d3f59571ba29d7f8ae48"
 BASE_DIR="research/mod_bc/baseline"
 SPEC="research/mod_bc/corpus-spec.json"
+HARNESS_LOCK="research/mod_bc/harness-lock.json"
 LLVM_PREFIX="${LOGICODEX_LLVM_PREFIX:-$HOME/.cache/logicodex-llvm-23.1.7}"
 MEMBERS=(corpus.json env.json records.jsonl perf.json)
 ALLOW_DIRTY=("$BASE_DIR/corpus.json" "$BASE_DIR/env.json" "$BASE_DIR/records.jsonl" "$BASE_DIR/perf.json" "$BASE_DIR/digest.json")
@@ -145,6 +146,38 @@ perf_run() { # out_json
     local rc=$?; [[ $rc -eq 124 || $rc -eq 137 ]] && blocked "TIMEOUT: perf exceeded 900s"; return "$rc"; }
 }
 
+# Fail closed unless the lock lists exactly the canonical harness files with matching SHA-256.
+harness_lock_check() { # canonical-path...
+  local msg
+  msg="$(python3 - "$HARNESS_LOCK" "$HARNESS_REVISION" "$@" <<'PY'
+import hashlib, json, os, re, sys
+lock, rev, canon = sys.argv[1], sys.argv[2], sys.argv[3:]
+def drift(what):
+    print(f"HARNESS-DRIFT: {what}"); sys.exit(1)
+def no_dups(pairs):
+    d = {}
+    for k, v in pairs:
+        if k in d: drift("lock")
+        d[k] = v
+    return d
+try:
+    doc = json.load(open(lock, encoding="utf-8"), object_pairs_hook=no_dups)
+except (OSError, ValueError):
+    drift("lock")
+if not isinstance(doc, dict) or doc.get("schema") != "mod-bc-harness-lock-v1" \
+        or doc.get("baseline_harness_revision") != rev or not isinstance(doc.get("files"), dict):
+    drift("lock")
+files = doc["files"]
+for p in sorted(set(canon) ^ set(files)): drift(p)
+for p in sorted(canon):
+    h = files[p]
+    if not (isinstance(h, str) and re.fullmatch(r"[0-9a-f]{64}", h)): drift(p)
+    if os.path.islink(p) or not os.path.isfile(p): drift(p)
+    if hashlib.sha256(open(p, "rb").read()).hexdigest() != h: drift(p)
+PY
+  )" || die "${msg:-HARNESS-DRIFT: lock}"
+}
+
 # ---------------------------------------------------------------- commands
 cmd_record() {
   MODE=record
@@ -181,9 +214,21 @@ cmd_verify() {
   require_clean
   local pre; pre="$(state)"
   for m in "${MEMBERS[@]}" digest.json README.md; do [[ -f "$BASE_DIR/$m" ]] || die "baseline member missing: $m"; done
-  HARNESS_REVISION="$(python3 -c 'import json;print(json.load(open("'"$BASE_DIR"'/env.json"))["harness_revision"])')"
-  git cat-file -e "$HARNESS_REVISION^{commit}" 2>/dev/null || die "harness_revision $HARNESS_REVISION not in history"
-  git diff --quiet "$HARNESS_REVISION" -- . ":(exclude)$BASE_DIR" || die "non-baseline tree differs from harness_revision $HARNESS_REVISION"
+  # Direct harness files executed or read by the capture path. Corpus inputs and
+  # source under test are pinned by the baseline records/manifest, not listed here.
+  local canonical=(
+    scripts/dev/mod_bc_baseline.sh
+    scripts/dev/install_llvm_pinned.sh
+    tests/mod_bc_equivalence.rs
+    tests/support/mod_bc_capture.inc
+    research/mod_bc/corpus-spec.json
+    toolchain/llvm.lock.json
+  )
+  HARNESS_REVISION="$(python3 -c 'import json;print(json.load(open("'"$BASE_DIR"'/env.json"))["harness_revision"])' 2>/dev/null)" || HARNESS_REVISION=""
+  [[ "$HARNESS_REVISION" =~ ^[0-9a-f]{40}$ ]] || die "HARNESS-DRIFT: lock"
+  git cat-file -e "$HARNESS_REVISION^{commit}" 2>/dev/null \
+    || echo "note: harness_revision $HARNESS_REVISION not in local history (provenance only)" >&2
+  harness_lock_check "${canonical[@]}"
   pinned_llvm
   digest_json "$BASE_DIR" | cmp -s - "$BASE_DIR/digest.json" || die "digest.json does not match baseline members"
   python3 - "$BASE_DIR/perf.json" "$SPEC" <<'PY' || die "perf.json schema/identity check failed"

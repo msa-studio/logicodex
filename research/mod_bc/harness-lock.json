@@ -1,0 +1,15 @@
+{
+  "schema": "mod-bc-harness-lock-v1",
+  "baseline_harness_revision": "1e84151c4c9471480dcd04a098cb0de6b2af7387",
+  "merged_revision": "cc00e4b24e7f1db5ee3d73586b90c99d33cbd936",
+  "content_identity_proof": "git diff 1e84151 cc00e4b -- . ':(exclude)research/mod_bc/baseline' is empty",
+  "files": {
+    "research/mod_bc/corpus-spec.json": "0de75c364cb5945ae489a15fb3a8eec4d46bcbecb96b0ee1be3d2c6e67bfd58a",
+    "scripts/dev/install_llvm_pinned.sh": "00581fe81e2c3fae551ffaf4abb7f99064268304634c35c8d43a06066a617368",
+    "scripts/dev/mod_bc_baseline.sh": "80b9ef9414023cec6df96ae922d36639567e1abf134eb3577959daf793687478",
+    "tests/mod_bc_equivalence.rs": "5cd6f8f0b28b1901bce727bfb34f7ec73189a9e2fcd234a52931cecc011c1e59",
+    "tests/support/mod_bc_capture.inc": "22382a23b0292a32f8ee1e94ab6f55cae78b44936bc8dad3b497bf04edc8bfa8",
+    "toolchain/llvm.lock.json": "9b6080ab40f1ce195265c1835788e7f1d9566282e95278bfe50ff17632a83906"
+  },
+  "updates": []
+}
