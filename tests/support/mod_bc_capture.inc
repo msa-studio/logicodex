@@ -326,7 +326,7 @@ fn ir_header(line: &str, rel: &str) -> String {
 }
 
 // ------------------------------------------------------------ CLI parsing
-/// Parse `code:` / `span:` / message blocks of `format_v130_diagnostic`.
+/// Parse `code:` / `span:` / message blocks of `format_diagnostic`.
 pub fn parse_cli_diags(text: &str, rel: &str, class: &str) -> Result<Vec<DiagRec>, String> {
     let mut out: Vec<DiagRec> = Vec::new();
     let mut message: Vec<String> = Vec::new();
@@ -595,7 +595,7 @@ pub fn lex_parse(source: &str) -> Result<logicodex::ast::Program, Gate> {
         .tokenize()
         .map_err(|e| Gate::Lexical(e.to_string()))?;
     Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .map_err(|e| Gate::Parse(e.to_string()))
 }
@@ -698,7 +698,7 @@ fn target_class(target: &str, triple: &str) -> Result<TargetClass, String> {
     })
 }
 
-/// Same sequence and inputs as `v130_validate_file` (see `cli_wiring_proof`).
+/// Same sequence and inputs as `validate_file` (see `cli_wiring_proof`).
 pub fn gate_check(file: &Path, target: &str, grant: &[String]) -> Gate {
     let source = match std::fs::read_to_string(file) {
         Ok(s) => s,
@@ -783,14 +783,14 @@ pub fn cli_wiring_proof(main_rs: &str) -> Result<&'static str, String> {
         .nth(1)
         .and_then(|a| a.split("Some(Commands::Test").next())
         .ok_or("PROOF: Check arm not found")?;
-    if !arm.contains("v130_validate_file(") {
-        return Err("PROOF: Check arm no longer calls v130_validate_file".into());
+    if !arm.contains("validate_file(") {
+        return Err("PROOF: Check arm no longer calls validate_file".into());
     }
     let body = main_rs
-        .split("fn v130_validate_file(")
+        .split("fn validate_file(")
         .nth(1)
         .and_then(|b| b.split("\nfn ").next())
-        .ok_or("PROOF: v130_validate_file not found")?;
+        .ok_or("PROOF: validate_file not found")?;
     let ctx = body
         .find("semantic_gate::SemanticContext")
         .ok_or("PROOF: SemanticContext construction missing")?;
@@ -803,7 +803,7 @@ pub fn cli_wiring_proof(main_rs: &str) -> Result<&'static str, String> {
     if body.contains("semantic::Analyzer") {
         return Err("PROOF: legacy Analyzer referenced".into());
     }
-    Ok("check-arm>v130_validate_file>SemanticContext.check_lowered_module")
+    Ok("check-arm>validate_file>SemanticContext.check_lowered_module")
 }
 
 // ------------------------------------------------------------ spec / drift

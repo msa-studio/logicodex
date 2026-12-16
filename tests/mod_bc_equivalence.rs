@@ -844,7 +844,7 @@ fn cli_gate_projection_and_severity_rule() {
 fn cli_wiring_proof_markers() {
     let main = fs::read_to_string(root().join("src/main.rs")).unwrap();
     assert!(cli_wiring_proof(&main).is_ok());
-    assert!(cli_wiring_proof(&main.replace("v130_validate_file(", "other_validate(")).is_err());
+    assert!(cli_wiring_proof(&main.replace("validate_file(", "other_validate(")).is_err());
     assert!(cli_wiring_proof(
         &main.replace(".check_lowered_module(&lowered)", ".check_other(&lowered)")
     )

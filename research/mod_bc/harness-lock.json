@@ -7,9 +7,19 @@
     "research/mod_bc/corpus-spec.json": "0de75c364cb5945ae489a15fb3a8eec4d46bcbecb96b0ee1be3d2c6e67bfd58a",
     "scripts/dev/install_llvm_pinned.sh": "00581fe81e2c3fae551ffaf4abb7f99064268304634c35c8d43a06066a617368",
     "scripts/dev/mod_bc_baseline.sh": "80b9ef9414023cec6df96ae922d36639567e1abf134eb3577959daf793687478",
-    "tests/mod_bc_equivalence.rs": "5cd6f8f0b28b1901bce727bfb34f7ec73189a9e2fcd234a52931cecc011c1e59",
-    "tests/support/mod_bc_capture.inc": "22382a23b0292a32f8ee1e94ab6f55cae78b44936bc8dad3b497bf04edc8bfa8",
+    "tests/mod_bc_equivalence.rs": "6afc3664e314508effdc4da68766317a9e810b34c172e6bff2117e1b197c3f45",
+    "tests/support/mod_bc_capture.inc": "c0996d407b122ab0538a4515d46f6d5a6bd8359aacf66a1c35af0f2eb5990a2e",
     "toolchain/llvm.lock.json": "9b6080ab40f1ce195265c1835788e7f1d9566282e95278bfe50ff17632a83906"
   },
-  "updates": []
+  "updates": [
+    {
+      "pr": 0,
+      "commit": "pending",
+      "reason": "MOD-LV1 (OD-MOD-BC-A-MOD-1, D-MOD-8): follow the legacy release-name renames in the source-proof strings (v130_validate_file -> validate_file, format_v130_diagnostic -> format_diagnostic, CompilerPipeline::V130 -> CompilerPipeline::Hir); no change to captured records",
+      "files": [
+        "tests/mod_bc_equivalence.rs",
+        "tests/support/mod_bc_capture.inc"
+      ]
+    }
+  ]
 }
