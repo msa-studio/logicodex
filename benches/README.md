@@ -1,4 +1,4 @@
-# Logicodex v1.45 — Quantitative Benchmark Suite
+# Logicodex — Quantitative Benchmark Suite
 
 ## The Deterministic Benchmark Framework
 
@@ -64,17 +64,10 @@ benches/
 
 1. Write benchmark in appropriate layer directory
 2. Add expected values to `BASELINE.json`
-3. Update `validate_v145_benchmarks.py` (Tier C validator)
-4. Run `compare_baseline.py` to verify
+3. Run `compare_baseline.py` to verify
 
 ## CI Integration
 
-Tier C validator runs on every PR:
-```bash
-python3 scripts/validators/tier_c_stress/validate_v145_benchmarks.py
-```
-
-Full benchmark suite runs nightly:
-```bash
-cd benches/harness && bash run_all.sh --compare
-```
+Benchmarks are not run by CI. Run them locally with `make bench` (quick) or
+`make bench-full`, and compare the results with
+`benches/harness/compare_baseline.py`.
