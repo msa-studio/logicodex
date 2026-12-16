@@ -1,0 +1,7 @@
+
+running 3 tests
+test core_bool_truthiness_helpers ... ok
+test core_bool_with_core_assert ... ok
+test core_bool_logic_helpers ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s

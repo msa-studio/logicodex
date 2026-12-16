@@ -1,3 +1,4 @@
+- Stage B formal closure (2026-12-16, owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01`). Archived HambaAdy D19 final audit (`TA-01`..`TA-06` satisfied; MEM-B, CPB-3 and Stage B Technical PASS; zero open technical findings), recorded owner acceptance, closed MEM-B/PR-29 and CPB-3/PR-30 in sequence, and preserved accepted limitations/deferrals. MOD-BC is the next milestone after post-merge integrity and CI verification; no release is claimed.
 ## Unreleased
 
 ### Fixed
@@ -5,6 +6,8 @@
 - DOC-1 A-DOC1-2 refreshes the exact Linux LLVM pin from the obsolete apt.llvm.org patch to the currently served LLVM 23.1.8 across CI/release checks, hygiene expectations, cache keys and current-toolchain docs; MacPorts `llvm-23` remains at 23.1.6 as accepted residual R-TC-1.
 
 ### Added
+
+- Stage B technical acceptance reset (2026-12-15, owner decision `OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01`). Single decision record, TA-01..TA-06 crosswalk with current-scope NQ/floor matrix, CPB-3 predecessor compatibility record (grounded in `CPB3-1`), and NQ-07 1001-1005 guard-reachability inspection. `closure_gate.py` now evaluates `technical_evidence_ready`, `independent_audit_accepted` and `formal_closure_eligible` independently, accepts any LLVM `23.1.x`, adjudicates the historical raw NQ record through the validated crosswalk, classifies findings `OPEN_TECHNICAL`/`POST_AUDIT_ADMIN`, and keeps the synthetic guard and `formal_closure: false`. The generated compiler binary moved out of the scanned `results/` tree to an artifact root with original evidence hashes preserved (`runner.py --artifact-root`); added `tests/layout_checked_arithmetic_inventory.rs` (NQ-04 inventory gaps) and completed `tests/cpb3_api_freeze.rs` item coverage. No production source change; formal closure, owner signature and independent audit remain pending.
 
 - PR-192 remediation (2026-12-13, merge commit `4d73ae2`). Fixed array-valued struct-field lowering and import plus explicit-main duplicate-main synthesis; added regression tests. PR CI and Gatekeeper passed, and post-merge CI run `49088389507` passed all five jobs. This entry records technical remediation only; MEM-B and Stage B closure remain pending independent audit and owner approval.
 

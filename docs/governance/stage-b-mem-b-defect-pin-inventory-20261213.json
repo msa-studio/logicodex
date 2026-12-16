@@ -1,0 +1,20 @@
+{
+  "record_type": "MEM_B_DEFECT_PIN_INVENTORY",
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "inventory_scope": ["tests/**","src/**","research/**","docs/governance/**","docs/architecture/**","external review records"],
+  "pins": [
+    {"id":"F-REP-001","origin":"docs/governance/stage-b-amendments-a12-2-a13-1.md; PR-13 history","invariant":"LLVM field widths agree with LayoutEngine","status":"RESOLVED_INVERTED","fixing_sha":"0070def","regression":["tests/m13_soundness_sweep.rs F-REP-001 fixed assertion","tests/numeric_widths.rs"],"closure_impact":"positive evidence; no active pin"},
+    {"id":"F-TXT-001","origin":"A12-2; tests/f_txt_001_aggregate_text.rs","invariant":"owned text in aggregates is safe and inline","status":"RESOLVED","fixing_sha":"82692cf","regression":["tests/f_txt_001_aggregate_text.rs"],"closure_impact":"positive evidence"},
+    {"id":"F-ARR-001","origin":"D2/common-controls corpus","invariant":"array bounds are checked without relying on inbounds","status":"RESOLVED","fixing_sha":"2ad6e41","regression":["tests/core_array_stage1.rs","tests/diag_identity_freeze.rs::source_index_out_of_bounds","PR-27 fail_1001"],"closure_impact":"positive evidence"},
+    {"id":"LG-001","origin":"A26b2-1 Q26B2-1..4","invariant":"by-value fixed-array parameters/returns preserve caller isolation and ABI","status":"RESOLVED_INVERTED","fixing_sha":"21be831","regression":["tests/lg001_array_by_value.rs","tests/core_array_stage1.rs","tests/p1b3_array_codegen_barrier.rs"],"closure_impact":"positive evidence; no active pin"},
+    {"id":"NU-3-D1..D3","origin":"A26b3-1/A26b3-2","invariant":"implicit integer conversions are rejected at value-flow boundaries","status":"RESOLVED_INVERTED","fixing_sha":"50f31f6","regression":["tests/p0_type_checking.rs DEFECT-PIN-INVERTED NU-3-D1","tests/diag_identity_freeze.rs"],"closure_impact":"positive rejection evidence"},
+    {"id":"F-SYS-001","origin":"PR-10 syscall correction","invariant":"Linux x86_64 syscall numbers and argument ABI are correct","status":"RESOLVED","fixing_sha":"185d49a","regression":["CHANGELOG.md; current src/os/syscall.rs"],"closure_impact":"historical common-foundation fix, not an active MEM-B pin"},
+    {"id":"C0-B-01C","origin":"PR-27/PR-27c frozen C0 manifest","invariant":"historical baseline output versus current BOOL semantics","status":"OWNER_DISPOSED_BASELINE_DEFECT_FIXED","fixing_sha":null,"regression":["docs/governance/stage-b-c0-b-01c-owner-disposition-20261213.json","docs/governance/stage-b-c0-current-semantic-qualification-20261213.json","tests/f_bool_001_boundaries.rs","examples/01c_boolean.ldx"],"closure_impact":"historical 11/12 preserved; current semantic acceptance separate"},
+    {"id":"OBS-FS-ID-1","origin":"A27-3 section 2","invariant":"freestanding trap numeric ID is not recoverable from trap alone","status":"DOCUMENTED_NON_BLOCKING_OBSERVATION","fixing_sha":null,"regression":["research/prototypes/m13_slice_evidence/README.md","PR-27 freestanding static attribution log"],"closure_impact":"not a Stage B defect or gap under A27-3"}
+  ],
+  "unresolved_active_pins": [],
+  "historical_pins_preserved": true,
+  "status":"PASS_WITH_DOCUMENTED_HISTORICAL_RECORDS",
+  "owner_signature":"PENDING"
+}

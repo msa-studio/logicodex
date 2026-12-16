@@ -1,0 +1,39 @@
+
+running 16 tests
+test conf_census_every_diagnostic_code_is_classified ... ok
+test conf_positive_missing_return_fixed ... ok
+test conf_positive_unique_definitions ... ok
+test conf_positive_let_assign_return ... ok
+test conf_positive_name_and_call ... ok
+test conf_duplicate_definition_bilingual_span_no_artifact ... ok
+test conf_missing_return_bilingual_span_no_artifact ... ok
+test conf_call_arity_bilingual_span_no_artifact ... ok
+test conf_missing_return_partial_if_else_rejected_no_artifact ... ok
+test conf_missing_return_returning_while_rejected_no_artifact ... ok
+test conf_type_mismatch_assign_bilingual_span_no_artifact ... ok
+test conf_type_mismatch_let_bilingual_span_no_artifact ... ok
+test conf_type_mismatch_return_bilingual_span_no_artifact ... ok
+test conf_unknown_function_bilingual_span_no_artifact ... ok
+test conf_unknown_name_bilingual_span_no_artifact ... ok
+test conf_missing_return_rejected_before_codegen_backstop_unreachable ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+
+running 4 tests
+test function_types_are_traversed_through_their_signatures ... ok
+test unknown_producing_probes_are_rejected ... ok
+test inline_channel_programs_are_walked_with_positive_node_counts ... ok
+test no_unknown_type_reaches_codegen_for_the_whole_corpus ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.66s
+
+
+running 5 tests
+test retired_ast_analyzer_is_not_wired_into_main_or_codegen ... ok
+test canonical_semantic_authority_is_explicit ... ok
+test future_reserved_semantic_subsystem_stays_outside_production_wiring ... ok
+test community_paths_do_not_depend_on_enterprise_semantics ... ok
+test dormant_future_reserved_surfaces_are_not_activated ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s

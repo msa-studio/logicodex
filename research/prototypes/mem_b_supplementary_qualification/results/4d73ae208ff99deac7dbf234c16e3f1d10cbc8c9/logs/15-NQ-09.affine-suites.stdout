@@ -1,0 +1,117 @@
+
+running 17 tests
+test array_len_malay_alias_lives_only_in_the_dictionary ... ok
+test constant_index_out_of_range_is_rejected_at_compile_time ... ok
+test array_len_rejects_text_element_arrays_per_fut_29 ... ok
+test array_len_rejects_non_arrays_and_wrong_arity ... ok
+test malay_alias_resolves_to_array_len ... ok
+test array_len_is_a_compile_time_constant ... ok
+test array_len_length_comes_from_the_type_not_the_literal ... ok
+test array_len_does_not_read_or_consume_the_array ... ok
+test array_len_of_let_local_and_ubah_parameter ... ok
+test array_len_preserves_integer_widths ... ok
+test pin_text_element_arrays_stay_rejected_at_codegen ... ok
+test imported_core_array_supports_array_len_and_in_bounds_access ... ok
+test pin_inout_array_parameter_mutates_caller_storage ... ok
+test pin_by_value_array_parameter_is_still_a_codegen_barrier ... ok
+test pin_narrow_integer_array_widths ... ok
+test pin_bounds_failure_is_runtime_1001 ... ok
+test imported_core_array_bounds_failure_is_runtime_1001 ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+
+running 20 tests
+test malay_twin_of_an_option_text_program_lowers_to_identical_hir ... ok
+test conditional_match_leaves_the_scrutinee_maybe_moved ... ok
+test match_consumes_the_scrutinee ... ok
+test none_requires_an_expected_type ... ok
+test match_on_a_borrowed_affine_parameter_is_rejected ... ok
+test option_text_move_then_read_is_use_after_move ... ok
+test builtin_enums_cannot_be_redeclared ... ok
+test scalar_forms_coerce_but_other_instances_do_not ... ok
+test reserved_prefix_is_rejected_for_locals_parameters_and_bindings ... ok
+test user_field_move_from_an_affine_struct_is_still_a_partial_move ... ok
+test freestanding_object_with_option_text_has_no_undefined_symbols ... ok
+test nested_option_constructs_and_matches ... ok
+test generated_match_temporaries_use_the_reserved_prefix ... ok
+test pin_scalar_abi_signatures_and_encoding_are_unchanged ... ok
+test result_i64_io_error_returns_and_matches_both_arms ... ok
+test shift_right_splits_only_in_type_arguments ... ok
+test result_text_error_pair_round_trips_across_a_call ... ok
+test option_text_constructs_returns_matches_and_reads_the_payload ... ok
+test every_io_error_variant_is_constructible_and_matchable ... ok
+test builtin_instances_count_toward_the_256_limit ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.95s
+
+
+running 7 tests
+test primitive_copy_is_accepted ... ok
+test aggregate_copies_in_control_flow_remain_usable ... ok
+test struct_copies_remain_usable ... ok
+test field_and_index_reads_do_not_consume ... ok
+test array_copies_remain_usable ... ok
+test shipped_aggregate_examples_still_check ... ok
+test nested_copy_aggregates_copy ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 22 tests
+test layout_matches_formula_and_llvm_datalayout ... ok
+test malay_names_never_reach_hir_semantic_gate_or_codegen ... ok
+test alias_colliding_with_a_keyword_fails_lexicon_load ... ok
+test print_of_owned_text_is_accepted_since_pr08 ... ok
+test affinity_propagates_to_aggregates_but_copy_structs_stay_copy ... ok
+test literal_append_longer_than_capacity_is_rejected ... ok
+test extern_declarations_with_owned_text_are_rejected ... ok
+test ptr_ffi_declarations_are_unchanged ... ok
+test capacity_bounds_are_validated ... ok
+test storing_affine_text_in_an_aggregate_moves_it ... ok
+test freestanding_guard_traps_and_object_has_no_undefined_symbols ... ok
+test wasm_append_is_rejected_with_an_explicit_message ... ok
+test function_can_build_and_return_text ... ok
+test text_len_reports_byte_length ... ok
+test move_then_read_is_use_after_move ... ok
+test literal_fit_is_measured_in_utf8_bytes ... ok
+test append_within_capacity_updates_length ... ok
+test unsized_str_and_index_failure_are_unchanged ... ok
+test malay_aliases_normalise_in_the_lexer_only ... ok
+test runtime_overflow_exits_70_with_record_1002 ... ok
+test passing_modes_follow_d7 ... ok
+test text_eq_compares_length_and_bytes_across_capacities ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+
+running 15 tests
+test array_literal_moves_its_affine_elements ... ok
+test fields_and_elements_are_always_fully_initialized ... ok
+test locals_cannot_be_declared_without_an_initializer ... ok
+test partial_move_through_sink_ambil_is_rejected ... ok
+test nested_calls_loops_and_reinitialization_stay_accepted ... ok
+test partial_move_out_of_an_array_element_is_rejected ... ok
+test d16_allowed_forms_stay_accepted ... ok
+test inout_of_a_moved_or_maybe_moved_local_is_rejected ... ok
+test returning_an_affine_field_is_rejected ... ok
+test one_local_cannot_be_moved_twice_by_one_construct ... ok
+test two_arguments_from_one_local_are_rejected_when_inout_is_involved ... ok
+test reading_a_local_before_or_outside_its_binding_is_rejected ... ok
+test partial_move_out_of_a_field_is_rejected ... ok
+test no_free_or_drop_construct_exists ... ok
+test f_rep_001_integer_widths_still_collapse_to_i64_in_codegen ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 1 test
+test generated_affine_programs_match_the_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.52s
+
+
+running 1 test
+test generated_text_sequences_match_the_reference_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.63s

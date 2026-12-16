@@ -1,3 +1,7 @@
+## Stage B closure status (2026-12-16)
+
+MEM-B, CPB-3 and Stage B are formally closed for the owner-approved implemented boundary. See `docs/governance/stage-b-memory-track-closure.json`, `docs/governance/stage-b-pr30-evidence-package-20261214.json` and the canonical D19 archive under `docs/governance/stage-b-d19-final-audit-20261216/`. Deferred capabilities remain deferred; MOD-BC follows post-merge verification.
+
 # Logicodex
 +------------------------------------------------------------------+
 |  v0.46.0-alpha — Research-grade systems language prototype       |

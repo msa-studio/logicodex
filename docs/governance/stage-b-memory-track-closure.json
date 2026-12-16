@@ -1,11 +1,11 @@
 {
-  "record_type": "LOGICODEX_STAGE_B_MEMORY_TRACK_CLOSURE_CANDIDATE",
-  "status": "CANDIDATE_NOT_CLOSED",
+  "record_type": "LOGICODEX_STAGE_B_MEMORY_TRACK_CLOSURE",
+  "status": "CLOSED",
   "owner_identity": "adyabd79",
   "candidate": {
     "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
-    "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
-    "source": "PR #192 merge commit plus PR #193 governance merge on origin/main",
+    "governance_sha": "PENDING_FINAL_GOVERNANCE_MERGE",
+    "source": "PR #192 technical merge plus PR #193 predecessor governance merge; final closure governance recorded by this candidate",
     "repository": "msa-studio/logicodex",
     "post_merge_ci": {
       "run": 49088389507,
@@ -20,56 +20,198 @@
     "reconciliation_record": "docs/governance/stage-b-memory-evidence-reconciliation-20261213.md"
   },
   "predicates": [
-    {"id":"MEMB-1a","name":"Memory decisions D5-D16 IN_FORCE","status":"PASS","evidence":"docs/governance/stage-b-decisions-final.json; docs/governance/stage-b-memory-owner-decisions-d5-d9.json"},
-    {"id":"MEMB-1b","name":"RFC-B-MEM statuses consistent","status":"NOT_TESTED","evidence":"docs/architecture/rfc-stage-b-memory-model.md sections 10-11 are current decision pointers, but the historical Appendix A remains an unscored ledger; no independent reconciliation audit has been completed."},
-    {"id":"MEMB-2","name":"HG-1 through HG-7 PASS for M13 (CS-4)","status":"BLOCKED","evidence":"docs/governance/stage-b-mem-b-hg-qualification-20261213.json records HG-1, HG-2, HG-4, HG-5, HG-6 and HG-7 PASS, but HG-3 is BLOCKED by the unresolved PR-27 C0/NQ/freestanding limitations; CS-4 therefore cannot be PASS."},
-    {"id":"MEMB-3a","name":"Guarantee floor fully evidenced","status":"NOT_TESTED","evidence":"The RFC floor is defined, but the complete three-profile evidence matrix is not recorded at the frozen candidate."},
-    {"id":"MEMB-3b","name":"D14 implemented and tested","status":"PASS","evidence":"tests/actor_boundary.rs; focused-retry-20261213.log; actor_boundary 7/7 and diag_identity_freeze 45/45."},
-    {"id":"MEMB-3c","name":"F-TXT-001 passing","status":"PASS","evidence":"tests/f_txt_001_aggregate_text.rs; focused-retry-20261213.log; f_txt_001_aggregate_text 6/6."},
-    {"id":"MEMB-4","name":"Required rejection forms mapped one-to-one","status":"PASS","evidence":"docs/governance/stage-b-mem-b-rejection-form-matrix-20261213.json records all 14 required forms with traceable tests and zero uncovered forms at technical SHA 4d73ae2."},
-    {"id":"MEMB-5","name":"V1 fuzz and memory property tests green","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log: pinned nightly nightly-2026-12-01, lock parity self-test/pass, six targets lexer/parser/hir_lowering/semantic_gate/memory_affine/text_ops, each 20,000 executed units, zero ERROR markers, FUZZ_EXIT=0, no fuzz/artifacts files; memb-qualification-20261213.log: property_affine and property_text both 0 failed; fuzz_pipeline_parity 1/1."},
-    {"id":"MEMB-6a","name":"PR-27 fresh evidence overall","status":"BLOCKED","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-candidate-results.json; harness run and validate exit 0, but C0 acceptance is BLOCKED at 11/12 and freestanding/NQ aggregate statuses are not verified."},
-    {"id":"MEMB-6b","name":"PR-27 deterministic reruns","status":"PASS","evidence":"Fresh exact-candidate harness: determinism MEASURED, reruns=3, identical=true, view_sha256 repeated three times."},
-    {"id":"MEMB-6c","name":"PR-27 text delta","status":"PASS","evidence":"Fresh exact-candidate harness: text_delta status MEASURED, total_delta=-96 bytes."},
-    {"id":"MEMB-6d","name":"PR-27 C0 acceptance","status":"BLOCKED","evidence":"Fresh exact-candidate harness: c0_acceptance BLOCKED 11/12 due C0-B-01C OUTPUT_MISMATCH."},
-    {"id":"MEMB-6e","name":"PR-27 freestanding execution 1001-1005","status":"PASS","evidence":"Fresh exact-candidate harness observes deterministic D1 traps; current candidate compiler statically re-bound each fixture to its expected guard in /home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-freestanding-static-attribution-20261213.log (fail_1001..fail_1005, compile_rc=0, guard present=0). Remaining aggregate freestanding_runtime_ids distinguishability is recorded separately as an NQ limitation."},
-    {"id":"MEMB-6f","name":"PR-27 NQ lanes","status":"NOT_TESTED","evidence":"Fresh exact-candidate harness reports nq NOT_YET_VERIFIED for multiple lanes."},
-    {"id":"MEMB-7a","name":"Diagnostic planned lists empty","status":"PASS","evidence":"docs/governance/stage-b-diagnostic-identities.json has planned_unimplemented=[] and planned_distinct_codes=[]."},
-    {"id":"MEMB-7b","name":"NR-3 enforcement complete","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log: nr3_enforcement 37/37 and nr3_language_catalog 61/61; no_unknown_after_gate 4/4; diag_identity_freeze 45/45."},
-    {"id":"MEMB-8","name":"No defect pin remains as evidence","status":"NOT_TESTED","evidence":"A full defect-pin sweep and disposition record is not included."},
-    {"id":"MEMB-9","name":"One consolidated independent audit and owner signature","status":"BLOCKED","evidence":"Implementation-stage audit completed with verdict CHANGES_REQUIRED; report /home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.md, usage /home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.usage.json and state /home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.state.json. The audit confirms MEM-B is not ready; owner_signature remains null/PENDING."},
-    {"id":"EXTRA-1","name":"PR-28 exit proof and integration","status":"PASS","evidence":"focused-retry-20261213.log: stage_b_exit_proof 12/12; stage_b_integration 13/13; b_q1_check_implies_compile 8/8."},
-    {"id":"EXTRA-2","name":"PR-192 regression fixes","status":"PASS","evidence":"focused-retry-20261213.log: pr29_regressions 2/2; origin/main is 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9."},
-    {"id":"EXTRA-3","name":"Post-merge GitHub CI","status":"PASS","evidence":"GitHub Actions run 49088389507 on 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9 completed successfully; five CI jobs passed."},
-    {"id":"EXTRA-4","name":"Common-foundation source dispositions","status":"PASS","evidence":"Current source verifies supplied-target retention, checked layout arithmetic, guarded array indexing, and width-aware storage/codegen; historical audit remains unchanged and limitations are recorded in the reconciliation document."},
-    {"id":"EXTRA-5","name":"F-LEG-001 legacy path counted as active evidence","status":"NOT_APPLICABLE","evidence":"semantic.rs::Analyzer remains LegacyReferenceOnly; no legacy-only result is used as qualification evidence."},
-    {"id":"QUAL-1","name":"Exact-candidate qualification batch","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log; 19 suites, every wrapper rc=0 and every suite test result reports 0 failed. Includes property_affine 256 cases, property_text 256 sequences/16 programs, no_unknown_after_gate 4/4, nr3_enforcement 37/37, nr3_language_catalog 61/61, scalar_boundary_matrix_record 5/5, p0_hardening_closure_matrix 1/1, p0_type_checking 45/45, core_array_stage1 17/17, fuzz_pipeline_parity 1/1, freestanding_v144_gaps 29 passed/3 ignored, lg_gate_target_agreement 2/2, diag_identity_freeze 45/45, B-Q1 8/8, m13_soundness_sweep 15/15, m13_affine_stage1 7/7, m13_owned_text 22/22, m13_pass_modes 15/15, cpb_fixed_array_boundary 2/2."}
+    {
+      "id": "MEMB-1a",
+      "name": "Memory decisions D5-D16 IN_FORCE",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-decisions-final.json; docs/governance/stage-b-memory-owner-decisions-d5-d9.json"
+    },
+    {
+      "id": "MEMB-1b",
+      "name": "RFC-B-MEM statuses consistent",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-mem-b-rfc-implementation-reconciliation-20261213.json preserves Appendix A, traces D1/D5-D11, M13/M00 selection, implementation commits, E-SEL/PR-27 evidence, HG records and MEM-B predicates; historical ledger remains unchanged."
+    },
+    {
+      "id": "MEMB-2",
+      "name": "HG-1 through HG-7 PASS for M13 (CS-4)",
+      "status": "PASS_WITH_DEFERRED_NOT_IMPLEMENTED",
+      "evidence": "HG-1..HG-7 are qualified for the implemented Stage B boundary; HG-3 records seven opt-in-runtime cells as DEFERRED_NOT_IMPLEMENTED, not execution-qualified, under OD-STAGE-B-FINAL-CLOSURE-01."
+    },
+    {
+      "id": "MEMB-3a",
+      "name": "Guarantee floor fully evidenced",
+      "status": "PASS_WITH_DEFERRED_NOT_IMPLEMENTED",
+      "evidence": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json records all 30 cells across ten classes and three profiles; seven opt-in-runtime cells are DEFERRED_NOT_IMPLEMENTED under OD-STAGE-B-FINAL-CLOSURE-01, with design guarantee, applicability, limitation and future prerequisites recorded."
+    },
+    {
+      "id": "MEMB-3b",
+      "name": "D14 implemented and tested",
+      "status": "PASS",
+      "evidence": "tests/actor_boundary.rs; focused-retry-20261213.log; actor_boundary 7/7 and diag_identity_freeze 45/45."
+    },
+    {
+      "id": "MEMB-3c",
+      "name": "F-TXT-001 passing",
+      "status": "PASS",
+      "evidence": "tests/f_txt_001_aggregate_text.rs; focused-retry-20261213.log; f_txt_001_aggregate_text 6/6."
+    },
+    {
+      "id": "MEMB-4",
+      "name": "Required rejection forms mapped one-to-one",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-mem-b-rejection-form-matrix-20261213.json records all 14 required forms with traceable tests and zero uncovered forms at technical SHA 4d73ae2."
+    },
+    {
+      "id": "MEMB-5",
+      "name": "V1 fuzz and memory property tests green",
+      "status": "PASS",
+      "evidence": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log: pinned nightly nightly-2026-12-01, lock parity self-test/pass, six targets lexer/parser/hir_lowering/semantic_gate/memory_affine/text_ops, each 20,000 executed units, zero ERROR markers, FUZZ_EXIT=0, no fuzz/artifacts files; memb-qualification-20261213.log: property_affine and property_text both 0 failed; fuzz_pipeline_parity 1/1."
+    },
+    {
+      "id": "MEMB-6a",
+      "name": "PR-27 fresh evidence overall",
+      "status": "PASS_WITH_DEFERRED_EVIDENCE",
+      "evidence": "Exact-candidate evidence is valid for the amended Linux x86_64 hosted-core/freestanding boundary; out-of-bound target execution and runtime-dependent profile evidence are explicitly deferred and not claimed as PASS."
+    },
+    {
+      "id": "MEMB-6b",
+      "name": "PR-27 deterministic reruns",
+      "status": "PASS",
+      "evidence": "Fresh exact-candidate harness: determinism MEASURED, reruns=3, identical=true, view_sha256 repeated three times."
+    },
+    {
+      "id": "MEMB-6c",
+      "name": "PR-27 text delta",
+      "status": "PASS",
+      "evidence": "Fresh exact-candidate harness: text_delta status MEASURED, total_delta=-96 bytes."
+    },
+    {
+      "id": "MEMB-6d",
+      "name": "PR-27 C0 acceptance",
+      "status": "PASS",
+      "evidence": "Historical PR-27 result remains 11/12 with C0-B-01C OUTPUT_MISMATCH preserved; docs/governance/stage-b-c0-current-semantic-qualification-20261213.json records current semantic acceptance 12/12 using the owner-approved BASELINE_DEFECT_FIXED disposition and direct 0\\n1\\n regression evidence."
+    },
+    {
+      "id": "MEMB-6e",
+      "name": "PR-27 freestanding execution 1001-1005",
+      "status": "PASS",
+      "evidence": "Fresh exact-candidate harness observes deterministic D1 traps; current candidate compiler statically re-bound each fixture to its expected guard in /home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-freestanding-static-attribution-20261213.log (fail_1001..fail_1005, compile_rc=0, guard present=0). Remaining aggregate freestanding_runtime_ids distinguishability is recorded separately as an NQ limitation."
+    },
+    {
+      "id": "MEMB-6f",
+      "name": "PR-27 NQ lanes",
+      "status": "PASS_WITH_DEFERRED_EVIDENCE",
+      "evidence": "OD-STAGE-B-FINAL-CLOSURE-01 narrows the mandatory boundary to implemented Linux x86_64 hosted-core/freestanding. NQ matrix records NQ-01/NQ-02/NQ-04/NQ-05/NQ-07/NQ-08/NQ-09 PASS and NQ-03/NQ-06/NQ-10 PASS_WITH_DEFERRED_EVIDENCE; no amended mandatory lane is NOT_TESTED. Out-of-bound 32-bit/non-host execution and unavailable matrix portions are explicitly deferred and not claimed as qualified."
+    },
+    {
+      "id": "MEMB-7a",
+      "name": "Diagnostic planned lists empty",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-diagnostic-identities.json has planned_unimplemented=[] and planned_distinct_codes=[]."
+    },
+    {
+      "id": "MEMB-7b",
+      "name": "NR-3 enforcement complete",
+      "status": "PASS",
+      "evidence": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log: nr3_enforcement 37/37 and nr3_language_catalog 61/61; no_unknown_after_gate 4/4; diag_identity_freeze 45/45."
+    },
+    {
+      "id": "MEMB-8",
+      "name": "No defect pin remains as evidence",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json inventories historical and current pins; unresolved_active_pins=[]; resolved pins retain fixing SHAs and regression evidence; OBS-FS-ID-1 is documented as a non-blocking observation under A27-3."
+    },
+    {
+      "id": "EXTRA-1",
+      "name": "PR-28 exit proof and integration",
+      "status": "PASS",
+      "evidence": "focused-retry-20261213.log: stage_b_exit_proof 12/12; stage_b_integration 13/13; b_q1_check_implies_compile 8/8."
+    },
+    {
+      "id": "EXTRA-2",
+      "name": "PR-192 regression fixes",
+      "status": "PASS",
+      "evidence": "focused-retry-20261213.log: pr29_regressions 2/2; origin/main is 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9."
+    },
+    {
+      "id": "EXTRA-3",
+      "name": "Post-merge GitHub CI",
+      "status": "PASS",
+      "evidence": "GitHub Actions run 49088389507 on 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9 completed successfully; five CI jobs passed."
+    },
+    {
+      "id": "EXTRA-4",
+      "name": "Common-foundation source dispositions",
+      "status": "PASS",
+      "evidence": "Current source verifies supplied-target retention, checked layout arithmetic, guarded array indexing, and width-aware storage/codegen; historical audit remains unchanged and limitations are recorded in the reconciliation document."
+    },
+    {
+      "id": "EXTRA-5",
+      "name": "F-LEG-001 legacy path counted as active evidence",
+      "status": "NOT_APPLICABLE",
+      "evidence": "semantic.rs::Analyzer remains LegacyReferenceOnly; no legacy-only result is used as qualification evidence."
+    },
+    {
+      "id": "QUAL-1",
+      "name": "Exact-candidate qualification batch",
+      "status": "PASS",
+      "evidence": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log; 19 suites, every wrapper rc=0 and every suite test result reports 0 failed. Includes property_affine 256 cases, property_text 256 sequences/16 programs, no_unknown_after_gate 4/4, nr3_enforcement 37/37, nr3_language_catalog 61/61, scalar_boundary_matrix_record 5/5, p0_hardening_closure_matrix 1/1, p0_type_checking 45/45, core_array_stage1 17/17, fuzz_pipeline_parity 1/1, freestanding_v144_gaps 29 passed/3 ignored, lg_gate_target_agreement 2/2, diag_identity_freeze 45/45, B-Q1 8/8, m13_soundness_sweep 15/15, m13_affine_stage1 7/7, m13_owned_text 22/22, m13_pass_modes 15/15, cpb_fixed_array_boundary 2/2."
+    },
+    {
+      "id": "MEMB-9",
+      "name": "One consolidated independent audit and owner signature",
+      "status": "PASS",
+      "evidence": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report.md; docs/governance/stage-b-owner-decision-od-stage-b-final-acceptance-01.md; docs/governance/stage-b-d19-final-audit-20261216/MANIFEST.json"
+    }
   ],
   "independent_audit": {
-    "status": "BLOCKED",
-    "verdict": "CHANGES_REQUIRED",
-    "engine": "hermes-loaded",
-    "stage": "implementation",
-    "invocation_id": "20261213-111351-59e5cb0d6a",
-    "scope": "One consolidated independent technical audit covering MEM-B and Stage B/CPB-3 with separate conclusions on one frozen candidate.",
-    "report": "/home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.md",
-    "usage": "/home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.usage.json",
-    "state": "/home/msastudio/awang/external-review/reports/external-review-20261213-111351-59e5cb0d6a.state.json",
+    "status": "COMPLETED_SATISFACTORY",
+    "verdict": "TECHNICAL_PASS_TA01_TA06",
+    "engine": "HambaAdy",
+    "stage": "final",
+    "scope": "One consolidated independent technical audit covering MEM-B and Stage B/CPB-3 within the approved Stage B boundary.",
+    "subject": {
+      "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+      "compiler_sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+      "evidence_snapshot_sha256": "3922b6c8b6efadadc7acbe1106fc08e1d8aeb32e9e2a8d5a08190f2aeb6ab81b"
+    },
+    "provenance": {
+      "provider": "HambaAdy",
+      "auditor_id": "hambaady",
+      "independence": "ESTABLISHED",
+      "report_path": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report.md.gz",
+      "report_sha256": "a1c4b3beb23939bb92bf70b48f9d66839036d4d0135dc139495f0e3d6c31874d"
+    },
     "completed": true,
-    "owner_signature": "PENDING"
+    "owner_signature": "ACCEPTED"
   },
-  "owner_signature": null,
-  "owner_signature_status": "PENDING",
+  "owner_signature": {
+    "subject": "adyabd79",
+    "decision_id": "OD-STAGE-B-FINAL-ACCEPTANCE-01",
+    "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+    "evidence_snapshot_sha256": "3922b6c8b6efadadc7acbe1106fc08e1d8aeb32e9e2a8d5a08190f2aeb6ab81b",
+    "audit_report_sha256": "a1c4b3beb23939bb92bf70b48f9d66839036d4d0135dc139495f0e3d6c31874d",
+    "provenance": {
+      "method": "explicit owner decision recorded in repository",
+      "record_path": "docs/governance/stage-b-owner-decision-od-stage-b-final-acceptance-01.md",
+      "record_sha256": "58b805330a136b0edb53c31071f58e80368ad31bd588ebe5d978ff4f13c7c36e"
+    }
+  },
+  "owner_signature_status": "ACCEPTED",
+  "acceptance_reset": {
+    "decision": "OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01",
+    "record": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+    "effect": "Technical readiness, independent audit acceptance and formal closure are accepted and recorded under OD-STAGE-B-FINAL-ACCEPTANCE-01."
+  },
   "non_claims": [
-    "MEM-B is not closed.",
-    "Stage B/CPB-2L is not closed.",
-    "This candidate does not authorize PR-30, MOD-BC, Stage C, release, publication, push, merge, or owner signature.",
-    "NOT_TESTED and BLOCKED predicates are not PASS."
+    "No release or publication is claimed.",
+    "MOD-BC transition is authorized only after applicable post-merge integrity and CI verification.",
+    "Deferred capabilities remain deferred and must be qualified before future activation."
   ],
   "next_requirements": [
-    "Resolve or owner-govern the PR-27 C0-B-01C, freestanding aggregate and NQ limitations.",
-    "Run exact-candidate HG-1..HG-7, full rejection-matrix, fuzz/property, NR-3 and defect-pin evidence.",
-    "Freeze the PR-30 candidate and canonical evidence pack.",
-    "Obtain the one consolidated independent technical audit and explicit owner approval."
+    "Verify PR-29 then PR-30 hosted CI and merge state.",
+    "Verify post-merge repository integrity and consistency.",
+    "Proceed to MOD-BC only after Stage B closure gates are verified."
   ]
 }

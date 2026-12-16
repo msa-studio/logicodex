@@ -1,0 +1,1067 @@
+{
+  "artifact_hashes": {
+    "inputs/logicodex": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "logs/01-pr27-harness.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/01-pr27-harness.stdout": "b091c86590ec8f38d17d1bcfb35df4b2a5d5fc1d550f90c837d87691768fe940",
+    "logs/02-NQ-01.gate-tests.stderr": "5fd8d4e76a367a24a87c5ff59f669c69f8cd5068b05c2c9d5a68941e89dc4a70",
+    "logs/02-NQ-01.gate-tests.stdout": "bfabe2cc91a02b29da3f00d4a3277fc2876eb38b755a5d03a31a34a7b8dc05ba",
+    "logs/03-NQ-02.hir-tests.stderr": "515dfe719418048a2d56da293b0f24324cf0ebd03a7deded05aa67acfb0f65dd",
+    "logs/03-NQ-02.hir-tests.stdout": "37abe2fb812e676e8983da29dc927979a1b87ecb5a0a9d42ad734175e20058be",
+    "logs/04-NQ-03.static-target-contract.stderr": "1a2696bbc4bb00a096566a6d810ab97446ec90c1e7e61b229f2e3f7db1200dfb",
+    "logs/04-NQ-03.static-target-contract.stdout": "6d3f1e33ab1d4d8b0b8d00e43d304682b11179b2b14d34dab53b28a91848cf83",
+    "logs/05-NQ-03.layout-unit.stderr": "09f7940aecb5ddb302594fda0cea23f352216c76adcb67ecfffd4e26f37826bd",
+    "logs/05-NQ-03.layout-unit.stdout": "94ec90b24f338843de48ec52346e77e941488a40220566f1141907b20dafdf88",
+    "logs/06-NQ-04.layout-overflow-alignment.stderr": "62362a8be6ac4fe98986923b16cdc261b8268c1ea9627e3d8688ca42c73888c9",
+    "logs/06-NQ-04.layout-overflow-alignment.stdout": "e0dfc608c5a40aefe3328fb4fdb7e7b814ea6979f9a0e124797e2a6075c5017b",
+    "logs/07-NQ-04.collections-foundation.stderr": "9d1d3e4afaa57a325b00a0a5341eaeeee4464f58316cb26627a0daa48069b31a",
+    "logs/07-NQ-04.collections-foundation.stdout": "3138c011b71d7d66520aa8ffe97e8ea394f75804a408a5a40ac54f54e275a6db",
+    "logs/08-NQ-05.lowering-tests.stderr": "63cad6368fc19951a32b9bfa202ff7234a4910461b8566e167039a5251967a03",
+    "logs/08-NQ-05.lowering-tests.stdout": "d9fc5ba0f2cddeae31ed384c092adc790d7ae47e946ee4c5457071b06d53a597",
+    "logs/09-NQ-06.in-scope-roundtrips.stderr": "9f0a297e5701c4f48ad5c635137e389c5b79dedc7665791a4ebe4933713b5455",
+    "logs/09-NQ-06.in-scope-roundtrips.stdout": "f6e2be9fbe326a70e1e3b58a43998e1a3f478a0994510457f6290df6f5d4a300",
+    "logs/10-static-ir.fail_1001.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/10-static-ir.fail_1001.stdout": "8f670eba0c2c46e9ade29cddb9c046a293e68f0eb2a01fb70ad8602fed22c438",
+    "logs/11-static-ir.fail_1002.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/11-static-ir.fail_1002.stdout": "d1d3fd65706951cab847fee0075fea2805d760f55be090c6566e66968bc7d866",
+    "logs/12-static-ir.fail_1003.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/12-static-ir.fail_1003.stdout": "c9aaf78d6c1fb014ee5942398d92a487247f8e40a7b8225ef2029162a818e6e3",
+    "logs/13-static-ir.fail_1004.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/13-static-ir.fail_1004.stdout": "c3163cbfbfca6c0c9a2fe12bf9b7dfb9e0fbe9bd31c408e9aeb610924626e9f0",
+    "logs/14-static-ir.fail_1005.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/14-static-ir.fail_1005.stdout": "201cba6ba67fdfb3385f7b682cf8bf3297d9a5501d56545cc7e4745b6e70b981",
+    "logs/15-NQ-09.affine-suites.stderr": "15df2719675442782066adb1ecd0421a9c46883c5287cdf1772f041e094ffed6",
+    "logs/15-NQ-09.affine-suites.stdout": "c468e3292846bb724904671d5b567868503795733229fcc1fab72fdda68f3b03",
+    "logs/16-c0.01c.compile.stderr": "6799a7d5d48c9a732ecd0d6d23db9aaf0eeb910a419d426aab946709d2d01580",
+    "logs/16-c0.01c.compile.stdout": "0e93e70ec87a9fb6e656ebdbce25616d3326a9aca878c1c69a9e1614132b6361",
+    "logs/17-c0.01c.run.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "logs/17-c0.01c.run.stdout": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae",
+    "logs/18-c0.related.f_bool_001_boundaries.stderr": "8178d33f2aa286df9be4907f2df58d51ce83cf775f1a8a36c9c04b04df6257f6",
+    "logs/18-c0.related.f_bool_001_boundaries.stdout": "a1ca63bacfd93d5b3ef553890fa9c1b12c647a91146907daba95d6c9c80bb510",
+    "logs/19-c0.related.stdlib_core_bool.stderr": "a5fc8d6c030faa139b2770c2fd5ed61ec6532e2949a50dfa4a295e2396e845f4",
+    "logs/19-c0.related.stdlib_core_bool.stdout": "350c03dfe328a41f2a82ab0a1068ab511b9ae69c898378446b7bb6898124db13",
+    "logs/20-c0.related.p0_type_checking.stderr": "110cd41d9b432b4cbf279ba6c0e06059d54087013e07bc0947a5c4819f19d8fa",
+    "logs/20-c0.related.p0_type_checking.stdout": "64c9642aeefa87d775c76a49756713680b0841a2e605a3e0bd93bf14bec603e5",
+    "pr27-harness-results.json": "b3b5115f314c62b83e7c6ea4fbf442980d4c3011763b843c8bcdf87497b0a8ed"
+  },
+  "c0": {
+    "current_semantic": {
+      "case": "C0-B-01C",
+      "derived_acceptance": "12/12",
+      "expected_acceptance": "12/12",
+      "expected_stdout": "0\n1\n",
+      "fixture": "examples/01c_boolean.ldx",
+      "fixture_sha256_ok": true,
+      "method": "11 harness-accepted rows reused unmodified; only C0-B-01C is replaced by a direct canonical BOOL run",
+      "observed": {
+        "exit": 0,
+        "stdout": "0\n1\n"
+      },
+      "related_tests": [
+        {
+          "exit_status": 0,
+          "observed": {
+            "<aggregate>": "21 passed/0 failed"
+          },
+          "status": "PASS",
+          "test": "f_bool_001_boundaries"
+        },
+        {
+          "exit_status": 0,
+          "observed": {
+            "<aggregate>": "3 passed/0 failed"
+          },
+          "status": "PASS",
+          "test": "stdlib_core_bool"
+        },
+        {
+          "exit_status": 0,
+          "observed": {
+            "<aggregate>": "45 passed/0 failed"
+          },
+          "status": "PASS",
+          "test": "p0_type_checking"
+        }
+      ],
+      "status": "PASS"
+    },
+    "historical": {
+      "acceptance": "11/12",
+      "expected_acceptance": "11/12",
+      "frozen_manifest_sha256": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd",
+      "historical_expected_stdout": "0\n257\n",
+      "mismatch_cases": [
+        "C0-B-01C"
+      ],
+      "preserved_unmodified": true,
+      "status": "PASS"
+    },
+    "separation_rule": "historical 11/12 and current-semantic 12/12 are distinct claims; neither rewrites the other or the frozen manifest"
+  },
+  "candidate": {
+    "blockers": [],
+    "candidate_is_ancestor_of_head": true,
+    "code_identical_to_candidate": true,
+    "code_paths": [
+      "src",
+      "tests",
+      "lib",
+      "examples",
+      "fuzz",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "code_paths_clean": true,
+    "compiler_not_older_than_code": true,
+    "compiler_path": "target/debug/logicodex",
+    "compiler_provenance": "UNAUTHENTICATED: binding rests on code-path identity + binary mtime, not a build attestation",
+    "compiler_sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "compiler_sha256_after_run": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+    "toolchain": {
+      "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+      "host_target": "x86_64-unknown-linux-gnu",
+      "llvm": "23.1.5",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+    },
+    "worktree_head": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d"
+  },
+  "commands": [
+    {
+      "argv": [
+        "/home/msastudio/.hermes/installs/abc0c106d13157cb/environments/f8f0a1080803410fb0b08508f8e73dd4/venv/bin/python3",
+        "-I",
+        "/home/msastudio/logicodex/research/prototypes/m13_slice_evidence/harness.py",
+        "run",
+        "--repo-root",
+        "/home/msastudio/logicodex",
+        "--compiler",
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "--output-dir",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/work",
+        "--json-out",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/harness.json"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "pr27-harness",
+      "stderr_log": "logs/01-pr27-harness.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/01-pr27-harness.stdout",
+      "stdout_normalized_sha256": "b091c86590ec8f38d17d1bcfb35df4b2a5d5fc1d550f90c837d87691768fe940",
+      "stdout_sha256": "b091c86590ec8f38d17d1bcfb35df4b2a5d5fc1d550f90c837d87691768fe940"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "semantic_authority_boundary",
+        "--test",
+        "no_unknown_after_gate",
+        "--test",
+        "cpb2_diagnostic_conformance"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/semantic_authority_boundary.rs",
+        "tests/no_unknown_after_gate.rs",
+        "tests/cpb2_diagnostic_conformance.rs"
+      ],
+      "label": "NQ-01.gate-tests",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 25
+        }
+      },
+      "stderr_log": "logs/02-NQ-01.gate-tests.stderr",
+      "stderr_normalized_sha256": "481c177c28be714329ad61150c1fbf4e3fc5fcc225998c6674575cf9f5c43c23",
+      "stderr_sha256": "5fd8d4e76a367a24a87c5ff59f669c69f8cd5068b05c2c9d5a68941e89dc4a70",
+      "stdout_log": "logs/02-NQ-01.gate-tests.stdout",
+      "stdout_normalized_sha256": "2e35920ee7ffd94e5eb820362484a1c3580a44585338d89b512705400bb22680",
+      "stdout_sha256": "bfabe2cc91a02b29da3f00d4a3277fc2876eb38b755a5d03a31a34a7b8dc05ba"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "no_unknown_after_gate",
+        "--test",
+        "generic_option_result",
+        "--test",
+        "m13_affine_stage1"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/no_unknown_after_gate.rs",
+        "tests/generic_option_result.rs",
+        "tests/m13_affine_stage1.rs"
+      ],
+      "label": "NQ-02.hir-tests",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 31
+        }
+      },
+      "stderr_log": "logs/03-NQ-02.hir-tests.stderr",
+      "stderr_normalized_sha256": "f277c7abb650dc00248768f6ce74289c347e0bf03d737a0183eef7d24688609d",
+      "stderr_sha256": "515dfe719418048a2d56da293b0f24324cf0ebd03a7deded05aa67acfb0f65dd",
+      "stdout_log": "logs/03-NQ-02.hir-tests.stdout",
+      "stdout_normalized_sha256": "3cf01521adde1c62444fde3054f5b82d9e87117870f720b5c3851d480dc9d901",
+      "stdout_sha256": "37abe2fb812e676e8983da29dc927979a1b87ecb5a0a9d42ad734175e20058be"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "llvm23_target_contract",
+        "--test",
+        "lg_gate_target_agreement"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/llvm23_target_contract.rs",
+        "tests/lg_gate_target_agreement.rs"
+      ],
+      "label": "NQ-03.static-target-contract",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 8
+        }
+      },
+      "stderr_log": "logs/04-NQ-03.static-target-contract.stderr",
+      "stderr_normalized_sha256": "733b7f63959653509fba35e0c073a017ee20a73b3af88d73fbe3293d74e6ebb9",
+      "stderr_sha256": "1a2696bbc4bb00a096566a6d810ab97446ec90c1e7e61b229f2e3f7db1200dfb",
+      "stdout_log": "logs/04-NQ-03.static-target-contract.stdout",
+      "stdout_normalized_sha256": "69070319dcf5d8a31dd06bff9abef28923636ca4d13b4badd63f2d67d7fe539b",
+      "stdout_sha256": "6d3f1e33ab1d4d8b0b8d00e43d304682b11179b2b14d34dab53b28a91848cf83"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--lib",
+        "layout::"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "unittests src/lib.rs"
+      ],
+      "label": "NQ-03.layout-unit",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 9
+        }
+      },
+      "stderr_log": "logs/05-NQ-03.layout-unit.stderr",
+      "stderr_normalized_sha256": "05aef412ba9bd49202aeb88200d53bf3d685526d1585095c7ef68cd3c2f27676",
+      "stderr_sha256": "09f7940aecb5ddb302594fda0cea23f352216c76adcb67ecfffd4e26f37826bd",
+      "stdout_log": "logs/05-NQ-03.layout-unit.stdout",
+      "stdout_normalized_sha256": "3faac7c2ec7ca1124b911406d667f09ea8d1be35cc48d5e8772e0255ff05fb90",
+      "stdout_sha256": "94ec90b24f338843de48ec52346e77e941488a40220566f1141907b20dafdf88"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--lib",
+        "layout::"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "unittests src/lib.rs"
+      ],
+      "label": "NQ-04.layout-overflow-alignment",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 9
+        }
+      },
+      "stderr_log": "logs/06-NQ-04.layout-overflow-alignment.stderr",
+      "stderr_normalized_sha256": "05aef412ba9bd49202aeb88200d53bf3d685526d1585095c7ef68cd3c2f27676",
+      "stderr_sha256": "62362a8be6ac4fe98986923b16cdc261b8268c1ea9627e3d8688ca42c73888c9",
+      "stdout_log": "logs/06-NQ-04.layout-overflow-alignment.stdout",
+      "stdout_normalized_sha256": "c4ddc60fba6b2cd22df3fa1678aa79ce518fb512c15a81825b5b874779f5612d",
+      "stdout_sha256": "e0dfc608c5a40aefe3328fb4fdb7e7b814ea6979f9a0e124797e2a6075c5017b"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "compiler_collections_foundation"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/compiler_collections_foundation.rs"
+      ],
+      "label": "NQ-04.collections-foundation",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 2
+        }
+      },
+      "stderr_log": "logs/07-NQ-04.collections-foundation.stderr",
+      "stderr_normalized_sha256": "c562e7633d8611a3d610be2ffe4ea8da292f42b6280f24f6bfa1aee77e1c1552",
+      "stderr_sha256": "9d1d3e4afaa57a325b00a0a5341eaeeee4464f58316cb26627a0daa48069b31a",
+      "stdout_log": "logs/07-NQ-04.collections-foundation.stdout",
+      "stdout_normalized_sha256": "b02b5df15a18e9d3af84dcc63f4d9d3610b0107a07cef9fd15c02d6d57bd0a09",
+      "stdout_sha256": "3138c011b71d7d66520aa8ffe97e8ea394f75804a408a5a40ac54f54e275a6db"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "lg001_array_by_value",
+        "--test",
+        "numeric_widths"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/lg001_array_by_value.rs",
+        "tests/numeric_widths.rs"
+      ],
+      "label": "NQ-05.lowering-tests",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 26
+        }
+      },
+      "stderr_log": "logs/08-NQ-05.lowering-tests.stderr",
+      "stderr_normalized_sha256": "c05c5415b3ea66a4e7794b7894d87009a692813757228f67e83f4ba6c675801e",
+      "stderr_sha256": "63cad6368fc19951a32b9bfa202ff7234a4910461b8566e167039a5251967a03",
+      "stdout_log": "logs/08-NQ-05.lowering-tests.stdout",
+      "stdout_normalized_sha256": "e8e40e96b6495271f27cd289f7ea11ab02008a45961ba3c1a9735aed2548a3c9",
+      "stdout_sha256": "d9fc5ba0f2cddeae31ed384c092adc790d7ae47e946ee4c5457071b06d53a597"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "lg001_array_by_value",
+        "--test",
+        "numeric_widths",
+        "--test",
+        "f_bool_001_boundaries"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/lg001_array_by_value.rs",
+        "tests/numeric_widths.rs",
+        "tests/f_bool_001_boundaries.rs"
+      ],
+      "label": "NQ-06.in-scope-roundtrips",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 47
+        }
+      },
+      "stderr_log": "logs/09-NQ-06.in-scope-roundtrips.stderr",
+      "stderr_normalized_sha256": "d77c96134c80e90a87db8216974d649f9c7f6c59bedc895621ae95a8ca8c65d1",
+      "stderr_sha256": "9f0a297e5701c4f48ad5c635137e389c5b79dedc7665791a4ebe4933713b5455",
+      "stdout_log": "logs/09-NQ-06.in-scope-roundtrips.stdout",
+      "stdout_normalized_sha256": "5e960811febe34cb6062c99b54f8cd4a140902b2f48b1a400139ac9448fcae4e",
+      "stdout_sha256": "f6e2be9fbe326a70e1e3b58a43998e1a3f478a0994510457f6290df6f5d4a300"
+    },
+    {
+      "argv": [
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "compile",
+        "/home/msastudio/logicodex/research/prototypes/m13_slice_evidence/fixtures/fail_1001.ldx",
+        "--target",
+        "freestanding",
+        "--emit-ir",
+        "-o",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1001.o"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "static-ir.fail_1001",
+      "stderr_log": "logs/10-static-ir.fail_1001.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/10-static-ir.fail_1001.stdout",
+      "stdout_normalized_sha256": "8f670eba0c2c46e9ade29cddb9c046a293e68f0eb2a01fb70ad8602fed22c438",
+      "stdout_sha256": "8f670eba0c2c46e9ade29cddb9c046a293e68f0eb2a01fb70ad8602fed22c438"
+    },
+    {
+      "argv": [
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "compile",
+        "/home/msastudio/logicodex/research/prototypes/m13_slice_evidence/fixtures/fail_1002.ldx",
+        "--target",
+        "freestanding",
+        "--emit-ir",
+        "-o",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1002.o"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "static-ir.fail_1002",
+      "stderr_log": "logs/11-static-ir.fail_1002.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/11-static-ir.fail_1002.stdout",
+      "stdout_normalized_sha256": "d1d3fd65706951cab847fee0075fea2805d760f55be090c6566e66968bc7d866",
+      "stdout_sha256": "d1d3fd65706951cab847fee0075fea2805d760f55be090c6566e66968bc7d866"
+    },
+    {
+      "argv": [
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "compile",
+        "/home/msastudio/logicodex/research/prototypes/m13_slice_evidence/fixtures/fail_1003.ldx",
+        "--target",
+        "freestanding",
+        "--emit-ir",
+        "-o",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1003.o"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "static-ir.fail_1003",
+      "stderr_log": "logs/12-static-ir.fail_1003.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/12-static-ir.fail_1003.stdout",
+      "stdout_normalized_sha256": "c9aaf78d6c1fb014ee5942398d92a487247f8e40a7b8225ef2029162a818e6e3",
+      "stdout_sha256": "c9aaf78d6c1fb014ee5942398d92a487247f8e40a7b8225ef2029162a818e6e3"
+    },
+    {
+      "argv": [
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "compile",
+        "/home/msastudio/logicodex/research/prototypes/m13_slice_evidence/fixtures/fail_1004.ldx",
+        "--target",
+        "freestanding",
+        "--emit-ir",
+        "-o",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1004.o"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "static-ir.fail_1004",
+      "stderr_log": "logs/13-static-ir.fail_1004.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/13-static-ir.fail_1004.stdout",
+      "stdout_normalized_sha256": "c3163cbfbfca6c0c9a2fe12bf9b7dfb9e0fbe9bd31c408e9aeb610924626e9f0",
+      "stdout_sha256": "c3163cbfbfca6c0c9a2fe12bf9b7dfb9e0fbe9bd31c408e9aeb610924626e9f0"
+    },
+    {
+      "argv": [
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "compile",
+        "/home/msastudio/logicodex/research/prototypes/m13_slice_evidence/fixtures/fail_1005.ldx",
+        "--target",
+        "freestanding",
+        "--emit-ir",
+        "-o",
+        "/home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1005.o"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "static-ir.fail_1005",
+      "stderr_log": "logs/14-static-ir.fail_1005.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/14-static-ir.fail_1005.stdout",
+      "stdout_normalized_sha256": "201cba6ba67fdfb3385f7b682cf8bf3297d9a5501d56545cc7e4745b6e70b981",
+      "stdout_sha256": "201cba6ba67fdfb3385f7b682cf8bf3297d9a5501d56545cc7e4745b6e70b981"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "property_affine",
+        "--test",
+        "property_text",
+        "--test",
+        "m13_soundness_sweep",
+        "--test",
+        "m13_affine_stage1",
+        "--test",
+        "m13_owned_text",
+        "--test",
+        "core_array_stage1",
+        "--test",
+        "generic_option_result"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "expected_binaries": [
+        "tests/property_affine.rs",
+        "tests/property_text.rs",
+        "tests/m13_soundness_sweep.rs",
+        "tests/m13_affine_stage1.rs",
+        "tests/m13_owned_text.rs",
+        "tests/core_array_stage1.rs",
+        "tests/generic_option_result.rs"
+      ],
+      "label": "NQ-09.affine-suites",
+      "per_binary": {
+        "<aggregate>": {
+          "failed": 0,
+          "passed": 83
+        }
+      },
+      "stderr_log": "logs/15-NQ-09.affine-suites.stderr",
+      "stderr_normalized_sha256": "c468595207c36388c0348041b3443f239bcddb81b7e10aa811310385fe43127a",
+      "stderr_sha256": "15df2719675442782066adb1ecd0421a9c46883c5287cdf1772f041e094ffed6",
+      "stdout_log": "logs/15-NQ-09.affine-suites.stdout",
+      "stdout_normalized_sha256": "8cd6dc8ffb0c35642884f293e20026b72a54431b3fd4fd05bc923b86b4e794db",
+      "stdout_sha256": "c468e3292846bb724904671d5b567868503795733229fcc1fab72fdda68f3b03"
+    },
+    {
+      "argv": [
+        "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/inputs/logicodex",
+        "compile",
+        "/home/msastudio/logicodex/examples/01c_boolean.ldx",
+        "-o",
+        "/home/msastudio/.hermes/cache/scratch/tmp72akymvk/01c"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "c0.01c.compile",
+      "stderr_log": "logs/16-c0.01c.compile.stderr",
+      "stderr_normalized_sha256": "6799a7d5d48c9a732ecd0d6d23db9aaf0eeb910a419d426aab946709d2d01580",
+      "stderr_sha256": "6799a7d5d48c9a732ecd0d6d23db9aaf0eeb910a419d426aab946709d2d01580",
+      "stdout_log": "logs/16-c0.01c.compile.stdout",
+      "stdout_normalized_sha256": "0e93e70ec87a9fb6e656ebdbce25616d3326a9aca878c1c69a9e1614132b6361",
+      "stdout_sha256": "0e93e70ec87a9fb6e656ebdbce25616d3326a9aca878c1c69a9e1614132b6361"
+    },
+    {
+      "argv": [
+        "/home/msastudio/.hermes/cache/scratch/tmp72akymvk/01c"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "c0.01c.run",
+      "stderr_log": "logs/17-c0.01c.run.stderr",
+      "stderr_normalized_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_log": "logs/17-c0.01c.run.stdout",
+      "stdout_normalized_sha256": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae",
+      "stdout_sha256": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "f_bool_001_boundaries"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "c0.related.f_bool_001_boundaries",
+      "stderr_log": "logs/18-c0.related.f_bool_001_boundaries.stderr",
+      "stderr_normalized_sha256": "6021d342075e6f6a14fa6f50b5c4717f19dee85d14953a2e8f41881a01582717",
+      "stderr_sha256": "8178d33f2aa286df9be4907f2df58d51ce83cf775f1a8a36c9c04b04df6257f6",
+      "stdout_log": "logs/18-c0.related.f_bool_001_boundaries.stdout",
+      "stdout_normalized_sha256": "c6f2216caabd42fa95fa1113850b7fbeb58c74ef7a0c8a7d87db8216c7fbc902",
+      "stdout_sha256": "a1ca63bacfd93d5b3ef553890fa9c1b12c647a91146907daba95d6c9c80bb510"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "stdlib_core_bool"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "c0.related.stdlib_core_bool",
+      "stderr_log": "logs/19-c0.related.stdlib_core_bool.stderr",
+      "stderr_normalized_sha256": "11b80a44e68a9831960b615f1e3820e45b709ba081578e1a0cbcc676160d02bd",
+      "stderr_sha256": "a5fc8d6c030faa139b2770c2fd5ed61ec6532e2949a50dfa4a295e2396e845f4",
+      "stdout_log": "logs/19-c0.related.stdlib_core_bool.stdout",
+      "stdout_normalized_sha256": "a1f13c93d951e42610f66adbb2f9c7f3f186957f55e0a8e294082c7adf9d4fff",
+      "stdout_sha256": "350c03dfe328a41f2a82ab0a1068ab511b9ae69c898378446b7bb6898124db13"
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--test",
+        "p0_type_checking"
+      ],
+      "cwd": "/home/msastudio/logicodex",
+      "exit_status": 0,
+      "label": "c0.related.p0_type_checking",
+      "stderr_log": "logs/20-c0.related.p0_type_checking.stderr",
+      "stderr_normalized_sha256": "395eebccc83be5186349fb648b193acf30f16c6e2a7eb1fdad86a3f27f84c7c0",
+      "stderr_sha256": "110cd41d9b432b4cbf279ba6c0e06059d54087013e07bc0947a5c4819f19d8fa",
+      "stdout_log": "logs/20-c0.related.p0_type_checking.stdout",
+      "stdout_normalized_sha256": "3191aeef12b8276d2e8c01e3158424b90d077c2154659ea89e64f046ea3bdad0",
+      "stdout_sha256": "64c9642aeefa87d775c76a49756713680b0841a2e605a3e0bd93bf14bec603e5"
+    }
+  ],
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "input_hashes": {
+    "docs/governance/stage-b-c0-b-01c-owner-disposition-20261213.json": "a40971a93019a0c7d897a8264b9a332f3dfdd103658447996c32112d98a959f2",
+    "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json": "0f44756f9b5b6d2b5d37896ef9751b0e1fddd0e85b5215b034d74b4cb4de19e1",
+    "docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json": "066af3a2652f4e917da8b568c1819a7b47359a5592665e87aecb8a07574fb39d",
+    "docs/governance/stage-b-mem-b-nq-qualification-20261213.json": "985d8888d1e7d9bbec504b3cc821172c27f56ecd91afc16babcb7e0e6e648e3e",
+    "research/prototypes/c0_corpus/manifest.json": "bb069119460206a5b39b9358222cb8ad08cf92ee0c640761f3b02f16aafee6dd",
+    "research/prototypes/m13_slice_evidence/harness.py": "b2644a1266dfba54f56c8670446ed226759be29e9ff73ceca1e6fe11c2a659c5",
+    "research/prototypes/m13_slice_evidence/results.json": "0eaffe19c117af7bc7bc96a8a324a0689c7b384937aca5b0277a52308da168a4"
+  },
+  "lane_counts": {
+    "BLOCKED": 0,
+    "FAIL": 0,
+    "NOT_TESTED": 6,
+    "PASS": 4
+  },
+  "lanes": [
+    {
+      "children": [
+        {
+          "command": "NQ-01.gate-tests",
+          "id": "gate-tests",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "25 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        }
+      ],
+      "id": "NQ-01",
+      "status": "PASS",
+      "title": "semantic_gate sole Meaning Authority"
+    },
+    {
+      "children": [
+        {
+          "command": "NQ-02.hir-tests",
+          "id": "hir-tests",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "31 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        }
+      ],
+      "id": "NQ-02",
+      "status": "PASS",
+      "title": "canonical HIR / ownership representation"
+    },
+    {
+      "children": [
+        {
+          "command": "NQ-03.static-target-contract",
+          "id": "static-target-contract",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "8 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "NQ-03.layout-unit",
+          "id": "layout-unit",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "9 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "exec32",
+          "kind": "gap",
+          "observed": null,
+          "reason": "No 32-bit execution environment or 32-bit runtime test exists in the repository; 32-bit is validated statically only.",
+          "status": "NOT_TESTED"
+        }
+      ],
+      "id": "NQ-03",
+      "status": "NOT_TESTED",
+      "title": "target propagation"
+    },
+    {
+      "children": [
+        {
+          "command": "NQ-04.layout-overflow-alignment",
+          "id": "layout-overflow-alignment",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "9 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "NQ-04.collections-foundation",
+          "id": "collections-foundation",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "2 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "full-arithmetic-matrix",
+          "kind": "gap",
+          "observed": null,
+          "reason": "Only existing layout overflow/alignment and collection tests are reused; no complete arithmetic-failure matrix exists.",
+          "status": "NOT_TESTED"
+        }
+      ],
+      "id": "NQ-04",
+      "status": "NOT_TESTED",
+      "title": "checked layout arithmetic"
+    },
+    {
+      "children": [
+        {
+          "command": "NQ-05.lowering-tests",
+          "id": "lowering-tests",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "26 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "ir-checks",
+          "kind": "harness",
+          "observed": {
+            "fail_1001": "0336cd168b321157d4e029352bde548d0c1542f9a37d7905d62f3413e979377e",
+            "fail_1002": "baac1c526819a7e0d13e1a89be9e5768e56eca306723a4e1aea6abcf41cf0483",
+            "fail_1003": "2e5afa30542e5cea1dd290a30435e8265e12c2e518491b846f5be872773b0379",
+            "fail_1004": "ee86e6825e1337a0fa8418c907027b1481a0be2be37ea504db84f02d7e6d2f9e",
+            "fail_1005": "3da920c7eab72dffe0f039224668faecdb3713042ccf16326469e844940b9e52",
+            "option_text": "575c224be5161911f28b27ca2aeb9ead354e39daf268bc7dea0677cc251874e8",
+            "struct_text": "c0ee7df6ddb7d6f380bc99f9e53ca9b0d01137ab96c92018d90669f06e407269"
+          },
+          "reason": null,
+          "status": "PASS"
+        }
+      ],
+      "id": "NQ-05",
+      "status": "PASS",
+      "title": "measured LLVM lowering evidence"
+    },
+    {
+      "children": [
+        {
+          "command": "NQ-06.in-scope-roundtrips",
+          "id": "in-scope-roundtrips",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "47 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "exhaustive-abi-matrix",
+          "kind": "gap",
+          "observed": null,
+          "reason": "Existing tests cover in-scope scalar/array/bool representations only; no exhaustive ABI matrix and no external C ABI evidence.",
+          "status": "NOT_TESTED"
+        }
+      ],
+      "id": "NQ-06",
+      "status": "NOT_TESTED",
+      "title": "supported ABI call/return round trips"
+    },
+    {
+      "children": [
+        {
+          "id": "trap-1001",
+          "kind": "harness",
+          "note": "numeric runtime ID is not recovered from the trap (OBS-FS-ID-1, non-gating)",
+          "observed": {
+            "exit_code": -4,
+            "matches_expected_trap": true,
+            "object_sha256": "56c17f8c0db687b1a61382be04679401b7b5faba9846a72ee555a8bbcb4e0d83",
+            "observed": "SIGILL (llvm.trap -> ud2)"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "trap-1002",
+          "kind": "harness",
+          "note": "numeric runtime ID is not recovered from the trap (OBS-FS-ID-1, non-gating)",
+          "observed": {
+            "exit_code": -4,
+            "matches_expected_trap": true,
+            "object_sha256": "56054ddd199f2d82da6ca288817573bdbcfadc24a39db5ab5841f1b3d305fa7a",
+            "observed": "SIGILL (llvm.trap -> ud2)"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "trap-1003",
+          "kind": "harness",
+          "note": "numeric runtime ID is not recovered from the trap (OBS-FS-ID-1, non-gating)",
+          "observed": {
+            "exit_code": -4,
+            "matches_expected_trap": true,
+            "object_sha256": "1d54c1b4feb7052b22a50560604192cb8a0a3033923dcddb1d563b88a01f4821",
+            "observed": "SIGILL (llvm.trap -> ud2)"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "trap-1004",
+          "kind": "harness",
+          "note": "numeric runtime ID is not recovered from the trap (OBS-FS-ID-1, non-gating)",
+          "observed": {
+            "exit_code": -4,
+            "matches_expected_trap": true,
+            "object_sha256": "6298482382361b817833398a76e46540104d1c1726a0074228f58a8196233300",
+            "observed": "SIGILL (llvm.trap -> ud2)"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "trap-1005",
+          "kind": "harness",
+          "note": "numeric runtime ID is not recovered from the trap (OBS-FS-ID-1, non-gating)",
+          "observed": {
+            "exit_code": -4,
+            "matches_expected_trap": true,
+            "object_sha256": "df55349d751c8a91d8f3e03f6c1cfaa5c9b364666ee3d359e33bc49ca6f62bcf",
+            "observed": "SIGILL (llvm.trap -> ud2)"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "normal-exit",
+          "kind": "harness",
+          "observed": {
+            "exit_code": 20
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "static-ir.fail_1001",
+          "id": "guard-presence-1001",
+          "kind": "static_ir",
+          "note": "presence check; sole guard in the IR",
+          "observed": {
+            "guard_calls_in_ir": [
+              "__logicodex_index_oob"
+            ],
+            "ir_sha256": "cdf495b0163d01bdbba49ab24a03d7df6d347f3e5f5c61672749b186e57bc603"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "static-ir.fail_1002",
+          "id": "guard-presence-1002",
+          "kind": "static_ir",
+          "note": "presence check; IR holds several text guards, see path-trace gap",
+          "observed": {
+            "guard_calls_in_ir": [
+              "__logicodex_text_capacity",
+              "__logicodex_text_range",
+              "__logicodex_text_scalar_boundary"
+            ],
+            "ir_sha256": "ba9dd18e56f22e7bc98b1aa6b92d556bc4f142db8493c4976251ae0c1deb85db"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "static-ir.fail_1003",
+          "id": "guard-presence-1003",
+          "kind": "static_ir",
+          "note": "presence check; IR holds several text guards, see path-trace gap",
+          "observed": {
+            "guard_calls_in_ir": [
+              "__logicodex_text_capacity",
+              "__logicodex_text_range",
+              "__logicodex_text_scalar_boundary"
+            ],
+            "ir_sha256": "a8ddb1e244559edc1ed03dec9fca71dfa1fa72c5cb332fbcb96aa257eb11969e"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "static-ir.fail_1004",
+          "id": "guard-presence-1004",
+          "kind": "static_ir",
+          "note": "presence check; IR holds several text guards, see path-trace gap",
+          "observed": {
+            "guard_calls_in_ir": [
+              "__logicodex_text_range",
+              "__logicodex_text_scalar_boundary"
+            ],
+            "ir_sha256": "0b8e520fc6429ebfee481086c2258c49b55dcc9fb130da60fd7e6529de6a983b"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "command": "static-ir.fail_1005",
+          "id": "guard-presence-1005",
+          "kind": "static_ir",
+          "note": "presence check; sole guard in the IR",
+          "observed": {
+            "guard_calls_in_ir": [
+              "__logicodex_text_invalid_byte"
+            ],
+            "ir_sha256": "7ce079935b3290a1b85c3e21ce8c37492f0c827b7ffb5c0c7e7a490cb4479b70"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "path-trace-1002-1004",
+          "kind": "gap",
+          "observed": null,
+          "reason": "Fixtures 1002-1004 share several text guards in one IR; per-fixture control-flow reachability was traced manually in PR-27 results.json (d1_static_attribution) and is not mechanically re-derived here.",
+          "status": "NOT_TESTED"
+        }
+      ],
+      "id": "NQ-07",
+      "status": "NOT_TESTED",
+      "title": "freestanding D1 trap and attribution (A27-3)"
+    },
+    {
+      "children": [
+        {
+          "id": "reruns-identical",
+          "kind": "harness",
+          "observed": {
+            "identical": true,
+            "reruns": 3,
+            "view_sha256": [
+              "aa2bf59e1cc16a9fa81d81974a221fd7dfc8642f6488749fbd583dfb35d3be15"
+            ]
+          },
+          "reason": null,
+          "status": "PASS"
+        }
+      ],
+      "id": "NQ-08",
+      "status": "PASS",
+      "title": "deterministic failure execution"
+    },
+    {
+      "children": [
+        {
+          "command": "NQ-09.affine-suites",
+          "id": "affine-suites",
+          "kind": "cargo",
+          "observed": {
+            "<aggregate>": "83 passed/0 failed"
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "production-affine-proof",
+          "kind": "gap",
+          "observed": null,
+          "reason": "Existing tests are source-level and runtime probes; no production affine soundness proof (formal or exhaustive) exists.",
+          "status": "NOT_TESTED"
+        }
+      ],
+      "id": "NQ-09",
+      "status": "NOT_TESTED",
+      "title": "affine ownership / aliasing / text / arrays"
+    },
+    {
+      "children": [
+        {
+          "id": "hosted-c0-deterministic",
+          "kind": "harness",
+          "observed": {
+            "accepted": 11,
+            "output_mismatches": [
+              "C0-B-01C"
+            ],
+            "total": 12
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "profile-differential",
+          "kind": "harness",
+          "note": "contract-normalized comparison on the Linux x86_64 host only; not byte-identical stdout",
+          "observed": {
+            "freestanding_normal": true,
+            "freestanding_traps": true,
+            "hosted_c0_accepted": true
+          },
+          "reason": null,
+          "status": "PASS"
+        },
+        {
+          "id": "non-host-native-exec",
+          "kind": "gap",
+          "observed": null,
+          "reason": "Only the Linux x86_64 host executes; no non-host native target (other OS or architecture) was executed in this harness.",
+          "status": "NOT_TESTED"
+        }
+      ],
+      "id": "NQ-10",
+      "status": "NOT_TESTED",
+      "title": "host/native differential behavior"
+    }
+  ],
+  "observations": [
+    {
+      "counted_as_pass_evidence": false,
+      "gating": false,
+      "handling": "Recorded as a non-gating observation. It is never counted as PASS evidence for ID recovery and never as a lane failure.",
+      "id": "OBS-FS-ID-1",
+      "recorded": true,
+      "source": "docs/governance/stage-b-pr27-amendment-a27-3.md section 2",
+      "statement": "Freestanding trap numeric runtime ID is not recoverable from the trap alone."
+    }
+  ],
+  "overall": "PASS_WITH_DEFERRED_EVIDENCE",
+  "overall_note": "Mandatory Stage B lanes are resolved under OD-STAGE-B-FINAL-CLOSURE-01; out-of-bound target execution and unimplemented opt-in-runtime evidence remain explicitly deferred and are not execution-qualified.",
+  "schema": "logicodex.mem_b.supplementary_qualification.results.v1"
+}

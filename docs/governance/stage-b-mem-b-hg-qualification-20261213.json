@@ -1,6 +1,6 @@
 {
   "record_type": "MEM_B_HG_QUALIFICATION_CANDIDATE",
-  "status": "CANDIDATE_BLOCKED",
+  "status": "CANDIDATE_PENDING_INDEPENDENT_AUDIT",
   "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
   "governance_sha": "7e038819f6cd32081d74741a28282fcb208154e9",
   "model": "M13 core with M00 fixed-capacity inline storage",
@@ -32,11 +32,11 @@
         "PR-27 committed D1 static attribution in research/prototypes/m13_slice_evidence/README.md",
         "fresh exact-candidate static attribution: /home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-freestanding-static-attribution-20261213.log; fail_1001..fail_1005 expected guards present"
       ],
-      "limitation": "The fresh PR-27 harness still reports freestanding_runtime_ids NOT_YET_VERIFIED; this row proves the no-mandatory-runtime build/run boundary, not runtime-ID distinguishability."
+      "limitation": "OBS-FS-ID-1 is retained as a documented observability limitation under A27-3 section 2 and is not a Stage B requirement; no mandatory runtime dependency is introduced."
     },
     {
       "id": "HG-3",
-      "status": "BLOCKED",
+      "status": "PASS_WITH_DEFERRED_NOT_IMPLEMENTED",
       "evidence": [
         "docs/architecture/rfc-stage-b-memory-model.md section 4",
         "tests/property_affine.rs: 256 cases",
@@ -44,8 +44,8 @@
         "docs/governance/stage-b-scalar-boundary-matrix.json: 0 NOT_COVERED cells"
       ],
       "blockers": [
-        "PR-27 C0 acceptance remains BLOCKED at 11/12 due C0-B-01C output mismatch against the frozen baseline manifest.",
-        "Fresh PR-27 aggregate freestanding runtime IDs and NQ lanes remain NOT_YET_VERIFIED."
+        "Seven opt-in-runtime cells are DEFERRED_NOT_IMPLEMENTED under OD-STAGE-B-FINAL-CLOSURE-01 and are not execution-qualified.",
+        "Consolidated independent audit and owner signature remain pending."
       ]
     },
     {
@@ -93,6 +93,6 @@
       "limitation": "This is the bounded first slice; it does not authorize allocation/ownership features outside M13+M00 Stage B scope."
     }
   ],
-  "overall": "BLOCKED",
-  "next_gate": "Resolve or owner-govern the PR-27 C0/NQ/freestanding limitations, then obtain the consolidated independent audit and owner signature."
+  "overall": "PENDING_INDEPENDENT_AUDIT",
+  "next_gate": "Commission the single consolidated independent technical audit under D19 against the amended candidate, retain historical CHANGES_REQUIRED dispositions, then obtain owner closure signature."
 }

@@ -1,0 +1,3 @@
+LLVM IR written to /home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1004.ll
+Freestanding object written to /home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1004.o
+Freestanding target plan written to /home/msastudio/.hermes/cache/scratch/tmpp7ih94r_/fail_1004.freestanding.md (arch: X86_64, triple: x86_64-unknown-none)

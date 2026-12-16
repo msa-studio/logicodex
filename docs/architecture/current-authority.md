@@ -1,3 +1,7 @@
+## Current Stage B closure status (2026-12-16)
+
+MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 hosted-core/freestanding boundary. HambaAdy D19 recorded TA-01 through TA-06 SATISFIED, MEM-B/CPB-3/Stage B Technical PASS and zero open technical findings. Owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01` accepted the audit and authorized formal closure. Canonical records: `docs/governance/stage-b-memory-track-closure.json`, `docs/governance/stage-b-pr30-evidence-package-20261214.json`, and `docs/governance/stage-b-d19-final-audit-20261216/`. PR-29 precedes PR-30; MOD-BC is the next milestone after post-merge verification.
+
 # Logicodex Current Authority
 
 Status: Active
@@ -198,6 +202,18 @@ the dates they carry. Nothing here reorders the
   future register (section 10) and the agent stops.
 - Decision register (machine-readable; D10–D19, TX, AR, GN, IO, PA, NU, OUT, DIC,
   V2, TF, CPB3, EXIT `IN_FORCE`; D4 `SUPERSEDED`): [`../governance/stage-b-decisions-final.json`](../governance/stage-b-decisions-final.json).
+- Stage B technical acceptance reset (owner decision `OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01`,
+  2026-12-15): [`../governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md`](../governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md)
+  is the single decision record. It supersedes, only as stated there, the LLVM
+  `23.1.7` audit-acceptance requirement (qualification accepts any LLVM `23.1.x`; the
+  `toolchain/llvm.lock.json` pin stays the default), the historical
+  reviewer-independence flag as a procedural blocker, and the closure-readiness
+  ordering (`technical_evidence_ready`, `independent_audit_accepted` and
+  `formal_closure_eligible` are evaluated independently; PR sequencing and
+  audit-dependent steps are pending administrative actions). Objective crosswalk
+  and current-scope matrix: [`../governance/stage-b-ta-crosswalk-and-current-scope-matrix-20261215.json`](../governance/stage-b-ta-crosswalk-and-current-scope-matrix-20261215.json).
+  Stage B / CPB-2L and MEM-B remain `NOT CLOSED`; the independent audit and owner
+  signature are pending; PR-29 then PR-30 sequencing is unchanged.
 - Naming rule NR-2 owner copy: [`../governance/naming-rule-nr2-message-catalog.md`](../governance/naming-rule-nr2-message-catalog.md).
 
 | Track | Scope | Authority and status |

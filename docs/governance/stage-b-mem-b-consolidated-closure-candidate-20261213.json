@@ -1,0 +1,52 @@
+{
+  "schema": "logicodex.stage_b.mem_b.consolidated_closure_candidate.v1",
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_head": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "status": "CLOSED",
+  "owner_signature": "ACCEPTED",
+  "components": {
+    "c0": "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json",
+    "nq": "docs/governance/stage-b-mem-b-nq-qualification-20261213.json",
+    "hg": "docs/governance/stage-b-mem-b-hg-qualification-20261213.json",
+    "guarantee_floor": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json",
+    "defect_pins": "docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json",
+    "rfc_reconciliation": "docs/governance/stage-b-mem-b-rfc-implementation-reconciliation-20261213.json",
+    "implementation_manifest": "docs/governance/stage-b-implementation-evidence-manifest.json",
+    "closure_matrix": "docs/governance/stage-b-memory-track-closure.json",
+    "supplementary_harness_manifest": "research/prototypes/mem_b_supplementary_qualification/manifest.json",
+    "supplementary_harness_readme": "research/prototypes/mem_b_supplementary_qualification/README.md",
+    "supplementary_harness_results": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+    "supplementary_harness_validator": "research/prototypes/mem_b_supplementary_qualification/validate.py",
+    "qualification_evidence_manifest": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/qualification-evidence.json",
+    "applicability_amendment_proposal": "docs/governance/stage-b-mem-b-applicability-amendment-proposal-20261213.md"
+  },
+  "pr_readiness": {
+    "PR-29": {
+      "verdict": "CLOSED",
+      "reason": "MEM-B technical PASS accepted by HambaAdy D19 and owner approval OD-STAGE-B-FINAL-ACCEPTANCE-01."
+    },
+    "PR-30": {
+      "verdict": "READY_FOR_FORMAL_CLOSURE",
+      "reason": "CPB-3 and Stage B technical PASS accepted; PR-29 predecessor closure recorded; owner approval granted."
+    }
+  },
+  "c0_summary": {
+    "historical_acceptance": "11/12",
+    "historical_expected_stdout": "0\\n257\\n",
+    "current_semantic_expected_stdout": "0\\n1\\n",
+    "disposition": "BASELINE_DEFECT_FIXED",
+    "historical_manifest_preserved": true
+  },
+  "blocking_findings": [],
+  "non_overclaim_rules": [
+    "Historical C0 11/12 is not rewritten by current semantic acceptance.",
+    "OBS-FS-ID-1 is recorded as a non-gating observability limitation, not PASS evidence.",
+    "No unresolved defect pin is counted as feature evidence.",
+    "No runtime infrastructure or second production backend is introduced."
+  ],
+  "next_required_evidence": [
+    "Hosted PR-29 then PR-30 CI and merge verification.",
+    "Post-merge integrity and repository consistency verification."
+  ]
+}

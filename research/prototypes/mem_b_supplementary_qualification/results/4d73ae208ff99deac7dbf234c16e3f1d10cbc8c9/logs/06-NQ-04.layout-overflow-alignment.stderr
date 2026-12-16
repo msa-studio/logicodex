@@ -1,0 +1,275 @@
+warning: Cargo.toml: `panic` setting is ignored for `bench` profile
+warning: `logicodex` (manifest) generated 1 warning
+warning: logicodex@0.46.0-alpha: Raylib found via pkg-config
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:353:18
+    |
+353 |                 .ptr_type(inkwell::AddressSpace::default())
+    |                  ^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:813:48
+    |
+813 |                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+    |                                                ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:817:48
+    |
+817 |                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+    |                                                ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:828:38
+    |
+828 |             param_types.insert(0, st.ptr_type(AddressSpace::default()).into());
+    |                                      ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:837:49
+    |
+837 |             param_types.insert(0, self.i64_type.ptr_type(AddressSpace::default()).into());
+    |                                                 ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:1061:35
+     |
+1061 |                     self.i64_type.ptr_type(AddressSpace::default()),
+     |                                   ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:1282:49
+     |
+1282 | ...                   struct_type.ptr_type(AddressSpace::default()),
+     |                                   ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:1393:43
+     |
+1393 | ...                   struct_ty.ptr_type(AddressSpace::default()),
+     |                                 ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2060:37
+     |
+2060 |                         struct_type.ptr_type(AddressSpace::default()),
+     |                                     ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2111:52
+     |
+2111 |                 let i8ptr = self.context.i8_type().ptr_type(AddressSpace::default());
+     |                                                    ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::ArrayType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2202:44
+     |
+2202 | ...                   arr_ty.ptr_type(AddressSpace::default()),
+     |                              ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2368:43
+     |
+2368 | ...                   self.i64_type.ptr_type(AddressSpace::default()).into(),
+     |                                     ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2399:34
+     |
+2399 | ...                   .ptr_type(AddressSpace::default())
+     |                        ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2431:30
+     |
+2431 | ...                   .ptr_type(AddressSpace::default())
+     |                        ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2496:34
+     |
+2496 | ...                   .ptr_type(AddressSpace::default())
+     |                        ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::ArrayType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3060:26
+     |
+3060 |                 array_ty.ptr_type(AddressSpace::default()),
+     |                          ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3743:14
+     |
+3743 |             .ptr_type(inkwell::AddressSpace::default())
+     |              ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3797:29
+     |
+3797 |                 struct_type.ptr_type(AddressSpace::default()),
+     |                             ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3815:22
+     |
+3815 |                     .ptr_type(inkwell::AddressSpace::default()),
+     |                      ^^^^^^^^
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:1286:45
+     |
+1286 | ...                   let field_ptr = unsafe {
+     |                                       ^^^^^^ unnecessary `unsafe` block
+     |
+     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:1399:38
+     |
+1399 | ...                   let sf = unsafe {
+     |                                ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:1404:38
+     |
+1404 | ...                   let df = unsafe {
+     |                                ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:2064:33
+     |
+2064 |                 let field_ptr = unsafe {
+     |                                 ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:3560:37
+     |
+3560 |                     let field_ptr = unsafe {
+     |                                     ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:3613:37
+     |
+3613 |                     let field_ptr = unsafe {
+     |                                     ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:3688:37
+     |
+3688 |                     let field_ptr = unsafe {
+     |                                     ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src/codegen.rs:4698:13
+     |
+4698 |         let mut operand = |this: &mut Self,
+     |             ----^^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/hir.rs:3988:13
+     |
+3988 |         let mut inner = |this: &mut Self, t: &Type| Box::new(this.resolve_with(t, bindings));
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/hir.rs:5276:13
+     |
+5276 |         let mut types = TypeRegistry::new();
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `checker`
+   --> src/semantic/type_checker.rs:362:13
+    |
+362 |         let checker = make_checker();
+    |             ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_checker`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> src/tier2/pass.rs:486:9
+    |
+436 | /         Expr::Recv { .. }
+437 | |         | Expr::TryRecv { .. }
+438 | |         | Expr::TimeoutRecv { .. }
+439 | |         | Expr::Join { .. }
+440 | |         | Expr::Yield => {
+    | |_____________________- matches all the relevant values
+...
+486 |           Expr::Join { .. } | Expr::Yield => {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> src/tier2/pass.rs:803:9
+    |
+765 | /         Expr::Spawn { .. }
+766 | |         | Expr::Send { .. }
+767 | |         | Expr::Recv { .. }
+768 | |         | Expr::TrySend { .. }
+...   |
+771 | |         | Expr::Join { .. }
+772 | |         | Expr::Yield => {
+    | |_____________________- matches all the relevant values
+...
+803 |           Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/tier2/pass.rs:810:9
+    |
+765 | /         Expr::Spawn { .. }
+766 | |         | Expr::Send { .. }
+767 | |         | Expr::Recv { .. }
+768 | |         | Expr::TrySend { .. }
+...   |
+771 | |         | Expr::Join { .. }
+772 | |         | Expr::Yield => {
+    | |_____________________- matches all the relevant values
+...
+810 |           Expr::Spawn { args, .. } => {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+
+warning: field `variables` is never read
+   --> src/codegen.rs:226:5
+    |
+220 | pub struct LlvmCompiler<'ctx> {
+    |            ------------ field in this struct
+...
+226 |     variables: Vec<HashMap<String, PointerValue<'ctx>>>,
+    |     ^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `in_audio_callback` is never read
+   --> src/semantic.rs:185:5
+    |
+154 | pub struct Analyzer {
+    |            -------- field in this struct
+...
+185 |     in_audio_callback: bool,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `Analyzer` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: associated function `terminated` is never used
+   --> src/semantic_gate.rs:126:8
+    |
+125 | impl AffineFlow {
+    | --------------- associated function in this implementation
+126 |     fn terminated() -> Self {
+    |        ^^^^^^^^^^
+
+warning: `logicodex` (lib test) generated 36 warnings (run `cargo fix --lib -p logicodex --tests` to apply 4 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/lib.rs (target/debug/build/logicodex/39fe14c693c5600a/out/logicodex-39fe14c693c5600a)

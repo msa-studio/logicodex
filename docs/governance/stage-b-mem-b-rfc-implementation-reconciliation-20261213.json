@@ -1,0 +1,40 @@
+{
+  "record_type": "MEM_B_RFC_IMPLEMENTATION_RECONCILIATION",
+  "decision_id": "OD-MEMB-FINAL-QUAL-01",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_candidate_sha_before_record_commit": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "historical_ledger": {
+    "rfc": "docs/architecture/rfc-stage-b-memory-model.md Appendix A",
+    "preserve_unchanged": true,
+    "status": "HISTORICAL_RESEARCH_LEDGER"
+  },
+  "decision_chain": [
+    {"id":"D1","record":"docs/governance/stage-b-memory-owner-decisions-d1-d3.json","status":"IN_FORCE","role":"runtime failure policy"},
+    {"id":"D5-D9","record":"docs/governance/stage-b-memory-owner-decisions-d5-d9.json","status":"IN_FORCE","role":"ownership, affine engine, passing modes, owned STR[N]"},
+    {"id":"D10","record":"docs/governance/stage-b-decisions-final.json","status":"IN_FORCE","role":"M13 core + M00 fixed-capacity inline storage selection"},
+    {"id":"D11","record":"docs/governance/stage-b-decisions-final.json","status":"IN_FORCE","role":"profile labels and guarantee floor"},
+    {"id":"OD-MEMB-FINAL-QUAL-01","record":"docs/governance/stage-b-owner-decision-od-memb-final-qual-01.md","status":"IN_FORCE_FOR_QUALIFICATION","role":"C0/NQ/floor/defect-pin/RFC/audit remediation authorization"}
+  ],
+  "implementation_records": [
+    {"record":"docs/governance/stage-b-implementation-evidence-manifest.json","status":"RECONCILED_CANDIDATE","limitation":"historical fields preserved; current evidence fields require update to this qualification batch"},
+    {"record":"research/prototypes/m13_slice_evidence/results.json","status":"HISTORICAL_PR27C_EVIDENCE","limitation":"historical C0 baseline result preserved; D1 aggregate per A27-3"},
+    {"record":"docs/governance/stage-b-c0-current-semantic-qualification-20261213.json","status":"CURRENT_SUPPLEMENTARY_C0_EVIDENCE"},
+    {"record":"docs/governance/stage-b-mem-b-nq-qualification-20261213.json","status":"CURRENT_SUPPLEMENTARY_NQ_EVIDENCE"},
+    {"record":"docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json","status":"CURRENT_FLOOR_MATRIX_WITH_REMAINING_RUNTIME_APPLICABILITY_LIMITATIONS"},
+    {"record":"docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json","status":"CURRENT_DEFECT_PIN_DISPOSITION"}
+  ],
+  "traceability": {
+    "model_selection":"D10 -> M13/M00 -> PRs #143-#150 -> technical SHA 4d73ae2",
+    "runtime_policy":"D1/OD-RFP-1 -> A27-3 -> freestanding static attribution + OBS-FS-ID-1",
+    "hg_matrix":"RFC section 8.1 / HG-1..HG-7 -> stage-b-mem-b-hg-qualification-20261213.json",
+    "mem_b_predicates":"stage-b-memory-track-closure.json",
+    "reconciliation_record":"docs/governance/stage-b-memory-evidence-reconciliation-20261213.md"
+  },
+  "stale_records_reconciled": [
+    "implementation manifest historical NOT_STARTED_NO_AUTHORIZATION state remains under historical_state only",
+    "C0-B-01C historical 11/12 remains unchanged while current semantic acceptance is separate",
+    "freestanding runtime-ID observability limitation is governed by A27-3 rather than treated as an unbounded blocker"
+  ],
+  "remaining_gates": ["guarantee-floor runtime applicability disposition","consolidated independent audit","owner closure signature"],
+  "owner_signature":"PENDING"
+}

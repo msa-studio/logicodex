@@ -1,0 +1,25 @@
+
+running 21 tests
+test freestanding_bool_boundaries_verify_and_add_no_undefined_symbols ... ok
+test bool_return_of_literals_and_comparisons ... ok
+test bool_narrowing_is_compare_not_equal_zero ... ok
+test bool_local_stores_and_reads_back ... ok
+test bool_array_element_stores_and_reads_back ... ok
+test bool_return_true_and_false_drive_branches ... ok
+test bool_inout_parameter_writes_through_the_caller_local ... ok
+test bool_call_result_stored_in_local ... ok
+test bool_parameter_with_literals_and_computed_comparison ... ok
+test bool_struct_field_stores_and_reads_back ... ok
+test bool_parameter_forwarded_and_returned ... ok
+test even_working_value_survives_bool_storage ... ok
+test option_bool_payload_round_trips ... ok
+test result_bool_payload_round_trips ... ok
+test matrix_array_element ... ok
+test matrix_parameter ... ok
+test matrix_call_result_forwarded_through_a_second_call ... ok
+test matrix_local ... ok
+test matrix_return ... ok
+test matrix_struct_field ... ok
+test matrix_option_and_result_payload ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s

@@ -1,0 +1,13 @@
+
+running 9 tests
+test layout::tests::checked_align_to_boundaries ... ok
+test layout::tests::computes_natural_struct_layout ... ok
+test layout::tests::computes_packed_struct_layout ... ok
+test layout::tests::new_retains_supplied_target ... ok
+test layout::tests::supplied_target_changes_struct_layout ... ok
+test layout::tests::array_size_overflow_is_a_layout_error ... ok
+test layout::tests::field_offset_accumulation_overflow_is_a_layout_error ... ok
+test layout::tests::alignment_padding_overflow_is_a_layout_error ... ok
+test layout::tests::rejects_unknown_field_type ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 0.02s

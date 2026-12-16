@@ -1,0 +1,61 @@
+
+running 21 tests
+test freestanding_bool_boundaries_verify_and_add_no_undefined_symbols ... ok
+test bool_inout_parameter_writes_through_the_caller_local ... ok
+test bool_struct_field_stores_and_reads_back ... ok
+test even_working_value_survives_bool_storage ... ok
+test bool_parameter_forwarded_and_returned ... ok
+test bool_return_of_literals_and_comparisons ... ok
+test bool_narrowing_is_compare_not_equal_zero ... ok
+test bool_return_true_and_false_drive_branches ... ok
+test bool_parameter_with_literals_and_computed_comparison ... ok
+test bool_local_stores_and_reads_back ... ok
+test bool_array_element_stores_and_reads_back ... ok
+test bool_call_result_stored_in_local ... ok
+test option_bool_payload_round_trips ... ok
+test result_bool_payload_round_trips ... ok
+test matrix_struct_field ... ok
+test matrix_parameter ... ok
+test matrix_array_element ... ok
+test matrix_return ... ok
+test matrix_local ... ok
+test matrix_call_result_forwarded_through_a_second_call ... ok
+test matrix_option_and_result_payload ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+
+running 11 tests
+test extern_name_used_as_value_is_an_unresolved_name_not_a_declaration ... ok
+test text_arrays_are_still_rejected_by_the_gate ... ok
+test nested_literal_in_typed_initializer_passes_the_gate_but_other_positions_stay_rejected ... ok
+test deeply_nested_text_arrays_are_rejected_at_any_depth ... ok
+test ir_pins_hidden_destination_pointer_signatures_and_call_sites ... ok
+test wasm_compiles_every_program ... ok
+test freestanding_objects_have_no_undefined_symbols ... ok
+test hosted_objects_gain_no_memory_helper_symbols ... ok
+test native_by_value_arrays_run_with_hard_coded_results ... ok
+test ir_uses_an_explicit_loop_for_every_array_copy ... ok
+test ir_has_no_memcpy_memmove_memset_or_malloc_on_every_target ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
+
+
+running 15 tests
+test c_interop_aliases_resolve_to_the_expected_widths ... ok
+test layout_engine_sizes_match_llvm_bit_widths_for_every_integer ... ok
+test pin_unsuffixed_arithmetic_is_i64 ... ok
+test mixed_width_parameters_keep_their_own_widths ... ok
+test struct_field_assignment_stores_at_field_width ... ok
+test pin_text_len_slot_is_u32_and_len_is_widened_result ... ok
+test inout_narrow_local_is_updated_through_its_real_width_storage ... ok
+test text_len_returns_i64_and_text_slot_stays_u32 ... ok
+test pin_i64_signature_and_local_stay_i64 ... ok
+test struct_fields_use_real_widths_and_agree_with_layout_engine ... ok
+test u8_array_element_zero_extends_on_read ... ok
+test pin_narrow_arithmetic_wraps_two_complement ... ok
+test u8_array_uses_i8_elements_and_runs ... ok
+test narrow_values_round_trip_through_calls_with_correct_extension ... ok
+test every_width_lowers_to_its_llvm_integer_type_in_signature_and_local ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s

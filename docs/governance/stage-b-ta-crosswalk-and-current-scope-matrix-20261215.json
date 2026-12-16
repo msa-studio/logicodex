@@ -1,0 +1,1220 @@
+{
+  "record_type": "STAGE_B_TA_CROSSWALK_AND_CURRENT_SCOPE_MATRIX",
+  "schema": "logicodex.stage_b.ta_crosswalk_current_scope.v1",
+  "version": 1,
+  "date": "2026-12-15",
+  "decision_id": "OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01",
+  "decision_record": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "status": "FORMALLY_CLOSED",
+  "formal_closure": true,
+  "owner_signature": "ACCEPTED",
+  "independent_audit": "COMPLETED_SATISFACTORY",
+  "classification_vocabulary": [
+    "SATISFIED",
+    "DEFERRED_AUTHORIZED",
+    "OPEN_TECHNICAL",
+    "POST_AUDIT_ADMIN"
+  ],
+  "raw_record_note": "Historical raw result (4 PASS / 6 NOT_TESTED) is unchanged; this matrix adjudicates applicability and never converts a raw NOT_TESTED into an executed PASS.",
+  "objectives": [
+    {
+      "id": "TA-01",
+      "title": "Candidate integrity and build",
+      "classification": "SATISFIED",
+      "maps_to": [
+        "CS build identity",
+        "D19 F-01/F-03",
+        "B-Q3 toolchain provenance"
+      ],
+      "rationale": "Production and build inputs (src, lib, examples, fuzz, Cargo.toml, Cargo.lock, build.rs) are byte-identical to 4d73ae2 (git diff empty); the commit object exists and is an ancestor of HEAD, so the ancestry adapter is resolved. Linked LLVM is 23.1.7 (23.1.x family). D19 verified a pinned build (exit 0) for the same compiler sha256.",
+      "closure_impact": "Limitation, not a blocker: LLVM archive attestation was not independently verified here (reuse of the PR #187 first-trust record is by reference only). Tests under tests/ differ from the candidate (papar_text.rs, cpb3_api_freeze.rs, layout_checked_arithmetic_inventory.rs); they are not production inputs.",
+      "evidence": [
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/03-source-identity.log",
+          "sha256": "0d2e36978f2a15bacd93c77a8256f4b0caac7a9287d6ffcddadfe2920885c382",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/03-source-identity.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/llvm-linked-evidence.json",
+          "sha256": "e0bd0de6e30dbb8c06d7165505b8c3a98e5253d5542fe45ed6a7a2edf030a143",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/llvm-linked-evidence.json"
+        },
+        {
+          "path": "docs/governance/stage-b-d19-consolidated-corrective-decision-20261214.json",
+          "sha256": "cbae9aa9386569d690fb7308e4ba70dad1f18b29e325ae1d21cdc3053201e1e5",
+          "note": "recorded D19 results (cargo test --locked PASS, 1472 enumerated entries, pinned build exit 0); reported, not re-run here"
+        }
+      ]
+    },
+    {
+      "id": "TA-02",
+      "title": "Semantic correctness and compiler integrity",
+      "classification": "SATISFIED",
+      "maps_to": [
+        "NQ-01",
+        "NQ-02",
+        "NQ-05",
+        "NQ-08",
+        "C0 current semantics",
+        "B-Q1",
+        "B-Q5 (candidate side)"
+      ],
+      "rationale": "Focused rerun of 25 test binaries (337 tests, 0 failed) covering semantic authority, no-unknown-after-gate, HIR, lowering and numerics; C0 current semantics 12/12 with historical 11/12 preserved; D19 recorded cargo test --locked PASS.",
+      "closure_impact": "None. The full cargo suite was not repeated (candidate-bound D19 run remains valid; only placement/docs/tests changed).",
+      "evidence": [
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json",
+          "sha256": "0f44756f9b5b6d2b5d37896ef9751b0e1fddd0e85b5215b034d74b4cb4de19e1"
+        },
+        {
+          "path": "docs/governance/stage-b-d19-consolidated-corrective-decision-20261214.json",
+          "sha256": "cbae9aa9386569d690fb7308e4ba70dad1f18b29e325ae1d21cdc3053201e1e5",
+          "note": "recorded D19 results (cargo test --locked PASS, 1472 enumerated entries, pinned build exit 0); reported, not re-run here"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+          "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+        }
+      ]
+    },
+    {
+      "id": "TA-03",
+      "title": "Memory safety and representation",
+      "classification": "SATISFIED",
+      "maps_to": [
+        "HG-1..HG-7",
+        "MEM-B",
+        "NQ-03",
+        "NQ-04",
+        "NQ-06",
+        "NQ-09",
+        "guarantee floor",
+        "B-Q2"
+      ],
+      "rationale": "All mandatory NQ children of NQ-03/04/06/09 are SATISFIED; deferred children are authorized and registered. The 30-cell floor is intact: 7 opt-in-runtime cells DEFERRED_NOT_IMPLEMENTED, 11 U/X applicability cells verified against RFC-B-MEM section 4.",
+      "closure_impact": "None; authorized deferrals excluded. No known unresolved violation of a mandatory implemented guarantee.",
+      "evidence": [
+        {
+          "path": "tests/layout_checked_arithmetic_inventory.rs",
+          "sha256": "0675e849f65f96dfb24a7c09f29233d849996fbc40e24c290d84e2657108b985"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/02-layout-inventory-test.log",
+          "sha256": "53dcb8108d97c0c90f34a259a212daae8c36b03da0cb74434fd63a48eb9976f1",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/02-layout-inventory-test.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json",
+          "sha256": "1344918aae82cd766aa2e30e9d3bc1e6285da0cf39f72342665ddbcb6998c317"
+        },
+        {
+          "path": "docs/governance/stage-b-deferred-qualification-register-20261214.json",
+          "sha256": "32eef0ce4a47ecfc53176483afa27245384b42b3c8fd9705d1d96b2a0a687d56"
+        }
+      ]
+    },
+    {
+      "id": "TA-04",
+      "title": "Native and freestanding execution",
+      "classification": "SATISFIED",
+      "maps_to": [
+        "NQ-07",
+        "NQ-08",
+        "NQ-10",
+        "boot evidence",
+        "showcase E2E"
+      ],
+      "rationale": "Freestanding traps 1001-1005 reach their own guards with normal-exit controls; hosted/freestanding determinism reproduced; boot evidence and boot E2E pass on this worktree.",
+      "closure_impact": "None. Non-host and 32-bit execution are deferred (authorized).",
+      "evidence": [
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq07-guard-reachability.json",
+          "sha256": "57a10e7290cc0c245cbf4459868d87e5ee07ed885a66181a3b29f693f05803a4",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/nq07-guard-reachability.json"
+        },
+        {
+          "path": "docs/governance/stage-b-nq07-guard-reachability-20261215.md",
+          "sha256": "e90528127304c61e48bb5e2dadcfce6fd6067d46a1140af07d61e932207b75e6"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+          "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/06-boot-evidence.log",
+          "sha256": "17b6b2159adf61abc21564132f391230e478c015eb0be92e2b12c112b7f00eae",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/06-boot-evidence.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/07-boot-e2e.log",
+          "sha256": "588baee449edd2e30d537c2b4930c82cde4d5fb3daf34914af08a738de7966d5",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/07-boot-e2e.log"
+        }
+      ]
+    },
+    {
+      "id": "TA-05",
+      "title": "API stability and Stage B exit",
+      "classification": "SATISFIED",
+      "maps_to": [
+        "CPB-3",
+        "CPB3-1",
+        "B-Q1..B-Q5",
+        "STAGE-B-07"
+      ],
+      "rationale": "52 documented inventory items verified against src/ (none missing) and against the seven CPB3-1 categories; the freeze test now uses every listed item and passes; the applicable predecessor contract is CPB3-1 (no older frozen API exists).",
+      "closure_impact": "CPB-3 freeze accepted and formally recorded under the owner-approved D19 closure decision.",
+      "evidence": [
+        {
+          "path": "docs/governance/stage-b-cpb3-predecessor-compat-20261215.json",
+          "sha256": "1226df3697c8f1dee35b7662df58195abd3fbedb1b0b15c8e314b28fa7bec983"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/cpb3-inventory-check.json",
+          "sha256": "33188c189d96f131cb27b6cd4fda7295b2f9a069c1ca1029652ee63c1d09fec8",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/cpb3-inventory-check.json"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/05-cpb3-test.log",
+          "sha256": "29ea40f1547b71a6fd65e9af499dd3bcdab56b9e148380a6d8c426053c1ad640",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/05-cpb3-test.log"
+        },
+        {
+          "path": "docs/architecture/compiler-api-freeze.md",
+          "sha256": "55fa72fdbbbefa3cba1d3542e18fbbebb2fa5997d722614f415af887212fc616"
+        },
+        {
+          "path": "tests/cpb3_api_freeze.rs",
+          "sha256": "88b9da424ab967ba154ab66c1cc4ad798507c86eae14bb9c186a88dcdb5a1e86"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        }
+      ]
+    },
+    {
+      "id": "TA-06",
+      "title": "Evidence and readiness reliability",
+      "classification": "SATISFIED",
+      "maps_to": [
+        "closure_gate.py",
+        "P1/P2",
+        "N1-N16",
+        "artifact placement"
+      ],
+      "rationale": "closure_gate.py evaluates three independent states, validates this crosswalk, accepts the 23.1.x LLVM family, binds the relocated compiler artifact, and keeps the synthetic guard and formal_closure=false; isolated positive and single-field negative controls are in tests/test_closure_gate.py. The scanner passes after relocation with no scanner change.",
+      "closure_impact": "Audit evidence, accepted limitations and owner approval are archived in the canonical D19 record.",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/closure_gate.py",
+          "sha256": "e4f9228e04c894538ee4cafe57b65b22ff534a10a5032e1e508f79181346fe08"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/01-scanner-after-relocation.log",
+          "sha256": "d24b50e37785386293ea10cfc19f29df55d9e49060798818d1fba69f6962cad1",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/01-scanner-after-relocation.log"
+        },
+        {
+          "path": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+          "sha256": "f8c257cf2e31c6dbb5869acf91c3ff12ce25248fd778d11af2f4f5854e9aee72"
+        }
+      ]
+    }
+  ],
+  "nq_lanes": [
+    {
+      "id": "NQ-01",
+      "title": "semantic_gate sole Meaning Authority",
+      "raw_result": "PASS",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Reuse candidate-bound passing semantic routing evidence (decision sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/03-source-identity.log",
+          "sha256": "0d2e36978f2a15bacd93c77a8256f4b0caac7a9287d6ffcddadfe2920885c382",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/03-source-identity.log"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "gate-tests",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Replayed passing semantic routing tests on this worktree; production code identical to the candidate.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/03-source-identity.log",
+              "sha256": "0d2e36978f2a15bacd93c77a8256f4b0caac7a9287d6ffcddadfe2920885c382",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/03-source-identity.log"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-02",
+      "title": "canonical HIR / ownership representation",
+      "raw_result": "PASS",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Reuse passing HIR evidence (decision sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "hir-tests",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "HIR/affine tests passed in the focused rerun.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-03",
+      "title": "target propagation",
+      "raw_result": "NOT_TESTED",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Target contract, layout and object/representation consistency for supported targets; 32-bit execution deferred (sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+          "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/02-layout-inventory-test.log",
+          "sha256": "53dcb8108d97c0c90f34a259a212daae8c36b03da0cb74434fd63a48eb9976f1",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/02-layout-inventory-test.log"
+        }
+      ],
+      "closure_impact": "Authorized deferrals only; no mandatory child open.",
+      "classification": "DEFERRED_AUTHORIZED",
+      "status": "PASS_WITH_AUTHORIZED_LIMITATIONS",
+      "children": [
+        {
+          "id": "static-target-contract",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Static target contract and LayoutEngine routing tests pass; described as static evidence, not execution.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+              "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+            }
+          ]
+        },
+        {
+          "id": "layout-unit",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Layout unit tests pass.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/02-layout-inventory-test.log",
+              "sha256": "53dcb8108d97c0c90f34a259a212daae8c36b03da0cb74434fd63a48eb9976f1",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/02-layout-inventory-test.log"
+            }
+          ]
+        },
+        {
+          "id": "exec32",
+          "raw": "NOT_TESTED",
+          "status": "DEFERRED_AUTHORIZED",
+          "applicability": "DEFERRED",
+          "rationale": "Actual 32-bit execution is not promised by the Stage B delivery; raw NOT_TESTED retained, excluded from the mandatory denominator.",
+          "closure_impact": "Excluded from technical readiness; activation prerequisites are in the deferred register.",
+          "deferral_ids": [
+            "DQ-NQ03-32BIT-EXEC"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-04",
+      "title": "checked layout arithmetic",
+      "raw_result": "NOT_TESTED",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Risk-based coverage of active checked-arithmetic paths via inventory plus focused additions (sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+          "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "tests/layout_checked_arithmetic_inventory.rs",
+          "sha256": "0675e849f65f96dfb24a7c09f29233d849996fbc40e24c290d84e2657108b985"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/02-layout-inventory-test.log",
+          "sha256": "53dcb8108d97c0c90f34a259a212daae8c36b03da0cb74434fd63a48eb9976f1",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/02-layout-inventory-test.log"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "layout-overflow-alignment",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "src/layout.rs unit tests cover array multiplication, field offset accumulation, field and trailing padding, and checked_align_to boundaries.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+              "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+            }
+          ]
+        },
+        {
+          "id": "collections-foundation",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Collections foundation tests pass.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            }
+          ]
+        },
+        {
+          "id": "full-arithmetic-matrix",
+          "raw": "NOT_TESTED",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "The exhaustive matrix is not required; the active-path inventory (struct field align, offset add, trailing align, array mul incl. nested and struct stride, owned-text size) maps every site to a test. Gaps found (nested array mul, array-of-padded-struct stride, nested struct accumulation, owned-text max capacity) are covered by tests/layout_checked_arithmetic_inventory.rs (4 passed). Inactive packed layouts stay deferred.",
+          "closure_impact": "None for active paths; raw NOT_TESTED is preserved and adjudicated, not converted to PASS.",
+          "evidence": [
+            {
+              "path": "tests/layout_checked_arithmetic_inventory.rs",
+              "sha256": "0675e849f65f96dfb24a7c09f29233d849996fbc40e24c290d84e2657108b985"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/02-layout-inventory-test.log",
+              "sha256": "53dcb8108d97c0c90f34a259a212daae8c36b03da0cb74434fd63a48eb9976f1",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/02-layout-inventory-test.log"
+            }
+          ],
+          "deferral_ids": [
+            "DQ-NQ04-INACTIVE-LAYOUT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-05",
+      "title": "measured LLVM lowering evidence",
+      "raw_result": "PASS",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Reuse passing lowering evidence.",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+          "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "lowering-tests",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Lowering tests pass.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            }
+          ]
+        },
+        {
+          "id": "ir-checks",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "IR checks reproduced by the harness rerun.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-06",
+      "title": "supported ABI call/return round trips",
+      "raw_result": "NOT_TESTED",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Materially distinct supported scalar/aggregate round-trips; no unsupported ABI or C FFI (sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+          "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+        }
+      ],
+      "closure_impact": "Authorized deferrals only; no mandatory child open.",
+      "classification": "DEFERRED_AUTHORIZED",
+      "status": "PASS_WITH_AUTHORIZED_LIMITATIONS",
+      "children": [
+        {
+          "id": "in-scope-roundtrips",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Scalar, array and bool round-trip tests pass in the focused rerun.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+              "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+            }
+          ]
+        },
+        {
+          "id": "exhaustive-abi-matrix",
+          "raw": "NOT_TESTED",
+          "status": "DEFERRED_AUTHORIZED",
+          "applicability": "DEFERRED",
+          "rationale": "Unsupported ABIs and external C interoperability are Stage C scope.",
+          "closure_impact": "Excluded from technical readiness.",
+          "deferral_ids": [
+            "DQ-NQ06-UNSUPPORTED-ABI"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-07",
+      "title": "freestanding D1 trap and attribution (A27-3)",
+      "raw_result": "NOT_TESTED",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "A27-3 contract; 1002-1004 per-fixture guard reachability resolved by inspection plus targeted execution (sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+          "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq07-guard-reachability.json",
+          "sha256": "57a10e7290cc0c245cbf4459868d87e5ee07ed885a66181a3b29f693f05803a4",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/nq07-guard-reachability.json"
+        },
+        {
+          "path": "docs/governance/stage-b-nq07-guard-reachability-20261215.md",
+          "sha256": "e90528127304c61e48bb5e2dadcfce6fd6067d46a1140af07d61e932207b75e6"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "trap-1001",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "trap-1002",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "trap-1003",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "trap-1004",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "trap-1005",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "normal-exit",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "guard-presence-1001",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "guard-presence-1002",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "guard-presence-1003",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "guard-presence-1004",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "guard-presence-1005",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Deterministic trap / normal execution / guard presence reproduced by the harness rerun on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "path-trace-1002-1004",
+          "raw": "NOT_TESTED",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Per-fixture reachability established: each of 1001-1005 faults inside its own guard function (RIP mapped to symbol) and a valid-input control exits normally; no undefined symbols. all_reachable_and_conditional=true.",
+          "closure_impact": "None. Numeric ID recovery from the trap alone is not required (OBS-FS-ID-1).",
+          "evidence": [
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq07-guard-reachability.json",
+              "sha256": "57a10e7290cc0c245cbf4459868d87e5ee07ed885a66181a3b29f693f05803a4",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/nq07-guard-reachability.json"
+            },
+            {
+              "path": "docs/governance/stage-b-nq07-guard-reachability-20261215.md",
+              "sha256": "e90528127304c61e48bb5e2dadcfce6fd6067d46a1140af07d61e932207b75e6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-08",
+      "title": "deterministic failure execution",
+      "raw_result": "PASS",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Reuse determinism evidence.",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+          "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "reruns-identical",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Three identical reruns reproduced on the candidate binary.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-09",
+      "title": "affine ownership / aliasing / text / arrays",
+      "raw_result": "NOT_TESTED",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Existing property, negative, integration and soundness suites; no whole-language proof required (sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+          "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+          "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq09-d14.log",
+          "sha256": "728c26903eb0ff5a323c4453ae08c0940899ca6e6e60001421ea30ff6ce875ae",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq09-d14.log"
+        },
+        {
+          "path": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+          "sha256": "f8c257cf2e31c6dbb5869acf91c3ff12ce25248fd778d11af2f4f5854e9aee72"
+        }
+      ],
+      "closure_impact": "None.",
+      "classification": "SATISFIED",
+      "status": "PASS",
+      "children": [
+        {
+          "id": "affine-suites",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "property_affine, property_text, m13_soundness_sweep, m13_affine_stage1, m13_owned_text, core_array_stage1, generic_option_result pass.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq03-nq04-nq06-nq09.log",
+              "sha256": "7895ebedd4b4c7813b6c51c030ecbb6e017e810d4ae7ec9ba623266017c2d9b2",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq03-nq04-nq06-nq09.log"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/nq09-d14.log",
+              "sha256": "728c26903eb0ff5a323c4453ae08c0940899ca6e6e60001421ea30ff6ce875ae",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/lcx-mem-b/final-qualification-20261213/nq09-d14.log"
+            }
+          ]
+        },
+        {
+          "id": "production-affine-proof",
+          "raw": "NOT_TESTED",
+          "status": "SATISFIED",
+          "applicability": "NOT_REQUIRED_BY_DECISION",
+          "rationale": "Decision sec. 4 (NQ-09) does not require a novel whole-language formal proof or exhaustive proof of all programs; the implemented guarantees are shown by the suites above. No material claim lacking evidence was identified in this crosswalk review; the independent audit must confirm. Raw NOT_TESTED is preserved.",
+          "closure_impact": "None unless an existing substantive guarantee explicitly demands a proof (escalate once).",
+          "evidence": [
+            {
+              "path": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+              "sha256": "f8c257cf2e31c6dbb5869acf91c3ff12ce25248fd778d11af2f4f5854e9aee72"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/04-bq-focused-cargo.log",
+              "sha256": "7ea29004a5f68ac6722d9f703d9a0021508e04197433b7e3145db50a07211f48",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/04-bq-focused-cargo.log"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "NQ-10",
+      "title": "host/native differential behavior",
+      "raw_result": "NOT_TESTED",
+      "applicability": "MANDATORY (children classified individually)",
+      "rationale": "Authoritative host/native comparison, bounded Linux x86_64 parity; non-host native deferred (sec. 4).",
+      "evidence": [
+        {
+          "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+          "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+          "note": "historical raw results (unchanged by this delivery)"
+        },
+        {
+          "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+          "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+          "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+        },
+        {
+          "path": "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json",
+          "sha256": "0f44756f9b5b6d2b5d37896ef9751b0e1fddd0e85b5215b034d74b4cb4de19e1"
+        }
+      ],
+      "closure_impact": "Authorized deferrals only; no mandatory child open.",
+      "classification": "DEFERRED_AUTHORIZED",
+      "status": "PASS_WITH_AUTHORIZED_LIMITATIONS",
+      "children": [
+        {
+          "id": "hosted-c0-deterministic",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Hosted deterministic C0 run; current-semantic C0 12/12 with historical 11/12 preserved; determinism reproduced.",
+          "closure_impact": "None.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            },
+            {
+              "path": "docs/governance/stage-b-c0-current-semantic-qualification-20261213.json",
+              "sha256": "0f44756f9b5b6d2b5d37896ef9751b0e1fddd0e85b5215b034d74b4cb4de19e1"
+            }
+          ]
+        },
+        {
+          "id": "profile-differential",
+          "raw": "PASS",
+          "status": "SATISFIED",
+          "applicability": "MANDATORY",
+          "rationale": "Recorded hosted/freestanding normalized differential on Linux x86_64 (candidate-bound); freestanding half re-run via harness rerun. The recorded result was not independently re-executed in full.",
+          "closure_impact": "None; auditor may reproduce.",
+          "evidence": [
+            {
+              "path": "research/prototypes/mem_b_supplementary_qualification/results/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/results.json",
+              "sha256": "7348c379eae472d528dc3344203b452ca939579543473c633341d3bccf468ced",
+              "note": "historical raw results (unchanged by this delivery)"
+            },
+            {
+              "path": "/home/msastudio/.logicodex-artifacts/stage-b/4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9/evidence/m13-rerun-results.json",
+              "sha256": "627aa5bec67fd8db47bae798de1029820012826b9922bd7986510edfa246d735",
+              "note": "copy of /home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/m13-out/results.json"
+            }
+          ]
+        },
+        {
+          "id": "non-host-native-exec",
+          "raw": "NOT_TESTED",
+          "status": "DEFERRED_AUTHORIZED",
+          "applicability": "DEFERRED",
+          "rationale": "Non-host native execution is outside the delivery boundary.",
+          "closure_impact": "Excluded from technical readiness.",
+          "deferral_ids": [
+            "DQ-NQ10-NONHOST-EXEC"
+          ]
+        }
+      ]
+    }
+  ],
+  "guarantee_floor": {
+    "cells": 30,
+    "deferred_not_implemented": 7,
+    "applicability": 11,
+    "structural": 4,
+    "pass": 8,
+    "deferred_cells": [
+      "array_slice_out_of_bounds/opt_in_runtime",
+      "text_capacity_range_boundary_byte/opt_in_runtime",
+      "use_after_free_language_managed_storage/opt_in_runtime",
+      "double_free/opt_in_runtime",
+      "uninitialized_read/opt_in_runtime",
+      "aliased_mutation_same_storage/opt_in_runtime",
+      "stack_exhaustion/opt_in_runtime"
+    ],
+    "applicability_cells": [
+      "leak_language_managed_storage/freestanding=U",
+      "leak_language_managed_storage/hosted_core=U",
+      "leak_language_managed_storage/opt_in_runtime=U optional report",
+      "data_race/freestanding=X",
+      "data_race/hosted_core=X",
+      "data_race/opt_in_runtime=X",
+      "unsafe_ffi_boundary/freestanding=U",
+      "unsafe_ffi_boundary/hosted_core=U",
+      "unsafe_ffi_boundary/opt_in_runtime=U",
+      "stack_exhaustion/freestanding=U",
+      "stack_exhaustion/hosted_core=U"
+    ],
+    "ux_verification": "The owner document refers to three U/X applicability cells; the floor has 11 PASS_APPLICABILITY cells over four classes (leak U, data race X, unsafe/FFI U, stack exhaustion U). All 11 match RFC-B-MEM section 4 classifications (U/X rows). Recorded as a count difference, not a defect.",
+    "evidence": [
+      {
+        "path": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json",
+        "sha256": "1344918aae82cd766aa2e30e9d3bc1e6285da0cf39f72342665ddbcb6998c317"
+      },
+      {
+        "path": "docs/governance/stage-b-deferred-qualification-register-20261214.json",
+        "sha256": "32eef0ce4a47ecfc53176483afa27245384b42b3c8fd9705d1d96b2a0a687d56"
+      },
+      {
+        "path": "docs/architecture/rfc-stage-b-memory-model.md",
+        "sha256": "d61f9b724cf41f6ab7d7445c29383db78db167a867eec87848ca23a830bada6a",
+        "note": "section 4 floor classes (U/X rows)"
+      }
+    ]
+  },
+  "deferred_register": {
+    "path": "docs/governance/stage-b-deferred-qualification-register-20261214.json",
+    "note": "single register with activation prerequisites; referenced, not copied"
+  },
+  "post_audit_admin": [
+    {
+      "id": "PAA-1",
+      "item": "Independent audit on the frozen snapshot",
+      "classification": "POST_AUDIT_ADMIN"
+    },
+    {
+      "id": "PAA-2",
+      "item": "Owner decision and signature",
+      "classification": "POST_AUDIT_ADMIN"
+    },
+    {
+      "id": "PAA-3",
+      "item": "PR-29 then PR-30 sequence, CI and merge; formal CPB-3 freeze",
+      "classification": "POST_AUDIT_ADMIN"
+    },
+    {
+      "id": "PAA-4",
+      "item": "STAGE-B-09 documentation and STAGE-B-10 audit-dependent steps",
+      "classification": "POST_AUDIT_ADMIN"
+    }
+  ]
+}

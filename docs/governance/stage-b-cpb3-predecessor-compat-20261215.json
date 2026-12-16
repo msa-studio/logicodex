@@ -1,0 +1,89 @@
+{
+  "record_type": "STAGE_B_CPB3_PREDECESSOR_COMPATIBILITY",
+  "schema": "logicodex.stage_b.cpb3_predecessor_compat.v1",
+  "date": "2026-12-15",
+  "decision_id": "OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01",
+  "objective": "TA-05",
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "status": "PREDECESSOR_CONTRACT_GROUNDED_CANDIDATE_COMPATIBLE_NOT_FORMALLY_FROZEN",
+  "formal_closure": false,
+  "owner_signature": "PENDING",
+  "applicable_predecessor_contract": {
+    "decision": "CPB3-1",
+    "register": "docs/governance/stage-b-decisions-final.json",
+    "status": "IN_FORCE",
+    "text": "CPB-3 freeze = documented public Rust API list (lexer input, parser entry, AST, HIR, `Diagnostic`, module loader, codegen handoff) in `docs/architecture/compiler-api-freeze.md`, plus `tests/cpb3_api_freeze.rs` that uses every listed item; any breaking change fails the test. No new dependency",
+    "note": "CPB3-1 is the in-force decision that defines the CPB-3 freeze. No earlier frozen API signature baseline exists in the repository (Stage B introduces the first freeze), so no older API is compared or invented."
+  },
+  "comparison": {
+    "method": "cpb3_inventory_check.py parses the documented inventory in compiler-api-freeze.md, resolves each item in src/ and in tests/cpb3_api_freeze.rs, and checks the seven CPB3-1 categories.",
+    "cpb3_1_categories_covered_by_doc": {
+      "AST": true,
+      "Diagnostic": true,
+      "HIR": true,
+      "codegen handoff": true,
+      "lexer input": true,
+      "module loader": true,
+      "parser entry": true
+    },
+    "documented_items": 52,
+    "items_per_section": {
+      "AST": 7,
+      "Canonical HIR": 7,
+      "Codegen handoff": 7,
+      "Diagnostics and identity": 10,
+      "Lexer input": 8,
+      "Module loader": 7,
+      "Parser entry": 6
+    },
+    "items_missing_in_src": [],
+    "items_documented_but_not_used_by_freeze_test_before_this_delivery": [
+      "logicodex::parser::ParseError",
+      "logicodex::ast::BinaryOp",
+      "logicodex::hir::TypeAst",
+      "logicodex::codegen_contract::CodegenBackend"
+    ],
+    "gap_action": "tests/cpb3_api_freeze.rs now uses ParseError, BinaryOp, TypeAst and CodegenBackend; the inventory itself is unchanged, so no promised API was removed or added.",
+    "src_lib_rs_pub_modules": 19,
+    "pub_modules_outside_the_documented_surface": [
+      "contract_metadata",
+      "ffi",
+      "layout",
+      "lod",
+      "os",
+      "package",
+      "semantic",
+      "semantic_gate",
+      "tier2",
+      "types"
+    ],
+    "pub_modules_outside_note": "These modules are public in src/lib.rs but are not among the seven CPB3-1 categories; they are not promised API under CPB3-1 and compatibility rule 4 of the freeze document (new public APIs need explicit governance). Not silently removed, not newly promised.",
+    "production_api_change_since_candidate": "none: git diff 4d73ae2 over src, lib, Cargo.toml, Cargo.lock, build.rs, examples, fuzz is empty (03-source-identity.log)"
+  },
+  "behavioral_evidence": {
+    "freeze_test": "tests/cpb3_api_freeze.rs (single #[test] cpb3_documented_public_surface_is_available)",
+    "b_q_focused_rerun": "see crosswalk TA-05 evidence"
+  },
+  "limitations": [
+    "Type-presence smoke test: it does not claim semantic or runtime qualification (documented in the freeze document).",
+    "Formal freeze, owner signature and PR-29 then PR-30 sequencing remain POST_AUDIT_ADMIN."
+  ],
+  "evidence": [
+    {
+      "path": "docs/architecture/compiler-api-freeze.md",
+      "sha256": "55fa72fdbbbefa3cba1d3542e18fbbebb2fa5997d722614f415af887212fc616"
+    },
+    {
+      "path": "tests/cpb3_api_freeze.rs",
+      "sha256": "88b9da424ab967ba154ab66c1cc4ad798507c86eae14bb9c186a88dcdb5a1e86"
+    },
+    {
+      "path": "/home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/cpb3-inventory-check.json",
+      "sha256": "33188c189d96f131cb27b6cd4fda7295b2f9a069c1ca1029652ee63c1d09fec8"
+    },
+    {
+      "path": "/home/msastudio/.hermes/cache/scratch/stage-b-acceptance-reset-20261215/cpb3_inventory_check.py",
+      "sha256": "cbc1dfe4808cdc45b3c71bab270ec3ea1d89f351bf825e22d46a820c801a2d19"
+    }
+  ]
+}

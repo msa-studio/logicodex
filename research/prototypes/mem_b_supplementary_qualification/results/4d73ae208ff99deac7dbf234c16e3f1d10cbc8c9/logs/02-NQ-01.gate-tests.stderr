@@ -1,0 +1,982 @@
+warning: Cargo.toml: `panic` setting is ignored for `bench` profile
+warning: `logicodex` (manifest) generated 1 warning
+warning: logicodex@0.46.0-alpha: Raylib found via pkg-config
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:353:18
+    |
+353 |                 .ptr_type(inkwell::AddressSpace::default())
+    |                  ^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:813:48
+    |
+813 |                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+    |                                                ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:817:48
+    |
+817 |                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+    |                                                ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:828:38
+    |
+828 |             param_types.insert(0, st.ptr_type(AddressSpace::default()).into());
+    |                                      ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+   --> src/codegen.rs:837:49
+    |
+837 |             param_types.insert(0, self.i64_type.ptr_type(AddressSpace::default()).into());
+    |                                                 ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:1061:35
+     |
+1061 |                     self.i64_type.ptr_type(AddressSpace::default()),
+     |                                   ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:1282:49
+     |
+1282 | ...                   struct_type.ptr_type(AddressSpace::default()),
+     |                                   ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:1393:43
+     |
+1393 | ...                   struct_ty.ptr_type(AddressSpace::default()),
+     |                                 ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2060:37
+     |
+2060 |                         struct_type.ptr_type(AddressSpace::default()),
+     |                                     ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2111:52
+     |
+2111 |                 let i8ptr = self.context.i8_type().ptr_type(AddressSpace::default());
+     |                                                    ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::ArrayType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2202:44
+     |
+2202 | ...                   arr_ty.ptr_type(AddressSpace::default()),
+     |                              ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2368:43
+     |
+2368 | ...                   self.i64_type.ptr_type(AddressSpace::default()).into(),
+     |                                     ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2399:34
+     |
+2399 | ...                   .ptr_type(AddressSpace::default())
+     |                        ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2431:30
+     |
+2431 | ...                   .ptr_type(AddressSpace::default())
+     |                        ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:2496:34
+     |
+2496 | ...                   .ptr_type(AddressSpace::default())
+     |                        ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::ArrayType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3060:26
+     |
+3060 |                 array_ty.ptr_type(AddressSpace::default()),
+     |                          ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::IntType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3743:14
+     |
+3743 |             .ptr_type(inkwell::AddressSpace::default())
+     |              ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3797:29
+     |
+3797 |                 struct_type.ptr_type(AddressSpace::default()),
+     |                             ^^^^^^^^
+
+warning: use of deprecated method `inkwell::types::StructType::<'ctx>::ptr_type`: Starting from version 15.0, LLVM doesn't differentiate between pointer types. Use Context::ptr_type instead.
+    --> src/codegen.rs:3815:22
+     |
+3815 |                     .ptr_type(inkwell::AddressSpace::default()),
+     |                      ^^^^^^^^
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:1286:45
+     |
+1286 | ...                   let field_ptr = unsafe {
+     |                                       ^^^^^^ unnecessary `unsafe` block
+     |
+     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:1399:38
+     |
+1399 | ...                   let sf = unsafe {
+     |                                ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:1404:38
+     |
+1404 | ...                   let df = unsafe {
+     |                                ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:2064:33
+     |
+2064 |                 let field_ptr = unsafe {
+     |                                 ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:3560:37
+     |
+3560 |                     let field_ptr = unsafe {
+     |                                     ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:3613:37
+     |
+3613 |                     let field_ptr = unsafe {
+     |                                     ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src/codegen.rs:3688:37
+     |
+3688 |                     let field_ptr = unsafe {
+     |                                     ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src/codegen.rs:4698:13
+     |
+4698 |         let mut operand = |this: &mut Self,
+     |             ----^^^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/hir.rs:3988:13
+     |
+3988 |         let mut inner = |this: &mut Self, t: &Type| Box::new(this.resolve_with(t, bindings));
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unreachable pattern
+   --> src/tier2/pass.rs:486:9
+    |
+436 | /         Expr::Recv { .. }
+437 | |         | Expr::TryRecv { .. }
+438 | |         | Expr::TimeoutRecv { .. }
+439 | |         | Expr::Join { .. }
+440 | |         | Expr::Yield => {
+    | |_____________________- matches all the relevant values
+...
+486 |           Expr::Join { .. } | Expr::Yield => {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> src/tier2/pass.rs:803:9
+    |
+765 | /         Expr::Spawn { .. }
+766 | |         | Expr::Send { .. }
+767 | |         | Expr::Recv { .. }
+768 | |         | Expr::TrySend { .. }
+...   |
+771 | |         | Expr::Join { .. }
+772 | |         | Expr::Yield => {
+    | |_____________________- matches all the relevant values
+...
+803 |           Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+
+warning: unreachable pattern
+   --> src/tier2/pass.rs:810:9
+    |
+765 | /         Expr::Spawn { .. }
+766 | |         | Expr::Send { .. }
+767 | |         | Expr::Recv { .. }
+768 | |         | Expr::TrySend { .. }
+...   |
+771 | |         | Expr::Join { .. }
+772 | |         | Expr::Yield => {
+    | |_____________________- matches all the relevant values
+...
+810 |           Expr::Spawn { args, .. } => {
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+
+warning: function `index_failure_action` is never used
+   --> src/codegen.rs:160:4
+    |
+160 | fn index_failure_action(
+    |    ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `variables` is never read
+   --> src/codegen.rs:226:5
+    |
+220 | pub struct LlvmCompiler<'ctx> {
+    |            ------------ field in this struct
+...
+226 |     variables: Vec<HashMap<String, PointerValue<'ctx>>>,
+    |     ^^^^^^^^^
+
+warning: constant `UART_PORT` is never used
+  --> src/os/panic.rs:66:7
+   |
+66 | const UART_PORT: u16 = 0x3F8; // COM1 base port
+   |       ^^^^^^^^^
+
+warning: struct `UartWriter` is never constructed
+  --> src/os/panic.rs:70:8
+   |
+70 | struct UartWriter;
+   |        ^^^^^^^^^^
+
+warning: function `uart_send` is never used
+  --> src/os/panic.rs:94:4
+   |
+94 | fn uart_send(_byte: u8) {
+   |    ^^^^^^^^^
+
+warning: field `in_audio_callback` is never read
+   --> src/semantic.rs:185:5
+    |
+154 | pub struct Analyzer {
+    |            -------- field in this struct
+...
+185 |     in_audio_callback: bool,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `Analyzer` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: associated function `terminated` is never used
+   --> src/semantic_gate.rs:126:8
+    |
+125 | impl AffineFlow {
+    | --------------- associated function in this implementation
+126 |     fn terminated() -> Self {
+    |        ^^^^^^^^^^
+
+warning: `logicodex` (lib) generated 38 warnings (run `cargo fix --lib -p logicodex` to apply 2 suggestions)
+warning: method `is_empty` is never used
+    --> src/main.rs:1652:8
+     |
+1649 | impl LinkSpec {
+     | ------------- method in this implementation
+...
+1652 |     fn is_empty(&self) -> bool {
+     |        ^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variants `For`, `Block`, and `IndexAssign` are never constructed
+   --> src/ast.rs:90:5
+    |
+ 23 | pub enum Stmt {
+    |          ---- variants in this enum
+...
+ 90 |     For {
+    |     ^^^
+...
+102 |     Block(Vec<Stmt>),
+    |     ^^^^^
+...
+169 |     IndexAssign {
+    |     ^^^^^^^^^^^
+    |
+    = note: `Stmt` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: variant `Tuple` is never constructed
+   --> src/ast.rs:217:5
+    |
+201 | pub enum MatchPattern {
+    |          ------------ variant in this enum
+...
+217 |     Tuple(Vec<MatchPattern>),
+    |     ^^^^^
+    |
+    = note: `MatchPattern` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: variant `MethodCall` is never constructed
+   --> src/ast.rs:334:5
+    |
+254 | pub enum Expr {
+    |          ---- variant in this enum
+...
+334 |     MethodCall {
+    |     ^^^^^^^^^^
+    |
+    = note: `Expr` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple methods are never used
+   --> src/ast.rs:509:12
+    |
+503 | impl Type {
+    | --------- methods in this implementation
+...
+509 |     pub fn is_slice(&self) -> bool {
+    |            ^^^^^^^^
+...
+514 |     pub fn is_buffer(&self) -> bool {
+    |            ^^^^^^^^^
+...
+519 |     pub fn is_contiguous(&self) -> bool {
+    |            ^^^^^^^^^^^^^
+...
+527 |     pub fn element_type(&self) -> Option<&Type> {
+    |            ^^^^^^^^^^^^
+...
+542 |     pub fn is_option(&self) -> bool {
+    |            ^^^^^^^^^
+...
+547 |     pub fn ok_type(&self) -> Option<&Type> {
+    |            ^^^^^^^
+...
+555 |     pub fn err_type(&self) -> Option<&Type> {
+    |            ^^^^^^^^
+...
+563 |     pub fn is_opaque(&self) -> bool {
+    |            ^^^^^^^^^
+...
+568 |     pub fn opaque_name(&self) -> Option<&str> {
+    |            ^^^^^^^^^^^
+...
+576 |     pub fn is_channel(&self) -> bool {
+    |            ^^^^^^^^^^
+...
+581 |     pub fn channel_capability(&self) -> Option<(&str, &str, &str)> {
+    |            ^^^^^^^^^^^^^^^^^^
+
+warning: fields `golden_hash_symbol`, `text_segment_symbol`, `uses_sha_aes_intrinsics`, and `panic_strategy` are never read
+  --> src/codegen.rs:28:9
+   |
+27 | pub struct MemoryIntegrityPlan {
+   |            ------------------- fields in this struct
+28 |     pub golden_hash_symbol: &'static str,
+   |         ^^^^^^^^^^^^^^^^^^
+29 |     pub text_segment_symbol: &'static str,
+   |         ^^^^^^^^^^^^^^^^^^^
+30 |     pub uses_sha_aes_intrinsics: bool,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+31 |     pub panic_strategy: &'static str,
+   |         ^^^^^^^^^^^^^^
+   |
+   = note: `MemoryIntegrityPlan` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `raw_pointer_type`, `vga_text_buffer`, `serial_uart_port`, and `requires_unsafe_backend_gate` are never read
+  --> src/codegen.rs:47:9
+   |
+46 | pub struct PhysicalMemoryAccessPlan {
+   |            ------------------------ fields in this struct
+47 |     pub raw_pointer_type: &'static str,
+   |         ^^^^^^^^^^^^^^^^
+48 |     pub vga_text_buffer: u64,
+   |         ^^^^^^^^^^^^^^^
+49 |     pub serial_uart_port: u16,
+   |         ^^^^^^^^^^^^^^^^
+50 |     pub requires_unsafe_backend_gate: bool,
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `PhysicalMemoryAccessPlan` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `secure` is never read
+  --> src/codegen.rs:67:9
+   |
+64 | pub struct CodegenOptions {
+   |            -------------- field in this struct
+...
+67 |     pub secure: bool,
+   |         ^^^^^^
+
+warning: function `index_failure_action` is never used
+   --> src/codegen.rs:160:4
+    |
+160 | fn index_failure_action(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `index_oob_emergency_record` is never used
+   --> src/codegen.rs:201:8
+    |
+201 | pub fn index_oob_emergency_record() -> String {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: trait `CodegenBackend` is never used
+   --> src/codegen.rs:270:11
+    |
+270 | pub trait CodegenBackend {
+    |           ^^^^^^^^^^^^^^
+
+warning: constant `PLAIN_HIR_CODEGEN_RETIRED` is never used
+   --> src/codegen.rs:523:11
+    |
+523 | pub const PLAIN_HIR_CODEGEN_RETIRED: &str = "plain-HIR codegen entry `compile_v130` is retired: \
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `compile_v130` is never used
+   --> src/codegen.rs:530:8
+    |
+530 | pub fn compile_v130(
+    |        ^^^^^^^^^^^^
+
+warning: function `compile_v130_lowered` is never used
+   --> src/codegen.rs:546:8
+    |
+546 | pub fn compile_v130_lowered(
+    |        ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `policy_for_source` is never used
+   --> src/lod.rs:198:8
+    |
+198 | pub fn policy_for_source(ldx_source: &Path) -> Result<crate::ffi::CapabilityPolicy, ManifestError> {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: field `class` is never read
+  --> src/messages.rs:65:9
+   |
+59 | pub struct Entry {
+   |            ----- field in this struct
+...
+65 |     pub class: MessageClass,
+   |         ^^^^^
+   |
+   = note: `Entry` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: methods `ids`, `label_ids`, and `entry` are never used
+   --> src/messages.rs:279:12
+    |
+102 | impl Catalog {
+    | ------------ methods in this implementation
+...
+279 |     pub fn ids(&self) -> impl Iterator<Item = &str> {
+    |            ^^^
+...
+284 |     pub fn label_ids(&self) -> impl Iterator<Item = &str> {
+    |            ^^^^^^^^^
+...
+296 |     pub fn entry(&self, id: &str) -> Option<&Entry> {
+    |            ^^^^^
+
+warning: function `template` is never used
+   --> src/messages.rs:349:8
+    |
+349 | pub fn template(id: &str, language: &str) -> Option<&'static str> {
+    |        ^^^^^^^^
+
+warning: methods `id`, `message_ms`, and `message_en` are never used
+   --> src/messages.rs:430:12
+    |
+413 | impl CatalogError {
+    | ----------------- methods in this implementation
+...
+430 |     pub fn id(&self) -> &str {
+    |            ^^
+...
+434 |     pub fn message_ms(&self) -> &str {
+    |            ^^^^^^^^^^
+...
+438 |     pub fn message_en(&self) -> &str {
+    |            ^^^^^^^^^^
+
+warning: constant `ACTOR_CAPTURE_INOUT` is never used
+  --> src/messages.rs:32:15
+   |
+32 |     pub const ACTOR_CAPTURE_INOUT: &str = "actor_capture_inout";
+   |               ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `CHANNEL_TRY_SEND` is never used
+  --> src/messages.rs:35:15
+   |
+35 |     pub const CHANNEL_TRY_SEND: &str = "channel_try_send";
+   |               ^^^^^^^^^^^^^^^^
+
+warning: field `path` is never read
+  --> src/module_loader.rs:47:9
+   |
+42 | pub struct LoadedModule {
+   |            ------------ field in this struct
+...
+47 |     pub path: PathBuf,
+   |         ^^^^
+   |
+   = note: `LoadedModule` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `contract_metadata_hint` is never used
+   --> src/module_loader.rs:171:8
+    |
+171 | pub fn contract_metadata_hint(module: &str, source_path: &Path) -> Option<ContractMetadataHint> {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `emit_file_syscall` is never used
+   --> src/os/syscall.rs:159:8
+    |
+159 | pub fn emit_file_syscall(op: FileOp, fd: i32, buf: *mut u8, count: usize) -> i64 {
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: enum `FileOp` is never used
+   --> src/os/syscall.rs:177:10
+    |
+177 | pub enum FileOp {
+    |          ^^^^^^
+
+warning: function `epoll_create1` is never used
+   --> src/os/syscall.rs:190:8
+    |
+190 | pub fn epoll_create1(flags: i32) -> i32 {
+    |        ^^^^^^^^^^^^^
+
+warning: function `epoll_ctl` is never used
+   --> src/os/syscall.rs:203:8
+    |
+203 | pub fn epoll_ctl(epoll_fd: i32, op: i32, fd: i32, events: u32) -> i32 {
+    |        ^^^^^^^^^
+
+warning: function `epoll_wait` is never used
+   --> src/os/syscall.rs:225:8
+    |
+225 | pub fn epoll_wait(epoll_fd: i32, events: *mut u8, maxevents: i32, timeout_ms: i32) -> i32 {
+    |        ^^^^^^^^^^
+
+warning: function `sys_recv` is never used
+   --> src/os/syscall.rs:244:8
+    |
+244 | pub fn sys_recv(fd: i32, buf: *mut u8, count: usize, flags: i32) -> isize {
+    |        ^^^^^^^^
+
+warning: function `sys_send` is never used
+   --> src/os/syscall.rs:266:8
+    |
+266 | pub fn sys_send(fd: i32, buf: *const u8, count: usize, flags: i32) -> isize {
+    |        ^^^^^^^^
+
+warning: function `clock_gettime_monotonic_ns` is never used
+   --> src/os/syscall.rs:289:8
+    |
+289 | pub fn clock_gettime_monotonic_ns() -> u64 {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `clock_gettime_monotonic_ms` is never used
+   --> src/os/syscall.rs:315:8
+    |
+315 | pub fn clock_gettime_monotonic_ms() -> u64 {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sys_close` is never used
+   --> src/os/syscall.rs:320:8
+    |
+320 | pub fn sys_close(fd: i32) -> i32 {
+    |        ^^^^^^^^^
+
+warning: constant `SYS_READ` is never used
+  --> src/os/syscall.rs:11:15
+   |
+11 |     pub const SYS_READ: u64 = 0;
+   |               ^^^^^^^^
+
+warning: constant `SYS_WRITE` is never used
+  --> src/os/syscall.rs:12:15
+   |
+12 |     pub const SYS_WRITE: u64 = 1;
+   |               ^^^^^^^^^
+
+warning: constant `SYS_OPEN` is never used
+  --> src/os/syscall.rs:13:15
+   |
+13 |     pub const SYS_OPEN: u64 = 2;
+   |               ^^^^^^^^
+
+warning: constant `SYS_CLOSE` is never used
+  --> src/os/syscall.rs:14:15
+   |
+14 |     pub const SYS_CLOSE: u64 = 3;
+   |               ^^^^^^^^^
+
+warning: constant `SYS_LSEEK` is never used
+  --> src/os/syscall.rs:15:15
+   |
+15 |     pub const SYS_LSEEK: u64 = 8;
+   |               ^^^^^^^^^
+
+warning: constant `SYS_MMAP` is never used
+  --> src/os/syscall.rs:16:15
+   |
+16 |     pub const SYS_MMAP: u64 = 9;
+   |               ^^^^^^^^
+
+warning: constant `SYS_MUNMAP` is never used
+  --> src/os/syscall.rs:17:15
+   |
+17 |     pub const SYS_MUNMAP: u64 = 11;
+   |               ^^^^^^^^^^
+
+warning: constant `SYS_EXIT` is never used
+  --> src/os/syscall.rs:18:15
+   |
+18 |     pub const SYS_EXIT: u64 = 60;
+   |               ^^^^^^^^
+
+warning: constant `SYS_FSTAT` is never used
+  --> src/os/syscall.rs:19:15
+   |
+19 |     pub const SYS_FSTAT: u64 = 5;
+   |               ^^^^^^^^^
+
+warning: constant `SYS_RECVFROM` is never used
+  --> src/os/syscall.rs:22:15
+   |
+22 |     pub const SYS_RECVFROM: u64 = 45;
+   |               ^^^^^^^^^^^^
+
+warning: constant `SYS_SENDTO` is never used
+  --> src/os/syscall.rs:23:15
+   |
+23 |     pub const SYS_SENDTO: u64 = 44;
+   |               ^^^^^^^^^^
+
+warning: constant `SYS_SOCKET` is never used
+  --> src/os/syscall.rs:24:15
+   |
+24 |     pub const SYS_SOCKET: u64 = 41;
+   |               ^^^^^^^^^^
+
+warning: constant `SYS_ACCEPT` is never used
+  --> src/os/syscall.rs:25:15
+   |
+25 |     pub const SYS_ACCEPT: u64 = 43;
+   |               ^^^^^^^^^^
+
+warning: constant `SYS_BIND` is never used
+  --> src/os/syscall.rs:26:15
+   |
+26 |     pub const SYS_BIND: u64 = 49;
+   |               ^^^^^^^^
+
+warning: constant `SYS_LISTEN` is never used
+  --> src/os/syscall.rs:27:15
+   |
+27 |     pub const SYS_LISTEN: u64 = 50;
+   |               ^^^^^^^^^^
+
+warning: constant `SYS_EPOLL_CREATE1` is never used
+  --> src/os/syscall.rs:28:15
+   |
+28 |     pub const SYS_EPOLL_CREATE1: u64 = 291;
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: constant `SYS_EPOLL_CTL` is never used
+  --> src/os/syscall.rs:29:15
+   |
+29 |     pub const SYS_EPOLL_CTL: u64 = 233;
+   |               ^^^^^^^^^^^^^
+
+warning: constant `SYS_EPOLL_WAIT` is never used
+  --> src/os/syscall.rs:30:15
+   |
+30 |     pub const SYS_EPOLL_WAIT: u64 = 232;
+   |               ^^^^^^^^^^^^^^
+
+warning: constant `SYS_CLOCK_GETTIME` is never used
+  --> src/os/syscall.rs:31:15
+   |
+31 |     pub const SYS_CLOCK_GETTIME: u64 = 228;
+   |               ^^^^^^^^^^^^^^^^^
+
+warning: constant `SYS_SCHED_SETAFFINITY` is never used
+  --> src/os/syscall.rs:32:15
+   |
+32 |     pub const SYS_SCHED_SETAFFINITY: u64 = 203;
+   |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SYS_SCHED_GETCPU` is never used
+  --> src/os/syscall.rs:33:15
+   |
+33 |     pub const SYS_SCHED_GETCPU: u64 = 309;
+   |               ^^^^^^^^^^^^^^^^
+
+warning: constant `CLOCK_MONOTONIC` is never used
+  --> src/os/syscall.rs:34:15
+   |
+34 |     pub const CLOCK_MONOTONIC: u64 = 1;
+   |               ^^^^^^^^^^^^^^^
+
+warning: constant `CPU_SETSIZE` is never used
+  --> src/os/syscall.rs:37:15
+   |
+37 |     pub const CPU_SETSIZE: usize = 512;
+   |               ^^^^^^^^^^^
+
+warning: constant `EPOLL_CTL_ADD` is never used
+  --> src/os/syscall.rs:40:15
+   |
+40 |     pub const EPOLL_CTL_ADD: i32 = 1;
+   |               ^^^^^^^^^^^^^
+
+warning: constant `EPOLL_CTL_MOD` is never used
+  --> src/os/syscall.rs:41:15
+   |
+41 |     pub const EPOLL_CTL_MOD: i32 = 2;
+   |               ^^^^^^^^^^^^^
+
+warning: constant `EPOLL_CTL_DEL` is never used
+  --> src/os/syscall.rs:42:15
+   |
+42 |     pub const EPOLL_CTL_DEL: i32 = 3;
+   |               ^^^^^^^^^^^^^
+
+warning: constant `EPOLLIN` is never used
+  --> src/os/syscall.rs:45:15
+   |
+45 |     pub const EPOLLIN: u32 = 0x001;
+   |               ^^^^^^^
+
+warning: constant `EPOLLOUT` is never used
+  --> src/os/syscall.rs:46:15
+   |
+46 |     pub const EPOLLOUT: u32 = 0x004;
+   |               ^^^^^^^^
+
+warning: constant `EPOLLERR` is never used
+  --> src/os/syscall.rs:47:15
+   |
+47 |     pub const EPOLLERR: u32 = 0x008;
+   |               ^^^^^^^^
+
+warning: constant `EPOLLHUP` is never used
+  --> src/os/syscall.rs:48:15
+   |
+48 |     pub const EPOLLHUP: u32 = 0x010;
+   |               ^^^^^^^^
+
+warning: constant `EPOLLET` is never used
+  --> src/os/syscall.rs:49:15
+   |
+49 |     pub const EPOLLET: u32 = 1 << 31; // edge-triggered
+   |               ^^^^^^^
+
+warning: constant `EPOLL_CLOEXEC` is never used
+  --> src/os/syscall.rs:50:15
+   |
+50 |     pub const EPOLL_CLOEXEC: i32 = 0x80000;
+   |               ^^^^^^^^^^^^^
+
+warning: function `syscall0` is never used
+  --> src/os/syscall.rs:55:19
+   |
+55 |     pub unsafe fn syscall0(n: u64) -> i64 {
+   |                   ^^^^^^^^
+
+warning: function `syscall2` is never used
+  --> src/os/syscall.rs:67:19
+   |
+67 |     pub unsafe fn syscall2(n: u64, a1: u64, a2: u64) -> i64 {
+   |                   ^^^^^^^^
+
+warning: function `syscall1` is never used
+  --> src/os/syscall.rs:80:19
+   |
+80 |     pub unsafe fn syscall1(n: u64, a1: u64) -> i64 {
+   |                   ^^^^^^^^
+
+warning: function `syscall3` is never used
+  --> src/os/syscall.rs:93:19
+   |
+93 |     pub unsafe fn syscall3(n: u64, a1: u64, a2: u64, a3: u64) -> i64 {
+   |                   ^^^^^^^^
+
+warning: function `syscall4` is never used
+   --> src/os/syscall.rs:106:19
+    |
+106 |     pub unsafe fn syscall4(n: u64, a1: u64, a2: u64, a3: u64, a4: u64) -> i64 {
+    |                   ^^^^^^^^
+
+warning: function `syscall6` is never used
+   --> src/os/syscall.rs:119:19
+    |
+119 |     pub unsafe fn syscall6(n: u64, a1: u64, a2: u64, a3: u64, a4: u64, a5: u64, a6: u64) -> i64 {
+    |                   ^^^^^^^^
+
+warning: method `entry_symbol` is never used
+   --> src/os/target.rs:120:12
+    |
+ 87 | impl CompilationTarget {
+    | ---------------------- method in this implementation
+...
+120 |     pub fn entry_symbol(self) -> &'static str {
+    |            ^^^^^^^^^^^^
+
+warning: constant `X86_64_DATA_LAYOUT` is never used
+  --> src/os/target.rs:22:15
+   |
+22 |     pub const X86_64_DATA_LAYOUT: &str =
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: constant `WASM32_DATA_LAYOUT` is never used
+  --> src/os/target.rs:26:15
+   |
+26 |     pub const WASM32_DATA_LAYOUT: &str =
+   |               ^^^^^^^^^^^^^^^^^^
+
+warning: constant `WASM32_TARGET_FEATURES` is never used
+  --> src/os/target.rs:33:15
+   |
+33 |     pub const WASM32_TARGET_FEATURES: &str = "-atomics,+bulk-memory,+bulk-memory-opt,\
+   |               ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `symbols` is never read
+   --> src/semantic_gate.rs:144:9
+    |
+142 | pub struct SemanticContext {
+    |            --------------- field in this struct
+143 |     pub types: TypeRegistry,
+144 |     pub symbols: SymbolTable,
+    |         ^^^^^^^
+
+warning: method `check_module` is never used
+   --> src/semantic_gate.rs:287:12
+    |
+282 | impl SemanticContext {
+    | -------------------- method in this implementation
+...
+287 |     pub fn check_module(&mut self, module: &HirModule) -> Result<(), Vec<Diagnostic>> {
+    |            ^^^^^^^^^^^^
+
+warning: function `validate_module` is never used
+    --> src/semantic_gate.rs:4607:8
+     |
+4607 | pub fn validate_module(module: &HirModule, types: TypeRegistry) -> Result<(), Vec<Diagnostic>> {
+     |        ^^^^^^^^^^^^^^^
+
+warning: function `validate_lowered_module_tracing_lpe_types` is never used
+    --> src/semantic_gate.rs:4670:8
+     |
+4670 | pub fn validate_lowered_module_tracing_lpe_types(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `validate_lowered_module` is never used
+    --> src/semantic_gate.rs:4687:8
+     |
+4687 | pub fn validate_lowered_module(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `validate_module_with_reporting` is never used
+    --> src/semantic_gate.rs:4723:8
+     |
+4723 | pub fn validate_module_with_reporting(module: &HirModule, types: TypeRegistry) -> bool {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: variants `Enum` and `Function` are never constructed
+  --> src/types.rs:58:5
+   |
+51 | pub enum TypeKind {
+   |          -------- variants in this enum
+...
+58 |     Enum(EnumLayoutId),
+   |     ^^^^
+...
+80 |     Function(CallableId),
+   |     ^^^^^^^^
+   |
+   = note: `TypeKind` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `unwrap_struct` is never used
+  --> src/types.rs:88:12
+   |
+85 | impl TypeKind {
+   | ------------- method in this implementation
+...
+88 |     pub fn unwrap_struct(&self) -> StructLayoutId {
+   |            ^^^^^^^^^^^^^
+
+warning: field `enum_layouts` is never read
+   --> src/types.rs:233:5
+    |
+224 | pub struct TypeRegistry {
+    |            ------------ field in this struct
+...
+233 |     enum_layouts: Vec<crate::layout::EnumLayout>,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `TypeRegistry` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple methods are never used
+   --> src/types.rs:363:12
+    |
+261 | impl TypeRegistry {
+    | ----------------- methods in this implementation
+...
+363 |     pub fn never(&self) -> TypeId {
+    |            ^^^^^
+...
+375 |     pub fn is_empty(&self) -> bool {
+    |            ^^^^^^^^
+...
+560 |     pub fn enum_variant_tag_any(&self, variant: &str) -> Option<i64> {
+    |            ^^^^^^^^^^^^^^^^^^^^
+...
+570 |     pub fn register_enum_layout(&mut self, layout: crate::layout::EnumLayout) -> EnumLayoutId {
+    |            ^^^^^^^^^^^^^^^^^^^^
+...
+577 |     pub fn get_enum_layout(&self, id: EnumLayoutId) -> Option<&crate::layout::EnumLayout> {
+    |            ^^^^^^^^^^^^^^^
+...
+588 |     pub fn lookup_callable(
+    |            ^^^^^^^^^^^^^^^
+...
+600 |     pub fn c_int(&self) -> TypeId {
+    |            ^^^^^
+...
+605 |     pub fn c_uint(&self) -> TypeId {
+    |            ^^^^^^
+...
+610 |     pub fn c_long(&self) -> TypeId {
+    |            ^^^^^^
+...
+615 |     pub fn c_float(&self) -> TypeId {
+    |            ^^^^^^^
+...
+620 |     pub fn c_double(&self) -> TypeId {
+    |            ^^^^^^^^
+...
+625 |     pub fn c_char(&self) -> TypeId {
+    |            ^^^^^^
+...
+630 |     pub fn c_uchar(&self) -> TypeId {
+    |            ^^^^^^^
+...
+635 |     pub fn c_void_ptr(&mut self) -> TypeId {
+    |            ^^^^^^^^^^
+...
+645 |     pub fn c_const_char_ptr(&mut self) -> TypeId {
+    |            ^^^^^^^^^^^^^^^^
+...
+659 |     pub fn void_ptr(&self) -> TypeId {
+    |            ^^^^^^^^
+...
+682 |     pub fn const_char_ptr(&self) -> TypeId {
+    |            ^^^^^^^^^^^^^^
+
+warning: `logicodex` (bin "logicodex") generated 118 warnings (33 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/cpb2_diagnostic_conformance.rs (target/debug/build/logicodex/c5129045090d239a/out/cpb2_diagnostic_conformance-c5129045090d239a)
+     Running tests/no_unknown_after_gate.rs (target/debug/build/logicodex/2d6772a3f0c0595c/out/no_unknown_after_gate-2d6772a3f0c0595c)
+     Running tests/semantic_authority_boundary.rs (target/debug/build/logicodex/b7002e21206aaef7/out/semantic_authority_boundary-b7002e21206aaef7)

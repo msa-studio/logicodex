@@ -1,7 +1,7 @@
 # Logicodex Stage B — Owner Decision OD-MEMB-FINAL-QUAL-01
 
-**Date:** 2026-12-13  
-**Scope:** PR-29, PR-30 and Stage B closure qualification  
+**Date:** 2026-12-13
+**Scope:** PR-29, PR-30 and Stage B closure qualification
 **Status:** Authorized upon owner acceptance
 
 ## 1. C0-B-01C — Approved disposition

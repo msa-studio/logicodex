@@ -1,0 +1,21 @@
+{
+  "record_type": "D19_COMMAND_LEDGER",
+  "schema": "logicodex.d19.command_ledger.v1",
+  "date": "2026-12-14",
+  "candidate": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "entries": [
+    {"id":"D19-F03-01","owner":"Awang","command":"/home/msastudio/.local/logicodex-llvm-pinned/bin/llvm-config --version","status":"PASS","observed":"23.1.7"},
+    {"id":"D19-F03-02","owner":"Awang","command":"sha256sum ~/.cache/logicodex-llvm/LLVM-23.1.7-Linux-X64.tar.xz","status":"PASS","observed":"18d3b71c62d87d2593e10fb8043b2c7484f3467fd2628c0055ff4629bfe48d78 matches lock"},
+    {"id":"D19-F03-03","owner":"Awang","command":"verify LLVM archive attestation bundle","status":"BLOCKED","observed":"attestation bundle not present locally; no authenticity claim"},
+    {"id":"D19-F03-04","owner":"Awang","command":"ldd independent LLVM23.1.7 candidate binary","status":"PASS","observed":"no dynamic libLLVM dependency; system runtime libraries only"},
+    {"id":"D19-F01-01","owner":"Awang","command":"LOG_DIR=/home/msastudio/.hermes/cache/scratch/d19-full-integrity-final-20261214 make integrity","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/d19-make-integrity-final-20261214.log","observed":"full_integrity=PASS; MAKE_INTEGRITY_FINAL_RC=0; enumerated_test_entries=1472"},
+    {"id":"D19-F01-02","owner":"Awang","command":"cargo test --locked","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/d19-cargo-test-retry-20261214.log","observed":"CARGO_TEST_LOCKED_RETRY_RC=0; all observed test-result lines passed"},
+    {"id":"D19-F03-05","owner":"Awang","command":"clean pinned LLVM 23.1.7 cargo build --locked --bin logicodex","status":"PASS","evidence":"/home/msastudio/.hermes/cache/scratch/d19-pinned-build-20261214/build.log","observed":"PINNED_BUILD_RC=0; compiler SHA c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3"},
+    {"id":"D19-F04-01","owner":"Awang","command":"closure_gate.py normal and four named negative modes","status":"PASS_CONTROL","observed":"normal evaluator executes; all four negative modes reject readiness with rc=1"},
+    {"id":"D19-F05-01","owner":"Awang","command":"cargo test --locked --test cpb3_api_freeze","status":"PASS","observed":"1 passed; 0 failed"},
+    {"id":"D19-F01-03","owner":"Awang","command":"cargo test --locked --test papar_text","status":"PASS","observed":"17 passed; 0 failed after deterministic pipe test repair; test-only change in tests/papar_text.rs"},
+    {"id":"D19-F05-02","owner":"HambaAdy/replacement","command":"independent final-head CPB-3 and Stage B predicate revalidation","status":"PENDING","next":"independent auditor must reproduce and adjudicate"},
+    {"id":"D19-F07-01","owner":"HambaAdy/replacement","command":"NQ-03/04/06/07/09/10 amended-scope adjudication","status":"PENDING","next":"preserve raw 4 PASS / 6 NOT_TESTED and issue separate current-scope verdicts"}
+  ],
+  "formal_closure": false
+}

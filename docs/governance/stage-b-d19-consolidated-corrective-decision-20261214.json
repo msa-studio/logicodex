@@ -1,0 +1,44 @@
+{
+  "record_type": "D19_CONSOLIDATED_CORRECTIVE_DECISION",
+  "schema": "logicodex.d19.consolidated_corrective_decision.v1",
+  "date": "2026-12-14",
+  "decision": "CHANGES_REQUIRED",
+  "audit_completion": "INCOMPLETE",
+  "formal_closure": false,
+  "owner_signature": "PENDING",
+  "candidate": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_head": "c376d7b1a5dc615ddd30e32383e66eb92d8c627d",
+  "corrective_snapshot": "docs/governance/stage-b-d19-corrective-evidence-snapshot-20261214.json",
+  "verdicts": {
+    "MEM-B": "NOT_TESTED",
+    "CPB-3": "CHANGES_REQUIRED",
+    "Stage-B": "CHANGES_REQUIRED"
+  },
+  "awangs_corrective_results": {
+    "F-01": "RESOLVED_FOR_TECHNICAL_REVALIDATION",
+    "F-03": "PARTIAL",
+    "F-04": "IN_PROGRESS",
+    "F-05": "IN_PROGRESS",
+    "F-06": "PARTIAL"
+  },
+  "verified": {
+    "llvm_version": "23.1.7",
+    "llvm_archive_sha256_matches_lock": true,
+    "llvm_attestation_independently_verified": false,
+    "pinned_build_exit": 0,
+    "compiler_sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+    "cargo_test_locked": "PASS",
+    "make_integrity": "PASS",
+    "enumerated_test_entries": 1472,
+    "cpb3_smoke": "1 passed; 0 failed",
+    "papar_text": "17 passed; 0 failed",
+    "closure_named_negative_controls": "PASS_CONTROL"
+  },
+  "remaining_blockers": [
+    "HambaAdy independence is NOT_ESTABLISHED; qualifying independent replacement is required unless provenance is objectively resolved.",
+    "LLVM archive attestation bundle is not available locally for independent authenticity verification.",
+    "Candidate-bound MEM-B NQ/HG adjudication remains incomplete; raw record remains 4 PASS / 6 NOT_TESTED.",
+    "CPB-3 and Stage-B final-head predicate revalidation remains pending, including later independent audit conclusions."
+  ],
+  "sequence": "PR-29 before PR-30; no merge, release, owner approval or MOD-BC transition authorized by this record."
+}
