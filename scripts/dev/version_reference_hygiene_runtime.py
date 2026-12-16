@@ -690,7 +690,16 @@ def _validate_base_additions(
 
             checked.append(data)
 
+            permitted = Counter(
+                line.encode("utf-8")
+                for line in TOOLCHAIN_HISTORICAL_EXCEPTIONS.get(relative, ())
+            )
+
             for number, line in _added_lines(baseline, data):
+                if permitted[line] > 0:
+                    permitted[line] -= 1
+                    continue
+
                 errors.append(
                     f"{relative}:{number}: non-approved toolchain reference "
                     f"added since BASE_SHA ({source}): {_show_line(line)}"
