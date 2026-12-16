@@ -1,0 +1,5569 @@
+{
+  "schema": "mod-bc-mod-00-v1",
+  "repository": "msa-studio/logicodex",
+  "head": "a10be6dcb9935e48179ae9b6817838ab1e788ef3",
+  "branch": "mod/mod-00-readiness-audit-20261216",
+  "source": {
+    "files": 54,
+    "lines": 39338,
+    "files_detail": [
+      {
+        "path": "src/ast.rs",
+        "lines": 662,
+        "inline_test_lines": 0,
+        "functions": 16,
+        "longest_functions": [
+          {
+            "name": "fmt",
+            "start_line": 620,
+            "lines": 42
+          },
+          {
+            "name": "fmt",
+            "start_line": 594,
+            "lines": 23
+          },
+          {
+            "name": "channel_capability",
+            "start_line": 581,
+            "lines": 10
+          },
+          {
+            "name": "element_type",
+            "start_line": 527,
+            "lines": 8
+          },
+          {
+            "name": "err_type",
+            "start_line": 555,
+            "lines": 6
+          },
+          {
+            "name": "is_contiguous",
+            "start_line": 519,
+            "lines": 6
+          },
+          {
+            "name": "ok_type",
+            "start_line": 547,
+            "lines": 6
+          },
+          {
+            "name": "opaque_name",
+            "start_line": 568,
+            "lines": 6
+          },
+          {
+            "name": "is_buffer",
+            "start_line": 514,
+            "lines": 3
+          },
+          {
+            "name": "is_channel",
+            "start_line": 576,
+            "lines": 3
+          },
+          {
+            "name": "is_opaque",
+            "start_line": 563,
+            "lines": 3
+          },
+          {
+            "name": "is_option",
+            "start_line": 542,
+            "lines": 3
+          },
+          {
+            "name": "is_pointer",
+            "start_line": 504,
+            "lines": 3
+          },
+          {
+            "name": "is_result",
+            "start_line": 537,
+            "lines": 3
+          },
+          {
+            "name": "is_slice",
+            "start_line": 509,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 17,
+            "lines": 3
+          }
+        ],
+        "public_items": 25
+      },
+      {
+        "path": "src/codegen.rs",
+        "lines": 6844,
+        "inline_test_lines": 665,
+        "functions": 185,
+        "longest_functions": [
+          {
+            "name": "emit_hir_expr",
+            "start_line": 1848,
+            "lines": 679
+          },
+          {
+            "name": "emit_hir_stmt",
+            "start_line": 1135,
+            "lines": 320
+          },
+          {
+            "name": "emit_hir_call",
+            "start_line": 2528,
+            "lines": 247
+          },
+          {
+            "name": "emit_hir_struct_constructor",
+            "start_line": 3499,
+            "lines": 215
+          },
+          {
+            "name": "io_file_read_at_helper",
+            "start_line": 5601,
+            "lines": 167
+          },
+          {
+            "name": "emit_text_append_i64",
+            "start_line": 4532,
+            "lines": 156
+          },
+          {
+            "name": "runtime_failure_fn_for",
+            "start_line": 3249,
+            "lines": 147
+          },
+          {
+            "name": "emit_v130_function",
+            "start_line": 857,
+            "lines": 141
+          },
+          {
+            "name": "compile_v130_lowered_with_gate",
+            "start_line": 568,
+            "lines": 134
+          },
+          {
+            "name": "io_stdin_line_helper",
+            "start_line": 5822,
+            "lines": 110
+          },
+          {
+            "name": "emit_text_equality",
+            "start_line": 4691,
+            "lines": 105
+          },
+          {
+            "name": "io_file_read_helper",
+            "start_line": 5385,
+            "lines": 104
+          },
+          {
+            "name": "run_stub",
+            "start_line": 6570,
+            "lines": 104
+          },
+          {
+            "name": "emit_text_intrinsic",
+            "start_line": 4134,
+            "lines": 101
+          },
+          {
+            "name": "emit_print_text",
+            "start_line": 4036,
+            "lines": 96
+          },
+          {
+            "name": "io_utf8_helper",
+            "start_line": 5289,
+            "lines": 92
+          },
+          {
+            "name": "io_utf8_prefix_helper",
+            "start_line": 5499,
+            "lines": 91
+          },
+          {
+            "name": "emit_text_slice",
+            "start_line": 4446,
+            "lines": 84
+          },
+          {
+            "name": "emit_io_intrinsic",
+            "start_line": 6025,
+            "lines": 80
+          },
+          {
+            "name": "lower_numeric_cast",
+            "start_line": 1631,
+            "lines": 77
+          }
+        ],
+        "public_items": 22
+      },
+      {
+        "path": "src/codegen_contract.rs",
+        "lines": 140,
+        "inline_test_lines": 106,
+        "functions": 5,
+        "longest_functions": [
+          {
+            "name": "backend_contract_dispatches_core_inputs",
+            "start_line": 92,
+            "lines": 48
+          },
+          {
+            "name": "emit_module",
+            "start_line": 55,
+            "lines": 16
+          },
+          {
+            "name": "emit_extern_function",
+            "start_line": 82,
+            "lines": 7
+          },
+          {
+            "name": "emit_function",
+            "start_line": 72,
+            "lines": 4
+          },
+          {
+            "name": "emit_struct_type",
+            "start_line": 77,
+            "lines": 4
+          }
+        ],
+        "public_items": 2
+      },
+      {
+        "path": "src/contract_metadata.rs",
+        "lines": 135,
+        "inline_test_lines": 36,
+        "functions": 10,
+        "longest_functions": [
+          {
+            "name": "library_contract_hint",
+            "start_line": 89,
+            "lines": 10
+          },
+          {
+            "name": "recognizes_official_library_layers",
+            "start_line": 105,
+            "lines": 9
+          },
+          {
+            "name": "from_prefix",
+            "start_line": 36,
+            "lines": 8
+          },
+          {
+            "name": "library_contract_hint_is_path_only",
+            "start_line": 122,
+            "lines": 8
+          },
+          {
+            "name": "as_str",
+            "start_line": 45,
+            "lines": 7
+          },
+          {
+            "name": "library_contract_sidecar_path",
+            "start_line": 82,
+            "lines": 5
+          },
+          {
+            "name": "module_library_layer",
+            "start_line": 69,
+            "lines": 4
+          },
+          {
+            "name": "sidecar_uses_std_toml_extension",
+            "start_line": 116,
+            "lines": 4
+          },
+          {
+            "name": "is_official_library_module",
+            "start_line": 75,
+            "lines": 3
+          },
+          {
+            "name": "non_library_module_has_no_contract_hint",
+            "start_line": 132,
+            "lines": 3
+          }
+        ],
+        "public_items": 9
+      },
+      {
+        "path": "src/ffi/math.rs",
+        "lines": 126,
+        "inline_test_lines": 61,
+        "functions": 15,
+        "longest_functions": [
+          {
+            "name": "clamp",
+            "start_line": 20,
+            "lines": 9
+          },
+          {
+            "name": "normalize",
+            "start_line": 58,
+            "lines": 7
+          },
+          {
+            "name": "remap",
+            "start_line": 38,
+            "lines": 6
+          },
+          {
+            "name": "lerp_basic",
+            "start_line": 89,
+            "lines": 5
+          },
+          {
+            "name": "normalize_basic",
+            "start_line": 109,
+            "lines": 5
+          },
+          {
+            "name": "remap_basic",
+            "start_line": 96,
+            "lines": 5
+          },
+          {
+            "name": "clamp_above_max",
+            "start_line": 83,
+            "lines": 4
+          },
+          {
+            "name": "clamp_below_min",
+            "start_line": 77,
+            "lines": 4
+          },
+          {
+            "name": "clamp_in_range",
+            "start_line": 71,
+            "lines": 4
+          },
+          {
+            "name": "float_equals_precision",
+            "start_line": 122,
+            "lines": 4
+          },
+          {
+            "name": "normalize_clamps",
+            "start_line": 116,
+            "lines": 4
+          },
+          {
+            "name": "remap_divide_by_zero",
+            "start_line": 103,
+            "lines": 4
+          },
+          {
+            "name": "float_equals",
+            "start_line": 47,
+            "lines": 3
+          },
+          {
+            "name": "float_zero",
+            "start_line": 52,
+            "lines": 3
+          },
+          {
+            "name": "lerp",
+            "start_line": 32,
+            "lines": 3
+          }
+        ],
+        "public_items": 6
+      },
+      {
+        "path": "src/ffi/raylib.rs",
+        "lines": 816,
+        "inline_test_lines": 76,
+        "functions": 66,
+        "longest_functions": [
+          {
+            "name": "register_raylib_types",
+            "start_line": 40,
+            "lines": 142
+          },
+          {
+            "name": "register_raylib_functions",
+            "start_line": 550,
+            "lines": 125
+          },
+          {
+            "name": "register_math_functions",
+            "start_line": 688,
+            "lines": 49
+          },
+          {
+            "name": "color_hex_packing",
+            "start_line": 777,
+            "lines": 25
+          },
+          {
+            "name": "raylib_functions_are_registered",
+            "start_line": 748,
+            "lines": 15
+          },
+          {
+            "name": "raylib_functions_require_unsafe",
+            "start_line": 765,
+            "lines": 10
+          },
+          {
+            "name": "struct_constructor_arity",
+            "start_line": 527,
+            "lines": 8
+          },
+          {
+            "name": "register_raylib_functions_compat",
+            "start_line": 678,
+            "lines": 7
+          },
+          {
+            "name": "color_size_for_ffi",
+            "start_line": 804,
+            "lines": 5
+          },
+          {
+            "name": "vector2_size_for_ffi",
+            "start_line": 811,
+            "lines": 5
+          },
+          {
+            "name": "draw_text",
+            "start_line": 277,
+            "lines": 4
+          },
+          {
+            "name": "init_window",
+            "start_line": 212,
+            "lines": 4
+          },
+          {
+            "name": "load_music_stream",
+            "start_line": 429,
+            "lines": 4
+          },
+          {
+            "name": "load_sound",
+            "start_line": 391,
+            "lines": 4
+          },
+          {
+            "name": "load_texture",
+            "start_line": 312,
+            "lines": 4
+          },
+          {
+            "name": "begin_drawing",
+            "start_line": 262,
+            "lines": 3
+          },
+          {
+            "name": "clear_background",
+            "start_line": 272,
+            "lines": 3
+          },
+          {
+            "name": "close_audio_device",
+            "start_line": 374,
+            "lines": 3
+          },
+          {
+            "name": "close_window",
+            "start_line": 220,
+            "lines": 3
+          },
+          {
+            "name": "draw_circle",
+            "start_line": 288,
+            "lines": 3
+          }
+        ],
+        "public_items": 8
+      },
+      {
+        "path": "src/ffi/raylib_sys.rs",
+        "lines": 490,
+        "inline_test_lines": 39,
+        "functions": 8,
+        "longest_functions": [
+          {
+            "name": "color_from_hex_roundtrip",
+            "start_line": 462,
+            "lines": 8
+          },
+          {
+            "name": "from_hex",
+            "start_line": 305,
+            "lines": 8
+          },
+          {
+            "name": "color_predefined_constants",
+            "start_line": 472,
+            "lines": 7
+          },
+          {
+            "name": "texture2d_size",
+            "start_line": 486,
+            "lines": 4
+          },
+          {
+            "name": "color_size_is_4_bytes",
+            "start_line": 457,
+            "lines": 3
+          },
+          {
+            "name": "from_rgba",
+            "start_line": 300,
+            "lines": 3
+          },
+          {
+            "name": "to_hex",
+            "start_line": 315,
+            "lines": 3
+          },
+          {
+            "name": "vector2_size_is_8_bytes",
+            "start_line": 481,
+            "lines": 3
+          }
+        ],
+        "public_items": 164
+      },
+      {
+        "path": "src/ffi.rs",
+        "lines": 377,
+        "inline_test_lines": 42,
+        "functions": 15,
+        "longest_functions": [
+          {
+            "name": "validate_call",
+            "start_line": 195,
+            "lines": 85
+          },
+          {
+            "name": "is_compatible_with_coercion",
+            "start_line": 283,
+            "lines": 40
+          },
+          {
+            "name": "is_symbol_allowed",
+            "start_line": 158,
+            "lines": 16
+          },
+          {
+            "name": "with_runtime_builtins",
+            "start_line": 137,
+            "lines": 11
+          },
+          {
+            "name": "ffi_error",
+            "start_line": 326,
+            "lines": 9
+          },
+          {
+            "name": "explicitly_allowed_symbol_passes",
+            "start_line": 349,
+            "lines": 8
+          },
+          {
+            "name": "raylib_requires_explicit_allow",
+            "start_line": 369,
+            "lines": 8
+          },
+          {
+            "name": "runtime_builtins_always_allowed",
+            "start_line": 359,
+            "lines": 8
+          },
+          {
+            "name": "find_by_name",
+            "start_line": 68,
+            "lines": 7
+          },
+          {
+            "name": "lookup_callable",
+            "start_line": 77,
+            "lines": 7
+          },
+          {
+            "name": "external_symbol_denied_by_default",
+            "start_line": 341,
+            "lines": 6
+          },
+          {
+            "name": "register",
+            "start_line": 58,
+            "lines": 5
+          },
+          {
+            "name": "allow_symbol",
+            "start_line": 151,
+            "lines": 3
+          },
+          {
+            "name": "default",
+            "start_line": 112,
+            "lines": 3
+          },
+          {
+            "name": "get",
+            "start_line": 64,
+            "lines": 3
+          }
+        ],
+        "public_items": 19
+      },
+      {
+        "path": "src/hir.rs",
+        "lines": 5354,
+        "inline_test_lines": 235,
+        "functions": 141,
+        "longest_functions": [
+          {
+            "name": "lower_expr",
+            "start_line": 2132,
+            "lines": 432
+          },
+          {
+            "name": "lower_module_with_metadata",
+            "start_line": 1630,
+            "lines": 230
+          },
+          {
+            "name": "lower_program_with_tests",
+            "start_line": 1234,
+            "lines": 195
+          },
+          {
+            "name": "walk_expr",
+            "start_line": 4628,
+            "lines": 171
+          },
+          {
+            "name": "lower_match_to_if",
+            "start_line": 3021,
+            "lines": 170
+          },
+          {
+            "name": "walk_match",
+            "start_line": 4456,
+            "lines": 161
+          },
+          {
+            "name": "lower_expr_ast",
+            "start_line": 3349,
+            "lines": 159
+          },
+          {
+            "name": "register_builtin_callables",
+            "start_line": 1056,
+            "lines": 147
+          },
+          {
+            "name": "construct",
+            "start_line": 4976,
+            "lines": 142
+          },
+          {
+            "name": "lower_item",
+            "start_line": 1861,
+            "lines": 130
+          },
+          {
+            "name": "monomorphize",
+            "start_line": 3602,
+            "lines": 123
+          },
+          {
+            "name": "walk_builtin_constructor",
+            "start_line": 4803,
+            "lines": 113
+          },
+          {
+            "name": "walk_stmt",
+            "start_line": 4347,
+            "lines": 108
+          },
+          {
+            "name": "lower_stmt_ast",
+            "start_line": 3248,
+            "lines": 100
+          },
+          {
+            "name": "lower_statement",
+            "start_line": 1992,
+            "lines": 79
+          },
+          {
+            "name": "prepare_tests",
+            "start_line": 1440,
+            "lines": 75
+          },
+          {
+            "name": "request_enum",
+            "start_line": 4188,
+            "lines": 75
+          },
+          {
+            "name": "callable_signatures_snapshot",
+            "start_line": 816,
+            "lines": 73
+          },
+          {
+            "name": "collect_channel_message_diagnostics",
+            "start_line": 2905,
+            "lines": 61
+          },
+          {
+            "name": "lower_module_program_with_metadata",
+            "start_line": 1538,
+            "lines": 61
+          }
+        ],
+        "public_items": 80
+      },
+      {
+        "path": "src/layout.rs",
+        "lines": 533,
+        "inline_test_lines": 247,
+        "functions": 23,
+        "longest_functions": [
+          {
+            "name": "size_and_align",
+            "start_line": 144,
+            "lines": 62
+          },
+          {
+            "name": "compute_struct_layout",
+            "start_line": 100,
+            "lines": 43
+          },
+          {
+            "name": "computes_natural_struct_layout",
+            "start_line": 293,
+            "lines": 33
+          },
+          {
+            "name": "computes_packed_struct_layout",
+            "start_line": 328,
+            "lines": 32
+          },
+          {
+            "name": "alignment_padding_overflow_is_a_layout_error",
+            "start_line": 499,
+            "lines": 25
+          },
+          {
+            "name": "rejects_unknown_field_type",
+            "start_line": 362,
+            "lines": 23
+          },
+          {
+            "name": "supplied_target_changes_struct_layout",
+            "start_line": 428,
+            "lines": 23
+          },
+          {
+            "name": "array_size_overflow_is_a_layout_error",
+            "start_line": 459,
+            "lines": 22
+          },
+          {
+            "name": "primitive_size_and_align",
+            "start_line": 207,
+            "lines": 15
+          },
+          {
+            "name": "request",
+            "start_line": 386,
+            "lines": 15
+          },
+          {
+            "name": "field_offset_accumulation_overflow_is_a_layout_error",
+            "start_line": 483,
+            "lines": 14
+          },
+          {
+            "name": "new_retains_supplied_target",
+            "start_line": 415,
+            "lines": 11
+          },
+          {
+            "name": "layout_error",
+            "start_line": 237,
+            "lines": 9
+          },
+          {
+            "name": "checked_align_to_boundaries",
+            "start_line": 526,
+            "lines": 7
+          },
+          {
+            "name": "default",
+            "start_line": 54,
+            "lines": 7
+          },
+          {
+            "name": "explicit_32bit_oracle",
+            "start_line": 406,
+            "lines": 7
+          },
+          {
+            "name": "layout_overflow_diagnostic",
+            "start_line": 229,
+            "lines": 7
+          },
+          {
+            "name": "native",
+            "start_line": 65,
+            "lines": 7
+          },
+          {
+            "name": "with_pointer_size",
+            "start_line": 74,
+            "lines": 7
+          },
+          {
+            "name": "native",
+            "start_line": 93,
+            "lines": 6
+          }
+        ],
+        "public_items": 16
+      },
+      {
+        "path": "src/lexer.rs",
+        "lines": 1166,
+        "inline_test_lines": 61,
+        "functions": 30,
+        "longest_functions": [
+          {
+            "name": "default_aliases",
+            "start_line": 696,
+            "lines": 282
+          },
+          {
+            "name": "fmt",
+            "start_line": 980,
+            "lines": 117
+          },
+          {
+            "name": "try_from",
+            "start_line": 241,
+            "lines": 108
+          },
+          {
+            "name": "from_json",
+            "start_line": 376,
+            "lines": 63
+          },
+          {
+            "name": "tokenize",
+            "start_line": 482,
+            "lines": 55
+          },
+          {
+            "name": "token_expansion_aliases_normalize_to_canonical_kinds",
+            "start_line": 1123,
+            "lines": 43
+          },
+          {
+            "name": "integer",
+            "start_line": 567,
+            "lines": 42
+          },
+          {
+            "name": "string_literal",
+            "start_line": 637,
+            "lines": 18
+          },
+          {
+            "name": "symbolic",
+            "start_line": 673,
+            "lines": 17
+          },
+          {
+            "name": "identifier_or_keyword",
+            "start_line": 656,
+            "lines": 16
+          },
+          {
+            "name": "integer_suffix_len",
+            "start_line": 624,
+            "lines": 12
+          },
+          {
+            "name": "register_lexeme",
+            "start_line": 440,
+            "lines": 11
+          },
+          {
+            "name": "float_suffix_len",
+            "start_line": 611,
+            "lines": 10
+          },
+          {
+            "name": "new",
+            "start_line": 471,
+            "lines": 10
+          },
+          {
+            "name": "token_kinds_for",
+            "start_line": 1111,
+            "lines": 10
+          },
+          {
+            "name": "new",
+            "start_line": 150,
+            "lines": 8
+          },
+          {
+            "name": "from_path",
+            "start_line": 363,
+            "lines": 7
+          },
+          {
+            "name": "strip_json_line_comments",
+            "start_line": 351,
+            "lines": 7
+          },
+          {
+            "name": "advance",
+            "start_line": 548,
+            "lines": 6
+          },
+          {
+            "name": "advance_line",
+            "start_line": 555,
+            "lines": 5
+          }
+        ],
+        "public_items": 10
+      },
+      {
+        "path": "src/lib.rs",
+        "lines": 59,
+        "inline_test_lines": 0,
+        "functions": 0,
+        "longest_functions": [],
+        "public_items": 22
+      },
+      {
+        "path": "src/lod.rs",
+        "lines": 444,
+        "inline_test_lines": 86,
+        "functions": 25,
+        "longest_functions": [
+          {
+            "name": "from_toml_str",
+            "start_line": 104,
+            "lines": 51
+          },
+          {
+            "name": "parse_string_array",
+            "start_line": 291,
+            "lines": 20
+          },
+          {
+            "name": "classify_header",
+            "start_line": 222,
+            "lines": 17
+          },
+          {
+            "name": "discover",
+            "start_line": 160,
+            "lines": 12
+          },
+          {
+            "name": "capabilities_table_parses_storage_grants",
+            "start_line": 364,
+            "lines": 11
+          },
+          {
+            "name": "parse_string",
+            "start_line": 278,
+            "lines": 11
+          },
+          {
+            "name": "split_key_value",
+            "start_line": 256,
+            "lines": 11
+          },
+          {
+            "name": "strip_comment",
+            "start_line": 243,
+            "lines": 11
+          },
+          {
+            "name": "fmt",
+            "start_line": 345,
+            "lines": 10
+          },
+          {
+            "name": "policy_for_source",
+            "start_line": 198,
+            "lines": 9
+          },
+          {
+            "name": "storage_grants_for_source",
+            "start_line": 210,
+            "lines": 9
+          },
+          {
+            "name": "c_dependency_collects_symbols_and_link",
+            "start_line": 399,
+            "lines": 8
+          },
+          {
+            "name": "ffi_and_c_deps_merge",
+            "start_line": 417,
+            "lines": 8
+          },
+          {
+            "name": "allowed_symbols",
+            "start_line": 175,
+            "lines": 7
+          },
+          {
+            "name": "parse_bool",
+            "start_line": 269,
+            "lines": 7
+          },
+          {
+            "name": "user_libs",
+            "start_line": 185,
+            "lines": 7
+          },
+          {
+            "name": "allow_without_link_is_honest_intermediate",
+            "start_line": 409,
+            "lines": 6
+          },
+          {
+            "name": "new",
+            "start_line": 320,
+            "lines": 6
+          },
+          {
+            "name": "unknown_capabilities_key_is_a_manifest_error",
+            "start_line": 377,
+            "lines": 6
+          },
+          {
+            "name": "comments_and_blank_lines_ignored",
+            "start_line": 427,
+            "lines": 5
+          }
+        ],
+        "public_items": 14
+      },
+      {
+        "path": "src/main.rs",
+        "lines": 1748,
+        "inline_test_lines": 43,
+        "functions": 59,
+        "longest_functions": [
+          {
+            "name": "compile_v130_pipeline",
+            "start_line": 822,
+            "lines": 149
+          },
+          {
+            "name": "compile",
+            "start_line": 465,
+            "lines": 126
+          },
+          {
+            "name": "run_v130_subsystem_self_check",
+            "start_line": 1420,
+            "lines": 91
+          },
+          {
+            "name": "lower_with_modules",
+            "start_line": 735,
+            "lines": 86
+          },
+          {
+            "name": "v130_validate_file",
+            "start_line": 1214,
+            "lines": 70
+          },
+          {
+            "name": "run",
+            "start_line": 322,
+            "lines": 69
+          },
+          {
+            "name": "run_native_tests",
+            "start_line": 1288,
+            "lines": 66
+          },
+          {
+            "name": "first_pending_actor_op",
+            "start_line": 598,
+            "lines": 63
+          },
+          {
+            "name": "validate_capabilities",
+            "start_line": 1150,
+            "lines": 54
+          },
+          {
+            "name": "run_test_entries",
+            "start_line": 1356,
+            "lines": 53
+          },
+          {
+            "name": "write_freestanding_plan",
+            "start_line": 1070,
+            "lines": 51
+          },
+          {
+            "name": "link_executable",
+            "start_line": 1657,
+            "lines": 48
+          },
+          {
+            "name": "is_raylib_function",
+            "start_line": 1001,
+            "lines": 33
+          },
+          {
+            "name": "scan_expr",
+            "start_line": 599,
+            "lines": 24
+          },
+          {
+            "name": "format_v130_diagnostic",
+            "start_line": 1527,
+            "lines": 23
+          },
+          {
+            "name": "write_security_attestation_plan",
+            "start_line": 1035,
+            "lines": 23
+          },
+          {
+            "name": "parse_grant_flags",
+            "start_line": 393,
+            "lines": 21
+          },
+          {
+            "name": "scan_stmt",
+            "start_line": 631,
+            "lines": 21
+          },
+          {
+            "name": "target_class_for_triple",
+            "start_line": 416,
+            "lines": 19
+          },
+          {
+            "name": "parse_and_analyze_for_target",
+            "start_line": 1551,
+            "lines": 18
+          }
+        ],
+        "public_items": 0
+      },
+      {
+        "path": "src/messages.rs",
+        "lines": 574,
+        "inline_test_lines": 0,
+        "functions": 32,
+        "longest_functions": [
+          {
+            "name": "parse",
+            "start_line": 104,
+            "lines": 113
+          },
+          {
+            "name": "with_language",
+            "start_line": 220,
+            "lines": 58
+          },
+          {
+            "name": "fill",
+            "start_line": 355,
+            "lines": 28
+          },
+          {
+            "name": "render_language",
+            "start_line": 312,
+            "lines": 26
+          },
+          {
+            "name": "extra_language_is_catalog_data_only",
+            "start_line": 527,
+            "lines": 14
+          },
+          {
+            "name": "placeholders",
+            "start_line": 77,
+            "lines": 13
+          },
+          {
+            "name": "parse_object",
+            "start_line": 91,
+            "lines": 10
+          },
+          {
+            "name": "is_catalog_failure",
+            "start_line": 469,
+            "lines": 9
+          },
+          {
+            "name": "label_catalog_is_validated",
+            "start_line": 554,
+            "lines": 9
+          },
+          {
+            "name": "missing_malay_template_is_rejected",
+            "start_line": 565,
+            "lines": 9
+          },
+          {
+            "name": "new",
+            "start_line": 414,
+            "lines": 9
+          },
+          {
+            "name": "template",
+            "start_line": 301,
+            "lines": 9
+          },
+          {
+            "name": "render_returns_ms_then_en",
+            "start_line": 506,
+            "lines": 8
+          },
+          {
+            "name": "embedded_catalog_has_mandatory_languages",
+            "start_line": 497,
+            "lines": 7
+          },
+          {
+            "name": "fmt",
+            "start_line": 444,
+            "lines": 7
+          },
+          {
+            "name": "catalog",
+            "start_line": 341,
+            "lines": 6
+          },
+          {
+            "name": "fields",
+            "start_line": 489,
+            "lines": 6
+          },
+          {
+            "name": "label",
+            "start_line": 289,
+            "lines": 6
+          },
+          {
+            "name": "label_params_render_in_the_target_language",
+            "start_line": 546,
+            "lines": 6
+          },
+          {
+            "name": "render",
+            "start_line": 390,
+            "lines": 6
+          }
+        ],
+        "public_items": 43
+      },
+      {
+        "path": "src/module_loader.rs",
+        "lines": 554,
+        "inline_test_lines": 239,
+        "functions": 29,
+        "longest_functions": [
+          {
+            "name": "load_graph",
+            "start_line": 228,
+            "lines": 87
+          },
+          {
+            "name": "visit",
+            "start_line": 242,
+            "lines": 58
+          },
+          {
+            "name": "cycle_is_detected",
+            "start_line": 488,
+            "lines": 32
+          },
+          {
+            "name": "load_orders_dependencies_before_root",
+            "start_line": 442,
+            "lines": 23
+          },
+          {
+            "name": "resolve_module_path",
+            "start_line": 142,
+            "lines": 22
+          },
+          {
+            "name": "missing_module_reports_searched_path",
+            "start_line": 467,
+            "lines": 19
+          },
+          {
+            "name": "library_roots",
+            "start_line": 102,
+            "lines": 15
+          },
+          {
+            "name": "fmt",
+            "start_line": 76,
+            "lines": 14
+          },
+          {
+            "name": "stub_parser",
+            "start_line": 428,
+            "lines": 12
+          },
+          {
+            "name": "write_temp_tree",
+            "start_line": 414,
+            "lines": 12
+          },
+          {
+            "name": "imports_are_extracted_in_order",
+            "start_line": 393,
+            "lines": 11
+          },
+          {
+            "name": "module_rel_path",
+            "start_line": 119,
+            "lines": 11
+          },
+          {
+            "name": "imports_of",
+            "start_line": 207,
+            "lines": 10
+          },
+          {
+            "name": "framework_namespace_is_official_library_module",
+            "start_line": 350,
+            "lines": 9
+          },
+          {
+            "name": "new",
+            "start_line": 535,
+            "lines": 8
+          },
+          {
+            "name": "mangle_symbol",
+            "start_line": 192,
+            "lines": 7
+          },
+          {
+            "name": "dotted_module_underscores_the_path",
+            "start_line": 371,
+            "lines": 6
+          },
+          {
+            "name": "no_imports_yields_empty",
+            "start_line": 406,
+            "lines": 6
+          },
+          {
+            "name": "reserved_prefix_is_detected",
+            "start_line": 379,
+            "lines": 6
+          },
+          {
+            "name": "trivial_body",
+            "start_line": 330,
+            "lines": 6
+          }
+        ],
+        "public_items": 15
+      },
+      {
+        "path": "src/net/affinity.rs",
+        "lines": 159,
+        "inline_test_lines": 0,
+        "functions": 10,
+        "longest_functions": [
+          {
+            "name": "set_cpu_affinity",
+            "start_line": 41,
+            "lines": 31
+          },
+          {
+            "name": "set_cpu_affinity",
+            "start_line": 76,
+            "lines": 15
+          },
+          {
+            "name": "set_cpu_affinity",
+            "start_line": 95,
+            "lines": 14
+          },
+          {
+            "name": "fmt",
+            "start_line": 23,
+            "lines": 11
+          },
+          {
+            "name": "affinity_info",
+            "start_line": 151,
+            "lines": 9
+          },
+          {
+            "name": "current_core_id",
+            "start_line": 133,
+            "lines": 6
+          },
+          {
+            "name": "set_cpu_affinity",
+            "start_line": 113,
+            "lines": 6
+          },
+          {
+            "name": "num_cpus",
+            "start_line": 123,
+            "lines": 5
+          },
+          {
+            "name": "current_core_id",
+            "start_line": 141,
+            "lines": 3
+          },
+          {
+            "name": "is_valid_core",
+            "start_line": 146,
+            "lines": 3
+          }
+        ],
+        "public_items": 10
+      },
+      {
+        "path": "src/net/connection.rs",
+        "lines": 319,
+        "inline_test_lines": 0,
+        "functions": 20,
+        "longest_functions": [
+          {
+            "name": "read",
+            "start_line": 116,
+            "lines": 25
+          },
+          {
+            "name": "handle_event",
+            "start_line": 167,
+            "lines": 24
+          },
+          {
+            "name": "write",
+            "start_line": 144,
+            "lines": 21
+          },
+          {
+            "name": "check_taint",
+            "start_line": 204,
+            "lines": 16
+          },
+          {
+            "name": "new",
+            "start_line": 97,
+            "lines": 16
+          },
+          {
+            "name": "apply_backpressure",
+            "start_line": 222,
+            "lines": 9
+          },
+          {
+            "name": "check_timeout",
+            "start_line": 193,
+            "lines": 9
+          },
+          {
+            "name": "fmt",
+            "start_line": 285,
+            "lines": 9
+          },
+          {
+            "name": "drop",
+            "start_line": 265,
+            "lines": 7
+          },
+          {
+            "name": "escalate",
+            "start_line": 44,
+            "lines": 7
+          },
+          {
+            "name": "shutdown",
+            "start_line": 234,
+            "lines": 7
+          },
+          {
+            "name": "recover",
+            "start_line": 53,
+            "lines": 6
+          },
+          {
+            "name": "age_ms",
+            "start_line": 253,
+            "lines": 3
+          },
+          {
+            "name": "default",
+            "start_line": 62,
+            "lines": 3
+          },
+          {
+            "name": "fd",
+            "start_line": 243,
+            "lines": 3
+          },
+          {
+            "name": "idle_ms",
+            "start_line": 258,
+            "lines": 3
+          },
+          {
+            "name": "is_active",
+            "start_line": 34,
+            "lines": 3
+          },
+          {
+            "name": "is_closed",
+            "start_line": 248,
+            "lines": 3
+          },
+          {
+            "name": "now_ms",
+            "start_line": 300,
+            "lines": 3
+          },
+          {
+            "name": "requires_monitoring",
+            "start_line": 39,
+            "lines": 3
+          }
+        ],
+        "public_items": 20
+      },
+      {
+        "path": "src/net/event.rs",
+        "lines": 66,
+        "inline_test_lines": 0,
+        "functions": 4,
+        "longest_functions": [
+          {
+            "name": "is_readable",
+            "start_line": 47,
+            "lines": 3
+          },
+          {
+            "name": "is_terminal",
+            "start_line": 42,
+            "lines": 3
+          },
+          {
+            "name": "is_writable",
+            "start_line": 52,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 37,
+            "lines": 3
+          }
+        ],
+        "public_items": 7
+      },
+      {
+        "path": "src/net/host_reactor.rs",
+        "lines": 389,
+        "inline_test_lines": 0,
+        "functions": 18,
+        "longest_functions": [
+          {
+            "name": "dispatch",
+            "start_line": 301,
+            "lines": 56
+          },
+          {
+            "name": "dma_transfer",
+            "start_line": 251,
+            "lines": 30
+          },
+          {
+            "name": "gpio_control",
+            "start_line": 194,
+            "lines": 30
+          },
+          {
+            "name": "with_hardware_zone",
+            "start_line": 161,
+            "lines": 28
+          },
+          {
+            "name": "timer_set",
+            "start_line": 227,
+            "lines": 21
+          },
+          {
+            "name": "fmt",
+            "start_line": 33,
+            "lines": 19
+          },
+          {
+            "name": "register_host_function",
+            "start_line": 285,
+            "lines": 13
+          },
+          {
+            "name": "claim",
+            "start_line": 100,
+            "lines": 7
+          },
+          {
+            "name": "new",
+            "start_line": 141,
+            "lines": 7
+          },
+          {
+            "name": "permissive",
+            "start_line": 151,
+            "lines": 7
+          },
+          {
+            "name": "allow",
+            "start_line": 71,
+            "lines": 6
+          },
+          {
+            "name": "is_allowed",
+            "start_line": 79,
+            "lines": 6
+          },
+          {
+            "name": "is_available",
+            "start_line": 114,
+            "lines": 3
+          },
+          {
+            "name": "is_permitted",
+            "start_line": 364,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 66,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 95,
+            "lines": 3
+          },
+          {
+            "name": "release",
+            "start_line": 109,
+            "lines": 3
+          },
+          {
+            "name": "stats",
+            "start_line": 359,
+            "lines": 3
+          }
+        ],
+        "public_items": 25
+      },
+      {
+        "path": "src/net/mod.rs",
+        "lines": 38,
+        "inline_test_lines": 0,
+        "functions": 0,
+        "longest_functions": [],
+        "public_items": 17
+      },
+      {
+        "path": "src/net/policy.rs",
+        "lines": 138,
+        "inline_test_lines": 0,
+        "functions": 7,
+        "longest_functions": [
+          {
+            "name": "apply",
+            "start_line": 58,
+            "lines": 14
+          },
+          {
+            "name": "critical",
+            "start_line": 129,
+            "lines": 9
+          },
+          {
+            "name": "default",
+            "start_line": 105,
+            "lines": 9
+          },
+          {
+            "name": "high_throughput",
+            "start_line": 118,
+            "lines": 9
+          },
+          {
+            "name": "from_str",
+            "start_line": 38,
+            "lines": 8
+          },
+          {
+            "name": "as_str",
+            "start_line": 48,
+            "lines": 7
+          },
+          {
+            "name": "default",
+            "start_line": 31,
+            "lines": 3
+          }
+        ],
+        "public_items": 8
+      },
+      {
+        "path": "src/net/reactor.rs",
+        "lines": 432,
+        "inline_test_lines": 0,
+        "functions": 25,
+        "longest_functions": [
+          {
+            "name": "process_epoll_events",
+            "start_line": 214,
+            "lines": 60
+          },
+          {
+            "name": "register",
+            "start_line": 85,
+            "lines": 37
+          },
+          {
+            "name": "process_event",
+            "start_line": 167,
+            "lines": 26
+          },
+          {
+            "name": "reregister",
+            "start_line": 138,
+            "lines": 26
+          },
+          {
+            "name": "apply_backpressure",
+            "start_line": 344,
+            "lines": 18
+          },
+          {
+            "name": "check_all_taints",
+            "start_line": 325,
+            "lines": 17
+          },
+          {
+            "name": "check_all_timeouts",
+            "start_line": 306,
+            "lines": 17
+          },
+          {
+            "name": "run",
+            "start_line": 277,
+            "lines": 17
+          },
+          {
+            "name": "run_once",
+            "start_line": 196,
+            "lines": 16
+          },
+          {
+            "name": "new",
+            "start_line": 61,
+            "lines": 14
+          },
+          {
+            "name": "unregister",
+            "start_line": 125,
+            "lines": 10
+          },
+          {
+            "name": "fmt",
+            "start_line": 421,
+            "lines": 9
+          },
+          {
+            "name": "drop",
+            "start_line": 399,
+            "lines": 8
+          },
+          {
+            "name": "shutdown_all",
+            "start_line": 389,
+            "lines": 7
+          },
+          {
+            "name": "with_capacity",
+            "start_line": 77,
+            "lines": 5
+          },
+          {
+            "name": "connection_count",
+            "start_line": 369,
+            "lines": 3
+          },
+          {
+            "name": "connection_mut",
+            "start_line": 364,
+            "lines": 3
+          },
+          {
+            "name": "is_running",
+            "start_line": 301,
+            "lines": 3
+          },
+          {
+            "name": "registry",
+            "start_line": 384,
+            "lines": 3
+          },
+          {
+            "name": "registry_mut",
+            "start_line": 379,
+            "lines": 3
+          }
+        ],
+        "public_items": 23
+      },
+      {
+        "path": "src/net/service.rs",
+        "lines": 276,
+        "inline_test_lines": 0,
+        "functions": 20,
+        "longest_functions": [
+          {
+            "name": "register",
+            "start_line": 126,
+            "lines": 27
+          },
+          {
+            "name": "to_manifest",
+            "start_line": 84,
+            "lines": 20
+          },
+          {
+            "name": "new",
+            "start_line": 49,
+            "lines": 15
+          },
+          {
+            "name": "verify_gates",
+            "start_line": 207,
+            "lines": 15
+          },
+          {
+            "name": "stats",
+            "start_line": 224,
+            "lines": 13
+          },
+          {
+            "name": "fmt",
+            "start_line": 257,
+            "lines": 10
+          },
+          {
+            "name": "serialize_manifests",
+            "start_line": 195,
+            "lines": 9
+          },
+          {
+            "name": "with_config",
+            "start_line": 78,
+            "lines": 4
+          },
+          {
+            "name": "with_gate",
+            "start_line": 66,
+            "lines": 4
+          },
+          {
+            "name": "with_policy",
+            "start_line": 72,
+            "lines": 4
+          },
+          {
+            "name": "by_port",
+            "start_line": 160,
+            "lines": 3
+          },
+          {
+            "name": "enabled_names",
+            "start_line": 185,
+            "lines": 3
+          },
+          {
+            "name": "get",
+            "start_line": 155,
+            "lines": 3
+          },
+          {
+            "name": "has_port",
+            "start_line": 170,
+            "lines": 3
+          },
+          {
+            "name": "has_service",
+            "start_line": 165,
+            "lines": 3
+          },
+          {
+            "name": "is_sensitive",
+            "start_line": 100,
+            "lines": 3
+          },
+          {
+            "name": "len",
+            "start_line": 175,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 120,
+            "lines": 3
+          },
+          {
+            "name": "ports",
+            "start_line": 190,
+            "lines": 3
+          },
+          {
+            "name": "service_names",
+            "start_line": 180,
+            "lines": 3
+          }
+        ],
+        "public_items": 24
+      },
+      {
+        "path": "src/net/shard_local_pool.rs",
+        "lines": 161,
+        "inline_test_lines": 0,
+        "functions": 11,
+        "longest_functions": [
+          {
+            "name": "acquire",
+            "start_line": 77,
+            "lines": 24
+          },
+          {
+            "name": "stats",
+            "start_line": 138,
+            "lines": 11
+          },
+          {
+            "name": "fmt",
+            "start_line": 39,
+            "lines": 9
+          },
+          {
+            "name": "new",
+            "start_line": 60,
+            "lines": 9
+          },
+          {
+            "name": "utilization",
+            "start_line": 124,
+            "lines": 7
+          },
+          {
+            "name": "release",
+            "start_line": 103,
+            "lines": 4
+          },
+          {
+            "name": "active_allocs",
+            "start_line": 133,
+            "lines": 3
+          },
+          {
+            "name": "available",
+            "start_line": 109,
+            "lines": 3
+          },
+          {
+            "name": "total",
+            "start_line": 119,
+            "lines": 3
+          },
+          {
+            "name": "used",
+            "start_line": 114,
+            "lines": 3
+          },
+          {
+            "name": "with_mb",
+            "start_line": 71,
+            "lines": 3
+          }
+        ],
+        "public_items": 14
+      },
+      {
+        "path": "src/net/sharded_reactor.rs",
+        "lines": 348,
+        "inline_test_lines": 0,
+        "functions": 20,
+        "longest_functions": [
+          {
+            "name": "start",
+            "start_line": 164,
+            "lines": 47
+          },
+          {
+            "name": "stop",
+            "start_line": 220,
+            "lines": 25
+          },
+          {
+            "name": "new",
+            "start_line": 137,
+            "lines": 24
+          },
+          {
+            "name": "run",
+            "start_line": 67,
+            "lines": 19
+          },
+          {
+            "name": "fmt",
+            "start_line": 333,
+            "lines": 13
+          },
+          {
+            "name": "from_assignment",
+            "start_line": 51,
+            "lines": 13
+          },
+          {
+            "name": "shutdown",
+            "start_line": 306,
+            "lines": 10
+          },
+          {
+            "name": "stats",
+            "start_line": 98,
+            "lines": 10
+          },
+          {
+            "name": "stop",
+            "start_line": 88,
+            "lines": 8
+          },
+          {
+            "name": "total_connections",
+            "start_line": 279,
+            "lines": 7
+          },
+          {
+            "name": "total_services",
+            "start_line": 270,
+            "lines": 7
+          },
+          {
+            "name": "all_stats",
+            "start_line": 288,
+            "lines": 6
+          },
+          {
+            "name": "shard_for_service",
+            "start_line": 257,
+            "lines": 6
+          },
+          {
+            "name": "active_threads",
+            "start_line": 296,
+            "lines": 3
+          },
+          {
+            "name": "drop",
+            "start_line": 319,
+            "lines": 3
+          },
+          {
+            "name": "manifest_json",
+            "start_line": 301,
+            "lines": 3
+          },
+          {
+            "name": "run",
+            "start_line": 214,
+            "lines": 3
+          },
+          {
+            "name": "shard",
+            "start_line": 247,
+            "lines": 3
+          },
+          {
+            "name": "shard_count",
+            "start_line": 265,
+            "lines": 3
+          },
+          {
+            "name": "shard_mut",
+            "start_line": 252,
+            "lines": 3
+          }
+        ],
+        "public_items": 22
+      },
+      {
+        "path": "src/os/allocator.rs",
+        "lines": 280,
+        "inline_test_lines": 110,
+        "functions": 17,
+        "longest_functions": [
+          {
+            "name": "alloc",
+            "start_line": 98,
+            "lines": 29
+          },
+          {
+            "name": "allocator_alloc_dealloc_pattern",
+            "start_line": 217,
+            "lines": 26
+          },
+          {
+            "name": "allocator_alignments",
+            "start_line": 245,
+            "lines": 19
+          },
+          {
+            "name": "allocator_oom_returns_null",
+            "start_line": 266,
+            "lines": 14
+          },
+          {
+            "name": "realloc",
+            "start_line": 136,
+            "lines": 14
+          },
+          {
+            "name": "align_up_power_of_2",
+            "start_line": 185,
+            "lines": 10
+          },
+          {
+            "name": "allocator_has_space",
+            "start_line": 207,
+            "lines": 8
+          },
+          {
+            "name": "heap_constants_are_reasonable",
+            "start_line": 197,
+            "lines": 8
+          },
+          {
+            "name": "init_from_linker",
+            "start_line": 68,
+            "lines": 8
+          },
+          {
+            "name": "align_up_basic",
+            "start_line": 176,
+            "lines": 7
+          },
+          {
+            "name": "new",
+            "start_line": 45,
+            "lines": 6
+          },
+          {
+            "name": "with_region",
+            "start_line": 56,
+            "lines": 6
+          },
+          {
+            "name": "dealloc",
+            "start_line": 130,
+            "lines": 4
+          },
+          {
+            "name": "align_up",
+            "start_line": 156,
+            "lines": 3
+          },
+          {
+            "name": "remaining",
+            "start_line": 88,
+            "lines": 3
+          },
+          {
+            "name": "total",
+            "start_line": 83,
+            "lines": 3
+          },
+          {
+            "name": "used",
+            "start_line": 78,
+            "lines": 3
+          }
+        ],
+        "public_items": 6
+      },
+      {
+        "path": "src/os/interrupts.rs",
+        "lines": 439,
+        "inline_test_lines": 52,
+        "functions": 20,
+        "longest_functions": [
+          {
+            "name": "pic_remap",
+            "start_line": 150,
+            "lines": 25
+          },
+          {
+            "name": "default_exception_handler",
+            "start_line": 229,
+            "lines": 24
+          },
+          {
+            "name": "idt_init",
+            "start_line": 204,
+            "lines": 19
+          },
+          {
+            "name": "new",
+            "start_line": 43,
+            "lines": 11
+          },
+          {
+            "name": "null",
+            "start_line": 56,
+            "lines": 11
+          },
+          {
+            "name": "idt_entry_new",
+            "start_line": 398,
+            "lines": 8
+          },
+          {
+            "name": "irq_disable",
+            "start_line": 193,
+            "lines": 6
+          },
+          {
+            "name": "irq_enable",
+            "start_line": 185,
+            "lines": 6
+          },
+          {
+            "name": "pic_eoi",
+            "start_line": 177,
+            "lines": 6
+          },
+          {
+            "name": "pic_ports_correct",
+            "start_line": 423,
+            "lines": 6
+          },
+          {
+            "name": "inb",
+            "start_line": 373,
+            "lines": 5
+          },
+          {
+            "name": "new",
+            "start_line": 77,
+            "lines": 5
+          },
+          {
+            "name": "set_handler",
+            "start_line": 84,
+            "lines": 4
+          },
+          {
+            "name": "exception_handlers_count",
+            "start_line": 436,
+            "lines": 3
+          },
+          {
+            "name": "exception_names_count",
+            "start_line": 418,
+            "lines": 3
+          },
+          {
+            "name": "idt_entry_size",
+            "start_line": 393,
+            "lines": 3
+          },
+          {
+            "name": "idt_register_size",
+            "start_line": 413,
+            "lines": 3
+          },
+          {
+            "name": "idt_total_size",
+            "start_line": 408,
+            "lines": 3
+          },
+          {
+            "name": "irq_handlers_count",
+            "start_line": 431,
+            "lines": 3
+          },
+          {
+            "name": "outb",
+            "start_line": 380,
+            "lines": 3
+          }
+        ],
+        "public_items": 1
+      },
+      {
+        "path": "src/os/linux.rs",
+        "lines": 102,
+        "inline_test_lines": 0,
+        "functions": 1,
+        "longest_functions": [
+          {
+            "name": "runtime_assembly",
+            "start_line": 8,
+            "lines": 95
+          }
+        ],
+        "public_items": 1
+      },
+      {
+        "path": "src/os/mod.rs",
+        "lines": 43,
+        "inline_test_lines": 0,
+        "functions": 1,
+        "longest_functions": [
+          {
+            "name": "runtime_assembly",
+            "start_line": 41,
+            "lines": 3
+          }
+        ],
+        "public_items": 13
+      },
+      {
+        "path": "src/os/panic.rs",
+        "lines": 123,
+        "inline_test_lines": 22,
+        "functions": 7,
+        "longest_functions": [
+          {
+            "name": "panic",
+            "start_line": 20,
+            "lines": 42
+          },
+          {
+            "name": "uart_send",
+            "start_line": 84,
+            "lines": 7
+          },
+          {
+            "name": "uart_writer_implements_fmt_write",
+            "start_line": 117,
+            "lines": 6
+          },
+          {
+            "name": "write_str",
+            "start_line": 73,
+            "lines": 6
+          },
+          {
+            "name": "panic_strategy_is_documented",
+            "start_line": 105,
+            "lines": 5
+          },
+          {
+            "name": "uart_port_is_com1",
+            "start_line": 112,
+            "lines": 3
+          },
+          {
+            "name": "uart_send",
+            "start_line": 94,
+            "lines": 3
+          }
+        ],
+        "public_items": 0
+      },
+      {
+        "path": "src/os/source_provider.rs",
+        "lines": 187,
+        "inline_test_lines": 57,
+        "functions": 14,
+        "longest_functions": [
+          {
+            "name": "embedded_provider_finds_source",
+            "start_line": 136,
+            "lines": 14
+          },
+          {
+            "name": "binary_provider_from_utf8",
+            "start_line": 161,
+            "lines": 8
+          },
+          {
+            "name": "load",
+            "start_line": 85,
+            "lines": 8
+          },
+          {
+            "name": "binary_provider_invalid_utf8",
+            "start_line": 171,
+            "lines": 7
+          },
+          {
+            "name": "embedded_provider_missing",
+            "start_line": 152,
+            "lines": 7
+          },
+          {
+            "name": "filesystem_provider_exists_for_tests",
+            "start_line": 181,
+            "lines": 6
+          },
+          {
+            "name": "load",
+            "start_line": 115,
+            "lines": 6
+          },
+          {
+            "name": "exists",
+            "start_line": 47,
+            "lines": 3
+          },
+          {
+            "name": "exists",
+            "start_line": 94,
+            "lines": 3
+          },
+          {
+            "name": "exists",
+            "start_line": 122,
+            "lines": 3
+          },
+          {
+            "name": "load",
+            "start_line": 43,
+            "lines": 3
+          },
+          {
+            "name": "load_source_file",
+            "start_line": 53,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 77,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 107,
+            "lines": 3
+          }
+        ],
+        "public_items": 8
+      },
+      {
+        "path": "src/os/startup.rs",
+        "lines": 157,
+        "inline_test_lines": 27,
+        "functions": 8,
+        "longest_functions": [
+          {
+            "name": "_start",
+            "start_line": 29,
+            "lines": 46
+          },
+          {
+            "name": "linker_symbols_exist_at_compile_time",
+            "start_line": 149,
+            "lines": 8
+          },
+          {
+            "name": "halt",
+            "start_line": 79,
+            "lines": 7
+          },
+          {
+            "name": "halt_interruptible",
+            "start_line": 89,
+            "lines": 7
+          },
+          {
+            "name": "stack_has_room",
+            "start_line": 142,
+            "lines": 5
+          },
+          {
+            "name": "stack_top_is_reasonable",
+            "start_line": 136,
+            "lines": 4
+          },
+          {
+            "name": "halt",
+            "start_line": 118,
+            "lines": 3
+          },
+          {
+            "name": "halt_interruptible",
+            "start_line": 123,
+            "lines": 3
+          }
+        ],
+        "public_items": 4
+      },
+      {
+        "path": "src/os/syscall.rs",
+        "lines": 381,
+        "inline_test_lines": 0,
+        "functions": 20,
+        "longest_functions": [
+          {
+            "name": "syscall_table_matches_linux_x86_64",
+            "start_line": 338,
+            "lines": 28
+          },
+          {
+            "name": "clock_gettime_monotonic_ns",
+            "start_line": 289,
+            "lines": 24
+          },
+          {
+            "name": "sys_recv",
+            "start_line": 244,
+            "lines": 20
+          },
+          {
+            "name": "sys_send",
+            "start_line": 266,
+            "lines": 20
+          },
+          {
+            "name": "epoll_ctl",
+            "start_line": 203,
+            "lines": 19
+          },
+          {
+            "name": "epoll_wait",
+            "start_line": 225,
+            "lines": 17
+          },
+          {
+            "name": "emit_file_syscall",
+            "start_line": 159,
+            "lines": 16
+          },
+          {
+            "name": "socket_io_roundtrip_uses_sendto_recvfrom",
+            "start_line": 368,
+            "lines": 13
+          },
+          {
+            "name": "epoll_create1",
+            "start_line": 190,
+            "lines": 11
+          },
+          {
+            "name": "sys_close",
+            "start_line": 320,
+            "lines": 11
+          },
+          {
+            "name": "syscall1",
+            "start_line": 80,
+            "lines": 11
+          },
+          {
+            "name": "syscall2",
+            "start_line": 67,
+            "lines": 11
+          },
+          {
+            "name": "syscall3",
+            "start_line": 93,
+            "lines": 11
+          },
+          {
+            "name": "syscall4",
+            "start_line": 106,
+            "lines": 11
+          },
+          {
+            "name": "syscall6",
+            "start_line": 119,
+            "lines": 11
+          },
+          {
+            "name": "syscall0",
+            "start_line": 55,
+            "lines": 10
+          },
+          {
+            "name": "open_file",
+            "start_line": 140,
+            "lines": 4
+          },
+          {
+            "name": "win_recv_fallback",
+            "start_line": 146,
+            "lines": 4
+          },
+          {
+            "name": "win_send_fallback",
+            "start_line": 152,
+            "lines": 4
+          },
+          {
+            "name": "clock_gettime_monotonic_ms",
+            "start_line": 315,
+            "lines": 3
+          }
+        ],
+        "public_items": 47
+      },
+      {
+        "path": "src/os/target.rs",
+        "lines": 219,
+        "inline_test_lines": 0,
+        "functions": 11,
+        "longest_functions": [
+          {
+            "name": "build_target_machine_with_arch",
+            "start_line": 169,
+            "lines": 51
+          },
+          {
+            "name": "parse",
+            "start_line": 88,
+            "lines": 31
+          },
+          {
+            "name": "llvm_features",
+            "start_line": 56,
+            "lines": 10
+          },
+          {
+            "name": "code_model",
+            "start_line": 67,
+            "lines": 7
+          },
+          {
+            "name": "entry_symbol",
+            "start_line": 120,
+            "lines": 7
+          },
+          {
+            "name": "llvm_triple",
+            "start_line": 48,
+            "lines": 7
+          },
+          {
+            "name": "llvm_triple",
+            "start_line": 138,
+            "lines": 7
+          },
+          {
+            "name": "arch",
+            "start_line": 147,
+            "lines": 6
+          },
+          {
+            "name": "build_target_machine",
+            "start_line": 163,
+            "lines": 3
+          },
+          {
+            "name": "is_freestanding",
+            "start_line": 128,
+            "lines": 3
+          },
+          {
+            "name": "is_wasm",
+            "start_line": 133,
+            "lines": 3
+          }
+        ],
+        "public_items": 19
+      },
+      {
+        "path": "src/os/uart.rs",
+        "lines": 385,
+        "inline_test_lines": 74,
+        "functions": 26,
+        "longest_functions": [
+          {
+            "name": "scroll_up",
+            "start_line": 263,
+            "lines": 22
+          },
+          {
+            "name": "uart_decimal",
+            "start_line": 118,
+            "lines": 21
+          },
+          {
+            "name": "write_byte",
+            "start_line": 225,
+            "lines": 17
+          },
+          {
+            "name": "uart_init",
+            "start_line": 41,
+            "lines": 15
+          },
+          {
+            "name": "uart_hex",
+            "start_line": 102,
+            "lines": 14
+          },
+          {
+            "name": "write_string",
+            "start_line": 244,
+            "lines": 10
+          },
+          {
+            "name": "new",
+            "start_line": 211,
+            "lines": 7
+          },
+          {
+            "name": "new_line",
+            "start_line": 255,
+            "lines": 7
+          },
+          {
+            "name": "uart_hex_format",
+            "start_line": 370,
+            "lines": 7
+          },
+          {
+            "name": "uart_ports_are_correct",
+            "start_line": 317,
+            "lines": 7
+          },
+          {
+            "name": "uart_putc",
+            "start_line": 64,
+            "lines": 7
+          },
+          {
+            "name": "uart_puts",
+            "start_line": 85,
+            "lines": 7
+          },
+          {
+            "name": "vga_color_attribute",
+            "start_line": 337,
+            "lines": 7
+          },
+          {
+            "name": "uart_decimal_format",
+            "start_line": 379,
+            "lines": 6
+          },
+          {
+            "name": "uart_newline",
+            "start_line": 94,
+            "lines": 6
+          },
+          {
+            "name": "vga_writer_new",
+            "start_line": 346,
+            "lines": 6
+          },
+          {
+            "name": "vga_writer_new_line",
+            "start_line": 362,
+            "lines": 6
+          },
+          {
+            "name": "vga_writer_write_string",
+            "start_line": 354,
+            "lines": 6
+          },
+          {
+            "name": "inb",
+            "start_line": 296,
+            "lines": 5
+          },
+          {
+            "name": "uart_write_bytes",
+            "start_line": 76,
+            "lines": 5
+          }
+        ],
+        "public_items": 11
+      },
+      {
+        "path": "src/os/windows.rs",
+        "lines": 65,
+        "inline_test_lines": 0,
+        "functions": 1,
+        "longest_functions": [
+          {
+            "name": "runtime_assembly",
+            "start_line": 8,
+            "lines": 58
+          }
+        ],
+        "public_items": 1
+      },
+      {
+        "path": "src/package.rs",
+        "lines": 326,
+        "inline_test_lines": 21,
+        "functions": 15,
+        "longest_functions": [
+          {
+            "name": "from_toml_str",
+            "start_line": 89,
+            "lines": 98
+          },
+          {
+            "name": "discover_for_source",
+            "start_line": 188,
+            "lines": 22
+          },
+          {
+            "name": "fmt",
+            "start_line": 58,
+            "lines": 18
+          },
+          {
+            "name": "validate_dependency_name",
+            "start_line": 287,
+            "lines": 18
+          },
+          {
+            "name": "parse_string",
+            "start_line": 243,
+            "lines": 13
+          },
+          {
+            "name": "set_once",
+            "start_line": 257,
+            "lines": 12
+          },
+          {
+            "name": "split_key_value",
+            "start_line": 230,
+            "lines": 12
+          },
+          {
+            "name": "strip_comment",
+            "start_line": 212,
+            "lines": 11
+          },
+          {
+            "name": "optional_non_empty",
+            "start_line": 278,
+            "lines": 8
+          },
+          {
+            "name": "parses_minimal_package",
+            "start_line": 311,
+            "lines": 7
+          },
+          {
+            "name": "required_non_empty",
+            "start_line": 270,
+            "lines": 7
+          },
+          {
+            "name": "ignores_lod_tables",
+            "start_line": 320,
+            "lines": 6
+          },
+          {
+            "name": "new",
+            "start_line": 35,
+            "lines": 6
+          },
+          {
+            "name": "has_package_section",
+            "start_line": 224,
+            "lines": 5
+          },
+          {
+            "name": "fmt",
+            "start_line": 44,
+            "lines": 3
+          }
+        ],
+        "public_items": 7
+      },
+      {
+        "path": "src/parser.rs",
+        "lines": 2115,
+        "inline_test_lines": 91,
+        "functions": 85,
+        "longest_functions": [
+          {
+            "name": "primary",
+            "start_line": 1518,
+            "lines": 368
+          },
+          {
+            "name": "parse_type",
+            "start_line": 1008,
+            "lines": 187
+          },
+          {
+            "name": "match_arm",
+            "start_line": 816,
+            "lines": 92
+          },
+          {
+            "name": "statement",
+            "start_line": 722,
+            "lines": 72
+          },
+          {
+            "name": "service_statement",
+            "start_line": 595,
+            "lines": 65
+          },
+          {
+            "name": "function_definition",
+            "start_line": 478,
+            "lines": 63
+          },
+          {
+            "name": "extern_block",
+            "start_line": 321,
+            "lines": 59
+          },
+          {
+            "name": "declaration_or_statement",
+            "start_line": 134,
+            "lines": 45
+          },
+          {
+            "name": "actor_statement",
+            "start_line": 553,
+            "lines": 40
+          },
+          {
+            "name": "unary",
+            "start_line": 1345,
+            "lines": 40
+          },
+          {
+            "name": "generic_enum_body",
+            "start_line": 275,
+            "lines": 39
+          },
+          {
+            "name": "struct_declaration",
+            "start_line": 180,
+            "lines": 33
+          },
+          {
+            "name": "use_declaration",
+            "start_line": 381,
+            "lines": 28
+          },
+          {
+            "name": "index_assignment_statement",
+            "start_line": 662,
+            "lines": 27
+          },
+          {
+            "name": "float_literal",
+            "start_line": 1491,
+            "lines": 26
+          },
+          {
+            "name": "let_statement",
+            "start_line": 909,
+            "lines": 24
+          },
+          {
+            "name": "typed_integer",
+            "start_line": 1463,
+            "lines": 24
+          },
+          {
+            "name": "comparison",
+            "start_line": 1285,
+            "lines": 23
+          },
+          {
+            "name": "enum_declaration",
+            "start_line": 250,
+            "lines": 23
+          },
+          {
+            "name": "test_function_definition",
+            "start_line": 454,
+            "lines": 23
+          }
+        ],
+        "public_items": 6
+      },
+      {
+        "path": "src/semantic/coercion.rs",
+        "lines": 419,
+        "inline_test_lines": 119,
+        "functions": 18,
+        "longest_functions": [
+          {
+            "name": "can_coerce",
+            "start_line": 75,
+            "lines": 81
+          },
+          {
+            "name": "coerce_primitives",
+            "start_line": 204,
+            "lines": 67
+          },
+          {
+            "name": "common_type",
+            "start_line": 168,
+            "lines": 33
+          },
+          {
+            "name": "wider_primitive",
+            "start_line": 273,
+            "lines": 26
+          },
+          {
+            "name": "integer_widening_is_implicit",
+            "start_line": 322,
+            "lines": 16
+          },
+          {
+            "name": "float_to_int_is_narrowing",
+            "start_line": 368,
+            "lines": 12
+          },
+          {
+            "name": "int_to_float_widening",
+            "start_line": 354,
+            "lines": 12
+          },
+          {
+            "name": "integer_narrowing_requires_cast",
+            "start_line": 340,
+            "lines": 12
+          },
+          {
+            "name": "string_to_c_string_ptr",
+            "start_line": 382,
+            "lines": 12
+          },
+          {
+            "name": "unit_is_incompatible",
+            "start_line": 407,
+            "lines": 12
+          },
+          {
+            "name": "common_type_for_binops",
+            "start_line": 396,
+            "lines": 9
+          },
+          {
+            "name": "identity_coercion",
+            "start_line": 312,
+            "lines": 8
+          },
+          {
+            "name": "target_type",
+            "start_line": 41,
+            "lines": 8
+          },
+          {
+            "name": "is_allowed",
+            "start_line": 28,
+            "lines": 6
+          },
+          {
+            "name": "can_pass_argument",
+            "start_line": 160,
+            "lines": 5
+          },
+          {
+            "name": "setup",
+            "start_line": 305,
+            "lines": 5
+          },
+          {
+            "name": "needs_cast",
+            "start_line": 36,
+            "lines": 3
+          },
+          {
+            "name": "new",
+            "start_line": 69,
+            "lines": 3
+          }
+        ],
+        "public_items": 9
+      },
+      {
+        "path": "src/semantic/registry.rs",
+        "lines": 344,
+        "inline_test_lines": 91,
+        "functions": 22,
+        "longest_functions": [
+          {
+            "name": "validate_ffi_type",
+            "start_line": 180,
+            "lines": 41
+          },
+          {
+            "name": "type_name",
+            "start_line": 143,
+            "lines": 34
+          },
+          {
+            "name": "is_lossless_conversion",
+            "start_line": 224,
+            "lines": 28
+          },
+          {
+            "name": "inspector_correctly_classifies_primitives",
+            "start_line": 259,
+            "lines": 21
+          },
+          {
+            "name": "inspector_lossless_conversions",
+            "start_line": 328,
+            "lines": 16
+          },
+          {
+            "name": "is_integer",
+            "start_line": 26,
+            "lines": 15
+          },
+          {
+            "name": "inspector_pointer_detection",
+            "start_line": 282,
+            "lines": 14
+          },
+          {
+            "name": "inspector_type_names",
+            "start_line": 298,
+            "lines": 14
+          },
+          {
+            "name": "inspector_ffi_validation",
+            "start_line": 314,
+            "lines": 12
+          },
+          {
+            "name": "byte_width_name",
+            "start_line": 130,
+            "lines": 10
+          },
+          {
+            "name": "is_signed_integer",
+            "start_line": 43,
+            "lines": 8
+          },
+          {
+            "name": "is_unsigned_integer",
+            "start_line": 53,
+            "lines": 8
+          },
+          {
+            "name": "is_bool",
+            "start_line": 81,
+            "lines": 6
+          },
+          {
+            "name": "is_float",
+            "start_line": 63,
+            "lines": 6
+          },
+          {
+            "name": "is_string",
+            "start_line": 97,
+            "lines": 6
+          },
+          {
+            "name": "is_unit",
+            "start_line": 89,
+            "lines": 6
+          },
+          {
+            "name": "is_valid",
+            "start_line": 121,
+            "lines": 6
+          },
+          {
+            "name": "pointee_type",
+            "start_line": 105,
+            "lines": 6
+          },
+          {
+            "name": "pointer_mutability",
+            "start_line": 113,
+            "lines": 6
+          },
+          {
+            "name": "is_numeric",
+            "start_line": 71,
+            "lines": 3
+          }
+        ],
+        "public_items": 18
+      },
+      {
+        "path": "src/semantic/type_checker.rs",
+        "lines": 420,
+        "inline_test_lines": 123,
+        "functions": 23,
+        "longest_functions": [
+          {
+            "name": "ast_type_to_id",
+            "start_line": 63,
+            "lines": 53
+          },
+          {
+            "name": "check_assignment",
+            "start_line": 119,
+            "lines": 37
+          },
+          {
+            "name": "infer_default_type",
+            "start_line": 181,
+            "lines": 37
+          },
+          {
+            "name": "check_call",
+            "start_line": 221,
+            "lines": 30
+          },
+          {
+            "name": "explain_incompatibility",
+            "start_line": 276,
+            "lines": 20
+          },
+          {
+            "name": "error_message_is_english_and_names_the_variable",
+            "start_line": 391,
+            "lines": 15
+          },
+          {
+            "name": "format_error",
+            "start_line": 255,
+            "lines": 14
+          },
+          {
+            "name": "cast_suggestion_includes_as_syntax",
+            "start_line": 408,
+            "lines": 12
+          },
+          {
+            "name": "i32_to_i64_is_widening",
+            "start_line": 312,
+            "lines": 9
+          },
+          {
+            "name": "i64_to_i32_requires_cast",
+            "start_line": 323,
+            "lines": 9
+          },
+          {
+            "name": "bool_to_numeric_requires_explicit_cast",
+            "start_line": 344,
+            "lines": 8
+          },
+          {
+            "name": "f64_to_i32_requires_cast",
+            "start_line": 334,
+            "lines": 8
+          },
+          {
+            "name": "new",
+            "start_line": 54,
+            "lines": 7
+          },
+          {
+            "name": "infer_float_literal_is_f64",
+            "start_line": 361,
+            "lines": 6
+          },
+          {
+            "name": "infer_variable_returns_none",
+            "start_line": 383,
+            "lines": 6
+          },
+          {
+            "name": "is_compatible",
+            "start_line": 158,
+            "lines": 6
+          },
+          {
+            "name": "needs_cast",
+            "start_line": 166,
+            "lines": 6
+          },
+          {
+            "name": "infer_boolean_literal_is_bool",
+            "start_line": 376,
+            "lines": 5
+          },
+          {
+            "name": "infer_integer_literal_is_i64",
+            "start_line": 354,
+            "lines": 5
+          },
+          {
+            "name": "infer_string_literal_is_string",
+            "start_line": 369,
+            "lines": 5
+          }
+        ],
+        "public_items": 10
+      },
+      {
+        "path": "src/semantic.rs",
+        "lines": 1341,
+        "inline_test_lines": 0,
+        "functions": 30,
+        "longest_functions": [
+          {
+            "name": "expression",
+            "start_line": 706,
+            "lines": 401
+          },
+          {
+            "name": "statement",
+            "start_line": 248,
+            "lines": 320
+          },
+          {
+            "name": "verify_audio_stmt",
+            "start_line": 1228,
+            "lines": 60
+          },
+          {
+            "name": "check_assignment",
+            "start_line": 569,
+            "lines": 46
+          },
+          {
+            "name": "verify_audio_expr",
+            "start_line": 1289,
+            "lines": 35
+          },
+          {
+            "name": "validate_buffer_index",
+            "start_line": 671,
+            "lines": 34
+          },
+          {
+            "name": "analyze_with_policy",
+            "start_line": 208,
+            "lines": 18
+          },
+          {
+            "name": "integer_fits",
+            "start_line": 1157,
+            "lines": 16
+          },
+          {
+            "name": "find_function_body",
+            "start_line": 1326,
+            "lines": 15
+          },
+          {
+            "name": "from_target",
+            "start_line": 24,
+            "lines": 14
+          },
+          {
+            "name": "promote_numeric",
+            "start_line": 1137,
+            "lines": 13
+          },
+          {
+            "name": "register_handle",
+            "start_line": 637,
+            "lines": 13
+          },
+          {
+            "name": "scoped_block",
+            "start_line": 234,
+            "lines": 13
+          },
+          {
+            "name": "define",
+            "start_line": 1108,
+            "lines": 11
+          },
+          {
+            "name": "verify_audio_callbacks",
+            "start_line": 1209,
+            "lines": 9
+          },
+          {
+            "name": "resolve",
+            "start_line": 1120,
+            "lines": 8
+          },
+          {
+            "name": "analyze_for_target",
+            "start_line": 200,
+            "lines": 7
+          },
+          {
+            "name": "block",
+            "start_line": 227,
+            "lines": 6
+          },
+          {
+            "name": "check_handle_permission",
+            "start_line": 664,
+            "lines": 6
+          },
+          {
+            "name": "is_handle_open",
+            "start_line": 657,
+            "lines": 6
+          }
+        ],
+        "public_items": 12
+      },
+      {
+        "path": "src/semantic_gate.rs",
+        "lines": 4740,
+        "inline_test_lines": 1092,
+        "functions": 175,
+        "longest_functions": [
+          {
+            "name": "check_callable_metadata_integrity",
+            "start_line": 1082,
+            "lines": 290
+          },
+          {
+            "name": "check_statement",
+            "start_line": 2013,
+            "lines": 229
+          },
+          {
+            "name": "check_expression",
+            "start_line": 2523,
+            "lines": 226
+          },
+          {
+            "name": "check_binary_operator",
+            "start_line": 3182,
+            "lines": 92
+          },
+          {
+            "name": "is_canonical_builtin_signature",
+            "start_line": 1387,
+            "lines": 80
+          },
+          {
+            "name": "check_text_intrinsic",
+            "start_line": 805,
+            "lines": 76
+          },
+          {
+            "name": "check_callable_references_in_expr",
+            "start_line": 1516,
+            "lines": 74
+          },
+          {
+            "name": "check_owned_text_declarations",
+            "start_line": 359,
+            "lines": 72
+          },
+          {
+            "name": "check_struct_declaration",
+            "start_line": 1839,
+            "lines": 72
+          },
+          {
+            "name": "ffi_test_artifact",
+            "start_line": 4093,
+            "lines": 60
+          },
+          {
+            "name": "check_call_pass_modes",
+            "start_line": 2392,
+            "lines": 57
+          },
+          {
+            "name": "check_array_literal_elements",
+            "start_line": 3083,
+            "lines": 49
+          },
+          {
+            "name": "check_io_arguments",
+            "start_line": 885,
+            "lines": 49
+          },
+          {
+            "name": "check_callable_references_in_block",
+            "start_line": 1468,
+            "lines": 47
+          },
+          {
+            "name": "consume_local_source",
+            "start_line": 2308,
+            "lines": 46
+          },
+          {
+            "name": "check_index_expression",
+            "start_line": 2960,
+            "lines": 45
+          },
+          {
+            "name": "ffi_call_requires_unsafe_block",
+            "start_line": 3999,
+            "lines": 45
+          },
+          {
+            "name": "check_frozen_extern_call",
+            "start_line": 2756,
+            "lines": 44
+          },
+          {
+            "name": "check_spawn_target",
+            "start_line": 1594,
+            "lines": 44
+          },
+          {
+            "name": "constant_index_bounds_are_enforced",
+            "start_line": 3708,
+            "lines": 44
+          }
+        ],
+        "public_items": 24
+      },
+      {
+        "path": "src/span.rs",
+        "lines": 326,
+        "inline_test_lines": 0,
+        "functions": 20,
+        "longest_functions": [
+          {
+            "name": "source_needle",
+            "start_line": 139,
+            "lines": 27
+          },
+          {
+            "name": "from_catalog",
+            "start_line": 93,
+            "lines": 16
+          },
+          {
+            "name": "new",
+            "start_line": 23,
+            "lines": 15
+          },
+          {
+            "name": "from_catalog",
+            "start_line": 294,
+            "lines": 11
+          },
+          {
+            "name": "fmt",
+            "start_line": 69,
+            "lines": 10
+          },
+          {
+            "name": "runtime_id",
+            "start_line": 259,
+            "lines": 10
+          },
+          {
+            "name": "unknown",
+            "start_line": 39,
+            "lines": 9
+          },
+          {
+            "name": "fmt",
+            "start_line": 82,
+            "lines": 7
+          },
+          {
+            "name": "field",
+            "start_line": 168,
+            "lines": 6
+          },
+          {
+            "name": "with_note",
+            "start_line": 110,
+            "lines": 4
+          },
+          {
+            "name": "fields",
+            "start_line": 133,
+            "lines": 3
+          },
+          {
+            "name": "fields",
+            "start_line": 323,
+            "lines": 3
+          },
+          {
+            "name": "message_en",
+            "start_line": 115,
+            "lines": 3
+          },
+          {
+            "name": "message_en",
+            "start_line": 306,
+            "lines": 3
+          },
+          {
+            "name": "message_in",
+            "start_line": 124,
+            "lines": 3
+          },
+          {
+            "name": "message_in",
+            "start_line": 315,
+            "lines": 3
+          },
+          {
+            "name": "message_ms",
+            "start_line": 119,
+            "lines": 3
+          },
+          {
+            "name": "message_ms",
+            "start_line": 310,
+            "lines": 3
+          },
+          {
+            "name": "template",
+            "start_line": 129,
+            "lines": 3
+          },
+          {
+            "name": "template",
+            "start_line": 319,
+            "lines": 3
+          }
+        ],
+        "public_items": 30
+      },
+      {
+        "path": "src/tier2/capability_ir.rs",
+        "lines": 646,
+        "inline_test_lines": 0,
+        "functions": 26,
+        "longest_functions": [
+          {
+            "name": "verify",
+            "start_line": 371,
+            "lines": 79
+          },
+          {
+            "name": "to_wit_stub",
+            "start_line": 542,
+            "lines": 67
+          },
+          {
+            "name": "from_topology",
+            "start_line": 307,
+            "lines": 33
+          },
+          {
+            "name": "from_shard_topology",
+            "start_line": 342,
+            "lines": 24
+          },
+          {
+            "name": "from_semantic_summaries",
+            "start_line": 286,
+            "lines": 18
+          },
+          {
+            "name": "new",
+            "start_line": 146,
+            "lines": 15
+          },
+          {
+            "name": "new",
+            "start_line": 78,
+            "lines": 12
+          },
+          {
+            "name": "new",
+            "start_line": 252,
+            "lines": 10
+          },
+          {
+            "name": "new",
+            "start_line": 202,
+            "lines": 9
+          },
+          {
+            "name": "from",
+            "start_line": 109,
+            "lines": 8
+          },
+          {
+            "name": "from_str",
+            "start_line": 43,
+            "lines": 8
+          },
+          {
+            "name": "as_str",
+            "start_line": 53,
+            "lines": 7
+          },
+          {
+            "name": "provide",
+            "start_line": 182,
+            "lines": 4
+          },
+          {
+            "name": "require",
+            "start_line": 177,
+            "lines": 4
+          },
+          {
+            "name": "with_handler",
+            "start_line": 167,
+            "lines": 4
+          },
+          {
+            "name": "with_port",
+            "start_line": 162,
+            "lines": 4
+          },
+          {
+            "name": "with_shard",
+            "start_line": 172,
+            "lines": 4
+          },
+          {
+            "name": "with_wit",
+            "start_line": 97,
+            "lines": 4
+          },
+          {
+            "name": "add_door",
+            "start_line": 274,
+            "lines": 3
+          },
+          {
+            "name": "add_gate",
+            "start_line": 279,
+            "lines": 3
+          }
+        ],
+        "public_items": 35
+      },
+      {
+        "path": "src/tier2/ctl_mapper.rs",
+        "lines": 564,
+        "inline_test_lines": 0,
+        "functions": 23,
+        "longest_functions": [
+          {
+            "name": "get_wit_operations",
+            "start_line": 147,
+            "lines": 72
+          },
+          {
+            "name": "generate_host_reactor_stub",
+            "start_line": 436,
+            "lines": 62
+          },
+          {
+            "name": "map_capability",
+            "start_line": 257,
+            "lines": 47
+          },
+          {
+            "name": "map_graph",
+            "start_line": 306,
+            "lines": 23
+          },
+          {
+            "name": "wit_signature",
+            "start_line": 125,
+            "lines": 18
+          },
+          {
+            "name": "summary",
+            "start_line": 522,
+            "lines": 17
+          },
+          {
+            "name": "map_and_generate_wit_with_overrides",
+            "start_line": 552,
+            "lines": 13
+          },
+          {
+            "name": "from_logicodex_domain",
+            "start_line": 53,
+            "lines": 11
+          },
+          {
+            "name": "wit_package_interface",
+            "start_line": 66,
+            "lines": 11
+          },
+          {
+            "name": "add_override",
+            "start_line": 247,
+            "lines": 8
+          },
+          {
+            "name": "new",
+            "start_line": 105,
+            "lines": 8
+          },
+          {
+            "name": "new",
+            "start_line": 237,
+            "lines": 8
+          },
+          {
+            "name": "stats",
+            "start_line": 479,
+            "lines": 8
+          },
+          {
+            "name": "map_and_generate_wit",
+            "start_line": 543,
+            "lines": 7
+          },
+          {
+            "name": "with_param",
+            "start_line": 114,
+            "lines": 4
+          },
+          {
+            "name": "with_return",
+            "start_line": 119,
+            "lines": 4
+          },
+          {
+            "name": "default",
+            "start_line": 500,
+            "lines": 3
+          },
+          {
+            "name": "has_hw_gates",
+            "start_line": 489,
+            "lines": 3
+          },
+          {
+            "name": "hw_gates",
+            "start_line": 494,
+            "lines": 3
+          },
+          {
+            "name": "is_host_reactor",
+            "start_line": 84,
+            "lines": 3
+          }
+        ],
+        "public_items": 28
+      },
+      {
+        "path": "src/tier2/gate.rs",
+        "lines": 325,
+        "inline_test_lines": 0,
+        "functions": 31,
+        "longest_functions": [
+          {
+            "name": "all_standard_domains",
+            "start_line": 286,
+            "lines": 40
+          },
+          {
+            "name": "parse",
+            "start_line": 81,
+            "lines": 24
+          },
+          {
+            "name": "fmt",
+            "start_line": 151,
+            "lines": 18
+          },
+          {
+            "name": "new",
+            "start_line": 67,
+            "lines": 11
+          },
+          {
+            "name": "fmt",
+            "start_line": 43,
+            "lines": 7
+          },
+          {
+            "name": "fmt",
+            "start_line": 128,
+            "lines": 7
+          },
+          {
+            "name": "new",
+            "start_line": 188,
+            "lines": 7
+          },
+          {
+            "name": "provides_gate",
+            "start_line": 207,
+            "lines": 5
+          },
+          {
+            "name": "requires_gate",
+            "start_line": 214,
+            "lines": 5
+          },
+          {
+            "name": "audio_play",
+            "start_line": 269,
+            "lines": 3
+          },
+          {
+            "name": "audio_record",
+            "start_line": 272,
+            "lines": 3
+          },
+          {
+            "name": "canonical",
+            "start_line": 107,
+            "lines": 3
+          },
+          {
+            "name": "crypto_encrypt",
+            "start_line": 280,
+            "lines": 3
+          },
+          {
+            "name": "crypto_hash",
+            "start_line": 277,
+            "lines": 3
+          },
+          {
+            "name": "fmt",
+            "start_line": 138,
+            "lines": 3
+          },
+          {
+            "name": "full",
+            "start_line": 112,
+            "lines": 3
+          },
+          {
+            "name": "hw_dma",
+            "start_line": 264,
+            "lines": 3
+          },
+          {
+            "name": "hw_gpio",
+            "start_line": 258,
+            "lines": 3
+          },
+          {
+            "name": "hw_timer",
+            "start_line": 261,
+            "lines": 3
+          },
+          {
+            "name": "is_hardware",
+            "start_line": 117,
+            "lines": 3
+          }
+        ],
+        "public_items": 32
+      },
+      {
+        "path": "src/tier2/metadata.rs",
+        "lines": 405,
+        "inline_test_lines": 0,
+        "functions": 32,
+        "longest_functions": [
+          {
+            "name": "fmt",
+            "start_line": 82,
+            "lines": 25
+          },
+          {
+            "name": "new_function",
+            "start_line": 179,
+            "lines": 21
+          },
+          {
+            "name": "new_actor",
+            "start_line": 202,
+            "lines": 18
+          },
+          {
+            "name": "total_memory_bytes",
+            "start_line": 336,
+            "lines": 15
+          },
+          {
+            "name": "from_statement_count",
+            "start_line": 128,
+            "lines": 13
+          },
+          {
+            "name": "size_bytes",
+            "start_line": 222,
+            "lines": 11
+          },
+          {
+            "name": "from_graph",
+            "start_line": 381,
+            "lines": 9
+          },
+          {
+            "name": "compression_ratio",
+            "start_line": 398,
+            "lines": 7
+          },
+          {
+            "name": "add_call",
+            "start_line": 294,
+            "lines": 6
+          },
+          {
+            "name": "register",
+            "start_line": 268,
+            "lines": 6
+          },
+          {
+            "name": "alloc_id",
+            "start_line": 261,
+            "lines": 5
+          },
+          {
+            "name": "is_mutually_recursive",
+            "start_line": 329,
+            "lines": 5
+          },
+          {
+            "name": "lookup",
+            "start_line": 276,
+            "lines": 5
+          },
+          {
+            "name": "register_actor",
+            "start_line": 302,
+            "lines": 5
+          },
+          {
+            "name": "default",
+            "start_line": 75,
+            "lines": 4
+          },
+          {
+            "name": "lookup_mut",
+            "start_line": 283,
+            "lines": 4
+          },
+          {
+            "name": "memory_saved_bytes",
+            "start_line": 392,
+            "lines": 4
+          },
+          {
+            "name": "actor_names",
+            "start_line": 319,
+            "lines": 3
+          },
+          {
+            "name": "channel_topology",
+            "start_line": 324,
+            "lines": 3
+          },
+          {
+            "name": "contains",
+            "start_line": 44,
+            "lines": 3
+          }
+        ],
+        "public_items": 41
+      },
+      {
+        "path": "src/tier2/mod.rs",
+        "lines": 43,
+        "inline_test_lines": 0,
+        "functions": 0,
+        "longest_functions": [],
+        "public_items": 14
+      },
+      {
+        "path": "src/tier2/pass.rs",
+        "lines": 822,
+        "inline_test_lines": 0,
+        "functions": 22,
+        "longest_functions": [
+          {
+            "name": "pass2_streaming",
+            "start_line": 175,
+            "lines": 86
+          },
+          {
+            "name": "pass1_predeclare",
+            "start_line": 98,
+            "lines": 71
+          },
+          {
+            "name": "infer_expr_gates",
+            "start_line": 422,
+            "lines": 70
+          },
+          {
+            "name": "infer_stmt_gates",
+            "start_line": 353,
+            "lines": 68
+          },
+          {
+            "name": "collect_callees_in_stmt",
+            "start_line": 514,
+            "lines": 62
+          },
+          {
+            "name": "infer_stmt_capabilities",
+            "start_line": 705,
+            "lines": 57
+          },
+          {
+            "name": "infer_expr_capabilities",
+            "start_line": 763,
+            "lines": 55
+          },
+          {
+            "name": "stmt_calls_name",
+            "start_line": 616,
+            "lines": 39
+          },
+          {
+            "name": "collect_callees_in_expr",
+            "start_line": 577,
+            "lines": 37
+          },
+          {
+            "name": "compile_streaming",
+            "start_line": 263,
+            "lines": 35
+          },
+          {
+            "name": "build_topology_from_program",
+            "start_line": 301,
+            "lines": 27
+          },
+          {
+            "name": "expr_calls_name",
+            "start_line": 656,
+            "lines": 23
+          },
+          {
+            "name": "infer_gate_contract",
+            "start_line": 331,
+            "lines": 21
+          },
+          {
+            "name": "collect_channels_used",
+            "start_line": 681,
+            "lines": 14
+          },
+          {
+            "name": "from_cli_args",
+            "start_line": 70,
+            "lines": 9
+          },
+          {
+            "name": "detect_self_call",
+            "start_line": 496,
+            "lines": 8
+          },
+          {
+            "name": "collect_callee_names",
+            "start_line": 506,
+            "lines": 7
+          },
+          {
+            "name": "infer_capabilities",
+            "start_line": 697,
+            "lines": 7
+          },
+          {
+            "name": "max_ram_bytes",
+            "start_line": 86,
+            "lines": 6
+          },
+          {
+            "name": "aggressive_discard",
+            "start_line": 81,
+            "lines": 3
+          }
+        ],
+        "public_items": 8
+      },
+      {
+        "path": "src/tier2/shard.rs",
+        "lines": 487,
+        "inline_test_lines": 0,
+        "functions": 26,
+        "longest_functions": [
+          {
+            "name": "verify",
+            "start_line": 322,
+            "lines": 89
+          },
+          {
+            "name": "to_manifest_json",
+            "start_line": 413,
+            "lines": 75
+          },
+          {
+            "name": "door",
+            "start_line": 151,
+            "lines": 15
+          },
+          {
+            "name": "direct",
+            "start_line": 168,
+            "lines": 10
+          },
+          {
+            "name": "new",
+            "start_line": 95,
+            "lines": 10
+          },
+          {
+            "name": "new",
+            "start_line": 43,
+            "lines": 9
+          },
+          {
+            "name": "new",
+            "start_line": 249,
+            "lines": 8
+          },
+          {
+            "name": "new",
+            "start_line": 302,
+            "lines": 7
+          },
+          {
+            "name": "cross_shard_edges",
+            "start_line": 209,
+            "lines": 6
+          },
+          {
+            "name": "estimated_memory_mb",
+            "start_line": 69,
+            "lines": 5
+          },
+          {
+            "name": "assign_to",
+            "start_line": 116,
+            "lines": 4
+          },
+          {
+            "name": "with_gate",
+            "start_line": 111,
+            "lines": 4
+          },
+          {
+            "name": "with_policy",
+            "start_line": 106,
+            "lines": 4
+          },
+          {
+            "name": "add_assignment",
+            "start_line": 311,
+            "lines": 3
+          },
+          {
+            "name": "add_door",
+            "start_line": 316,
+            "lines": 3
+          },
+          {
+            "name": "add_edge",
+            "start_line": 199,
+            "lines": 3
+          },
+          {
+            "name": "add_gate",
+            "start_line": 59,
+            "lines": 3
+          },
+          {
+            "name": "add_node",
+            "start_line": 194,
+            "lines": 3
+          },
+          {
+            "name": "add_service",
+            "start_line": 54,
+            "lines": 3
+          },
+          {
+            "name": "edge_count",
+            "start_line": 222,
+            "lines": 3
+          }
+        ],
+        "public_items": 35
+      },
+      {
+        "path": "src/tier2/topology.rs",
+        "lines": 404,
+        "inline_test_lines": 0,
+        "functions": 22,
+        "longest_functions": [
+          {
+            "name": "diff_topology",
+            "start_line": 299,
+            "lines": 71
+          },
+          {
+            "name": "serialize",
+            "start_line": 181,
+            "lines": 51
+          },
+          {
+            "name": "verify",
+            "start_line": 128,
+            "lines": 50
+          },
+          {
+            "name": "format_violations",
+            "start_line": 276,
+            "lines": 19
+          },
+          {
+            "name": "register_contract",
+            "start_line": 97,
+            "lines": 16
+          },
+          {
+            "name": "find_similar_gates",
+            "start_line": 258,
+            "lines": 14
+          },
+          {
+            "name": "summary",
+            "start_line": 392,
+            "lines": 12
+          },
+          {
+            "name": "find_contract_for_symbol",
+            "start_line": 247,
+            "lines": 9
+          },
+          {
+            "name": "gate_count",
+            "start_line": 234,
+            "lines": 5
+          },
+          {
+            "name": "add_provide",
+            "start_line": 115,
+            "lines": 4
+          },
+          {
+            "name": "add_require",
+            "start_line": 121,
+            "lines": 4
+          },
+          {
+            "name": "all_consumers",
+            "start_line": 54,
+            "lines": 3
+          },
+          {
+            "name": "all_providers",
+            "start_line": 49,
+            "lines": 3
+          },
+          {
+            "name": "consumers_of",
+            "start_line": 44,
+            "lines": 3
+          },
+          {
+            "name": "contract_count",
+            "start_line": 241,
+            "lines": 3
+          },
+          {
+            "name": "contracts",
+            "start_line": 34,
+            "lines": 3
+          },
+          {
+            "name": "has_changes",
+            "start_line": 382,
+            "lines": 3
+          },
+          {
+            "name": "has_escalation",
+            "start_line": 387,
+            "lines": 3
+          },
+          {
+            "name": "module_names",
+            "start_line": 64,
+            "lines": 3
+          },
+          {
+            "name": "module_symbol",
+            "start_line": 59,
+            "lines": 3
+          }
+        ],
+        "public_items": 24
+      },
+      {
+        "path": "src/types.rs",
+        "lines": 882,
+        "inline_test_lines": 114,
+        "functions": 55,
+        "longest_functions": [
+          {
+            "name": "new",
+            "start_line": 262,
+            "lines": 58
+          },
+          {
+            "name": "get_size",
+            "start_line": 388,
+            "lines": 45
+          },
+          {
+            "name": "get_align",
+            "start_line": 448,
+            "lines": 42
+          },
+          {
+            "name": "try_get_size_checks_array_multiplication",
+            "start_line": 854,
+            "lines": 28
+          },
+          {
+            "name": "compound_type_interning_is_stable",
+            "start_line": 812,
+            "lines": 22
+          },
+          {
+            "name": "canonical_native",
+            "start_line": 194,
+            "lines": 21
+          },
+          {
+            "name": "primitive_ids_are_deterministic",
+            "start_line": 774,
+            "lines": 20
+          },
+          {
+            "name": "void_ptr",
+            "start_line": 659,
+            "lines": 20
+          },
+          {
+            "name": "const_char_ptr",
+            "start_line": 682,
+            "lines": 18
+          },
+          {
+            "name": "primitive",
+            "start_line": 345,
+            "lines": 17
+          },
+          {
+            "name": "checked_align_to",
+            "start_line": 740,
+            "lines": 14
+          },
+          {
+            "name": "intern_deduplicates_equivalent_type_kinds",
+            "start_line": 796,
+            "lines": 14
+          },
+          {
+            "name": "intern",
+            "start_line": 321,
+            "lines": 11
+          },
+          {
+            "name": "int_bits",
+            "start_line": 125,
+            "lines": 9
+          },
+          {
+            "name": "type_name_renders_registered_ids_only",
+            "start_line": 843,
+            "lines": 9
+          },
+          {
+            "name": "enum_variant_tag_any",
+            "start_line": 560,
+            "lines": 8
+          },
+          {
+            "name": "try_get_size",
+            "start_line": 437,
+            "lines": 8
+          },
+          {
+            "name": "c_const_char_ptr",
+            "start_line": 645,
+            "lines": 7
+          },
+          {
+            "name": "c_void_ptr",
+            "start_line": 635,
+            "lines": 7
+          },
+          {
+            "name": "checked_array_size",
+            "start_line": 723,
+            "lines": 7
+          }
+        ],
+        "public_items": 62
+      }
+    ]
+  },
+  "tests": {
+    "files": 93,
+    "test_functions": 1083,
+    "files_detail": [
+      {
+        "path": "tests/actor_boundary.rs",
+        "group": "tests",
+        "lines": 351,
+        "tests": 7
+      },
+      {
+        "path": "tests/b_q1_check_implies_compile.rs",
+        "group": "tests",
+        "lines": 641,
+        "tests": 8
+      },
+      {
+        "path": "tests/bitxor.rs",
+        "group": "tests",
+        "lines": 93,
+        "tests": 4
+      },
+      {
+        "path": "tests/capability_fabric.rs",
+        "group": "tests",
+        "lines": 300,
+        "tests": 24
+      },
+      {
+        "path": "tests/catalog_labels.rs",
+        "group": "tests",
+        "lines": 172,
+        "tests": 5
+      },
+      {
+        "path": "tests/channel_typing.rs",
+        "group": "tests",
+        "lines": 187,
+        "tests": 9
+      },
+      {
+        "path": "tests/compiler_collections_foundation.rs",
+        "group": "tests",
+        "lines": 121,
+        "tests": 2
+      },
+      {
+        "path": "tests/compiler_result_option_foundation.rs",
+        "group": "tests",
+        "lines": 230,
+        "tests": 7
+      },
+      {
+        "path": "tests/core_array_stage1.rs",
+        "group": "tests",
+        "lines": 306,
+        "tests": 17
+      },
+      {
+        "path": "tests/cpb2_assignment_return_compatibility.rs",
+        "group": "tests",
+        "lines": 742,
+        "tests": 21
+      },
+      {
+        "path": "tests/cpb2_callable_closure.rs",
+        "group": "tests",
+        "lines": 507,
+        "tests": 10
+      },
+      {
+        "path": "tests/cpb2_callable_metadata_boundary.rs",
+        "group": "tests",
+        "lines": 199,
+        "tests": 5
+      },
+      {
+        "path": "tests/cpb2_callable_semantic_consumers.rs",
+        "group": "tests",
+        "lines": 2303,
+        "tests": 47
+      },
+      {
+        "path": "tests/cpb2_diagnostic_boundary_matrix.rs",
+        "group": "tests",
+        "lines": 472,
+        "tests": 11
+      },
+      {
+        "path": "tests/cpb2_diagnostic_conformance.rs",
+        "group": "tests",
+        "lines": 453,
+        "tests": 7
+      },
+      {
+        "path": "tests/cpb2_diagnostic_span_propagation.rs",
+        "group": "tests",
+        "lines": 259,
+        "tests": 11
+      },
+      {
+        "path": "tests/cpb2_ffi_span_propagation.rs",
+        "group": "tests",
+        "lines": 268,
+        "tests": 10
+      },
+      {
+        "path": "tests/cpb3_api_freeze.rs",
+        "group": "tests",
+        "lines": 91,
+        "tests": 1
+      },
+      {
+        "path": "tests/cpb_fixed_array_boundary.rs",
+        "group": "tests",
+        "lines": 129,
+        "tests": 2
+      },
+      {
+        "path": "tests/diag_identity_freeze.rs",
+        "group": "tests",
+        "lines": 1090,
+        "tests": 45
+      },
+      {
+        "path": "tests/diag_span_coverage.rs",
+        "group": "tests",
+        "lines": 666,
+        "tests": 7
+      },
+      {
+        "path": "tests/diag_structured_fields.rs",
+        "group": "tests",
+        "lines": 138,
+        "tests": 6
+      },
+      {
+        "path": "tests/diagnostic_e2e_coverage.rs",
+        "group": "tests",
+        "lines": 277,
+        "tests": 10
+      },
+      {
+        "path": "tests/diagnostics_fail_fast.rs",
+        "group": "tests",
+        "lines": 91,
+        "tests": 1
+      },
+      {
+        "path": "tests/e2e_pipeline.rs",
+        "group": "tests",
+        "lines": 324,
+        "tests": 16
+      },
+      {
+        "path": "tests/f_bool_001_boundaries.rs",
+        "group": "tests",
+        "lines": 418,
+        "tests": 21
+      },
+      {
+        "path": "tests/f_txt_001_aggregate_text.rs",
+        "group": "tests",
+        "lines": 205,
+        "tests": 6
+      },
+      {
+        "path": "tests/float_arithmetic.rs",
+        "group": "tests",
+        "lines": 801,
+        "tests": 22
+      },
+      {
+        "path": "tests/freestanding_v144_gaps.rs",
+        "group": "tests",
+        "lines": 479,
+        "tests": 32
+      },
+      {
+        "path": "tests/fuzz_f001_empty_source.rs",
+        "group": "tests",
+        "lines": 39,
+        "tests": 1
+      },
+      {
+        "path": "tests/fuzz_pipeline_parity.rs",
+        "group": "tests",
+        "lines": 85,
+        "tests": 1
+      },
+      {
+        "path": "tests/generic_option_result.rs",
+        "group": "tests",
+        "lines": 502,
+        "tests": 20
+      },
+      {
+        "path": "tests/generics_core.rs",
+        "group": "tests",
+        "lines": 440,
+        "tests": 27
+      },
+      {
+        "path": "tests/io8_stdin_overlong_line.rs",
+        "group": "tests",
+        "lines": 163,
+        "tests": 3
+      },
+      {
+        "path": "tests/io9_file_read_at.rs",
+        "group": "tests",
+        "lines": 329,
+        "tests": 12
+      },
+      {
+        "path": "tests/layout_checked_arithmetic_inventory.rs",
+        "group": "tests",
+        "lines": 121,
+        "tests": 4
+      },
+      {
+        "path": "tests/lexer_parser_test.rs",
+        "group": "tests",
+        "lines": 107,
+        "tests": 4
+      },
+      {
+        "path": "tests/lg001_array_by_value.rs",
+        "group": "tests",
+        "lines": 499,
+        "tests": 11
+      },
+      {
+        "path": "tests/lg_gate_target_agreement.rs",
+        "group": "tests",
+        "lines": 177,
+        "tests": 2
+      },
+      {
+        "path": "tests/llvm23_codegen_api.rs",
+        "group": "tests",
+        "lines": 80,
+        "tests": 3
+      },
+      {
+        "path": "tests/llvm23_target_contract.rs",
+        "group": "tests",
+        "lines": 422,
+        "tests": 6
+      },
+      {
+        "path": "tests/m13_affine_stage1.rs",
+        "group": "tests",
+        "lines": 122,
+        "tests": 7
+      },
+      {
+        "path": "tests/m13_owned_text.rs",
+        "group": "tests",
+        "lines": 609,
+        "tests": 22
+      },
+      {
+        "path": "tests/m13_pass_modes.rs",
+        "group": "tests",
+        "lines": 362,
+        "tests": 15
+      },
+      {
+        "path": "tests/m13_soundness_sweep.rs",
+        "group": "tests",
+        "lines": 356,
+        "tests": 15
+      },
+      {
+        "path": "tests/module_dotted_paths.rs",
+        "group": "tests",
+        "lines": 89,
+        "tests": 2
+      },
+      {
+        "path": "tests/module_system_stage0.rs",
+        "group": "tests",
+        "lines": 236,
+        "tests": 9
+      },
+      {
+        "path": "tests/modulo_operator.rs",
+        "group": "tests",
+        "lines": 52,
+        "tests": 1
+      },
+      {
+        "path": "tests/native_test_framework.rs",
+        "group": "tests",
+        "lines": 579,
+        "tests": 25
+      },
+      {
+        "path": "tests/no_unknown_after_gate.rs",
+        "group": "tests",
+        "lines": 492,
+        "tests": 4
+      },
+      {
+        "path": "tests/nr2_m1_catalog_conformance.rs",
+        "group": "tests",
+        "lines": 75,
+        "tests": 3
+      },
+      {
+        "path": "tests/nr2_m1_span_recovery_pin.rs",
+        "group": "tests",
+        "lines": 455,
+        "tests": 2
+      },
+      {
+        "path": "tests/nr3_enforcement.rs",
+        "group": "tests",
+        "lines": 3269,
+        "tests": 45
+      },
+      {
+        "path": "tests/nr3_language_catalog.rs",
+        "group": "tests",
+        "lines": 753,
+        "tests": 24
+      },
+      {
+        "path": "tests/numeric_casts.rs",
+        "group": "tests",
+        "lines": 374,
+        "tests": 19
+      },
+      {
+        "path": "tests/numeric_contextual_agreement.rs",
+        "group": "tests",
+        "lines": 444,
+        "tests": 4
+      },
+      {
+        "path": "tests/numeric_contextual_width.rs",
+        "group": "tests",
+        "lines": 457,
+        "tests": 16
+      },
+      {
+        "path": "tests/numeric_floats.rs",
+        "group": "tests",
+        "lines": 791,
+        "tests": 34
+      },
+      {
+        "path": "tests/numeric_widths.rs",
+        "group": "tests",
+        "lines": 299,
+        "tests": 15
+      },
+      {
+        "path": "tests/p0_diagnostic_span_recovery.rs",
+        "group": "tests",
+        "lines": 142,
+        "tests": 4
+      },
+      {
+        "path": "tests/p0_hardening_closure_matrix.rs",
+        "group": "tests",
+        "lines": 223,
+        "tests": 1
+      },
+      {
+        "path": "tests/p0_type_checking.rs",
+        "group": "tests",
+        "lines": 833,
+        "tests": 48
+      },
+      {
+        "path": "tests/p1b3_array_codegen_barrier.rs",
+        "group": "tests",
+        "lines": 138,
+        "tests": 1
+      },
+      {
+        "path": "tests/p1b5_file_io_boundary.rs",
+        "group": "tests",
+        "lines": 132,
+        "tests": 4
+      },
+      {
+        "path": "tests/package_metadata_reader.rs",
+        "group": "tests",
+        "lines": 111,
+        "tests": 4
+      },
+      {
+        "path": "tests/papar_text.rs",
+        "group": "tests",
+        "lines": 356,
+        "tests": 17
+      },
+      {
+        "path": "tests/parser_nesting_limit.rs",
+        "group": "tests",
+        "lines": 135,
+        "tests": 4
+      },
+      {
+        "path": "tests/pr29_regressions.rs",
+        "group": "tests",
+        "lines": 95,
+        "tests": 2
+      },
+      {
+        "path": "tests/property_affine.rs",
+        "group": "tests",
+        "lines": 67,
+        "tests": 1
+      },
+      {
+        "path": "tests/property_text.rs",
+        "group": "tests",
+        "lines": 130,
+        "tests": 1
+      },
+      {
+        "path": "tests/scalar_boundary_matrix_record.rs",
+        "group": "tests",
+        "lines": 200,
+        "tests": 5
+      },
+      {
+        "path": "tests/semantic_authority_boundary.rs",
+        "group": "tests",
+        "lines": 188,
+        "tests": 5
+      },
+      {
+        "path": "tests/shard_topology.rs",
+        "group": "tests",
+        "lines": 239,
+        "tests": 20
+      },
+      {
+        "path": "tests/stage_b_exit_proof.rs",
+        "group": "tests",
+        "lines": 331,
+        "tests": 12
+      },
+      {
+        "path": "tests/stage_b_integration.rs",
+        "group": "tests",
+        "lines": 313,
+        "tests": 13
+      },
+      {
+        "path": "tests/std_io_stage_b.rs",
+        "group": "tests",
+        "lines": 1075,
+        "tests": 38
+      },
+      {
+        "path": "tests/std_path_stage_b.rs",
+        "group": "tests",
+        "lines": 309,
+        "tests": 12
+      },
+      {
+        "path": "tests/stdlib_contract_schema_negatives.rs",
+        "group": "tests",
+        "lines": 174,
+        "tests": 3
+      },
+      {
+        "path": "tests/stdlib_core_assert.rs",
+        "group": "tests",
+        "lines": 119,
+        "tests": 4
+      },
+      {
+        "path": "tests/stdlib_core_bits.rs",
+        "group": "tests",
+        "lines": 118,
+        "tests": 3
+      },
+      {
+        "path": "tests/stdlib_core_bool.rs",
+        "group": "tests",
+        "lines": 125,
+        "tests": 3
+      },
+      {
+        "path": "tests/stdlib_core_compare.rs",
+        "group": "tests",
+        "lines": 119,
+        "tests": 3
+      },
+      {
+        "path": "tests/stdlib_core_math.rs",
+        "group": "tests",
+        "lines": 159,
+        "tests": 5
+      },
+      {
+        "path": "tests/stdlib_core_prelude.rs",
+        "group": "tests",
+        "lines": 118,
+        "tests": 2
+      },
+      {
+        "path": "tests/stdlib_core_range.rs",
+        "group": "tests",
+        "lines": 129,
+        "tests": 4
+      },
+      {
+        "path": "tests/stdlib_core_result_option.rs",
+        "group": "tests",
+        "lines": 138,
+        "tests": 3
+      },
+      {
+        "path": "tests/stdlib_core_text.rs",
+        "group": "tests",
+        "lines": 143,
+        "tests": 5
+      },
+      {
+        "path": "tests/stdlib_root_resolution.rs",
+        "group": "tests",
+        "lines": 104,
+        "tests": 2
+      },
+      {
+        "path": "tests/stdlib_std_path.rs",
+        "group": "tests",
+        "lines": 108,
+        "tests": 1
+      },
+      {
+        "path": "tests/text_stage2.rs",
+        "group": "tests",
+        "lines": 558,
+        "tests": 30
+      },
+      {
+        "path": "tests/type_checker_hardening.rs",
+        "group": "tests",
+        "lines": 1309,
+        "tests": 75
+      },
+      {
+        "path": "tests/v2_dictionary_identity.rs",
+        "group": "tests",
+        "lines": 368,
+        "tests": 10
+      },
+      {
+        "path": "tests/wasm_codegen.rs",
+        "group": "tests",
+        "lines": 69,
+        "tests": 8
+      },
+      {
+        "path": "benches/criterion/micro/callable_lookup.rs",
+        "group": "benches",
+        "lines": 112,
+        "tests": 0
+      },
+      {
+        "path": "benches/criterion/micro/door_latency.rs",
+        "group": "benches",
+        "lines": 102,
+        "tests": 0
+      },
+      {
+        "path": "benches/criterion/micro/gate_latency.rs",
+        "group": "benches",
+        "lines": 67,
+        "tests": 0
+      },
+      {
+        "path": "benches/criterion/micro/hir_lower.rs",
+        "group": "benches",
+        "lines": 122,
+        "tests": 0
+      },
+      {
+        "path": "benches/criterion/micro/llvm_emit.rs",
+        "group": "benches",
+        "lines": 128,
+        "tests": 0
+      },
+      {
+        "path": "benches/criterion/micro/mempool_latency.rs",
+        "group": "benches",
+        "lines": 87,
+        "tests": 0
+      },
+      {
+        "path": "benches/reactor/echo_server.rs",
+        "group": "benches",
+        "lines": 179,
+        "tests": 0
+      },
+      {
+        "path": "benches/reactor/flood_client.rs",
+        "group": "benches",
+        "lines": 104,
+        "tests": 0
+      }
+    ]
+  },
+  "module_edges": {
+    "ast": [
+      "span"
+    ],
+    "codegen": [
+      "ast",
+      "ffi",
+      "hir",
+      "messages",
+      "os",
+      "semantic_gate",
+      "span",
+      "types"
+    ],
+    "codegen_contract": [
+      "ffi",
+      "hir",
+      "layout",
+      "span",
+      "types"
+    ],
+    "ffi": [
+      "hir",
+      "layout",
+      "span",
+      "types"
+    ],
+    "hir": [
+      "ast",
+      "ffi",
+      "layout",
+      "module_loader",
+      "span",
+      "types"
+    ],
+    "layout": [
+      "span",
+      "types"
+    ],
+    "lexer": [
+      "messages"
+    ],
+    "lod": [
+      "ffi"
+    ],
+    "main": [
+      "os",
+      "tier2"
+    ],
+    "messages": [
+      "lexer",
+      "parser"
+    ],
+    "module_loader": [
+      "ast",
+      "contract_metadata",
+      "span"
+    ],
+    "net": [
+      "os",
+      "tier2"
+    ],
+    "parser": [
+      "ast",
+      "lexer",
+      "messages",
+      "span"
+    ],
+    "semantic": [
+      "ast",
+      "messages",
+      "types"
+    ],
+    "semantic_gate": [
+      "ast",
+      "ffi",
+      "hir",
+      "lexer",
+      "messages",
+      "parser",
+      "span",
+      "types"
+    ],
+    "span": [
+      "messages"
+    ],
+    "tier2": [
+      "ast",
+      "semantic"
+    ],
+    "types": [
+      "ffi",
+      "layout"
+    ]
+  },
+  "reciprocal_edges": [
+    [
+      "ffi",
+      "hir"
+    ],
+    [
+      "ffi",
+      "types"
+    ],
+    [
+      "layout",
+      "types"
+    ],
+    [
+      "lexer",
+      "messages"
+    ],
+    [
+      "messages",
+      "parser"
+    ]
+  ],
+  "cycles": [
+    [
+      "ast",
+      "lexer",
+      "messages",
+      "parser",
+      "span"
+    ],
+    [
+      "ffi",
+      "hir",
+      "layout",
+      "types"
+    ]
+  ],
+  "reachability_candidates": {
+    "src/net": {
+      "files": 10,
+      "lines": 2326
+    },
+    "src/os/interrupts.rs": true,
+    "src/os/source_provider.rs": true,
+    "semantic": true,
+    "tier2": true
+  },
+  "cpb3_freeze": {
+    "path": "docs/architecture/compiler-api-freeze.md",
+    "exists": true
+  },
+  "entry_gate": {
+    "stage_b_memory_track_closure": {
+      "path": "docs/governance/stage-b-memory-track-closure.json",
+      "exists": true,
+      "record": {
+        "record_type": "LOGICODEX_STAGE_B_MEMORY_TRACK_CLOSURE",
+        "status": "CLOSED",
+        "owner_identity": "adyabd79",
+        "candidate": {
+          "technical_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+          "governance_sha": "PENDING_FINAL_GOVERNANCE_MERGE",
+          "source": "PR #192 technical merge plus PR #193 predecessor governance merge; final closure governance recorded by this candidate",
+          "repository": "msa-studio/logicodex",
+          "post_merge_ci": {
+            "run": 49088389507,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        },
+        "authority": {
+          "model": "M13 core with M00 fixed-capacity inline storage",
+          "selection_record": "docs/governance/stage-b-decisions-final.json#D10",
+          "bounded_authorization": "D2 foundation scope plus the approved Stage B PR cards; Owner Option A directive dated 2026-12-13",
+          "reconciliation_record": "docs/governance/stage-b-memory-evidence-reconciliation-20261213.md"
+        },
+        "predicates": [
+          {
+            "id": "MEMB-1a",
+            "name": "Memory decisions D5-D16 IN_FORCE",
+            "status": "PASS",
+            "evidence": "docs/governance/stage-b-decisions-final.json; docs/governance/stage-b-memory-owner-decisions-d5-d9.json"
+          },
+          {
+            "id": "MEMB-1b",
+            "name": "RFC-B-MEM statuses consistent",
+            "status": "PASS",
+            "evidence": "docs/governance/stage-b-mem-b-rfc-implementation-reconciliation-20261213.json preserves Appendix A, traces D1/D5-D11, M13/M00 selection, implementation commits, E-SEL/PR-27 evidence, HG records and MEM-B predicates; historical ledger remains unchanged."
+          },
+          {
+            "id": "MEMB-2",
+            "name": "HG-1 through HG-7 PASS for M13 (CS-4)",
+            "status": "PASS_WITH_DEFERRED_NOT_IMPLEMENTED",
+            "evidence": "HG-1..HG-7 are qualified for the implemented Stage B boundary; HG-3 records seven opt-in-runtime cells as DEFERRED_NOT_IMPLEMENTED, not execution-qualified, under OD-STAGE-B-FINAL-CLOSURE-01."
+          },
+          {
+            "id": "MEMB-3a",
+            "name": "Guarantee floor fully evidenced",
+            "status": "PASS_WITH_DEFERRED_NOT_IMPLEMENTED",
+            "evidence": "docs/governance/stage-b-mem-b-guarantee-floor-matrix-20261213.json records all 30 cells across ten classes and three profiles; seven opt-in-runtime cells are DEFERRED_NOT_IMPLEMENTED under OD-STAGE-B-FINAL-CLOSURE-01, with design guarantee, applicability, limitation and future prerequisites recorded."
+          },
+          {
+            "id": "MEMB-3b",
+            "name": "D14 implemented and tested",
+            "status": "PASS",
+            "evidence": "tests/actor_boundary.rs; focused-retry-20261213.log; actor_boundary 7/7 and diag_identity_freeze 45/45."
+          },
+          {
+            "id": "MEMB-3c",
+            "name": "F-TXT-001 passing",
+            "status": "PASS",
+            "evidence": "tests/f_txt_001_aggregate_text.rs; focused-retry-20261213.log; f_txt_001_aggregate_text 6/6."
+          },
+          {
+            "id": "MEMB-4",
+            "name": "Required rejection forms mapped one-to-one",
+            "status": "PASS",
+            "evidence": "docs/governance/stage-b-mem-b-rejection-form-matrix-20261213.json records all 14 required forms with traceable tests and zero uncovered forms at technical SHA 4d73ae2."
+          },
+          {
+            "id": "MEMB-5",
+            "name": "V1 fuzz and memory property tests green",
+            "status": "PASS",
+            "evidence": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/v1-fuzz-smoke-20261213.log: pinned nightly nightly-2026-12-01, lock parity self-test/pass, six targets lexer/parser/hir_lowering/semantic_gate/memory_affine/text_ops, each 20,000 executed units, zero ERROR markers, FUZZ_EXIT=0, no fuzz/artifacts files; memb-qualification-20261213.log: property_affine and property_text both 0 failed; fuzz_pipeline_parity 1/1."
+          },
+          {
+            "id": "MEMB-6a",
+            "name": "PR-27 fresh evidence overall",
+            "status": "PASS_WITH_DEFERRED_EVIDENCE",
+            "evidence": "Exact-candidate evidence is valid for the amended Linux x86_64 hosted-core/freestanding boundary; out-of-bound target execution and runtime-dependent profile evidence are explicitly deferred and not claimed as PASS."
+          },
+          {
+            "id": "MEMB-6b",
+            "name": "PR-27 deterministic reruns",
+            "status": "PASS",
+            "evidence": "Fresh exact-candidate harness: determinism MEASURED, reruns=3, identical=true, view_sha256 repeated three times."
+          },
+          {
+            "id": "MEMB-6c",
+            "name": "PR-27 text delta",
+            "status": "PASS",
+            "evidence": "Fresh exact-candidate harness: text_delta status MEASURED, total_delta=-96 bytes."
+          },
+          {
+            "id": "MEMB-6d",
+            "name": "PR-27 C0 acceptance",
+            "status": "PASS",
+            "evidence": "Historical PR-27 result remains 11/12 with C0-B-01C OUTPUT_MISMATCH preserved; docs/governance/stage-b-c0-current-semantic-qualification-20261213.json records current semantic acceptance 12/12 using the owner-approved BASELINE_DEFECT_FIXED disposition and direct 0\\n1\\n regression evidence."
+          },
+          {
+            "id": "MEMB-6e",
+            "name": "PR-27 freestanding execution 1001-1005",
+            "status": "PASS",
+            "evidence": "Fresh exact-candidate harness observes deterministic D1 traps; current candidate compiler statically re-bound each fixture to its expected guard in /home/msastudio/.hermes/cache/scratch/lcx-mem-b/pr27-freestanding-static-attribution-20261213.log (fail_1001..fail_1005, compile_rc=0, guard present=0). Remaining aggregate freestanding_runtime_ids distinguishability is recorded separately as an NQ limitation."
+          },
+          {
+            "id": "MEMB-6f",
+            "name": "PR-27 NQ lanes",
+            "status": "PASS_WITH_DEFERRED_EVIDENCE",
+            "evidence": "OD-STAGE-B-FINAL-CLOSURE-01 narrows the mandatory boundary to implemented Linux x86_64 hosted-core/freestanding. NQ matrix records NQ-01/NQ-02/NQ-04/NQ-05/NQ-07/NQ-08/NQ-09 PASS and NQ-03/NQ-06/NQ-10 PASS_WITH_DEFERRED_EVIDENCE; no amended mandatory lane is NOT_TESTED. Out-of-bound 32-bit/non-host execution and unavailable matrix portions are explicitly deferred and not claimed as qualified."
+          },
+          {
+            "id": "MEMB-7a",
+            "name": "Diagnostic planned lists empty",
+            "status": "PASS",
+            "evidence": "docs/governance/stage-b-diagnostic-identities.json has planned_unimplemented=[] and planned_distinct_codes=[]."
+          },
+          {
+            "id": "MEMB-7b",
+            "name": "NR-3 enforcement complete",
+            "status": "PASS",
+            "evidence": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log: nr3_enforcement 37/37 and nr3_language_catalog 61/61; no_unknown_after_gate 4/4; diag_identity_freeze 45/45."
+          },
+          {
+            "id": "MEMB-8",
+            "name": "No defect pin remains as evidence",
+            "status": "PASS",
+            "evidence": "docs/governance/stage-b-mem-b-defect-pin-inventory-20261213.json inventories historical and current pins; unresolved_active_pins=[]; resolved pins retain fixing SHAs and regression evidence; OBS-FS-ID-1 is documented as a non-blocking observation under A27-3."
+          },
+          {
+            "id": "EXTRA-1",
+            "name": "PR-28 exit proof and integration",
+            "status": "PASS",
+            "evidence": "focused-retry-20261213.log: stage_b_exit_proof 12/12; stage_b_integration 13/13; b_q1_check_implies_compile 8/8."
+          },
+          {
+            "id": "EXTRA-2",
+            "name": "PR-192 regression fixes",
+            "status": "PASS",
+            "evidence": "focused-retry-20261213.log: pr29_regressions 2/2; origin/main is 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9."
+          },
+          {
+            "id": "EXTRA-3",
+            "name": "Post-merge GitHub CI",
+            "status": "PASS",
+            "evidence": "GitHub Actions run 49088389507 on 4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9 completed successfully; five CI jobs passed."
+          },
+          {
+            "id": "EXTRA-4",
+            "name": "Common-foundation source dispositions",
+            "status": "PASS",
+            "evidence": "Current source verifies supplied-target retention, checked layout arithmetic, guarded array indexing, and width-aware storage/codegen; historical audit remains unchanged and limitations are recorded in the reconciliation document."
+          },
+          {
+            "id": "EXTRA-5",
+            "name": "F-LEG-001 legacy path counted as active evidence",
+            "status": "NOT_APPLICABLE",
+            "evidence": "semantic.rs::Analyzer remains LegacyReferenceOnly; no legacy-only result is used as qualification evidence."
+          },
+          {
+            "id": "QUAL-1",
+            "name": "Exact-candidate qualification batch",
+            "status": "PASS",
+            "evidence": "/home/msastudio/.hermes/cache/scratch/lcx-mem-b/memb-qualification-20261213.log; 19 suites, every wrapper rc=0 and every suite test result reports 0 failed. Includes property_affine 256 cases, property_text 256 sequences/16 programs, no_unknown_after_gate 4/4, nr3_enforcement 37/37, nr3_language_catalog 61/61, scalar_boundary_matrix_record 5/5, p0_hardening_closure_matrix 1/1, p0_type_checking 45/45, core_array_stage1 17/17, fuzz_pipeline_parity 1/1, freestanding_v144_gaps 29 passed/3 ignored, lg_gate_target_agreement 2/2, diag_identity_freeze 45/45, B-Q1 8/8, m13_soundness_sweep 15/15, m13_affine_stage1 7/7, m13_owned_text 22/22, m13_pass_modes 15/15, cpb_fixed_array_boundary 2/2."
+          },
+          {
+            "id": "MEMB-9",
+            "name": "One consolidated independent audit and owner signature",
+            "status": "PASS",
+            "evidence": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report.md; docs/governance/stage-b-owner-decision-od-stage-b-final-acceptance-01.md; docs/governance/stage-b-d19-final-audit-20261216/MANIFEST.json"
+          }
+        ],
+        "independent_audit": {
+          "status": "COMPLETED_SATISFACTORY",
+          "verdict": "TECHNICAL_PASS_TA01_TA06",
+          "engine": "HambaAdy",
+          "stage": "final",
+          "scope": "One consolidated independent technical audit covering MEM-B and Stage B/CPB-3 within the approved Stage B boundary.",
+          "subject": {
+            "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+            "compiler_sha256": "c91f8055253a78d4ffe0e6ebee440a3d66c6989c50ee71401f78a1b24d1794b3",
+            "evidence_snapshot_sha256": "3922b6c8b6efadadc7acbe1106fc08e1d8aeb32e9e2a8d5a08190f2aeb6ab81b"
+          },
+          "provenance": {
+            "provider": "HambaAdy",
+            "auditor_id": "hambaady",
+            "independence": "ESTABLISHED",
+            "report_path": "docs/governance/stage-b-d19-final-audit-20261216/HambaAdy-D19-Final-Audit-Report.md.gz",
+            "report_sha256": "a1c4b3beb23939bb92bf70b48f9d66839036d4d0135dc139495f0e3d6c31874d"
+          },
+          "completed": true,
+          "owner_signature": "ACCEPTED"
+        },
+        "owner_signature": {
+          "subject": "adyabd79",
+          "decision_id": "OD-STAGE-B-FINAL-ACCEPTANCE-01",
+          "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+          "evidence_snapshot_sha256": "3922b6c8b6efadadc7acbe1106fc08e1d8aeb32e9e2a8d5a08190f2aeb6ab81b",
+          "audit_report_sha256": "a1c4b3beb23939bb92bf70b48f9d66839036d4d0135dc139495f0e3d6c31874d",
+          "provenance": {
+            "method": "explicit owner decision recorded in repository",
+            "record_path": "docs/governance/stage-b-owner-decision-od-stage-b-final-acceptance-01.md",
+            "record_sha256": "58b805330a136b0edb53c31071f58e80368ad31bd588ebe5d978ff4f13c7c36e"
+          }
+        },
+        "owner_signature_status": "ACCEPTED",
+        "acceptance_reset": {
+          "decision": "OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01",
+          "record": "docs/governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md",
+          "effect": "Technical readiness, independent audit acceptance and formal closure are accepted and recorded under OD-STAGE-B-FINAL-ACCEPTANCE-01."
+        },
+        "non_claims": [
+          "No release or publication is claimed.",
+          "MOD-BC transition is authorized only after applicable post-merge integrity and CI verification.",
+          "Deferred capabilities remain deferred and must be qualified before future activation."
+        ],
+        "next_requirements": [
+          "Verify PR-29 then PR-30 hosted CI and merge state.",
+          "Verify post-merge repository integrity and consistency.",
+          "Proceed to MOD-BC only after Stage B closure gates are verified."
+        ]
+      }
+    },
+    "stage_b_d19_folder": {
+      "path": "docs/governance/stage-b-d19-final-audit-20261216",
+      "exists": true
+    },
+    "owner_acceptance": {
+      "path": "docs/governance/stage-b-owner-decision-od-stage-b-final-acceptance-01.md",
+      "exists": true
+    },
+    "known_lowering_gaps": {
+      "path": "docs/governance/stage-b-known-lowering-gaps.json",
+      "exists": true,
+      "record": {
+        "schema_version": 1,
+        "record": "stage-b-known-lowering-gaps",
+        "authority": "docs/governance/stage-b-pr19-amendment-a19-1.md (A19-1 2.2, class R), docs/governance/stage-b-audit-response-aud-1.md (B-Q1) and docs/governance/stage-b-pr19-decisions-a19-2-and-aud2-response.md (A19-2 1.3)",
+        "invariant": "Every program accepted by `logicodex check` must compile, or be listed here with a gap ID and its owning PR. This file must be empty for Stage B closure (PR-29/PR-30).",
+        "created_by": "PR-19 / NR-2 M2",
+        "classification_record": "docs/governance/nr2-message-classification.json",
+        "gaps": [],
+        "classification_rule": "R = a known, intentional `not supported in Stage B` rejection that lives in codegen; I = anything that indicates a compiler defect; U = anything the user or environment can cause. Only R entries are listed here. No R entries remain after PR-26b-2a (LG-001..LG-007 are closed in `semantic_gate` or lowered); the nine former codegen R keys are class `retired` in the catalog (see `retired_catalog_keys` in stage-b-diagnostic-identities.json)."
+      }
+    },
+    "ms_review": [
+      {
+        "path": "dict/lang/ms.review.json"
+      }
+    ]
+  },
+  "mod_notes": {
+    "status": "ok",
+    "count": 0,
+    "items": []
+  },
+  "git_status": "?? docs/architecture/modularization-audit.md\n?? docs/architecture/module-inventory.json\n?? docs/governance/mod-bc-owner-amendment-a-mod-1.md\n?? scripts/dev/__pycache__/\n?? scripts/dev/mod_00_readiness.py"
+}
