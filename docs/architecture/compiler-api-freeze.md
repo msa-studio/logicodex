@@ -1,8 +1,8 @@
-# CPB-3 Compiler API Freeze Candidate
+# CPB-3 Compiler API Freeze
 
-Status: `CANDIDATE_PREPARED_NOT_FORMALLY_FROZEN`
+Status: `FROZEN_ACCEPTED` — CPB-3 freeze formally accepted under owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01` (PR #194, merge `5c6dc80aa1e18f594fd3180379ec20bff1fcb40c`). Formerly `CANDIDATE_PREPARED_NOT_FORMALLY_FROZEN`; the candidate wording below is retained as historical provenance.
 
-This document prepares the PR-30 CPB-3 evidence package. It does **not** declare Stage B closure, does not supersede the master roadmap, and does not authorize merge or release. Formal freeze remains subject to PR-29 sequencing, the consolidated D19 audit, and owner signature.
+This document was prepared as the PR-30 CPB-3 evidence package. It does not supersede the master roadmap and does not authorize release. Stage B, MEM-B and CPB-3 are closed per `docs/architecture/current-authority.md`; deferred scope remains deferred.
 
 ## Authority and sequencing
 
@@ -132,7 +132,7 @@ LLVM is the sole production backend. No second backend or Stage C FFI contract i
 
 ## Limitations
 
-- This is a candidate freeze record, not a final freeze signature.
-- The local audit environment currently reports LLVM `23.1.6`; the historical PR-27 evidence contract references LLVM `23.1.7`. The mismatch is a blocking provenance dependency for D19 until HambaAdy supplies or verifies the pinned 23.1.7 environment, or an owner-authorized targeted reconciliation is recorded.
-- CPB-3 freeze does not close MEM-B, Stage B, PR-29 or PR-30.
+- Historical: this record was prepared as a candidate; the freeze is now accepted (see Status above).
+- Historical (pre-acceptance): D19/`OD-STAGE-B-FINAL-ACCEPTANCE-01` supersedes the blocking-provenance statement in this item for the accepted closure. The local audit environment then reported LLVM `23.1.6`; the historical PR-27 evidence contract references LLVM `23.1.7`. The mismatch is a blocking provenance dependency for D19 until HambaAdy supplies or verifies the pinned 23.1.7 environment, or an owner-authorized targeted reconciliation is recorded.
+- Historical (pre-acceptance): the candidate did not itself close MEM-B, Stage B, PR-29 or PR-30; closure was recorded separately under `OD-STAGE-B-FINAL-ACCEPTANCE-01`.
 - Reconciliation under `OD-STAGE-B-TECHNICAL-ACCEPTANCE-RESET-01` (2026-12-15): the LLVM `23.1.6`/`23.1.7` statement above is a historical observation. Stage B qualification accepts any LLVM 23.1.x; the binary under review links `23.1.7`. The inventory was mechanically verified against `src/` (52 items, none missing) and against the in-force `CPB3-1` contract categories; see `docs/governance/stage-b-cpb3-predecessor-compat-20261215.json`. Four listed items that the freeze test did not yet use (`ParseError`, `BinaryOp`, `TypeAst`, `CodegenBackend`) are now used by `tests/cpb3_api_freeze.rs`.

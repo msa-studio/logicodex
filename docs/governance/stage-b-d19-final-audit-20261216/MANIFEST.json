@@ -24,5 +24,14 @@
     "path": "docs/governance/stage-b-d19-final-audit-20261216/D19-supporting-artifacts-20261216.tar.gz",
     "sha256": "44e77516f21324e52acb78842c1ffbdf8ebc9e6cec71a5799a8a0dd85e95a5ef",
     "bytes": 89839009
-  }
+  },
+  "supporting_bundle_external_archive": {
+    "canonical_path": "/home/msastudio/independent-audit/hambaady/stage-b/archives/stage-b-post194-housekeeping-20261216/stage-b-post194-evidence-20261216.tar.gz",
+    "backup_path": "/mnt/d/logicodex-evidence-backups/stage-b-post194-housekeeping-20261216/stage-b-post194-evidence-20261216.tar.gz",
+    "sha256": "24eb3a7446970b859c7122d8175f306e457d93e562a3b09b81473b8850c4f40d",
+    "bytes": 45133350,
+    "manifest_sha256": "137a2948fee1df2f22fcffe2ff59d1ea280d0993b329f6cb4008fc07ef5c1144",
+    "retrieval_index": "docs/governance/stage-b-evidence-index-20261216.json"
+  },
+  "supporting_bundle_removed_from_repository_after_verification": true
 }

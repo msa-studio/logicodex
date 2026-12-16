@@ -1,0 +1,4 @@
+# Raw qualification logs are immutable evidence; treat them as binary blobs so
+# diff whitespace checks do not rewrite or normalize historical bytes.
+research/prototypes/mem_b_supplementary_qualification/results/*/logs/*.stdout -diff
+research/prototypes/mem_b_supplementary_qualification/results/*/logs/*.stderr -diff

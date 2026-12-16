@@ -1,0 +1,28 @@
+{
+  "schema": "logicodex.stage_b.evidence_index.v1",
+  "decision_id": "OD-STAGE-B-HOUSEKEEPING-01",
+  "pr": 194,
+  "technical_candidate_sha": "4d73ae208ff99deac7dbf234c16e3f1d10cbc8c9",
+  "governance_merge_sha": "5c6dc80aa1e18f594fd3180379ec20bff1fcb40c",
+  "archive": {
+    "canonical_path": "/home/msastudio/independent-audit/hambaady/stage-b/archives/stage-b-post194-housekeeping-20261216/stage-b-post194-evidence-20261216.tar.gz",
+    "backup_path": "/mnt/d/logicodex-evidence-backups/stage-b-post194-housekeeping-20261216/stage-b-post194-evidence-20261216.tar.gz",
+    "sha256": "24eb3a7446970b859c7122d8175f306e457d93e562a3b09b81473b8850c4f40d",
+    "bytes": 45133350,
+    "manifest_sha256": "137a2948fee1df2f22fcffe2ff59d1ea280d0993b329f6cb4008fc07ef5c1144",
+    "member_count_excluding_manifest": 108,
+    "archive_member_count_observed": 109,
+    "retrieval_command": "tar -xzf /home/msastudio/independent-audit/hambaady/stage-b/archives/stage-b-post194-housekeeping-20261216/stage-b-post194-evidence-20261216.tar.gz -C <destination> && sha256sum <destination>/ARCHIVE-MANIFEST.json",
+    "clean_extraction_verified": true,
+    "separate_storage_backup_verified": true
+  },
+  "contents": {
+    "qualification_logs": "qualification/logs/",
+    "d19_supporting_artifacts": "canonical-inputs/ and evidence-canonical/",
+    "candidate_compiler_identity": "canonical-inputs/external/inputs/logicodex",
+    "reconciliation": "reconciliation/log-hash-reconciliation.json",
+    "final_report": "reports/HambaAdy-D19-Final-Audit-Report.md.gz"
+  },
+  "retention_rule": "Repository retains canonical summaries, scripts, tests, owner decisions, closure records, report copies and this index; raw generated evidence is retrieved from the verified archive.",
+  "worktrees_deleted": false
+}

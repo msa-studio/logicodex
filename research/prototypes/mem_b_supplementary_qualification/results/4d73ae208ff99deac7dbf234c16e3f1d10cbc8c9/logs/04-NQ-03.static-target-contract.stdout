@@ -15,3 +15,4 @@ test llvm23_wasm_target_features_contract_is_frozen ... ok
 test target_contract_routes_layout_to_layout_engine ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+

@@ -194,7 +194,7 @@
         },
         {
           "path": "docs/architecture/compiler-api-freeze.md",
-          "sha256": "55fa72fdbbbefa3cba1d3542e18fbbebb2fa5997d722614f415af887212fc616"
+          "sha256": "3dd76955b8fcb7b7dd16580ec1afc83e893a99d84ea49d6ed21d644674dc1c78"
         },
         {
           "path": "tests/cpb3_api_freeze.rs",
