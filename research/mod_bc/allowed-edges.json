@@ -1,0 +1,197 @@
+{
+  "history": [
+    {
+      "phase": "MOD-01",
+      "reason": "initial MOD-01 baseline reconciled to MOD-00"
+    }
+  ],
+  "macro_limited": [
+    "$crate"
+  ],
+  "production_edges": {
+    "ast": [
+      "span"
+    ],
+    "codegen": [
+      "ast",
+      "ffi",
+      "hir",
+      "messages",
+      "os",
+      "semantic_gate",
+      "span",
+      "types"
+    ],
+    "codegen_contract": [
+      "ffi",
+      "hir",
+      "layout",
+      "types"
+    ],
+    "ffi": [
+      "hir",
+      "layout",
+      "span",
+      "types"
+    ],
+    "hir": [
+      "ast",
+      "ffi",
+      "layout",
+      "module_loader",
+      "span",
+      "types"
+    ],
+    "layout": [
+      "span",
+      "types"
+    ],
+    "lexer": [
+      "messages"
+    ],
+    "lod": [
+      "ffi"
+    ],
+    "main": [
+      "ast",
+      "codegen",
+      "ffi",
+      "hir",
+      "layout",
+      "lexer",
+      "lod",
+      "messages",
+      "module_loader",
+      "os",
+      "parser",
+      "semantic_gate",
+      "span",
+      "tier2",
+      "types"
+    ],
+    "messages": [
+      "lexer",
+      "parser"
+    ],
+    "module_loader": [
+      "ast",
+      "contract_metadata"
+    ],
+    "parser": [
+      "ast",
+      "lexer",
+      "messages",
+      "span"
+    ],
+    "semantic": [
+      "ast",
+      "messages",
+      "types"
+    ],
+    "semantic_gate": [
+      "ast",
+      "ffi",
+      "hir",
+      "messages",
+      "span",
+      "types"
+    ],
+    "span": [
+      "messages"
+    ],
+    "tier2": [
+      "ast",
+      "semantic"
+    ],
+    "types": [
+      "ffi",
+      "layout"
+    ]
+  },
+  "reciprocal_pairs": [
+    [
+      "ffi",
+      "hir"
+    ],
+    [
+      "ffi",
+      "types"
+    ],
+    [
+      "layout",
+      "types"
+    ],
+    [
+      "lexer",
+      "messages"
+    ],
+    [
+      "messages",
+      "parser"
+    ]
+  ],
+  "sccs": [
+    [
+      "ast",
+      "lexer",
+      "messages",
+      "parser",
+      "span"
+    ],
+    [
+      "ffi",
+      "hir",
+      "layout",
+      "types"
+    ]
+  ],
+  "schema": "mod-bc-allowed-edges-v1",
+  "test_edges": {
+    "codegen": [
+      "ffi",
+      "hir",
+      "os",
+      "span",
+      "types"
+    ],
+    "codegen_contract": [
+      "ffi",
+      "hir",
+      "layout",
+      "span",
+      "types"
+    ],
+    "ffi": [
+      "types"
+    ],
+    "hir": [
+      "ffi"
+    ],
+    "layout": [
+      "span",
+      "types"
+    ],
+    "main": [
+      "semantic_gate"
+    ],
+    "module_loader": [
+      "ast",
+      "span"
+    ],
+    "parser": [
+      "lexer"
+    ],
+    "semantic": [
+      "ast",
+      "types"
+    ],
+    "semantic_gate": [
+      "ast",
+      "ffi",
+      "hir",
+      "lexer",
+      "parser",
+      "types"
+    ]
+  }
+}
