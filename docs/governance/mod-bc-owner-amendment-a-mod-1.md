@@ -1,3 +1,4 @@
+Operative text: `docs/governance/mod-bc-work-order-a-mod-1.md`. This file is a summary; where they differ, the work order wins.
 # MOD-BC Owner Amendment A-MOD-1
 
 **Decision record:** `OD-MOD-BC-A-MOD-1`
