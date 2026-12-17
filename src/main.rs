@@ -5,24 +5,10 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
-mod ast;
-mod codegen;
-mod codegen_contract;
-mod contract_metadata;
-mod ffi;
-mod hir;
-mod layout;
-mod lexer;
-mod lod;
-mod messages;
-mod module_loader;
-mod os;
-mod parser;
-#[allow(dead_code)]
-mod semantic;
-mod semantic_gate;
-mod span;
-mod types;
+use logicodex::{
+    ast, codegen, ffi, hir, layout, lexer, lod, messages, module_loader, os, parser, semantic_gate,
+    span, types,
+};
 
 use anyhow::{Context, Result};
 use clap::{CommandFactory, Parser as ClapParser, Subcommand};

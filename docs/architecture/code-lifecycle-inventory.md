@@ -37,14 +37,21 @@ must still be classified explicitly.
 The original SSM-D2 audit established 15 explicit suppressions. Following the
 evidence-backed SSM-D4 closure below, the current validated baseline is:
 
-- 13 explicit dead-code, unused-variable, or related suppression attributes;
+- 12 explicit dead-code, unused-variable, or related suppression attributes;
 - 7 crate-level suppression attributes;
-- 6 item-level suppression attributes;
-- 87 warnings visible under warning-enabled `cargo check --all-targets`;
+- 5 item-level suppression attributes;
+- 68 warnings visible under warning-enabled `cargo check --all-targets`;
 - no established `OrphanBug`;
 - no broad source-removal authorization.
 
-The 87-warning baseline is technical debt for staged follow-up. It is not a
+MOD-02a (`OD-MOD-BC-02A-LIFECYCLE-01`, 2026-12-17): the binary's duplicate
+`#[allow(dead_code)] mod semantic` declaration in `src/main.rs` was removed
+when `main.rs` switched to the library module graph. `semantic` is declared
+once, in `src/lib.rs`, without a suppression attribute. Its lifecycle is
+governed by the semantic lifecycle record and MOD-03 (D-MOD-3). Counts above
+reflect that removal.
+
+The 68-warning baseline is technical debt for staged follow-up. It is not a
 mandate for broad cleanup. Its current blocking disposition is defined by
 `current-authority.md`.
 
@@ -59,7 +66,7 @@ mandate for broad cleanup. Its current blocking disposition is defined by
 | `src/layout.rs`: crate-level `dead_code` | Active | Layout engine is used by the HIR backend and associated tests. | Type-layout subsystem. Retain. | Narrow suppression only with layout regression coverage. |
 | `src/span.rs`: crate-level `dead_code` | Active | Span and diagnostic types have extensive production use across main, HIR, FFI, layout, semantic gate, and codegen-contract foundations. | Diagnostics/span subsystem. Retain. | Narrow suppression incrementally after diagnostic API ownership is stabilized. |
 | `src/span.rs`: crate-level `unused_variables` | Active | Same active diagnostics module; the suppression hides incomplete or compatibility-oriented diagnostic surfaces. | Diagnostics/span subsystem. Retain temporarily. | Review during structured diagnostics stabilization, not SSM-D2 cleanup. |
-| `src/main.rs`: `#[allow(dead_code)] mod semantic` | Active | The module contains mixed lifecycle content: active `SemanticError` dependencies and a non-authoritative legacy AST analyzer. Detailed ownership is defined by the semantic lifecycle record. | Compiler entry-point and semantic subsystems. Retain the declaration; do not treat the entire module as legacy. | Reassess after active diagnostic ownership is separated from legacy analyzer code. |
+
 | `src/semantic.rs::Analyzer::analyze` | LegacyReferenceOnly | No production caller. The HIR `semantic_gate` is the canonical semantic authority. | Semantic subsystem. Preserve as historical and migration reference only. | Reactivation requires an approved roadmap task or RFC and parity evidence against `semantic_gate`. |
 | `src/types.rs::LegacyType` | FutureReserved | No production caller. Documentation identifies it as translation-front-end mapping infrastructure. | Foreign-type and frontend-adapter subsystem. Preserve. | Activate only with an approved C, COBOL, Fortran, or other frontend-adapter phase. |
 | `src/types.rs::impl LegacyType` | FutureReserved | No production caller; methods map legacy source-language types to canonical native primitives. | Foreign-type and frontend-adapter subsystem. Preserve. | Same activation condition as `LegacyType`. |
