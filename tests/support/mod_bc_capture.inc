@@ -756,8 +756,19 @@ pub fn gate_check(file: &Path, target: &str, grant: &[String]) -> Gate {
         target: class,
         grants,
     };
-    let mut semantic =
-        semantic_gate::SemanticContext::new(types, symbols, callables.clone(), policy, io_gate);
+    let mut semantic = semantic_gate::SemanticContext {
+        types,
+        symbols,
+        callables: callables.clone(),
+        diagnostics: Vec::new(),
+        loop_depth: 0,
+        safety_context: logicodex::ffi::SafetyContext::Safe,
+        current_return_type: None,
+        policy,
+        extern_symbols: std::collections::HashSet::new(),
+        affine_states: Default::default(),
+        io_gate,
+    };
     match semantic.check_lowered_module(&module) {
         Ok(_) => Gate::Success,
         Err(d) => Gate::Semantic(d),
