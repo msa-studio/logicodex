@@ -3,6 +3,10 @@
     {
       "phase": "MOD-01",
       "reason": "initial MOD-01 baseline reconciled to MOD-00"
+    },
+    {
+      "phase": "MOD-02b",
+      "reason": "edges relocated from main to driver and cli (OD-MOD-BC-02B-REPOINTS-01); no new target module"
     }
   ],
   "macro_limited": [
@@ -11,6 +15,11 @@
   "production_edges": {
     "ast": [
       "span"
+    ],
+    "cli": [
+      "driver",
+      "messages",
+      "os"
     ],
     "codegen": [
       "ast",
@@ -26,6 +35,23 @@
       "ffi",
       "hir",
       "layout",
+      "types"
+    ],
+    "driver": [
+      "ast",
+      "codegen",
+      "ffi",
+      "hir",
+      "layout",
+      "lexer",
+      "lod",
+      "messages",
+      "module_loader",
+      "os",
+      "parser",
+      "semantic_gate",
+      "span",
+      "tier2",
       "types"
     ],
     "ffi": [
@@ -53,21 +79,7 @@
       "ffi"
     ],
     "main": [
-      "ast",
-      "codegen",
-      "ffi",
-      "hir",
-      "layout",
-      "lexer",
-      "lod",
-      "messages",
-      "module_loader",
-      "os",
-      "parser",
-      "semantic_gate",
-      "span",
-      "tier2",
-      "types"
+      "cli"
     ],
     "messages": [
       "lexer",
@@ -170,9 +182,6 @@
     "layout": [
       "span",
       "types"
-    ],
-    "main": [
-      "semantic_gate"
     ],
     "module_loader": [
       "ast",
