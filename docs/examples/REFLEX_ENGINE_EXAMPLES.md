@@ -1,6 +1,6 @@
 # Logicodex Reflex Engine Examples
 
-This note documents the refreshed `examples/` compatibility set for the current single HIR compiler path. The `v1.30` CLI value is the canonical compatibility selector, while `v1.21` remains a deprecated compatibility alias to the same engine. The hidden `v130-check` command is retained only as a subsystem self-check name, not as a second compiler pipeline.
+This note documents the refreshed `examples/` compatibility set for the current single HIR compiler path. There is one compiler engine and no pipeline selector. The hidden `self-check` command validates a file and runs the built-in compatibility subsystem check; it is not a second compiler pipeline.
 
 | File | Style | Main capability demonstrated | Compatibility note |
 |---|---|---|---|
@@ -22,6 +22,6 @@ cargo check --locked
 cargo test --locked
 for file in examples/*.ldx; do
   cargo run --quiet -- check "$file"
-  cargo run --quiet -- v130-check "$file"
+  cargo run --quiet -- self-check "$file"
 done
 ```

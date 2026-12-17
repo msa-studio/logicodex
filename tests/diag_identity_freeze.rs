@@ -1035,7 +1035,7 @@ fn retired_catalog_keys_are_recorded_superseded_and_kept() {
     let retired = registry["retired_catalog_keys"]
         .as_array()
         .expect("retired");
-    assert_eq!(retired.len(), 9);
+    assert_eq!(retired.len(), 10);
     let canonical: Value = serde_json::from_str(
         &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("dict/messages.json"))
             .unwrap(),
@@ -1045,7 +1045,10 @@ fn retired_catalog_keys_are_recorded_superseded_and_kept() {
         let key = record["key"].as_str().expect("key");
         assert!(frozen.contains(key), "{key}: retired key left the freeze");
         assert_eq!(canonical["messages"][key]["class"], "retired", "{key}");
-        assert_eq!(record["retired_by"], "PR-26b-2", "{key}");
+        assert!(
+            matches!(record["retired_by"].as_str(), Some("PR-26b-2" | "MOD-LV2")),
+            "{key}: retired_by"
+        );
         assert!(
             record["reason"].as_str().is_some_and(|r| !r.is_empty()),
             "{key}: reason"

@@ -586,8 +586,8 @@
     {
       "path": "tests/fixtures/nr3_m2/render_pins.json",
       "category": "support",
-      "bytes": 10672,
-      "sha256": "a9638a4a6b79b8ba3e491885454e5475cb5c9765ea635b3ba024db543871c032"
+      "bytes": 10438,
+      "sha256": "a98ad7b5da8ad23f5d2447f7b79014f46ce6d455a319ba23c828235529dd4190"
     },
     {
       "path": "tests/fixtures/nr3_m2/reserved.expected",
@@ -1185,6 +1185,27 @@
       "na_code": null,
       "na_reason": null,
       "command": "logicodex help logo",
+      "performance": false,
+      "run_status": null
+    },
+    {
+      "path": "-",
+      "lane": "help",
+      "command_variant": "sub:self-check",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdin_text": "",
+      "category": "cli",
+      "expected_class": "success",
+      "phase": "-",
+      "oracle": {
+        "source": "clap help surface"
+      },
+      "na_code": null,
+      "na_reason": null,
+      "command": "logicodex help self-check",
       "performance": false,
       "run_status": null
     },

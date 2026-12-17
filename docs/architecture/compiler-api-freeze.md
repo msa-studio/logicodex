@@ -115,6 +115,7 @@ Owner-approved CPB-3 freeze exception for MOD-LV1 (and MOD-LV2) under `OD-MOD-BC
 | Frozen item | Change |
 |---|---|
 | `logicodex::parser::CompilerPipeline` | Sole variant renamed `CompilerPipeline::V130` → `CompilerPipeline::Hir`. The type, `Default`, `FromStr` accepted spellings, and `Parser::with_pipeline(CompilerPipeline)` are unchanged. |
+| `logicodex::parser::CompilerPipeline` (`impl FromStr`) — MOD-LV2, 2026-12-17 (`OD-MOD-BC-LV2-RETIREMENT-01`) | `impl std::str::FromStr for CompilerPipeline` removed together with the CLI `--pipeline` selector; its only error key `parser.unrecognized_pipeline` is retired. `Default` and `Parser::with_pipeline(CompilerPipeline)` are unchanged. |
 
 No other frozen item changes. The `codegen::compile_v130*` renames and the deletion of `codegen::compile_v130` and `PLAIN_HIR_CODEGEN_RETIRED` are not frozen rows; they are listed in the MOD-LV1 owner card.
 
