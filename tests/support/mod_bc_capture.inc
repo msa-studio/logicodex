@@ -783,7 +783,14 @@ pub fn cli_wiring_proof(main_rs: &str) -> Result<&'static str, String> {
         .nth(1)
         .and_then(|a| a.split("Some(Commands::Test").next())
         .ok_or("PROOF: Check arm not found")?;
-    if !arm.contains("validate_file(") {
+    // `validate_file` must be a complete identifier, not a suffix of one.
+    let calls_validate_file = arm.match_indices("validate_file(").any(|(i, _)| {
+        !arm[..i]
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || c == '_')
+    });
+    if !calls_validate_file {
         return Err("PROOF: Check arm no longer calls validate_file".into());
     }
     let body = main_rs

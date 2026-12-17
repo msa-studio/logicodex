@@ -845,6 +845,10 @@ fn cli_wiring_proof_markers() {
     let main = fs::read_to_string(root().join("src/main.rs")).unwrap();
     assert!(cli_wiring_proof(&main).is_ok());
     assert!(cli_wiring_proof(&main.replace("validate_file(", "other_validate(")).is_err());
+    let suffixed = cli_wiring_proof(&main.replace("validate_file(", "other_validate_file("));
+    assert!(suffixed
+        .unwrap_err()
+        .contains("Check arm no longer calls validate_file"));
     assert!(cli_wiring_proof(
         &main.replace(".check_lowered_module(&lowered)", ".check_other(&lowered)")
     )

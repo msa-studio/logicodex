@@ -11,6 +11,7 @@ from unittest import mock
 
 import verify_version_reference_hygiene
 from verify_version_reference_hygiene import (
+    ACTIVE_RELEASE_NAME_RE,
     LLVM_INSTALL_SCRIPT,
     LLVM_LOCK,
     RELEASE_NAME_DEFERRED_TO_MOD_LV2,
@@ -1316,12 +1317,17 @@ def run_llvm_pin_self_test() -> None:
 def run_active_release_name_self_test() -> None:
     """Release-tagged identifiers fail closed outside exact deferred lines."""
 
-    # Tokens are assembled at runtime so this file never self-matches.
-    tag = "v" + "130"
     main_rs = "src/main.rs"
     pins = "tests/fixtures/nr3_m2/render_pins.json"
     pin_line = RELEASE_NAME_DEFERRED_TO_MOD_LV2[pins][0]
     marker = RELEASE_NAME_DEFERRED_TO_MOD_LV2[main_rs][4]
+    # Release-tag token taken from the canonical deferred allow-list, so
+    # this file never spells one out.
+    tag = ACTIVE_RELEASE_NAME_RE.search(marker).group(0)
+    named = ACTIVE_RELEASE_NAME_RE.search(
+        RELEASE_NAME_DEFERRED_TO_MOD_LV2["src/parser.rs"][2]
+    ).group(0)
+    assert tag != named, "path-name cases need two distinct allow-list tokens"
 
     def check(root: Path, label: str, expected: str | None) -> None:
         errors = validate_active_release_names(root)
@@ -1454,7 +1460,6 @@ def run_active_release_name_self_test() -> None:
 
         # Path names are scanned like content: a content-clean file or
         # directory whose relative path carries a release marker fails.
-        named = "v" + "144"
         write(root, f"benches/example_{named}.rs", "fn main() {}\n")
         check(
             root,
