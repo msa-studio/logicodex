@@ -166,7 +166,7 @@ fn lower(source: &str) -> (LoweredModule, TypeRegistry) {
     let lexicon = Lexicon::from_path(&dict()).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();
@@ -226,7 +226,7 @@ fn codegen_lowered(
         !object.exists() && !object.with_extension("ll").exists(),
         "artifact paths must be clean before codegen"
     );
-    let result = codegen::compile_v130_lowered(
+    let result = codegen::compile_lowered(
         lowered,
         &object,
         &options(name),
@@ -240,7 +240,7 @@ fn codegen_lowered(
 
 /// Directly validate `lowered`, require rejection, and require codegen to fail
 /// with exactly those gate diagnostics and to write no object or IR. Because
-/// `compile_v130_lowered` reports this message only from the defensive gate
+/// `compile_lowered` reports this message only from the defensive gate
 /// step that precedes LLVM construction, equality proves pre-LLVM rejection.
 fn assert_codegen_fails_at_gate(
     name: &str,

@@ -109,7 +109,7 @@ fn literal_expr(literal: &str, ty: &str) -> Expr {
             .expect("load dictionary");
     let tokens = Lexer::new(&source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     for stmt in program.statements {

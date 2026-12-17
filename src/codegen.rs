@@ -519,31 +519,12 @@ pub fn wrap_width_int_type(context: &Context, bits: u32) -> Result<IntType<'_>> 
         })
 }
 
-/// Stable rejection for the retired plain-HIR codegen entry point.
-pub const PLAIN_HIR_CODEGEN_RETIRED: &str = "plain-HIR codegen entry `compile_v130` is retired: \
-     callable-bearing HIR requires frozen callable metadata; lower with \
-     `*_with_metadata` and call `compile_v130_lowered` with the `LoweredModule` artifact";
-
-/// Retired plain-HIR entry point. A bare `HirModule` carries no frozen
-/// callable metadata, so it is rejected before any LLVM construction instead
-/// of being compiled against an empty or reconstructed metadata map.
-pub fn compile_v130(
-    _hir_module: &crate::hir::HirModule,
-    _object_path: &Path,
-    _options: &CodegenOptions,
-    _callables: CallableRegistry,
-    _types: TypeRegistry,
-    _callable_names: HashMap<u32, String>,
-) -> Result<CodegenArtifact> {
-    Err(anyhow!(PLAIN_HIR_CODEGEN_RETIRED))
-}
-
 /// Canonical entry point for HIR-to-object compilation (.ldx -> object file).
 /// The frozen callable metadata, FFI registry, and capability policy are
 /// revalidated by `semantic_gate` immediately before LLVM construction; any
 /// semantic failure is fatal. LLVM call, spawn, constructor, and user-extern
 /// emission then consume the same frozen artifact.
-pub fn compile_v130_lowered(
+pub fn compile_lowered(
     lowered: &crate::hir::LoweredModule,
     object_path: &Path,
     options: &CodegenOptions,
@@ -551,7 +532,7 @@ pub fn compile_v130_lowered(
     types: TypeRegistry,
     policy: crate::ffi::CapabilityPolicy,
 ) -> Result<CodegenArtifact> {
-    compile_v130_lowered_with_gate(
+    compile_lowered_with_gate(
         lowered,
         object_path,
         options,
@@ -562,10 +543,10 @@ pub fn compile_v130_lowered(
     )
 }
 
-/// `compile_v130_lowered` with the I/O gate the production check used (A17-1).
+/// `compile_lowered` with the I/O gate the production check used (A17-1).
 /// The gate is only forwarded to the defensive revalidation; codegen decides
 /// nothing about I/O availability.
-pub fn compile_v130_lowered_with_gate(
+pub fn compile_lowered_with_gate(
     lowered: &crate::hir::LoweredModule,
     object_path: &Path,
     options: &CodegenOptions,
@@ -622,10 +603,10 @@ pub fn compile_v130_lowered_with_gate(
     for item in &hir_module.items {
         match &item.node {
             crate::hir::HirItem::Function(function) => {
-                compiler.declare_v130_function(function)?;
+                compiler.declare_hir_function(function)?;
             }
             crate::hir::HirItem::ExternFunction(extern_fn) => {
-                compiler.emit_v130_extern_function(extern_fn)?;
+                compiler.emit_hir_extern_function(extern_fn)?;
             }
             crate::hir::HirItem::Struct(_) | crate::hir::HirItem::Enum(_) => {}
         }
@@ -635,7 +616,7 @@ pub fn compile_v130_lowered_with_gate(
     for item in &hir_module.items {
         match &item.node {
             crate::hir::HirItem::Function(function) => {
-                compiler.emit_v130_function(function, options.target)?;
+                compiler.emit_hir_function(function, options.target)?;
             }
             crate::hir::HirItem::Enum(_) => {
                 eprintln!("logicodex: enum items are processed at semantic time");
@@ -788,7 +769,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// Declare a HIR function's LLVM signature and bind it to the exact frozen
     /// CallableId it carries, so forward and recursive calls resolve before
     /// any body is emitted.
-    fn declare_v130_function(
+    fn declare_hir_function(
         &mut self,
         function: &crate::hir::HirFunction,
     ) -> Result<FunctionValue<'ctx>> {
@@ -854,14 +835,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(func)
     }
 
-    fn emit_v130_function(
+    fn emit_hir_function(
         &mut self,
         function: &crate::hir::HirFunction,
         _target: CompilationTarget,
     ) -> Result<()> {
         use crate::hir::HirParam;
 
-        let func = self.declare_v130_function(function)?;
+        let func = self.declare_hir_function(function)?;
         let sret_struct = self.resolve_struct_llvm(function.return_type)?;
         let entry = self.context.append_basic_block(func, "entry");
         self.builder.position_at_end(entry);
@@ -1026,7 +1007,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Declare a HIR extern function in the LLVM module.
-    fn emit_v130_extern_function(
+    fn emit_hir_extern_function(
         &mut self,
         extern_fn: &crate::hir::HirExternFunction,
     ) -> Result<()> {
@@ -6353,7 +6334,7 @@ mod tests {
         }
     }
 
-    /// Emit a parameterless function named `f` through `emit_v130_function`
+    /// Emit a parameterless function named `f` through `emit_hir_function`
     /// on the native target; returns the emit result plus module verification
     /// and IR text.
     fn emit_fixture<F>(
@@ -6400,7 +6381,7 @@ mod tests {
         let mut compiler = LlvmCompiler::new(&context, "fallback_fixture")
             .with_callables(CallableRegistry::default(), types)
             .with_callable_signatures(HashMap::from([(callable, signature)]));
-        let result = compiler.emit_v130_function(&function, CompilationTarget::Native);
+        let result = compiler.emit_hir_function(&function, CompilationTarget::Native);
         let verify = compiler.module.verify().map_err(|e| e.to_string());
         let ir = compiler.module.print_to_string().to_string();
         (result, verify, ir)

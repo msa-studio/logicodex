@@ -1,7 +1,7 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 1 Micro-Benchmark: AST → HIR Lowering
+// Logicodex — Layer 1 Micro-Benchmark: AST → HIR Lowering
 //
-// Measures: Expression lowering from AST to HIR (v1.30)
+// Measures: Expression lowering from AST to HIR
 // Target: < 200ns mean, < 280ns p99
 // Architecture: HIR as intermediate between AST and LLVM
 // =========================================================================

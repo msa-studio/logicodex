@@ -3,7 +3,7 @@
 //
 // "The Sharded Deterministic Reactor Manifesto"
 //
-// Extends CapabilityTopology (v1.32) with Service Graph + Shard Mapping.
+// Extends CapabilityTopology with Service Graph + Shard Mapping.
 // This is the foundation — all reactor sharding depends on this topology.
 //
 // Principles:

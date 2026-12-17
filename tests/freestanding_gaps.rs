@@ -1,5 +1,5 @@
 // =========================================================================
-// Logicodex v1.44 — Freestanding Compiler: All 15 Gaps Resolved
+// Logicodex — Freestanding Compiler: All 15 Gaps Resolved
 //
 // G1:  Startup code (_start)                    src/os/startup.rs
 // G2:  Panic handler                             src/os/panic.rs

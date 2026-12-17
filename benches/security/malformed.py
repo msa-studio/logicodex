@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Logicodex v1.45 — Layer 4: Malformed Packet Injector
+Logicodex — Layer 4: Malformed Packet Injector
 
 Sends random/garbage data to test error handling.
 Expected: EPOLLERR → immediate connection cleanup, no crash.

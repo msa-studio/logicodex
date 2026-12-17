@@ -108,6 +108,16 @@ Diagnostic identity remains governed by `docs/governance/stage-b-diagnostic-iden
 
 LLVM is the sole production backend. No second backend or Stage C FFI contract is introduced by this candidate.
 
+## Exception OD-MOD-BC-A-MOD-1 (D-MOD-8) — 2026-12-17
+
+Owner-approved CPB-3 freeze exception for MOD-LV1 (and MOD-LV2) under `OD-MOD-BC-A-MOD-1`, Part II section 3 (D-MOD-8). Freeze rows touched by MOD-LV1:
+
+| Frozen item | Change |
+|---|---|
+| `logicodex::parser::CompilerPipeline` | Sole variant renamed `CompilerPipeline::V130` → `CompilerPipeline::Hir`. The type, `Default`, `FromStr` accepted spellings, and `Parser::with_pipeline(CompilerPipeline)` are unchanged. |
+
+No other frozen item changes. The `codegen::compile_v130*` renames and the deletion of `codegen::compile_v130` and `PLAIN_HIR_CODEGEN_RETIRED` are not frozen rows; they are listed in the MOD-LV1 owner card.
+
 ## Compatibility rules
 
 1. Listed public paths and signatures remain source-compatible through MOD-BC unless an owner-approved RFC supersedes this freeze.

@@ -160,7 +160,7 @@ run_gate \
 run_gate \
   freestanding_validator \
   python3 \
-    scripts/validators/tier_c_stress/validate_v144_freestanding.py
+    scripts/validators/tier_c_stress/validate_freestanding.py
 
 TEST_COUNT="$(
   grep -cE ': test$' "$LOG_DIR/test_inventory.log" ||

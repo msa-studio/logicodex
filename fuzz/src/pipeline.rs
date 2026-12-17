@@ -2,7 +2,7 @@
 //! previous one. Uses only `logicodex::...` and `std` (no `libfuzzer-sys`) so
 //! `tests/fuzz_pipeline_parity.rs` can include this exact file.
 //!
-//! Mirrors `v130_validate_file` in `src/main.rs`. It intentionally differs from
+//! Mirrors `validate_file` in `src/main.rs`. It intentionally differs from
 //! `logicodex check` in four ways (D24-5.3):
 //!   1. no module loading (no filesystem access from fuzz input);
 //!   2. no `validate_capabilities` (CLI-level, AST-only);
@@ -39,11 +39,11 @@ pub fn lex(src: &str) -> Result<Vec<Token>, String> {
         .map_err(|e| format!("{e:?}"))
 }
 
-/// Lex, then parse with the V130 pipeline.
+/// Lex, then parse with the HIR pipeline.
 pub fn parse(src: &str) -> Result<logicodex::ast::Program, String> {
     let tokens = lex(src)?;
     Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .map_err(|e| format!("{e:?}"))
 }

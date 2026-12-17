@@ -1,6 +1,6 @@
 #!/bin/bash
 # =========================================================================
-# Logicodex v1.45 — Layer 2: Reactor Throughput Runner
+# Logicodex — Layer 2: Reactor Throughput Runner
 #
 # Runs echo_server + flood_client across 1/2/4/8 cores.
 # Measures PPS scaling efficiency.
@@ -22,7 +22,7 @@ RESULTS_DIR="${RESULTS_DIR:-../results/reactor}"
 HOST="127.0.0.1"
 BASE_PORT=29999
 
-echo "=== Logicodex v1.45 — Reactor Throughput Benchmark ==="
+echo "=== Logicodex — Reactor Throughput Benchmark ==="
 echo "Duration per test: ${DURATION}s"
 echo "Payload size: ${PAYLOAD}B"
 echo ""

@@ -258,7 +258,7 @@ fn parse_source(source: &str) -> Result<logicodex::ast::Program, String> {
         .tokenize()
         .map_err(|e| format!("{e}"))?;
     Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .map_err(|e| format!("{e}"))
 }

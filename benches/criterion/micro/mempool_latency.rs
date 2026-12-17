@@ -1,7 +1,7 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 1 Micro-Benchmark: MemoryPool Latency
+// Logicodex — Layer 1 Micro-Benchmark: MemoryPool Latency
 //
-// Measures: Bump allocator acquire/release (v1.44 G4)
+// Measures: Bump allocator acquire/release
 // Target: < 20ns mean, < 30ns p99
 // Architecture: Bump allocator with atomic CAS
 // =========================================================================

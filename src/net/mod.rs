@@ -12,9 +12,9 @@
 //   Reactor (epoll)          → Event dispatcher
 //   Connection (RAII)        → Auto-cleanup, no socket leaks
 //
-// Phase 1 (v1.33.0): Single-threaded Reactor + RAII Connection
-// Phase 2 (v1.33.0): Buffer budgeting + Taint state machine
-// Phase 3 (v1.34.0): Sharded multi-core
+// Phase 1: Single-threaded Reactor + RAII Connection
+// Phase 2: Buffer budgeting + Taint state machine
+// Phase 3: Sharded multi-core
 // =========================================================================
 
 pub mod affinity;

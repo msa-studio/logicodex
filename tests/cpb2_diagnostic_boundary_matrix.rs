@@ -394,7 +394,7 @@ fn lower_artifact(source: &str) -> (logicodex::hir::LoweredModule, TypeRegistry)
         .tokenize()
         .expect("tokenize");
     let program = logicodex::parser::Parser::new(tokens)
-        .with_pipeline(logicodex::parser::CompilerPipeline::V130)
+        .with_pipeline(logicodex::parser::CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();

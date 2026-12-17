@@ -1,7 +1,7 @@
 // =========================================================================
-// Logicodex v1.45 — Layer 1 Micro-Benchmark: Door (Channel) Latency
+// Logicodex — Layer 1 Micro-Benchmark: Door (Channel) Latency
 //
-// Measures: Channel<T> send and receive overhead (v1.30 zero-copy)
+// Measures: Channel<T> send and receive overhead (zero-copy)
 // Target: < 100ns mean, < 120ns p99 for both send and recv
 // Architecture: Actor-model concurrency — zero-copy ownership transfer
 // =========================================================================

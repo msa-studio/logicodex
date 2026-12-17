@@ -171,7 +171,7 @@ pub fn pass1_predeclare(program: &Program) -> Result<MetadataGraph, SemanticErro
 
 /// Analyzes and "compiles" each function individually.
 /// In full implementation, this would emit LLVM IR and drop the function AST.
-/// For v1.31.0-alpha, we run semantic analysis and mark the function as done.
+/// Currently, we run semantic analysis and mark the function as done.
 pub fn pass2_streaming(
     program: &Program,
     graph: &mut MetadataGraph,

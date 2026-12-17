@@ -14,15 +14,15 @@ fn canonical_semantic_authority_is_explicit() {
         "codegen must retain its defensive semantic boundary"
     );
     assert!(
-        main_source.contains("codegen::compile_v130_lowered")
+        main_source.contains("codegen::compile_lowered")
             && main_source.contains(".check_lowered_module(&lowered)")
-            && !main_source.contains("codegen::compile_v130("),
+            && !main_source.contains("codegen::compile("),
         "production codegen must route through the frozen lowered artifact"
     );
     assert!(
-        codegen_source.contains("Err(anyhow!(PLAIN_HIR_CODEGEN_RETIRED))")
+        !codegen_source.contains("PLAIN_HIR_CODEGEN_RETIRED")
             && !codegen_source.contains("Non-fatal: continue codegen"),
-        "retired plain-HIR codegen must fail closed and gate failures must be fatal"
+        "plain-HIR codegen entry must stay deleted and gate failures must be fatal"
     );
     assert!(
         gate_source.contains("ACTIVE / CANONICAL MEANING AUTHORITY"),

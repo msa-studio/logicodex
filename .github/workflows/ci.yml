@@ -50,7 +50,7 @@ jobs:
           grep -Fq 'release-build:' .github/workflows/ci.yml
           grep -Fq 'make boot-evidence' scripts/dev/verify_full_integrity.sh
           grep -Fq 'make boot-e2e' scripts/dev/verify_full_integrity.sh
-          grep -Fq 'validate_v144_freestanding.py' scripts/dev/verify_full_integrity.sh
+          grep -Fq 'validate_freestanding.py' scripts/dev/verify_full_integrity.sh
           grep -Fq 'verify_stdlib_stage0.sh' scripts/dev/verify_full_integrity.sh
           grep -Fq 'verify_cpb_self_hosting_runway.sh' scripts/dev/verify_full_integrity.sh
           grep -Fq 'verify_architecture_change_control.sh' scripts/dev/verify_full_integrity.sh
@@ -300,7 +300,7 @@ jobs:
         # boots in QEMU, asserts the program's own output (10 20 55 17 36).
         run: make boot-e2e
       - name: Freestanding capability validator
-        run: python3 scripts/validators/tier_c_stress/validate_v144_freestanding.py
+        run: python3 scripts/validators/tier_c_stress/validate_freestanding.py
 
   fuzz-smoke:
     name: Fuzz smoke (V1)

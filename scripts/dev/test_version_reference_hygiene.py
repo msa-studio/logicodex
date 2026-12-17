@@ -7,16 +7,22 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from unittest import mock
 
+import verify_version_reference_hygiene
 from verify_version_reference_hygiene import (
+    ACTIVE_RELEASE_NAME_RE,
     LLVM_INSTALL_SCRIPT,
     LLVM_LOCK,
+    RELEASE_NAME_DEFERRED_TO_MOD_LV2,
     RELEASE_WORKFLOW,
     ValidationError,
+    validate_active_release_names,
     validate_repository,
 )
 from version_reference_hygiene_runtime import (
     APPROVED_LLVM_MAJOR,
+    validate_active_runtime_labels,
     APPROVED_RUST_MINOR,
     RETIRED_LLVM_MAJOR,
     RETIRED_RUST_MINOR,
@@ -65,6 +71,22 @@ def write(
         text,
         encoding="utf-8",
     )
+
+
+def write_deferred(root: Path, omit: tuple[str, ...] = ()) -> None:
+    """Write every file holding RELEASE_NAME_DEFERRED_TO_MOD_LV2 lines."""
+
+    for relative, lines in RELEASE_NAME_DEFERRED_TO_MOD_LV2.items():
+        body = "".join(line + "\n" for line in lines if line not in omit)
+
+        if relative == "src/main.rs":
+            body = (
+                'env!("CARGO_PKG_VERSION");\n' * 3
+                + "CompilerPipeline::Hir\n"
+                + body
+            )
+
+        write(root, relative, body)
 
 
 def git(root: Path, *args: str) -> str:
@@ -154,16 +176,7 @@ def create_fixture(root: Path) -> None:
             + description,
         )
 
-    write(
-        root,
-        "src/main.rs",
-        'env!("CARGO_PKG_VERSION");\n'
-        'env!("CARGO_PKG_VERSION");\n'
-        'env!("CARGO_PKG_VERSION");\n'
-        'default_value = "v1.30"\n'
-        'name = "v130-check"\n'
-        "CompilerPipeline::V130\n",
-    )
+    write_deferred(root)
 
     write(
         root,
@@ -277,14 +290,14 @@ def create_runtime_fixture(root: Path) -> None:
         write(
             root,
             relative,
-            "// Historical milestone v1.39 is allowed.\n"
+            "// Historical milestone is allowed.\n"
             'eprintln!("logicodex: active runtime text");\n',
         )
 
     write(
         root,
         "src/tier2/capability_ir.rs",
-        "// Historical milestone v1.35 is allowed.\n"
+        "// Historical milestone is allowed.\n"
         'env!("CARGO_PKG_VERSION");\n'
         'env!("CARGO_PKG_VERSION");\n',
     )
@@ -292,7 +305,7 @@ def create_runtime_fixture(root: Path) -> None:
     write(
         root,
         "src/tier2/ctl_mapper.rs",
-        "// Historical milestone v1.36 is allowed.\n"
+        "// Historical milestone is allowed.\n"
         'env!("CARGO_PKG_VERSION");\n'
         'env!("CARGO_PKG_VERSION");\n',
     )
@@ -387,7 +400,7 @@ def run_self_test() -> None:
 
         main.write_text(
             valid_main.replace(
-                'default_value = "v1.30"\n',
+                'default_value = "v1.30",\n',
                 "",
             ),
             encoding="utf-8",
@@ -397,6 +410,20 @@ def run_self_test() -> None:
             "compatibility_selector_removed",
             root,
             "compatibility marker missing",
+        )
+
+        main.write_text(
+            valid_main.replace(
+                "CompilerPipeline::Hir\n",
+                "",
+            ),
+            encoding="utf-8",
+        )
+
+        expect_failure(
+            "compatibility_pipeline_marker_removed",
+            root,
+            "compatibility marker missing: CompilerPipeline::Hir",
         )
 
         main.write_text(
@@ -485,7 +512,14 @@ def run_runtime_self_test() -> None:
             encoding="utf-8",
         )
 
-        validate_repository(root)
+        # The runtime-label check alone tolerates the comment; the active
+        # release-name rule (MOD-LV1) rejects it.
+        validate_active_runtime_labels(root)
+        expect_failure(
+            "runtime_historical_comment_release_tagged",
+            root,
+            "release-tagged identifier in active code",
+        )
         print(
             "self_test_runtime_historical_comment_allowed="
             "PASS"
@@ -1280,8 +1314,184 @@ def run_llvm_pin_self_test() -> None:
     print("llvm_pin_contract_self_test=PASS")
 
 
+def run_active_release_name_self_test() -> None:
+    """Release-tagged identifiers fail closed outside exact deferred lines."""
+
+    main_rs = "src/main.rs"
+    pins = "tests/fixtures/nr3_m2/render_pins.json"
+    pin_line = RELEASE_NAME_DEFERRED_TO_MOD_LV2[pins][0]
+    marker = RELEASE_NAME_DEFERRED_TO_MOD_LV2[main_rs][4]
+    # Release-tag token taken from the canonical deferred allow-list, so
+    # this file never spells one out.
+    tag = ACTIVE_RELEASE_NAME_RE.search(marker).group(0)
+    named = ACTIVE_RELEASE_NAME_RE.search(
+        RELEASE_NAME_DEFERRED_TO_MOD_LV2["src/parser.rs"][2]
+    ).group(0)
+    assert tag != named, "path-name cases need two distinct allow-list tokens"
+
+    def check(root: Path, label: str, expected: str | None) -> None:
+        errors = validate_active_release_names(root)
+
+        if expected is None:
+            if errors:
+                raise RuntimeError(f"{label}: unexpected {errors}")
+        elif not any(expected in error for error in errors):
+            raise RuntimeError(f"{label}: expected {expected!r}, got {errors}")
+
+    def mutate(root: Path, relative: str, old: str, new: str) -> str:
+        path = root / relative
+        text = path.read_text(encoding="utf-8")
+
+        if old not in text:
+            raise RuntimeError(f"mutation anchor missing: {old!r}")
+
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        return text
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+
+        write(root, "src/lib.rs", "fn compile_lowered() {}\n")
+        write_deferred(root)
+        check(root, "exact_deferred_set", None)
+
+        write(root, "tests/a.rs", "// Logicodex v1.45 header\n")
+        check(root, "tagged_comment", "tests/a.rs:1")
+        write(root, "tests/a.rs", "// current behavior\n")
+        check(root, "clean_tree", None)
+
+        for index, text in enumerate(
+            (
+                f"fn compile_{tag}_lowered() {{}}\n",
+                f"let p = CompilerPipeline::{tag.upper()};\n",
+                f"V{tag[1:]}Check {{\n",
+                "// v1.34.0 note\n",
+                "// v1_30 note\n",
+                f"fn compile{tag.upper()}Pipeline() {{}}\n",
+                f"fn legacy{tag}_check() {{}}\n",
+            )
+        ):
+            write(root, f"benches/b{index}.rs", text)
+            check(root, f"forbidden_{index}", f"benches/b{index}.rs:1")
+            (root / f"benches/b{index}.rs").unlink()
+
+        # LLVM/toolchain versions and governance IDs are not release tags.
+        write(root, "src/ok.rs", "// LLVM 23.1.7, OD-MOD-BC-A-MOD-1, D-MOD-8\n")
+        check(root, "llvm_and_governance_ids", None)
+        (root / "src/ok.rs").unlink()
+
+        # Extra occurrence of an allowed line, and byte-level near misses.
+        original = mutate(root, main_rs, marker, marker + "\n" + marker)
+        check(root, "duplicate_marker", "src/main.rs:")
+        (root / main_rs).write_text(original, encoding="utf-8")
+        for label, near in (
+            ("indentation", marker.strip()),
+            ("trailing_space", marker + " "),
+            ("changed_text", marker.replace("check", "chec")),
+        ):
+            mutate(root, main_rs, marker, near)
+            check(root, f"near_miss_{label}", "src/main.rs")
+            check(root, f"near_miss_{label}_stale", "stale release-name")
+            (root / main_rs).write_text(original, encoding="utf-8")
+
+        # Duplicate exception counts: the two `--pipeline` lines are
+        # allowed exactly twice each (`compile` and `check`).
+        default_line = RELEASE_NAME_DEFERRED_TO_MOD_LV2[main_rs][0]
+        original = mutate(
+            root, main_rs, default_line, default_line + "\n" + default_line
+        )
+        check(root, "duplicate_count_over", "src/main.rs:")
+        (root / main_rs).write_text(original, encoding="utf-8")
+        mutate(root, main_rs, default_line + "\n", "")
+        check(root, "duplicate_count_under", "(expected 2, found 1)")
+        (root / main_rs).write_text(original, encoding="utf-8")
+        check(root, "duplicate_count_restored", None)
+
+        # An embedded marker does not borrow an exact allow-list entry
+        # from a different path.
+        write(root, "src/other.rs", "x" + marker.strip() + "\n")
+        check(root, "embedded_marker_other_path", "src/other.rs:1")
+        (root / "src/other.rs").unlink()
+
+        # Allowed line in another path, even in the same directory.
+        write(root, "src/other.rs", marker + "\n")
+        check(root, "marker_in_other_path", "src/other.rs:1")
+        (root / "src/other.rs").unlink()
+
+        # Stale exceptions: a missing or under-counted entry fails.
+        for relative, lines in RELEASE_NAME_DEFERRED_TO_MOD_LV2.items():
+            for line in set(lines):
+                write_deferred(root, omit=(line,))
+                check(root, f"stale_{relative}", f"{relative}: stale")
+        write_deferred(root)
+        (root / pins).unlink()
+        check(root, "stale_missing_file", f"{pins}: stale")
+        write_deferred(root)
+        check(root, "restored", None)
+
+        # Diagnostic fixture: exact path and exact line only.
+        mutate(root, pins, "Expected", "Expect")
+        check(root, "fixture_near_line", pins)
+        write_deferred(root)
+        write(root, "tests/fixtures/nr3_m2/other.json", pin_line + "\n")
+        check(root, "fixture_same_dir_other_file", "other.json:1")
+        (root / "tests/fixtures/nr3_m2/other.json").unlink()
+        write(root, "tests/fixtures/render_pins.json", pin_line + "\n")
+        check(root, "fixture_other_dir", "tests/fixtures/render_pins.json:1")
+        (root / "tests/fixtures/render_pins.json").unlink()
+
+        # An unreadable file fails closed (dangling symlink: portable,
+        # unlike chmod when running as root).
+        (root / "src/dangling.rs").symlink_to(root / "src/missing.rs")
+        check(root, "unreadable_file", "src/dangling.rs: release-name scan")
+        (root / "src/dangling.rs").unlink()
+        check(root, "unreadable_file_cleared", None)
+
+        # A traversal failure is reported, not skipped.
+        def failing_walk(top, onerror=None, **kwargs):
+            if onerror is not None:
+                onerror(OSError(13, "Permission denied", str(Path(top) / "sub")))
+            return iter(())
+
+        with mock.patch.object(
+            verify_version_reference_hygiene.os, "walk", failing_walk
+        ):
+            check(root, "traversal_failure", "src/sub: release-name scan")
+
+        # Path names are scanned like content: a content-clean file or
+        # directory whose relative path carries a release marker fails.
+        write(root, f"benches/example_{named}.rs", "fn main() {}\n")
+        check(
+            root,
+            "tagged_file_name",
+            f"benches/example_{named}.rs: release-tagged path name",
+        )
+        (root / f"benches/example_{named}.rs").unlink()
+
+        write(root, f"fuzz/legacy_{tag}/case.rs", "fn main() {}\n")
+        check(
+            root,
+            "tagged_directory_name",
+            f"fuzz/legacy_{tag}: release-tagged path name",
+        )
+        (root / f"fuzz/legacy_{tag}/case.rs").unlink()
+        check(root, "tagged_empty_directory_name", f"fuzz/legacy_{tag}:")
+        (root / f"fuzz/legacy_{tag}").rmdir()
+        check(root, "tagged_path_names_cleared", None)
+
+        # Keep-list paths are outside the scanned directories.
+        write(root, "docs/archive/old.md", "v1.30 history\n")
+        write(root, "scripts/_archive/old.py", "v1.30 history\n")
+        write(root, "spec/v1.30.0-alpha/spec.md", "v1.30 history\n")
+        write(root, "CHANGELOG.md", "v1.30 history\n")
+        check(root, "keep_list_paths", None)
+
+    print("active_release_name_self_test=PASS")
+
+
 def main() -> int:
     run_self_test()
+    run_active_release_name_self_test()
     run_runtime_self_test()
     run_toolchain_self_test()
     run_release_workflow_self_test()

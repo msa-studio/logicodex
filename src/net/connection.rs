@@ -296,7 +296,7 @@ impl std::fmt::Display for ConnectionError {
 impl std::error::Error for ConnectionError {}
 
 // ─── Helper ───
-/// Historical provenance: monotonic timestamp uses clock_gettime since the v1.37 implementation milestone.
+/// Historical provenance: monotonic timestamp uses clock_gettime since its original implementation.
 fn now_ms() -> u64 {
     crate::os::syscall::clock_gettime_monotonic_ms()
 }

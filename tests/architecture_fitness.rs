@@ -695,7 +695,7 @@ fn scc_and_reciprocal_helpers() {
 }
 
 /// CLI wiring proof used by the equivalence harness is checked here too: the
-/// `check` arm must call `v130_validate_file`, which must end in the canonical
+/// `check` arm must call `validate_file`, which must end in the canonical
 /// semantic gate.
 #[test]
 fn check_arm_reaches_semantic_gate() {
@@ -705,11 +705,8 @@ fn check_arm_reaches_semantic_gate() {
         .nth(1)
         .expect("check arm");
     let arm = arm.split("Some(Commands::Test").next().unwrap();
-    assert!(arm.contains("v130_validate_file("));
-    let body = main
-        .split("fn v130_validate_file(")
-        .nth(1)
-        .expect("validator");
+    assert!(arm.contains("validate_file("));
+    let body = main.split("fn validate_file(").nth(1).expect("validator");
     let body = body.split("\nfn ").next().unwrap();
     let ctx = body
         .find("semantic_gate::SemanticContext")

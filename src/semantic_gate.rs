@@ -4254,7 +4254,7 @@ mod tests {
             .expect("load dictionary");
         let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
         let program = Parser::new(tokens)
-            .with_pipeline(CompilerPipeline::V130)
+            .with_pipeline(CompilerPipeline::Hir)
             .parse()
             .expect("parse");
         let mut types = TypeRegistry::new();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Logicodex v1.45 — Layer 4: SYN Flood / Connection Flood Simulator
+Logicodex — Layer 4: SYN Flood / Connection Flood Simulator
 
 Tests backpressure under rapid connection open/close.
 Expected: Backpressure triggers (Block/DropOldest) before resource exhaustion.

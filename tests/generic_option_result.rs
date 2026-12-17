@@ -473,7 +473,7 @@ fn mask_spans(dump: &str) -> String {
 fn hir_dump(source: &str, lexicon: &Lexicon) -> String {
     let tokens = Lexer::new(source, lexicon).tokenize().expect("lex");
     let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::V130)
+        .with_pipeline(CompilerPipeline::Hir)
         .parse()
         .expect("parse");
     let mut symbols = SymbolTable::default();

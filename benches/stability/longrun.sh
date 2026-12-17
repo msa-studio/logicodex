@@ -1,6 +1,6 @@
 #!/bin/bash
 # =========================================================================
-# Logicodex v1.45 — Layer 3: Long-Running Stability Test
+# Logicodex — Layer 3: Long-Running Stability Test
 #
 # Runs the compiler + a test program for extended duration while
 # monitoring RSS memory. Tests 1h, 6h, and 24h durations.
@@ -26,7 +26,7 @@ case "${DURATION_ARG}" in
     *) echo "Invalid duration: ${DURATION_ARG}. Use: 1h, 6h, or 24h"; exit 1 ;;
 esac
 
-echo "=== Logicodex v1.45 — Long-Run Stability Test ==="
+echo "=== Logicodex — Long-Run Stability Test ==="
 echo "Duration: ${DURATION_ARG} (${DURATION_SEC}s)"
 echo "Test program: ${TEST_PROG}"
 echo "Target: ΔRSS ≤ 0KB (zero memory creep)"

@@ -1,5 +1,5 @@
 // =========================================================================
-// Logicodex v1.32.0-alpha — Static Capability Fabric Tests
+// Logicodex — Static Capability Fabric Tests
 //
 // Tests: GateRef, GateType, GateContract, CapabilityTopology,
 //        TopologyVerifyResult, CapabilityDiff

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 import json
 import os
@@ -1122,6 +1123,132 @@ def validate_release_workflow(root: Path) -> list[str]:
     return errors
 
 
+ACTIVE_RELEASE_NAME_DIRS = ("src", "tests", "benches", "fuzz")
+
+# No leading boundary: markers embedded after letters or digits
+# (`compileV130Pipeline`, `legacyv130_check`) are release-tagged too.
+ACTIVE_RELEASE_NAME_RE = re.compile(
+    r"v(?:1[._]?[0-9]{2}|[0-9]{3})(?![0-9])",
+    re.IGNORECASE,
+)
+
+# OD-MOD-BC-LV1-CLI-MARKERS-01: removed by MOD-LV2; every entry must be deleted there.
+# Exact lines (indentation included, matched byte for byte). An entry is
+# allowed once per listing; an absent entry is a stale exception and fails.
+_PIPELINE_ARG_LINES = (
+    '            default_value = "v1.30",',
+    '            help = "Compatibility selector: v1.30 (canonical name) '
+    "or v1.21 (deprecated alias); both use the single HIR engine"
+    '"',
+)
+RELEASE_NAME_DEFERRED_TO_MOD_LV2: dict[str, tuple[str, ...]] = {
+    "src/main.rs": (
+        # `compile` and `check` each carry the `--pipeline` argument.
+        _PIPELINE_ARG_LINES[0],
+        _PIPELINE_ARG_LINES[1],
+        _PIPELINE_ARG_LINES[0],
+        _PIPELINE_ARG_LINES[1],
+        '        name = "v130-check",',
+        '        about = "Run the compatibility subsystem self-check '
+        '(legacy command name: v130-check)"',
+    ),
+    "src/parser.rs": (
+        '            "v1.30" | "V130" | "130" => Ok(CompilerPipeline::Hir),',
+        "            // `v1.21` is a deprecated alias; there is now a "
+        "single engine.",
+        '            "v1.21" | "V121" | "121" => Ok(CompilerPipeline::Hir),',
+    ),
+    "tests/fixtures/nr3_m2/render_pins.json": (
+        '      "en": "unrecognized pipeline: <pipeline>. '
+        'Expected: v1.30"',
+    ),
+}
+
+
+def validate_active_release_names(root: Path) -> list[str]:
+    """Reject release-tagged identifiers in active code, tests, benches, fuzz."""
+
+    errors: list[str] = []
+    used: dict[str, Counter[bytes]] = {
+        relative: Counter()
+        for relative in RELEASE_NAME_DEFERRED_TO_MOD_LV2
+    }
+
+    for directory in ACTIVE_RELEASE_NAME_DIRS:
+        base = root / directory
+
+        if not base.is_dir():
+            continue
+
+        def walk_failed(error: OSError) -> None:
+            errors.append(
+                f"{Path(error.filename or base).relative_to(root).as_posix()}: "
+                f"release-name scan could not traverse: {error.strerror}"
+            )
+
+        for current, dirs, files in os.walk(base, onerror=walk_failed):
+            dirs[:] = [name for name in dirs if name != "target"]
+
+            for name in (*dirs, *files):
+                if ACTIVE_RELEASE_NAME_RE.search(name):
+                    errors.append(
+                        f"{(Path(current) / name).relative_to(root).as_posix()}: "
+                        "release-tagged path name in active code"
+                    )
+
+            for name in files:
+                path = Path(current) / name
+                relative = path.relative_to(root).as_posix()
+                permitted = Counter(
+                    line.encode("utf-8")
+                    for line in RELEASE_NAME_DEFERRED_TO_MOD_LV2.get(
+                        relative,
+                        (),
+                    )
+                )
+
+                try:
+                    data = path.read_bytes()
+                except OSError as error:
+                    errors.append(
+                        f"{relative}: release-name scan could not read "
+                        f"file: {error.strerror}"
+                    )
+                    continue
+
+                for number, line in enumerate(
+                    data.split(b"\n"),
+                    1,
+                ):
+                    text = line.decode("utf-8", errors="replace")
+
+                    if not ACTIVE_RELEASE_NAME_RE.search(text):
+                        continue
+
+                    if permitted[line] > 0:
+                        permitted[line] -= 1
+                        used[relative][line] += 1
+                        continue
+
+                    errors.append(
+                        f"{relative}:{number}: release-tagged "
+                        f"identifier in active code: {text.strip()!r}"
+                    )
+
+    for relative, lines in RELEASE_NAME_DEFERRED_TO_MOD_LV2.items():
+        for line, count in Counter(
+            entry.encode("utf-8") for entry in lines
+        ).items():
+            if used[relative][line] != count:
+                errors.append(
+                    f"{relative}: stale release-name exception "
+                    f"(expected {count}, found {used[relative][line]}): "
+                    f"{line.decode('utf-8')!r}"
+                )
+
+    return errors
+
+
 def validate_repository(
     root: Path,
     base_sha: str | None = None,
@@ -1141,6 +1268,7 @@ def validate_repository(
     errors.extend(validate_release_workflow(root))
     errors.extend(validate_llvm_lock(root))
     errors.extend(validate_ci_workflow(root))
+    errors.extend(validate_active_release_names(root))
 
     try:
         runtime_summary = (
@@ -1186,7 +1314,7 @@ def validate_repository(
     compatibility_markers = (
         'default_value = "v1.30"',
         'name = "v130-check"',
-        "CompilerPipeline::V130",
+        "CompilerPipeline::Hir",
     )
 
     for marker in compatibility_markers:

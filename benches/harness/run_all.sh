@@ -1,6 +1,6 @@
 #!/bin/bash
 # =========================================================================
-# Logicodex v1.45 — Benchmark Harness: Run All 4 Layers
+# Logicodex — Benchmark Harness: Run All 4 Layers
 #
 # Convenience script that runs all benchmarks and compares against
 # the gold standard (benches/BASELINE.json).
@@ -23,7 +23,7 @@ for arg in "$@"; do
 done
 
 echo "========================================================================="
-echo "  Logicodex v1.45 — Quantitative Benchmark Suite"
+echo "  Logicodex — Quantitative Benchmark Suite"
 echo "========================================================================="
 echo ""
 

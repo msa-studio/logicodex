@@ -16,12 +16,12 @@ use thiserror::Error;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompilerPipeline {
     /// The one engine: full grammar + HIR lowering.
-    V130,
+    Hir,
 }
 
 impl Default for CompilerPipeline {
     fn default() -> Self {
-        CompilerPipeline::V130
+        CompilerPipeline::Hir
     }
 }
 
@@ -30,9 +30,9 @@ impl std::str::FromStr for CompilerPipeline {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "v1.30" | "V130" | "130" => Ok(CompilerPipeline::V130),
+            "v1.30" | "V130" | "130" => Ok(CompilerPipeline::Hir),
             // `v1.21` is a deprecated alias; there is now a single engine.
-            "v1.21" | "V121" | "121" => Ok(CompilerPipeline::V130),
+            "v1.21" | "V121" | "121" => Ok(CompilerPipeline::Hir),
             _ => Err(crate::messages::render_pair(
                 "parser.unrecognized_pipeline",
                 &[("pipeline", s.to_string())],
