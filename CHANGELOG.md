@@ -11,7 +11,7 @@
 
 ### Added
 
-- MOD-03 (`OD-MOD-BC-03-QUARANTINE-01`, 2026-12-18). Moved the 12 never-compiled files `src/net/*.rs` and `src/os/{interrupts,source_provider}.rs` to `research/quarantine/` (manifest in its README); repointed freestanding evidence, NR-3 scope, hygiene runtime surfaces and CODEOWNERS. No lifecycle status, count or catalog key changes; deletion needs a separate owner decision.
+- MOD-03 (`OD-MOD-BC-03-QUARANTINE-01`, 2026-12-18). Moved the 12 never-compiled files `src/net/*.rs` and `src/os/{interrupts,source_provider}.rs` to `research/quarantine/` (manifest in its README); repointed freestanding evidence and CODEOWNERS, removed `src/net` from NR-3 production scope, and dropped the four quarantined files from hygiene runtime surfaces. No lifecycle status, count or catalog key changes; deletion needs a separate owner decision.
 
 - LEX-R1 roadmap amendment (2026-12-17, owner directive `OD-LEX-BC-01`). Placed LEX-BC (language expressiveness) and NCL-BC (native core library qualification) permanently between MOD-BC and Stage C in the master roadmap. This is a docs-only placement: MOD-BC remains active; LEX-BC/NCL-BC are not authorized; no implementation, hotfix, release or Stage B audit reopening is implied.
 
