@@ -15,7 +15,7 @@
     {
       "pr": 0,
       "commit": "pending",
-      "reason": "MOD-LV1 (OD-MOD-BC-A-MOD-1, D-MOD-8): follow the legacy release-name renames in the source-proof strings (v130_validate_file -> validate_file, format_v130_diagnostic -> format_diagnostic, CompilerPipeline::V130 -> CompilerPipeline::Hir); no change to captured records",
+      "reason": "MOD-LV1 (OD-MOD-BC-A-MOD-1, D-MOD-8; OD-MOD-BC-LV1-FINAL-GATES-01): follow the legacy release-name renames in the source-proof strings (v130_validate_file -> validate_file, format_v130_diagnostic -> format_diagnostic, CompilerPipeline::V130 -> CompilerPipeline::Hir); the approved bounded capture change updates gate_proof in exactly 92 gate_check records",
       "files": [
         "tests/mod_bc_equivalence.rs",
         "tests/support/mod_bc_capture.inc"
