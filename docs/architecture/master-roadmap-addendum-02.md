@@ -1,6 +1,8 @@
 # Master Roadmap Addendum 02 — LEX-BC placement
 
 Status: Approved amendment — folded into `master-roadmap.md`
+Amends: [`master-roadmap.md`](master-roadmap.md)
+Baseline: `origin/main` at `58b4f6411dbb936f0cfd3ce46b4962e82053d432` (merge of PR #203, MOD-02b)
 Owner: `adyabd79`
 Decision: `OD-LEX-BC-01`
 Recorded: 2026-12-17

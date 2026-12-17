@@ -4,7 +4,7 @@ Status: Active long-term direction
 Owner: Mohamad Supardi Abdul (Chief Architect, MSA Studio)
 Recorded: 2026-11-27
 Amended: 2026-12-01 (Addendum 01, [`master-roadmap-addendum-01.md`](master-roadmap-addendum-01.md))
-Amended: 2026-12-17 (Addendum 02, LEX-BC placement)
+Amended: 2026-12-17 (Addendum 02, LEX-BC placement, [`master-roadmap-addendum-02.md`](master-roadmap-addendum-02.md))
 Baseline: `origin/main` at `1c51c2c` (merge of PR #117, CPB-2S and Stage A closed)
 Scope: Logicodex Community compiler, standard library, tooling and runtime profiles
 
@@ -68,7 +68,8 @@ section only orients readers.
   qualification, not a release.
 - **Stage B / CPB-2L:** `CLOSED` for the owner-approved implemented boundary; MEM-B and CPB-3 closure records are canonical. MOD-BC is the next gated milestone after post-merge verification. Planning and
   implementation are authorized only through a separate bounded PR
-  (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2 remains open until CPB-2L closes.
+  (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2
+  remains open until CPB-2L closes.
 - **Inter-stage placement:** MOD-BC remains the active milestone under `current-authority.md`. LEX-BC and NCL-BC are placed after MOD-BC and before Stage C in section 6.1; neither is authorized.
 - **Stage B design input:** `rfc-f64-typed-input-foundation.md` records an
   owner-approved F64 typed-input design contract with implementation
