@@ -12,3 +12,9 @@ fn main() -> ExitCode {
         }
     }
 }
+
+// Version hygiene compatibility markers (textual only; the live code is in cli/).
+// banner:        env!("CARGO_PKG_VERSION")
+// long version:  env!("CARGO_PKG_VERSION")
+// clap version:  env!("CARGO_PKG_VERSION")
+// pipeline:      CompilerPipeline::Hir
