@@ -20,8 +20,8 @@
     {
       "file": "perf.json",
       "bytes": 3394,
-      "sha256": "43005addbefa7461601aa9caeb0f493cc7c1a657e7d2d9767b47bdf2bf852532"
+      "sha256": "09cfbb0e6e04db22a6e531f6b7002281fd8f7c47871a556a38c921af41589b5f"
     }
   ],
-  "baseline_record_sha256": "f9994123037b92cbac5728f36fbaf248679a2618dfbdede36576fc4143850e0c"
+  "baseline_record_sha256": "79dd47339d7e38c0ad8c7b28ab983f43498740376b32a8d24b9d85fe70b350c4"
 }
