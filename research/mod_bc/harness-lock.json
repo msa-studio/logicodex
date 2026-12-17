@@ -8,7 +8,7 @@
     "scripts/dev/install_llvm_pinned.sh": "00581fe81e2c3fae551ffaf4abb7f99064268304634c35c8d43a06066a617368",
     "scripts/dev/mod_bc_baseline.sh": "80b9ef9414023cec6df96ae922d36639567e1abf134eb3577959daf793687478",
     "tests/mod_bc_equivalence.rs": "4ef2f9145b064f11c91debcbda8b82219c847364b2e69a8061106e15c71c02e9",
-    "tests/support/mod_bc_capture.inc": "c0996d407b122ab0538a4515d46f6d5a6bd8359aacf66a1c35af0f2eb5990a2e",
+    "tests/support/mod_bc_capture.inc": "a7dd5f7112e7359bec15dcb3cb7183db22eaf78c0674bbb4008446637662ab32",
     "toolchain/llvm.lock.json": "9b6080ab40f1ce195265c1835788e7f1d9566282e95278bfe50ff17632a83906"
   },
   "updates": [
