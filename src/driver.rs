@@ -5,6 +5,7 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
+use crate as logicodex;
 use crate::{
     ast, codegen, ffi, hir, layout, lexer, lod, messages, module_loader, os, parser, semantic_gate,
     span, types,
@@ -872,7 +873,7 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
             ..
         } = stmt
         {
-            match crate::tier2::gate::GateRef::parse(req) {
+            match logicodex::tier2::gate::GateRef::parse(req) {
                 Ok(g) => {
                     if !known.contains(&(g.domain.clone(), g.operation.clone())) {
                         eprintln!(
