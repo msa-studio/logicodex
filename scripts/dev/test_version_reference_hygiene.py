@@ -1452,6 +1452,28 @@ def run_active_release_name_self_test() -> None:
         ):
             check(root, "traversal_failure", "src/sub: release-name scan")
 
+        # Path names are scanned like content: a content-clean file or
+        # directory whose relative path carries a release marker fails.
+        named = "v" + "144"
+        write(root, f"benches/example_{named}.rs", "fn main() {}\n")
+        check(
+            root,
+            "tagged_file_name",
+            f"benches/example_{named}.rs: release-tagged path name",
+        )
+        (root / f"benches/example_{named}.rs").unlink()
+
+        write(root, f"fuzz/legacy_{tag}/case.rs", "fn main() {}\n")
+        check(
+            root,
+            "tagged_directory_name",
+            f"fuzz/legacy_{tag}: release-tagged path name",
+        )
+        (root / f"fuzz/legacy_{tag}/case.rs").unlink()
+        check(root, "tagged_empty_directory_name", f"fuzz/legacy_{tag}:")
+        (root / f"fuzz/legacy_{tag}").rmdir()
+        check(root, "tagged_path_names_cleared", None)
+
         # Keep-list paths are outside the scanned directories.
         write(root, "docs/archive/old.md", "v1.30 history\n")
         write(root, "scripts/_archive/old.py", "v1.30 history\n")

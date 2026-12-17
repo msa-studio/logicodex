@@ -1189,6 +1189,13 @@ def validate_active_release_names(root: Path) -> list[str]:
         for current, dirs, files in os.walk(base, onerror=walk_failed):
             dirs[:] = [name for name in dirs if name != "target"]
 
+            for name in (*dirs, *files):
+                if ACTIVE_RELEASE_NAME_RE.search(name):
+                    errors.append(
+                        f"{(Path(current) / name).relative_to(root).as_posix()}: "
+                        "release-tagged path name in active code"
+                    )
+
             for name in files:
                 path = Path(current) / name
                 relative = path.relative_to(root).as_posix()
