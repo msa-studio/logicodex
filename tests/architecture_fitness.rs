@@ -717,3 +717,40 @@ fn check_arm_reaches_semantic_gate() {
         .expect("gate call");
     assert!(ctx < call);
 }
+
+/// OD-MOD-BC-02B-CLAP-01: clap stays binary-only. Only `src/main.rs` and
+/// `src/cli/**` may mention it, and the library never declares `cli`.
+#[test]
+fn library_sources_do_not_use_clap() {
+    let src = root().join("src");
+    let mut files = Vec::new();
+    rs_files(&src, &mut files);
+    let mut offenders = Vec::new();
+    for path in files {
+        if path == src.join("main.rs") || path.starts_with(src.join("cli")) {
+            continue;
+        }
+        if fs::read_to_string(&path).unwrap().contains("clap") {
+            offenders.push(path.strip_prefix(&src).unwrap().display().to_string());
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "library sources must not use clap: {offenders:?}"
+    );
+    let lib = fs::read_to_string(src.join("lib.rs")).unwrap();
+    let declares_cli = lib.lines().any(|l| {
+        let l = l.trim();
+        let l = l
+            .strip_prefix("pub(crate) ")
+            .or_else(|| l.strip_prefix("pub "))
+            .unwrap_or(l);
+        l.strip_prefix("mod cli")
+            .is_some_and(|r| !r.starts_with(is_ident_char))
+    });
+    assert!(!declares_cli, "src/lib.rs must not declare module cli");
+}
+
+fn is_ident_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
