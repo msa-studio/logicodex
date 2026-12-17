@@ -14,7 +14,6 @@ from verify_version_reference_hygiene import (
     ACTIVE_RELEASE_NAME_RE,
     LLVM_INSTALL_SCRIPT,
     LLVM_LOCK,
-    RELEASE_NAME_DEFERRED_TO_MOD_LV2,
     RELEASE_WORKFLOW,
     ValidationError,
     validate_active_release_names,
@@ -73,20 +72,14 @@ def write(
     )
 
 
-def write_deferred(root: Path, omit: tuple[str, ...] = ()) -> None:
-    """Write every file holding RELEASE_NAME_DEFERRED_TO_MOD_LV2 lines."""
+def write_main(root: Path) -> None:
+    """Write the minimal src/main.rs the repository validator expects."""
 
-    for relative, lines in RELEASE_NAME_DEFERRED_TO_MOD_LV2.items():
-        body = "".join(line + "\n" for line in lines if line not in omit)
-
-        if relative == "src/main.rs":
-            body = (
-                'env!("CARGO_PKG_VERSION");\n' * 3
-                + "CompilerPipeline::Hir\n"
-                + body
-            )
-
-        write(root, relative, body)
+    write(
+        root,
+        "src/main.rs",
+        'env!("CARGO_PKG_VERSION");\n' * 3 + "CompilerPipeline::Hir\n",
+    )
 
 
 def git(root: Path, *args: str) -> str:
@@ -176,7 +169,7 @@ def create_fixture(root: Path) -> None:
             + description,
         )
 
-    write_deferred(root)
+    write_main(root)
 
     write(
         root,
@@ -187,8 +180,7 @@ def create_fixture(root: Path) -> None:
     write(
         root,
         "docs/examples/REFLEX_ENGINE_EXAMPLES.md",
-        "current single HIR compiler path; "
-        "v1.21 is a deprecated compatibility alias\n",
+        "current single HIR compiler path\n",
     )
 
     write(
@@ -396,20 +388,6 @@ def run_self_test() -> None:
             "hardcoded_cli_version",
             root,
             "stale active version claim",
-        )
-
-        main.write_text(
-            valid_main.replace(
-                'default_value = "v1.30",\n',
-                "",
-            ),
-            encoding="utf-8",
-        )
-
-        expect_failure(
-            "compatibility_selector_removed",
-            root,
-            "compatibility marker missing",
         )
 
         main.write_text(
@@ -1315,19 +1293,13 @@ def run_llvm_pin_self_test() -> None:
 
 
 def run_active_release_name_self_test() -> None:
-    """Release-tagged identifiers fail closed outside exact deferred lines."""
+    """Release-tagged identifiers fail closed everywhere in active code."""
 
-    main_rs = "src/main.rs"
-    pins = "tests/fixtures/nr3_m2/render_pins.json"
-    pin_line = RELEASE_NAME_DEFERRED_TO_MOD_LV2[pins][0]
-    marker = RELEASE_NAME_DEFERRED_TO_MOD_LV2[main_rs][4]
-    # Release-tag token taken from the canonical deferred allow-list, so
-    # this file never spells one out.
-    tag = ACTIVE_RELEASE_NAME_RE.search(marker).group(0)
-    named = ACTIVE_RELEASE_NAME_RE.search(
-        RELEASE_NAME_DEFERRED_TO_MOD_LV2["src/parser.rs"][2]
-    ).group(0)
-    assert tag != named, "path-name cases need two distinct allow-list tokens"
+    # Built from parts so this file never spells a release tag whole.
+    tag = "v" + "130"
+    named = "v" + "121"
+    assert ACTIVE_RELEASE_NAME_RE.fullmatch(tag)
+    assert ACTIVE_RELEASE_NAME_RE.fullmatch(named)
 
     def check(root: Path, label: str, expected: str | None) -> None:
         errors = validate_active_release_names(root)
@@ -1338,22 +1310,11 @@ def run_active_release_name_self_test() -> None:
         elif not any(expected in error for error in errors):
             raise RuntimeError(f"{label}: expected {expected!r}, got {errors}")
 
-    def mutate(root: Path, relative: str, old: str, new: str) -> str:
-        path = root / relative
-        text = path.read_text(encoding="utf-8")
-
-        if old not in text:
-            raise RuntimeError(f"mutation anchor missing: {old!r}")
-
-        path.write_text(text.replace(old, new, 1), encoding="utf-8")
-        return text
-
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
 
         write(root, "src/lib.rs", "fn compile_lowered() {}\n")
-        write_deferred(root)
-        check(root, "exact_deferred_set", None)
+        check(root, "clean_start", None)
 
         write(root, "tests/a.rs", "// Logicodex v1.45 header\n")
         check(root, "tagged_comment", "tests/a.rs:1")
@@ -1380,65 +1341,15 @@ def run_active_release_name_self_test() -> None:
         check(root, "llvm_and_governance_ids", None)
         (root / "src/ok.rs").unlink()
 
-        # Extra occurrence of an allowed line, and byte-level near misses.
-        original = mutate(root, main_rs, marker, marker + "\n" + marker)
-        check(root, "duplicate_marker", "src/main.rs:")
-        (root / main_rs).write_text(original, encoding="utf-8")
-        for label, near in (
-            ("indentation", marker.strip()),
-            ("trailing_space", marker + " "),
-            ("changed_text", marker.replace("check", "chec")),
+        # Former MOD-LV2 exception lines are plain violations now.
+        for relative, text in (
+            ("src/main.rs", f'        name = "{tag}-check",\n'),
+            ("src/parser.rs", f'            "{tag}" => Ok(CompilerPipeline::Hir),\n'),
+            ("tests/fixtures/nr3_m2/render_pins.json", f'      "en": "x. Expected: {tag}"\n'),
         ):
-            mutate(root, main_rs, marker, near)
-            check(root, f"near_miss_{label}", "src/main.rs")
-            check(root, f"near_miss_{label}_stale", "stale release-name")
-            (root / main_rs).write_text(original, encoding="utf-8")
-
-        # Duplicate exception counts: the two `--pipeline` lines are
-        # allowed exactly twice each (`compile` and `check`).
-        default_line = RELEASE_NAME_DEFERRED_TO_MOD_LV2[main_rs][0]
-        original = mutate(
-            root, main_rs, default_line, default_line + "\n" + default_line
-        )
-        check(root, "duplicate_count_over", "src/main.rs:")
-        (root / main_rs).write_text(original, encoding="utf-8")
-        mutate(root, main_rs, default_line + "\n", "")
-        check(root, "duplicate_count_under", "(expected 2, found 1)")
-        (root / main_rs).write_text(original, encoding="utf-8")
-        check(root, "duplicate_count_restored", None)
-
-        # An embedded marker does not borrow an exact allow-list entry
-        # from a different path.
-        write(root, "src/other.rs", "x" + marker.strip() + "\n")
-        check(root, "embedded_marker_other_path", "src/other.rs:1")
-        (root / "src/other.rs").unlink()
-
-        # Allowed line in another path, even in the same directory.
-        write(root, "src/other.rs", marker + "\n")
-        check(root, "marker_in_other_path", "src/other.rs:1")
-        (root / "src/other.rs").unlink()
-
-        # Stale exceptions: a missing or under-counted entry fails.
-        for relative, lines in RELEASE_NAME_DEFERRED_TO_MOD_LV2.items():
-            for line in set(lines):
-                write_deferred(root, omit=(line,))
-                check(root, f"stale_{relative}", f"{relative}: stale")
-        write_deferred(root)
-        (root / pins).unlink()
-        check(root, "stale_missing_file", f"{pins}: stale")
-        write_deferred(root)
-        check(root, "restored", None)
-
-        # Diagnostic fixture: exact path and exact line only.
-        mutate(root, pins, "Expected", "Expect")
-        check(root, "fixture_near_line", pins)
-        write_deferred(root)
-        write(root, "tests/fixtures/nr3_m2/other.json", pin_line + "\n")
-        check(root, "fixture_same_dir_other_file", "other.json:1")
-        (root / "tests/fixtures/nr3_m2/other.json").unlink()
-        write(root, "tests/fixtures/render_pins.json", pin_line + "\n")
-        check(root, "fixture_other_dir", "tests/fixtures/render_pins.json:1")
-        (root / "tests/fixtures/render_pins.json").unlink()
+            write(root, relative, text)
+            check(root, f"no_exception_{relative}", f"{relative}:1")
+            (root / relative).unlink()
 
         # An unreadable file fails closed (dangling symlink: portable,
         # unlike chmod when running as root).

@@ -25,22 +25,6 @@ impl Default for CompilerPipeline {
     }
 }
 
-impl std::str::FromStr for CompilerPipeline {
-    type Err = String;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
-            "v1.30" | "V130" | "130" => Ok(CompilerPipeline::Hir),
-            // `v1.21` is a deprecated alias; there is now a single engine.
-            "v1.21" | "V121" | "121" => Ok(CompilerPipeline::Hir),
-            _ => Err(crate::messages::render_pair(
-                "parser.unrecognized_pipeline",
-                &[("pipeline", s.to_string())],
-            )),
-        }
-    }
-}
-
 /// Maximum recursive nesting (expressions, unary operators, blocks) the parser
 /// accepts. Far above real programs; keeps the HIR and gate recursion over the
 /// same tree inside the 8 MB main-thread stack, including debug builds.

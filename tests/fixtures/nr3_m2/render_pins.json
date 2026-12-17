@@ -261,14 +261,6 @@
       "en": "unterminated string literal at <line>:<column>"
     },
     {
-      "key": "parser.unrecognized_pipeline",
-      "fields": {
-        "pipeline": "<pipeline>"
-      },
-      "ms": "pipeline tidak dikenali: <pipeline>",
-      "en": "unrecognized pipeline: <pipeline>. Expected: v1.30"
-    },
-    {
       "key": "parser.expected_token",
       "fields": {
         "expected": "<expected>",

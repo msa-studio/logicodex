@@ -708,6 +708,12 @@
    "superseded_by": "semantic_gate.extern_signature_type_unsupported",
    "retired_by": "PR-26b-2",
    "reason": "Rejection moved from codegen to semantic_gate (A26b2-1 Q26B2-5/6); the codegen site is now class I."
+  },
+  {
+   "key": "parser.unrecognized_pipeline",
+   "superseded_by": null,
+   "retired_by": "MOD-LV2",
+   "reason": "CLI --pipeline selector removed with impl FromStr for CompilerPipeline (OD-MOD-BC-A-MOD-1 D-MOD-8); one compiler engine, no user-facing successor."
   }
  ]
 }

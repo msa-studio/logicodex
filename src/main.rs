@@ -205,12 +205,6 @@ enum Commands {
         target: String,
         #[arg(
             long,
-            default_value = "v1.30",
-            help = "Compatibility selector: v1.30 (canonical name) or v1.21 (deprecated alias); both use the single HIR engine"
-        )]
-        pipeline: String,
-        #[arg(
-            long,
             default_value = "std",
             value_parser = ["bare", "std", "safe", "actor", "service"],
             help = "Runtime profile: bare, std (default), safe, actor, service"
@@ -229,12 +223,6 @@ enum Commands {
         file: PathBuf,
         #[arg(long, help = "Override the embedded default dictionary")]
         dict: Option<PathBuf>,
-        #[arg(
-            long,
-            default_value = "v1.30",
-            help = "Compatibility selector: v1.30 (canonical name) or v1.21 (deprecated alias); both use the single HIR engine"
-        )]
-        pipeline: String,
         #[arg(long, default_value = "native", value_parser = ["native", "host", "freestanding", "wasm"], help = "Select target: native, freestanding, or wasm (WebAssembly)")]
         target: String,
         #[arg(
@@ -262,9 +250,9 @@ enum Commands {
         grant: Vec<String>,
     },
     #[command(
-        name = "v130-check",
+        name = "self-check",
         hide = true,
-        about = "Run the compatibility subsystem self-check (legacy command name: v130-check)"
+        about = "Run the compiler self-check: validate FILE, then check the built-in compatibility subsystem"
     )]
     SelfCheck {
         #[arg(value_name = "FILE")]
@@ -335,13 +323,9 @@ fn run() -> Result<()> {
             object_only,
             secure,
             target,
-            pipeline,
             profile,
             grant,
         }) => {
-            let pipeline = pipeline
-                .parse::<CompilerPipeline>()
-                .map_err(|rendered| anyhow::Error::new(messages::RenderedDiagnostics(rendered)))?;
             let profile = Profile::parse(&profile)?;
             compile(
                 &file,
@@ -351,7 +335,6 @@ fn run() -> Result<()> {
                 object_only,
                 secure,
                 &target,
-                pipeline,
                 profile,
                 &grant,
                 None,
@@ -360,12 +343,10 @@ fn run() -> Result<()> {
         Some(Commands::Check {
             file,
             dict,
-            pipeline,
             target,
             grant,
         }) => {
             {
-                let _ = pipeline;
                 let target = CompilationTarget::parse(&target)?;
                 let _ = validate_file(&file, dict.as_deref(), target, &grant)?;
             }
@@ -470,7 +451,6 @@ fn compile(
     object_only: bool,
     secure: bool,
     target_name: &str,
-    pipeline: CompilerPipeline,
     profile: Profile,
     grant: &[String],
     test_entry: Option<usize>,
@@ -491,19 +471,17 @@ fn compile(
     };
 
     // Compile through the HIR pipeline (CallableRegistry-backed).
-    let artifact = match pipeline {
-        CompilerPipeline::Hir => compile_pipeline(
-            file,
-            dict,
-            &object_path,
-            emit_ir,
-            object_only,
-            target,
-            profile,
-            grant,
-            test_entry,
-        )?,
-    };
+    let artifact = compile_pipeline(
+        file,
+        dict,
+        &object_path,
+        emit_ir,
+        object_only,
+        target,
+        profile,
+        grant,
+        test_entry,
+    )?;
     if let Some(ir_path) = artifact.ir_path.as_ref() {
         println!("LLVM IR written to {}", ir_path.display());
     }
@@ -1133,12 +1111,8 @@ fn detect_host_arch() -> logicodex::os::target::TargetArch {
     }
 }
 
-fn parse_and_analyze(
-    file: &Path,
-    dict: Option<&Path>,
-    pipeline: CompilerPipeline,
-) -> Result<ast::Program> {
-    parse_and_analyze_for_target(file, dict, "native", false, pipeline)
+fn parse_and_analyze(file: &Path, dict: Option<&Path>) -> Result<ast::Program> {
+    parse_and_analyze_for_target(file, dict, "native", false)
 }
 
 /// Compile-time capability check using the tier2 Capability Fabric vocabulary.
@@ -1371,7 +1345,6 @@ fn run_test_entries(
             false,
             false,
             "native",
-            CompilerPipeline::Hir,
             Profile::Std,
             grant,
             Some(index),
@@ -1408,7 +1381,7 @@ fn run_test_entries(
 }
 
 fn self_check(file: &Path, dict: Option<&Path>) -> Result<()> {
-    parse_and_analyze(file, dict, CompilerPipeline::Hir)?;
+    parse_and_analyze(file, dict)?;
     run_subsystem_self_check()?;
     println!(
         "{}: single-engine semantic validation and compatibility subsystem check succeeded",
@@ -1553,14 +1526,13 @@ fn parse_and_analyze_for_target(
     dict: Option<&Path>,
     target_name: &str,
     secure: bool,
-    pipeline: CompilerPipeline,
 ) -> Result<ast::Program> {
     ensure_ldx_source(file)?;
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
     let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let mut parser = Parser::new(tokens).with_pipeline(pipeline);
+    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
     let program = parser.parse()?;
     // HIR lowering + semantic_gate perform validation (legacy Analyzer retired).
     let _ = (target_name, secure);

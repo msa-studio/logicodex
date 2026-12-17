@@ -1007,7 +1007,7 @@
       "params": [
         "pipeline"
       ],
-      "class": "U"
+      "class": "retired"
     },
     "parser.expected_token": {
       "en": "expected {expected} at {line}:{column}, found `{found}`",
