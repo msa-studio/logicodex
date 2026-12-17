@@ -1125,8 +1125,10 @@ def validate_release_workflow(root: Path) -> list[str]:
 
 ACTIVE_RELEASE_NAME_DIRS = ("src", "tests", "benches", "fuzz")
 
+# No leading boundary: markers embedded after letters or digits
+# (`compileV130Pipeline`, `legacyv130_check`) are release-tagged too.
 ACTIVE_RELEASE_NAME_RE = re.compile(
-    r"(?<![A-Za-z0-9])v(?:1[._]?[0-9]{2}|[0-9]{3})(?![0-9])",
+    r"v(?:1[._]?[0-9]{2}|[0-9]{3})(?![0-9])",
     re.IGNORECASE,
 )
 
@@ -1178,7 +1180,13 @@ def validate_active_release_names(root: Path) -> list[str]:
         if not base.is_dir():
             continue
 
-        for current, dirs, files in os.walk(base):
+        def walk_failed(error: OSError) -> None:
+            errors.append(
+                f"{Path(error.filename or base).relative_to(root).as_posix()}: "
+                f"release-name scan could not traverse: {error.strerror}"
+            )
+
+        for current, dirs, files in os.walk(base, onerror=walk_failed):
             dirs[:] = [name for name in dirs if name != "target"]
 
             for name in files:
@@ -1194,7 +1202,11 @@ def validate_active_release_names(root: Path) -> list[str]:
 
                 try:
                     data = path.read_bytes()
-                except OSError:
+                except OSError as error:
+                    errors.append(
+                        f"{relative}: release-name scan could not read "
+                        f"file: {error.strerror}"
+                    )
                     continue
 
                 for number, line in enumerate(

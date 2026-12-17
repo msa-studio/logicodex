@@ -7,7 +7,9 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from unittest import mock
 
+import verify_version_reference_hygiene
 from verify_version_reference_hygiene import (
     LLVM_INSTALL_SCRIPT,
     LLVM_LOCK,
@@ -1359,6 +1361,8 @@ def run_active_release_name_self_test() -> None:
                 f"V{tag[1:]}Check {{\n",
                 "// v1.34.0 note\n",
                 "// v1_30 note\n",
+                f"fn compile{tag.upper()}Pipeline() {{}}\n",
+                f"fn legacy{tag}_check() {{}}\n",
             )
         ):
             write(root, f"benches/b{index}.rs", text)
@@ -1383,6 +1387,25 @@ def run_active_release_name_self_test() -> None:
             check(root, f"near_miss_{label}", "src/main.rs")
             check(root, f"near_miss_{label}_stale", "stale release-name")
             (root / main_rs).write_text(original, encoding="utf-8")
+
+        # Duplicate exception counts: the two `--pipeline` lines are
+        # allowed exactly twice each (`compile` and `check`).
+        default_line = RELEASE_NAME_DEFERRED_TO_MOD_LV2[main_rs][0]
+        original = mutate(
+            root, main_rs, default_line, default_line + "\n" + default_line
+        )
+        check(root, "duplicate_count_over", "src/main.rs:")
+        (root / main_rs).write_text(original, encoding="utf-8")
+        mutate(root, main_rs, default_line + "\n", "")
+        check(root, "duplicate_count_under", "(expected 2, found 1)")
+        (root / main_rs).write_text(original, encoding="utf-8")
+        check(root, "duplicate_count_restored", None)
+
+        # An embedded marker does not borrow an exact allow-list entry
+        # from a different path.
+        write(root, "src/other.rs", "x" + marker.strip() + "\n")
+        check(root, "embedded_marker_other_path", "src/other.rs:1")
+        (root / "src/other.rs").unlink()
 
         # Allowed line in another path, even in the same directory.
         write(root, "src/other.rs", marker + "\n")
@@ -1410,6 +1433,24 @@ def run_active_release_name_self_test() -> None:
         write(root, "tests/fixtures/render_pins.json", pin_line + "\n")
         check(root, "fixture_other_dir", "tests/fixtures/render_pins.json:1")
         (root / "tests/fixtures/render_pins.json").unlink()
+
+        # An unreadable file fails closed (dangling symlink: portable,
+        # unlike chmod when running as root).
+        (root / "src/dangling.rs").symlink_to(root / "src/missing.rs")
+        check(root, "unreadable_file", "src/dangling.rs: release-name scan")
+        (root / "src/dangling.rs").unlink()
+        check(root, "unreadable_file_cleared", None)
+
+        # A traversal failure is reported, not skipped.
+        def failing_walk(top, onerror=None, **kwargs):
+            if onerror is not None:
+                onerror(OSError(13, "Permission denied", str(Path(top) / "sub")))
+            return iter(())
+
+        with mock.patch.object(
+            verify_version_reference_hygiene.os, "walk", failing_walk
+        ):
+            check(root, "traversal_failure", "src/sub: release-name scan")
 
         # Keep-list paths are outside the scanned directories.
         write(root, "docs/archive/old.md", "v1.30 history\n")
