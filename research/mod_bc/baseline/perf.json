@@ -17,11 +17,11 @@
     "llvm": "23.1.7"
   },
   "builds": {
-    "cold_seconds": "77.18",
-    "warm_seconds": "0.17",
-    "invalidated_incremental_seconds": "69.64"
+    "cold_seconds": "79.43",
+    "warm_seconds": "0.20",
+    "invalidated_incremental_seconds": "67.40"
   },
-  "release_binary_bytes": 109647776,
+  "release_binary_bytes": 109644384,
   "units": [
     {
       "path": "examples/00_sanity.ldx",
@@ -39,7 +39,7 @@
     {
       "path": "examples/01b_arithmetic.ldx",
       "samples": [
-        0.02,
+        0.01,
         0.01,
         0.01,
         0.01,
@@ -47,7 +47,7 @@
       ],
       "median": 0.01,
       "min": 0.01,
-      "max": 0.02
+      "max": 0.01
     },
     {
       "path": "examples/02a_if_then_else.ldx",
@@ -65,44 +65,31 @@
     {
       "path": "examples/03a_functions.ldx",
       "samples": [
+        0.02,
+        0.02,
         0.01,
-        0.01,
-        0.01,
-        0.01,
+        0.02,
         0.01
-      ],
-      "median": 0.01,
-      "min": 0.01,
-      "max": 0.01
-    },
-    {
-      "path": "examples/04a_struct.ldx",
-      "samples": [
-        0.02,
-        0.01,
-        0.01,
-        0.01,
-        0.01
-      ],
-      "median": 0.01,
-      "min": 0.01,
-      "max": 0.02
-    },
-    {
-      "path": "examples/05_comprehensive.ldx",
-      "samples": [
-        0.02,
-        0.01,
-        0.02,
-        0.02,
-        0.02
       ],
       "median": 0.02,
       "min": 0.01,
       "max": 0.02
     },
     {
-      "path": "examples/freestanding/minimal.ldx",
+      "path": "examples/04a_struct.ldx",
+      "samples": [
+        0.03,
+        0.01,
+        0.01,
+        0.02,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.01,
+      "max": 0.03
+    },
+    {
+      "path": "examples/05_comprehensive.ldx",
       "samples": [
         0.03,
         0.02,
@@ -115,17 +102,30 @@
       "max": 0.03
     },
     {
-      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "path": "examples/freestanding/minimal.ldx",
       "samples": [
         0.02,
+        0.01,
+        0.01,
         0.02,
-        0.02,
-        0.02,
-        0.01
+        0.02
       ],
       "median": 0.02,
       "min": 0.01,
       "max": 0.02
+    },
+    {
+      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "samples": [
+        0.03,
+        0.02,
+        0.02,
+        0.01,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.01,
+      "max": 0.03
     },
     {
       "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
@@ -143,7 +143,7 @@
     {
       "path": "tests/fixtures/v2/control_flow.ldx",
       "samples": [
-        0.02,
+        0.03,
         0.02,
         0.02,
         0.02,
@@ -151,20 +151,20 @@
       ],
       "median": 0.02,
       "min": 0.02,
-      "max": 0.02
+      "max": 0.03
     },
     {
       "path": "tests/fixtures/v2/functions.ldx",
       "samples": [
-        0.04,
+        0.03,
+        0.01,
         0.01,
         0.02,
-        0.02,
-        0.02
+        0.01
       ],
-      "median": 0.02,
+      "median": 0.01,
       "min": 0.01,
-      "max": 0.04
+      "max": 0.03
     }
   ],
   "tolerance": {

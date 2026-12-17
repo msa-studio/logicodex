@@ -1,6 +1,6 @@
 {
   "schema": "mod-bc-harness-lock-v1",
-  "baseline_harness_revision": "1e84151c4c9471480dcd04a098cb0de6b2af7387",
+  "baseline_harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
   "merged_revision": "cc00e4b24e7f1db5ee3d73586b90c99d33cbd936",
   "content_identity_proof": "git diff 1e84151 cc00e4b -- . ':(exclude)research/mod_bc/baseline' is empty",
   "files": {
