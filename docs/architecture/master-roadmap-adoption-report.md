@@ -67,6 +67,7 @@ only; the roadmap text was not amended.
 | Document | Authority before | Authority after | Content retained |
 |---|---|---|---|
 | `docs/architecture/master-roadmap.md` | Did not exist | Sole long-term roadmap: direction and stage placement | Verbatim owner content |
+| `docs/architecture/master-roadmap-addendum-02.md` and `docs/governance/lex-bc-owner-directive-01.md` | Did not exist | Addendum 02 provenance and owner directive for LEX-BC/NCL-BC placement; no independent execution authority | LEX-R1 docs-only record |
 | `docs/architecture/current-authority.md` | Sole active execution authority; `ROADMAP_v2.md` long-horizon context | Sole active execution authority; points to the master roadmap for direction | Sequence, invariants, gates unchanged |
 | `ROADMAP_v2.md` | Active long-horizon baseline | Historical phase baseline, provenance only | All phase content retained; notice added |
 | `docs/architecture/cpb-self-hosting-runway.md` | Active planning document | Subordinate CPB capability requirements | All CPB phases retained; placement notice added |
@@ -226,6 +227,10 @@ Conflicts (master roadmap preserved in every case):
   Stage H; CPB-2S note under the sequence; subordinate records table adds the
   master roadmap and this report and re-describes runway, blockers, and
   `ROADMAP_v2.md`.
+- `docs/architecture/master-roadmap-addendum-02.md` and
+  `docs/governance/lex-bc-owner-directive-01.md` — LEX-R1 provenance and owner
+  decision; placement only, with MOD-BC still active and LEX-BC/NCL-BC not
+  authorized.
 - `ROADMAP_v2.md` — status line now historical provenance (still contains
   `historical freeze exited`); adoption notice; history row.
 - `.github/ROADMAP_POLICY.md` — banner, 3.3, 3.4, 4.3, 7.3 step 7, 8.4, 9.2,

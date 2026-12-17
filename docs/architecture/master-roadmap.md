@@ -4,6 +4,7 @@ Status: Active long-term direction
 Owner: Mohamad Supardi Abdul (Chief Architect, MSA Studio)
 Recorded: 2026-11-27
 Amended: 2026-12-01 (Addendum 01, [`master-roadmap-addendum-01.md`](master-roadmap-addendum-01.md))
+Amended: 2026-12-17 (Addendum 02, LEX-BC placement, [`master-roadmap-addendum-02.md`](master-roadmap-addendum-02.md))
 Baseline: `origin/main` at `1c51c2c` (merge of PR #117, CPB-2S and Stage A closed)
 Scope: Logicodex Community compiler, standard library, tooling and runtime profiles
 
@@ -69,6 +70,7 @@ section only orients readers.
   implementation are authorized only through a separate bounded PR
   (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2
   remains open until CPB-2L closes.
+- **Inter-stage placement:** MOD-BC remains the active milestone under `current-authority.md`. LEX-BC and NCL-BC are placed after MOD-BC and before Stage C in section 6.1; neither is authorized.
 - **Stage B design input:** `rfc-f64-typed-input-foundation.md` records an
   owner-approved F64 typed-input design contract with implementation
   authorization pending. It authorizes no implementation.
@@ -207,6 +209,40 @@ formula in section 8.
   specific owner approval. Full parallel implementation authority begins only
   after Stage B.
 
+### 6.1 Inter-stage milestones between Stage B and Stage C
+
+These milestones keep the Alpha 2 version convention (`0.x.y-alpha.n`). They close under section 8. Each starts only when `current-authority.md` names it and its RFC or work order is approved.
+
+| Order | Milestone | Status |
+|---|---|---|
+| 1 | MOD-BC: compiler modularization | Active (`OD-MOD-BC-A-MOD-1`) |
+| 2 | LEX-BC: language expressiveness | Placed (`OD-LEX-BC-01`); not authorized |
+| 3 | NCL-BC: native core library qualification | Placed (`OD-LEX-BC-01`); not authorized |
+
+**LEX-BC — Language Expressiveness**
+
+- **Goal:** reusable, memory-aware native libraries and compiler-shaped programs can be written in Logicodex without type-specific duplication, capacity-specific APIs or avoidable copying.
+- **Scope (candidates; the exact P0 cut is set by the LEX-BC RFC after LEX-00):**
+  - repair of confirmed defects and surface hygiene (single dictionary source, contextual keywords, Malay spellings for existing forms);
+  - module completeness: exported types, constants and generic functions; one monomorphization over the module graph;
+  - generic structs and typed integer parameters, extending GN-1..GN-6;
+  - algebraic data types with `LayoutEngine`-owned tagged-union layout, exhaustive matching and typed error propagation;
+  - parameter-only array and text views (no first-class references), element places and replace/swap;
+  - non-capturing, mode-aware function references;
+  - defined integer operation semantics;
+  - bounded constant expressions.
+- **Entry gate:** MOD-BC closed (MOD-14). LEX-00 inventory complete on the post-MOD-14 tree. LEX-BC RFC approved with the selected P0 scope, the D7/D12/AR-1 amendment for parameter-only views, the frozen-API evolution decision (LEX-D8) and the logical/arithmetic semantics decision (LEX-D9).
+- **Exit proof:** native modular workloads built through the normal module path: the CPB-4 token classifier, module path normalizer and diagnostic formatter; generic sort and search with unsigned and user-type comparators; a fixed-capacity vector and map with owned text; a binary record decoder on in-memory fixtures. Each has negative cases and bilingual equivalents.
+- **Assurance:** reuse the MOD-01 equivalence and performance harness, V2 identity, D18 fuzzing, the CPB-3 freeze test or an approved versioned successor, and the integrity gates. Performance budgets are fixed from measured baseline noise before implementation.
+- **Non-goals:** first-class references or lifetimes; capturing closures; dynamic dispatch; heap allocators and growable collections; regions, RC or generational handles; general compile-time evaluation, macros or reflection; SIMD; mutable statics; foreign ABI expansion or FFI callbacks; recursive value types and destructors. Static traits enter only as P1 with an owner-approved evidence trigger.
+
+**NCL-BC — Native Core Library Qualification**
+
+- **Goal:** a bounded set of `core.*` (and selected `std.*`) libraries in Logicodex, built on LEX-BC features, qualified as production APIs.
+- **Entry gate:** LEX-BC closed. NCL-BC RFC approved with library inventory, API stability policy and profile availability.
+- **Exit proof:** the qualified libraries pass contract tests through the normal import path on every declared profile, with no external C implementation standing in for a library function.
+- **Non-goals:** external C ecosystem (Stage C); heap collections unless separately approved by an allocator-policy RFC.
+
 ### Stage C — C Ecosystem Integration → **Beta**
 
 - **Goal:** Logicodex applications can use mature C libraries.
@@ -249,7 +285,7 @@ formula in section 8.
     callable from C.
   - CPB-4 compiler-shaped programs.
   - P0 scope: pointer, FFI and struct/enum layout validation.
-- **Entry gate:** Stage B closed; FFI RFC approved.
+- **Entry gate:** Stage B closed; MOD-BC, LEX-BC and NCL-BC closed (section 6.1); FFI RFC approved. FFI-C1 has no technical dependency on LEX-BC; running it earlier requires a separate explicit owner decision.
 - **Exit proof:** a desktop Logicodex application using SQLite and Raylib,
   built through package tooling and generated bindings.
 - **Non-goals:** universal C importer; C++ interop; static/shared library
@@ -271,6 +307,7 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
   is optional there and never a Beta gate.
 - **D6** `ldx-fmt` and LSP completion and rename (the LSP foundation moved to
   Stage C).
+- **Cross-milestone transfer note:** selected D2 to D5 obligations may transfer to LEX-BC only through the crosswalk in the approved LEX-BC RFC. Until that RFC is approved, D1 to D6 scope is unchanged. A transferred obligation is qualified once, in its owning milestone, and recorded as satisfied by that evidence.
 - Across D: LIM-1 — formal semantics, numeric semantics, ABI and data layout
   contracts, undefined-behavior boundaries. P0 scope: generics, traits and
   ownership diagnostics.
@@ -436,6 +473,8 @@ the target branch:
 ✓ means the capability is a qualified deliverable once the stage closes. It is
 not a statement of current implementation status.
 
+LEX-BC and NCL-BC deliverables are qualified at their own closure and count as available from Stage C onward. The exact capability rows are added by the LEX-BC RFC after LEX-00, not by this amendment.
+
 | Capability | A | B | C | D | E | F | G | H |
 |---|---|---|---|---|---|---|---|---|
 | Fail-closed semantic foundation | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -489,6 +528,9 @@ not a statement of current implementation status.
     language pack is a Stage G proof.
 18. Governance opens progressively: public RFCs at Beta, steering committee
     or foundation at Stage G once the maintainer threshold is met.
+19. LEX-BC (language expressiveness) is a permanent inter-stage milestone after MOD-BC and before NCL-BC and Stage C. Its P0 scope is hard-capped and selected after LEX-00 on the post-MOD-14 tree. Scope candidates are drawn from the FUT register, not from a parallel catalogue.
+20. NCL-BC (native core library qualification) follows LEX-BC and precedes Stage C. Small native libraries written during LEX-BC are reference workloads, not frozen production APIs.
+21. Confirmed correctness defects in closed stages are repaired through bounded owner-authorized fixes with targeted revalidation. Stage B stays closed, and its general audit is not reopened.
 
 ### 10.1 Considered and not adopted as stated
 
@@ -505,6 +547,10 @@ References to "section 4 layers" below mean the V1–V6 layers in section 7.1.
 | Steering committee before contributors exist | Deferred to Stage G with a maintainer threshold | Governance without members is overhead |
 | Arbitrary organization dictionaries in shared code | Not adopted | Fragments readability; approved packs plus projection instead |
 | Safety-critical use "with full confidence" in Community | Not adopted | Requires tool qualification, which is Assurance scope |
+| First-class view or reference types with lifetimes in LEX-BC | Not adopted | Conflicts with M13 (D7, D12). Parameter-only views are the design direction. |
+| Traits as mandatory P0 | Not adopted as stated | Trigger-gated P1 |
+| Capturing closures and allocator interfaces in LEX-BC | Deferred | Escape and lifetime problems; FUT-04 |
+| Moving all Stage D features before Stage C | Not adopted | Unbounded scope; Beta delay |
 
 ## 11. Change control
 
