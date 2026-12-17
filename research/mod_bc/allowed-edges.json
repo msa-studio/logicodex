@@ -79,8 +79,7 @@
       "ffi"
     ],
     "main": [
-      "cli",
-      "driver"
+      "cli"
     ],
     "messages": [
       "lexer",
