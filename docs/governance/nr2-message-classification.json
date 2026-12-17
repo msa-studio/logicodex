@@ -6336,7 +6336,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 163,
+   "line": 149,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse",
@@ -6349,7 +6349,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 177,
+   "line": 163,
    "anchor": {
     "file": "src/main.rs",
     "function": "pending_message",
@@ -6362,7 +6362,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 178,
+   "line": 164,
    "anchor": {
     "file": "src/main.rs",
     "function": "pending_message",
@@ -6375,7 +6375,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 387,
+   "line": 373,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse_grant_flags",
@@ -6388,7 +6388,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 443,
+   "line": 429,
    "anchor": {
     "file": "src/main.rs",
     "function": "manifest_error",
@@ -6401,7 +6401,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 531,
+   "line": 517,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile",
@@ -6414,7 +6414,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 543,
+   "line": 529,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile",
@@ -6427,7 +6427,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 695,
+   "line": 681,
    "anchor": {
     "file": "src/main.rs",
     "function": "hir_lowering_error",
@@ -6440,7 +6440,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 742,
+   "line": 728,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6453,7 +6453,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 762,
+   "line": 748,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6466,7 +6466,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 776,
+   "line": 762,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6480,7 +6480,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 785,
+   "line": 771,
    "anchor": {
     "file": "src/main.rs",
     "function": "lower_with_modules",
@@ -6494,7 +6494,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 813,
+   "line": 799,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_pipeline",
@@ -6507,7 +6507,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 840,
+   "line": 826,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_pipeline",
@@ -6520,7 +6520,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 852,
+   "line": 838,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_pipeline",
@@ -6533,7 +6533,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 875,
+   "line": 861,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_pipeline",
@@ -6546,7 +6546,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1028,
+   "line": 1014,
    "anchor": {
     "file": "src/main.rs",
     "function": "write_security_attestation_plan",
@@ -6559,7 +6559,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1090,
+   "line": 1076,
    "anchor": {
     "file": "src/main.rs",
     "function": "write_freestanding_plan",
@@ -6572,7 +6572,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1144,
+   "line": 1130,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6585,7 +6585,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1154,
+   "line": 1140,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6598,7 +6598,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1167,
+   "line": 1153,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_capabilities",
@@ -6611,7 +6611,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1197,
+   "line": 1183,
    "anchor": {
     "file": "src/main.rs",
     "function": "validate_file",
@@ -6624,7 +6624,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1272,
+   "line": 1258,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6637,7 +6637,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1276,
+   "line": 1262,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6650,7 +6650,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1285,
+   "line": 1271,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6663,7 +6663,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1295,
+   "line": 1281,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6676,7 +6676,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1309,
+   "line": 1295,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6689,7 +6689,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1323,
+   "line": 1309,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_native_tests",
@@ -6702,7 +6702,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1354,
+   "line": 1340,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_test_entries",
@@ -6715,7 +6715,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1374,
+   "line": 1360,
    "anchor": {
     "file": "src/main.rs",
     "function": "run_test_entries",
@@ -6728,7 +6728,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1532,
+   "line": 1518,
    "anchor": {
     "file": "src/main.rs",
     "function": "parse_and_analyze_for_target",
@@ -6741,7 +6741,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1545,
+   "line": 1531,
    "anchor": {
     "file": "src/main.rs",
     "function": "print_tokens",
@@ -6754,7 +6754,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1560,
+   "line": 1546,
    "anchor": {
     "file": "src/main.rs",
     "function": "load_lexicon",
@@ -6767,7 +6767,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1569,
+   "line": 1555,
    "anchor": {
     "file": "src/main.rs",
     "function": "ensure_ldx_source",
@@ -6780,7 +6780,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1664,
+   "line": 1650,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -6793,7 +6793,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 1669,
+   "line": 1655,
    "anchor": {
     "file": "src/main.rs",
     "function": "link_executable",
@@ -7074,7 +7074,7 @@
   },
   {
    "file": "src/main.rs",
-   "line": 930,
+   "line": 916,
    "anchor": {
     "file": "src/main.rs",
     "function": "compile_pipeline",
