@@ -435,7 +435,8 @@ fn capture_all(
     let _ = fs::remove_dir_all(&scratch);
     fs::create_dir_all(&scratch).map_err(|e| vec![e.to_string()])?;
     let proof = cli_wiring_proof(
-        &fs::read_to_string(root.join("src/main.rs")).map_err(|e| vec![e.to_string()])?,
+        &fs::read_to_string(root.join("src/cli/mod.rs")).map_err(|e| vec![e.to_string()])?,
+        &fs::read_to_string(root.join("src/driver.rs")).map_err(|e| vec![e.to_string()])?,
     )
     .map_err(|e| vec![e])?;
     let ctx = Ctx {
@@ -842,15 +843,20 @@ fn cli_gate_projection_and_severity_rule() {
 
 #[test]
 fn cli_wiring_proof_markers() {
-    let main = fs::read_to_string(root().join("src/main.rs")).unwrap();
-    assert!(cli_wiring_proof(&main).is_ok());
-    assert!(cli_wiring_proof(&main.replace("validate_file(", "other_validate(")).is_err());
-    let suffixed = cli_wiring_proof(&main.replace("validate_file(", "other_validate_file("));
+    let cli = fs::read_to_string(root().join("src/cli/mod.rs")).unwrap();
+    let driver = fs::read_to_string(root().join("src/driver.rs")).unwrap();
+    assert!(cli_wiring_proof(&cli, &driver).is_ok());
+    assert!(cli_wiring_proof(&cli.replace("validate_file(", "other_validate("), &driver).is_err());
+    let suffixed = cli_wiring_proof(
+        &cli.replace("validate_file(", "other_validate_file("),
+        &driver,
+    );
     assert!(suffixed
         .unwrap_err()
         .contains("Check arm no longer calls validate_file"));
     assert!(cli_wiring_proof(
-        &main.replace(".check_lowered_module(&lowered)", ".check_other(&lowered)")
+        &cli,
+        &driver.replace(".check_lowered_module(&lowered)", ".check_other(&lowered)")
     )
     .is_err());
 }

@@ -5,6 +5,9 @@
  "baseline": "25b0fc7",
  "scope_files": [
   "src/main.rs",
+  "src/cli/mod.rs",
+  "src/driver.rs",
+  "src/driver/render.rs",
   "src/hir.rs",
   "src/parser.rs",
   "src/lexer.rs",
@@ -31,7 +34,7 @@
   "I": 409,
   "R": 0,
   "per_file": {
-   "src/main.rs": {
+   "src/driver.rs": {
     "U": 35,
     "I": 2
    },
@@ -6335,10 +6338,10 @@
    "key": "ice"
   },
   {
-   "file": "src/main.rs",
-   "line": 149,
+   "file": "src/driver.rs",
+   "line": 65,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "parse",
     "key": "cli.unknown_profile",
     "ordinal": 1
@@ -6348,10 +6351,10 @@
    "key": "cli.unknown_profile"
   },
   {
-   "file": "src/main.rs",
-   "line": 163,
+   "file": "src/driver.rs",
+   "line": 79,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "pending_message",
     "key": "cli.profile_safe_not_implemented",
     "ordinal": 1
@@ -6361,10 +6364,10 @@
    "key": "cli.profile_safe_not_implemented"
   },
   {
-   "file": "src/main.rs",
-   "line": 164,
+   "file": "src/driver.rs",
+   "line": 80,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "pending_message",
     "key": "cli.profile_service_not_implemented",
     "ordinal": 1
@@ -6374,10 +6377,10 @@
    "key": "cli.profile_service_not_implemented"
   },
   {
-   "file": "src/main.rs",
-   "line": 373,
+   "file": "src/driver.rs",
+   "line": 117,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "parse_grant_flags",
     "key": "cli.unknown_grant_capability",
     "ordinal": 1
@@ -6387,10 +6390,10 @@
    "key": "cli.unknown_grant_capability"
   },
   {
-   "file": "src/main.rs",
-   "line": 429,
+   "file": "src/driver.rs",
+   "line": 173,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "manifest_error",
     "key": "cli.manifest_error",
     "ordinal": 1
@@ -6400,10 +6403,10 @@
    "key": "cli.manifest_error"
   },
   {
-   "file": "src/main.rs",
-   "line": 517,
+   "file": "src/driver.rs",
+   "line": 263,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile",
     "key": "cli.write_runtime_assembly_failed",
     "ordinal": 1
@@ -6413,10 +6416,10 @@
    "key": "cli.write_runtime_assembly_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 529,
+   "file": "src/driver.rs",
+   "line": 275,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile",
     "key": "cli.write_actor_runtime_failed",
     "ordinal": 1
@@ -6426,10 +6429,10 @@
    "key": "cli.write_actor_runtime_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 681,
+   "file": "src/driver.rs",
+   "line": 434,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "hir_lowering_error",
     "key": "cli.hir_lowering_frame",
     "ordinal": 1
@@ -6439,10 +6442,10 @@
    "key": "cli.hir_lowering_frame"
   },
   {
-   "file": "src/main.rs",
-   "line": 728,
+   "file": "src/driver.rs",
+   "line": 482,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "lower_with_modules",
     "key": "cli.module_loading_failed",
     "ordinal": 1
@@ -6452,10 +6455,10 @@
    "key": "cli.module_loading_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 748,
+   "file": "src/driver.rs",
+   "line": 502,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "lower_with_modules",
     "key": "cli.hir_lowering_failed",
     "ordinal": 1
@@ -6465,10 +6468,10 @@
    "key": "cli.hir_lowering_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 762,
+   "file": "src/driver.rs",
+   "line": 516,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "lower_with_modules",
     "key": "ice",
     "ordinal": 1,
@@ -6479,10 +6482,10 @@
    "key": "ice"
   },
   {
-   "file": "src/main.rs",
-   "line": 771,
+   "file": "src/driver.rs",
+   "line": 525,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "lower_with_modules",
     "key": "ice",
     "ordinal": 2,
@@ -6493,10 +6496,10 @@
    "key": "ice"
   },
   {
-   "file": "src/main.rs",
-   "line": 799,
+   "file": "src/driver.rs",
+   "line": 554,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile_pipeline",
     "key": "cli.read_source_failed",
     "ordinal": 1
@@ -6506,10 +6509,10 @@
    "key": "cli.read_source_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 826,
+   "file": "src/driver.rs",
+   "line": 589,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile_pipeline",
     "key": "cli.compile_test_only_file",
     "ordinal": 1
@@ -6519,10 +6522,10 @@
    "key": "cli.compile_test_only_file"
   },
   {
-   "file": "src/main.rs",
-   "line": 838,
+   "file": "src/driver.rs",
+   "line": 601,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile_pipeline",
     "key": "cli.actor_runtime_unavailable",
     "ordinal": 1
@@ -6532,10 +6535,10 @@
    "key": "cli.actor_runtime_unavailable"
   },
   {
-   "file": "src/main.rs",
-   "line": 861,
+   "file": "src/driver.rs",
+   "line": 624,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile_pipeline",
     "key": "cli.wasm_raylib_unsupported",
     "ordinal": 1
@@ -6545,10 +6548,10 @@
    "key": "cli.wasm_raylib_unsupported"
   },
   {
-   "file": "src/main.rs",
-   "line": 1014,
+   "file": "src/driver.rs",
+   "line": 766,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "write_security_attestation_plan",
     "key": "cli.write_security_plan_failed",
     "ordinal": 1
@@ -6558,10 +6561,10 @@
    "key": "cli.write_security_plan_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1076,
+   "file": "src/driver.rs",
+   "line": 828,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "write_freestanding_plan",
     "key": "cli.write_freestanding_plan_failed",
     "ordinal": 1
@@ -6571,10 +6574,10 @@
    "key": "cli.write_freestanding_plan_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1130,
+   "file": "src/driver.rs",
+   "line": 882,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "validate_capabilities",
     "key": "cli.capability_not_standard",
     "ordinal": 1
@@ -6584,10 +6587,10 @@
    "key": "cli.capability_not_standard"
   },
   {
-   "file": "src/main.rs",
-   "line": 1140,
+   "file": "src/driver.rs",
+   "line": 892,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "validate_capabilities",
     "key": "cli.capability_malformed",
     "ordinal": 1
@@ -6597,10 +6600,10 @@
    "key": "cli.capability_malformed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1153,
+   "file": "src/driver.rs",
+   "line": 905,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "validate_capabilities",
     "key": "cli.capability_check_failed",
     "ordinal": 1
@@ -6610,10 +6613,10 @@
    "key": "cli.capability_check_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1183,
+   "file": "src/driver.rs",
+   "line": 936,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "validate_file",
     "key": "cli.read_source_failed",
     "ordinal": 1
@@ -6623,10 +6626,10 @@
    "key": "cli.read_source_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1258,
+   "file": "src/driver.rs",
+   "line": 1002,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_native_tests",
     "key": "cli.test_requires_hosted_linux",
     "ordinal": 1
@@ -6636,10 +6639,10 @@
    "key": "cli.test_requires_hosted_linux"
   },
   {
-   "file": "src/main.rs",
-   "line": 1262,
+   "file": "src/driver.rs",
+   "line": 1006,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_native_tests",
     "key": "cli.read_source_failed",
     "ordinal": 1
@@ -6649,10 +6652,10 @@
    "key": "cli.read_source_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1271,
+   "file": "src/driver.rs",
+   "line": 1015,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_native_tests",
     "key": "cli.test_root_defines_main",
     "ordinal": 1
@@ -6662,10 +6665,10 @@
    "key": "cli.test_root_defines_main"
   },
   {
-   "file": "src/main.rs",
-   "line": 1281,
+   "file": "src/driver.rs",
+   "line": 1025,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_native_tests",
     "key": "cli.test_top_level_statement",
     "ordinal": 1
@@ -6675,10 +6678,10 @@
    "key": "cli.test_top_level_statement"
   },
   {
-   "file": "src/main.rs",
-   "line": 1295,
+   "file": "src/driver.rs",
+   "line": 1039,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_native_tests",
     "key": "cli.test_scratch_failed",
     "ordinal": 1
@@ -6688,10 +6691,10 @@
    "key": "cli.test_scratch_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1309,
+   "file": "src/driver.rs",
+   "line": 1053,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_native_tests",
     "key": "cli.test_failures",
     "ordinal": 1
@@ -6701,10 +6704,10 @@
    "key": "cli.test_failures"
   },
   {
-   "file": "src/main.rs",
-   "line": 1340,
+   "file": "src/driver.rs",
+   "line": 1086,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_test_entries",
     "key": "cli.test_run_failed",
     "ordinal": 1
@@ -6714,10 +6717,10 @@
    "key": "cli.test_run_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1360,
+   "file": "src/driver.rs",
+   "line": 1106,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "run_test_entries",
     "key": "cli.test_unexpected_exit",
     "ordinal": 1
@@ -6727,10 +6730,10 @@
    "key": "cli.test_unexpected_exit"
   },
   {
-   "file": "src/main.rs",
-   "line": 1518,
+   "file": "src/driver.rs",
+   "line": 1219,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "parse_and_analyze_for_target",
     "key": "cli.read_source_failed",
     "ordinal": 1
@@ -6740,10 +6743,10 @@
    "key": "cli.read_source_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1531,
+   "file": "src/driver.rs",
+   "line": 1232,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "print_tokens",
     "key": "cli.read_source_failed",
     "ordinal": 1
@@ -6753,10 +6756,10 @@
    "key": "cli.read_source_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1546,
+   "file": "src/driver.rs",
+   "line": 1247,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "load_lexicon",
     "key": "cli.load_dictionary_failed",
     "ordinal": 1
@@ -6766,10 +6769,10 @@
    "key": "cli.load_dictionary_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1555,
+   "file": "src/driver.rs",
+   "line": 1256,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "ensure_ldx_source",
     "key": "cli.source_extension_required",
     "ordinal": 1
@@ -6779,10 +6782,10 @@
    "key": "cli.source_extension_required"
   },
   {
-   "file": "src/main.rs",
-   "line": 1650,
+   "file": "src/driver.rs",
+   "line": 1351,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "link_executable",
     "key": "cli.linker_invoke_failed",
     "ordinal": 1
@@ -6792,10 +6795,10 @@
    "key": "cli.linker_invoke_failed"
   },
   {
-   "file": "src/main.rs",
-   "line": 1655,
+   "file": "src/driver.rs",
+   "line": 1356,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "link_executable",
     "key": "cli.linker_failed",
     "ordinal": 1
@@ -7073,10 +7076,10 @@
    "key": "ice"
   },
   {
-   "file": "src/main.rs",
-   "line": 916,
+   "file": "src/driver.rs",
+   "line": 668,
    "anchor": {
-    "file": "src/main.rs",
+    "file": "src/driver.rs",
     "function": "compile_pipeline",
     "key": "cli.compile_no_entry_point",
     "ordinal": 1

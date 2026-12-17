@@ -33,7 +33,7 @@ here for visibility.
 
 2. **`import X;` + an explicit `function main` in the same file reports
    `DuplicateDefinition` for `main`.** The multi-module lowering path
-   (`src/main.rs`'s `compile_pipeline` module loop) always lowers the
+   (`src/driver.rs`'s `compile_pipeline` module loop) always lowers the
    root module with `lower_program_with_tests` ("keep the main-wrap so
    top-level statements run"), which double-registers `main` when the file
    already defines it explicitly. The single-file fast path (no imports) has

@@ -698,7 +698,7 @@ fn target_class(target: &str, triple: &str) -> Result<TargetClass, String> {
     })
 }
 
-/// Same sequence and inputs as `validate_file` (see `cli_wiring_proof`).
+/// Same sequence and inputs as `driver::validate_file` (see `cli_wiring_proof`).
 pub fn gate_check(file: &Path, target: &str, grant: &[String]) -> Gate {
     let source = match std::fs::read_to_string(file) {
         Ok(s) => s,
@@ -777,8 +777,8 @@ pub fn gate_check(file: &Path, target: &str, grant: &[String]) -> Gate {
 
 /// Static proof that CLI `check` reaches the canonical semantic gate; any
 /// missing or changed marker fails the harness.
-pub fn cli_wiring_proof(main_rs: &str) -> Result<&'static str, String> {
-    let arm = main_rs
+pub fn cli_wiring_proof(cli_rs: &str, driver_rs: &str) -> Result<&'static str, String> {
+    let arm = cli_rs
         .split("Some(Commands::Check {")
         .nth(1)
         .and_then(|a| a.split("Some(Commands::Test").next())
@@ -793,10 +793,10 @@ pub fn cli_wiring_proof(main_rs: &str) -> Result<&'static str, String> {
     if !calls_validate_file {
         return Err("PROOF: Check arm no longer calls validate_file".into());
     }
-    let body = main_rs
+    let body = driver_rs
         .split("fn validate_file(")
         .nth(1)
-        .and_then(|b| b.split("\nfn ").next())
+        .and_then(|b| b.split("\npub fn ").next())
         .ok_or("PROOF: validate_file not found")?;
     let ctx = body
         .find("semantic_gate::SemanticContext")
