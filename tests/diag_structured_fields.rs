@@ -113,8 +113,7 @@ fn debug_keeps_the_rendered_message_shape() {
 /// keyword-matching recovery was deleted; this guards against its return.
 #[test]
 fn main_rs_span_recovery_reads_no_rendered_prose() {
-    let source = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs"))
-        .expect("read src/main.rs");
+    let source = main_union_source();
     let start = source
         .find("fn is_unknown_span")
         .expect("span recovery section present");
@@ -135,4 +134,35 @@ fn main_rs_span_recovery_reads_no_rendered_prose() {
             "span recovery must not match rendered prose: found `{forbidden}`"
         );
     }
+}
+
+/// Union of every file the former `src/main.rs` content now lives in:
+/// `src/main.rs`, `src/cli/**`, `src/driver.rs`, `src/driver/**`.
+fn main_union_source() -> String {
+    use std::path::{Path, PathBuf};
+
+    fn collect_rust_files(directory: &Path, files: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(directory).expect("read source directory") {
+            let path = entry.expect("read source entry").path();
+
+            if path.is_dir() {
+                collect_rust_files(&path, files);
+            } else if path.extension().and_then(|value| value.to_str()) == Some("rs") {
+                files.push(path);
+            }
+        }
+    }
+
+    let source_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![source_root.join("main.rs"), source_root.join("driver.rs")];
+    let mut nested = Vec::new();
+    collect_rust_files(&source_root.join("cli"), &mut nested);
+    collect_rust_files(&source_root.join("driver"), &mut nested);
+    nested.sort();
+    files.extend(nested);
+    files
+        .iter()
+        .map(|path| fs::read_to_string(path).expect("read Rust source file"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }

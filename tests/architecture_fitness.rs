@@ -699,8 +699,9 @@ fn scc_and_reciprocal_helpers() {
 /// semantic gate.
 #[test]
 fn check_arm_reaches_semantic_gate() {
-    let main = fs::read_to_string(root().join("src/main.rs")).unwrap();
-    let arm = main
+    let cli = fs::read_to_string(root().join("src/cli/mod.rs")).unwrap();
+    let main = fs::read_to_string(root().join("src/driver.rs")).unwrap();
+    let arm = cli
         .split("Some(Commands::Check {")
         .nth(1)
         .expect("check arm");

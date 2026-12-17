@@ -13,6 +13,9 @@ use logicodex::messages::{self, Catalog, MessageClass, ICE_HEADER_ID, LANG_EN, L
 
 const PR19_FILES: &[&str] = &[
     "src/main.rs",
+    "src/cli/mod.rs",
+    "src/driver.rs",
+    "src/driver/render.rs",
     "src/hir.rs",
     "src/parser.rs",
     "src/lexer.rs",

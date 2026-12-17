@@ -1601,7 +1601,13 @@ fn path_refs(code: &str, prefix: &str) -> BTreeSet<String> {
 
 fn check_not_compiled(file: &str) -> Result<(), String> {
     let module = file.split('/').nth(1).unwrap();
-    for entry in ["src/lib.rs", "src/main.rs"] {
+    for entry in [
+        "src/lib.rs",
+        "src/main.rs",
+        "src/cli/mod.rs",
+        "src/driver.rs",
+        "src/driver/render.rs",
+    ] {
         let code = production_code(entry);
         let t = tokens(&code);
         for i in 0..t.len() {
@@ -1818,7 +1824,7 @@ fn check_tier2_entry_points(_file: &str) -> Result<(), String> {
     }
     let allowed: BTreeSet<String> = TIER2_ALLOWED_ENTRIES
         .iter()
-        .map(|p| format!("src/main.rs|{}", &p["logicodex::".len()..]))
+        .map(|p| format!("src/driver.rs|{}", &p["logicodex::".len()..]))
         .collect();
     if seen != allowed {
         return Err(format!("tier2 references outside tier2: {seen:?}"));
@@ -2105,7 +2111,7 @@ fn gate_parse_uses(code: &str) -> (usize, Vec<String>) {
 /// `check_validate_capabilities`); `test_target` files are integration-test
 /// targets, never compiled into the `logicodex` binary.
 const GATE_PARSE_SITES: &[(&str, usize, &str)] = &[
-    ("src/main.rs", 1, "catalog_rendered_error_discarded"),
+    ("src/driver.rs", 1, "catalog_rendered_error_discarded"),
     ("tests/capability_fabric.rs", 4, "test_target"),
 ];
 
@@ -2549,7 +2555,7 @@ fn gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows() {
     let file = |name: &str, code: &str| (name.to_string(), strip_comments(code));
     let base = || {
         vec![
-            file("src/main.rs", "GateRef::parse(req)"),
+            file("src/driver.rs", "GateRef::parse(req)"),
             file(
                 "tests/capability_fabric.rs",
                 "GateRef::parse(a);GateRef::parse(b);GateRef::parse(c);GateRef::parse(d);",
@@ -2621,7 +2627,7 @@ fn gate_parse_checkers_reject_aliases_extra_sites_and_unrelated_err_windows() {
     ));
     assert!(gate_parse_inventory_problems(&used).is_empty());
     let mut more = base();
-    more[0] = file("src/main.rs", "GateRef::parse(a); GateRef::parse(b);");
+    more[0] = file("src/driver.rs", "GateRef::parse(a); GateRef::parse(b);");
     assert!(!gate_parse_inventory_problems(&more).is_empty());
     let mut fewer = base();
     fewer.pop();

@@ -1,6 +1,7 @@
 #[test]
 fn canonical_semantic_authority_is_explicit() {
-    let main_source = include_str!("../src/main.rs");
+    let main_source = include_str!("../src/driver.rs");
+    let main_union = main_union_source();
     let codegen_source = include_str!("../src/codegen.rs");
     let gate_source = include_str!("../src/semantic_gate.rs");
     let lifecycle_doc = include_str!("../docs/architecture/semantic-lifecycle-status.md");
@@ -16,7 +17,7 @@ fn canonical_semantic_authority_is_explicit() {
     assert!(
         main_source.contains("codegen::compile_lowered")
             && main_source.contains(".check_lowered_module(&lowered)")
-            && !main_source.contains("codegen::compile("),
+            && !main_union.contains("codegen::compile("),
         "production codegen must route through the frozen lowered artifact"
     );
     assert!(
@@ -39,7 +40,7 @@ fn canonical_semantic_authority_is_explicit() {
 
 #[test]
 fn retired_ast_analyzer_is_not_wired_into_main_or_codegen() {
-    let main_source = include_str!("../src/main.rs");
+    let main_source = main_union_source();
     let codegen_source = include_str!("../src/codegen.rs");
 
     assert!(
@@ -185,4 +186,36 @@ fn dormant_future_reserved_surfaces_are_not_activated() {
             }
         }
     }
+}
+
+/// Union of every file the former `src/main.rs` content now lives in:
+/// `src/main.rs`, `src/cli/**`, `src/driver.rs`, `src/driver/**`.
+fn main_union_source() -> String {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn collect_rust_files(directory: &Path, files: &mut Vec<PathBuf>) {
+        for entry in fs::read_dir(directory).expect("read source directory") {
+            let path = entry.expect("read source entry").path();
+
+            if path.is_dir() {
+                collect_rust_files(&path, files);
+            } else if path.extension().and_then(|value| value.to_str()) == Some("rs") {
+                files.push(path);
+            }
+        }
+    }
+
+    let source_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = vec![source_root.join("main.rs"), source_root.join("driver.rs")];
+    let mut nested = Vec::new();
+    collect_rust_files(&source_root.join("cli"), &mut nested);
+    collect_rust_files(&source_root.join("driver"), &mut nested);
+    nested.sort();
+    files.extend(nested);
+    files
+        .iter()
+        .map(|path| fs::read_to_string(path).expect("read Rust source file"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
