@@ -1,14 +1,16 @@
+use crate::span;
+
 /// Language selection for rendered diagnostics (DG-3). `both` is the default
 /// Malay-then-English output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DiagnosticLanguage {
+pub enum DiagnosticLanguage {
     Ms,
     En,
     Both,
 }
 
 impl DiagnosticLanguage {
-    fn parse(value: &str) -> Self {
+    pub fn parse(value: &str) -> Self {
         match value {
             "ms" => Self::Ms,
             "en" => Self::En,
@@ -17,7 +19,7 @@ impl DiagnosticLanguage {
     }
 
     /// Render one catalog message pair in the selected language.
-    fn join(self, ms: String, en: String) -> String {
+    pub fn join(self, ms: String, en: String) -> String {
         match self {
             Self::Ms => ms,
             Self::En => en,
@@ -26,10 +28,13 @@ impl DiagnosticLanguage {
     }
 }
 
-fn format_diagnostics(diagnostics: &[span::Diagnostic]) -> String {
+pub(super) fn format_diagnostics(
+    diagnostics: &[span::Diagnostic],
+    language: DiagnosticLanguage,
+) -> String {
     diagnostics
         .iter()
-        .map(format_diagnostic)
+        .map(|diagnostic| format_diagnostic(diagnostic, language))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -41,8 +46,10 @@ fn format_span(span: span::Span) -> String {
     )
 }
 
-fn format_diagnostic(diagnostic: &span::Diagnostic) -> String {
-    let language = diagnostic_language();
+pub(super) fn format_diagnostic(
+    diagnostic: &span::Diagnostic,
+    language: DiagnosticLanguage,
+) -> String {
     let mut rendered = format!(
         "code: {:?}\nspan: {}\n{}",
         diagnostic.code,

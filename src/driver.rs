@@ -5,10 +5,15 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
-use logicodex::{
+use crate::{
     ast, codegen, ffi, hir, layout, lexer, lod, messages, module_loader, os, parser, semantic_gate,
     span, types,
 };
+
+mod render;
+
+pub use render::DiagnosticLanguage;
+use render::{format_diagnostic, format_diagnostics};
 
 use anyhow::{Context, Result};
 
@@ -20,9 +25,15 @@ use os::target::CompilationTarget;
 
 use parser::{CompilerPipeline, Parser};
 
+// Semantic lifecycle boundary:
+// - HIR lowering + semantic_gate own canonical semantic validation.
+// - semantic::Analyzer is retained as LegacyReferenceOnly.
+// - selected semantic types remain imported by non-canonical subsystems.
+use std::fs;
+
 use std::path::{Path, PathBuf};
 
-use std::process::{Command, ExitCode};
+use std::process::Command;
 
 /// Runtime profile selects which runtime ABI surface a program may use.
 ///
@@ -33,7 +44,7 @@ use std::process::{Command, ExitCode};
 ///   actor   -> std + spawn/join/channel                       [runtime-pending: Phase B]
 ///   service -> std + local reactor/health/metrics             [runtime-pending]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Profile {
+pub enum Profile {
     Bare,
     Std,
     Safe,
@@ -42,7 +53,7 @@ enum Profile {
 }
 
 impl Profile {
-    fn parse(s: &str) -> Result<Self> {
+    pub fn parse(s: &str) -> Result<Self> {
         match s {
             "bare" => Ok(Profile::Bare),
             "std" => Ok(Profile::Std),
@@ -161,7 +172,7 @@ fn manifest_error<E: std::fmt::Display>(error: E) -> anyhow::Error {
     catalog_error("cli.manifest_error", &[("error", error.to_string())])
 }
 
-fn compile(
+pub fn compile(
     file: &Path,
     output: Option<PathBuf>,
     dict: Option<&Path>,
@@ -172,6 +183,7 @@ fn compile(
     profile: Profile,
     grant: &[String],
     test_entry: Option<usize>,
+    language: DiagnosticLanguage,
 ) -> Result<()> {
     ensure_ldx_source(file)?;
     // Profiles whose runtime is not implemented yet fail early with an honest,
@@ -199,6 +211,7 @@ fn compile(
         profile,
         grant,
         test_entry,
+        language,
     )?;
     if let Some(ir_path) = artifact.ir_path.as_ref() {
         println!("LLVM IR written to {}", ir_path.display());
@@ -401,17 +414,24 @@ fn recover_hir_lowering_spans(source: &str, diagnostics: &mut [span::Diagnostic]
     }
 }
 
-fn semantic_diagnostics_error(diagnostics: Vec<span::Diagnostic>) -> anyhow::Error {
-    rendered_diagnostics(format_diagnostics(&diagnostics))
+fn semantic_diagnostics_error(
+    diagnostics: Vec<span::Diagnostic>,
+    language: DiagnosticLanguage,
+) -> anyhow::Error {
+    rendered_diagnostics(format_diagnostics(&diagnostics, language))
 }
 
-fn hir_lowering_error(source: &str, mut diagnostics: Vec<span::Diagnostic>) -> anyhow::Error {
+fn hir_lowering_error(
+    source: &str,
+    mut diagnostics: Vec<span::Diagnostic>,
+    language: DiagnosticLanguage,
+) -> anyhow::Error {
     recover_hir_lowering_spans(source, &mut diagnostics);
     // The English frame text is unchanged; the catalog adds the Malay half
     // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
     anyhow::Error::new(
         messages::CatalogError::new("cli.hir_lowering_frame", &[])
-            .with_detail(format_diagnostics(&diagnostics)),
+            .with_detail(format_diagnostics(&diagnostics, language)),
     )
 }
 
@@ -435,12 +455,13 @@ fn lower_with_modules(
     root_source: &str,
     root_program: ast::Program,
     selection: hir::TestSelection,
+    language: DiagnosticLanguage,
 ) -> Result<hir::LoweredModule> {
     // Fast path: no imports -> the single-file canonical lowering artifact.
     if module_loader::imports_of(&root_program).is_empty() {
         return lowering
             .lower_program_with_tests(root_program, selection)
-            .map_err(|diags| hir_lowering_error(root_source, diags));
+            .map_err(|diags| hir_lowering_error(root_source, diags, language));
     }
 
     // Multi-module path. Parsing is injected into the loader as a closure so the
@@ -470,7 +491,7 @@ fn lower_with_modules(
             // Root: keep the main-wrap so top-level statements run.
             lowering
                 .lower_program_with_tests(module.program, selection)
-                .map_err(|diags| hir_lowering_error(root_source, diags))?
+                .map_err(|diags| hir_lowering_error(root_source, diags, language))?
         } else {
             // Imported module: function-only, mangled, no main-wrap.
             lowering
@@ -525,6 +546,7 @@ fn compile_pipeline(
     profile: Profile,
     grant: &[String],
     test_entry: Option<usize>,
+    language: DiagnosticLanguage,
 ) -> Result<codegen::CodegenArtifact> {
     // Step 1: Parse source to AST
     let source =
@@ -550,7 +572,15 @@ fn compile_pipeline(
             current_return_enum: None,
         };
         let selection = test_entry.map_or(hir::TestSelection::All, hir::TestSelection::Entry);
-        lower_with_modules(&mut lowering, file, dict, &source, program, selection)?
+        lower_with_modules(
+            &mut lowering,
+            file,
+            dict,
+            &source,
+            program,
+            selection,
+            language,
+        )?
     };
 
     // PR-23 TF-1: a file with tests but no `main` is a test file, not a program.
@@ -615,22 +645,11 @@ fn compile_pipeline(
         }
     }
     let io_gate = io_gate_for(file, target, grant)?;
-    let mut semantic = semantic_gate::SemanticContext {
-        types,
-        symbols,
-        callables: callables.clone(),
-        diagnostics: Vec::new(),
-        loop_depth: 0,
-        safety_context: ffi::SafetyContext::Safe,
-        current_return_type: None,
-        policy,
-        extern_symbols: std::collections::HashSet::new(),
-        affine_states: Default::default(),
-        io_gate,
-    };
+    let mut semantic =
+        semantic_gate::SemanticContext::new(types, symbols, callables.clone(), policy, io_gate);
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics))?;
+        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, language))?;
     let codegen_policy = semantic.policy.clone();
 
     // F-ENTRY-001 (A28-2 §5, A25-4 finding): now that the unit is proven
@@ -816,8 +835,8 @@ fn write_freestanding_plan(output_path: &Path) -> Result<()> {
 }
 
 /// Auto-detect the host CPU architecture for freestanding target.
-fn detect_host_arch() -> logicodex::os::target::TargetArch {
-    use logicodex::os::target::TargetArch;
+fn detect_host_arch() -> crate::os::target::TargetArch {
+    use crate::os::target::TargetArch;
     if cfg!(target_arch = "x86_64") {
         TargetArch::X86_64
     } else if cfg!(target_arch = "aarch64") {
@@ -841,7 +860,7 @@ fn parse_and_analyze(file: &Path, dict: Option<&Path>) -> Result<ast::Program> {
 /// verified purely at compile time, with no runtime overhead.
 fn validate_capabilities(program: &ast::Program) -> Result<()> {
     let known: std::collections::HashSet<(String, String)> =
-        logicodex::tier2::gate::all_standard_domains()
+        crate::tier2::gate::all_standard_domains()
             .into_iter()
             .flat_map(|(_d, gates)| gates.into_iter().map(|g| (g.domain, g.operation)))
             .collect();
@@ -853,7 +872,7 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
             ..
         } = stmt
         {
-            match logicodex::tier2::gate::GateRef::parse(req) {
+            match crate::tier2::gate::GateRef::parse(req) {
                 Ok(g) => {
                     if !known.contains(&(g.domain.clone(), g.operation.clone())) {
                         eprintln!(
@@ -903,11 +922,12 @@ fn lowered_defines_main(module: &hir::HirModule) -> bool {
 
 /// Returns the lowered artifact so `logicodex test` can read its test metadata;
 /// `check` ignores it.
-fn validate_file(
+pub fn validate_file(
     file: &Path,
     dict: Option<&Path>,
     target: CompilationTarget,
     grant: &[String],
+    language: DiagnosticLanguage,
 ) -> Result<hir::LoweredModule> {
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
     // This is `check`'s validation pass (the legacy Analyzer was retired).
@@ -940,6 +960,7 @@ fn validate_file(
             &source,
             program,
             hir::TestSelection::All,
+            language,
         )?
     };
 
@@ -955,33 +976,23 @@ fn validate_file(
         }
     }
     let io_gate = io_gate_for(file, target, grant)?;
-    let mut semantic = semantic_gate::SemanticContext {
-        types,
-        symbols,
-        callables: callables.clone(),
-        diagnostics: Vec::new(),
-        loop_depth: 0,
-        safety_context: ffi::SafetyContext::Safe,
-        current_return_type: None,
-        policy,
-        extern_symbols: std::collections::HashSet::new(),
-        affine_states: Default::default(),
-        io_gate,
-    };
+    let mut semantic =
+        semantic_gate::SemanticContext::new(types, symbols, callables.clone(), policy, io_gate);
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics))?;
+        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, language))?;
     Ok(lowered)
 }
 
 /// `logicodex test` (PR-23 TF-1, A23-1/A23-2): validate the file, then build and
 /// run each root-module test as its own artifact and report PASS/FAIL per test.
 /// Exits success only if every test passes. There is no `run` subcommand.
-fn run_native_tests(
+pub fn run_native_tests(
     file: &Path,
     dict: Option<&Path>,
     target_name: &str,
     grant: &[String],
+    language: DiagnosticLanguage,
 ) -> Result<()> {
     ensure_ldx_source(file)?;
     let target = CompilationTarget::parse(target_name)?;
@@ -1015,7 +1026,7 @@ fn run_native_tests(
     }
 
     // Type-check every test (and everything they use) before running any.
-    let lowered = validate_file(file, dict, target, grant)?;
+    let lowered = validate_file(file, dict, target, grant, language)?;
     let names: Vec<String> = lowered
         .tests
         .iter()
@@ -1025,7 +1036,7 @@ fn run_native_tests(
     let scratch = std::env::temp_dir().join(format!("logicodex_test_{}", std::process::id()));
     fs::create_dir_all(&scratch)
         .with_context(|| path_context("cli.test_scratch_failed", &scratch))?;
-    let outcome = run_test_entries(file, dict, grant, &names, &scratch);
+    let outcome = run_test_entries(file, dict, grant, &names, &scratch, language);
     let _ = fs::remove_dir_all(&scratch);
     let failed = outcome?;
     println!(
@@ -1051,6 +1062,7 @@ fn run_test_entries(
     grant: &[String],
     names: &[String],
     scratch: &Path,
+    language: DiagnosticLanguage,
 ) -> Result<usize> {
     let mut failed = 0;
     for (index, name) in names.iter().enumerate() {
@@ -1066,6 +1078,7 @@ fn run_test_entries(
             Profile::Std,
             grant,
             Some(index),
+            language,
         )?;
         let status = std::process::Command::new(&exe)
             .status()
@@ -1098,9 +1111,9 @@ fn run_test_entries(
     Ok(failed)
 }
 
-fn self_check(file: &Path, dict: Option<&Path>) -> Result<()> {
+pub fn self_check(file: &Path, dict: Option<&Path>, language: DiagnosticLanguage) -> Result<()> {
     parse_and_analyze(file, dict)?;
-    run_subsystem_self_check()?;
+    run_subsystem_self_check(language)?;
     println!(
         "{}: single-engine semantic validation and compatibility subsystem check succeeded",
         file.display()
@@ -1108,7 +1121,7 @@ fn self_check(file: &Path, dict: Option<&Path>) -> Result<()> {
     Ok(())
 }
 
-fn run_subsystem_self_check() -> Result<()> {
+fn run_subsystem_self_check(language: DiagnosticLanguage) -> Result<()> {
     let mut types = types::TypeRegistry::new();
     let ids = types.primitive_ids();
     let pointer_to_i64 = types.intern(types::TypeKind::Pointer {
@@ -1139,7 +1152,7 @@ fn run_subsystem_self_check() -> Result<()> {
                 attributes: Vec::new(),
                 span: span::Span::unknown(),
             })
-            .map_err(|diagnostic| rendered_diagnostics(format_diagnostic(&diagnostic)))?;
+            .map_err(|diagnostic| rendered_diagnostics(format_diagnostic(&diagnostic, language)))?;
     }
 
     let mut symbols = hir::SymbolTable::default();
@@ -1178,24 +1191,18 @@ fn run_subsystem_self_check() -> Result<()> {
     };
     let lowered = lowering
         .lower_module_with_metadata(module_ast)
-        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics)))?;
+        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics, language)))?;
 
-    let mut semantic = semantic_gate::SemanticContext {
+    let mut semantic = semantic_gate::SemanticContext::new(
         types,
-        symbols: hir::SymbolTable::default(),
-        callables: ffi::CallableRegistry::default(),
-        diagnostics: Vec::new(),
-        loop_depth: 0,
-        safety_context: ffi::SafetyContext::Safe,
-        current_return_type: None,
-        policy: ffi::CapabilityPolicy::with_runtime_builtins(),
-        extern_symbols: std::collections::HashSet::new(),
-        affine_states: Default::default(),
-        io_gate: semantic_gate::IoGate::deny_all(),
-    };
+        hir::SymbolTable::default(),
+        ffi::CallableRegistry::default(),
+        ffi::CapabilityPolicy::with_runtime_builtins(),
+        semantic_gate::IoGate::deny_all(),
+    );
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics)))?;
+        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics, language)))?;
 
     Ok(())
 }
@@ -1218,7 +1225,7 @@ fn parse_and_analyze_for_target(
     Ok(program)
 }
 
-fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
+pub fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
     ensure_ldx_source(file)?;
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;

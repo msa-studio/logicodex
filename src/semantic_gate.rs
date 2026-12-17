@@ -280,6 +280,30 @@ impl IoGate {
 }
 
 impl SemanticContext {
+    /// Context for one validation run: no diagnostics, loop depth 0, safe
+    /// context, no current return type, no extern symbols, empty affine state.
+    pub fn new(
+        types: TypeRegistry,
+        symbols: SymbolTable,
+        callables: CallableRegistry,
+        policy: crate::ffi::CapabilityPolicy,
+        io_gate: IoGate,
+    ) -> Self {
+        Self {
+            types,
+            symbols,
+            callables,
+            diagnostics: Vec::new(),
+            loop_depth: 0,
+            safety_context: SafetyContext::Safe,
+            current_return_type: None,
+            policy,
+            extern_symbols: std::collections::HashSet::new(),
+            affine_states: Default::default(),
+            io_gate,
+        }
+    }
+
     /// Plain-HIR validation. A bare `HirModule` carries no frozen callable
     /// metadata, so every call or spawn in it fails closed with
     /// `CallableMetadataIntegrity`. Callable-bearing HIR must be validated

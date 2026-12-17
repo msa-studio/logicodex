@@ -1,3 +1,10 @@
+use anyhow::Result;
+use clap::{CommandFactory, Parser as ClapParser, Subcommand};
+use logicodex::driver::{self, DiagnosticLanguage, Profile};
+use logicodex::messages;
+use logicodex::os::target::CompilationTarget;
+use std::path::PathBuf;
+
 const LOGICODEX_LOGO: &str = concat!(
     r#"=========================================================
   _                 _               _
@@ -155,7 +162,7 @@ enum Commands {
 
 /// Catalog failures print as before (`Error: <chain>`); anything else is an
 /// internal compiler error under the bilingual catalog header (A19-1 2.3).
-fn report_failure(error: &anyhow::Error) {
+pub(crate) fn report_failure(error: &anyhow::Error) {
     if messages::is_catalog_failure(error) {
         eprintln!("Error: {error:?}");
     } else {
@@ -163,7 +170,7 @@ fn report_failure(error: &anyhow::Error) {
     }
 }
 
-fn run() -> Result<()> {
+pub(crate) fn run() -> Result<()> {
     let cli = Cli::parse();
     let _ = DIAGNOSTIC_LANGUAGE.set(DiagnosticLanguage::parse(&cli.lang));
     match cli.command {
@@ -183,7 +190,7 @@ fn run() -> Result<()> {
             grant,
         }) => {
             let profile = Profile::parse(&profile)?;
-            compile(
+            driver::compile(
                 &file,
                 output,
                 dict.as_deref(),
@@ -194,6 +201,7 @@ fn run() -> Result<()> {
                 profile,
                 &grant,
                 None,
+                diagnostic_language(),
             )
         }
         Some(Commands::Check {
@@ -204,7 +212,13 @@ fn run() -> Result<()> {
         }) => {
             {
                 let target = CompilationTarget::parse(&target)?;
-                let _ = validate_file(&file, dict.as_deref(), target, &grant)?;
+                let _ = driver::validate_file(
+                    &file,
+                    dict.as_deref(),
+                    target,
+                    &grant,
+                    diagnostic_language(),
+                )?;
             }
             println!("{}: semantic validation succeeded", file.display());
             Ok(())
@@ -214,9 +228,17 @@ fn run() -> Result<()> {
             dict,
             target,
             grant,
-        }) => run_native_tests(&file, dict.as_deref(), &target, &grant),
-        Some(Commands::SelfCheck { file, dict }) => self_check(&file, dict.as_deref()),
-        Some(Commands::Tokens { file, dict }) => print_tokens(&file, dict.as_deref()),
+        }) => driver::run_native_tests(
+            &file,
+            dict.as_deref(),
+            &target,
+            &grant,
+            diagnostic_language(),
+        ),
+        Some(Commands::SelfCheck { file, dict }) => {
+            driver::self_check(&file, dict.as_deref(), diagnostic_language())
+        }
+        Some(Commands::Tokens { file, dict }) => driver::print_tokens(&file, dict.as_deref()),
         None => {
             println!("{LOGICODEX_LOGO}\n");
             Cli::command().print_help()?;
