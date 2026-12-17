@@ -803,13 +803,7 @@ pub fn cli_wiring_proof(main_rs: &str) -> Result<&'static str, String> {
     if body.contains("semantic::Analyzer") {
         return Err("PROOF: legacy Analyzer referenced".into());
     }
-    // Locked MOD-01b record identity: the historical proof token is kept
-    // byte-identical, assembled from fragments.
-    Ok(concat!(
-        "check-arm>v1",
-        "30_validate_file>",
-        "SemanticContext.check_lowered_module"
-    ))
+    Ok("check-arm>validate_file>SemanticContext.check_lowered_module")
 }
 
 // ------------------------------------------------------------ spec / drift
