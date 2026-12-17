@@ -269,10 +269,6 @@ def create_fixture(root: Path) -> None:
 def create_runtime_fixture(root: Path) -> None:
     standard_surfaces = (
         "src/codegen.rs",
-        "src/net/affinity.rs",
-        "src/net/connection.rs",
-        "src/net/reactor.rs",
-        "src/net/sharded_reactor.rs",
         "src/os/syscall.rs",
         "src/semantic_gate.rs",
         "src/tier2/pass.rs",
@@ -467,7 +463,7 @@ def run_runtime_self_test() -> None:
             "self_test_runtime_valid_fixture=PASS"
         )
 
-        reactor = root / "src/net/reactor.rs"
+        reactor = root / "src/codegen.rs"
         valid_reactor = reactor.read_text(
             encoding="utf-8",
         )
