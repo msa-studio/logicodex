@@ -6339,7 +6339,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 64,
+   "line": 65,
    "anchor": {
     "file": "src/driver.rs",
     "function": "parse",
@@ -6352,7 +6352,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 78,
+   "line": 79,
    "anchor": {
     "file": "src/driver.rs",
     "function": "pending_message",
@@ -6365,7 +6365,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 79,
+   "line": 80,
    "anchor": {
     "file": "src/driver.rs",
     "function": "pending_message",
@@ -6378,7 +6378,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 116,
+   "line": 117,
    "anchor": {
     "file": "src/driver.rs",
     "function": "parse_grant_flags",
@@ -6391,7 +6391,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 172,
+   "line": 173,
    "anchor": {
     "file": "src/driver.rs",
     "function": "manifest_error",
@@ -6404,7 +6404,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 262,
+   "line": 263,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile",
@@ -6417,7 +6417,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 274,
+   "line": 275,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile",
@@ -6430,7 +6430,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 433,
+   "line": 434,
    "anchor": {
     "file": "src/driver.rs",
     "function": "hir_lowering_error",
@@ -6443,7 +6443,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 481,
+   "line": 482,
    "anchor": {
     "file": "src/driver.rs",
     "function": "lower_with_modules",
@@ -6456,7 +6456,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 501,
+   "line": 502,
    "anchor": {
     "file": "src/driver.rs",
     "function": "lower_with_modules",
@@ -6469,7 +6469,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 515,
+   "line": 516,
    "anchor": {
     "file": "src/driver.rs",
     "function": "lower_with_modules",
@@ -6483,7 +6483,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 524,
+   "line": 525,
    "anchor": {
     "file": "src/driver.rs",
     "function": "lower_with_modules",
@@ -6497,7 +6497,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 553,
+   "line": 554,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6510,7 +6510,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 588,
+   "line": 589,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6523,7 +6523,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 600,
+   "line": 601,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6536,7 +6536,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 623,
+   "line": 624,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6549,7 +6549,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 765,
+   "line": 766,
    "anchor": {
     "file": "src/driver.rs",
     "function": "write_security_attestation_plan",
@@ -6562,7 +6562,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 827,
+   "line": 828,
    "anchor": {
     "file": "src/driver.rs",
     "function": "write_freestanding_plan",
@@ -6575,7 +6575,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 881,
+   "line": 882,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_capabilities",
@@ -6588,7 +6588,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 891,
+   "line": 892,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_capabilities",
@@ -6601,7 +6601,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 904,
+   "line": 905,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_capabilities",
@@ -6614,7 +6614,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 935,
+   "line": 936,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_file",
@@ -6627,7 +6627,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1001,
+   "line": 1002,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6640,7 +6640,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1005,
+   "line": 1006,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6653,7 +6653,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1014,
+   "line": 1015,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6666,7 +6666,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1024,
+   "line": 1025,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6679,7 +6679,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1038,
+   "line": 1039,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6692,7 +6692,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1052,
+   "line": 1053,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6705,7 +6705,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1085,
+   "line": 1086,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_test_entries",
@@ -6718,7 +6718,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1105,
+   "line": 1106,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_test_entries",
@@ -6731,7 +6731,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1218,
+   "line": 1219,
    "anchor": {
     "file": "src/driver.rs",
     "function": "parse_and_analyze_for_target",
@@ -6744,7 +6744,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1231,
+   "line": 1232,
    "anchor": {
     "file": "src/driver.rs",
     "function": "print_tokens",
@@ -6757,7 +6757,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1246,
+   "line": 1247,
    "anchor": {
     "file": "src/driver.rs",
     "function": "load_lexicon",
@@ -6770,7 +6770,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1255,
+   "line": 1256,
    "anchor": {
     "file": "src/driver.rs",
     "function": "ensure_ldx_source",
@@ -6783,7 +6783,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1350,
+   "line": 1351,
    "anchor": {
     "file": "src/driver.rs",
     "function": "link_executable",
@@ -6796,7 +6796,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1355,
+   "line": 1356,
    "anchor": {
     "file": "src/driver.rs",
     "function": "link_executable",
@@ -7077,7 +7077,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 667,
+   "line": 668,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
