@@ -654,12 +654,9 @@ fn compile_pipeline(
         }
     }
     let io_gate = io_gate_for(file, target, grant)?;
-    let mut semantic =
-        semantic_gate::SemanticContext::new(types, symbols, callables.clone(), policy, io_gate);
-    semantic
-        .check_lowered_module(&lowered)
+    let validated = semantic_gate::SemanticContext::new(types, symbols, callables, policy, io_gate)
+        .check_lowered_module_for_codegen(lowered)
         .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, language))?;
-    let codegen_policy = semantic.policy.clone();
 
     // F-ENTRY-001 (A28-2 §5, A25-4 finding): now that the unit is proven
     // otherwise semantically valid, a native build without `--object-only`
@@ -671,14 +668,14 @@ fn compile_pipeline(
     if test_entry.is_none()
         && matches!(target, CompilationTarget::Native)
         && !object_only
-        && !lowered_defines_main(&lowered.module)
+        && !lowered_defines_main(&validated.lowered().module)
     {
         return Err(catalog_error("cli.compile_no_entry_point", &[]));
     }
 
-    // Step 6: frozen HIR artifact → LLVM object with defensive revalidation
-    codegen::compile_lowered_with_gate(
-        &lowered,
+    // Step 6: validated HIR artifact → LLVM object.
+    codegen::compile_validated(
+        validated,
         object_path,
         &CodegenOptions {
             module_name: module_name(file),
@@ -686,10 +683,6 @@ fn compile_pipeline(
             secure: false,
             target,
         },
-        callables,
-        semantic.types,
-        codegen_policy,
-        io_gate,
     )
 }
 

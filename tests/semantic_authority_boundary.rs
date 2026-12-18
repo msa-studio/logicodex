@@ -15,10 +15,11 @@ fn canonical_semantic_authority_is_explicit() {
         "codegen must retain its defensive semantic boundary"
     );
     assert!(
-        main_source.contains("codegen::compile_lowered")
-            && main_source.contains(".check_lowered_module(&lowered)")
+        main_source.contains("codegen::compile_validated(")
+            && main_source.contains("check_lowered_module_for_codegen(")
+            && !main_union.contains("codegen::compile_lowered")
             && !main_union.contains("codegen::compile("),
-        "production codegen must route through the frozen lowered artifact"
+        "production codegen must validate once and consume ValidatedHir"
     );
     assert!(
         !codegen_source.contains("PLAIN_HIR_CODEGEN_RETIRED")
