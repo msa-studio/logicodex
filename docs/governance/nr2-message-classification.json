@@ -14,7 +14,8 @@
   "src/ffi.rs",
   "src/types/layout.rs",
   "src/codegen.rs",
-  "src/semantic/registry.rs"
+  "src/semantic/registry.rs",
+  "src/semantic_gate/validated.rs"
  ],
  "rule": "A codegen.rs site is R if any program that passes `logicodex check` can reach it; otherwise I. U and R sites carry a catalog key (dict/messages.json); R sites carry a gap ID in stage-b-known-lowering-gaps.json; I sites carry key `ice`.",
  "anchor_scheme": "PR-22 (docs/governance/stage-b-remaining-work-replan-r2.md section 3.7): each site carries `anchor: { file, function, key, ordinal }`, resolved by parsing the production source (tests/nr3_enforcement.rs `resolve_anchor`). `function` is the innermost enclosing `fn` (`<module>` outside any). `ordinal` is 1-based among the candidates in that function in source order. Keyed (U/R) sites: candidates are string literals equal to `key`. Class I sites (key `ice`) add `text_anchor`: the first 40 characters of the message text when that is a literal prefix on the site line, otherwise the first 40 characters of the trimmed site line; candidates are literals starting with it and source lines starting with it. `m3.sites` carry no `line`. Top-level `sites` keep the legacy compiler-source `line` pin only because tests/nr3_language_catalog.rs (outside the PR-22 allowlist) still reads it; remove it together with that reader.",

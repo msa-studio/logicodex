@@ -18,6 +18,7 @@
 ### Internal API
 
 - MOD-04 narrows `messages::is_catalog_failure` to messages-owned `CatalogError` / `RenderedDiagnostics`; the CLI preserves previous behavior through `driver::is_catalog_failure`, which also recognizes lexer/parser failures.
+- MOD-05 introduces private `semantic_gate::ValidatedHir` as the single validated artifact consumed by `codegen::compile_validated`; the legacy `compile_lowered*` entries remain defensive wrappers, and the future `ValidatedHir` → `CodegenInput` adapter is deferred to FUT-40.
 
 - LEX-R1 roadmap amendment (2026-12-17, owner directive `OD-LEX-BC-01`). Placed LEX-BC (language expressiveness) and NCL-BC (native core library qualification) permanently between MOD-BC and Stage C in the master roadmap. This is a docs-only placement: MOD-BC remains active; LEX-BC/NCL-BC are not authorized; no implementation, hotfix, release or Stage B audit reopening is implied.
 
