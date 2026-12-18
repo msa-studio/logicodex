@@ -12,6 +12,8 @@
 /src/semantic.rs @mymsa
 /src/semantic_gate.rs @mymsa
 /src/types.rs @mymsa
+/src/types/ @mymsa
+/src/abi.rs @mymsa
 /src/codegen.rs @mymsa
 /src/hir.rs @mymsa
 

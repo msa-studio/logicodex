@@ -7,6 +7,10 @@
     {
       "phase": "MOD-02b",
       "reason": "edges relocated from main to driver and cli (OD-MOD-BC-02B-REPOINTS-01); no new target module"
+    },
+    {
+      "phase": "MOD-04",
+      "reason": "five reciprocal pairs removed; layout merged into types; abi leaf added (OD-MOD-BC-04-CYCLES-01)"
     }
   ],
   "macro_limited": [
@@ -34,7 +38,6 @@
     "codegen_contract": [
       "ffi",
       "hir",
-      "layout",
       "types"
     ],
     "driver": [
@@ -42,7 +45,6 @@
       "codegen",
       "ffi",
       "hir",
-      "layout",
       "lexer",
       "lod",
       "messages",
@@ -55,20 +57,15 @@
       "types"
     ],
     "ffi": [
+      "abi",
       "hir",
-      "layout",
       "span",
       "types"
     ],
     "hir": [
+      "abi",
       "ast",
-      "ffi",
-      "layout",
       "module_loader",
-      "span",
-      "types"
-    ],
-    "layout": [
       "span",
       "types"
     ],
@@ -81,10 +78,7 @@
     "main": [
       "cli"
     ],
-    "messages": [
-      "lexer",
-      "parser"
-    ],
+    "messages": [],
     "module_loader": [
       "ast",
       "contract_metadata"
@@ -116,9 +110,10 @@
       "semantic"
     ],
     "types": [
-      "ffi",
-      "layout"
-    ]
+      "abi",
+      "span"
+    ],
+    "abi": []
   },
   "reciprocal_pairs": [
     [
@@ -169,7 +164,6 @@
     "codegen_contract": [
       "ffi",
       "hir",
-      "layout",
       "span",
       "types"
     ],
@@ -177,11 +171,7 @@
       "types"
     ],
     "hir": [
-      "ffi"
-    ],
-    "layout": [
-      "span",
-      "types"
+      "abi"
     ],
     "module_loader": [
       "ast",
@@ -201,6 +191,9 @@
       "lexer",
       "parser",
       "types"
+    ],
+    "types": [
+      "span"
     ]
   }
 }

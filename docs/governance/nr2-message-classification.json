@@ -12,7 +12,7 @@
   "src/parser.rs",
   "src/lexer.rs",
   "src/ffi.rs",
-  "src/layout.rs",
+  "src/types/layout.rs",
   "src/codegen.rs",
   "src/semantic/registry.rs"
  ],
@@ -53,7 +53,7 @@
    "src/ffi.rs": {
     "U": 5
    },
-   "src/layout.rs": {
+   "src/types/layout.rs": {
     "U": 3
    },
    "src/codegen.rs": {
@@ -6194,10 +6194,10 @@
    "key": "hir.generic_payload_unsupported"
   },
   {
-   "file": "src/layout.rs",
+   "file": "src/types/layout.rs",
    "line": 190,
    "anchor": {
-    "file": "src/layout.rs",
+    "file": "src/types/layout.rs",
     "function": "size_and_align",
     "key": "layout.struct_layout_not_cached",
     "ordinal": 1
@@ -6207,10 +6207,10 @@
    "key": "layout.struct_layout_not_cached"
   },
   {
-   "file": "src/layout.rs",
+   "file": "src/types/layout.rs",
    "line": 201,
    "anchor": {
-    "file": "src/layout.rs",
+    "file": "src/types/layout.rs",
     "function": "size_and_align",
     "key": "layout.no_valid_layout",
     "ordinal": 1
@@ -6220,10 +6220,10 @@
    "key": "layout.no_valid_layout"
   },
   {
-   "file": "src/layout.rs",
+   "file": "src/types/layout.rs",
    "line": 232,
    "anchor": {
-    "file": "src/layout.rs",
+    "file": "src/types/layout.rs",
     "function": "layout_overflow_diagnostic",
     "key": "layout.arithmetic_overflow",
     "ordinal": 1
