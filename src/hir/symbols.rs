@@ -1,0 +1,270 @@
+#[derive(Debug, Default)]
+pub struct SymbolTable {
+    next_symbol: u32,
+    next_local: u32,
+    symbols: HashMap<String, SymbolId>,
+    locals: Vec<HashMap<String, LocalBinding>>,
+    callables: HashMap<String, CallableId>,
+    callable_returns: HashMap<CallableId, TypeId>,
+    callable_params: HashMap<CallableId, Vec<TypeId>>,
+    callable_return_enums: HashMap<CallableId, Option<String>>,
+    callable_param_enums: HashMap<CallableId, Vec<Option<String>>>,
+    callable_param_modes: HashMap<CallableId, Vec<ast::ParamMode>>,
+    callable_policies: HashMap<CallableId, (HirCallableKind, bool, HirCallableValueUse)>,
+    /// Mangled names of callables declared `public`. A qualified cross-module
+    /// call is permitted only if its resolved (mangled) target is in this set.
+    public_callables: std::collections::HashSet<String>,
+    /// One-shot provenance tokens for callables created by lowering itself
+    /// (PR-23 test callables). A token is minted by root lowering immediately
+    /// before the compiler-created items are lowered, is consumed by the first
+    /// matching item and is cleared afterwards; it is never a standing
+    /// name-based exemption.
+    generated_callables: std::collections::HashSet<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct LocalBinding {
+    id: LocalId,
+    ty: TypeRef,
+}
+
+impl SymbolTable {
+    /// Grant one-shot provenance for a callable that lowering itself is about to
+    /// create (PR-23 test callables).
+    pub fn mark_generated_callable(&mut self, name: String) {
+        self.generated_callables.insert(name);
+    }
+
+    /// Consume the provenance token for `name`. It is valid for exactly one
+    /// item: the compiler-created one. A second item with the same spelling
+    /// (user-origin, in this or any later module) finds no token and is rejected.
+    pub fn take_generated_callable(&mut self, name: &str) -> bool {
+        self.generated_callables.remove(name)
+    }
+
+    /// Drop every unconsumed token once the module that owned them is lowered.
+    pub fn clear_generated_callables(&mut self) {
+        self.generated_callables.clear();
+    }
+
+    pub fn enter_scope(&mut self) {
+        self.locals.push(HashMap::new());
+    }
+
+    pub fn exit_scope(&mut self) {
+        self.locals.pop();
+    }
+
+    pub fn define_symbol(&mut self, name: impl Into<String>) -> SymbolId {
+        let name = name.into();
+        if let Some(existing) = self.symbols.get(&name) {
+            return *existing;
+        }
+        let id = SymbolId(self.next_symbol);
+        self.next_symbol += 1;
+        self.symbols.insert(name, id);
+        id
+    }
+
+    pub fn lookup_symbol(&self, name: &str) -> Option<SymbolId> {
+        self.symbols.get(name).copied()
+    }
+
+    pub fn define_local(&mut self, name: impl Into<String>, ty: TypeRef) -> LocalId {
+        if self.locals.is_empty() {
+            self.enter_scope();
+        }
+        let id = LocalId(self.next_local);
+        self.next_local += 1;
+        if let Some(scope) = self.locals.last_mut() {
+            scope.insert(name.into(), LocalBinding { id, ty });
+        }
+        id
+    }
+
+    pub fn lookup_local(&self, name: &str) -> Option<(LocalId, TypeRef)> {
+        self.locals
+            .iter()
+            .rev()
+            .find_map(|scope| scope.get(name).map(|binding| (binding.id, binding.ty)))
+    }
+
+    pub fn define_callable(&mut self, name: impl Into<String>) -> CallableId {
+        let name = name.into();
+        if let Some(existing) = self.callables.get(&name) {
+            return *existing;
+        }
+        let id = CallableId(self.callables.len() as u32);
+        self.callables.insert(name, id);
+        id
+    }
+
+    pub fn lookup_callable(&self, name: &str) -> Option<CallableId> {
+        self.callables.get(name).copied()
+    }
+
+    /// Record that the (mangled) callable name is exported `public`.
+    pub fn mark_public(&mut self, name: impl Into<String>) {
+        self.public_callables.insert(name.into());
+    }
+
+    /// Whether the (mangled) callable name was declared `public`.
+    pub fn is_public_callable(&self, name: &str) -> bool {
+        self.public_callables.contains(name)
+    }
+
+    /// Reverse lookup: find the name a CallableId was defined under.
+    pub fn callable_name(&self, id: CallableId) -> Option<&str> {
+        self.callables
+            .iter()
+            .find(|(_, cid)| **cid == id)
+            .map(|(name, _)| name.as_str())
+    }
+
+    /// Snapshot of all callables as an id->name map (for codegen routing).
+    pub fn callables_map(&self) -> HashMap<u32, String> {
+        self.callables
+            .iter()
+            .map(|(name, id)| (id.0, name.clone()))
+            .collect()
+    }
+
+    pub fn set_callable_return(&mut self, id: CallableId, ty: TypeId) {
+        self.callable_returns.insert(id, ty);
+    }
+
+    pub fn callable_return(&self, id: CallableId) -> Option<TypeId> {
+        self.callable_returns.get(&id).copied()
+    }
+
+    pub fn set_callable_params(&mut self, id: CallableId, params: Vec<TypeId>) {
+        self.callable_params.insert(id, params);
+    }
+
+    pub fn callable_params(&self, id: CallableId) -> Option<&[TypeId]> {
+        // PR 1.1 freezes complete builtin metadata for the richer lowering
+        // artifact, but legacy semantic consumers interpret `Some(params)` as
+        // exact arity. Preserve their pre-artifact behavior for variadic
+        // builtins until PR 1.2 consumes `HirCallableSignature::is_variadic`.
+        if matches!(
+            self.callable_policies.get(&id),
+            Some((HirCallableKind::Builtin, true, _))
+        ) {
+            return None;
+        }
+        self.callable_params.get(&id).map(Vec::as_slice)
+    }
+
+    fn set_callable_policy(
+        &mut self,
+        id: CallableId,
+        kind: HirCallableKind,
+        is_variadic: bool,
+        value_use: HirCallableValueUse,
+    ) {
+        self.callable_policies
+            .insert(id, (kind, is_variadic, value_use));
+    }
+
+    fn callable_signatures_snapshot(
+        &self,
+    ) -> Result<HashMap<CallableId, HirCallableSignature>, String> {
+        let mut signatures = HashMap::with_capacity(self.callables.len());
+        for (name, callable) in &self.callables {
+            let missing = |field: &str| {
+                format!(
+                    "incomplete internal callable metadata for `{name}` ({callable:?}): missing {field}"
+                )
+            };
+            let params = self
+                .callable_params
+                .get(callable)
+                .cloned()
+                .ok_or_else(|| missing("parameter types"))?;
+            let param_enums = self
+                .callable_param_enums
+                .get(callable)
+                .cloned()
+                .ok_or_else(|| missing("parameter enum annotations"))?;
+            if params.len() != param_enums.len() {
+                return Err(format!(
+                    "incomplete internal callable metadata for `{name}` ({callable:?}): {} parameter types but {} enum annotations",
+                    params.len(),
+                    param_enums.len()
+                ));
+            }
+            // Only user functions record modes; every other callable is `Let`.
+            let param_modes = self
+                .callable_param_modes
+                .get(callable)
+                .cloned()
+                .unwrap_or_else(|| vec![ast::ParamMode::Let; params.len()]);
+            let return_type = self
+                .callable_returns
+                .get(callable)
+                .copied()
+                .ok_or_else(|| missing("return type"))?;
+            let return_enum = self
+                .callable_return_enums
+                .get(callable)
+                .cloned()
+                .ok_or_else(|| missing("return enum annotation"))?;
+            let (kind, is_variadic, value_use) = self
+                .callable_policies
+                .get(callable)
+                .copied()
+                .ok_or_else(|| missing("callable policy"))?;
+            if signatures
+                .insert(
+                    *callable,
+                    HirCallableSignature {
+                        callable: *callable,
+                        name: name.clone(),
+                        kind,
+                        params,
+                        param_enums,
+                        param_modes,
+                        return_type,
+                        return_enum,
+                        is_variadic,
+                        value_use,
+                    },
+                )
+                .is_some()
+            {
+                return Err(format!(
+                    "incomplete internal callable metadata: duplicate identity {callable:?}"
+                ));
+            }
+        }
+        Ok(signatures)
+    }
+
+    pub fn set_callable_return_enum(&mut self, id: CallableId, enum_name: Option<String>) {
+        self.callable_return_enums.insert(id, enum_name);
+    }
+
+    pub fn callable_return_enum(&self, id: CallableId) -> Option<&str> {
+        self.callable_return_enums
+            .get(&id)
+            .and_then(|name| name.as_deref())
+    }
+
+    pub fn set_callable_param_enums(&mut self, id: CallableId, params: Vec<Option<String>>) {
+        self.callable_param_enums.insert(id, params);
+    }
+
+    pub fn set_callable_param_modes(&mut self, id: CallableId, modes: Vec<ast::ParamMode>) {
+        self.callable_param_modes.insert(id, modes);
+    }
+
+    pub fn callable_param_enums(&self, id: CallableId) -> Option<&[Option<String>]> {
+        self.callable_param_enums.get(&id).map(Vec::as_slice)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SymbolId(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct LocalId(pub u32);
