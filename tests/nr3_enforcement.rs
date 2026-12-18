@@ -529,6 +529,178 @@ pub mod nr3_scan {
         None
     }
 
+    /// One file-level `mod NAME;` declaration with its normalized attributes.
+    struct FileMod {
+        name: String,
+        attrs: Vec<String>,
+    }
+
+    /// File-level `mod NAME;` declarations of masked source. Inline modules are
+    /// skipped, and any other item between an attribute run and `mod` drops the run.
+    fn file_mods(masked: &str) -> Result<Vec<FileMod>, String> {
+        let b: Vec<char> = masked.chars().collect();
+        let is_ident = |c: char| c.is_alphanumeric() || c == '_';
+        let balanced = |from: usize| -> Result<usize, String> {
+            balanced_end(&b, from).ok_or_else(|| "unbalanced attribute".to_string())
+        };
+        let skip_ws = |mut i: usize| {
+            while i < b.len() && b[i].is_whitespace() {
+                i += 1;
+            }
+            i
+        };
+        let ident_end = |mut i: usize| {
+            while i < b.len() && is_ident(b[i]) {
+                i += 1;
+            }
+            i
+        };
+        let word = |from: usize, to: usize| -> String { b[from..to].iter().collect() };
+        let (mut mods, mut attrs, mut depth, mut i) = (Vec::new(), Vec::<String>::new(), 0usize, 0);
+        while i < b.len() {
+            match b[i] {
+                c if c.is_whitespace() => i += 1,
+                '{' => {
+                    depth += 1;
+                    attrs.clear();
+                    i += 1;
+                }
+                '}' => {
+                    depth = depth.checked_sub(1).ok_or("unbalanced braces")?;
+                    attrs.clear();
+                    i += 1;
+                }
+                _ if depth > 0 => i += 1,
+                '#' => {
+                    let at = skip_ws(i + 1);
+                    let inner = b.get(at) == Some(&'!');
+                    let open = if inner { skip_ws(at + 1) } else { at };
+                    if b.get(open) != Some(&'[') {
+                        attrs.clear();
+                        i += 1;
+                        continue;
+                    }
+                    let start = i;
+                    i = balanced(open)?;
+                    if !inner {
+                        attrs.push(word(start, i).split_whitespace().collect());
+                    }
+                }
+                c if is_ident(c) => {
+                    let end = ident_end(i);
+                    match word(i, end).as_str() {
+                        "pub" => {
+                            i = skip_ws(end);
+                            if b.get(i) == Some(&'(') {
+                                i = balanced(i)?;
+                            }
+                        }
+                        "mod" => {
+                            let start = skip_ws(end);
+                            let name_end = ident_end(start);
+                            let after = skip_ws(name_end);
+                            if name_end > start && b.get(after) == Some(&';') {
+                                mods.push(FileMod {
+                                    name: word(start, name_end),
+                                    attrs: std::mem::take(&mut attrs),
+                                });
+                                i = after + 1;
+                            } else {
+                                attrs.clear();
+                                i = end;
+                            }
+                        }
+                        _ => {
+                            attrs.clear();
+                            i = end;
+                        }
+                    }
+                }
+                _ => {
+                    attrs.clear();
+                    i += 1;
+                }
+            }
+        }
+        Ok(mods)
+    }
+
+    fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) -> Result<(), String> {
+        for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if path.is_dir() {
+                rust_files(&path, out)?;
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+        Ok(())
+    }
+
+    /// Files under `src` reached through an exact `#[cfg(test)] mod NAME;`
+    /// declaration, and every file below them. Compound predicates stay
+    /// production (fail-closed); `#[path]` on such a declaration is an error.
+    pub fn test_only_files(
+        src: &std::path::Path,
+    ) -> Result<std::collections::BTreeSet<std::path::PathBuf>, String> {
+        let mut files = Vec::new();
+        rust_files(src, &mut files)?;
+        let mut test = std::collections::BTreeSet::new();
+        let mut queue: Vec<(std::path::PathBuf, bool)> =
+            files.into_iter().map(|f| (f, false)).collect();
+        while let Some((path, is_test)) = queue.pop() {
+            let text =
+                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            let mods = file_mods(&masked_non_code(&text, false))
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            let dir = path.parent().unwrap().to_path_buf();
+            let stem = path.file_stem().unwrap().to_string_lossy().to_string();
+            let dir = if matches!(stem.as_str(), "lib" | "main" | "mod") {
+                dir
+            } else {
+                dir.join(&stem)
+            };
+            for m in mods {
+                if !is_test && !m.attrs.iter().any(|a| a == "#[cfg(test)]") {
+                    continue;
+                }
+                if m.attrs.iter().any(|a| {
+                    a.starts_with("#[path") || (a.starts_with("#[cfg_attr(") && a.contains("path="))
+                }) {
+                    return Err(format!("{}: #[path] on `mod {};`", path.display(), m.name));
+                }
+                let flat = dir.join(format!("{}.rs", m.name));
+                let nested = dir.join(&m.name).join("mod.rs");
+                let child = match (flat.is_file(), nested.is_file()) {
+                    (true, false) => flat,
+                    (false, true) => nested,
+                    _ => {
+                        return Err(format!(
+                            "{}: cannot resolve `mod {};` to exactly one file",
+                            path.display(),
+                            m.name
+                        ))
+                    }
+                };
+                if test.insert(child.clone()) {
+                    queue.push((child, true));
+                }
+            }
+        }
+        Ok(test)
+    }
+
+    /// Whether `rel` (a repository-relative path) is a test-only file of the live `src/` tree.
+    pub fn is_test_only_file(rel: &str) -> bool {
+        static LIVE: std::sync::OnceLock<std::collections::BTreeSet<std::path::PathBuf>> =
+            std::sync::OnceLock::new();
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        LIVE.get_or_init(|| {
+            test_only_files(&root.join("src")).unwrap_or_else(|e| panic!("test-only files: {e}"))
+        })
+        .contains(&root.join(rel))
+    }
+
     /// Remove complete `#[cfg(test)]` items. Any malformed attribute/item is left
     /// intact, which is fail-closed for production-source checks.
     pub fn production_code_source(source: &str) -> String {
@@ -760,6 +932,9 @@ use self::nr3_scan::{
 };
 
 fn production_code(rel: &str) -> String {
+    if nr3_scan::is_test_only_file(rel) {
+        return String::new();
+    }
     production_code_source(&read(rel))
 }
 
@@ -3308,4 +3483,94 @@ fn scanner_rejects_malformed_character_forms_but_preserves_lifetimes_and_labels(
             "rejected valid char/lifetime: {source:?}"
         );
     }
+}
+
+fn nr3_tree(case: &str, files: &[(&str, &str)]) -> Result<Vec<String>, String> {
+    let dir = std::env::temp_dir().join(format!(
+        "ldx_nr3_testonly_{case}_{}_{:?}",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    let src = dir.join("src");
+    for (rel, text) in files {
+        let path = src.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let found = nr3_scan::test_only_files(&src).map(|set| {
+        let mut rels: Vec<String> = set
+            .iter()
+            .map(|p| {
+                p.strip_prefix(&src)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+            .collect();
+        rels.sort();
+        rels
+    });
+    std::fs::remove_dir_all(&dir).unwrap();
+    found
+}
+
+#[test]
+fn cfg_test_file_modules_are_test_only_files() {
+    let child = |decl: &str| nr3_tree("decl", &[("a.rs", decl), ("a/t.rs", "")]).unwrap();
+    for decl in [
+        "#[cfg(test)]\nmod t;",
+        "#[cfg(test)]\npub(crate) mod t;",
+        "#[ cfg ( test ) ]\n  pub mod t ;",
+        "#[cfg(test)]\n#[allow(dead_code)]\nmod t;",
+    ] {
+        assert_eq!(child(decl), ["a/t.rs"], "{decl}");
+    }
+    for decl in [
+        "#[cfg(not(test))]\nmod t;",
+        "#[cfg(all(test, unix))]\nmod t;",
+        "#[cfg(any(test, unix))]\nmod t;",
+        "mod t;",
+        "#[cfg(test)]\nfn f() {}\nmod t;",
+        "#[cfg(test)]\nmod t { fn f() {} }",
+        "// #[cfg(test)]\nmod t;",
+    ] {
+        assert!(child(decl).is_empty(), "{decl}");
+    }
+}
+
+#[test]
+fn test_only_files_follow_layouts_and_descendants() {
+    let decl = "#[cfg(test)]\nmod t;";
+    let nested = nr3_tree(
+        "nested",
+        &[("a.rs", decl), ("a/t.rs", "mod u;"), ("a/t/u.rs", "")],
+    );
+    assert_eq!(nested.unwrap(), ["a/t.rs", "a/t/u.rs"]);
+    let modrs = nr3_tree("modrs", &[("a.rs", decl), ("a/t/mod.rs", "")]);
+    assert_eq!(modrs.unwrap(), ["a/t/mod.rs"]);
+    let dir_parent = nr3_tree("dirparent", &[("a/mod.rs", decl), ("a/t.rs", "")]);
+    assert_eq!(dir_parent.unwrap(), ["a/t.rs"]);
+    let root = nr3_tree("root", &[("lib.rs", decl), ("t.rs", "")]);
+    assert_eq!(root.unwrap(), ["t.rs"]);
+    let plain = nr3_tree("plain", &[("a.rs", "mod u;"), ("a/u.rs", "")]);
+    assert!(plain.unwrap().is_empty());
+}
+
+#[test]
+fn path_attribute_on_cfg_test_file_module_is_an_extraction_error() {
+    for decl in [
+        "#[cfg(test)]\n#[path = \"x.rs\"]\nmod t;",
+        "#[path = \"x.rs\"]\n#[cfg(test)]\nmod t;",
+    ] {
+        let err = nr3_tree("path", &[("a.rs", decl), ("a/t.rs", "")]).unwrap_err();
+        assert!(err.contains("#[path]"), "{err}");
+    }
+}
+
+#[test]
+fn live_test_only_files_are_exactly_the_lexer_tests() {
+    assert!(nr3_scan::is_test_only_file("src/lexer/tests.rs"));
+    assert!(!nr3_scan::is_test_only_file("src/lexer.rs"));
+    assert!(production_code("src/lexer/tests.rs").is_empty());
 }
