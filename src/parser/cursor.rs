@@ -119,7 +119,11 @@ impl Parser {
         }
     }
 
-    pub(super) fn consume(&mut self, kind: TokenKind, expected: &str) -> Result<&Token, ParseError> {
+    pub(super) fn consume(
+        &mut self,
+        kind: TokenKind,
+        expected: &str,
+    ) -> Result<&Token, ParseError> {
         if self.check(kind) {
             return Ok(self.advance());
         }

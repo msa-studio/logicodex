@@ -69,7 +69,6 @@ pub struct Parser {
     pipeline: CompilerPipeline,
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::Parser;
