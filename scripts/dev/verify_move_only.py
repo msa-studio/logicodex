@@ -3,12 +3,17 @@
 
 Strict mode proves a range only relocates complete top-level Rust items (or
 identical structural `mod`/`use` lines) between allowlisted files. Bootstrap
-mode permits only the enumerated new MOD-01 files. Exit 0 pass, 1 policy
-mismatch, 2 usage/git error.
+mode permits only the enumerated new MOD-01 files. Two granularity extensions
+(OD-MOD-BC-07-IMPL-SPLIT-01): inherent `impl` blocks match per header at member
+level (M1), and an inline `mod NAME { .. }` may be extracted to its child file (M2).
+`--wiring` (M3) verifies `wire:` commits: only `mod NAME;`, non-`pub` `use` and
+`pub(super)` / `pub(in crate::PARENT)` visibility insertions (blank lines ignored).
+Exit 0 pass, 1 policy mismatch, 2 usage/git error.
 """
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import os
 import re
@@ -126,8 +131,8 @@ def classify(seg: str) -> str:
     return word if word in ITEM_KINDS else "unknown"
 
 
-def split_items(text: str):
-    """Return (items, residual). item = (kind, normalized text, line)."""
+def split_items(text: str, raw: bool = False):
+    """Return (items, residual). item = (kind, normalized text, line[, raw text if raw])."""
     masked = mask(text)
     n = len(text)
     items, residual = [], []
@@ -161,14 +166,17 @@ def split_items(text: str):
             raise ValueError(f"unterminated item at line {text.count(chr(10), 0, start) + 1}")
         seg_start = start
         while True:  # attach directly adjacent `//` / `///` comment lines
-            ls = text.rfind("\n", 0, seg_start - 1) + 1 if seg_start > 0 else 0
-            prev = text[ls:seg_start - 1] if seg_start > 0 else ""
-            if seg_start > prev_end and ls >= prev_end and prev.strip().startswith("//") and not prev.strip().startswith("//!"):
+            cur = text.rfind("\n", 0, seg_start) + 1  # start of the line holding seg_start
+            if cur == 0 or text[cur:seg_start].strip():
+                break
+            ls = text.rfind("\n", 0, cur - 1) + 1
+            prev = text[ls:cur - 1]
+            if ls >= prev_end and prev.strip().startswith("//") and not prev.strip().startswith("//!"):
                 seg_start = ls
             else:
                 break
         body = text[seg_start:j]
-        items.append((classify(masked[start:j]), norm(body), text.count("\n", 0, seg_start) + 1))
+        items.append((classify(masked[start:j]), norm(body), text.count("\n", 0, seg_start) + 1) + ((body,) if raw else ()))
         gap = text[prev_end:seg_start]
         residual.extend(l.strip() for l in gap.splitlines() if l.strip())
         prev_end, i = j, j
@@ -191,15 +199,22 @@ def check_move(files: dict) -> list:
     adds = Counter(h for b, h in files.values() if b is None and h is not None)
     exempt = {p for p, (b, h) in files.items()
               if (h is None and dels[b] == 1 and adds[b] == 1) or (b is None and adds[h] == 1 and dels[h] == 1)}
+    parsed, raws = {}, ({}, {})
     for path, (base, head) in sorted(files.items()):
         if path in exempt:
             continue
         try:
-            bi, br = split_items(base or "")
-            hi, hr = split_items(head or "")
+            parsed[path] = (split_items(base or "", True), split_items(head or "", True))
         except ValueError as e:
             problems.append(f"{path}:1: unparsable ({e})")
+    consumed, skip = extract_modules(files, parsed, problems)
+    for path, (base, head) in sorted(files.items()):
+        if path not in parsed or path in consumed:
             continue
+        (bi4, br), (hi4, hr) = parsed[path]
+        for k, it in enumerate((bi4, hi4)):
+            raws[k].update(((path, t), r) for _, t, _, r in it)
+        bi, hi = [x[:3] for x in bi4], [x[:3] for x in hi4]
         if base is not None and head is not None and br != hr:
             problems.append(f"{path}:1: non-item text (comments/attributes) changed")
         elif base is None or head is None:
@@ -227,6 +242,8 @@ def check_move(files: dict) -> list:
             if ch[t] > common[t]:
                 ch[t] -= 1
                 added.append((path, line, kind, t))
+    removed, added = drop_skipped(removed, skip[0]), drop_skipped(added, skip[1])
+    removed, added = expand_impls(removed, added, raws, problems)
     pool = Counter(t for *_, t in added)
     gone = Counter(t for *_, t in removed)
     for path, line, kind, t in removed + added:
@@ -244,6 +261,201 @@ def check_move(files: dict) -> list:
                 if any(strip_vis(t) == strip_vis(o[3]) for o in other):
                     hint = " (visibility change)"
                 problems.append(f"{path}:{line}: unmatched {'deletion' if (path, line, kind, t) in removed else 'addition'}{hint}: {first}")
+    return problems
+
+
+# ------------------------------------------------- M1 / M2 / M3 granularity
+def braced(raw: str):
+    """(header, body) of an item ending in a braced block, else None."""
+    m = mask(raw)
+    i, j = m.find("{"), m.rstrip().rfind("}")
+    return (raw[:i], raw[i + 1:j]) if 0 <= i < j else None
+
+
+def is_inherent(header: str) -> bool:
+    depth = 0
+    for m in re.finditer(r"[<(\[]|[>)\]]|\bwhere\b|\bfor\b", mask(header).replace("->", "  ")):
+        s = m.group()
+        if s == "where" and depth == 0:
+            break
+        if s == "for":
+            if depth == 0:
+                return False
+        else:
+            depth += 1 if s in "<([" else -1
+    return True
+
+
+def impl_parts(raw: str):
+    """None for a trait impl, else (header key, member texts, non-member text)."""
+    hb = braced(raw)
+    if hb is None:
+        raise ValueError("impl without braced body")
+    if not is_inherent(hb[0]):
+        return None
+    items, residual = split_items(hb[1])
+    members = [t for k, t, _ in items if k in ("fn", "const", "type")]
+    stray = residual + [t for k, t, _ in items if k not in ("fn", "const", "type")]
+    return norm(hb[0]), members, stray
+
+
+def expand_impls(removed, added, raws, problems):
+    """M1: compare inherent-impl members per header key instead of whole blocks."""
+    side, where, keep = ({}, {}), {}, ([], [])
+    for k, lst in enumerate((removed, added)):
+        for ent in lst:
+            path, line, kind, t = ent
+            try:
+                parts = impl_parts(raws[k][(path, t)]) if kind == "impl" else None
+            except ValueError as e:
+                problems.append(f"{path}:{line}: unparsable ({e})")
+                continue
+            if parts is None:
+                keep[k].append(ent)
+                continue
+            hdr, members, stray = parts
+            problems += [f"{path}:{line}: non-member text inside inherent impl: {x.splitlines()[0][:100]}" for x in stray]
+            side[k].setdefault(hdr, Counter()).update(members)
+            for m in members:
+                where.setdefault((k, hdr, m), (path, line))
+    left = ({}, {})
+    for hdr in set(side[0]) | set(side[1]):
+        d = side[0].get(hdr, Counter()) - side[1].get(hdr, Counter())
+        a = side[1].get(hdr, Counter()) - side[0].get(hdr, Counter())
+        left[0][hdr], left[1][hdr] = d, a
+    for k in (0, 1):
+        for hdr in sorted(left[k]):
+            for m in left[k][hdr].elements():
+                path, line = where[(k, hdr, m)]
+                same = lambda f: any(f(o) for h, c in left[1 - k].items() for o in c.elements() if h == hdr)
+                if same(lambda o: strip_vis(o) == strip_vis(m)):
+                    hint = " (visibility change)"
+                elif any(o == m for h, c in left[1 - k].items() if h != hdr for o in c.elements()):
+                    hint = " (different impl header)"
+                else:
+                    hint = ""
+                problems.append(f"{path}:{line}: unmatched impl member {'deletion' if k == 0 else 'addition'}{hint} [{hdr.splitlines()[-1][:60]}]: {m.splitlines()[0][:100]}")
+    return keep
+
+
+def child_path(path: str, name: str) -> str:
+    p = Path(path)
+    return str(p.parent / f"{name}.rs") if p.name in ("lib.rs", "main.rs", "mod.rs") else str(p.with_suffix("") / f"{name}.rs")
+
+
+def extract_modules(files, parsed, problems):
+    """M2: inline `mod NAME { .. }` -> `mod NAME;` plus child file. Returns (consumed files, skips)."""
+    consumed, skip = set(), (Counter(), Counter())
+    for path, ((bi, _), (hi, _)) in parsed.items():
+        if files[path][0] is None or files[path][1] is None:
+            continue
+        cb, ch = Counter(t for _, t, _, _ in bi), Counter(t for _, t, _, _ in hi)
+        for kind, t, _, raw in bi:
+            hb = braced(raw) if kind == "mod" and cb[t] > ch[t] else None
+            m = re.search(r"\bmod\s+(\w+)\s*$", mask(hb[0]).strip()) if hb else None
+            if not m:
+                continue
+            name, child = m.group(1), None
+            child = child_path(path, name)
+            if child not in files or files[child][0] is not None or files[child][1] is None:
+                continue
+            consumed.add(child)
+            decl = norm(hb[0]) + ";"
+            reason = None
+            if re.search(r"#\s*\[\s*path\b", mask(hb[0])):
+                reason = "`#[path]` attribute"
+            elif re.search(r"(?m)^\s*#!\[", mask(hb[1])):
+                reason = "inner attribute in module body"
+            elif not any(k == "modline" and x == decl for k, x, _, _ in hi):
+                reason = f"`{decl.splitlines()[-1]}` with identical attributes/visibility missing in {path}"
+            elif child not in parsed:
+                reason = "child file unparsable"
+            else:
+                try:
+                    bitems, bres = split_items(hb[1])
+                except ValueError as e:
+                    bitems, bres = None, [str(e)]
+                (_, _), (citems, cres) = parsed[child]
+                if bitems is None or [(k, x) for k, x, _ in bitems] != [(k, x) for k, x, _, _ in citems] or bres != cres:
+                    reason = "body differs from child file"
+            if reason:
+                problems.append(f"{child}:1: module extraction mismatch for `{name}`: {reason}")
+            else:
+                skip[0][(path, t)] += 1
+                skip[1][(path, decl)] += 1
+    return consumed, skip
+
+
+def drop_skipped(lst, cnt):
+    left, out = Counter(cnt), []
+    for e in lst:
+        if left[(e[0], e[3])] > 0:
+            left[(e[0], e[3])] -= 1
+        else:
+            out.append(e)
+    return out
+
+
+def logical_lines(text: str) -> list:
+    """Stripped non-blank lines; `#[cfg(test)]`+`mod x;` and multi-line `use` are joined."""
+    raw = [l.strip() for l in text.splitlines() if l.strip()]
+    out, i = [], 0
+    while i < len(raw):
+        if raw[i] == "#[cfg(test)]" and i + 1 < len(raw) and re.fullmatch(r"mod \w+;", raw[i + 1]):
+            out.append(f"{raw[i]} {raw[i + 1]}")
+            i += 2
+        elif re.match(r"use\b", raw[i]):
+            j = i
+            while j + 1 < len(raw) and not mask(raw[j]).rstrip().endswith(";"):
+                j += 1
+            out.append(" ".join(raw[i:j + 1]))
+            i = j + 1
+        else:
+            out.append(raw[i])
+            i += 1
+    return out
+
+
+def vis_forms(path: str) -> list:
+    parts = list(Path(path).with_suffix("").parts)
+    if parts and parts[0] == "src":
+        parts = parts[1:]
+    if parts and parts[-1] == "mod":
+        parts = parts[:-1]
+    if len(parts) == 1 and parts[0] in ("lib", "main") or not parts:
+        return []
+    return ["pub(super) "] + (["pub(in crate::" + "::".join(parts[:-1]) + ") "] if len(parts) > 1 else [])
+
+
+def vis_inserted(old: str, new: str, forms: list) -> bool:
+    for ins in forms:
+        for p in range(len(new) - len(ins) + 1):
+            if new.startswith(ins, p) and new[:p] + new[p + len(ins):] == old and not old[p:].startswith("pub"):
+                return True
+    return False
+
+
+def wiring_line_ok(l: str) -> bool:
+    return bool(re.fullmatch(r"(#\[cfg\(test\)\] )?mod \w+;", l) or re.fullmatch(r"use\b[^;]*;", mask(l).rstrip()))
+
+
+def check_wiring(files: dict) -> list:
+    """M3: only `mod x;`, non-pub `use` and pub(super)/pub(in crate::PARENT) insertions."""
+    problems = []
+    for path, (base, head) in sorted(files.items()):
+        a, b, forms = logical_lines(base or ""), logical_lines(head or ""), vis_forms(path)
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if tag == "equal":
+                continue
+            olds, news = a[i1:i2], list(b[j1:j2])
+            for o in list(olds):
+                for n in news:
+                    if vis_inserted(o, n, forms):
+                        olds.remove(o)
+                        news.remove(n)
+                        break
+            problems += [f"{path}:1: wiring change not allowed ({'removed' if l in olds else 'added'}): {l[:100]}"
+                         for l in olds + news if not wiring_line_ok(l)]
     return problems
 
 
@@ -279,7 +491,7 @@ def changes(repo: Path, a: str, b: str):
     return entries, [p[2] for p in binary]
 
 
-def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool) -> list:
+def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring: bool = False) -> list:
     a, _, b = rng.partition("..")
     if not b:
         raise GitError("range must be A..B")
@@ -294,6 +506,8 @@ def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool) -> lis
     strict = allow.get("strict", {})
     if bootstrap:
         permitted = set(allow["bootstrap_paths"])
+    elif wiring:
+        permitted = set(strict.get("move_paths", []))
     else:
         permitted = set(strict.get("move_paths", [])) | set(strict.get("policy_paths", []))
     files = {}
@@ -316,7 +530,7 @@ def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool) -> lis
             if path not in permitted and not path.startswith(ignored):
                 problems.append(f"{path}:1: working-tree path not approved by allowlist")
     else:
-        problems += check_move(files)
+        problems += (check_wiring if wiring else check_move)(files)
     return problems
 
 
@@ -347,10 +561,15 @@ ALLOW = {
 F1 = "/// doc\n#[inline]\npub fn one<T: Copy>(x: T) -> T {\n    let s = \"}{\"; // } brace\n    { { x } }\n}\n"
 F2 = "pub struct S { a: u32 }\n"
 F3 = "fn two() {\n    let a = 1;\n    let b = 2;\n    a + b;\n}\n"
+ALLOW2 = {
+    "schema": SCHEMA,
+    "bootstrap_paths": [],
+    "strict": {"move_paths": ["src/p.rs", "src/p/a.rs", "src/p/b.rs", "src/p/tests.rs", "src/lib.rs", "src/tests.rs", "src/parent/child.rs"], "policy_paths": []},
+}
 MAC = "macro_rules! m { ($x:expr) => { $x }; }\n"
 
 
-def scenario(before: dict, after: dict, extra=None, bootstrap=False):
+def scenario(before: dict, after: dict, extra=None, bootstrap=False, allow=None, wiring=False):
     r = Repo()
     for p, t in before.items():
         r.write(p, t)
@@ -363,7 +582,7 @@ def scenario(before: dict, after: dict, extra=None, bootstrap=False):
     if extra:
         extra(r)
     head = r.commit("head")
-    return verify(r.dir, base, f"{base}..{head}", ALLOW, bootstrap)
+    return verify(r.dir, base, f"{base}..{head}", allow or ALLOW, bootstrap, wiring)
 
 
 def self_test() -> int:
@@ -425,6 +644,55 @@ def self_test() -> int:
     base = r.commit("base")
     r.write("src/z.rs", "fn z() {}\n")
     expect("bootstrap dirty tree", verify(r.dir, base, f"{base}..HEAD", ALLOW, True), False, "working-tree path")
+    # M1: inherent-impl members; M2: module extraction; M3: --wiring
+    S, A, B, T = "src/p.rs", "src/p/a.rs", "src/p/b.rs", "src/p/tests.rs"
+    imp = lambda *m, head="impl X", tail="": f"{head} {{\n{''.join(m)}{tail}}}\n"
+    MA, MB, MC = "    fn a(&self) -> u32 { 1 }\n", "    fn b(&self) -> u32 { 2 }\n", "    fn c(&self) -> u32 { 3 }\n"
+    MD = "    /// doc\n    #[inline]\n    fn d(&self) {}\n"
+    TOK = (
+        "    fn t<'a>(&self, s: &'a str) -> bool {\n"
+        "        let (c, d, r) = ('{', \"}\", r#\"{\"#);\n"
+        "        let f = |x: u32| move |y: u32| { x + y };\n"
+        "        c == '{' && d.len() < r.len() + s.len() && f(1)(2) > 0\n"
+        "    }\n"
+    )
+    m1 = lambda name, before, after, ok, needle="": expect("M1 " + name, scenario(before, after, allow=ALLOW2), ok, needle)
+    m1("1->3 split", {S: imp(MA, MB, MC)}, {S: imp(MA), A: imp(MB), B: imp(MC)}, True)
+    m1("3->1 merge", {S: imp(MA), A: imp(MB), B: imp(MC)}, {S: imp(MA, MB, MC), A: None, B: None}, True)
+    m1("member body edited", {S: imp(MA, MB)}, {S: imp(MA), A: imp(MB.replace("2", "3"))}, False, "unmatched")
+    m1("visibility widened", {S: imp(MA, MB)}, {S: imp(MA), A: imp("    pub " + MB.lstrip())}, False, "visibility change")
+    m1("visibility narrowed", {S: imp(MA, "    pub " + MB.lstrip())}, {S: imp(MA), A: imp(MB)}, False, "visibility change")
+    m1("member to impl Other", {S: imp(MA, MB)}, {S: imp(MA), A: imp(MB, head="impl Other")}, False, "unmatched")
+    m1("lifetime header differs", {S: imp(MA, MB, head="impl<'a> X<'a>")}, {S: imp(MA, head="impl<'a> X<'a>"), A: imp(MB)}, False, "different impl header")
+    TR = "impl Tr for X {\n    fn a(&self) {}\n    fn b(&self) {}\n}\n"
+    m1("trait impl split", {S: TR}, {S: "impl Tr for X {\n    fn a(&self) {}\n}\n", A: "impl Tr for X {\n    fn b(&self) {}\n}\n"}, False, "unmatched")
+    m1("member duplicated", {S: imp(MA, MB)}, {S: imp(MA, MB), A: imp(MB)}, False, "unmatched impl member addition")
+    m1("member dropped", {S: imp(MA, MB)}, {S: imp(MA)}, False, "unmatched impl member deletion")
+    m1("doc and attribute travel", {S: imp(MA, MD)}, {S: imp(MA), A: imp(MD)}, True)
+    m1("attribute dropped", {S: imp(MA, MD)}, {S: imp(MA), A: imp(MD.replace("    #[inline]\n", ""))}, False, "unmatched")
+    m1("stray comment changed", {S: imp(MA, tail="    // one\n")}, {S: imp(MA, tail="    // two\n")}, False, "non-member text")
+    m1("tokenizer regression", {S: imp(MA, TOK)}, {S: imp(MA), A: imp(TOK)}, True)
+    TM = "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn t() { assert!(true); }\n}\n"
+    CH = "use super::*;\n#[test]\nfn t() { assert!(true); }\n"
+    DECL = "#[cfg(test)]\nmod tests;\n"
+    m2 = lambda name, before, after, ok, needle="": expect("M2 " + name, scenario(before, after, allow=ALLOW2), ok, needle)
+    m2("extract cfg(test) mod", {S: F2 + TM}, {S: F2 + DECL, T: CH}, True)
+    m2("extract from lib.rs", {"src/lib.rs": F2 + TM}, {"src/lib.rs": F2 + DECL, "src/tests.rs": CH}, True)
+    m2("attribute dropped", {S: F2 + TM}, {S: F2 + "mod tests;\n", T: CH}, False, "module extraction mismatch")
+    m2("body edited", {S: F2 + TM}, {S: F2 + DECL, T: CH.replace("true", "false")}, False, "module extraction mismatch")
+    m2("wrong path", {S: F2 + TM}, {S: F2 + DECL, B: CH}, False, "unmatched")
+    m2("#[path]", {S: F2 + TM.replace("mod tests", '#[path = "t.rs"]\nmod tests')}, {S: F2 + DECL.replace("mod", '#[path = "t.rs"]\nmod'), T: CH}, False, "#[path]")
+    W = "src/parent/child.rs"
+    m3 = lambda name, before, after, ok, needle="": expect("M3 " + name, scenario({W: before}, {W: after}, allow=ALLOW2, wiring=True), ok, needle)
+    m3("pub(super) insertion", "fn f() {}\n", "pub(super) fn f() {}\n", True)
+    m3("pub(in crate::parent) insertion", "fn f() {}\n", "pub(in crate::parent) fn f() {}\n", True)
+    m3("pub(in crate::other)", "fn f() {}\n", "pub(in crate::other) fn f() {}\n", False, "wiring change")
+    m3("pub(crate)", "fn f() {}\n", "pub(crate) fn f() {}\n", False, "wiring change")
+    m3("pub", "fn f() {}\n", "pub fn f() {}\n", False, "wiring change")
+    m3("pub use added", "fn f() {}\n", "pub use a::b;\nfn f() {}\n", False, "wiring change")
+    m3("body change", "fn f() { 1 }\n", "pub(super) fn f() { 2 }\n", False, "wiring change")
+    m3("mod and use added", "fn f() {}\n", "mod x;\n#[cfg(test)]\nmod y;\nuse super::*;\nfn f() {}\n", True)
+    expect("M3 rejects unlisted path", scenario({"src/zz.rs": F2}, {"src/zz.rs": "use a::b;\n" + F2}, allow=ALLOW2, wiring=True), False, "not approved")
     print(f"self-test: {'PASS' if not failures else 'FAIL ' + str(failures)}")
     return 0 if not failures else 1
 
@@ -433,6 +701,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--bootstrap", action="store_true")
+    ap.add_argument("--wiring", action="store_true", help="verify a wire: commit (M3)")
     ap.add_argument("--base")
     ap.add_argument("--range", dest="rng")
     ap.add_argument("--allowlist", default="research/mod_bc/move-allowlist.json")
@@ -443,13 +712,16 @@ def main(argv=None) -> int:
         return 2
     if args.self_test:
         return self_test()
+    if args.wiring and args.bootstrap:
+        print("usage: --wiring and --bootstrap are exclusive", file=sys.stderr)
+        return 2
     if not (args.base or args.rng):
         print("usage: --base REF or --range A..B required", file=sys.stderr)
         return 2
     try:
         repo = Path(args.repo).resolve()
         rng = args.rng or f"{args.base}..HEAD"
-        problems = verify(repo, args.base or "", rng, load_allowlist(repo / args.allowlist), args.bootstrap)
+        problems = verify(repo, args.base or "", rng, load_allowlist(repo / args.allowlist), args.bootstrap, args.wiring)
     except (GitError, OSError, ValueError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
