@@ -5,16 +5,16 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
-use serde::Deserialize;
-use std::collections::HashMap;
-use std::fmt;
-use std::fs;
-use std::path::Path;
-use thiserror::Error;
+mod error;
+mod lexicon;
+mod literals;
+mod scanner;
+mod token;
 
-
-
-
+pub use error::LexError;
+pub use lexicon::Lexicon;
+pub use scanner::Lexer;
+pub use token::{Token, TokenKind};
 
 #[cfg(test)]
 mod tests {

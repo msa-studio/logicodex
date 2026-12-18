@@ -1,3 +1,5 @@
+use super::{LexError, Lexicon, Token, TokenKind};
+
 pub struct Lexer<'a> {
     source: &'a str,
     chars: Vec<char>,

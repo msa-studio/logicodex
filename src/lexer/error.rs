@@ -1,3 +1,5 @@
+use thiserror::Error;
+
 #[derive(Debug, Error)]
 pub enum LexError {
     #[error("{}", crate::messages::render_pair("lexer.dictionary_read", &[("path", .path.clone()), ("source", .source.to_string())]))]

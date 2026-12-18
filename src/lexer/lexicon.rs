@@ -1,3 +1,10 @@
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+
+use super::{LexError, TokenKind};
+
 fn strip_json_line_comments(input: &str) -> String {
     input
         .lines()
@@ -7,7 +14,7 @@ fn strip_json_line_comments(input: &str) -> String {
 }
 
 /// Default lexicon, embedded so the compiler runs from any directory (DIC-1).
-const EMBEDDED_CORE_MAP: &str = include_str!("../dict/core_map.json");
+const EMBEDDED_CORE_MAP: &str = include_str!("../../dict/core_map.json");
 
 #[derive(Debug, Deserialize)]
 struct CoreMap {
@@ -51,7 +58,7 @@ struct DictionaryTokenV1 {
 #[derive(Debug, Clone)]
 pub struct Lexicon {
     lexeme_to_kind: HashMap<String, TokenKind>,
-    symbolic_lexemes: Vec<String>,
+    pub(super) symbolic_lexemes: Vec<String>,
     identifier_aliases: HashMap<String, String>,
 }
 
@@ -145,11 +152,11 @@ impl Lexicon {
         lexeme_to_kind.insert(lexeme, kind);
     }
 
-    fn keyword(&self, text: &str) -> Option<TokenKind> {
+    pub(super) fn keyword(&self, text: &str) -> Option<TokenKind> {
         self.lexeme_to_kind.get(text).copied()
     }
 
-    fn identifier_alias(&self, text: &str) -> Option<&str> {
+    pub(super) fn identifier_alias(&self, text: &str) -> Option<&str> {
         self.identifier_aliases.get(text).map(String::as_str)
     }
 }

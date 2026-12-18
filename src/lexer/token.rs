@@ -1,3 +1,7 @@
+use std::fmt;
+
+use super::LexError;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TokenKind {
     Start,
