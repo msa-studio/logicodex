@@ -22,6 +22,8 @@ pub struct CallableId(pub u32);
 // layout.rs provides the LayoutEngine that computes these;
 // TypeRegistry caches them for O(1) lookup.
 
+pub mod layout;
+
 /// Cached memory layout for a struct type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StructLayout {
