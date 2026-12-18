@@ -10,6 +10,11 @@
   "src/driver/render.rs",
   "src/hir.rs",
   "src/parser.rs",
+  "src/parser/cursor.rs",
+  "src/parser/declarations.rs",
+  "src/parser/expressions.rs",
+  "src/parser/statements.rs",
+  "src/parser/type_syntax.rs",
   "src/lexer.rs",
   "src/lexer/error.rs",
   "src/lexer/lexicon.rs",
@@ -50,7 +55,9 @@
     "I": 1
    },
    "src/parser.rs": {
-    "U": 4,
+    "U": 4
+   },
+   "src/parser/expressions.rs": {
     "I": 3
    },
    "src/lexer/error.rs": {
@@ -6818,7 +6825,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 35,
+   "line": 41,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6831,7 +6838,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 42,
+   "line": 48,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6844,7 +6851,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 48,
+   "line": 54,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6857,7 +6864,7 @@
   },
   {
    "file": "src/parser.rs",
-   "line": 50,
+   "line": 56,
    "anchor": {
     "file": "src/parser.rs",
     "function": "<module>",
@@ -6869,10 +6876,10 @@
    "key": "parser.invalid_integer"
   },
   {
-   "file": "src/parser.rs",
-   "line": 1257,
+   "file": "src/parser/expressions.rs",
+   "line": 81,
    "anchor": {
-    "file": "src/parser.rs",
+    "file": "src/parser/expressions.rs",
     "function": "equality",
     "key": "ice",
     "ordinal": 1,
@@ -6883,10 +6890,10 @@
    "key": "ice"
   },
   {
-   "file": "src/parser.rs",
-   "line": 1281,
+   "file": "src/parser/expressions.rs",
+   "line": 105,
    "anchor": {
-    "file": "src/parser.rs",
+    "file": "src/parser/expressions.rs",
     "function": "comparison",
     "key": "ice",
     "ordinal": 1,
@@ -6897,10 +6904,10 @@
    "key": "ice"
   },
   {
-   "file": "src/parser.rs",
-   "line": 1299,
+   "file": "src/parser/expressions.rs",
+   "line": 123,
    "anchor": {
-    "file": "src/parser.rs",
+    "file": "src/parser/expressions.rs",
     "function": "shift",
     "key": "ice",
     "ordinal": 1,
