@@ -28,4 +28,4 @@ src/semantic.rs:tutup
 # Backpressure policy aliases accepted by `BackpressurePolicy::from_str`.
 #
 # Beginner-mode keyword names matched by the parser (language keywords, not prose).
-src/parser.rs:papar
+src/parser/cursor.rs:papar

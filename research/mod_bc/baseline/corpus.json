@@ -406,8 +406,8 @@
     {
       "path": "tests/fixtures/nr3_allowlist.txt",
       "category": "support",
-      "bytes": 1168,
-      "sha256": "642aa43e52c00612c8f11f067a2288dbc9d391744bfbc77ff5dcf0085c2fc261"
+      "bytes": 1175,
+      "sha256": "18966b10044dfeaab48e43202d821245181f50619bd762bd13250cdc54d67108"
     },
     {
       "path": "tests/fixtures/nr3_m2/actor_undef.expected",
