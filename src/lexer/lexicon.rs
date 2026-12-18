@@ -161,6 +161,7 @@ impl Lexicon {
     }
 }
 
+// D-MOD-5 (OD-MOD-BC-A-MOD-1): kept unchanged during MOD-BC. Moving these aliases into dict/ is a post-MOD-BC behaviour change (it affects --dict overrides) and needs its own owner decision.
 fn default_aliases() -> &'static [(&'static str, TokenKind)] {
     &[
         ("MULA", TokenKind::Start),
