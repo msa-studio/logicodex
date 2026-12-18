@@ -4,6 +4,8 @@ MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 host
 
 **LEX-BC placement status (2026-12-17):** LEX-BC and NCL-BC are placed in `master-roadmap.md` after MOD-BC and before Stage C, but are not authorized. MOD-BC remains the active milestone. This note does not change the active owner-locked sequence below.
 
+**MOD-BC sequence (2026-12-18):** the authoritative card list and order is `docs/governance/mod-bc-work-order-a-mod-1.md` §4, plus cards inserted by owner decisions (MOD-00b, MOD-01b, MOD-01c, MOD-01d). The next card is named in the latest MOD-BC owner decision (`OD-MOD-BC-NEXT-01D-01`: MOD-01d, then MOD-08a, then work order order).
+
 # Logicodex Current Authority
 
 Status: Active

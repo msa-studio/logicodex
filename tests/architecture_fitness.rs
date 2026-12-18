@@ -301,6 +301,7 @@ fn extract_source(
     src: &str,
     modules: &BTreeSet<String>,
     bare: bool,
+    force_test: bool,
     out: &mut Extracted,
 ) -> Result<(), String> {
     let masked = mask(src)?;
@@ -311,7 +312,7 @@ fn extract_source(
         if target == node {
             continue;
         }
-        let in_test = regions.iter().any(|&(s, e)| at >= s && at < e);
+        let in_test = force_test || regions.iter().any(|&(s, e)| at >= s && at < e);
         let side = if in_test {
             &mut out.test
         } else {
@@ -320,6 +321,161 @@ fn extract_source(
         side.entry(node.to_string()).or_default().insert(target);
     }
     Ok(())
+}
+
+/// One `mod NAME;` declaration at file level, with the normalized attributes
+/// directly attached to it.
+struct FileMod {
+    name: String,
+    attrs: Vec<String>,
+}
+
+/// File-level `mod NAME;` declarations of masked source. Inline modules are
+/// skipped, and an attribute run is dropped by any other item between it and `mod`.
+fn file_mods(masked: &str) -> Result<Vec<FileMod>, String> {
+    let b = masked.as_bytes();
+    let balanced = |from: usize| -> Result<usize, String> {
+        let mut depth = 0;
+        for (n, &c) in b[from..].iter().enumerate() {
+            match c {
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Ok(from + n + 1);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Err("unbalanced attribute".into())
+    };
+    let skip_ws = |mut i: usize| {
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        i
+    };
+    let ident_end = |mut i: usize| {
+        while i < b.len() && (is_ident(b[i]) || b[i] >= 0x80) {
+            i += 1;
+        }
+        i
+    };
+    let (mut mods, mut attrs, mut depth, mut i) = (Vec::new(), Vec::<String>::new(), 0usize, 0);
+    while i < b.len() {
+        match b[i] {
+            c if c.is_ascii_whitespace() => i += 1,
+            b'{' => {
+                depth += 1;
+                attrs.clear();
+                i += 1;
+            }
+            b'}' => {
+                depth = depth.checked_sub(1).ok_or("unbalanced braces")?;
+                attrs.clear();
+                i += 1;
+            }
+            _ if depth > 0 => i += 1,
+            b'#' => {
+                let at = skip_ws(i + 1);
+                let inner = b.get(at) == Some(&b'!');
+                let open = if inner { skip_ws(at + 1) } else { at };
+                if b.get(open) != Some(&b'[') {
+                    attrs.clear();
+                    i += 1;
+                    continue;
+                }
+                let start = i;
+                i = balanced(open)?;
+                if !inner {
+                    attrs.push(masked[start..i].split_whitespace().collect());
+                }
+            }
+            c if is_ident(c) => {
+                let end = ident_end(i);
+                match &masked[i..end] {
+                    "pub" => {
+                        i = skip_ws(end);
+                        if b.get(i) == Some(&b'(') {
+                            i = balanced(i)?;
+                        }
+                    }
+                    "mod" => {
+                        let start = skip_ws(end);
+                        let name_end = ident_end(start);
+                        let after = skip_ws(name_end);
+                        if name_end > start && b.get(after) == Some(&b';') {
+                            mods.push(FileMod {
+                                name: masked[start..name_end].to_string(),
+                                attrs: std::mem::take(&mut attrs),
+                            });
+                            i = after + 1;
+                        } else {
+                            attrs.clear();
+                            i = end;
+                        }
+                    }
+                    _ => {
+                        attrs.clear();
+                        i = end;
+                    }
+                }
+            }
+            _ => {
+                attrs.clear();
+                i += 1;
+            }
+        }
+    }
+    Ok(mods)
+}
+
+/// Files reached through an exact `#[cfg(test)] mod NAME;` declaration, and every
+/// file below them. Compound predicates stay production; `#[path]` is an error.
+fn test_only_files(files: &[PathBuf]) -> Result<BTreeSet<PathBuf>, String> {
+    let mut test = BTreeSet::new();
+    let mut queue: Vec<(PathBuf, bool)> = files.iter().map(|f| (f.clone(), false)).collect();
+    while let Some((path, is_test)) = queue.pop() {
+        let masked =
+            mask(&fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?)
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+        let mods = file_mods(&masked).map_err(|e| format!("{}: {e}", path.display()))?;
+        let dir = path.parent().unwrap().to_path_buf();
+        let stem = path.file_stem().unwrap().to_string_lossy().to_string();
+        let dir = if matches!(stem.as_str(), "lib" | "main" | "mod") {
+            dir
+        } else {
+            dir.join(&stem)
+        };
+        for m in mods {
+            if !is_test && !m.attrs.iter().any(|a| a == "#[cfg(test)]") {
+                continue;
+            }
+            if m.attrs.iter().any(|a| {
+                a.starts_with("#[path") || (a.starts_with("#[cfg_attr(") && a.contains("path="))
+            }) {
+                return Err(format!("{}: #[path] on `mod {};`", path.display(), m.name));
+            }
+            let flat = dir.join(format!("{}.rs", m.name));
+            let nested = dir.join(&m.name).join("mod.rs");
+            let child = match (flat.is_file(), nested.is_file()) {
+                (true, false) => flat,
+                (false, true) => nested,
+                _ => {
+                    return Err(format!(
+                        "{}: cannot resolve `mod {};` to exactly one file",
+                        path.display(),
+                        m.name
+                    ))
+                }
+            };
+            if test.insert(child.clone()) {
+                queue.push((child, true));
+            }
+        }
+    }
+    Ok(test)
 }
 
 fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -355,6 +511,7 @@ fn extract_tree(src: &Path) -> Result<Extracted, String> {
         .map(|p| node_of(p))
         .filter(|n| n != "lib" && n != "main" && !EXCLUDED_MODULES.contains(&n.as_str()))
         .collect();
+    let test_files = test_only_files(&files)?;
     let mut out = Extracted::default();
     for path in &files {
         let node = node_of(path);
@@ -362,8 +519,15 @@ fn extract_tree(src: &Path) -> Result<Extracted, String> {
             continue;
         }
         let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        extract_source(&node, &text, &modules, node == "main", &mut out)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        extract_source(
+            &node,
+            &text,
+            &modules,
+            node == "main",
+            test_files.contains(path),
+            &mut out,
+        )
+        .map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(out)
 }
@@ -601,7 +765,7 @@ fn synth(files: &[(&str, &str)]) -> Result<Extracted, String> {
         .collect();
     let mut out = Extracted::default();
     for (node, src) in files {
-        extract_source(node, src, &modules, *node == "main", &mut out)?;
+        extract_source(node, src, &modules, *node == "main", false, &mut out)?;
     }
     Ok(out)
 }
@@ -641,6 +805,108 @@ fn cfg_test_regions_are_separate() {
     let x = synth(&[("a", src)]).unwrap();
     assert_eq!(x.production, edges(&[("a", "b"), ("a", "c")]));
     assert_eq!(x.test, edges(&[("a", "b"), ("a", "c")]));
+}
+
+/// Write `files` (relative to `src/`) into a fresh temporary tree and run the
+/// real tree extraction over it.
+fn tree(case: &str, files: &[(&str, &str)]) -> Result<Extracted, String> {
+    let dir = std::env::temp_dir().join(format!(
+        "ldx_fitness_{case}_{}_{:?}",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    let src = dir.join("src");
+    for (rel, text) in files {
+        let path = src.join(rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let out = extract_tree(&src);
+    fs::remove_dir_all(&dir).unwrap();
+    out
+}
+
+const USES_B: &str = "use crate::b::X;\n";
+const B_RS: (&str, &str) = ("b.rs", "pub struct X;\n");
+
+/// `a.rs` declares `decl`; its child file `t.rs` references `b`.
+fn child_side(case: &str, decl: &str) -> (bool, bool) {
+    let x = tree(case, &[("a.rs", decl), ("a/t.rs", USES_B), B_RS]).unwrap();
+    (x.production.contains_key("a"), x.test.contains_key("a"))
+}
+
+#[test]
+fn cfg_test_file_modules_are_test_code() {
+    for (case, decl) in [
+        ("plain", "#[cfg(test)]\nmod t;"),
+        ("vis", "#[cfg(test)]\npub(crate) mod t;"),
+        ("spaced", "#[ cfg ( test ) ]\n  pub mod t ;"),
+        ("attrs", "#[cfg(test)]\n#[allow(dead_code)]\nmod t;"),
+    ] {
+        assert_eq!(child_side(case, decl), (false, true), "{decl}");
+    }
+    for (case, decl) in [
+        ("not", "#[cfg(not(test))]\nmod t;"),
+        ("all", "#[cfg(all(test, unix))]\nmod t;"),
+        ("any", "#[cfg(any(test, unix))]\nmod t;"),
+        ("none", "mod t;"),
+        ("sep", "#[cfg(test)]\nfn f() {}\nmod t;"),
+    ] {
+        assert_eq!(child_side(case, decl), (true, false), "{decl}");
+    }
+}
+
+#[test]
+fn inline_cfg_test_module_is_unchanged() {
+    let a = "#[cfg(test)]\nmod t { use crate::b::X; }";
+    let x = tree("inline", &[("a.rs", a), B_RS]).unwrap();
+    assert_eq!((x.production, x.test), (Edges::new(), edges(&[("a", "b")])));
+}
+
+#[test]
+fn test_only_classification_follows_layouts_and_descendants() {
+    let test_side = |x: Extracted| (x.production.is_empty(), x.test == edges(&[("a", "b")]));
+    let decl = "#[cfg(test)]\nmod t;";
+    let nested = tree(
+        "nested",
+        &[
+            ("a.rs", decl),
+            ("a/t.rs", "mod u;"),
+            ("a/t/u.rs", USES_B),
+            B_RS,
+        ],
+    );
+    assert_eq!(test_side(nested.unwrap()), (true, true));
+    let modrs = tree("modrs", &[("a.rs", decl), ("a/t/mod.rs", USES_B), B_RS]);
+    assert_eq!(test_side(modrs.unwrap()), (true, true));
+    let dir_parent = tree("dirparent", &[("a/mod.rs", decl), ("a/t.rs", USES_B), B_RS]);
+    assert_eq!(test_side(dir_parent.unwrap()), (true, true));
+    // A plain `mod u;` outside any test-only file stays production.
+    let plain = tree(
+        "plainchild",
+        &[("a.rs", "mod u;"), ("a/u.rs", USES_B), B_RS],
+    )
+    .unwrap();
+    assert_eq!(
+        (plain.production, plain.test),
+        (edges(&[("a", "b")]), Edges::new())
+    );
+    // A crate root resolves in its own directory.
+    let root = tree("root", &[("lib.rs", decl), ("t.rs", USES_B), B_RS]).unwrap();
+    assert_eq!(root.test, edges(&[("t", "b")]));
+    assert!(root.production.is_empty());
+}
+
+#[test]
+fn path_attribute_on_cfg_test_file_module_is_an_error() {
+    for decl in [
+        "#[cfg(test)]\n#[path = \"x.rs\"]\nmod t;",
+        "#[path = \"x.rs\"]\n#[cfg(test)]\nmod t;",
+    ] {
+        let err = tree("path", &[("a.rs", decl), ("a/t.rs", USES_B), B_RS]).unwrap_err();
+        assert!(err.contains("#[path]"), "{err}");
+    }
 }
 
 #[test]

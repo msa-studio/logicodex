@@ -90,6 +90,8 @@ A module that is already cohesive is not split. One-function-per-file is not all
 
 ## 6. Candidate PRs (MOD-00 … MOD-13)
 
+**Superseded (2026-12-18, `OD-MOD-BC-NEXT-01D-01`):** this candidate list is historical. The authoritative cards and numbering are in `docs/governance/mod-bc-work-order-a-mod-1.md` §4.
+
 Each PR touches **one subsystem**. Move-only commits are separate from edit commits. Every PR runs the equivalence harness (from MOD-01 on) with **zero diff**.
 
 | PR | Title | Scope | Key acceptance evidence | Depends on |
