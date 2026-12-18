@@ -1,0 +1,227 @@
+use super::*;
+
+impl Parser {
+    /// Optional type-parameter list `<T, U>` after a function or enum name
+    /// (GN-2). Empty when absent. Bounds, defaults and capacities are not part
+    /// of the grammar, so `<T: Copy>` stops at `:` with a parse error.
+    pub(super) fn type_parameter_list(&mut self) -> Result<Vec<String>, ParseError> {
+        let mut params = Vec::new();
+        if !self.matches(TokenKind::Less) {
+            return Ok(params);
+        }
+        loop {
+            params.push(
+                self.consume(TokenKind::Identifier, "type parameter name")?
+                    .lexeme
+                    .clone(),
+            );
+            if !self.matches(TokenKind::Comma) {
+                break;
+            }
+        }
+        self.consume_type_close("'>' after type parameters")?;
+        Ok(params)
+    }
+
+    /// Consume the `>` that closes a type list. A `>>` token (as in
+    /// `Maybe<Maybe<I64>>`) is split so the outer list sees the second `>`.
+    fn consume_type_close(&mut self, expected: &str) -> Result<(), ParseError> {
+        if self.check(TokenKind::ShiftR) {
+            let token = &mut self.tokens[self.current];
+            token.kind = TokenKind::Greater;
+            token.lexeme = ">".to_string();
+            token.column += 1;
+            return Ok(());
+        }
+        self.consume(TokenKind::Greater, expected)?;
+        Ok(())
+    }
+
+    pub(super) fn parse_type(&mut self) -> Result<Type, ParseError> {
+        if self.matches(TokenKind::TypeI32) {
+            return Ok(Type::I32);
+        }
+        if self.matches(TokenKind::TypeI64) {
+            return Ok(Type::I64);
+        }
+        if self.matches(TokenKind::TypeU16) {
+            return Ok(Type::U16);
+        }
+        if self.matches(TokenKind::TypeU32) {
+            return Ok(Type::U32);
+        }
+        if self.matches(TokenKind::TypeI8) {
+            return Ok(Type::I8);
+        }
+        if self.matches(TokenKind::TypeI16) {
+            return Ok(Type::I16);
+        }
+        if self.matches(TokenKind::TypeU8) {
+            return Ok(Type::U8);
+        }
+        if self.matches(TokenKind::TypeU64) {
+            return Ok(Type::U64);
+        }
+        if self.matches(TokenKind::TypeF32) {
+            return Ok(Type::F32);
+        }
+        if self.matches(TokenKind::TypeF64) {
+            return Ok(Type::F64);
+        }
+        if self.matches(TokenKind::TypeBool) {
+            return Ok(Type::Bool);
+        }
+        if self.matches(TokenKind::TypeStr) {
+            if self.matches(TokenKind::LeftBracket) {
+                // Owned text `STR[N]`: only an integer literal is a valid
+                // capacity; anything else is encoded as 0 and rejected by
+                // the gate (`TextCapacityInvalid`).
+                let capacity = if self.check(TokenKind::Integer) {
+                    let literal = self.advance().lexeme.clone();
+                    literal.parse::<u32>().unwrap_or(u32::MAX)
+                } else {
+                    while !self.check(TokenKind::RightBracket) && !self.is_at_end() {
+                        self.advance();
+                    }
+                    0
+                };
+                self.consume(TokenKind::RightBracket, "']' after text capacity")?;
+                return Ok(Type::OwnedText { capacity });
+            }
+            return Ok(Type::String);
+        }
+        if self.matches(TokenKind::Ptr) {
+            self.consume(TokenKind::Less, "< after PTR")?;
+            let inner = self.parse_type()?;
+            self.consume(TokenKind::Greater, "> after pointer type")?;
+            return Ok(Type::Pointer(Box::new(inner)));
+        }
+        // Core Memory Model:
+        // - []T      = slice type
+        // - [T; N]   = fixed array type
+        if self.matches(TokenKind::LeftBracket) {
+            if self.matches(TokenKind::RightBracket) {
+                let element = self.parse_type()?;
+                return Ok(Type::Slice {
+                    element: Box::new(element),
+                });
+            }
+
+            let element = self.parse_type()?;
+            self.consume(TokenKind::Semicolon, "';' after fixed array element type")?;
+            let len_text = self
+                .consume(TokenKind::Integer, "fixed array length")?
+                .lexeme
+                .clone();
+            let len = len_text
+                .parse::<usize>()
+                .map_err(|_| ParseError::Expected {
+                    expected: "fixed array length".to_string(),
+                    found: len_text.clone(),
+                    line: self.previous().line,
+                    column: self.previous().column,
+                })?;
+            self.consume(TokenKind::RightBracket, "']' after fixed array type")?;
+            return Ok(Type::Array {
+                element: Box::new(element),
+                len,
+            });
+        }
+        // Ketuk 1: Core Memory Model — Buffer syntax: Buffer<T> or Buffer<T, N>
+        if self.matches(TokenKind::Buffer) {
+            self.consume(TokenKind::Less, "'<' after 'Buffer'")?;
+            let element = self.parse_type()?;
+            // Optional capacity: Buffer<f32, 1024>
+            let _capacity = if self.matches(TokenKind::Comma) {
+                let cap_tok = self.consume(TokenKind::Integer, "capacity integer after comma")?;
+                cap_tok.lexeme.parse::<i64>().unwrap_or(0)
+            } else {
+                0 // unknown capacity — runtime enforcement only
+            };
+            self.consume(TokenKind::Greater, "'>' after Buffer type")?;
+            return Ok(Type::Buffer {
+                element: Box::new(element),
+            });
+        }
+        // Ketuk 2: Result type syntax: Result<T, E>
+        if self.matches(TokenKind::Result) {
+            self.consume(TokenKind::Less, "'<' after 'Result'")?;
+            let ok = self.parse_type()?;
+            self.consume(TokenKind::Comma, "',' between Ok and Err types")?;
+            let err = self.parse_type()?;
+            self.consume_type_close("'>' after Result type")?;
+            return Ok(Type::Result {
+                ok: Box::new(ok),
+                err: Box::new(err),
+            });
+        }
+        // Option type syntax: Option<T>. Option is currently accepted as a
+        // canonical identifier so lexer vocabulary can remain backward-safe.
+        if self.check(TokenKind::Identifier) && self.peek().lexeme == "Option" {
+            self.advance();
+            self.consume(TokenKind::Less, "'<' after 'Option'")?;
+            let some = self.parse_type()?;
+            self.consume_type_close("'>' after Option type")?;
+            return Ok(Type::Option {
+                some: Box::new(some),
+            });
+        }
+        // Ketuk 3: File Handle ABI — Opaque types
+        if self.matches(TokenKind::FileHandle) {
+            return Ok(Type::Opaque {
+                name: "FileHandle".to_string(),
+            });
+        }
+        // Pintu<T, U, V> — SPSC channel with type-level capability
+        if self.matches(TokenKind::Channel) {
+            self.consume(TokenKind::Less, "'<' after 'Pintu'")?;
+            let from = self
+                .consume(TokenKind::Identifier, "sender Kotak name")?
+                .lexeme
+                .clone();
+            self.consume(TokenKind::Comma, "',' after sender")?;
+            let to = self
+                .consume(TokenKind::Identifier, "receiver Kotak name")?
+                .lexeme
+                .clone();
+            self.consume(TokenKind::Comma, "',' after receiver")?;
+            // Message type may be a primitive keyword (I64, etc.) or a named
+            // type (struct/enum identifier). We capture its lexeme either way.
+            // B.1 runtime only supports I64 messages; other message types parse
+            // and type-check but have no channel runtime backend yet.
+            let message_type = if self.check(TokenKind::Identifier) {
+                self.advance().lexeme.clone()
+            } else {
+                // Accept a primitive type keyword as the message type.
+                let tok = self.advance();
+                tok.lexeme.clone()
+            };
+            self.consume(TokenKind::Greater, "'>' after message type")?;
+            return Ok(Type::Channel {
+                from,
+                to,
+                message_type,
+            });
+        }
+        // User-defined named type (struct/enum) — any bare identifier.
+        if self.check(TokenKind::Identifier) {
+            let name = self.advance().lexeme.clone();
+            if self.matches(TokenKind::Less) {
+                let mut args = vec![self.parse_type()?];
+                while self.matches(TokenKind::Comma) {
+                    args.push(self.parse_type()?);
+                }
+                self.consume_type_close("'>' after type arguments")?;
+                return Ok(Type::Generic { name, args });
+            }
+            return Ok(Type::Named(name));
+        }
+        let t = self.peek();
+        Err(ParseError::Expected {
+            expected: "type".to_string(),
+            found: t.lexeme.clone(),
+            line: t.line,
+            column: t.column,
+        })
+    }
+}

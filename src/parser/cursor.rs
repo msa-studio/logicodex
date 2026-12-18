@@ -1,0 +1,190 @@
+use super::*;
+
+impl Parser {
+    pub fn new(tokens: Vec<Token>) -> Self {
+        Self {
+            tokens,
+            current: 0,
+            critical_depth: 0,
+            nesting_depth: 0,
+            pipeline: CompilerPipeline::default(),
+        }
+    }
+
+    pub fn with_pipeline(mut self, pipeline: CompilerPipeline) -> Self {
+        self.pipeline = pipeline;
+        self
+    }
+
+    /// Run `f` one nesting level deeper; the level is released on every exit path.
+    /// The enclosing expression or function body already holds one level, so the
+    /// limit applies to the constructs generated inside it: 128 are accepted, 129
+    /// rejected.
+    pub(super) fn nested<T>(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> Result<T, ParseError>,
+    ) -> Result<T, ParseError> {
+        if self.nesting_depth > MAX_NESTING_DEPTH {
+            return Err(ParseError::NestingTooDeep);
+        }
+        self.nesting_depth += 1;
+        let result = f(self);
+        self.nesting_depth -= 1;
+        result
+    }
+
+    pub(super) fn span_between(start: &Token, end: &Token) -> Span {
+        Span::new(
+            crate::span::FileId(0),
+            start.line as u32,
+            start.column as u32,
+            end.line as u32,
+            if end.kind == crate::lexer::TokenKind::Semicolon {
+                (end.column + 1) as u32
+            } else {
+                (end.column + end.lexeme.chars().count()) as u32
+            },
+        )
+    }
+
+    pub(super) fn previous_statement_end(&self) -> Token {
+        let mut index = self.current;
+        while index > 0 && self.tokens[index - 1].kind == TokenKind::Newline {
+            index -= 1;
+        }
+        self.tokens[index.saturating_sub(1)].clone()
+    }
+
+    pub(super) fn consume_layout_separators(&mut self) {
+        loop {
+            let before = self.current;
+            self.consume_optional_semicolons();
+            while self.matches(TokenKind::Newline) {}
+            if self.current == before {
+                break;
+            }
+        }
+    }
+
+    fn consume_optional_semicolons(&mut self) {
+        while self.matches(TokenKind::Semicolon) {}
+    }
+
+    pub(super) fn consume_newlines(&mut self) {
+        while self.matches(TokenKind::Newline) {}
+    }
+
+    pub(super) fn consume_trailing_layout(&mut self) {
+        self.consume_layout_separators();
+    }
+
+    pub(super) fn consume_statement_terminator(
+        &mut self,
+        expected: &str,
+        allow_newline: bool,
+    ) -> Result<(), ParseError> {
+        if self.matches(TokenKind::Semicolon) {
+            self.consume_layout_separators();
+            return Ok(());
+        }
+        if allow_newline
+            && (self.matches(TokenKind::Newline)
+                || self.check(TokenKind::End)
+                || self.check(TokenKind::Else)
+                || self.check(TokenKind::Eof))
+        {
+            self.consume_layout_separators();
+            return Ok(());
+        }
+        self.consume(TokenKind::Semicolon, expected)?;
+        self.consume_layout_separators();
+        Ok(())
+    }
+
+    pub(super) fn allows_beginner_line_terminator(&self, lexeme: &str) -> bool {
+        self.critical_depth == 0 && matches!(lexeme, "BINA" | "CREATE" | "PAPAR" | "PULANG")
+    }
+
+    pub(super) fn allows_control_flow_line_terminator(&self, lexeme: &str) -> bool {
+        self.critical_depth == 0
+            && (lexeme.eq_ignore_ascii_case("henti") || lexeme.eq_ignore_ascii_case("langkau"))
+    }
+
+    pub(super) fn matches(&mut self, kind: TokenKind) -> bool {
+        if self.check(kind) {
+            self.advance();
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(super) fn consume(
+        &mut self,
+        kind: TokenKind,
+        expected: &str,
+    ) -> Result<&Token, ParseError> {
+        if self.check(kind) {
+            return Ok(self.advance());
+        }
+        let t = self.peek();
+        Err(ParseError::Expected {
+            expected: expected.to_string(),
+            found: t.lexeme.clone(),
+            line: t.line,
+            column: t.column,
+        })
+    }
+
+    pub(super) fn check(&self, kind: TokenKind) -> bool {
+        self.peek().kind == kind
+    }
+
+    /// Consume a member/field name after `.`. Field names can collide with
+    /// keywords (e.g. gate refs `Net.Send`, `Storage.Baca`); accept any
+    /// word-like token (identifier or keyword) but reject punctuation and
+    /// numeric/string literals.
+    pub(super) fn consume_member_name(&mut self, ctx: &str) -> Result<String, ParseError> {
+        let is_ident = self.check(TokenKind::Identifier);
+        let lexeme = self.peek().lexeme.clone();
+        let word_like = is_ident
+            || lexeme
+                .chars()
+                .next()
+                .map_or(false, |ch| ch.is_alphabetic() || ch == '_');
+        if word_like {
+            Ok(self.advance().lexeme.clone())
+        } else {
+            let (line, column) = (self.peek().line, self.peek().column);
+            Err(ParseError::Expected {
+                expected: ctx.to_string(),
+                found: lexeme,
+                line,
+                column,
+            })
+        }
+    }
+
+    pub(super) fn advance(&mut self) -> &Token {
+        if !self.is_at_end() {
+            self.current += 1;
+        }
+        self.previous()
+    }
+
+    pub(super) fn is_at_end(&self) -> bool {
+        self.peek().kind == TokenKind::Eof
+    }
+
+    pub(super) fn peek(&self) -> &Token {
+        &self.tokens[self.current]
+    }
+
+    /// The last consumed token. Before the first consume there is none; the
+    /// first token stands in so diagnostics always have a valid span. Total:
+    /// never panics for a token stream produced by `Lexer` (which always ends
+    /// in `Eof`).
+    pub(super) fn previous(&self) -> &Token {
+        &self.tokens[self.current.saturating_sub(1)]
+    }
+}
