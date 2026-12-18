@@ -19,6 +19,12 @@ const PR19_FILES: &[&str] = &[
     "src/hir.rs",
     "src/parser.rs",
     "src/lexer.rs",
+    "src/lexer/error.rs",
+    "src/lexer/lexicon.rs",
+    "src/lexer/literals.rs",
+    "src/lexer/scanner.rs",
+    "src/lexer/tests.rs",
+    "src/lexer/token.rs",
     "src/ffi.rs",
     "src/types/layout.rs",
     "src/codegen.rs",
@@ -460,7 +466,7 @@ fn no_malay_words_in_pr19_sources_outside_lexer_alias_tables() {
         let code = strip_comments(&production_code(rel));
         for (line, text) in string_literals(&code) {
             let source_line = code.lines().nth(line - 1).unwrap_or("");
-            if *rel == "src/lexer.rs" && is_alias_table_row(source_line) {
+            if *rel == "src/lexer/lexicon.rs" && is_alias_table_row(source_line) {
                 continue;
             }
             if let Some(word) = contains_word(&text, &words) {

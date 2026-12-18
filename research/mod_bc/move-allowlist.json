@@ -20,6 +20,13 @@
     "move_paths": [
       "src/cli/mod.rs",
       "src/driver.rs",
+      "src/lexer.rs",
+      "src/lexer/error.rs",
+      "src/lexer/lexicon.rs",
+      "src/lexer/literals.rs",
+      "src/lexer/scanner.rs",
+      "src/lexer/tests.rs",
+      "src/lexer/token.rs",
       "src/driver/render.rs",
       "src/main.rs",
       "src/net/affinity.rs",

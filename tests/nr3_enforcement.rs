@@ -2901,7 +2901,7 @@ fn language_hits_in(
     let stripped = strip_comments(raw);
     for (line, text) in string_literals(&stripped) {
         let source = stripped.lines().nth(line - 1).unwrap_or("");
-        if file == "src/lexer.rs" && is_alias_table_row(source) {
+        if file == "src/lexer/lexicon.rs" && is_alias_table_row(source) {
             continue;
         }
         for word in malay_hits(&text, list) {
