@@ -444,6 +444,7 @@ def check_wiring(files: dict) -> list:
     problems = []
     for path, (base, head) in sorted(files.items()):
         a, b, forms = logical_lines(base or ""), logical_lines(head or ""), vis_forms(path)
+        left_old, left_new = [], []
         for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
             if tag == "equal":
                 continue
@@ -456,6 +457,15 @@ def check_wiring(files: dict) -> list:
                         break
             problems += [f"{path}:1: wiring change not allowed ({'removed' if l in olds else 'added'}): {l[:100]}"
                          for l in olds + news if not wiring_line_ok(l)]
+            left_old += olds
+            left_new += news
+        # a retained line removed in one hunk and re-added in another was reordered
+        for o in left_old:
+            for n in list(left_new):
+                if o == n or vis_inserted(o, n, forms):
+                    left_new.remove(n)
+                    problems.append(f"{path}:1: wiring change not allowed (reordered): {n[:100]}")
+                    break
     return problems
 
 
@@ -692,6 +702,10 @@ def self_test() -> int:
     m3("pub use added", "fn f() {}\n", "pub use a::b;\nfn f() {}\n", False, "wiring change")
     m3("body change", "fn f() { 1 }\n", "pub(super) fn f() { 2 }\n", False, "wiring change")
     m3("mod and use added", "fn f() {}\n", "mod x;\n#[cfg(test)]\nmod y;\nuse super::*;\nfn f() {}\n", True)
+    m3("reordered mod lines", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nmod a;\nfn f() {}\n", False, "wiring change")
+    m3("reordered use lines", "use a::x;\nuse b::y;\nfn f() {}\n", "use b::y;\nuse a::x;\nfn f() {}\n", False, "wiring change")
+    m3("reorder with addition", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nmod c;\nmod a;\nfn f() {}\n", False, "wiring change")
+    m3("removal keeps order", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nfn f() {}\n", True)
     expect("M3 rejects unlisted path", scenario({"src/zz.rs": F2}, {"src/zz.rs": "use a::b;\n" + F2}, allow=ALLOW2, wiring=True), False, "not approved")
     print(f"self-test: {'PASS' if not failures else 'FAIL ' + str(failures)}")
     return 0 if not failures else 1
