@@ -7,8 +7,8 @@
 // =========================================================================
 use crate as logicodex;
 use crate::{
-    ast, codegen, ffi, hir, layout, lexer, lod, messages, module_loader, os, parser, semantic_gate,
-    span, types,
+    ast, codegen, ffi, hir, lexer, lod, messages, module_loader, os, parser, semantic_gate, span,
+    types,
 };
 
 mod render;
@@ -1139,20 +1139,20 @@ fn run_subsystem_self_check(language: DiagnosticLanguage) -> Result<()> {
     });
 
     {
-        let layout_engine = layout::LayoutEngine {
+        let layout_engine = types::layout::LayoutEngine {
             types: &types,
-            target: layout::TargetLayout::default(),
+            target: types::layout::TargetLayout::default(),
         };
         layout_engine
-            .compute_struct_layout(layout::LayoutRequest {
+            .compute_struct_layout(types::layout::LayoutRequest {
                 name: "SelfCheckProbe".to_string(),
                 fields: vec![
-                    layout::LayoutFieldRequest {
+                    types::layout::LayoutFieldRequest {
                         name: "tag".to_string(),
                         ty: ids.u8_,
                         span: span::Span::unknown(),
                     },
-                    layout::LayoutFieldRequest {
+                    types::layout::LayoutFieldRequest {
                         name: "payload".to_string(),
                         ty: pointer_to_i64,
                         span: span::Span::unknown(),
