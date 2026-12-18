@@ -186,7 +186,14 @@ def check_move(files: dict) -> list:
     problems = []
     removed, added = [], []
     base_total, head_total = Counter(), Counter()
+    # Byte-identical whole-file renames: exempt only a unique 1:1 delete/add pair.
+    dels = Counter(b for b, h in files.values() if h is None and b is not None)
+    adds = Counter(h for b, h in files.values() if b is None and h is not None)
+    exempt = {p for p, (b, h) in files.items()
+              if (h is None and dels[b] == 1 and adds[b] == 1) or (b is None and adds[h] == 1 and dels[h] == 1)}
     for path, (base, head) in sorted(files.items()):
+        if path in exempt:
+            continue
         try:
             bi, br = split_items(base or "")
             hi, hr = split_items(head or "")
@@ -242,10 +249,10 @@ def check_move(files: dict) -> list:
 
 # -------------------------------------------------------------------- git
 def git(repo: Path, *args: str) -> str:
-    p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, errors="surrogateescape")
+    p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)  # bytes: no newline translation
     if p.returncode != 0:
-        raise GitError(f"git {' '.join(args)}: {p.stderr.strip()}")
-    return p.stdout
+        raise GitError(f"git {' '.join(args)}: {p.stderr.decode(errors='replace').strip()}")
+    return p.stdout.decode("utf-8", errors="surrogateescape")
 
 
 def blob(repo: Path, rev: str, path: str):
@@ -387,6 +394,10 @@ def self_test() -> int:
     expect("visibility widening", scenario({"src/a.rs": F3, "src/b.rs": ""}, {"src/a.rs": "", "src/b.rs": "pub " + F3}), False, "visibility change")
     expect("visibility narrowing", scenario({"src/a.rs": "pub " + F3, "src/b.rs": ""}, {"src/a.rs": "", "src/b.rs": F3}), False, "visibility change")
     expect("partial body move", scenario(both, {"src/a.rs": F1 + F2, "src/b.rs": "fn two() {\n    let a = 1;\n}\n" + "fn three() {\n    let b = 2;\n    a + b;\n}\n"}), False, "unmatched")
+    WHOLE = "// header\npub mod inner;\nuse x::y;\n" + MAC + "m!(a, b);\n" + F1
+    ren = lambda t: scenario({"src/a.rs": WHOLE}, {"src/a.rs": None, "src/b.rs": t})
+    expect("byte-identical whole-file move", ren(WHOLE), True)
+    expect("whole-file move one byte changed", ren(WHOLE.replace("m!(a, b)", "m!(a, c)")), False, "cannot move")
     expect("reordering", scenario({"src/a.rs": F2 + F3, "src/b.rs": ""}, {"src/a.rs": F3 + F2, "src/b.rs": ""}), False, "reordering")
     expect("cross-file use line move", scenario({"src/a.rs": "use x::y;\n" + F2, "src/b.rs": ""}, {"src/a.rs": F2, "src/b.rs": "use x::y;\n"}), True)
     expect("changed import", scenario({"src/a.rs": "use x::y;\n" + F2, "src/b.rs": ""}, {"src/a.rs": F2, "src/b.rs": "use x::z;\n"}), False, "unmatched")
