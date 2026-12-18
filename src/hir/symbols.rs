@@ -2,17 +2,17 @@ use super::*;
 
 #[derive(Debug, Default)]
 pub struct SymbolTable {
-    next_symbol: u32,
-    next_local: u32,
-    symbols: HashMap<String, SymbolId>,
-    locals: Vec<HashMap<String, LocalBinding>>,
-    callables: HashMap<String, CallableId>,
-    callable_returns: HashMap<CallableId, TypeId>,
-    callable_params: HashMap<CallableId, Vec<TypeId>>,
-    callable_return_enums: HashMap<CallableId, Option<String>>,
-    callable_param_enums: HashMap<CallableId, Vec<Option<String>>>,
-    callable_param_modes: HashMap<CallableId, Vec<ast::ParamMode>>,
-    callable_policies: HashMap<CallableId, (HirCallableKind, bool, HirCallableValueUse)>,
+    pub(super) next_symbol: u32,
+    pub(super) next_local: u32,
+    pub(super) symbols: HashMap<String, SymbolId>,
+    pub(super) locals: Vec<HashMap<String, LocalBinding>>,
+    pub(super) callables: HashMap<String, CallableId>,
+    pub(super) callable_returns: HashMap<CallableId, TypeId>,
+    pub(super) callable_params: HashMap<CallableId, Vec<TypeId>>,
+    pub(super) callable_return_enums: HashMap<CallableId, Option<String>>,
+    pub(super) callable_param_enums: HashMap<CallableId, Vec<Option<String>>>,
+    pub(super) callable_param_modes: HashMap<CallableId, Vec<ast::ParamMode>>,
+    pub(super) callable_policies: HashMap<CallableId, (HirCallableKind, bool, HirCallableValueUse)>,
     /// Mangled names of callables declared `public`. A qualified cross-module
     /// call is permitted only if its resolved (mangled) target is in this set.
     public_callables: std::collections::HashSet<String>,
@@ -21,7 +21,7 @@ pub struct SymbolTable {
     /// before the compiler-created items are lowered, is consumed by the first
     /// matching item and is cleared afterwards; it is never a standing
     /// name-based exemption.
-    generated_callables: std::collections::HashSet<String>,
+    pub(super) generated_callables: std::collections::HashSet<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
