@@ -17,6 +17,16 @@ use crate::types::{
 };
 use std::collections::HashMap;
 
+mod builtins;
+mod context;
+mod model;
+mod symbols;
+
+use builtins::*;
+use context::LoweringContext;
+use model::*;
+use symbols::{LocalId, SymbolId, SymbolTable};
+
 impl<'a> LoweringContext<'a> {
     fn register_builtin_callables(&mut self) {
         // Register built-in callables. `print` is always available; the runtime

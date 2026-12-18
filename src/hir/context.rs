@@ -1,3 +1,5 @@
+use super::*;
+
 pub struct LoweringContext<'a> {
     pub symbols: &'a mut SymbolTable,
     pub types: &'a mut TypeRegistry,
@@ -20,7 +22,7 @@ impl<'a> LoweringContext<'a> {
     /// returns the name raw; a named module returns the reserved mangled form.
     /// Used at definition sites and for same-module unqualified call resolution
     /// so the two always agree.
-    fn module_fn_name(&self, name: &str) -> String {
+    pub(super) fn module_fn_name(&self, name: &str) -> String {
         crate::module_loader::mangle_symbol(&self.current_module, name)
     }
 
@@ -29,7 +31,7 @@ impl<'a> LoweringContext<'a> {
     /// function can call a private same-module helper); failing that, it falls
     /// back to a raw lookup (builtins like print, runtime ABI). Returns None if
     /// neither exists -- the caller emits a clear error, never a silent Unit.
-    fn resolve_unqualified_callable(&self, name: &str) -> Option<CallableId> {
+    pub(super) fn resolve_unqualified_callable(&self, name: &str) -> Option<CallableId> {
         if !self.current_module.is_empty() {
             let mangled = self.module_fn_name(name);
             if let Some(id) = self.symbols.lookup_callable(&mangled) {
@@ -39,7 +41,7 @@ impl<'a> LoweringContext<'a> {
         self.symbols.lookup_callable(name)
     }
 
-    fn enum_annotation_name(&self, ty: &TypeAst) -> Option<String> {
+    pub(super) fn enum_annotation_name(&self, ty: &TypeAst) -> Option<String> {
         match ty {
             TypeAst::Named(name) if self.types.has_enum(name) => Some(name.clone()),
             _ => None,
@@ -68,7 +70,7 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
-    fn check_expr_matches_expected_enum(
+    pub(super) fn check_expr_matches_expected_enum(
         &mut self,
         expected: &str,
         expr: &ExprAst,
@@ -109,7 +111,7 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
-    fn check_call_argument_enum_qualifiers(
+    pub(super) fn check_call_argument_enum_qualifiers(
         &mut self,
         callee: CallableId,
         args: &[ExprAst],

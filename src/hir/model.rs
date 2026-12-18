@@ -1,3 +1,5 @@
+use super::*;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModuleAst {
     pub items: Vec<Spanned<ItemAst>>,
@@ -383,7 +385,7 @@ pub enum TestSelection {
 }
 
 /// Prefix of the compiler-generated test callables (A23-2 H1).
-const TEST_CALLABLE_PREFIX: &str = "__ldx_test_";
+pub(super) const TEST_CALLABLE_PREFIX: &str = "__ldx_test_";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum HirItem {

@@ -1,9 +1,11 @@
+use super::*;
+
 /// A12-1.3: the IO-2 variants, in declaration order.
-const IO_ERROR: &str = "IoError";
+pub(super) const IO_ERROR: &str = "IoError";
 /// Instance name of the built-in `Result<I64, IoError>` (see `instance_name`).
 pub(crate) const IO_RESULT_INSTANCE: &str = "Result<I64,IoError>";
 /// I/O intrinsics that return `Result<I64, IoError>` (`file_exists` returns `Bool`).
-const IO_RESULT_INTRINSICS: [&str; 6] = [
+pub(super) const IO_RESULT_INTRINSICS: [&str; 6] = [
     "file_read_text",
     "file_read_at",
     "file_write_text",
@@ -11,7 +13,7 @@ const IO_RESULT_INTRINSICS: [&str; 6] = [
     "stdout_write",
     "stderr_write",
 ];
-const IO_ERROR_VARIANTS: [&str; 7] = [
+pub(super) const IO_ERROR_VARIANTS: [&str; 7] = [
     "NotFound",
     "PermissionDenied",
     "TooLarge",
@@ -22,7 +24,7 @@ const IO_ERROR_VARIANTS: [&str; 7] = [
 ];
 
 /// A12-1.1: the compiler-provided generic enums, registered before user items.
-fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
+pub(super) fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
     let param = || Some(ast::Type::Named("T".to_string()));
     let variant = |name: &str, payload: Option<ast::Type>| ast::GenericVariant {
         name: name.to_string(),
@@ -55,15 +57,15 @@ fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
 /// spelled in source and user names with the `__ldx_` prefix are rejected, so
 /// only generated code can name it: `semantic_gate` reads a payload extraction
 /// from a local as the whole-value move of a `match` temporary (A12-1.2).
-fn payload_field(index: usize) -> String {
+pub(super) fn payload_field(index: usize) -> String {
     format!("{MATCH_PAYLOAD_PREFIX}{index}")
 }
 
 pub const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
 
 /// Name prefix of the monomorphizer's generated `match` temporaries.
-const MATCH_TEMP_PREFIX: &str = "__ldx_match_";
+pub(super) const MATCH_TEMP_PREFIX: &str = "__ldx_match_";
 
-fn is_builtin_name(name: &str) -> bool {
+pub(super) fn is_builtin_name(name: &str) -> bool {
     matches!(name, "Option" | "Result" | IO_ERROR)
 }

@@ -1,3 +1,5 @@
+use super::*;
+
 #[derive(Debug, Default)]
 pub struct SymbolTable {
     next_symbol: u32,
@@ -155,7 +157,7 @@ impl SymbolTable {
         self.callable_params.get(&id).map(Vec::as_slice)
     }
 
-    fn set_callable_policy(
+    pub(super) fn set_callable_policy(
         &mut self,
         id: CallableId,
         kind: HirCallableKind,
@@ -166,7 +168,7 @@ impl SymbolTable {
             .insert(id, (kind, is_variadic, value_use));
     }
 
-    fn callable_signatures_snapshot(
+    pub(super) fn callable_signatures_snapshot(
         &self,
     ) -> Result<HashMap<CallableId, HirCallableSignature>, String> {
         let mut signatures = HashMap::with_capacity(self.callables.len());
