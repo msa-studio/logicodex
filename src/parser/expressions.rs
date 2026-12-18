@@ -1,5 +1,7 @@
+use super::*;
+
 impl Parser {
-    fn expression(&mut self) -> Result<Expr, ParseError> {
+    pub(super) fn expression(&mut self) -> Result<Expr, ParseError> {
         self.nested(Self::logical_or)
     }
 
@@ -690,7 +692,7 @@ impl Parser {
         })
     }
 
-    fn consume_integer_literal(&mut self, expected: &str) -> Result<i64, ParseError> {
+    pub(super) fn consume_integer_literal(&mut self, expected: &str) -> Result<i64, ParseError> {
         let token = self.consume(TokenKind::Integer, expected)?.clone();
         token
             .lexeme

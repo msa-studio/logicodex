@@ -1,3 +1,5 @@
+use super::*;
+
 impl Parser {
     pub fn parse(&mut self) -> Result<Program, ParseError> {
         self.consume_layout_separators();
@@ -18,7 +20,7 @@ impl Parser {
         Ok(Program::new(statements))
     }
 
-    fn declaration_or_statement(&mut self) -> Result<Stmt, ParseError> {
+    pub(super) fn declaration_or_statement(&mut self) -> Result<Stmt, ParseError> {
         // `public` marks the following item as exported. Stage 0 supports
         // `public function` (public struct/enum come next). The flag travels
         // into the item itself; visibility is decided at the module boundary.

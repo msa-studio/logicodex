@@ -13,6 +13,12 @@ use crate::lexer::{Token, TokenKind};
 use crate::span::Span;
 use thiserror::Error;
 
+mod cursor;
+mod declarations;
+mod expressions;
+mod statements;
+mod type_syntax;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompilerPipeline {
     /// The one engine: full grammar + HIR lowering.

@@ -1,3 +1,5 @@
+use super::*;
+
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
         Self {
@@ -18,7 +20,7 @@ impl Parser {
     /// The enclosing expression or function body already holds one level, so the
     /// limit applies to the constructs generated inside it: 128 are accepted, 129
     /// rejected.
-    fn nested<T>(
+    pub(super) fn nested<T>(
         &mut self,
         f: impl FnOnce(&mut Self) -> Result<T, ParseError>,
     ) -> Result<T, ParseError> {
@@ -31,7 +33,7 @@ impl Parser {
         result
     }
 
-    fn span_between(start: &Token, end: &Token) -> Span {
+    pub(super) fn span_between(start: &Token, end: &Token) -> Span {
         Span::new(
             crate::span::FileId(0),
             start.line as u32,
@@ -45,7 +47,7 @@ impl Parser {
         )
     }
 
-    fn previous_statement_end(&self) -> Token {
+    pub(super) fn previous_statement_end(&self) -> Token {
         let mut index = self.current;
         while index > 0 && self.tokens[index - 1].kind == TokenKind::Newline {
             index -= 1;
@@ -53,7 +55,7 @@ impl Parser {
         self.tokens[index.saturating_sub(1)].clone()
     }
 
-    fn consume_layout_separators(&mut self) {
+    pub(super) fn consume_layout_separators(&mut self) {
         loop {
             let before = self.current;
             self.consume_optional_semicolons();
@@ -68,15 +70,15 @@ impl Parser {
         while self.matches(TokenKind::Semicolon) {}
     }
 
-    fn consume_newlines(&mut self) {
+    pub(super) fn consume_newlines(&mut self) {
         while self.matches(TokenKind::Newline) {}
     }
 
-    fn consume_trailing_layout(&mut self) {
+    pub(super) fn consume_trailing_layout(&mut self) {
         self.consume_layout_separators();
     }
 
-    fn consume_statement_terminator(
+    pub(super) fn consume_statement_terminator(
         &mut self,
         expected: &str,
         allow_newline: bool,
@@ -99,16 +101,16 @@ impl Parser {
         Ok(())
     }
 
-    fn allows_beginner_line_terminator(&self, lexeme: &str) -> bool {
+    pub(super) fn allows_beginner_line_terminator(&self, lexeme: &str) -> bool {
         self.critical_depth == 0 && matches!(lexeme, "BINA" | "CREATE" | "PAPAR" | "PULANG")
     }
 
-    fn allows_control_flow_line_terminator(&self, lexeme: &str) -> bool {
+    pub(super) fn allows_control_flow_line_terminator(&self, lexeme: &str) -> bool {
         self.critical_depth == 0
             && (lexeme.eq_ignore_ascii_case("henti") || lexeme.eq_ignore_ascii_case("langkau"))
     }
 
-    fn matches(&mut self, kind: TokenKind) -> bool {
+    pub(super) fn matches(&mut self, kind: TokenKind) -> bool {
         if self.check(kind) {
             self.advance();
             true
@@ -117,7 +119,7 @@ impl Parser {
         }
     }
 
-    fn consume(&mut self, kind: TokenKind, expected: &str) -> Result<&Token, ParseError> {
+    pub(super) fn consume(&mut self, kind: TokenKind, expected: &str) -> Result<&Token, ParseError> {
         if self.check(kind) {
             return Ok(self.advance());
         }
@@ -130,7 +132,7 @@ impl Parser {
         })
     }
 
-    fn check(&self, kind: TokenKind) -> bool {
+    pub(super) fn check(&self, kind: TokenKind) -> bool {
         self.peek().kind == kind
     }
 
@@ -138,7 +140,7 @@ impl Parser {
     /// keywords (e.g. gate refs `Net.Send`, `Storage.Baca`); accept any
     /// word-like token (identifier or keyword) but reject punctuation and
     /// numeric/string literals.
-    fn consume_member_name(&mut self, ctx: &str) -> Result<String, ParseError> {
+    pub(super) fn consume_member_name(&mut self, ctx: &str) -> Result<String, ParseError> {
         let is_ident = self.check(TokenKind::Identifier);
         let lexeme = self.peek().lexeme.clone();
         let word_like = is_ident
@@ -159,18 +161,18 @@ impl Parser {
         }
     }
 
-    fn advance(&mut self) -> &Token {
+    pub(super) fn advance(&mut self) -> &Token {
         if !self.is_at_end() {
             self.current += 1;
         }
         self.previous()
     }
 
-    fn is_at_end(&self) -> bool {
+    pub(super) fn is_at_end(&self) -> bool {
         self.peek().kind == TokenKind::Eof
     }
 
-    fn peek(&self) -> &Token {
+    pub(super) fn peek(&self) -> &Token {
         &self.tokens[self.current]
     }
 
@@ -178,7 +180,7 @@ impl Parser {
     /// first token stands in so diagnostics always have a valid span. Total:
     /// never panics for a token stream produced by `Lexer` (which always ends
     /// in `Eof`).
-    fn previous(&self) -> &Token {
+    pub(super) fn previous(&self) -> &Token {
         &self.tokens[self.current.saturating_sub(1)]
     }
 }

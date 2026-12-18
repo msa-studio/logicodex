@@ -1,5 +1,7 @@
+use super::*;
+
 impl Parser {
-    fn unsafe_block(&mut self) -> Result<Stmt, ParseError> {
+    pub(super) fn unsafe_block(&mut self) -> Result<Stmt, ParseError> {
         self.advance(); // consume 'unsafe'
         let body = self.block()?;
         Ok(Stmt::UnsafeBlock { body })
@@ -185,7 +187,7 @@ impl Parser {
         })
     }
 
-    fn statement(&mut self) -> Result<Stmt, ParseError> {
+    pub(super) fn statement(&mut self) -> Result<Stmt, ParseError> {
         let stmt = if self.matches(TokenKind::Let) {
             let start = self.previous().clone();
             let beginner = self.allows_beginner_line_terminator(&start.lexeme);
@@ -452,7 +454,7 @@ impl Parser {
         Ok(Stmt::Loop { body })
     }
 
-    fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {
+    pub(super) fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {
         self.nested(Self::block_body)
     }
 

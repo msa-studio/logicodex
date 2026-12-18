@@ -1,8 +1,10 @@
+use super::*;
+
 impl Parser {
     /// Optional type-parameter list `<T, U>` after a function or enum name
     /// (GN-2). Empty when absent. Bounds, defaults and capacities are not part
     /// of the grammar, so `<T: Copy>` stops at `:` with a parse error.
-    fn type_parameter_list(&mut self) -> Result<Vec<String>, ParseError> {
+    pub(super) fn type_parameter_list(&mut self) -> Result<Vec<String>, ParseError> {
         let mut params = Vec::new();
         if !self.matches(TokenKind::Less) {
             return Ok(params);
@@ -35,7 +37,7 @@ impl Parser {
         Ok(())
     }
 
-    fn parse_type(&mut self) -> Result<Type, ParseError> {
+    pub(super) fn parse_type(&mut self) -> Result<Type, ParseError> {
         if self.matches(TokenKind::TypeI32) {
             return Ok(Type::I32);
         }
