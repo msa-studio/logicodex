@@ -521,9 +521,8 @@ pub fn wrap_width_int_type(context: &Context, bits: u32) -> Result<IntType<'_>> 
 
 /// Canonical entry point for HIR-to-object compilation (.ldx -> object file).
 /// The frozen callable metadata, FFI registry, and capability policy are
-/// revalidated by `semantic_gate` immediately before LLVM construction; any
-/// semantic failure is fatal. LLVM call, spawn, constructor, and user-extern
-/// emission then consume the same frozen artifact.
+/// defensively validated before LLVM construction; LLVM consumes the resulting
+/// `ValidatedHir` artifact.
 pub fn compile_lowered(
     lowered: &crate::hir::LoweredModule,
     object_path: &Path,
@@ -544,8 +543,8 @@ pub fn compile_lowered(
 }
 
 /// `compile_lowered` with the I/O gate the production check used (A17-1).
-/// The gate is only forwarded to the defensive revalidation; codegen decides
-/// nothing about I/O availability.
+/// The gate is only forwarded to defensive validation; codegen decides nothing
+/// about I/O availability.
 pub fn compile_lowered_with_gate(
     lowered: &crate::hir::LoweredModule,
     object_path: &Path,
@@ -555,16 +554,14 @@ pub fn compile_lowered_with_gate(
     policy: crate::ffi::CapabilityPolicy,
     io_gate: crate::semantic_gate::IoGate,
 ) -> Result<CodegenArtifact> {
-    crate::semantic_gate::validate_lowered_module_with_gate(
-        lowered,
-        types.clone(),
-        callables.clone(),
+    let validated = crate::semantic_gate::validate_lowered_module_for_codegen(
+        lowered.clone(),
+        types,
+        callables,
         policy,
         io_gate,
     )
     .map_err(|diagnostics| {
-        // Class I (PR-26b-2a): the production path validates before lowering, so
-        // this defensive revalidation fires only for direct library callers.
         anyhow!(
             "semantic gate rejected lowered codegen input:\n{}",
             diagnostics
@@ -574,6 +571,33 @@ pub fn compile_lowered_with_gate(
                 .join("\n")
         )
     })?;
+    compile_validated(validated, object_path, options)
+}
+
+/// Compile an artifact that has already passed the semantic gate.
+///
+/// This entry point cannot be called with plain HIR: only `semantic_gate` can
+/// construct the `ValidatedHir` value it consumes.
+///
+/// ```compile_fail
+/// use logicodex::codegen;
+/// use logicodex::hir::LoweredModule;
+/// # let lowered: LoweredModule = todo!();
+/// # let path = std::path::Path::new("out.o");
+/// # let options = todo!();
+/// codegen::compile_validated(lowered, path, &options);
+/// ```
+///
+/// ```compile_fail
+/// use logicodex::semantic_gate::ValidatedHir;
+/// let _ = ValidatedHir::new(todo!(), todo!(), todo!(), todo!());
+/// ```
+pub fn compile_validated(
+    validated: crate::semantic_gate::ValidatedHir,
+    object_path: &Path,
+    options: &CodegenOptions,
+) -> Result<CodegenArtifact> {
+    let (lowered, types, callables, _policy) = validated.into_codegen_parts();
     let hir_module = &lowered.module;
 
     let context = Context::create();

@@ -19,6 +19,9 @@ use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
 use crate::types::{CallableId, TypeId, TypeRegistry};
 use std::collections::HashMap;
 
+mod validated;
+pub use validated::ValidatedHir;
+
 /// M13 D8: largest owned-text capacity accepted in Stage B.
 const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;
 
@@ -323,6 +326,20 @@ impl SemanticContext {
             return Err(self.diagnostics.clone());
         }
         self.check_module_with_signatures(&lowered.module, &lowered.callable_signatures)
+    }
+
+    /// Validate once and consume this context into the codegen boundary.
+    pub fn check_lowered_module_for_codegen(
+        mut self,
+        lowered: LoweredModule,
+    ) -> Result<ValidatedHir, Vec<Diagnostic>> {
+        self.check_lowered_module(&lowered)?;
+        Ok(ValidatedHir::new(
+            lowered,
+            self.types,
+            self.callables,
+            self.policy,
+        ))
     }
 
     /// Clear all per-run state so a context reused after a failed (or
@@ -2829,9 +2846,25 @@ impl SemanticContext {
     /// Integer arithmetic is typed here by Rule A (A26b3-1): HIR stamps an
     /// unsuffixed literal `I64`, so a literal-polymorphic operand takes the type
     /// of the other operand, and a negation keeps its operand's type.
+    fn is_lpe_trace_candidate(expr: &HirExpr) -> bool {
+        match &expr.kind {
+            HirExprKind::Literal(LiteralAst::Integer(_)) => true,
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => Self::is_lpe_trace_candidate(inner),
+            HirExprKind::Binary { left, op, right } => {
+                Self::is_integer_arithmetic_op(op)
+                    && Self::is_lpe_trace_candidate(left)
+                    && Self::is_lpe_trace_candidate(right)
+            }
+            _ => false,
+        }
+    }
+
     fn expression_effective_type(&self, expr: &HirExpr) -> crate::types::TypeId {
         let ty = self.expression_effective_type_untraced(expr);
-        if lpe_trace_active() && self.is_literal_polymorphic(expr) {
+        if lpe_trace_active() && Self::is_lpe_trace_candidate(expr) {
             record_lpe_type(ty, expr);
         }
         ty
@@ -4699,9 +4732,23 @@ pub fn validate_lowered_module_tracing_lpe_types(
     io_gate: IoGate,
 ) -> (Result<(), Vec<Diagnostic>>, Vec<LpeTypeObservation>) {
     LPE_TRACE.with(|trace| *trace.borrow_mut() = Some(Vec::new()));
-    let result = validate_lowered_module_with_gate(lowered, types, callables, policy, io_gate);
+    let mut context =
+        SemanticContext::new(types, SymbolTable::default(), callables, policy, io_gate);
+    let result = context.check_lowered_module(lowered);
     let observed = LPE_TRACE.with(|trace| trace.borrow_mut().take().unwrap_or_default());
     (result, observed)
+}
+
+/// Defensive validation that returns the owned artifact consumed by codegen.
+pub fn validate_lowered_module_for_codegen(
+    lowered: LoweredModule,
+    types: TypeRegistry,
+    callables: CallableRegistry,
+    policy: crate::ffi::CapabilityPolicy,
+    io_gate: IoGate,
+) -> Result<ValidatedHir, Vec<Diagnostic>> {
+    SemanticContext::new(types, SymbolTable::default(), callables, policy, io_gate)
+        .check_lowered_module_for_codegen(lowered)
 }
 
 /// Defensive revalidation of the canonical lowering artifact with the same
@@ -4726,20 +4773,8 @@ pub fn validate_lowered_module_with_gate(
     policy: crate::ffi::CapabilityPolicy,
     io_gate: IoGate,
 ) -> Result<(), Vec<Diagnostic>> {
-    let mut ctx = SemanticContext {
-        types,
-        symbols: SymbolTable::default(),
-        callables,
-        diagnostics: Vec::new(),
-        loop_depth: 0,
-        safety_context: SafetyContext::Safe,
-        current_return_type: None,
-        policy,
-        extern_symbols: std::collections::HashSet::new(),
-        affine_states: HashMap::new(),
-        io_gate,
-    };
-    ctx.check_lowered_module(lowered)
+    validate_lowered_module_for_codegen(lowered.clone(), types, callables, policy, io_gate)
+        .map(|_| ())
 }
 
 /// Run the semantic gatekeeper and print any diagnostics.
