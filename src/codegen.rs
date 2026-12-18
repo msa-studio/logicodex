@@ -578,6 +578,20 @@ pub fn compile_lowered_with_gate(
 ///
 /// This entry point cannot be called with plain HIR: only `semantic_gate` can
 /// construct the `ValidatedHir` value it consumes.
+///
+/// ```compile_fail
+/// use logicodex::codegen;
+/// use logicodex::hir::LoweredModule;
+/// # let lowered: LoweredModule = todo!();
+/// # let path = std::path::Path::new("out.o");
+/// # let options = todo!();
+/// codegen::compile_validated(lowered, path, &options);
+/// ```
+///
+/// ```compile_fail
+/// use logicodex::semantic_gate::ValidatedHir;
+/// let _ = ValidatedHir::new(todo!(), todo!(), todo!(), todo!());
+/// ```
 pub fn compile_validated(
     validated: crate::semantic_gate::ValidatedHir,
     object_path: &Path,
