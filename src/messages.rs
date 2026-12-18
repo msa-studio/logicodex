@@ -465,15 +465,12 @@ impl fmt::Display for RenderedDiagnostics {
 
 impl std::error::Error for RenderedDiagnostics {}
 
-/// `true` when `error` (or any cause in its chain) is a catalog-backed failure.
+/// `true` when `error` (or any cause in its chain) is a messages-owned catalog failure.
 pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
     error.downcast_ref::<CatalogError>().is_some()
-        || error.chain().any(|cause| {
-            cause.is::<CatalogError>()
-                || cause.is::<RenderedDiagnostics>()
-                || cause.is::<crate::lexer::LexError>()
-                || cause.is::<crate::parser::ParseError>()
-        })
+        || error
+            .chain()
+            .any(|cause| cause.is::<CatalogError>() || cause.is::<RenderedDiagnostics>())
 }
 
 /// Bilingual header plus English developer detail for an internal compiler error.

@@ -36,12 +36,13 @@ pub use std::{
 pub mod ast;
 pub mod codegen;
 // HIR pipeline modules (HIR is the single engine; no feature flag)
+pub(crate) mod abi;
 pub mod codegen_contract;
 pub mod contract_metadata;
 pub mod driver;
 pub mod ffi;
 pub mod hir;
-pub mod layout;
+pub use types::layout;
 pub mod lexer;
 pub mod lod;
 pub mod messages;

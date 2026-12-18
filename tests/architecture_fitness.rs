@@ -545,15 +545,13 @@ fn baseline_reconciles_with_mod_00_inventory() {
         })
         .collect();
     let x = live();
-    assert_eq!(
-        reciprocal(&x.production),
-        want_pairs,
-        "reciprocal pairs differ from MOD-00"
+    assert!(
+        reciprocal(&x.production).is_subset(&want_pairs),
+        "current reciprocal pairs must be a subset of MOD-00"
     );
-    assert_eq!(
-        sccs(&x.production),
-        want_sccs,
-        "SCC member sets differ from MOD-00"
+    assert!(
+        sccs(&x.production).is_subset(&want_sccs),
+        "current SCC member sets must be a subset of MOD-00"
     );
     let pairs: Vec<_> = want_pairs
         .iter()

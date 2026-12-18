@@ -163,7 +163,7 @@ enum Commands {
 /// Catalog failures print as before (`Error: <chain>`); anything else is an
 /// internal compiler error under the bilingual catalog header (A19-1 2.3).
 pub(crate) fn report_failure(error: &anyhow::Error) {
-    if messages::is_catalog_failure(error) {
+    if driver::is_catalog_failure(error) {
         eprintln!("Error: {error:?}");
     } else {
         eprintln!("{}", messages::render_internal_error(error));

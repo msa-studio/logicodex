@@ -20,7 +20,7 @@ const PR19_FILES: &[&str] = &[
     "src/parser.rs",
     "src/lexer.rs",
     "src/ffi.rs",
-    "src/layout.rs",
+    "src/types/layout.rs",
     "src/codegen.rs",
     "src/semantic/registry.rs",
 ];

@@ -22,6 +22,9 @@ pub struct CallableId(pub u32);
 // layout.rs provides the LayoutEngine that computes these;
 // TypeRegistry caches them for O(1) lookup.
 
+pub(crate) mod callable;
+pub mod layout;
+
 /// Cached memory layout for a struct type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StructLayout {
@@ -230,7 +233,7 @@ pub struct TypeRegistry {
     enum_variants: std::collections::HashMap<String, Vec<String>>,
     /// Cached enum layouts, indexed by EnumLayoutId.0
     /// Added for enum layout computation.
-    enum_layouts: Vec<crate::layout::EnumLayout>,
+    enum_layouts: Vec<crate::types::layout::EnumLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -567,14 +570,17 @@ impl TypeRegistry {
     }
 
     /// Register an enum layout, returning its EnumLayoutId.
-    pub fn register_enum_layout(&mut self, layout: crate::layout::EnumLayout) -> EnumLayoutId {
+    pub fn register_enum_layout(
+        &mut self,
+        layout: crate::types::layout::EnumLayout,
+    ) -> EnumLayoutId {
         let id = EnumLayoutId(self.enum_layouts.len() as u32);
         self.enum_layouts.push(layout);
         id
     }
 
     /// Look up a cached enum layout by its ID.
-    pub fn get_enum_layout(&self, id: EnumLayoutId) -> Option<&crate::layout::EnumLayout> {
+    pub fn get_enum_layout(&self, id: EnumLayoutId) -> Option<&crate::types::layout::EnumLayout> {
         self.enum_layouts.get(id.0 as usize)
     }
 
@@ -588,7 +594,7 @@ impl TypeRegistry {
     pub fn lookup_callable(
         &self,
         _name: &str,
-    ) -> Option<(CallableId, crate::ffi::CallableSignature)> {
+    ) -> Option<(CallableId, crate::types::callable::CallableSignature)> {
         None // TODO: implement callable lookup
     }
 

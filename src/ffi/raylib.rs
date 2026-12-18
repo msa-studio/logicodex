@@ -11,7 +11,7 @@
 
 use super::raylib_sys;
 use super::{CallableRegistry, CallableSafety, CallableSignature, CallingConvention};
-use crate::layout::{LayoutEngine, LayoutFieldRequest, LayoutRequest};
+use crate::types::layout::{LayoutEngine, LayoutFieldRequest, LayoutRequest};
 
 use crate::types::TypeRegistry;
 
@@ -40,7 +40,7 @@ pub struct RaylibTypeIds {
 pub fn register_raylib_types(registry: &mut TypeRegistry) -> (RaylibTypeIds, RaylibStructIds) {
     let ids = registry.primitive_ids();
 
-    let target = crate::layout::TargetLayout::native();
+    let target = crate::types::layout::TargetLayout::native();
 
     // ─── Color { r: u8, g: u8, b: u8, a: u8 } — 4 bytes, align 1 ───
     let color_layout = LayoutEngine::new(registry, &target)

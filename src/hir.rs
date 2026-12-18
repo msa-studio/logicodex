@@ -9,8 +9,8 @@
 // HIR lowering for the executable subset.
 // =========================================================================
 
+use crate::abi::SafetyContext;
 use crate::ast;
-use crate::ffi::SafetyContext;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
 use crate::types::{
     CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,
@@ -296,7 +296,7 @@ pub struct AttributeAst {
 pub struct EnumDeclAst {
     pub name: String,
     pub variants: Vec<EnumVariantAst>,
-    pub repr: Option<crate::layout::EnumReprAst>,
+    pub repr: Option<crate::types::layout::EnumReprAst>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -314,7 +314,7 @@ pub enum EnumPayloadAst {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExternBlockAst {
-    pub abi: crate::ffi::CallingConvention,
+    pub abi: crate::abi::CallingConvention,
     pub functions: Vec<ExternFnAst>,
 }
 
@@ -1317,10 +1317,10 @@ impl<'a> LoweringContext<'a> {
                     functions.push(Spanned {
                         node: ItemAst::ExternBlock(ExternBlockAst {
                             abi: match abi.as_str() {
-                                "stdcall" | "StdCall" => crate::ffi::CallingConvention::StdCall,
-                                "syscall" | "SysCall" => crate::ffi::CallingConvention::SysCall,
-                                "fastcall" | "FastCall" => crate::ffi::CallingConvention::FastCall,
-                                _ => crate::ffi::CallingConvention::C,
+                                "stdcall" | "StdCall" => crate::abi::CallingConvention::StdCall,
+                                "syscall" | "SysCall" => crate::abi::CallingConvention::SysCall,
+                                "fastcall" | "FastCall" => crate::abi::CallingConvention::FastCall,
+                                _ => crate::abi::CallingConvention::C,
                             },
                             functions: decls
                                 .into_iter()
@@ -5252,7 +5252,7 @@ mod tests {
         };
         let module = ModuleAst {
             items: vec![spanned(ItemAst::ExternBlock(ExternBlockAst {
-                abi: crate::ffi::CallingConvention::C,
+                abi: crate::abi::CallingConvention::C,
                 functions: vec![ExternFnAst {
                     name: "puts".to_string(),
                     params: vec![ParamAst {
