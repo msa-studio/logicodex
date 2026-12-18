@@ -2846,9 +2846,25 @@ impl SemanticContext {
     /// Integer arithmetic is typed here by Rule A (A26b3-1): HIR stamps an
     /// unsuffixed literal `I64`, so a literal-polymorphic operand takes the type
     /// of the other operand, and a negation keeps its operand's type.
+    fn is_lpe_trace_candidate(expr: &HirExpr) -> bool {
+        match &expr.kind {
+            HirExprKind::Literal(LiteralAst::Integer(_)) => true,
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => Self::is_lpe_trace_candidate(inner),
+            HirExprKind::Binary { left, op, right } => {
+                Self::is_integer_arithmetic_op(op)
+                    && Self::is_lpe_trace_candidate(left)
+                    && Self::is_lpe_trace_candidate(right)
+            }
+            _ => false,
+        }
+    }
+
     fn expression_effective_type(&self, expr: &HirExpr) -> crate::types::TypeId {
         let ty = self.expression_effective_type_untraced(expr);
-        if lpe_trace_active() && self.is_literal_polymorphic(expr) {
+        if lpe_trace_active() && Self::is_lpe_trace_candidate(expr) {
             record_lpe_type(ty, expr);
         }
         ty
@@ -4716,7 +4732,9 @@ pub fn validate_lowered_module_tracing_lpe_types(
     io_gate: IoGate,
 ) -> (Result<(), Vec<Diagnostic>>, Vec<LpeTypeObservation>) {
     LPE_TRACE.with(|trace| *trace.borrow_mut() = Some(Vec::new()));
-    let result = validate_lowered_module_with_gate(lowered, types, callables, policy, io_gate);
+    let mut context =
+        SemanticContext::new(types, SymbolTable::default(), callables, policy, io_gate);
+    let result = context.check_lowered_module(lowered);
     let observed = LPE_TRACE.with(|trace| trace.borrow_mut().take().unwrap_or_default());
     (result, observed)
 }
