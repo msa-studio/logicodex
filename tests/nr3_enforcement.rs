@@ -764,7 +764,7 @@ fn production_code(rel: &str) -> String {
 }
 
 const M3_FIXED: &[&str] = &["src/semantic.rs", "src/semantic/type_checker.rs"];
-const M3_DIRS: &[&str] = &["src/net", "src/tier2"];
+const M3_DIRS: &[&str] = &["src/tier2"];
 
 /// Constructs that emit text to a user, a log, an error value or a generated file.
 const OUTPUT_MARKERS: &[&str] = &[
@@ -1307,6 +1307,42 @@ fn m3_scope_files_equal_the_filesystem() {
         scope.iter().cloned().collect::<BTreeSet<_>>(),
         "every M3 file needs a reachability entry"
     );
+}
+
+#[test]
+fn quarantine_is_never_production_scope() {
+    let record = json("docs/governance/nr2-message-classification.json");
+    let mut files: Vec<String> = Vec::new();
+    for scope in [&record["scope_files"], &record["m3"]["scope_files"]] {
+        files.extend(
+            scope
+                .as_array()
+                .expect("scope_files")
+                .iter()
+                .map(|f| f.as_str().unwrap().to_string()),
+        );
+    }
+    for list in [
+        &record["sites"],
+        &record["m3"]["sites"],
+        &record["m3"]["files"],
+    ] {
+        files.extend(
+            list.as_array()
+                .expect("file list")
+                .iter()
+                .map(|e| e["file"].as_str().unwrap().to_string()),
+        );
+    }
+    for file in &files {
+        assert!(
+            !file.starts_with("research/"),
+            "{file}: quarantine in scope"
+        );
+    }
+    for dir in M3_DIRS {
+        assert!(dir.starts_with("src/"), "{dir}: M3_DIRS outside src/");
+    }
 }
 
 #[test]
@@ -2428,7 +2464,7 @@ fn tier2_gate_is_file_reachable_but_not_user_visible() {
         tier2_entry_files(),
         BTreeSet::from(["src/tier2/gate.rs".to_string()])
     );
-    for other in ["src/tier2/pass.rs", "src/tier2/mod.rs", "src/net/mod.rs"] {
+    for other in ["src/tier2/pass.rs", "src/tier2/mod.rs"] {
         assert_eq!(flags(other), (false.into(), false.into()), "{other}");
     }
 }

@@ -21,8 +21,8 @@
 # Capability + IR
 /src/tier2/ @mymsa
 
-# Network
-/src/net/ @mymsa
+# Quarantine (not compiled; see research/quarantine/README.md)
+/research/quarantine/ @mymsa
 
 # FFI
 /src/ffi/ @mymsa

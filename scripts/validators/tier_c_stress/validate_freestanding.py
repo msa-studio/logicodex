@@ -102,7 +102,7 @@ def g6():
 
 @check("G7: Source provider (trait + embedded + binary)")
 def g7():
-    with open(f"{REPO}/src/os/source_provider.rs") as f:
+    with open(f"{REPO}/research/quarantine/os/source_provider.rs") as f:
         c = f.read()
     assert "trait SourceProvider" in c
     assert "EmbeddedProvider" in c
@@ -148,7 +148,7 @@ def g10():
 
 @check("G11: Interrupt handling (IDT + PIC)")
 def g11():
-    with open(f"{REPO}/src/os/interrupts.rs") as f:
+    with open(f"{REPO}/research/quarantine/os/interrupts.rs") as f:
         c = f.read()
     assert "struct Idt" in c
     assert "idt_init" in c

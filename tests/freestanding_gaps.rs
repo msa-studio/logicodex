@@ -7,11 +7,11 @@
 // G4:  Bump allocator                            src/os/allocator.rs
 // G5:  UART/VGA output                           src/os/uart.rs
 // G6:  no_std build support                      src/lib.rs
-// G7:  Source provider (embedded)                src/os/source_provider.rs
+// G7:  Source provider (embedded)                research/quarantine/os/source_provider.rs
 // G8:  aarch64/riscv64 target handling           src/os/target.rs
 // G9:  +soft-float → +sse2 for x86_64            src/os/target.rs
 // G10: BSS/Data segment init in startup          src/os/startup.rs
-// G11: Interrupt handling (IDT + PIC)            src/os/interrupts.rs
+// G11: Interrupt handling (IDT + PIC)            research/quarantine/os/interrupts.rs
 // G12: MMIO volatile codegen                     src/codegen.rs
 // G13: Multiboot header                          lib/startup/multiboot_header.rs
 // G14: Stack pointer init (part of G1)           src/os/startup.rs
@@ -239,7 +239,7 @@ fn g6_alloc_reexports() {
 
 #[test]
 fn g7_source_provider_exists() {
-    let sp = include_str!("../src/os/source_provider.rs");
+    let sp = include_str!("../research/quarantine/os/source_provider.rs");
     assert!(
         sp.contains("trait SourceProvider"),
         "G7: SourceProvider trait missing"
@@ -353,7 +353,7 @@ fn g9_x86_64_uses_sse2_not_soft_float() {
 
 #[test]
 fn g11_interrupts_exists() {
-    let intr = include_str!("../src/os/interrupts.rs");
+    let intr = include_str!("../research/quarantine/os/interrupts.rs");
     assert!(intr.contains("struct Idt"), "G11: IDT struct missing");
     assert!(intr.contains("idt_init"), "G11: idt_init() missing");
     assert!(intr.contains("pic_remap"), "G11: pic_remap() missing");
@@ -463,8 +463,8 @@ fn all_15_files_exist() {
         ("lib/linker_scripts/x86_64-freestanding.ld", "G3"),
         ("src/os/allocator.rs", "G4"),
         ("src/os/uart.rs", "G5"),
-        ("src/os/source_provider.rs", "G7"),
-        ("src/os/interrupts.rs", "G11"),
+        ("research/quarantine/os/source_provider.rs", "G7"),
+        ("research/quarantine/os/interrupts.rs", "G11"),
         ("lib/startup/multiboot_header.rs", "G13"),
         ("build.rs", "G15"),
     ];

@@ -60,7 +60,7 @@ These are **runtime-profile** work per the doctrine — labelled, not pretended:
 - Capability provider-topology (`docs/architecture/capability-topology.md`)
 - WASM linking — emits a `wasm32` object, but final `.wasm` needs `wasm-ld` (not bundled)
 - Freestanding x86_64 **boots in QEMU** (multiboot1 -> long-mode -> serial -> clean exit); runtime in shared crate `logicodex-os`. All 4 freestanding gaps closed: IDT-256+32 handlers, panic->UART, SSE2, MMIO codegen complete (`ZON_PERKAKASAN` + `HW reg: ty = ALAMAT n;` -> volatile load/store to inttoptr(address)). **End-to-end `.ldx` -> bootable kernel works:** a `.ldx` program compiles to a freestanding object, links with the `logicodex-os` runtime, and boots in QEMU running its own code (CI-guarded via `make boot-e2e`; tested with structs, recursion, functions, if/else, nested loops). Deferred: full crt0 (zero-BSS/.data, trigger-based)
-- Network reactor / sharded runtime (`src/net` is not compiled)
+- Network reactor / sharded runtime (`src/net` is quarantined in `research/quarantine/net/`, not compiled)
 - Raylib FFI is not wired into the HIR path
 - Float support is limited to `F32`/`F64` literals, explicit casts, and same-type arithmetic and comparisons (#165, #175); no libm, no implicit int/float or `F32`/`F64` conversion. `^` (xor) has no token
 - `utama` is not an entry point (F-ENTRY-002): use `main` or top-level statements, which synthesize `main`. `examples/poc/03-native/hello_native.ldx` still defines only `utama`; it is rewritten in a separate change
@@ -90,7 +90,7 @@ Tiers: **FULL** (working, tested) · **PARTIAL** (works for some cases, gaps) ·
 | Benchmark framework, validator tiering | FULL |
 | Compile-time capability vocabulary check | PARTIAL (runtime + provider-topology pending) |
 | Actor model | PARTIAL (types + semantics; no runtime) |
-| Sharded runtime / network reactor | PARTIAL (`src/net` not compiled) |
+| Sharded runtime / network reactor | PARTIAL (`src/net` is quarantined in `research/quarantine/net/`, not compiled) |
 | WASM backend | PARTIAL (emits object; no linker) |
 | Freestanding x86_64 | PARTIAL (boots in QEMU; **end-to-end `.ldx`->kernel proven + CI-guarded**; runtime in `logicodex-os`; 4 gaps closed incl. full MMIO; crt0 tests g1/g10/g14 deferred) |
 | Raylib FFI | PARTIAL (not wired to HIR) |

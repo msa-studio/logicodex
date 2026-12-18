@@ -51,6 +51,8 @@ once, in `src/lib.rs`, without a suppression attribute. Its lifecycle is
 governed by the semantic lifecycle record and MOD-03 (D-MOD-3). Counts above
 reflect that removal.
 
+MOD-03 (`OD-MOD-BC-03-QUARANTINE-01`, 2026-12-18): `src/net/` (10 files) and `src/os/{interrupts,source_provider}.rs` were never compiled and moved to `research/quarantine/`. They carried no suppression attributes, so the counts above are unchanged. `src/semantic.rs` stays in place; `Analyzer::analyze` remains `LegacyReferenceOnly`. `src/tier2/` stays in place: `gate.rs` is reached by the driver; the other tier2 files are compiled library surfaces used mainly by tests, kept until a separate owner decision.
+
 The 68-warning baseline is technical debt for staged follow-up. It is not a
 mandate for broad cleanup. Its current blocking disposition is defined by
 `current-authority.md`.

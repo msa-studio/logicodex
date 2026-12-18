@@ -26,8 +26,6 @@ src/semantic.rs:tulis
 src/semantic.rs:tutup
 #
 # Backpressure policy aliases accepted by `BackpressurePolicy::from_str`.
-src/net/policy.rs:blok
-src/net/policy.rs:ralat
 #
 # Beginner-mode keyword names matched by the parser (language keywords, not prose).
 src/parser.rs:papar

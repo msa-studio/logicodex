@@ -17,7 +17,36 @@
     "tests/support/mod_bc_capture.inc"
   ],
   "strict": {
-    "move_paths": ["src/cli/mod.rs", "src/driver.rs", "src/driver/render.rs", "src/main.rs"],
+    "move_paths": [
+      "src/cli/mod.rs",
+      "src/driver.rs",
+      "src/driver/render.rs",
+      "src/main.rs",
+      "src/net/affinity.rs",
+      "src/net/connection.rs",
+      "src/net/event.rs",
+      "src/net/host_reactor.rs",
+      "src/net/mod.rs",
+      "src/net/policy.rs",
+      "src/net/reactor.rs",
+      "src/net/service.rs",
+      "src/net/shard_local_pool.rs",
+      "src/net/sharded_reactor.rs",
+      "src/os/interrupts.rs",
+      "src/os/source_provider.rs",
+      "research/quarantine/net/affinity.rs",
+      "research/quarantine/net/connection.rs",
+      "research/quarantine/net/event.rs",
+      "research/quarantine/net/host_reactor.rs",
+      "research/quarantine/net/mod.rs",
+      "research/quarantine/net/policy.rs",
+      "research/quarantine/net/reactor.rs",
+      "research/quarantine/net/service.rs",
+      "research/quarantine/net/shard_local_pool.rs",
+      "research/quarantine/net/sharded_reactor.rs",
+      "research/quarantine/os/interrupts.rs",
+      "research/quarantine/os/source_provider.rs"
+    ],
     "policy_paths": ["research/mod_bc/allowed-edges.json"]
   },
   "ignore_untracked": [".hermes/"]
