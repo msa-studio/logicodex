@@ -6,6 +6,7 @@
 
 # Compiler core
 /src/lexer.rs @mymsa
+/src/lexer/ @mymsa
 /src/parser.rs @mymsa
 /src/main.rs @mymsa
 /src/ast.rs @mymsa

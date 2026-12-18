@@ -1,5 +1,7 @@
 
-    use super::{Lexer, Lexicon, TokenKind};
+    #[cfg(test)]
+mod lexer_tests {
+    use super::super::{Lexer, Lexicon, TokenKind};
     use std::path::Path;
 
     fn token_kinds_for(source: &str) -> Vec<TokenKind> {
@@ -57,3 +59,4 @@
             ]
         );
     }
+}

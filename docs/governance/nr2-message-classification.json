@@ -11,6 +11,12 @@
   "src/hir.rs",
   "src/parser.rs",
   "src/lexer.rs",
+  "src/lexer/error.rs",
+  "src/lexer/lexicon.rs",
+  "src/lexer/literals.rs",
+  "src/lexer/scanner.rs",
+  "src/lexer/tests.rs",
+  "src/lexer/token.rs",
   "src/ffi.rs",
   "src/types/layout.rs",
   "src/codegen.rs",
@@ -47,8 +53,10 @@
     "U": 4,
     "I": 3
    },
-   "src/lexer.rs": {
-    "U": 7,
+   "src/lexer/error.rs": {
+    "U": 7
+   },
+   "src/lexer/scanner.rs": {
     "I": 1
    },
    "src/ffi.rs": {
@@ -6234,10 +6242,10 @@
    "key": "layout.arithmetic_overflow"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 208,
+   "file": "src/lexer/error.rs",
+   "line": 5,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.dictionary_read",
     "ordinal": 1
@@ -6247,10 +6255,10 @@
    "key": "lexer.dictionary_read"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 213,
+   "file": "src/lexer/error.rs",
+   "line": 10,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.dictionary_parse",
     "ordinal": 1
@@ -6260,10 +6268,10 @@
    "key": "lexer.dictionary_parse"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 218,
+   "file": "src/lexer/error.rs",
+   "line": 15,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.unknown_identity",
     "ordinal": 1
@@ -6273,10 +6281,10 @@
    "key": "lexer.unknown_identity"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 220,
+   "file": "src/lexer/error.rs",
+   "line": 17,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.identifier_alias_collision",
     "ordinal": 1
@@ -6286,10 +6294,10 @@
    "key": "lexer.identifier_alias_collision"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 222,
+   "file": "src/lexer/error.rs",
+   "line": 19,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.unexpected_character",
     "ordinal": 1
@@ -6299,10 +6307,10 @@
    "key": "lexer.unexpected_character"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 228,
+   "file": "src/lexer/error.rs",
+   "line": 25,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.integer_overflow",
     "ordinal": 1
@@ -6312,10 +6320,10 @@
    "key": "lexer.integer_overflow"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 234,
+   "file": "src/lexer/error.rs",
+   "line": 31,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.unterminated_string",
     "ordinal": 1
@@ -6325,10 +6333,10 @@
    "key": "lexer.unterminated_string"
   },
   {
-   "file": "src/lexer.rs",
-   "line": 684,
+   "file": "src/lexer/scanner.rs",
+   "line": 145,
    "anchor": {
-    "file": "src/lexer.rs",
+    "file": "src/lexer/scanner.rs",
     "function": "symbolic",
     "key": "ice",
     "ordinal": 1,
