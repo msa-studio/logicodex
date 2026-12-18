@@ -1,6 +1,6 @@
 //! NQ-04 focused additions to the active checked-layout-arithmetic inventory.
 //!
-//! `src/layout.rs` unit tests already cover array multiplication, field offset accumulation and
+//! `src/types/layout.rs` unit tests already cover array multiplication, field offset accumulation and
 //! field/trailing alignment padding. These cases add the nested-aggregate, array-stride and owned
 //! text boundary paths the inventory found without a direct test. Active layouts only: no packed or
 //! other inactive layout is qualified here.

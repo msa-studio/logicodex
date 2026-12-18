@@ -378,13 +378,13 @@ fn target_contract_routes_layout_to_layout_engine() {
         }
     }
 
-    let layout_source = include_str!("../src/layout.rs");
+    let layout_source = include_str!("../src/types/layout.rs");
     assert!(layout_source.contains("pub struct LayoutEngine"));
     assert!(layout_source.contains("pub struct TargetLayout"));
     assert!(layout_source.contains("pub fn compute_struct_layout"));
 
     let source_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let layout_path = source_root.join("layout.rs");
+    let layout_path = source_root.join("types/layout.rs");
     let mut source_files = Vec::new();
     collect_rust_files(&source_root, &mut source_files);
 
