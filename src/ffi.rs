@@ -54,7 +54,7 @@ impl CallableRegistry {
 
 use crate::hir::HirExpr;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
-use crate::types::{CallableId, TypeId, TypeRegistry};
+use crate::types::{CallableId, TypeRegistry};
 use std::collections::HashSet;
 
 /// FFI capability policy (zero-trust, default deny).

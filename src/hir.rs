@@ -296,7 +296,7 @@ pub struct AttributeAst {
 pub struct EnumDeclAst {
     pub name: String,
     pub variants: Vec<EnumVariantAst>,
-    pub repr: Option<crate::layout::EnumReprAst>,
+    pub repr: Option<crate::types::layout::EnumReprAst>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

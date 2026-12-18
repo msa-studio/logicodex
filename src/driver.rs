@@ -14,6 +14,14 @@ use crate::{
 mod render;
 
 pub use render::DiagnosticLanguage;
+
+pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
+    messages::is_catalog_failure(error)
+        || error.chain().any(|cause| {
+            cause.is::<crate::lexer::LexError>() || cause.is::<crate::parser::ParseError>()
+        })
+}
+
 use render::{format_diagnostic, format_diagnostics};
 
 use anyhow::{Context, Result};
