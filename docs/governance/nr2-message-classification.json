@@ -6334,7 +6334,7 @@
   },
   {
    "file": "src/lexer/scanner.rs",
-   "line": 145,
+   "line": 142,
    "anchor": {
     "file": "src/lexer/scanner.rs",
     "function": "symbolic",
