@@ -11,43 +11,9 @@ pub mod math;
 pub mod raylib;
 pub mod raylib_sys;
 
-// Re-export Raylib helpers for external use
-
-use crate::hir::HirExpr;
-use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
-use crate::types::{CallableId, TypeId, TypeRegistry};
-use std::collections::HashSet;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CallableSignature {
-    pub name: String,
-    pub params: Vec<TypeId>,
-    pub return_type: TypeId,
-    pub abi: CallingConvention,
-    pub safety: CallableSafety,
-    pub is_extern: bool,
-    pub is_variadic: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CallingConvention {
-    C,
-    StdCall,
-    SysCall,
-    FastCall,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CallableSafety {
-    Safe,
-    UnsafeRequired,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SafetyContext {
-    Safe,
-    Unsafe,
-}
+// Compatibility re-exports; definitions live in foundation modules.
+pub use crate::abi::{CallableSafety, CallingConvention, SafetyContext};
+pub use crate::types::callable::CallableSignature;
 
 #[derive(Debug, Default, Clone)]
 pub struct CallableRegistry {
@@ -82,6 +48,14 @@ impl CallableRegistry {
             .map(|(index, signature)| (CallableId(index as u32), signature.clone()))
     }
 }
+
+
+// Re-export Raylib helpers for external use
+
+use crate::hir::HirExpr;
+use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
+use crate::types::{CallableId, TypeId, TypeRegistry};
+use std::collections::HashSet;
 
 /// FFI capability policy (zero-trust, default deny).
 ///

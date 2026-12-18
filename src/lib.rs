@@ -39,6 +39,7 @@ pub mod codegen;
 pub mod codegen_contract;
 pub mod contract_metadata;
 pub mod driver;
+pub(crate) mod abi;
 pub mod ffi;
 pub mod hir;
 pub use types::layout;

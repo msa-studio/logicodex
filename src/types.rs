@@ -23,6 +23,7 @@ pub struct CallableId(pub u32);
 // TypeRegistry caches them for O(1) lookup.
 
 pub mod layout;
+pub(crate) mod callable;
 
 /// Cached memory layout for a struct type.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -590,7 +591,7 @@ impl TypeRegistry {
     pub fn lookup_callable(
         &self,
         _name: &str,
-    ) -> Option<(CallableId, crate::ffi::CallableSignature)> {
+    ) -> Option<(CallableId, crate::types::callable::CallableSignature)> {
         None // TODO: implement callable lookup
     }
 
