@@ -22,8 +22,8 @@ pub struct CallableId(pub u32);
 // layout.rs provides the LayoutEngine that computes these;
 // TypeRegistry caches them for O(1) lookup.
 
-pub mod layout;
 pub(crate) mod callable;
+pub mod layout;
 
 /// Cached memory layout for a struct type.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -570,7 +570,10 @@ impl TypeRegistry {
     }
 
     /// Register an enum layout, returning its EnumLayoutId.
-    pub fn register_enum_layout(&mut self, layout: crate::types::layout::EnumLayout) -> EnumLayoutId {
+    pub fn register_enum_layout(
+        &mut self,
+        layout: crate::types::layout::EnumLayout,
+    ) -> EnumLayoutId {
         let id = EnumLayoutId(self.enum_layouts.len() as u32);
         self.enum_layouts.push(layout);
         id

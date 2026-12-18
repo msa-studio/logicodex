@@ -13,4 +13,3 @@ pub struct CallableSignature {
     pub is_extern: bool,
     pub is_variadic: bool,
 }
-

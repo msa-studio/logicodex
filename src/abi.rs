@@ -19,4 +19,3 @@ pub enum SafetyContext {
     Safe,
     Unsafe,
 }
-

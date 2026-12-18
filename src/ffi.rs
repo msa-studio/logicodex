@@ -49,7 +49,6 @@ impl CallableRegistry {
     }
 }
 
-
 // Re-export Raylib helpers for external use
 
 use crate::hir::HirExpr;

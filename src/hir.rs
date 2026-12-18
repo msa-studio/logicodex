@@ -9,8 +9,8 @@
 // HIR lowering for the executable subset.
 // =========================================================================
 
-use crate::ast;
 use crate::abi::SafetyContext;
+use crate::ast;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
 use crate::types::{
     CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,

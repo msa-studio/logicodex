@@ -37,8 +37,8 @@ mod tests {
     use super::*;
     use crate::ffi::{CallableRegistry, CallableSafety, CallingConvention};
     use crate::hir::{HirBlock, HirFunction, HirItem, HirModule, SymbolId};
-    use crate::types::layout::LayoutRegistry;
     use crate::span::{Span, Spanned};
+    use crate::types::layout::LayoutRegistry;
     use crate::types::{CallableId, TypeRef, TypeRegistry};
 
     #[derive(Default)]
