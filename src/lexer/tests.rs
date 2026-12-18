@@ -1,5 +1,5 @@
 
-    #[cfg(test)]
+#[cfg(test)]
 mod lexer_tests {
     use super::super::{Lexer, Lexicon, TokenKind};
     use std::path::Path;

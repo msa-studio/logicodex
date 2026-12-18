@@ -9,9 +9,9 @@ mod error;
 mod lexicon;
 mod literals;
 mod scanner;
-mod token;
 #[cfg(test)]
 mod tests;
+mod token;
 
 pub use error::LexError;
 pub use lexicon::Lexicon;

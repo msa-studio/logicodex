@@ -106,13 +106,10 @@ impl<'a> Lexer<'a> {
         }
     }
 
-
     /// Length of a `f32`/`f64` suffix at the cursor when it ends the word.
 
     /// Length of an integer type suffix (`i8`..`u64`) at the cursor, if one is
     /// present and ends the word (`10i32`, not `10i32x`).
-
-
 
     fn identifier_or_keyword(&mut self) -> Token {
         let start = self.index;
