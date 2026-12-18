@@ -22,10 +22,21 @@ mod context;
 mod model;
 mod symbols;
 
+pub(crate) use builtins::IO_RESULT_INSTANCE;
+pub use builtins::MATCH_PAYLOAD_PREFIX;
+pub use context::LoweringContext;
+pub use model::{
+    AttributeAst, BinaryOpAst, BlockAst, EnumDeclAst, EnumPayloadAst, EnumVariantAst, ExprAst,
+    ExternBlockAst, ExternFnAst, FieldAst, FunctionAst, HirBlock, HirCallableKind,
+    HirCallableSignature, HirCallableValueUse, HirControlOrigin, HirEnumDecl, HirEnumVariant,
+    HirExpr, HirExprKind, HirExternFunction, HirField, HirFunction, HirItem, HirModule, HirParam,
+    HirStmt, HirStructDecl, HirTestRecord, ItemAst, LiteralAst, LoweredModule, ModuleAst, ParamAst,
+    StmtAst, StructDeclAst, TestSelection, TypeAst, UnaryOpAst, VisibilityAst,
+};
+pub use symbols::{LocalId, SymbolId, SymbolTable};
+
 use builtins::*;
-use context::LoweringContext;
-use model::*;
-use symbols::{LocalId, SymbolId, SymbolTable};
+use model::TEST_CALLABLE_PREFIX;
 
 impl<'a> LoweringContext<'a> {
     fn register_builtin_callables(&mut self) {
