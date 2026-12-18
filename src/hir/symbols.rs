@@ -15,7 +15,7 @@ pub struct SymbolTable {
     pub(super) callable_policies: HashMap<CallableId, (HirCallableKind, bool, HirCallableValueUse)>,
     /// Mangled names of callables declared `public`. A qualified cross-module
     /// call is permitted only if its resolved (mangled) target is in this set.
-    public_callables: std::collections::HashSet<String>,
+    pub(super) public_callables: std::collections::HashSet<String>,
     /// One-shot provenance tokens for callables created by lowering itself
     /// (PR-23 test callables). A token is minted by root lowering immediately
     /// before the compiler-created items are lowered, is consumed by the first
