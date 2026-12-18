@@ -427,6 +427,10 @@ fn malay_alias_names_stay_in_the_dictionary_only() {
     ];
     for file in [
         "src/hir.rs",
+        "src/hir/builtins.rs",
+        "src/hir/context.rs",
+        "src/hir/model.rs",
+        "src/hir/symbols.rs",
         "src/semantic_gate.rs",
         "src/codegen.rs",
         "src/span.rs",

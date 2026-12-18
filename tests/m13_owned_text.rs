@@ -195,7 +195,15 @@ fn malay_aliases_normalise_in_the_lexer_only() {
 
 #[test]
 fn malay_names_never_reach_hir_semantic_gate_or_codegen() {
-    for file in ["src/hir.rs", "src/semantic_gate.rs", "src/codegen.rs"] {
+    for file in [
+        "src/hir.rs",
+        "src/hir/builtins.rs",
+        "src/hir/context.rs",
+        "src/hir/model.rs",
+        "src/hir/symbols.rs",
+        "src/semantic_gate.rs",
+        "src/codegen.rs",
+    ] {
         let text = fs::read_to_string(file).expect("read source");
         for malay in ["teks_panjang", "teks_tambah", "teks_sama"] {
             assert!(!text.contains(malay), "{malay} found in {file}");
