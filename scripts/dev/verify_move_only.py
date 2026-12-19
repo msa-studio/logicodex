@@ -7,7 +7,12 @@ mode permits only the enumerated new MOD-01 files. Two granularity extensions
 (OD-MOD-BC-07-IMPL-SPLIT-01): inherent `impl` blocks match per header at member
 level (M1), and an inline `mod NAME { .. }` may be extracted to its child file (M2).
 `--wiring` (M3) verifies `wire:` commits: only `mod NAME;`, non-`pub` `use` and
-`pub(super)` / `pub(in crate::PARENT)` visibility insertions (blank lines ignored).
+`pub(super)` / `pub(in crate::PARENT)` visibility insertions at the start of a logical line,
+after any outer `#[..]` attributes (blank lines ignored). `--facade` (M4) verifies `facade:`
+commits (OD-MOD-BC-08A-BOUNDARIES-01 §2.1): only the façade file gains explicit
+`VIS use CHILD::{A, B};` lines for names that were items of that visibility at `--base` (or
+`--surface-base`, the PR's starting point); it may also swap a private `use CHILD::..;` for its
+re-export, paired per CHILD over the whole file (OD-MOD-BC-01E-FACADE-REPLACE-01, -PAIRING-01).
 Exit 0 pass, 1 policy mismatch, 2 usage/git error.
 """
 from __future__ import annotations
@@ -396,15 +401,15 @@ def drop_skipped(lst, cnt):
     return out
 
 
-def logical_lines(text: str) -> list:
-    """Stripped non-blank lines; `#[cfg(test)]`+`mod x;` and multi-line `use` are joined."""
+def logical_lines(text: str, vis_use: bool = False) -> list:
+    """Stripped non-blank lines; `#[cfg(test)]`+`mod x;` and multi-line `use` (`VIS use` if vis_use) are joined."""
     raw = [l.strip() for l in text.splitlines() if l.strip()]
     out, i = [], 0
     while i < len(raw):
         if raw[i] == "#[cfg(test)]" and i + 1 < len(raw) and re.fullmatch(r"mod \w+;", raw[i + 1]):
             out.append(f"{raw[i]} {raw[i + 1]}")
             i += 2
-        elif re.match(r"use\b", raw[i]):
+        elif re.match(r"(?:pub(?:\([^)]*\))?\s+)?use\b" if vis_use else r"use\b", raw[i]):
             j = i
             while j + 1 < len(raw) and not mask(raw[j]).rstrip().endswith(";"):
                 j += 1
@@ -427,11 +432,29 @@ def vis_forms(path: str) -> list:
     return ["pub(super) "] + (["pub(in crate::" + "::".join(parts[:-1]) + ") "] if len(parts) > 1 else [])
 
 
+def after_attrs(masked: str) -> int:
+    """Index after leading whitespace and outer `#[..]` attributes of masked text."""
+    i, n = 0, len(masked)
+    while True:
+        while i < n and masked[i].isspace():
+            i += 1
+        if not masked.startswith("#[", i):
+            return i
+        i += 1
+        depth = 0
+        while i < n:
+            depth += (masked[i] == "[") - (masked[i] == "]")
+            i += 1
+            if depth == 0:
+                break
+
+
 def vis_inserted(old: str, new: str, forms: list) -> bool:
+    anchor = after_attrs(mask(old))
     for ins in forms:
-        for p in range(len(new) - len(ins) + 1):
-            if new.startswith(ins, p) and new[:p] + new[p + len(ins):] == old and not old[p:].startswith("pub"):
-                return True
+        p = anchor
+        if new.startswith(ins, p) and new[:p] + new[p + len(ins):] == old and not re.match(r"pub\b", old[p:]):
+            return True
     return False
 
 
@@ -469,6 +492,200 @@ def check_wiring(files: dict) -> list:
     return problems
 
 
+# --------------------------------------------------------- M4 / --facade
+NAMED_KINDS = {"fn", "struct", "enum", "type", "const", "static", "trait", "union", "mod"}
+NAMED = re.compile(r"(?:(?:unsafe|async|default|const|extern)\s+)*(fn|struct|enum|type|const|static|trait|union|mod)\s+(?:mut\s+)?(?:r#)?([A-Za-z_]\w*)")
+
+
+def named_items(text: str) -> list:
+    """(visibility, name) of each top-level named item; visibility is `pub`, `pub(crate)`, .. or `private`."""
+    out = []
+    for kind, _, _, raw in split_items(text, True)[0]:
+        if kind not in NAMED_KINDS:
+            continue
+        m = mask(raw)
+        m = m[after_attrs(m):]
+        vis, vm = "private", re.match(r"pub\b\s*(\([^)]*\))?\s*", m)
+        if vm:
+            vis, m = "pub" + re.sub(r"\s+", "", vm.group(1) or ""), m[vm.end():]
+        nm = NAMED.match(m)
+        if nm:
+            out.append((vis, nm.group(2)))
+    return out
+
+
+def parse_reexport(line: str, private: bool = False):
+    """(vis, child, names) for `VIS use CHILD::{A, B};` / `VIS use CHILD::A;`, else the rejection reason.
+
+    `private` also accepts a non-`pub` line (vis `""`), used for M4 replacement of a private import."""
+    s = " ".join(mask(line).split())
+    if "*" in s:
+        return "glob"
+    if re.search(r"\bas\b", s):
+        return "alias"
+    if re.match(r"(?:pub(?:\([^)]*\))? )?use (?:self|super|crate)\b", s):
+        return "self/super/crate path"
+    m = re.fullmatch(r"(pub(?:\(crate\))? )?use (\w+)::(?:\{([^{}]*)\}|(\w+));", s)
+    if m and m.group(1) is None and not private:
+        m = None
+    if not m:
+        return "not of the form `VIS use CHILD::{A, B};`"
+    names = [x.strip() for x in (m.group(3) if m.group(3) is not None else m.group(4)).split(",")]
+    if len(names) > 1 and names[-1] == "":
+        names.pop()
+    if not all(re.fullmatch(r"[A-Za-z_]\w*", x) for x in names):
+        return "not of the form `VIS use CHILD::{A, B};`"
+    return (m.group(1) or "").strip(), m.group(2), names
+
+
+def glob_child(line: str):
+    """CHILD of a private `use CHILD::*;` line, else None."""
+    m = re.fullmatch(r"use (\w+)::\*;", " ".join(mask(line).split()))
+    return m.group(1) if m else None
+
+
+def glob_surface(text: str, facade_path: str):
+    """(S, None) = names a `use CHILD::*;` brings into the façade (OD-MOD-BC-01E-FACADE-GLOB-01 G2), else (None, reason)."""
+    parts = list(Path(facade_path).with_suffix("").parts)
+    parts = parts[1:] if parts and parts[0] == "src" else parts
+    if parts and parts[-1] in ("lib", "main", "mod"):
+        parts.pop()
+    allowed = {"::".join(["crate", *parts[:k]]) for k in range(len(parts) + 1)}
+    if re.search(r"\bmacro_export\b", mask(text)):
+        return None, "`#[macro_export]`"
+    names = set()
+    for kind, _, line, raw in split_items(text, True)[0]:
+        m = mask(raw)
+        m = m[after_attrs(m):]
+        vm = re.match(r"pub\b\s*(\([^)]*\))?\s*", m)
+        vis = re.sub(r"\s+", "", vm.group(1) or "") if vm else None  # None private, "" `pub`
+        if vm:
+            m = m[vm.end():]
+        if kind in ("unknown", "macro"):
+            return None, f"unclassifiable or macro item at line {line}"
+        if kind == "use":
+            if vm:
+                return None, f"non-private `use` at line {line}"
+            continue
+        if kind not in NAMED_KINDS and kind != "modline":
+            continue
+        if vis is None or vis == "(self)":
+            continue
+        if vis not in ("", "(crate)", "(super)"):
+            im = re.fullmatch(r"\(in(crate(?:::\w+)*)\)", vis)  # whitespace was stripped: `pub(in crate::P)`
+            if not im:
+                return None, f"unsupported visibility `pub{vis}` at line {line}"
+            if im.group(1) not in allowed:
+                continue
+        nm = NAMED.match(m)
+        if nm and nm.group(2) != "_":
+            names.add(nm.group(2))
+    return names, None
+
+
+def check_facade(files: dict, origin: dict, head_read, origin_read=None) -> list:
+    """M4: a facade commit only adds `VIS use CHILD::{..};` lines to the façade file (§2.1).
+
+    Removed and added `use` lines are paired per CHILD over the whole file (OD-MOD-BC-01E-FACADE-PAIRING-01 P1);
+    `origin` / `origin_read` read the façade / any file at the surface base (P2)."""
+    if len(files) != 1:
+        return [f"range:1: facade commit must change exactly one façade file (changed {len(files)})"]
+    (path, (old, new)), = files.items()
+    if old is None or new is None or origin.get(path) is None:
+        return [f"{path}:1: façade file must exist at base and head"]
+    try:
+        base_items, head_items = named_items(origin[path]), named_items(new)
+        children = {m.group(1) for k, t, _ in split_items(new)[0] for m in [re.fullmatch(r"(?:pub(?:\([^)]*\))? )?mod (\w+);", t)] if k == "modline" and m}
+    except ValueError as e:
+        return [f"{path}:1: unparsable ({e})"]
+    head_names = {n for _, n in head_items}
+    a, b, problems = logical_lines(old, True), logical_lines(new, True), []
+    seen = Counter(n for l in a for r in [parse_reexport(l)] if not isinstance(r, str) for n in r[2])
+    ga, gb = Counter(glob_child(l) for l in a), Counter(glob_child(l) for l in b)
+    globbed = sorted(c for c in children if ga[c] > gb[c])  # G1: a private `use CHILD::*;` line was removed
+    removed, added = [], []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag != "equal":
+            removed += a[i1:i2]
+            added += b[j1:j2]
+    gone, kept = {}, {}
+    for l in removed:
+        if glob_child(l) in globbed:
+            continue
+        r = parse_reexport(l, True)
+        if isinstance(r, str) or r[0] != "":
+            problems.append(f"{path}:1: removed line not allowed ({r if isinstance(r, str) else 'not private'}): {l[:100]}")
+        elif r[1] not in children:
+            problems.append(f"{path}:1: removed line imports from `{r[1]}`, not a `mod {r[1]};` of the façade: {l[:100]}")
+        else:
+            gone.setdefault(r[1], Counter()).update(r[2])
+    for l in added:
+        r = parse_reexport(l, True)
+        if isinstance(r, str) or (r[0] == "" and r[1] not in gone and r[1] not in globbed):
+            problems.append(f"{path}:1: facade line not allowed ({r if isinstance(r, str) else 'private import without a replaced one'}): {l[:100]}")
+            continue
+        vis, child, names = r
+        if vis == "":
+            kept.setdefault(child, Counter()).update(names)
+            continue
+        child_names = None
+        if child not in children:
+            problems.append(f"{path}:1: `{child}` is not a `mod {child};` declared in the façade: {l[:100]}")
+        else:
+            text = head_read(child_path(path, child))
+            try:
+                child_names = None if text is None else {n for _, n in named_items(text)}
+            except ValueError:
+                child_names = None
+            if child_names is None:
+                problems.append(f"{path}:1: child module file for `{child}` missing or unparsable")
+            if origin_read is not None:
+                otext = origin_read(child_path(path, child))
+                try:
+                    if otext is not None and (dup := {n for _, n in named_items(otext)} & set(names)):
+                        problems.append(f"{path}:1: {sorted(dup)} already defined in child `{child}` at the surface base")
+                except ValueError:
+                    problems.append(f"{path}:1: child module `{child}` unparsable at the surface base")
+        for n in names:
+            seen[n] += 1
+            bv = [v for v, x in base_items if x == n]
+            if seen[n] > 1:
+                problems.append(f"{path}:1: duplicate re-export of `{n}`")
+            if not bv:
+                problems.append(f"{path}:1: `{n}` was not an item of the façade at base")
+            elif any(v != vis for v in bv):
+                problems.append(f"{path}:1: wrong visibility for `{n}`: `{vis} use` but base is `{bv[0]}`")
+            if n in head_names:
+                problems.append(f"{path}:1: `{n}` is still defined in the façade")
+            if child_names is not None and n not in child_names:
+                problems.append(f"{path}:1: `{n}` is not defined in child module `{child}`")
+        kept.setdefault(child, Counter()).update(names)
+    for child, names in gone.items():
+        if kept.get(child, Counter()) != names:
+            problems.append(f"{path}:1: replacement changes the names imported from `{child}` (removed {sorted(names)}, added {sorted(kept.get(child, Counter()))})")
+    for child in globbed:  # OD-MOD-BC-01E-FACADE-GLOB-01 G2-G5
+        text = head_read(child_path(path, child))
+        try:
+            surface, why = (None, "child module file missing") if text is None else glob_surface(text, path)
+        except ValueError as e:
+            surface, why = None, f"unparsable ({e})"
+        if surface is None:
+            problems.append(f"{path}:1: glob surface of `{child}` not computable: {why}")
+            continue
+        surface -= head_names  # G3: façade definitions shadowed the glob
+        got = Counter()
+        for l in b:
+            r = parse_reexport(l, True)
+            if isinstance(r, str):
+                if re.match(r"(?:pub(?:\([^)]*\))? )?use " + child + r"::", " ".join(mask(l).split())):
+                    problems.append(f"{path}:1: import from `{child}` not allowed ({r}): {l[:100]}")  # G5 + G4 line rules
+            elif r[1] == child:
+                got.update(r[2])
+        if set(got) != surface or any(c > 1 for c in got.values()):
+            problems.append(f"{path}:1: imports from `{child}` do not cover its glob surface exactly (|S|={len(surface)}; missing {sorted(surface - set(got))}, extra {sorted(set(got) - surface)}, duplicated {sorted(n for n, c in got.items() if c > 1)})")
+    return problems
+
+
 # -------------------------------------------------------------------- git
 def git(repo: Path, *args: str) -> str:
     p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True)  # bytes: no newline translation
@@ -501,14 +718,19 @@ def changes(repo: Path, a: str, b: str):
     return entries, [p[2] for p in binary]
 
 
-def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring: bool = False) -> list:
+def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring: bool = False, facade: bool = False, surface_base: str = "") -> list:
     a, _, b = rng.partition("..")
     if not b:
         raise GitError("range must be A..B")
     a = a or base
-    if base and git(repo, "rev-parse", base).strip() != git(repo, "rev-parse", a).strip():
+    if base and not facade and git(repo, "rev-parse", base).strip() != git(repo, "rev-parse", a).strip():
         raise GitError("--base and --range start differ")
     problems = []
+    if surface_base:
+        try:
+            git(repo, "merge-base", "--is-ancestor", surface_base, a)
+        except GitError:
+            problems.append(f"range:1: --surface-base {surface_base} is not an ancestor of the range base")
     if git(repo, "rev-list", "--merges", f"{a}..{b}").strip():
         problems.append("range:1: merge commits are rejected")
     entries, binary = changes(repo, a, b)
@@ -516,7 +738,7 @@ def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring
     strict = allow.get("strict", {})
     if bootstrap:
         permitted = set(allow["bootstrap_paths"])
-    elif wiring:
+    elif wiring or facade:
         permitted = set(strict.get("move_paths", []))
     else:
         permitted = set(strict.get("move_paths", [])) | set(strict.get("policy_paths", []))
@@ -539,6 +761,10 @@ def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring
         for path in dirty:
             if path not in permitted and not path.startswith(ignored):
                 problems.append(f"{path}:1: working-tree path not approved by allowlist")
+    elif facade:
+        rev = surface_base or base or a
+        origin = {p: blob(repo, rev, p) for p in files}
+        problems += check_facade(files, origin, lambda p: blob(repo, b, p), lambda p: blob(repo, rev, p))
     else:
         problems += (check_wiring if wiring else check_move)(files)
     return problems
@@ -593,6 +819,21 @@ def scenario(before: dict, after: dict, extra=None, bootstrap=False, allow=None,
         extra(r)
     head = r.commit("head")
     return verify(r.dir, base, f"{base}..{head}", allow or ALLOW, bootstrap, wiring)
+
+
+def facade_scenario(base: dict, moved: dict, facade: dict, via: str = "base", rev=None) -> list:
+    """Three commits (base, move, facade); verify the facade commit with `--base` (or `--surface-base` if `via` is "surface") = the first.
+
+    `rev(repo, heads)` overrides the surface base revision."""
+    r = Repo()
+    heads = []
+    for files in (base, moved, facade):
+        for p, t in files.items():
+            r.write(p, t)
+        heads.append(r.commit("c"))
+    if via == "surface":
+        return verify(r.dir, "", f"{heads[1]}..{heads[2]}", ALLOW2, False, facade=True, surface_base=rev(r, heads) if rev else heads[0])
+    return verify(r.dir, heads[0], f"{heads[1]}..{heads[2]}", ALLOW2, False, facade=True)
 
 
 def self_test() -> int:
@@ -706,6 +947,75 @@ def self_test() -> int:
     m3("reordered use lines", "use a::x;\nuse b::y;\nfn f() {}\n", "use b::y;\nuse a::x;\nfn f() {}\n", False, "wiring change")
     m3("reorder with addition", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nmod c;\nmod a;\nfn f() {}\n", False, "wiring change")
     m3("removal keeps order", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nfn f() {}\n", True)
+    # M3 anchor: word boundary, logical-line start, outer attributes
+    m3("field named public_x", "struct S {\n    public_x: u8,\n    pubkey: u8,\n}\n", "struct S {\n    pub(super) public_x: u8,\n    pub(super) pubkey: u8,\n}\n", True)
+    m3("pub fn gains second visibility", "pub fn f() {}\n", "pub(super) pub fn f() {}\n", False, "wiring change")
+    m3("mid-line insertion", "fn f() {}\nfoo(a);\n", "fn f() {}\nfoo(pub(super) a);\n", False, "wiring change")
+    m3("insertion after outer attribute", "#[allow(x)] fn f() {}\n", "#[allow(x)] pub(super) fn f() {}\n", True)
+    m3("insertion before outer attribute", "#[allow(x)] fn f() {}\n", "pub(super) #[allow(x)] fn f() {}\n", False, "wiring change")
+    # M4: --facade
+    FS, FA = "src/p.rs", "src/p/a.rs"
+    FB = "pub struct X;\npub(crate) struct Y;\nfn keep() {}\n"
+    FM = {FS: "mod a;\nfn keep() {}\n", FA: "pub(super) struct X;\npub(super) struct Y;\npub(super) struct Q;\n"}
+    fac = lambda name, lines, ok, needle="", moved=FM, extra=None, via="base", rev=None: expect(
+        "M4 " + name, facade_scenario({FS: FB}, moved, {FS: moved[FS].replace("mod a;\n", "mod a;\n" + lines), **(extra or {})}, via, rev), ok, needle)
+    fac("correct re-export", "pub use a::{X};\npub(crate) use a::{Y};\n", True)
+    fac("multi-line braces", "pub use a::{\n    X,\n    Y,\n};\n", False, "wrong visibility")
+    fac("multi-line braces ok", "pub use a::{\n    X,\n};\npub(crate) use a::{\n    Y,\n};\n", True)
+    fac("single name without braces", "pub use a::X;\n", True)
+    fac("glob", "pub use a::*;\n", False, "glob")
+    fac("alias", "pub use a::{X as Z};\n", False, "alias")
+    fac("self path", "pub use self::a::{X};\n", False, "self/super/crate")
+    fac("crate path", "pub use crate::p::a::{X};\n", False, "self/super/crate")
+    fac("wrong visibility", "pub use a::{Y};\n", False, "wrong visibility")
+    fac("name never in the façade", "pub use a::{Q};\n", False, "was not an item")
+    fac("name still defined in the façade", "pub use a::{X};\n", False, "still defined", moved={**FM, FS: "mod a;\npub struct X;\nfn keep() {}\n"})
+    fac("kept name re-exported", "pub use a::{keep};\n", False, "wrong visibility")
+    fac("duplicate in one line", "pub use a::{X, X};\n", False, "duplicate")
+    fac("duplicate across lines", "pub use a::{X};\npub use a::{X};\n", False, "duplicate")
+    fac("child not declared", "pub use b::{X};\n", False, "not a `mod b;`")
+    fac("name missing in child", "pub use a::{X};\n", False, "not defined in child", moved={**FM, FA: "pub(super) struct Y;\n"})
+    fac("extra line added", "pub use a::{X};\nfn extra() {}\n", False, "not allowed")
+    fac("non-façade file changed too", "pub use a::{X};\n", False, "exactly one", extra={FA: FM[FA] + "pub(super) struct Z;\n"})
+    # M4 replacement (OD-MOD-BC-01E-FACADE-REPLACE-01): a private `use CHILD::..;` swapped for its re-export
+    def rpl(name, old, new_, ok, needle="", moved=None):
+        mv = moved or FM
+        before = mv[FS].replace("mod a;\n", "mod a;\n" + old)
+        expect("M4 replace " + name, facade_scenario({FS: FB}, {**mv, FS: before}, {FS: before.replace(old, new_)}), ok, needle)
+    rpl("private to pub re-export", "use a::X;\n", "pub use a::X;\n", True)
+    rpl("private list split", "use a::{X, Y};\n", "pub use a::X;\nuse a::Y;\n", True)
+    rpl("name dropped", "use a::{X, Y};\n", "pub use a::X;\n", False, "changes the names")
+    FMB = {**FM, FS: "mod a;\nmod b;\nfn keep() {}\n", "src/p/b.rs": "pub(super) struct X;\n"}
+    rpl("covered by another child", "use a::X;\n", "pub use b::X;\n", False, "changes the names", FMB)
+    # M4 private child glob (OD-MOD-BC-01E-FACADE-GLOB-01 G1-G6)
+    GA = lambda body: {**FM, FA: body}
+    rpl("glob covered by explicit imports", "use a::*;\n", "pub use a::X;\npub(crate) use a::Y;\nuse a::Q;\n", True)
+    rpl("glob missing one visible item", "use a::*;\n", "pub use a::X;\npub(crate) use a::Y;\n", False, "cover")
+    rpl("glob covered by mixed pub and private", "use a::*;\n", "pub use a::X;\nuse a::{Y, Q};\n", True)
+    rpl("glob child private item ignored", "use a::*;\n", "pub use a::X;\n", True, moved=GA("struct Hid;\npub(super) struct X;\n"))
+    rpl("glob name defined by the façade", "use a::*;\n", "pub use a::X;\n", True, moved={**GA("pub(super) struct X;\npub(super) fn keep() {}\n")})
+    rpl("glob child has pub use", "use a::*;\n", "pub use a::X;\n", False, "not computable", GA("pub(super) struct X;\npub use other::Z;\n"))
+    rpl("glob child has macro invocation", "use a::*;\n", "pub use a::X;\n", False, "not computable", GA("pub(super) struct X;\nthing! { x }\n"))
+    rpl("pub glob removed", "pub use a::*;\n", "pub use a::X;\nuse a::{Y, Q};\n", False, "glob")
+    rpl("crate glob removed", "use crate::p::a::*;\n", "pub use a::X;\nuse a::{Y, Q};\n", False, "glob")
+    rpl("glob removed but another remains", "use a::*;\nuse a::*;\n", "pub use a::X;\nuse a::{Y, Q};\nuse a::*;\n", False, "glob")
+    rpl("crate path removed", "use crate::p::a::X;\n", "pub use a::X;\n", False, "self/super/crate")
+    rpl("alias removed", "use a::X as Z;\n", "pub use a::X;\n", False, "alias")
+    rpl("pub(crate) removed", "pub(crate) use a::Y;\n", "pub(crate) use a::{Y};\n", False, "not private")
+    rpl("unrelated line removed", "use a::X;\nuse std::fmt;\n", "pub use a::X;\n", False, "not a `mod std;`")
+    # M4 P1/P2 (OD-MOD-BC-01E-FACADE-PAIRING-01): file-wide pairing and --surface-base
+    FAR = {**FM, FS: "mod a;\nfn keep() {}\nfn k2() {}\nuse a::X;\n"}
+    far = lambda name, after, ok, needle="", moved=FAR: expect("M4 P1 " + name, facade_scenario({FS: FB}, moved, {FS: after}), ok, needle)
+    far("re-export on top, private import far below", "mod a;\npub use a::X;\nfn keep() {}\nfn k2() {}\n", True)
+    far("removed import from another child", "mod a;\nmod b;\npub use a::X;\nfn keep() {}\nfn k2() {}\n", False, "changes the names", {**FMB, FS: "mod a;\nmod b;\nfn keep() {}\nfn k2() {}\nuse b::X;\n"})
+    far("cross-hunk replacement reorders an unrelated line", "mod a;\npub use a::X;\nfn k2() {}\nfn keep() {}\n", False, "not allowed")
+    fac("P2 surface base not an ancestor", "pub use a::{X};\n", False, "not an ancestor", via="surface", rev=lambda r, h: git(r.dir, "commit-tree", "-m", "orphan", git(r.dir, "rev-parse", h[0] + "^{tree}").strip()).strip())
+    fac("P2 name not an item at surface base", "pub use a::{Q};\n", False, "was not an item", via="surface")
+    fac("P2 name not an item of child at head", "pub use a::{X};\n", False, "not defined in child", moved={**FM, FA: "pub(super) struct Y;\n"}, via="surface")
+    fac("P2 visibility differs", "pub use a::{Y};\n", False, "wrong visibility", via="surface")
+    expect("M4 P2 name already in child at surface base", facade_scenario({FS: FB, FA: "pub(super) struct X;\n"}, FM, {FS: FM[FS].replace("mod a;\n", "mod a;\npub use a::{X};\n")}, "surface"), False, "already defined in child")
+    expect("M4 P2 two-commit history", facade_scenario({FS: FB}, FM, {FS: FM[FS].replace("mod a;\n", "mod a;\npub use a::{X};\npub(crate) use a::{Y};\n")}, "surface"), True)
+    expect("M4 non-façade file", facade_scenario({"src/lib.rs": "pub struct X;\n"}, {"src/lib.rs": "fn z() {}\n", "src/tests.rs": "pub(super) struct X;\n"}, {"src/lib.rs": "fn z() {}\npub use tests::{X};\n"}), False, "not a `mod tests;`")
     expect("M3 rejects unlisted path", scenario({"src/zz.rs": F2}, {"src/zz.rs": "use a::b;\n" + F2}, allow=ALLOW2, wiring=True), False, "not approved")
     print(f"self-test: {'PASS' if not failures else 'FAIL ' + str(failures)}")
     return 0 if not failures else 1
@@ -716,7 +1026,9 @@ def main(argv=None) -> int:
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--bootstrap", action="store_true")
     ap.add_argument("--wiring", action="store_true", help="verify a wire: commit (M3)")
+    ap.add_argument("--facade", action="store_true", help="verify a facade: commit (M4); --base is the PR base the re-exported items came from")
     ap.add_argument("--base")
+    ap.add_argument("--surface-base", help="with --facade: the PR's starting point; the re-exported items are checked against the façade at this revision (default: the range base)")
     ap.add_argument("--range", dest="rng")
     ap.add_argument("--allowlist", default="research/mod_bc/move-allowlist.json")
     ap.add_argument("--repo", default=".")
@@ -726,8 +1038,11 @@ def main(argv=None) -> int:
         return 2
     if args.self_test:
         return self_test()
-    if args.wiring and args.bootstrap:
-        print("usage: --wiring and --bootstrap are exclusive", file=sys.stderr)
+    if args.wiring + args.bootstrap + args.facade > 1:
+        print("usage: --wiring, --bootstrap and --facade are exclusive", file=sys.stderr)
+        return 2
+    if args.surface_base and not args.facade:
+        print("usage: --surface-base needs --facade", file=sys.stderr)
         return 2
     if not (args.base or args.rng):
         print("usage: --base REF or --range A..B required", file=sys.stderr)
@@ -735,7 +1050,7 @@ def main(argv=None) -> int:
     try:
         repo = Path(args.repo).resolve()
         rng = args.rng or f"{args.base}..HEAD"
-        problems = verify(repo, args.base or "", rng, load_allowlist(repo / args.allowlist), args.bootstrap, args.wiring)
+        problems = verify(repo, args.base or "", rng, load_allowlist(repo / args.allowlist), args.bootstrap, args.wiring, args.facade, args.surface_base or "")
     except (GitError, OSError, ValueError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
