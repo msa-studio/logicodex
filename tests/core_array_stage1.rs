@@ -239,7 +239,15 @@ fn array_len_malay_alias_lives_only_in_the_dictionary() {
         .expect("read dictionary");
     assert!(dict.contains("\"canonical\": \"array_len\""));
     assert!(dict.contains("\"primary_ms\": \"tatasusunan_panjang\""));
-    for file in ["src/hir.rs", "src/semantic_gate.rs", "src/codegen.rs"] {
+    for file in [
+        "src/hir.rs",
+        "src/hir/builtins.rs",
+        "src/hir/context.rs",
+        "src/hir/model.rs",
+        "src/hir/symbols.rs",
+        "src/semantic_gate.rs",
+        "src/codegen.rs",
+    ] {
         let source = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(file))
             .expect("read source");
         assert!(!source.contains("tatasusunan_panjang"), "{file}");
