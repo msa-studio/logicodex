@@ -734,6 +734,8 @@ def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring
     if git(repo, "rev-list", "--merges", f"{a}..{b}").strip():
         problems.append("range:1: merge commits are rejected")
     entries, binary = changes(repo, a, b)
+    if not entries and not binary and not git(repo, "rev-list", "--count", f"{a}..{b}").strip() != "0":
+        problems.append("range:1: empty range (no commits)")
     problems += [f"{p}:1: binary change rejected" for p in binary]
     strict = allow.get("strict", {})
     if bootstrap:
@@ -890,6 +892,10 @@ def self_test() -> int:
     expect("bootstrap allowlisted add", scenario({"x.txt": "1"}, {"new/ok.txt": "n"}, bootstrap=True), True)
     expect("bootstrap production edit", scenario({"src/a.rs": F2}, {"src/a.rs": F2 + F3}, bootstrap=True), False, "not approved")
     expect("bootstrap modify rejected", scenario({"new/ok.txt": "a"}, {"new/ok.txt": "b"}, bootstrap=True), False, "only added")
+    r_empty = Repo()
+    r_empty.write("x.txt", "1")
+    empty_base = r_empty.commit("base")
+    expect("empty range rejected", verify(r_empty.dir, empty_base, f"{empty_base}..{empty_base}", ALLOW, False), False, "empty range (no commits)")
     r = Repo()
     r.write("x.txt", "1")
     base = r.commit("base")
