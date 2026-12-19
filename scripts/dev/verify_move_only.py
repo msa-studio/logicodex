@@ -588,8 +588,9 @@ def check_wiring(files: dict, origin_read=None) -> list:
                         olds.remove(o)
                         news.remove(n)
                         break
+            pure_insert = tag == "insert"
             problems += [f"{path}:1: wiring change not allowed ({'removed' if l in olds else 'added'}): {l[:100]}"
-                         for l in olds + news if not wiring_line_ok(l) and not (l in news and r2(l))]
+                         for l in olds + news if not wiring_line_ok(l) and not (l in news and pure_insert and r2(l))]
             left_old += olds
             left_new += news
         # a retained line removed in one hunk and re-added in another was reordered
@@ -1184,6 +1185,10 @@ def self_test() -> int:
     r2("pub(in crate) mod", {}, "pub(in crate) mod x;\n", False, "wiring change")
     r2("pub(in crate::other) mod", {}, "pub(in crate::other) mod x;\n", False, "wiring change")
     r2("pub(in crate::hir::lowering::x) mod", {}, "pub(in crate::hir::lowering::x) mod x;\n", False, "wiring change")
+    r2_replace = lambda name, old, line: expect("R2 replacement " + name, reach_scenario({H: "", LM: old}, {LM: old, X: "fn f() {}\n"}, {LM: line, X: "fn f() {}\n"}), False, "wiring change")
+    r2_replace("existing mod line", "mod old;\n", "pub(super) mod x;\n")
+    r2_replace("existing use line", "use super::*;\n", "pub(super) mod x;\n")
+    r2_replace("existing visibility line", "pub(super) fn old() {}\n", "pub(super) mod x;\n")
     r2("without --surface-base", {}, "pub(super) mod x;\n", False, "wiring change", surface=False)
     print(f"self-test: {'PASS' if not failures else 'FAIL ' + str(failures)}")
     return 0 if not failures else 1
