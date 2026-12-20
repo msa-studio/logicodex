@@ -1,0 +1,945 @@
+impl<'a> LoweringContext<'a> {
+    /// Convert an AST Program to HIR ModuleAst and lower it.
+    pub fn lower_program(&mut self, program: ast::Program) -> Result<HirModule, Vec<Diagnostic>> {
+        self.lower_program_with_metadata(program)
+            .map(|artifact| artifact.module)
+    }
+
+    pub fn lower_program_with_metadata(
+        &mut self,
+        program: ast::Program,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        self.lower_program_with_tests(program, TestSelection::All)
+    }
+
+    /// Root-program lowering with an explicit test selection (PR-23 TF-1).
+    pub fn lower_program_with_tests(
+        &mut self,
+        program: ast::Program,
+        selection: TestSelection,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        use ast::Stmt;
+        let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
+        let program = monomorphize(program)?;
+        self.diagnostics
+            .extend(channel_message_type_diagnostics(&program.statements));
+        self.register_builtin_callables();
+        let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
+        let mut top_level_stmts: Vec<Spanned<StmtAst>> = Vec::new();
+
+        for stmt in program.statements {
+            match stmt {
+                Stmt::Function {
+                    name,
+                    params,
+                    return_type,
+                    body,
+                    span,
+                    is_public,
+                } => {
+                    functions.push(Spanned {
+                        node: ItemAst::Function(FunctionAst {
+                            name,
+                            params: params
+                                .into_iter()
+                                .map(|p| ParamAst {
+                                    name: p.name,
+                                    ty: lower_type_ast(p.ty),
+                                    mode: p.mode,
+                                })
+                                .collect(),
+                            return_type: return_type.map(lower_type_ast),
+                            body: BlockAst {
+                                statements: body.into_iter().map(lower_spanned_stmt).collect(),
+                            },
+                            is_unsafe: false,
+                            is_public,
+                        }),
+                        span,
+                    });
+                }
+                Stmt::StructDecl { name, fields, span } => {
+                    functions.push(Spanned {
+                        node: ItemAst::Struct(StructDeclAst {
+                            name,
+                            fields: fields
+                                .into_iter()
+                                .map(|p| FieldAst {
+                                    name: p.name,
+                                    ty: lower_type_ast(p.ty),
+                                    visibility: VisibilityAst::Private,
+                                })
+                                .collect(),
+                            attributes: Vec::new(),
+                        }),
+                        span,
+                    });
+                }
+                Stmt::EnumDecl { name, variants } => {
+                    functions.push(Spanned {
+                        node: ItemAst::Enum(EnumDeclAst {
+                            name: name.clone(),
+                            variants: variants
+                                .into_iter()
+                                .map(|v| EnumVariantAst {
+                                    name: v,
+                                    payload: EnumPayloadAst::Unit,
+                                })
+                                .collect(),
+                            repr: None,
+                        }),
+                        span: Span::unknown(),
+                    });
+                }
+                Stmt::ExternBlock {
+                    abi,
+                    functions: decls,
+                    span,
+                } => {
+                    functions.push(Spanned {
+                        node: ItemAst::ExternBlock(ExternBlockAst {
+                            abi: match abi.as_str() {
+                                "stdcall" | "StdCall" => crate::abi::CallingConvention::StdCall,
+                                "syscall" | "SysCall" => crate::abi::CallingConvention::SysCall,
+                                "fastcall" | "FastCall" => crate::abi::CallingConvention::FastCall,
+                                _ => crate::abi::CallingConvention::C,
+                            },
+                            functions: decls
+                                .into_iter()
+                                .map(|f| ExternFnAst {
+                                    name: f.name,
+                                    params: f
+                                        .params
+                                        .into_iter()
+                                        .map(|p| ParamAst {
+                                            name: p.name,
+                                            ty: lower_type_ast(p.ty),
+                                            mode: p.mode,
+                                        })
+                                        .collect(),
+                                    return_type: f
+                                        .return_type
+                                        .map(lower_type_ast)
+                                        .unwrap_or(TypeAst::Unit),
+                                    is_variadic: false,
+                                })
+                                .collect(),
+                        }),
+                        span,
+                    });
+                }
+                // Actor declaration: lower the body into a callable function named
+                // `__actor_<name>`. The actor's body becomes an ordinary HIR
+                // function (no params, unit return) so it exists as real,
+                // type-checked, code-generated code. Spawning/threading is a
+                // separate concern handled by the runtime; the *semantics* of
+                // the actor (ownership, capability, lifetime) remain
+                // Logicodex-owned and are layered on top of this lowering.
+                Stmt::Actor {
+                    name, params, body, ..
+                } => {
+                    functions.push(Spanned {
+                        node: ItemAst::Function(FunctionAst {
+                            name: format!("__actor_{name}"),
+                            // B.1b: captured parameters become real function
+                            // params, so `ch` is in the actor body's scope and
+                            // resolves to a local (the cross-actor guard no
+                            // longer fires; send/recv find the handle).
+                            params: params
+                                .into_iter()
+                                .map(|p| ParamAst {
+                                    name: p.name,
+                                    ty: lower_type_ast(p.ty),
+                                    mode: p.mode,
+                                })
+                                .collect(),
+                            return_type: Some(TypeAst::Unit),
+                            body: BlockAst {
+                                statements: body.into_iter().map(lower_spanned_stmt).collect(),
+                            },
+                            is_unsafe: false,
+                            is_public: false,
+                        }),
+                        span: Span::unknown(),
+                    });
+                }
+                Stmt::Use { .. } => {}
+                other => {
+                    let span = ast_stmt_span(&other);
+                    top_level_stmts.push(Spanned {
+                        node: lower_stmt_ast(other),
+                        span,
+                    });
+                }
+            }
+        }
+        // Wrap remaining top-level statements into a main function
+        if !top_level_stmts.is_empty() {
+            functions.push(Spanned {
+                node: ItemAst::Function(FunctionAst {
+                    name: "main".to_string(),
+                    params: Vec::new(),
+                    return_type: Some(TypeAst::Unit),
+                    body: BlockAst {
+                        statements: top_level_stmts,
+                    },
+                    is_unsafe: false,
+                    is_public: false,
+                }),
+                span: Span::unknown(),
+            });
+        }
+
+        for name in &generated {
+            self.symbols.mark_generated_callable(name.clone());
+        }
+        let lowered = self.lower_module_with_metadata(ModuleAst { items: functions });
+        self.symbols.clear_generated_callables();
+        let mut lowered = lowered?;
+        for (source_name, callable_name, source_span) in test_sources {
+            if let Some(callable) = self.symbols.lookup_callable(&callable_name) {
+                lowered.tests.push(HirTestRecord {
+                    source_name,
+                    synthesized_callable: callable,
+                    source_span,
+                    root_module: true,
+                });
+            }
+        }
+        Ok(lowered)
+    }
+
+    /// Rewrite the root program's test functions into ordinary private
+    /// functions before callable resolution (A23-2 H1/R1).
+    ///
+    /// Source test names are unique across all root top-level function and test
+    /// names, enforced here with the existing duplicate-definition condition.
+    /// User names (including test names) are checked against the reserved
+    /// prefix before any generated name exists; generated callables are exempt
+    /// only because this lowering creates them, and are returned so the module
+    /// pass can recognise them by provenance rather than by name pattern.
+    #[allow(clippy::type_complexity)]
+    fn prepare_tests(
+        &mut self,
+        program: ast::Program,
+        selection: TestSelection,
+    ) -> Result<(ast::Program, Vec<(String, String, Span)>, Vec<String>), Vec<Diagnostic>> {
+        use ast::Stmt;
+        if !program
+            .statements
+            .iter()
+            .any(|stmt| matches!(stmt, Stmt::TestFunction { .. }))
+        {
+            return Ok((program, Vec::new(), Vec::new()));
+        }
+        let mut errors = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for stmt in &program.statements {
+            let (name, span) = match stmt {
+                Stmt::Function { name, span, .. }
+                | Stmt::GenericFunction { name, span, .. }
+                | Stmt::TestFunction { name, span, .. } => (name, *span),
+                _ => continue,
+            };
+            if crate::module_loader::is_reserved_symbol(name) {
+                errors.push(reserved_prefix_diagnostic(name, span));
+            }
+            if !seen.insert(name.clone()) {
+                errors.push(catalog_diagnostic(
+                    DiagnosticCode::DuplicateDefinition,
+                    span,
+                    "semantic_gate.duplicate_function_definition",
+                    &[("name", name.clone())],
+                ));
+            }
+        }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        let mut statements = Vec::new();
+        let mut sources = Vec::new();
+        let mut generated = Vec::new();
+        let mut entry_callable = None;
+        for stmt in program.statements {
+            let Stmt::TestFunction { name, body, span } = stmt else {
+                // The module loader already resolved the import graph. A loose
+                // `Use` would otherwise be wrapped into a second `main`, which a
+                // test file (tests plus helpers, optionally `main`) cannot have.
+                if !matches!(stmt, Stmt::Use { .. }) {
+                    statements.push(stmt);
+                }
+                continue;
+            };
+            let index = sources.len();
+            let callable = format!("{TEST_CALLABLE_PREFIX}{}", index + 1);
+            sources.push((name, callable.clone(), span));
+            if matches!(selection, TestSelection::Entry(wanted) if wanted != index) {
+                // Dropped from this artifact; still counted for numbering.
+                continue;
+            }
+            generated.push(callable.clone());
+            entry_callable = Some(callable.clone());
+            statements.push(Stmt::Function {
+                name: callable,
+                params: Vec::new(),
+                return_type: Some(ast::Type::I64),
+                body,
+                span,
+                is_public: false,
+            });
+        }
+        if let (TestSelection::Entry(_), Some(callable)) = (selection, entry_callable) {
+            statements.push(test_entry_main(&callable));
+            sources.retain(|(_, name, _)| *name == callable);
+        }
+        Ok((ast::Program::new(statements), sources, generated))
+    }
+
+    /// Lower an IMPORTED module's AST (a non-root module loaded by the module
+    /// loader) under its module name. Unlike lower_program, this does NOT wrap
+    /// loose statements into a `main` -- an imported module is a library of
+    /// function definitions, not an entry point, and only the root program may
+    /// own `main`.
+    ///
+    /// Stage 0 is FUNCTION-ONLY across module boundaries: an imported module may
+    /// contain `function` definitions and `import` statements (the latter are a
+    /// no-op here -- the loader already resolved the graph). Any other top-level
+    /// construct (struct, enum, extern block, actor, or a loose executable
+    /// statement) is rejected with a clear bilingual diagnostic, because
+    /// cross-module structs/enums/externs are deliberately deferred past Stage 0
+    /// and a loose statement in a library module has no `main` to live in.
+    pub fn lower_module_program(
+        &mut self,
+        module_name: &str,
+        program: ast::Program,
+    ) -> Result<HirModule, Vec<Diagnostic>> {
+        self.lower_module_program_with_metadata(module_name, program)
+            .map(|artifact| artifact.module)
+    }
+
+    pub fn lower_module_program_with_metadata(
+        &mut self,
+        module_name: &str,
+        program: ast::Program,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        use ast::Stmt;
+        self.register_builtin_callables();
+        let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
+        let mut errors: Vec<Diagnostic> = channel_message_type_diagnostics(&program.statements);
+        for stmt in program.statements {
+            match stmt {
+                Stmt::Function {
+                    name,
+                    params,
+                    return_type,
+                    body,
+                    span,
+                    is_public,
+                } => {
+                    functions.push(Spanned {
+                        node: ItemAst::Function(FunctionAst {
+                            name,
+                            params: params
+                                .into_iter()
+                                .map(|p| ParamAst {
+                                    name: p.name,
+                                    ty: lower_type_ast(p.ty),
+                                    mode: p.mode,
+                                })
+                                .collect(),
+                            return_type: return_type.map(lower_type_ast),
+                            body: BlockAst {
+                                statements: body.into_iter().map(lower_spanned_stmt).collect(),
+                            },
+                            is_unsafe: false,
+                            is_public,
+                        }),
+                        span,
+                    });
+                }
+                // The loader already walked the import graph; a nested import in
+                // a library module is just a no-op at lowering time.
+                Stmt::Use { .. } => {}
+                // PR-23 TF-1: tests of imported modules are not executable.
+                Stmt::TestFunction { .. } => {}
+                // Everything else is not part of Stage 0's cross-module surface.
+                _ => {
+                    errors.push(catalog_diagnostic(
+                        DiagnosticCode::ParserUnsupportedFeature,
+                        Span::unknown(),
+                        "hir.module_unsupported_construct",
+                        &[("module_name", module_name.to_string())],
+                    ));
+                }
+            }
+        }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+        self.lower_module_as_with_metadata(module_name, ModuleAst { items: functions })
+    }
+
+    /// Lower a module's AST under a given module name. The name sets the
+    /// mangling context: "" leaves symbols raw (root / single-file), a dotted
+    /// name like "math" mangles this module's Logicodex functions into the
+    /// reserved namespace. Restores the previous module name afterwards so a
+    /// shared LoweringContext can lower several modules in sequence.
+    pub fn lower_module_as(
+        &mut self,
+        module_name: &str,
+        module: ModuleAst,
+    ) -> Result<HirModule, Vec<Diagnostic>> {
+        self.lower_module_as_with_metadata(module_name, module)
+            .map(|artifact| artifact.module)
+    }
+
+    pub fn lower_module_as_with_metadata(
+        &mut self,
+        module_name: &str,
+        module: ModuleAst,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        let previous = std::mem::replace(&mut self.current_module, module_name.to_string());
+        let result = self.lower_module_with_metadata(module);
+        self.current_module = previous;
+        result
+    }
+
+    pub fn lower_module(&mut self, module: ModuleAst) -> Result<HirModule, Vec<Diagnostic>> {
+        self.lower_module_with_metadata(module)
+            .map(|artifact| artifact.module)
+    }
+
+    pub fn lower_module_with_metadata(
+        &mut self,
+        module: ModuleAst,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        for item in &module.items {
+            match &item.node {
+                ItemAst::Function(function) => {
+                    // Reserved-namespace guard: user source may not define a
+                    // symbol in the mangling namespace, which is what keeps a
+                    // user name and a mangled module name from ever colliding.
+                    if crate::module_loader::is_reserved_symbol(&function.name)
+                        && !self.symbols.take_generated_callable(&function.name)
+                    {
+                        self.diagnostics
+                            .push(reserved_prefix_diagnostic(&function.name, item.span));
+                    }
+                    // Define the function under its module-mangled name (root
+                    // modules mangle to the raw name, so this is a no-op there).
+                    let defined = self.module_fn_name(&function.name);
+                    self.symbols.define_symbol(defined.clone());
+                    // Record exported visibility so a qualified cross-module
+                    // call can be denied when the target is not `public`.
+                    if function.is_public {
+                        self.symbols.mark_public(defined.clone());
+                    }
+                    self.symbols.define_callable(defined);
+                }
+                ItemAst::Struct(decl) => {
+                    self.symbols.define_symbol(decl.name.clone());
+                    self.symbols.define_callable(decl.name.clone());
+                    // Intern a struct layout so the name resolves as a type and
+                    // find_struct_by_name works for construction + field access.
+                    let mut field_layouts = Vec::new();
+                    for f in &decl.fields {
+                        let ty = self.lower_type(f.ty.clone()).id;
+                        field_layouts.push(crate::types::StructFieldLayout {
+                            name: f.name.clone(),
+                            ty,
+                            offset_bytes: 0,
+                            size_bytes: 8,
+                            alignment_bytes: 8,
+                        });
+                    }
+                    let field_count = field_layouts.len();
+                    if self.types.find_struct_by_name(&decl.name).is_none() {
+                        self.types.intern_struct(crate::types::StructLayout {
+                            name: decl.name.clone(),
+                            fields: field_layouts,
+                            total_size_bytes: field_count * 8,
+                            alignment_bytes: 8,
+                            is_packed: false,
+                        });
+                    }
+                }
+                ItemAst::Enum(decl) => {
+                    self.symbols.define_symbol(decl.name.clone());
+                    let variant_names: Vec<String> =
+                        decl.variants.iter().map(|v| v.name.clone()).collect();
+                    self.types.register_enum_variants(&decl.name, variant_names);
+                }
+                ItemAst::ExternBlock(block) => {
+                    for function in &block.functions {
+                        self.symbols.define_callable(function.name.clone());
+                    }
+                }
+            }
+        }
+
+        // Second pre-pass: all types interned + callables defined; resolve each
+        // callable's return type so Call expressions can be typed precisely.
+        for item in &module.items {
+            match &item.node {
+                ItemAst::Function(function) => {
+                    let defined = self.module_fn_name(&function.name);
+                    if let Some(cid) = self.symbols.lookup_callable(&defined) {
+                        let params = function
+                            .params
+                            .iter()
+                            .map(|p| self.lower_type(p.ty.clone()).id)
+                            .collect();
+                        let param_enums = function
+                            .params
+                            .iter()
+                            .map(|p| self.enum_annotation_name(&p.ty))
+                            .collect();
+                        let return_enum = function
+                            .return_type
+                            .as_ref()
+                            .and_then(|ty| self.enum_annotation_name(ty));
+                        let ret = match function.return_type.clone() {
+                            Some(t) => self.lower_type(t).id,
+                            None => self.types.primitive(PrimitiveType::Unit),
+                        };
+                        let param_modes = function.params.iter().map(|p| p.mode).collect();
+                        self.symbols.set_callable_params(cid, params);
+                        self.symbols.set_callable_param_enums(cid, param_enums);
+                        self.symbols.set_callable_param_modes(cid, param_modes);
+                        self.symbols.set_callable_return(cid, ret);
+                        self.symbols.set_callable_return_enum(cid, return_enum);
+                        let value_use = if ret == self.types.primitive(PrimitiveType::Unit) {
+                            HirCallableValueUse::StatementOnly
+                        } else {
+                            HirCallableValueUse::Value
+                        };
+                        self.symbols.set_callable_policy(
+                            cid,
+                            HirCallableKind::Function,
+                            false,
+                            value_use,
+                        );
+                    }
+                }
+                ItemAst::Struct(decl) => {
+                    if let Some(cid) = self.symbols.lookup_callable(&decl.name) {
+                        let ty = named_type_id(self.types, &decl.name);
+                        let params = decl
+                            .fields
+                            .iter()
+                            .map(|field| self.lower_type(field.ty.clone()).id)
+                            .collect();
+                        let param_enums = decl
+                            .fields
+                            .iter()
+                            .map(|field| self.enum_annotation_name(&field.ty))
+                            .collect();
+                        self.symbols.set_callable_params(cid, params);
+                        self.symbols.set_callable_param_enums(cid, param_enums);
+                        self.symbols.set_callable_return(cid, ty);
+                        self.symbols.set_callable_return_enum(cid, None);
+                        self.symbols.set_callable_policy(
+                            cid,
+                            HirCallableKind::Constructor,
+                            false,
+                            HirCallableValueUse::Value,
+                        );
+                    }
+                }
+                ItemAst::ExternBlock(block) => {
+                    for function in &block.functions {
+                        if let Some(cid) = self.symbols.lookup_callable(&function.name) {
+                            let params = function
+                                .params
+                                .iter()
+                                .map(|p| self.lower_type(p.ty.clone()).id)
+                                .collect();
+                            let param_enums = function
+                                .params
+                                .iter()
+                                .map(|p| self.enum_annotation_name(&p.ty))
+                                .collect();
+                            let return_enum = self.enum_annotation_name(&function.return_type);
+                            let ret = self.lower_type(function.return_type.clone()).id;
+                            self.symbols.set_callable_params(cid, params);
+                            self.symbols.set_callable_param_enums(cid, param_enums);
+                            self.symbols.set_callable_return(cid, ret);
+                            self.symbols.set_callable_return_enum(cid, return_enum);
+                            let value_use = if ret == self.types.primitive(PrimitiveType::Unit) {
+                                HirCallableValueUse::StatementOnly
+                            } else {
+                                HirCallableValueUse::Value
+                            };
+                            self.symbols.set_callable_policy(
+                                cid,
+                                HirCallableKind::UserExtern,
+                                function.is_variadic,
+                                value_use,
+                            );
+                        }
+                    }
+                }
+                ItemAst::Enum(_) => {}
+            }
+        }
+
+        self.set_io_result_returns();
+
+        let mut items = Vec::with_capacity(module.items.len());
+        for item in module.items {
+            let span = item.span;
+            match item.node {
+                ItemAst::ExternBlock(block) => {
+                    for function in block.functions {
+                        let single = Spanned {
+                            node: ItemAst::ExternBlock(ExternBlockAst {
+                                abi: block.abi,
+                                functions: vec![function],
+                            }),
+                            span,
+                        };
+                        if let Some(lowered) = self.lower_item(single) {
+                            items.push(lowered);
+                        }
+                    }
+                }
+                node => {
+                    if let Some(lowered) = self.lower_item(Spanned { node, span }) {
+                        items.push(lowered);
+                    }
+                }
+            }
+        }
+
+        if !self.diagnostics.is_empty() {
+            return Err(std::mem::take(&mut self.diagnostics));
+        }
+
+        let callable_signatures = match self.symbols.callable_signatures_snapshot() {
+            Ok(signatures) => signatures,
+            Err(details) => {
+                self.diagnostics.push(catalog_diagnostic(
+                    DiagnosticCode::TypeMismatch,
+                    Span::unknown(),
+                    "hir.callable_metadata_incomplete",
+                    &[("details", details)],
+                ));
+                return Err(std::mem::take(&mut self.diagnostics));
+            }
+        };
+        let builtin_provenance = callable_signatures
+            .values()
+            .filter(|signature| signature.kind == HirCallableKind::Builtin)
+            .map(|signature| (signature.name.clone(), signature.callable))
+            .collect();
+        Ok(LoweredModule {
+            module: HirModule { items },
+            callable_signatures,
+            builtin_provenance,
+            tests: Vec::new(),
+        })
+    }
+
+    fn lower_item(&mut self, item: Spanned<ItemAst>) -> Option<Spanned<HirItem>> {
+        let span = item.span;
+        let node = match item.node {
+            ItemAst::Function(function) => {
+                // Copy the exact CallableId the pre-pass assigned to this
+                // function's module-mangled name; never allocate one here.
+                let name = self.module_fn_name(&function.name);
+                let callable = self.symbols.lookup_callable(&name).unwrap_or_else(|| {
+                    self.push_lowering_diagnostic(
+                        DiagnosticCode::CallableMetadataIntegrity,
+                        span,
+                        "hir.callable_prepass_identity_missing",
+                        &[("name", name.clone())],
+                    );
+                    CallableId(u32::MAX)
+                });
+                let symbol = self.symbols.define_symbol(function.name.clone());
+                self.symbols.enter_scope();
+                let return_type_ast = function.return_type.clone();
+                // Declaration-side enum annotations, read straight from the AST
+                // before `lower_type` erases enums.
+                let declaration_param_enums: Vec<Option<String>> = function
+                    .params
+                    .iter()
+                    .map(|param| self.enum_annotation_name(&param.ty))
+                    .collect();
+                let declaration_return_enum = return_type_ast
+                    .as_ref()
+                    .and_then(|ty| self.enum_annotation_name(ty));
+                let params = function
+                    .params
+                    .into_iter()
+                    .map(|param| {
+                        let ty = self.lower_type(param.ty);
+                        let local = self.symbols.define_local(param.name, ty);
+                        HirParam {
+                            local,
+                            ty,
+                            mode: param.mode,
+                        }
+                    })
+                    .collect();
+                let previous_return_enum = self.current_return_enum.clone();
+                self.current_return_enum = return_type_ast
+                    .as_ref()
+                    .and_then(|ty| self.enum_annotation_name(ty));
+                let mut body = self.lower_block(function.body);
+                self.current_return_enum = previous_return_enum;
+                self.symbols.exit_scope();
+                let return_type = return_type_ast
+                    .map(|ty| self.lower_type(ty))
+                    .unwrap_or_else(|| unit_ref(self.types));
+                retype_block_returns(self.types, &mut body, return_type.id);
+                HirItem::Function(HirFunction {
+                    callable,
+                    name,
+                    symbol,
+                    params,
+                    return_type,
+                    body,
+                    safety: if function.is_unsafe {
+                        SafetyContext::Unsafe
+                    } else {
+                        SafetyContext::Safe
+                    },
+                    declaration_param_enums,
+                    declaration_return_enum,
+                })
+            }
+            ItemAst::Struct(decl) => {
+                // Declaration-side enum annotations, read straight from the
+                // AST before `lower_type` erases enums.
+                let declaration_field_enums: Vec<Option<String>> = decl
+                    .fields
+                    .iter()
+                    .map(|field| self.enum_annotation_name(&field.ty))
+                    .collect();
+                HirItem::Struct(HirStructDecl {
+                    name: decl.name.clone(),
+                    symbol: self.symbols.define_symbol(decl.name),
+                    fields: decl
+                        .fields
+                        .into_iter()
+                        .map(|field| HirField {
+                            name: field.name,
+                            ty: self.lower_type(field.ty),
+                        })
+                        .collect(),
+                    declaration_field_enums,
+                })
+            }
+            ItemAst::Enum(decl) => HirItem::Enum(HirEnumDecl {
+                symbol: self.symbols.define_symbol(decl.name),
+                variants: decl
+                    .variants
+                    .into_iter()
+                    .map(|variant| HirEnumVariant {
+                        name: variant.name,
+                        payload: lower_enum_payload(self, variant.payload),
+                    })
+                    .collect(),
+            }),
+            ItemAst::ExternBlock(block) => {
+                let mut extern_items = Vec::new();
+                for function in block.functions {
+                    // Capture the extern's real signature BEFORE moving fields.
+                    let name = function.name.clone();
+                    let params: Vec<crate::types::TypeId> = function
+                        .params
+                        .into_iter()
+                        .map(|p| self.lower_type(p.ty).id)
+                        .collect();
+                    let return_type = self.lower_type(function.return_type).id;
+                    let is_variadic = function.is_variadic;
+                    let callable = self.symbols.define_callable(name.clone());
+                    extern_items.push(HirItem::ExternFunction(HirExternFunction {
+                        callable,
+                        name,
+                        params,
+                        return_type,
+                        is_variadic,
+                    }));
+                }
+                // Return first item; remaining items are stored in a side vector
+                // This preserves all extern function declarations in the HIR
+                extern_items.into_iter().next()?
+            }
+        };
+        Some(Spanned { node, span })
+    }
+
+    fn lower_type(&mut self, ty: TypeAst) -> TypeRef {
+        let id = match ty {
+            TypeAst::Named(name) => {
+                if name == "Unit" {
+                    unit_ref(self.types).id
+                } else if self.types.has_enum(&name) {
+                    // P0 transitional enum ABI: known enum annotations carry
+                    // scalar tag values until full TypeKind::Enum identity is
+                    // enforced end-to-end.
+                    i64_ref(self.types).id
+                } else {
+                    let lowered_id = named_type_id(self.types, &name);
+                    if matches!(
+                        self.types.resolve(lowered_id),
+                        crate::types::TypeKind::Unknown
+                    ) {
+                        self.diagnostics.push(catalog_diagnostic(
+                            DiagnosticCode::UnknownType,
+                            Span::unknown(),
+                            "hir.type_not_found",
+                            &[("name", name.to_string())],
+                        ));
+                    }
+                    lowered_id
+                }
+            }
+            TypeAst::Pointer(inner) => {
+                let pointee = self.lower_type(*inner);
+                self.types.intern(TypeKind::Pointer {
+                    pointee: pointee.id,
+                    mutability: Mutability::Immutable,
+                })
+            }
+            TypeAst::Array { element, len } => {
+                let elem = self.lower_type(*element);
+                self.types.intern(TypeKind::Array {
+                    element: elem.id,
+                    len,
+                })
+            }
+            TypeAst::OwnedText { capacity } => self.types.intern(TypeKind::OwnedText { capacity }),
+            TypeAst::Result { ok, err } => {
+                let ok = self.lower_type(*ok);
+                let err = self.lower_type(*err);
+                self.types.intern(TypeKind::Result {
+                    ok: ok.id,
+                    err: err.id,
+                })
+            }
+            TypeAst::Option { some } => {
+                let some = self.lower_type(*some);
+                self.types.intern(TypeKind::Option { some: some.id })
+            }
+            TypeAst::Unit => self.types.primitive(PrimitiveType::Unit),
+        };
+        TypeRef { id }
+    }
+}
+
+fn lower_enum_payload(ctx: &mut LoweringContext<'_>, payload: EnumPayloadAst) -> Vec<TypeRef> {
+    match payload {
+        EnumPayloadAst::Unit => Vec::new(),
+        EnumPayloadAst::Tuple(types) => types.into_iter().map(|ty| ctx.lower_type(ty)).collect(),
+        EnumPayloadAst::Struct(fields) => fields
+            .into_iter()
+            .map(|field| ctx.lower_type(field.ty))
+            .collect(),
+    }
+}
+
+fn named_type_id(registry: &mut TypeRegistry, name: &str) -> TypeId {
+    match name {
+        "bool" | "Boolean" | "BooleanAst" => registry.primitive(PrimitiveType::Bool),
+        "i8" | "I8" => registry.primitive(PrimitiveType::I8),
+        "i16" | "I16" => registry.primitive(PrimitiveType::I16),
+        "i32" | "I32" => registry.primitive(PrimitiveType::I32),
+        "i64" | "I64" | "int" => registry.primitive(PrimitiveType::I64),
+        "u8" | "U8" => registry.primitive(PrimitiveType::U8),
+        "u16" | "U16" => registry.primitive(PrimitiveType::U16),
+        "u32" | "U32" => registry.primitive(PrimitiveType::U32),
+        "u64" | "U64" => registry.primitive(PrimitiveType::U64),
+        "f32" => registry.primitive(PrimitiveType::F32),
+        "f64" | "float" => registry.primitive(PrimitiveType::F64),
+        "string" | "String" => registry.primitive(PrimitiveType::String),
+        "unit" | "()" => registry.primitive(PrimitiveType::Unit),
+        _ => {
+            // User-defined struct, interned during the lowering pre-pass.
+            let layout_id = registry.find_struct_by_name(name).map(|(id, _)| id);
+            match layout_id {
+                Some(lid) => registry.intern(crate::types::TypeKind::Struct(lid)),
+                None => registry.unknown(),
+            }
+        }
+    }
+}
+
+fn lower_type_ast(ty: ast::Type) -> TypeAst {
+    match ty {
+        ast::Type::I32 => TypeAst::Named("i32".to_string()),
+        ast::Type::I64 => TypeAst::Named("i64".to_string()),
+        ast::Type::U16 => TypeAst::Named("u16".to_string()),
+        ast::Type::U32 => TypeAst::Named("u32".to_string()),
+        ast::Type::I8 => TypeAst::Named("i8".to_string()),
+        ast::Type::I16 => TypeAst::Named("i16".to_string()),
+        ast::Type::U8 => TypeAst::Named("u8".to_string()),
+        ast::Type::U64 => TypeAst::Named("u64".to_string()),
+        ast::Type::F32 => TypeAst::Named("f32".to_string()),
+        ast::Type::F64 => TypeAst::Named("f64".to_string()),
+        ast::Type::Bool => TypeAst::Named("bool".to_string()),
+        ast::Type::Pointer(inner) => TypeAst::Pointer(Box::new(lower_type_ast(*inner))),
+        ast::Type::String => TypeAst::Named("String".to_string()),
+        ast::Type::Named(n) => TypeAst::Named(n),
+        // Preserve semantic Result identity for diagnostics and future
+        // match destructuring. Codegen currently maps this to scalar i64 ABI.
+        ast::Type::OwnedText { capacity } => TypeAst::OwnedText { capacity },
+        ast::Type::Array { element, len } => TypeAst::Array {
+            element: Box::new(lower_type_ast(*element)),
+            len,
+        },
+        ast::Type::Result { ok, err } => TypeAst::Result {
+            ok: Box::new(lower_type_ast(*ok)),
+            err: Box::new(lower_type_ast(*err)),
+        },
+        ast::Type::Option { some } => TypeAst::Option {
+            some: Box::new(lower_type_ast(*some)),
+        },
+        // A Channel<From, To, Msg> handle is an i64 (ABI-1 by-handle). As an
+        // actor capture parameter type it lowers to i64 so the param matches the
+        // handle value flowing through ctx. The From/To/Msg type-level metadata
+        // is not represented at this layer yet (B.1b captures the handle only).
+        ast::Type::Channel { .. } => TypeAst::Named("i64".to_string()),
+        // Monomorphization replaces every generic application; one that
+        // survives names no declared generic, so it stays an unknown type.
+        generic @ ast::Type::Generic { .. } => TypeAst::Named(generic.to_string()),
+        _ => TypeAst::Unit,
+    }
+}
+
+/// The synthesized per-test entry (A23-2 R1): computes the full `I64` result
+/// of the test callable and returns literal `0` or `1` through a branch.
+fn test_entry_main(callable: &str) -> ast::Stmt {
+    use ast::{BinaryOp, Expr, Stmt, Type};
+    let span = Span::unknown();
+    Stmt::Function {
+        name: "main".to_string(),
+        params: Vec::new(),
+        return_type: Some(Type::I64),
+        body: vec![Stmt::If {
+            condition: Expr::Binary {
+                left: Box::new(Expr::Call {
+                    callee: Box::new(Expr::Variable(callable.to_string())),
+                    args: Vec::new(),
+                    span,
+                    arg_spans: Vec::new(),
+                }),
+                op: BinaryOp::Equal,
+                right: Box::new(Expr::Integer(0)),
+            },
+            condition_span: span,
+            then_branch: vec![Stmt::Return {
+                value: Expr::Integer(0),
+                span,
+            }],
+            else_branch: vec![Stmt::Return {
+                value: Expr::Integer(1),
+                span,
+            }],
+        }],
+        span,
+        is_public: false,
+    }
+}
