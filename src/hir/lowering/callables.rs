@@ -181,7 +181,11 @@ impl<'a> LoweringContext<'a> {
     /// TODO(type-check): verify the resolved local has type Channel<_, _, I64>
     /// (or handle-compatible). The semantic pass does not yet enforce this.
     /// Arguments flow into the callee's frozen parameter types (A26b3-2).
-    pub(in crate::hir) fn retype_call_arguments(&mut self, callee: CallableId, args: &mut [HirExpr]) {
+    pub(in crate::hir) fn retype_call_arguments(
+        &mut self,
+        callee: CallableId,
+        args: &mut [HirExpr],
+    ) {
         let Some(params) = self.symbols.callable_params(callee).map(<[TypeId]>::to_vec) else {
             return;
         };

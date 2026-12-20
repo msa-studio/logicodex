@@ -548,7 +548,11 @@ fn retype_lpe_operand(registry: &TypeRegistry, left: &mut HirExpr, right: &mut H
 /// Rule A item 1: an LPE flowing into a place of integer type takes that type.
 /// Array elements and `Some`/`Ok`/`Err` payloads are reached through the
 /// expected aggregate type.
-pub(in crate::hir) fn retype_to_expected(registry: &TypeRegistry, expr: &mut HirExpr, expected: TypeId) {
+pub(in crate::hir) fn retype_to_expected(
+    registry: &TypeRegistry,
+    expr: &mut HirExpr,
+    expected: TypeId,
+) {
     if registry.get(expected).is_none() {
         return;
     }
@@ -596,7 +600,11 @@ pub(in crate::hir) fn retype_to_expected(registry: &TypeRegistry, expr: &mut Hir
 }
 
 /// `return` values flow into the function's declared return type.
-pub(in crate::hir) fn retype_block_returns(registry: &TypeRegistry, block: &mut HirBlock, expected: TypeId) {
+pub(in crate::hir) fn retype_block_returns(
+    registry: &TypeRegistry,
+    block: &mut HirBlock,
+    expected: TypeId,
+) {
     for stmt in &mut block.statements {
         match &mut stmt.node {
             HirStmt::Return(Some(value)) => retype_to_expected(registry, value, expected),

@@ -75,7 +75,12 @@ fn instance_name(generic: &str, args: &[ast::Type]) -> String {
 }
 
 impl Monomorphizer {
-    pub(in crate::hir) fn error(&mut self, code: DiagnosticCode, id: &'static str, fields: &[(&'static str, String)]) {
+    pub(in crate::hir) fn error(
+        &mut self,
+        code: DiagnosticCode,
+        id: &'static str,
+        fields: &[(&'static str, String)],
+    ) {
         self.diagnostics.push(Diagnostic::from_catalog(
             code,
             Severity::Error,
@@ -307,7 +312,11 @@ impl Monomorphizer {
     }
 
     /// The concrete instance type of a built-in generic enum.
-    pub(in crate::hir) fn builtin_instance_type(&mut self, generic: &str, args: Vec<ast::Type>) -> ast::Type {
+    pub(in crate::hir) fn builtin_instance_type(
+        &mut self,
+        generic: &str,
+        args: Vec<ast::Type>,
+    ) -> ast::Type {
         let name = match self.request_enum(generic, &args) {
             Some(instance) => instance,
             None => instance_name(generic, &args),
@@ -316,7 +325,10 @@ impl Monomorphizer {
     }
 
     /// The generic (`Option` or `Result`) an instance type belongs to.
-    pub(in crate::hir) fn builtin_generic_of(&self, ty: Option<&ast::Type>) -> Option<(String, Vec<ast::Type>)> {
+    pub(in crate::hir) fn builtin_generic_of(
+        &self,
+        ty: Option<&ast::Type>,
+    ) -> Option<(String, Vec<ast::Type>)> {
         let Some(ast::Type::Named(name)) = ty else {
             return None;
         };
@@ -503,7 +515,12 @@ impl Monomorphizer {
         Some(name)
     }
 
-    pub(in crate::hir) fn instantiate_function(&mut self, instance: String, generic: &str, bindings: Bindings) {
+    pub(in crate::hir) fn instantiate_function(
+        &mut self,
+        instance: String,
+        generic: &str,
+        bindings: Bindings,
+    ) {
         let (params, return_type, mut body, span) = {
             let def = &self.fns[generic];
             (
