@@ -218,19 +218,6 @@ impl SemanticContext {
         }
     }
 
-    /// Types an extern signature may use: exactly what `type_id_to_llvm` lowers.
-    fn is_extern_signature_type(&self, id: crate::types::TypeId) -> bool {
-        use crate::types::PrimitiveType as P;
-        match self.types.resolve(id) {
-            crate::types::TypeKind::Primitive(primitive) => {
-                primitive.int_bits().is_some()
-                    || matches!(primitive, P::Bool | P::F32 | P::F64 | P::Unit)
-            }
-            crate::types::TypeKind::Pointer { .. } => true,
-            _ => false,
-        }
-    }
-
     /// `true` when `id` is, or wraps in an array/`Option`/`Result`, an array of
     /// owned text (LG-003). Struct fields are declaration sites of their own.
     /// Traversal is visited-set bounded, never depth-bounded: no nesting depth
@@ -2318,57 +2305,6 @@ impl SemanticContext {
             }
             // No expression-bearing fields (bound explicitly, see above).
             HirExprKind::OptionNone | HirExprKind::Join { actor_name: _ } | HirExprKind::Yield => {}
-        }
-    }
-
-    /// Apply the frozen UserExtern policy to a foreign call. Frozen language
-    /// metadata is authoritative for safety (UnsafeRequired), arity, argument
-    /// types, and capability. A same-named FFI registry entry is binding
-    /// information only: it must agree with the frozen declaration or the call
-    /// is rejected, and its own safety/arity/policy never replaces the frozen
-    /// policy.
-    fn check_frozen_extern_call(
-        &mut self,
-        callable: &HirCallableSignature,
-        args: &[HirExpr],
-        span: Span,
-    ) {
-        let name = callable.name.as_str();
-        let frozen = crate::ffi::CallableSignature {
-            name: callable.name.clone(),
-            params: callable.params.clone(),
-            return_type: callable.return_type,
-            abi: crate::ffi::CallingConvention::C,
-            safety: crate::ffi::CallableSafety::UnsafeRequired,
-            is_extern: true,
-            is_variadic: callable.is_variadic,
-        };
-        // The HIR Call.callee is a language CallableId whose id-space is
-        // independent of the FFI CallableRegistry, so the registry is consulted
-        // by the frozen extern's NAME only, and only to validate the binding.
-        if let Some((_, binding)) = self.callables.find_by_name(name) {
-            let compatible = binding.is_extern
-                && binding.params == frozen.params
-                && binding.return_type == frozen.return_type
-                && binding.is_variadic == frozen.is_variadic
-                && binding.abi == frozen.abi;
-            if !compatible {
-                self.push_error(
-                    DiagnosticCode::FfiBoundaryViolation,
-                    span,
-                    "semantic_gate.ffi_binding_incompatible",
-                    &[("name", name.to_string())],
-                );
-                return;
-            }
-        }
-        let gate = FfiGatekeeper {
-            types: &self.types,
-            callables: Some(&self.callables),
-            policy: Some(&self.policy),
-        };
-        if let Err(diagnostic) = gate.validate_call(&frozen, args, self.safety_context, span) {
-            self.diagnostics.push(diagnostic);
         }
     }
 
