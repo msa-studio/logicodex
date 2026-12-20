@@ -10,9 +10,7 @@
 // =========================================================================
 
 use crate::ffi::{CallableRegistry, SafetyContext};
-use crate::hir::{
-    HirExpr, HirModule, LoweredModule, SymbolTable,
-};
+use crate::hir::{HirExpr, HirModule, LoweredModule, SymbolTable};
 use crate::span::Diagnostic;
 use crate::types::TypeRegistry;
 use std::collections::HashMap;
@@ -30,12 +28,12 @@ mod ownership;
 mod text;
 mod types;
 mod validated;
-pub use validated::ValidatedHir;
 pub use context::SemanticContext;
 pub use io::IoGate;
-pub use numerics::LpeTypeObservation;
 pub use io::{io_intrinsic_capability, IoCapability, IoGateViolation, IoGrants, TargetClass};
+pub use numerics::LpeTypeObservation;
 pub use ownership::AffineState;
+pub use validated::ValidatedHir;
 
 /// Test-only override that makes every aggregate (`Struct` / `Array`) affine,
 /// so the affine engine stays covered before D8 introduces a real affine type.
