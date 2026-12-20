@@ -618,3 +618,129 @@ impl Monomorphizer {
         Some(ty)
     }
 }
+
+/// Expand every generic function and enum of `program` into concrete items.
+/// A program without generic declarations is returned unchanged.
+pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnostic>> {
+    use ast::Stmt;
+    let mut mono = Monomorphizer {
+        fns: HashMap::new(),
+        enums: builtin_generic_enums(),
+        signatures: HashMap::new(),
+        structs: Default::default(),
+        struct_fields: HashMap::new(),
+        plain_enums: HashMap::new(),
+        io_error_used: false,
+        scalar_fallback: false,
+        instances: Default::default(),
+        enum_instances: HashMap::new(),
+        enum_items: Vec::new(),
+        fn_items: Vec::new(),
+        queue: Default::default(),
+        subst: HashMap::new(),
+        scopes: vec![HashMap::new()],
+        return_type: None,
+        span: Span::unknown(),
+        temp_counter: 0,
+        limit_reported: false,
+        diagnostics: Vec::new(),
+    };
+    let mut kept = Vec::new();
+    for stmt in program.statements {
+        match stmt {
+            Stmt::GenericFunction {
+                name,
+                type_params,
+                params,
+                return_type,
+                body,
+                span,
+            } => {
+                mono.reject_builtin_redeclaration(&name, span);
+                mono.fns.insert(
+                    name,
+                    GenericFnDef {
+                        type_params,
+                        params,
+                        return_type,
+                        body,
+                        span,
+                    },
+                );
+            }
+            Stmt::GenericEnumDecl {
+                name,
+                type_params,
+                variants,
+                span,
+            } => {
+                if mono.reject_builtin_redeclaration(&name, span) {
+                    continue;
+                }
+                mono.enums.insert(
+                    name,
+                    GenericEnumDef {
+                        type_params,
+                        variants,
+                    },
+                );
+            }
+            other => {
+                match &other {
+                    Stmt::Function {
+                        name,
+                        params,
+                        return_type,
+                        span,
+                        ..
+                    } => {
+                        mono.reject_builtin_redeclaration(name, *span);
+                        mono.signatures.insert(
+                            name.clone(),
+                            (
+                                params.iter().map(|p| p.ty.clone()).collect(),
+                                return_type.clone(),
+                            ),
+                        );
+                    }
+                    Stmt::StructDecl { name, fields, .. } => {
+                        mono.reject_builtin_redeclaration(name, Span::unknown());
+                        mono.structs.insert(name.clone());
+                        mono.struct_fields.insert(
+                            name.clone(),
+                            fields
+                                .iter()
+                                .map(|f| (f.name.clone(), f.ty.clone()))
+                                .collect(),
+                        );
+                    }
+                    Stmt::EnumDecl { name, variants } => {
+                        mono.reject_builtin_redeclaration(name, Span::unknown());
+                        mono.plain_enums.insert(name.clone(), variants.clone());
+                    }
+                    _ => {}
+                }
+                kept.push(other);
+            }
+        }
+    }
+    mono.check_generic_declarations();
+    mono.walk_stmts(&mut kept);
+    while let Some((instance, generic, bindings)) = mono.queue.pop_front() {
+        mono.instantiate_function(instance, &generic, bindings);
+    }
+    if !mono.diagnostics.is_empty() {
+        return Err(mono.diagnostics);
+    }
+    let mut statements = Vec::new();
+    if mono.io_error_used {
+        statements.push(ast::Stmt::EnumDecl {
+            name: IO_ERROR.to_string(),
+            variants: IO_ERROR_VARIANTS.iter().map(|v| v.to_string()).collect(),
+        });
+    }
+    statements.extend(mono.enum_items);
+    statements.extend(kept);
+    statements.extend(mono.fn_items);
+    Ok(ast::Program::new(statements))
+}
