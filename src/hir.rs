@@ -390,7 +390,6 @@ impl Monomorphizer {
     }
 
     // ----- declarations --------------------------------------------------
-
     /// GN-1: capacities are never parameters. A generic declaration that is
     /// never instantiated is otherwise unchecked, so its signature types are
     /// validated here: every `STR[N]` needs a literal capacity.
@@ -438,7 +437,6 @@ impl Monomorphizer {
     }
 
     // ----- types ---------------------------------------------------------
-
     fn resolve_type(&mut self, ty: &ast::Type) -> ast::Type {
         let bindings = self.subst.clone();
         self.resolve_with(ty, &bindings)
@@ -609,7 +607,6 @@ impl Monomorphizer {
     }
 
     // ----- instances -----------------------------------------------------
-
     /// Reserve an instance name. `false` means the GN-6 limit was hit and the
     /// instance must not be created.
     fn reserve_instance(&mut self, name: &str) -> bool {
@@ -763,7 +760,6 @@ impl Monomorphizer {
     }
 
     // ----- statements ----------------------------------------------------
-
     fn walk_block(&mut self, stmts: &mut Vec<ast::Stmt>) {
         self.scopes.push(HashMap::new());
         self.walk_stmts(stmts);
@@ -1079,7 +1075,6 @@ impl Monomorphizer {
     }
 
     // ----- expressions ---------------------------------------------------
-
     fn walk_exprs(&mut self, exprs: &mut [ast::Expr]) {
         for expr in exprs {
             self.walk_expr(expr, None);
