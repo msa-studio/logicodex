@@ -864,3 +864,24 @@ impl Monomorphizer {
         ))
     }
 }
+
+/// The existing reserved-prefix diagnostic (`__ldx_`), shared by functions
+/// (module lowering) and by locals, parameters and match bindings (A12-2.3).
+fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
+    catalog_diagnostic(
+        DiagnosticCode::ParserUnsupportedFeature,
+        span,
+        "hir.reserved_prefix",
+        &[("name", name.to_string())],
+    )
+}
+
+/// An error diagnostic whose bilingual message comes from the NR-3 catalog.
+fn catalog_diagnostic(
+    code: DiagnosticCode,
+    span: Span,
+    id: &'static str,
+    fields: &[(&'static str, String)],
+) -> Diagnostic {
+    Diagnostic::from_catalog(code, Severity::Error, id, fields.to_vec(), span)
+}
