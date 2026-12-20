@@ -13,6 +13,7 @@
 /src/ast.rs @mymsa
 /src/semantic.rs @mymsa
 /src/semantic_gate.rs @mymsa
+/src/semantic_gate/ @mymsa
 /src/types.rs @mymsa
 /src/types/ @mymsa
 /src/abi.rs @mymsa
