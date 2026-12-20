@@ -1018,3 +1018,215 @@ fn library_sources_do_not_use_clap() {
 fn is_ident_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
+
+/// MOD-01h: `semantic_gate` is sealed. Its direct child modules are private
+/// wiring; code outside `src/semantic_gate.rs` and `src/semantic_gate/**` may
+/// only use what the gate re-exports (e.g. `ValidatedHir`).
+const SEALED_MODULE: &str = "semantic_gate";
+
+fn sealed_internal(src: &Path, path: &Path) -> bool {
+    path == src.join("semantic_gate.rs") || path.starts_with(src.join("semantic_gate"))
+}
+
+/// Direct file children of the sealed module: `mod X;` declarations plus the
+/// files and directories under `src/semantic_gate/`.
+fn sealed_children(src: &Path) -> Result<BTreeSet<String>, String> {
+    let gate = src.join("semantic_gate.rs");
+    let masked = mask(&fs::read_to_string(&gate).map_err(|e| format!("{}: {e}", gate.display()))?)?;
+    let mut out: BTreeSet<String> = file_mods(&masked)?.into_iter().map(|m| m.name).collect();
+    if let Ok(dir) = fs::read_dir(src.join("semantic_gate")) {
+        for entry in dir {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if let Some(stem) = path.file_stem() {
+                out.insert(stem.to_string_lossy().to_string());
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Expand the path (or `use` tree) starting at `*i` into full segment paths.
+fn path_tree(b: &[u8], masked: &str, i: &mut usize, prefix: &[String], out: &mut Vec<Vec<String>>) {
+    let mut path = prefix.to_vec();
+    let skip_ws = |i: &mut usize| {
+        while b.get(*i).is_some_and(u8::is_ascii_whitespace) {
+            *i += 1;
+        }
+    };
+    loop {
+        skip_ws(i);
+        if !b.get(*i).is_some_and(|&c| is_ident(c)) {
+            break;
+        }
+        let end = (*i..b.len()).find(|&k| !is_ident(b[k])).unwrap_or(b.len());
+        let seg = &masked[*i..end];
+        *i = end;
+        if seg == "use" {
+            // `use ::path` is a leading `::`, not the path `use::path`.
+            break;
+        }
+        path.push(seg.to_string());
+        skip_ws(i);
+        if !masked[*i..].starts_with("::") {
+            break;
+        }
+        *i += 2;
+        skip_ws(i);
+        if b.get(*i) == Some(&b'{') {
+            *i += 1;
+            while *i < b.len() {
+                skip_ws(i);
+                match b.get(*i) {
+                    Some(b'}') => {
+                        *i += 1;
+                        break;
+                    }
+                    Some(b',') => *i += 1,
+                    _ => {
+                        let before = *i;
+                        path_tree(b, masked, i, &path, out);
+                        if *i == before {
+                            *i += 1;
+                        }
+                    }
+                }
+            }
+            return;
+        }
+    }
+    if path.len() > prefix.len() {
+        out.push(path);
+    }
+}
+
+/// Sealed child modules referenced by one source, as `semantic_gate::CHILD`
+/// strings. `crate`/`logicodex`/`self`/`super` roots are stripped, so every
+/// spelling that can resolve to the gate at the crate root is caught; the
+/// remainder must then start with `semantic_gate::CHILD`.
+fn sealed_refs(src_text: &str, children: &BTreeSet<String>) -> Result<BTreeSet<String>, String> {
+    let masked = mask(src_text)?;
+    let b = masked.as_bytes();
+    let mut paths = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if is_ident(b[i]) {
+            path_tree(b, &masked, &mut i, &[], &mut paths);
+        } else {
+            i += 1;
+        }
+    }
+    let mut found = BTreeSet::new();
+    for path in paths {
+        let mut rest = &path[..];
+        while rest.len() > 1 && matches!(rest[0].as_str(), "crate" | "logicodex" | "self" | "super")
+        {
+            rest = &rest[1..];
+        }
+        if rest.len() >= 2 && rest[0] == SEALED_MODULE && children.contains(&rest[1]) {
+            found.insert(format!("{SEALED_MODULE}::{}", rest[1]));
+        }
+    }
+    Ok(found)
+}
+
+#[test]
+fn sealed_semantic_gate_children_are_not_referenced_outside_the_gate() {
+    let src = root().join("src");
+    let children = sealed_children(&src).unwrap();
+    assert!(
+        children.contains("validated"),
+        "sealed child discovery found {children:?}"
+    );
+    let mut files = Vec::new();
+    rs_files(&src, &mut files);
+    rs_files(&root().join("tests"), &mut files);
+    let mut offenders = Vec::new();
+    for path in files {
+        if sealed_internal(&src, &path) {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        let refs =
+            sealed_refs(&text, &children).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if !refs.is_empty() {
+            offenders.push(format!(
+                "{}: {refs:?}",
+                path.strip_prefix(root()).unwrap().display()
+            ));
+        }
+    }
+    assert!(
+        offenders.is_empty(),
+        "sealed semantic_gate children referenced outside the gate: {offenders:#?}"
+    );
+}
+
+fn sealed(src: &str) -> BTreeSet<String> {
+    let children: BTreeSet<String> = ["validated".to_string()].into();
+    sealed_refs(src, &children).unwrap()
+}
+
+#[test]
+fn sealed_rejects_direct_child_paths() {
+    let want: BTreeSet<String> = ["semantic_gate::validated".to_string()].into();
+    assert_eq!(sealed("use crate::semantic_gate::validated::X;"), want);
+    assert_eq!(
+        sealed("let _ = logicodex::semantic_gate::validated::f();"),
+        want
+    );
+    assert_eq!(sealed("use ::logicodex::semantic_gate :: validated;"), want);
+    assert_eq!(sealed("use semantic_gate::validated::X;"), want);
+}
+
+#[test]
+fn sealed_rejects_grouped_imports() {
+    let want: BTreeSet<String> = ["semantic_gate::validated".to_string()].into();
+    assert_eq!(
+        sealed("use crate::semantic_gate::{validated, ValidatedHir};"),
+        want
+    );
+    assert_eq!(
+        sealed("use crate::{b, semantic_gate::{validated::X, SemanticContext}};"),
+        want
+    );
+    assert_eq!(
+        sealed("use logicodex::semantic_gate::{self, validated::{X, Y}};"),
+        want
+    );
+}
+
+#[test]
+fn sealed_rejects_self_and_super_forms() {
+    let want: BTreeSet<String> = ["semantic_gate::validated".to_string()].into();
+    assert_eq!(sealed("use self::semantic_gate::validated::X;"), want);
+    assert_eq!(sealed("use super::semantic_gate::validated::X;"), want);
+    assert_eq!(
+        sealed("use super::super::semantic_gate::{validated};"),
+        want
+    );
+    assert_eq!(
+        sealed("mod t { use super::{semantic_gate::validated::X}; }"),
+        want
+    );
+}
+
+#[test]
+fn sealed_allows_reexports_comments_and_internal_files() {
+    let ok = "use crate::semantic_gate::ValidatedHir;\n\
+              use crate::semantic_gate::{SemanticContext, ValidatedHir};\n\
+              use logicodex::semantic_gate;\n\
+              use crate::semantic_gate::{self};\n\
+              // use crate::semantic_gate::validated::X;\n\
+              let s = \"crate::semantic_gate::validated\";\n\
+              use crate::other::validated::X;";
+    assert!(sealed(ok).is_empty());
+    let src = Path::new("/p/src");
+    assert!(sealed_internal(src, &src.join("semantic_gate.rs")));
+    assert!(sealed_internal(
+        src,
+        &src.join("semantic_gate/validated.rs")
+    ));
+    assert!(sealed_internal(src, &src.join("semantic_gate/deep/mod.rs")));
+    assert!(!sealed_internal(src, &src.join("semantic_gate_extra.rs")));
+    assert!(!sealed_internal(src, &src.join("driver.rs")));
+}
