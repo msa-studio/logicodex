@@ -1,0 +1,221 @@
+impl SemanticContext {
+    /// Typing of `array_len(a)` (AR-3): exactly one argument that is a local
+    /// fixed array whose elements are not owned text (FUT-29 keeps text
+    /// element arrays rejected). The length is the compile-time constant `N`.
+    fn check_array_len(&mut self, args: &[HirExpr], span: Span) {
+        if args.len() != 1 {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.function_argument_count_mismatch",
+                &[
+                    ("name", "array_len".to_string()),
+                    ("expected", "1".to_string()),
+                    ("got", args.len().to_string()),
+                ],
+            );
+            return;
+        }
+        let arg = &args[0];
+        if self.is_unknown_type(arg.ty.id) {
+            return;
+        }
+        if !self.is_supported_index_base(arg) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                arg.span,
+                "semantic_gate.index_base_not_local_array",
+                &[("base", self.type_label(arg.ty.id))],
+            );
+            return;
+        }
+        if let crate::types::TypeKind::Array { element, .. } = self.types.resolve(arg.ty.id) {
+            if self.text_capacity(*element).is_some() {
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    arg.span,
+                    "semantic_gate.function_argument_type_mismatch",
+                    &[
+                        ("name", "array_len".to_string()),
+                        ("position", "1".to_string()),
+                        ("expected", label::FIXED_ARRAY_NON_TEXT.to_string()),
+                        ("actual", self.type_label(arg.ty.id)),
+                    ],
+                );
+            }
+        }
+    }
+
+    fn check_index_expression(&mut self, base: &HirExpr, index: &HirExpr, span: Span) {
+        // An unknown base or index type must never reach codegen: lowering
+        // reports the root cause, and the gate refuses what slips through.
+        if self.is_unknown_type(base.ty.id) || self.is_unknown_type(index.ty.id) {
+            self.push_error(
+                DiagnosticCode::UnknownType,
+                span,
+                "semantic_gate.array_index_type_unknown",
+                &[],
+            );
+            return;
+        }
+
+        if !self.is_supported_index_base(base) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.index_base_not_local_array",
+                &[("base", self.type_label(base.ty.id))],
+            );
+        }
+
+        if !self.is_integer_type(index.ty.id) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.array_index_not_integer",
+                &[("index", self.type_label(index.ty.id))],
+            );
+        }
+
+        self.check_constant_index_bounds(base, index, span);
+
+        // LG-006: an index that is not an integer literal needs the runtime bounds guard.
+        if !matches!(
+            index.kind,
+            HirExprKind::Literal(LiteralAst::Integer(_) | LiteralAst::TypedInteger { .. })
+        ) {
+            self.check_target_runtime_failure(
+                "semantic_gate.dynamic_index_unavailable_on_target",
+                span,
+                &[],
+            );
+        }
+    }
+
+    /// Reject a constant fixed-array index outside `[0, len)`.
+    fn check_constant_index_bounds(&mut self, base: &HirExpr, index: &HirExpr, span: Span) {
+        let crate::types::TypeKind::Array { len, .. } = self.types.resolve(base.ty.id) else {
+            return;
+        };
+        let len = *len;
+        let Some(value) = Self::fold_constant_index(index) else {
+            return;
+        };
+        if value >= 0 && (value as u128) < len as u128 {
+            return;
+        }
+        self.push_error(
+            DiagnosticCode::IndexOutOfBounds,
+            span,
+            "semantic_gate.array_index_out_of_bounds",
+            &[("value", value.to_string()), ("len", len.to_string())],
+        );
+    }
+
+    /// Fold the integer-constant index forms the HIR can express: integer
+    /// literals, unary negation, and checked `+ - *` over folded operands.
+    /// A result outside i64 is not folded (runtime wraps; the dynamic guard
+    /// covers it), so folding never disagrees with runtime semantics.
+    fn fold_constant_index(expr: &HirExpr) -> Option<i64> {
+        match &expr.kind {
+            HirExprKind::Literal(LiteralAst::Integer(value)) => Some(*value),
+            HirExprKind::Unary {
+                op: crate::hir::UnaryOpAst::Negate,
+                expr: inner,
+            } => Self::fold_constant_index(inner)?.checked_neg(),
+            HirExprKind::Binary { left, op, right } => {
+                let left = Self::fold_constant_index(left)?;
+                let right = Self::fold_constant_index(right)?;
+                match op {
+                    BinaryOpAst::Add => left.checked_add(right),
+                    BinaryOpAst::Sub => left.checked_sub(right),
+                    BinaryOpAst::Mul => left.checked_mul(right),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn is_supported_index_base(&self, base: &HirExpr) -> bool {
+        matches!(base.kind, HirExprKind::Local(_))
+            && matches!(
+                self.types.resolve(base.ty.id),
+                crate::types::TypeKind::Array { .. }
+            )
+    }
+
+    /// Element checks of an array literal (shared by the initializer position
+    /// and the rejected positions).
+    fn check_array_literal(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
+        let HirExprKind::ArrayLiteral { elements } = &expr.kind else {
+            return;
+        };
+        for element in elements {
+            // A nested literal stays inside the permitted initializer context.
+            if matches!(element.kind, HirExprKind::ArrayLiteral { .. }) {
+                self.check_array_literal(element, signatures);
+            } else {
+                self.check_expression(element, signatures);
+            }
+        }
+        self.check_array_literal_elements(elements, expr.span);
+        // An array literal stores its affine elements: that moves them.
+        let mut moved = Vec::new();
+        for element in elements {
+            if self.is_affine_type(element.ty.id) {
+                self.consume_sequential(element, &mut moved);
+            }
+        }
+    }
+
+    fn check_array_literal_elements(&mut self, elements: &[HirExpr], _span: Span) {
+        // A literal-polymorphic element takes the type of the others (Rule A), so
+        // a leading one defers to the first non-literal integer element.
+        let Some(first) = elements
+            .iter()
+            .find(|element| !self.is_unknown_type(self.expression_effective_type(element)))
+        else {
+            return;
+        };
+        let expected = if self.is_literal_polymorphic(first) {
+            elements
+                .iter()
+                .find(|element| {
+                    !self.is_literal_polymorphic(element)
+                        && self.is_integer_type(self.expression_effective_type(element))
+                })
+                .unwrap_or(first)
+        } else {
+            first
+        };
+        let expected = self.expression_effective_type(expected);
+
+        for (idx, element) in elements.iter().enumerate() {
+            let actual = self.expression_effective_type(element);
+            if self.is_unknown_type(actual) {
+                continue;
+            }
+
+            if self.is_integer_type(expected) && self.is_literal_polymorphic(element) {
+                self.check_lpe_literals(element, expected, false);
+            } else if self.is_integer_type(expected)
+                && self.is_integer_type(actual)
+                && !self.types.is_equivalent(expected, actual)
+            {
+                self.push_implicit_integer_conversion(expected, actual, element.span);
+            } else if !self.types_compatible(expected, actual) {
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    element.span,
+                    "semantic_gate.array_literal_element_mismatch",
+                    &[
+                        ("position", (idx + 1).to_string()),
+                        ("expected", self.type_label(expected)),
+                        ("actual", self.type_label(actual)),
+                    ],
+                );
+            }
+        }
+    }
+}
