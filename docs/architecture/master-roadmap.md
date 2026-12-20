@@ -5,8 +5,9 @@ Owner: Mohamad Supardi Abdul (Chief Architect, MSA Studio)
 Recorded: 2026-11-27
 Amended: 2026-12-01 (Addendum 01, [`master-roadmap-addendum-01.md`](master-roadmap-addendum-01.md))
 Amended: 2026-12-17 (Addendum 02, LEX-BC placement, [`master-roadmap-addendum-02.md`](master-roadmap-addendum-02.md))
+Amended: 2026-12-19 (Addendum 03, Stage H Enterprise Engineering placement, [`master-roadmap-addendum-03.md`](master-roadmap-addendum-03.md))
 Baseline: `origin/main` at `1c51c2c` (merge of PR #117, CPB-2S and Stage A closed)
-Scope: Logicodex Community compiler, standard library, tooling and runtime profiles
+Scope: Logicodex Community compiler, standard library, tooling and runtime profiles (Stages A–G); Stage H Enterprise Engineering placement (Addendum 03)
 
 ## 1. Purpose
 
@@ -44,8 +45,7 @@ Rules:
    `current-authority.md` names it and its RFC is approved.
 2. A stage may not be declared closed from a local branch, an unmerged pull
    request, or a demo alone (see section 8).
-3. Enterprise / Assurance work is outside this roadmap and remains in its
-   separate private repository. No Community stage depends on it.
+3. Assurance work — tool qualification artifacts, auditor-facing evidence packages, conformity and certification determinations, and customer-specific assurance policy — is outside this roadmap and remains in its separate private repository. Stage H (Enterprise Engineering) is placed in this roadmap; the edition, licensing and commercial model of its deliverables are reserved for a separate owner decision. No Stage A–G deliverable depends on Stage H or on Assurance work.
 
 ## 3. Current position
 
@@ -135,7 +135,7 @@ update process; until then, its three items are CPB-2S.
 | ROADMAP_v2 Phase 3 (runtime), networking, WASM | E |
 | ROADMAP_v2 Phase 4 (platforms) | F |
 | LIM-5, ROADMAP_v2 Phase 5 (production) | G |
-| LIM-3 (LDB bytecode / VM), LIM-4 (native backend) | H |
+| LIM-3 (LDB bytecode / VM), LIM-4 (native backend), MEL (LDX Measurement & Evidence Layer) | H |
 
 ## 6. Stages
 
@@ -148,7 +148,7 @@ update process; until then, its three items are CPB-2S.
 | E | Runtime & Web | Pre-stable | `0.x.y` (minor bump per capability) |
 | F | Platform Qualification | Pre-stable | `0.x.y` (minor bump per capability) |
 | G | Production Community Compiler | RC, then Stable | `1.0.0-rc.n`, then `1.0.0` |
-| H | Backend Independence | Post-stable | `1.x`; `2.0.0` only for breaking API change |
+| H | Enterprise Engineering — Backend Independence and Measurement Infrastructure | Post-stable | `1.x`; `2.0.0` only for breaking API change |
 
 Each stage below lists goal, scope, entry gate, exit proof and non-goals. The
 exit proof is the functional demonstration; closure also requires the full
@@ -388,16 +388,19 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
 - **Non-goals:** alternative backends; identical binaries across different
   host operating systems.
 
-### Stage H — Backend Independence *(post-stable, separately authorized)*
+### Stage H — Enterprise Engineering: Backend Independence and Measurement Infrastructure *(post-stable, separately authorized)*
 
-- **Scope:** LIM-3 Logicodex bytecode (LDB), verifier and VM with sandboxed,
-  deterministic execution; LIM-4 independent native backend. LLVM remains the
-  optimized production backend.
+- **Goal:** backend independence and a backend-independent measurement and evidence infrastructure, without changing Core language semantics. Stages A–G remain the primary development roadmap for the Logicodex Core language and toolchain.
+- **Scope:**
+  - LIM-3 Logicodex bytecode (LDB), verifier and VM with sandboxed, deterministic execution;
+  - LIM-4 independent native backend;
+  - LLVM remains the optimized production backend;
+  - **LDX Measurement & Evidence Layer (MEL):** a lean, modular, backend-independent infrastructure for objective measurement of software and execution parameters; defined measurement methods and parameter specifications; reproducible measurement records and evidence; evidence integrity, traceability and provenance; and extensible measurement adapters across supported backends.
+- **MEL boundary:** MEL is strictly limited to measurement and evidence generation. It does not determine conformity, safety, quality, risk acceptance or certification outcomes.
+- **Invariants:** `semantic_gate` remains the sole Meaning Authority; canonical HIR remains the shared semantic representation; Enterprise capabilities preserve Core language compatibility; no mandatory runtime is introduced; existing licensing arrangements are unchanged.
 - **Entry gate:** Stage G closed and a dedicated architecture RFC approved.
-- **Exit proof:** a common conformance suite producing matching observable
-  behavior through LLVM, the VM and the native backend.
-- **Non-goals:** removing LLVM. Stage H does not block Logicodex being
-  production-grade.
+- **Exit proof:** a common conformance suite producing matching observable behavior through LLVM, the VM and the native backend. The MEL exit proof is defined by the Stage H architecture RFC.
+- **Non-goals:** removing LLVM; a mandatory runtime; conformity, safety, quality, risk-acceptance or certification determinations; any change to Core semantics. Stage H does not block Logicodex being production-grade.
 
 ## 7. Cross-stage tracks
 
@@ -435,8 +438,7 @@ This track is roadmap direction only and authorizes no implementation.
 
 ### 7.2 Community and Assurance boundary
 
-The Assurance / Enterprise edition remains separate and private. To avoid
-duplicated work and to keep Community trustworthy on its own:
+The Assurance edition remains separate and private. Stage H Enterprise Engineering (section 6) is a roadmap stage, not the Assurance edition: MEL produces measurements and evidence only, and every conformity, safety, quality, risk-acceptance or certification determination stays on the Assurance side of this boundary.
 
 | Belongs to Community | Belongs to Assurance |
 |---|---|
@@ -493,6 +495,7 @@ LEX-BC and NCL-BC deliverables are qualified at their own closure and count as a
 | Windows, macOS, ARM64, RISC-V | — | — | — | — | — | ✓ | ✓ | ✓ |
 | Full self-hosting, package registry | — | — | — | — | — | — | ✓ | ✓ |
 | Independent VM and native backend | — | — | — | — | — | — | — | ✓ |
+| LDX Measurement & Evidence Layer (MEL) | — | — | — | — | — | — | — | ✓ |
 | Fuzzing and dictionary identity evidence (V1, V2) | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Verified C binding layout, boundary checks, FFI policy model (V3) | — | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Formal core semantics and differential execution (V4, V5) | — | — | — | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -531,6 +534,7 @@ LEX-BC and NCL-BC deliverables are qualified at their own closure and count as a
 19. LEX-BC (language expressiveness) is a permanent inter-stage milestone after MOD-BC and before NCL-BC and Stage C. Its P0 scope is hard-capped and selected after LEX-00 on the post-MOD-14 tree. Scope candidates are drawn from the FUT register, not from a parallel catalogue.
 20. NCL-BC (native core library qualification) follows LEX-BC and precedes Stage C. Small native libraries written during LEX-BC are reference workloads, not frozen production APIs.
 21. Confirmed correctness defects in closed stages are repaired through bounded owner-authorized fixes with targeted revalidation. Stage B stays closed, and its general audit is not reopened.
+22. Stage H is repositioned as Enterprise Engineering — Backend Independence and Measurement Infrastructure (owner directive `OD-STAGE-H-ENTERPRISE-01`, 2026-12-19). It retains LIM-3, LIM-4 and LLVM as the optimized production backend, and adds the LDX Measurement & Evidence Layer (MEL), limited to measurement and evidence generation. Placement only: implementation, architecture selection, procurement and qualification remain deferred to Stage H authorization; licensing, edition and commercial model are reserved for a separate owner decision.
 
 ### 10.1 Considered and not adopted as stated
 
