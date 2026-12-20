@@ -34,6 +34,8 @@ pub use validated::ValidatedHir;
 use context::SemanticContext;
 use io::IoGate;
 use numerics::LpeTypeObservation;
+pub use io::{io_intrinsic_capability, IoCapability, IoGateViolation, IoGrants, TargetClass};
+pub use ownership::AffineState;
 
 /// Test-only override that makes every aggregate (`Struct` / `Array`) affine,
 /// so the affine engine stays covered before D8 introduces a real affine type.
