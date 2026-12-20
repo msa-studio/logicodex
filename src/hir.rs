@@ -36,6 +36,7 @@ pub use model::{
     StmtAst, StructDeclAst, TestSelection, TypeAst, UnaryOpAst, VisibilityAst,
 };
 pub use symbols::{LocalId, SymbolId, SymbolTable};
+pub use walk::monomorphize;
 
 use builtins::*;
 #[cfg(test)]
