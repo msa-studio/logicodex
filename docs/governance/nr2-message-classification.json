@@ -11,8 +11,16 @@
   "src/hir.rs",
   "src/hir/builtins.rs",
   "src/hir/context.rs",
+  "src/hir/lowering/callables.rs",
+  "src/hir/lowering/expressions.rs",
+  "src/hir/lowering/generics.rs",
+  "src/hir/lowering/matching.rs",
+  "src/hir/lowering/mod.rs",
+  "src/hir/lowering/module.rs",
+  "src/hir/lowering/statements.rs",
   "src/hir/model.rs",
   "src/hir/symbols.rs",
+  "src/hir/walk.rs",
   "src/parser.rs",
   "src/parser/cursor.rs",
   "src/parser/declarations.rs",
@@ -5787,10 +5795,10 @@
    "key": "hir.call_returns_wrong_enum"
   },
   {
-   "file": "src/hir.rs",
-   "line": 455,
+   "file": "src/hir/lowering/module.rs",
+   "line": 266,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
     "key": "semantic_gate.duplicate_function_definition",
     "ordinal": 1
@@ -5800,10 +5808,10 @@
    "key": "semantic_gate.duplicate_function_definition"
   },
   {
-   "file": "src/hir.rs",
-   "line": 574,
+   "file": "src/hir/lowering/module.rs",
+   "line": 385,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/module.rs",
     "function": "lower_module_program_with_metadata",
     "key": "hir.module_unsupported_construct",
     "ordinal": 1
@@ -5813,10 +5821,10 @@
    "key": "hir.module_unsupported_construct"
   },
   {
-   "file": "src/hir.rs",
-   "line": 828,
+   "file": "src/hir/lowering/module.rs",
+   "line": 639,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
     "key": "hir.callable_metadata_incomplete",
     "ordinal": 1
@@ -5826,10 +5834,10 @@
    "key": "hir.callable_metadata_incomplete"
   },
   {
-   "file": "src/hir.rs",
-   "line": 858,
+   "file": "src/hir/lowering/module.rs",
+   "line": 669,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
     "key": "hir.callable_prepass_identity_missing",
     "ordinal": 1
@@ -5839,10 +5847,10 @@
    "key": "hir.callable_prepass_identity_missing"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1884,
+   "file": "src/hir/lowering/statements.rs",
+   "line": 118,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/statements.rs",
     "function": "check_channel_annotation",
     "key": "hir.channel_message_type_unsupported",
     "ordinal": 1
@@ -5852,10 +5860,10 @@
    "key": "hir.channel_message_type_unsupported"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1105,
+   "file": "src/hir/lowering/callables.rs",
+   "line": 214,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/callables.rs",
     "function": "lower_channel_ref",
     "key": "hir.cross_actor_channel_capture",
     "ordinal": 1
@@ -5865,10 +5873,10 @@
    "key": "hir.cross_actor_channel_capture"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1142,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 35,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.name_not_found",
     "ordinal": 1
@@ -5878,10 +5886,10 @@
    "key": "hir.name_not_found"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1211,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 104,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.function_not_found",
     "ordinal": 1
@@ -5891,10 +5899,10 @@
    "key": "hir.function_not_found"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1219,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 112,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.dynamic_callee_unsupported",
     "ordinal": 1
@@ -5904,10 +5912,10 @@
    "key": "hir.dynamic_callee_unsupported"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1258,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 151,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.qualified_function_not_found",
     "ordinal": 1
@@ -5917,10 +5925,10 @@
    "key": "hir.qualified_function_not_found"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1274,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 167,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.qualified_function_private",
     "ordinal": 1
@@ -5930,10 +5938,10 @@
    "key": "hir.qualified_function_private"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1361,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 254,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.enum_variant_not_found",
     "ordinal": 1
@@ -5943,10 +5951,10 @@
    "key": "hir.enum_variant_not_found"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1468,
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 361,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/expressions.rs",
     "function": "lower_expr",
     "key": "hir.actor_not_defined",
     "ordinal": 1
@@ -5956,10 +5964,10 @@
    "key": "hir.actor_not_defined"
   },
   {
-   "file": "src/hir.rs",
-   "line": 1570,
+   "file": "src/hir/lowering/module.rs",
+   "line": 808,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
     "key": "hir.type_not_found",
     "ordinal": 1
@@ -5969,10 +5977,10 @@
    "key": "hir.type_not_found"
   },
   {
-   "file": "src/hir.rs",
-   "line": 2718,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 770,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "reserved_prefix_diagnostic",
     "key": "hir.reserved_prefix",
     "ordinal": 1
@@ -5982,10 +5990,10 @@
    "key": "hir.reserved_prefix"
   },
   {
-   "file": "src/hir.rs",
-   "line": 2768,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 102,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "reject_builtin_redeclaration",
     "key": "hir.builtin_redeclared",
     "ordinal": 1
@@ -5995,10 +6003,10 @@
    "key": "hir.builtin_redeclared"
   },
   {
-   "file": "src/hir.rs",
-   "line": 2887,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 220,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "check_generic_declarations",
     "key": "hir.generic_capacity_parameter",
     "ordinal": 1
@@ -6008,10 +6016,10 @@
    "key": "hir.generic_capacity_parameter"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3077,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 415,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "reserve_instance",
     "key": "hir.generic_instance_limit",
     "ordinal": 1
@@ -6021,10 +6029,10 @@
    "key": "hir.generic_instance_limit"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3108,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 446,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "request_enum",
     "key": "hir.generic_not_generic",
     "ordinal": 1
@@ -6034,10 +6042,10 @@
    "key": "hir.generic_not_generic"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3119,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 457,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "request_enum",
     "key": "hir.generic_type_argument_count",
     "ordinal": 1
@@ -6047,10 +6055,10 @@
    "key": "hir.generic_type_argument_count"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3424,
+   "file": "src/hir/walk.rs",
+   "line": 215,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/walk.rs",
     "function": "walk_match",
     "key": "hir.generic_type_not_inferred",
     "ordinal": 1
@@ -6060,10 +6068,10 @@
    "key": "hir.generic_type_not_inferred"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3454,
+   "file": "src/hir/walk.rs",
+   "line": 245,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/walk.rs",
     "function": "walk_match",
     "key": "hir.generic_unknown_variant",
     "ordinal": 1
@@ -6073,10 +6081,10 @@
    "key": "hir.generic_unknown_variant"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3478,
+   "file": "src/hir/walk.rs",
+   "line": 269,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/walk.rs",
     "function": "walk_match",
     "key": "hir.generic_variant_payload_arity",
     "ordinal": 1
@@ -6086,10 +6094,10 @@
    "key": "hir.generic_variant_payload_arity"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3504,
+   "file": "src/hir/walk.rs",
+   "line": 295,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/walk.rs",
     "function": "walk_match",
     "key": "hir.generic_pattern_unsupported",
     "ordinal": 1
@@ -6099,10 +6107,10 @@
    "key": "hir.generic_pattern_unsupported"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3613,
+   "file": "src/hir/walk.rs",
+   "line": 403,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/walk.rs",
     "function": "walk_expr",
     "key": "ice",
     "ordinal": 1,
@@ -6113,10 +6121,10 @@
    "key": "ice"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3783,
+   "file": "src/hir/walk.rs",
+   "line": 573,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/walk.rs",
     "function": "walk_builtin_constructor",
     "key": "hir.generic_type_not_inferred",
     "ordinal": 1
@@ -6126,10 +6134,10 @@
    "key": "hir.generic_type_not_inferred"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3858,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 586,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
     "key": "hir.generic_type_mismatch",
     "ordinal": 1
@@ -6139,10 +6147,10 @@
    "key": "hir.generic_type_mismatch"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3876,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 604,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
     "key": "hir.generic_type_not_inferred",
     "ordinal": 1
@@ -6152,10 +6160,10 @@
    "key": "hir.generic_type_not_inferred"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3909,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 637,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "construct",
     "key": "hir.generic_unknown_variant",
     "ordinal": 1
@@ -6165,10 +6173,10 @@
    "key": "hir.generic_unknown_variant"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3921,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 649,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "construct",
     "key": "hir.generic_variant_payload_arity",
     "ordinal": 1
@@ -6178,10 +6186,10 @@
    "key": "hir.generic_variant_payload_arity"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3970,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 698,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "construct",
     "key": "hir.generic_type_mismatch",
     "ordinal": 1
@@ -6191,10 +6199,10 @@
    "key": "hir.generic_type_mismatch"
   },
   {
-   "file": "src/hir.rs",
-   "line": 3988,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 716,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "construct",
     "key": "hir.generic_type_not_inferred",
     "ordinal": 1
@@ -6204,10 +6212,10 @@
    "key": "hir.generic_type_not_inferred"
   },
   {
-   "file": "src/hir.rs",
-   "line": 4014,
+   "file": "src/hir/lowering/generics.rs",
+   "line": 742,
    "anchor": {
-    "file": "src/hir.rs",
+    "file": "src/hir/lowering/generics.rs",
     "function": "construct",
     "key": "hir.generic_payload_unsupported",
     "ordinal": 1
