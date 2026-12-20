@@ -1,8 +1,8 @@
+use super::context::SemanticContext;
+use super::metadata::CallableSignatures;
 use crate::hir::{HirBlock, HirCallableKind, HirCallableValueUse, HirExpr, HirExprKind, HirStmt};
 use crate::span::{DiagnosticCode, Span};
 use crate::types::CallableId;
-use super::context::SemanticContext;
-use super::metadata::CallableSignatures;
 
 impl SemanticContext {
     pub(super) fn check_callable_references_in_block(

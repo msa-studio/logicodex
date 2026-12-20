@@ -1,12 +1,12 @@
-use crate::ffi::SafetyContext;
-use crate::hir::{HirBlock, HirCallableKind, HirExpr, HirExprKind, HirStmt, LiteralAst};
-use crate::messages::label;
-use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use super::context::SemanticContext;
 use super::io::io_intrinsic_capability;
 use super::metadata::CallableSignatures;
 use super::ownership::{AffineState, AffineStates};
 use super::text::text_intrinsic_spec;
+use crate::ffi::SafetyContext;
+use crate::hir::{HirBlock, HirCallableKind, HirExpr, HirExprKind, HirStmt, LiteralAst};
+use crate::messages::label;
+use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 
 /// Internal reachability result of the affine-state analysis only. It does not
 /// influence semantic/type checking. `breaks`/`continues` carry the affine
@@ -116,7 +116,11 @@ impl SemanticContext {
         self.types_compatible(expected, self.expression_effective_type(expr))
     }
 
-    pub(super) fn check_block(&mut self, block: &HirBlock, signatures: &CallableSignatures) -> AffineFlow {
+    pub(super) fn check_block(
+        &mut self,
+        block: &HirBlock,
+        signatures: &CallableSignatures,
+    ) -> AffineFlow {
         let mut flow = AffineFlow::default();
         for stmt in &block.statements {
             if flow.terminated {

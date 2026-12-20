@@ -1,6 +1,6 @@
+use super::context::SemanticContext;
 use crate::hir::{HirExpr, HirExprKind};
 use crate::span::{DiagnosticCode, Span};
-use super::context::SemanticContext;
 
 /// Coarse target classification used only by the I/O gate. Computed in
 /// `main.rs` from the real LLVM target triple, never from host `cfg!`.

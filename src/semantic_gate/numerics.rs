@@ -1,8 +1,8 @@
+use super::context::SemanticContext;
+use super::record_lpe_type;
 use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};
 use crate::messages::label;
 use crate::span::{DiagnosticCode, Span};
-use super::context::SemanticContext;
-use super::record_lpe_type;
 
 /// One literal-polymorphic node: the type the gate assigned it (Rule A) and
 /// the type HIR stamped on it. They must be equal (A26b3-2 §4).
@@ -58,7 +58,12 @@ impl SemanticContext {
     /// against the integer type `id` it took. A negation directly over a literal
     /// is folded first, so `-128` is checked as `-128`. Folded constant results
     /// are not checked (A26b3-1 Rule A item 6).
-    pub(super) fn check_lpe_literals(&mut self, expr: &HirExpr, id: crate::types::TypeId, negated: bool) {
+    pub(super) fn check_lpe_literals(
+        &mut self,
+        expr: &HirExpr,
+        id: crate::types::TypeId,
+        negated: bool,
+    ) {
         match &expr.kind {
             HirExprKind::Literal(LiteralAst::Integer(value)) => {
                 record_lpe_type(id, expr);
@@ -99,7 +104,12 @@ impl SemanticContext {
         );
     }
 
-    pub(super) fn check_integer_literal_fits(&mut self, value: i128, id: crate::types::TypeId, span: Span) {
+    pub(super) fn check_integer_literal_fits(
+        &mut self,
+        value: i128,
+        id: crate::types::TypeId,
+        span: Span,
+    ) {
         if !self.integer_literal_fits(value, id) {
             self.push_error(
                 DiagnosticCode::LiteralOutOfRange,
@@ -297,7 +307,12 @@ impl SemanticContext {
         }
     }
 
-    pub(super) fn check_unary_operator(&mut self, op: &crate::hir::UnaryOpAst, operand: &HirExpr, span: Span) {
+    pub(super) fn check_unary_operator(
+        &mut self,
+        op: &crate::hir::UnaryOpAst,
+        operand: &HirExpr,
+        span: Span,
+    ) {
         if self.is_unknown_type(operand.ty.id) {
             return;
         }

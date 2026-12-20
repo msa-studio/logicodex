@@ -1,6 +1,12 @@
 use super::*;
 use crate::ffi::{CallableSafety, CallingConvention};
+use crate::hir::{
+    BinaryOpAst, HirBlock, HirCallableKind, HirCallableSignature, HirCallableValueUse, HirItem,
+    HirStmt,
+};
 use crate::hir::{HirExprKind, HirFunction, LiteralAst, SymbolId};
+use crate::span::{DiagnosticCode, Span, Spanned};
+use crate::types::CallableId;
 use crate::types::TypeRef;
 
 fn spanned<T>(node: T) -> Spanned<T> {
@@ -563,8 +569,8 @@ fn ffi_test_artifact(
         })),
     );
     let test = CallableId(8);
-    let signature = |callable, name: &str, kind, params: Vec<_>, return_type, value_use| {
-        HirCallableSignature {
+    let signature =
+        |callable, name: &str, kind, params: Vec<_>, return_type, value_use| HirCallableSignature {
             callable,
             name: name.to_string(),
             kind,
@@ -575,8 +581,7 @@ fn ffi_test_artifact(
             return_enum: None,
             is_variadic: false,
             value_use,
-        }
-    };
+        };
     LoweredModule {
         module,
         callable_signatures: HashMap::from([
@@ -707,8 +712,8 @@ fn check_source(source: &str) -> Vec<DiagnosticCode> {
     use crate::lexer::{Lexer, Lexicon};
     use crate::parser::{CompilerPipeline, Parser};
 
-    let lexicon = Lexicon::from_path(std::path::Path::new("dict/core_map.json"))
-        .expect("load dictionary");
+    let lexicon =
+        Lexicon::from_path(std::path::Path::new("dict/core_map.json")).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
     let program = Parser::new(tokens)
         .with_pipeline(CompilerPipeline::Hir)
@@ -869,9 +874,7 @@ fn affine_return_terminated_branch_does_not_join() {
         1,
     );
     affine_codes(
-        &main_with(
-            "    if i < 2 begin\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n",
-        ),
+        &main_with("    if i < 2 begin\n        let b: [I64; 2] = a;\n    end\n    return a[0];\n"),
         DiagnosticCode::MoveFromMaybeMovedValue,
         1,
     );
@@ -960,7 +963,9 @@ fn affine_inout_argument_stays_owned_and_must_be_owned() {
 #[test]
 fn affine_inout_argument_must_be_a_whole_local() {
     let bump = format!("function bump(INOUT x: {ARR}) begin\n    x[0] = 9;\nend\n");
-    let prelude = format!("{bump}function pick() -> {ARR} begin\n    let r: {ARR} = [5, 6];\n    return r;\nend\n");
+    let prelude = format!(
+        "{bump}function pick() -> {ARR} begin\n    let r: {ARR} = [5, 6];\n    return r;\nend\n"
+    );
     affine_codes(
         &modes(&prelude, "    bump(pick());\n"),
         DiagnosticCode::InoutArgumentNotLocal,
@@ -993,9 +998,8 @@ fn affine_inout_alias_conflict_is_rejected() {
         1,
     );
     affine_ok(&modes(&two, "    two(a, d);\n"));
-    let reads = format!(
-        "function two(x: {ARR}, y: {ARR}) -> I64 begin\n    return x[0] + y[0];\nend\n"
-    );
+    let reads =
+        format!("function two(x: {ARR}, y: {ARR}) -> I64 begin\n    return x[0] + y[0];\nend\n");
     affine_ok(&modes(&reads, "    let r: I64 = two(a, a);\n"));
 }
 

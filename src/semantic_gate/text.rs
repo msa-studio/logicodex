@@ -1,7 +1,7 @@
-use crate::hir::{HirExpr, HirExprKind, HirItem, HirModule};
-use crate::span::{DiagnosticCode, Span};
 use super::context::SemanticContext;
 use super::io::TargetClass;
+use crate::hir::{HirExpr, HirExprKind, HirItem, HirModule};
+use crate::span::{DiagnosticCode, Span};
 
 /// M13 D8: largest owned-text capacity accepted in Stage B.
 const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;

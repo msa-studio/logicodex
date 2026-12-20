@@ -1,7 +1,7 @@
-use crate::hir::{HirExpr, HirExprKind, LiteralAst};
-use crate::span::{DiagnosticCode, Span};
 use super::context::SemanticContext;
 use super::{lpe_trace_active, record_lpe_type};
+use crate::hir::{HirExpr, HirExprKind, LiteralAst};
+use crate::span::{DiagnosticCode, Span};
 
 impl SemanticContext {
     /// Value type used when checking `value` against `expected`. A string
@@ -54,7 +54,11 @@ impl SemanticContext {
             .map_or(true, |(low, high)| (low..=high).contains(&value))
     }
 
-    pub(super) fn check_struct_declaration(&mut self, struct_decl: &crate::hir::HirStructDecl, span: Span) {
+    pub(super) fn check_struct_declaration(
+        &mut self,
+        struct_decl: &crate::hir::HirStructDecl,
+        span: Span,
+    ) {
         let mut seen_fields = std::collections::BTreeSet::new();
 
         // LG-004: codegen routes these constructor names to the Raylib packed

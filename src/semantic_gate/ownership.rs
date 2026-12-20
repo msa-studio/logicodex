@@ -1,9 +1,9 @@
-use crate::hir::{HirExpr, HirExprKind};
-use crate::span::{DiagnosticCode, Span};
-use std::collections::HashMap;
 use super::context::SemanticContext;
 #[cfg(test)]
 use super::test_affine_override;
+use crate::hir::{HirExpr, HirExprKind};
+use crate::span::{DiagnosticCode, Span};
+use std::collections::HashMap;
 
 /// Affine ownership state of an aggregate (`Struct` / `Array`) local.
 /// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
@@ -132,7 +132,11 @@ impl SemanticContext {
     }
 
     /// A direct aggregate local-to-local bind/assign consumes the source.
-    pub(super) fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
+    pub(super) fn consume_local_source(
+        &mut self,
+        value: &HirExpr,
+        dest: Option<crate::hir::LocalId>,
+    ) {
         // A12-1.2: a generated payload extraction from a `match` temporary
         // consumes the whole temporary. Only compiler output can name the
         // payload field, so this is never a source-level partial move.
@@ -182,7 +186,11 @@ impl SemanticContext {
     /// Move one of several values stored or passed by a single construct. A
     /// local that an earlier value of the same construct already moved is a
     /// second move of the same text and is rejected as a use after move.
-    pub(super) fn consume_sequential(&mut self, value: &HirExpr, moved: &mut Vec<crate::hir::LocalId>) {
+    pub(super) fn consume_sequential(
+        &mut self,
+        value: &HirExpr,
+        moved: &mut Vec<crate::hir::LocalId>,
+    ) {
         if let HirExprKind::Local(src) = value.kind {
             if self.affine_states.contains_key(&src) {
                 if moved.contains(&src) {
@@ -216,7 +224,11 @@ impl SemanticContext {
     /// argument (2), borrowed parameters cannot feed `inout`/`sink` (3), and a
     /// `sink` argument of affine type becomes `Moved` (4). Argument reads were
     /// already checked, so a moved or maybe-moved `inout` source is rejected there.
-    pub(super) fn check_call_pass_modes(&mut self, modes: &[crate::ast::ParamMode], args: &[HirExpr]) {
+    pub(super) fn check_call_pass_modes(
+        &mut self,
+        modes: &[crate::ast::ParamMode],
+        args: &[HirExpr],
+    ) {
         use crate::ast::ParamMode;
         if modes.iter().all(|mode| *mode == ParamMode::Let) {
             return;

@@ -1,8 +1,8 @@
+use super::context::SemanticContext;
+use super::metadata::CallableSignatures;
 use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};
 use crate::messages::label;
 use crate::span::{DiagnosticCode, Span};
-use super::context::SemanticContext;
-use super::metadata::CallableSignatures;
 
 impl SemanticContext {
     /// Typing of `array_len(a)` (AR-3): exactly one argument that is a local

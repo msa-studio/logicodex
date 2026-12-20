@@ -1,7 +1,7 @@
+use super::context::SemanticContext;
 use crate::ffi::FfiGatekeeper;
 use crate::hir::{HirCallableSignature, HirExpr};
 use crate::span::{DiagnosticCode, Span};
-use super::context::SemanticContext;
 
 impl SemanticContext {
     /// Types an extern signature may use: exactly what `type_id_to_llvm` lowers.

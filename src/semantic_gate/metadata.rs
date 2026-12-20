@@ -1,10 +1,12 @@
-use crate::hir::{HirCallableKind, HirCallableSignature, HirCallableValueUse, HirItem, LoweredModule};
-use crate::span::{DiagnosticCode, Span};
-use crate::types::{CallableId, TypeId};
-use std::collections::HashMap;
 use super::context::SemanticContext;
 use super::io::io_intrinsic_capability;
 use super::text::text_intrinsic_spec;
+use crate::hir::{
+    HirCallableKind, HirCallableSignature, HirCallableValueUse, HirItem, LoweredModule,
+};
+use crate::span::{DiagnosticCode, Span};
+use crate::types::{CallableId, TypeId};
+use std::collections::HashMap;
 
 /// Frozen language-level callable metadata carried by `LoweredModule`.
 pub(super) type CallableSignatures = HashMap<CallableId, HirCallableSignature>;
