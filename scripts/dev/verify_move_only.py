@@ -444,7 +444,10 @@ def vis_forms(path: str) -> list:
     parts = mod_parts(path)
     if len(parts) == 1 and parts[0] in ("lib", "main") or not parts:
         return []
-    return ["pub(super) "] + (["pub(in crate::" + "::".join(parts[:-1]) + ") "] if len(parts) > 1 else [])
+    # In a top-level module `super` is the crate root, so `pub(super)` would widen to crate reach.
+    if len(parts) == 1:
+        return []
+    return ["pub(super) ", "pub(in crate::" + "::".join(parts[:-1]) + ") "]
 
 
 def after_attrs(masked: str) -> int:
@@ -566,6 +569,8 @@ def new_mod_ok(path: str, line: str, read) -> bool:
     m = re.fullmatch(r"pub\((super|in crate::\w+(?:::\w+)*)\) mod (\w+);", line)
     parts = mod_parts(path)
     if not m or len(parts) == 1 and parts[0] in ("lib", "main") or not parts:
+        return False
+    if m.group(1) == "super" and len(parts) == 1:
         return False
     if m.group(1) != "super" and m.group(1)[len("in crate::"):].split("::") != parts[:len(m.group(1)[len("in crate::"):].split("::"))]:
         return False
@@ -924,7 +929,7 @@ ALLOW2 = {
 ALLOW3 = {
     "schema": SCHEMA,
     "bootstrap_paths": [],
-    "strict": {"move_paths": ["src/hir.rs", "src/hir/lowering/mod.rs", "src/hir/lowering/x.rs", "src/hir/lowering/x/mod.rs", "src/hir/walk.rs"], "policy_paths": []},
+    "strict": {"move_paths": ["src/hir.rs", "src/hir/lowering/mod.rs", "src/hir/lowering/x.rs", "src/hir/lowering/x/mod.rs", "src/hir/walk.rs", "src/semantic_gate.rs", "src/semantic_gate/mod.rs", "src/semantic_gate/x.rs"], "policy_paths": []},
 }
 MAC = "macro_rules! m { ($x:expr) => { $x }; }\n"
 
@@ -1208,6 +1213,14 @@ def self_test() -> int:
     r2_replace("existing use line", "use super::*;\n", "pub(super) mod x;\n")
     r2_replace("existing visibility line", "pub(super) fn old() {}\n", "pub(super) mod x;\n")
     r2("without --surface-base", {}, "pub(super) mod x;\n", False, "wiring change", surface=False)
+    # T1 (OD-MOD-BC-09-LAYOUT-01): `pub(super)` in a top-level module file is crate reach
+    TOP, TOPC = "src/semantic_gate.rs", "src/semantic_gate/x.rs"
+    t1 = lambda name, rev, base, head, ok, needle="": expect("T1 " + name, reach_scenario({H: "", **rev}, base, head), ok, needle)
+    t1("pub(super) fn in top-level file", {}, {TOP: "fn secret() {}\n"}, {TOP: "pub(super) fn secret() {}\n"}, False, "wiring change")
+    t1("pub(super) mod x; new file in top-level file", {}, {TOP: "fn keep() {}\n"}, {TOP: "fn keep() {}\npub(super) mod x;\n"}, False, "wiring change")
+    t1("pub(in crate::semantic_gate) mod x; in top-level file", {}, {TOP: "fn keep() {}\n"}, {TOP: "fn keep() {}\npub(in crate::semantic_gate) mod x;\n"}, True)
+    t1("pub(super) fn in nested file", {}, {TOPC: "fn f() {}\n"}, {TOPC: "pub(super) fn f() {}\n"}, True)
+    t1("pub(super) fn in top-level X/mod.rs", {}, {"src/semantic_gate/mod.rs": "fn secret() {}\n"}, {"src/semantic_gate/mod.rs": "pub(super) fn secret() {}\n"}, False, "wiring change")
     print(f"self-test: {'PASS' if not failures else 'FAIL ' + str(failures)}")
     return 0 if not failures else 1
 
