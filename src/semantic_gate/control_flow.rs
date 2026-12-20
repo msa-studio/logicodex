@@ -12,7 +12,7 @@ use super::text::text_intrinsic_spec;
 /// influence semantic/type checking. `breaks`/`continues` carry the affine
 /// states captured at loop-control statements for the innermost enclosing loop.
 #[derive(Debug, Default)]
-struct AffineFlow {
+pub(super) struct AffineFlow {
     terminated: bool,
     breaks: Vec<AffineStates>,
     continues: Vec<AffineStates>,

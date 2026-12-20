@@ -8,7 +8,7 @@ const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;
 
 /// Argument shape of a `text_*` intrinsic (RFC-B-TEXT TX-9).
 #[derive(Clone, Copy)]
-enum TextArg {
+pub(super) enum TextArg {
     /// Owned text value.
     Text,
     /// Owned text value or a string literal that must fit the destination.
