@@ -1,11 +1,12 @@
 use super::expressions::{i64_ref, retype_block_returns, unit_ref};
-use super::generics::{catalog_diagnostic, monomorphize, reserved_prefix_diagnostic};
+use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic};
 use super::statements::{
     ast_stmt_span, channel_message_type_diagnostics, lower_spanned_stmt, lower_stmt_ast,
 };
 use crate::abi::SafetyContext;
 use crate::ast;
 use crate::hir::model::*;
+use crate::hir::walk::monomorphize;
 use crate::hir::LoweringContext;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use crate::types::{

@@ -7,11 +7,11 @@ use std::collections::HashMap;
 const GENERIC_INSTANCE_LIMIT: usize = 256;
 
 pub(in crate::hir) struct GenericFnDef {
-    type_params: Vec<String>,
-    params: Vec<ast::Param>,
-    return_type: Option<ast::Type>,
-    body: Vec<ast::Stmt>,
-    span: Span,
+    pub(in crate::hir) type_params: Vec<String>,
+    pub(in crate::hir) params: Vec<ast::Param>,
+    pub(in crate::hir) return_type: Option<ast::Type>,
+    pub(in crate::hir) body: Vec<ast::Stmt>,
+    pub(in crate::hir) span: Span,
 }
 
 pub(in crate::hir) struct GenericEnumDef {
@@ -38,25 +38,25 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) struct_fields: HashMap<String, Vec<(String, ast::Type)>>,
     /// Unit-only enums (user declared and the built-in `IoError`) with their
     /// variants, used to default unselected payload slots.
-    plain_enums: HashMap<String, Vec<String>>,
+    pub(in crate::hir) plain_enums: HashMap<String, Vec<String>>,
     /// The built-in `IoError` is emitted only when the program names it.
     pub(in crate::hir) io_error_used: bool,
     /// Set while walking a direct argument of a module-qualified call, whose
     /// parameter types the monomorphizer cannot see: an untyped `None` then
     /// keeps its scalar-ABI form for `semantic_gate` to check, as before PR-12.
     pub(in crate::hir) scalar_fallback: bool,
-    instances: std::collections::HashSet<String>,
+    pub(in crate::hir) instances: std::collections::HashSet<String>,
     pub(in crate::hir) enum_instances: HashMap<String, EnumInstance>,
-    enum_items: Vec<ast::Stmt>,
-    fn_items: Vec<ast::Stmt>,
-    queue: std::collections::VecDeque<(String, String, Bindings)>,
-    subst: Bindings,
+    pub(in crate::hir) enum_items: Vec<ast::Stmt>,
+    pub(in crate::hir) fn_items: Vec<ast::Stmt>,
+    pub(in crate::hir) queue: std::collections::VecDeque<(String, String, Bindings)>,
+    pub(in crate::hir) subst: Bindings,
     pub(in crate::hir) scopes: Vec<HashMap<String, ast::Type>>,
     pub(in crate::hir) return_type: Option<ast::Type>,
     pub(in crate::hir) span: Span,
     pub(in crate::hir) temp_counter: usize,
-    limit_reported: bool,
-    diagnostics: Vec<Diagnostic>,
+    pub(in crate::hir) limit_reported: bool,
+    pub(in crate::hir) diagnostics: Vec<Diagnostic>,
 }
 
 /// Representation rule (A12-1.1): only these two forms keep the transitional
@@ -87,7 +87,7 @@ impl Monomorphizer {
 
     /// A12-1.1/A12-1.3: `Option`, `Result` and `IoError` belong to the
     /// compiler. `true` when `name` is one of them (and an error was raised).
-    fn reject_builtin_redeclaration(&mut self, name: &str, span: Span) -> bool {
+    pub(in crate::hir) fn reject_builtin_redeclaration(&mut self, name: &str, span: Span) -> bool {
         if !is_builtin_name(name) {
             return false;
         }
@@ -175,7 +175,7 @@ impl Monomorphizer {
     /// GN-1: capacities are never parameters. A generic declaration that is
     /// never instantiated is otherwise unchecked, so its signature types are
     /// validated here: every `STR[N]` needs a literal capacity.
-    fn check_generic_declarations(&mut self) {
+    pub(in crate::hir) fn check_generic_declarations(&mut self) {
         fn has_bad_capacity(ty: &ast::Type) -> bool {
             use ast::Type;
             match ty {
@@ -503,7 +503,7 @@ impl Monomorphizer {
         Some(name)
     }
 
-    fn instantiate_function(&mut self, instance: String, generic: &str, bindings: Bindings) {
+    pub(in crate::hir) fn instantiate_function(&mut self, instance: String, generic: &str, bindings: Bindings) {
         let (params, return_type, mut body, span) = {
             let def = &self.fns[generic];
             (

@@ -1,7 +1,9 @@
-use super::lowering::generics::{is_scalar_abi_option, Monomorphizer};
+use super::lowering::generics::{
+    is_scalar_abi_option, GenericEnumDef, GenericFnDef, Monomorphizer,
+};
 use crate::ast;
 use crate::hir::builtins::*;
-use crate::span::{DiagnosticCode, Span};
+use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::HashMap;
 
 impl Monomorphizer {

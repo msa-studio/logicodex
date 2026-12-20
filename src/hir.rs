@@ -38,6 +38,8 @@ pub use model::{
 pub use symbols::{LocalId, SymbolId, SymbolTable};
 
 use builtins::*;
+#[cfg(test)]
+use lowering::expressions::lower_expr_ast;
 use lowering::generics::{catalog_diagnostic, GenericEnumDef};
 use model::TEST_CALLABLE_PREFIX;
 
