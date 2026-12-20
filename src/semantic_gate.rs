@@ -31,9 +31,9 @@ mod text;
 mod types;
 mod validated;
 pub use validated::ValidatedHir;
-use context::SemanticContext;
-use io::IoGate;
-use numerics::LpeTypeObservation;
+pub use context::SemanticContext;
+pub use io::IoGate;
+pub use numerics::LpeTypeObservation;
 pub use io::{io_intrinsic_capability, IoCapability, IoGateViolation, IoGrants, TargetClass};
 pub use ownership::AffineState;
 
