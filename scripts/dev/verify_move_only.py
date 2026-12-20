@@ -405,13 +405,19 @@ def drop_skipped(lst, cnt):
 
 
 def logical_lines(text: str, vis_use: bool = False) -> list:
-    """Stripped non-blank lines; `#[cfg(test)]`+`mod x;` and multi-line `use` (`VIS use` if vis_use) are joined."""
+    """Stripped non-blank lines; `#[cfg(test)]`+`mod x;` (and `+use` unless vis_use) and multi-line `use` (`VIS use` if vis_use) are joined."""
     raw = [l.strip() for l in text.splitlines() if l.strip()]
     out, i = [], 0
     while i < len(raw):
         if raw[i] == "#[cfg(test)]" and i + 1 < len(raw) and re.fullmatch(r"mod \w+;", raw[i + 1]):
             out.append(f"{raw[i]} {raw[i + 1]}")
             i += 2
+        elif raw[i] == "#[cfg(test)]" and not vis_use and i + 1 < len(raw) and re.match(r"use\b", raw[i + 1]):
+            j = i + 1
+            while j + 1 < len(raw) and not mask(raw[j]).rstrip().endswith(";"):
+                j += 1
+            out.append(" ".join(raw[i:j + 1]))
+            i = j + 1
         elif re.match(r"(?:pub(?:\([^)]*\))?\s+)?use\b" if vis_use else r"use\b", raw[i]):
             j = i
             while j + 1 < len(raw) and not mask(raw[j]).rstrip().endswith(";"):
@@ -468,7 +474,7 @@ def vis_inserted(old: str, new: str, forms: list) -> bool:
 
 
 def wiring_line_ok(l: str) -> bool:
-    return bool(re.fullmatch(r"(#\[cfg\(test\)\] )?mod \w+;", l) or re.fullmatch(r"use\b[^;]*;", mask(l).rstrip()))
+    return bool(re.fullmatch(r"(#\[cfg\(test\)\] )?mod \w+;", l) or re.fullmatch(r"(#\[cfg\(test\)\] )?use\b[^;]*;", mask(l).rstrip()))
 
 
 def ancestor_forms(path: str) -> list:
@@ -1080,6 +1086,18 @@ def self_test() -> int:
     m3("reordered use lines", "use a::x;\nuse b::y;\nfn f() {}\n", "use b::y;\nuse a::x;\nfn f() {}\n", False, "wiring change")
     m3("reorder with addition", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nmod c;\nmod a;\nfn f() {}\n", False, "wiring change")
     m3("removal keeps order", "mod a;\nmod b;\nfn f() {}\n", "mod b;\nfn f() {}\n", True)
+    for name, add, ok in [
+        ("cfg(test) use", "#[cfg(test)] use a::b;\n", True),
+        ("cfg(test) use braces", "#[cfg(test)] use a::{b, c};\n", True),
+        ("cfg(test) multi-line use", "#[cfg(test)]\nuse a::{\n    b,\n    c,\n};\n", True),
+        ("cfg(test) own line use", "#[cfg(test)]\nuse a::b;\n", True),
+        ("cfg(test) pub use", "#[cfg(test)] pub use a::b;\n", False),
+        ("cfg(test) pub(super) use", "#[cfg(test)] pub(super) use a::b;\n", False),
+        ("cfg(not(test)) use", "#[cfg(not(test))] use a::b;\n", False),
+        ("cfg(all(test, unix)) use", "#[cfg(all(test, unix))] use a::b;\n", False),
+        ("allow use", "#[allow(unused_imports)] use a::b;\n", False),
+    ]:
+        m3(name, "fn f() {}\n", add + "fn f() {}\n", ok, "" if ok else "wiring change")
     # M3 anchor: word boundary, logical-line start, outer attributes
     m3("field named public_x", "struct S {\n    public_x: u8,\n    pubkey: u8,\n}\n", "struct S {\n    pub(super) public_x: u8,\n    pub(super) pubkey: u8,\n}\n", True)
     m3("pub fn gains second visibility", "pub fn f() {}\n", "pub(super) pub fn f() {}\n", False, "wiring change")
