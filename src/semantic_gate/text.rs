@@ -1,3 +1,8 @@
+use crate::hir::{HirExpr, HirExprKind, HirItem, HirModule};
+use crate::span::{DiagnosticCode, Span};
+use super::context::SemanticContext;
+use super::io::TargetClass;
+
 /// M13 D8: largest owned-text capacity accepted in Stage B.
 const MAX_OWNED_TEXT_CAPACITY: u32 = 4096;
 
@@ -14,7 +19,7 @@ enum TextArg {
 
 /// Parameter shapes of the Stage B text intrinsics; the destination of every
 /// in-place form is the first argument (`INOUT`, enforced by the D7 modes).
-fn text_intrinsic_spec(name: &str) -> Option<&'static [TextArg]> {
+pub(super) fn text_intrinsic_spec(name: &str) -> Option<&'static [TextArg]> {
     use TextArg::{Integer, Source, Text};
     Some(match name {
         "text_len" | "text_scalar_count" => &[Text],
@@ -31,7 +36,7 @@ fn text_intrinsic_spec(name: &str) -> Option<&'static [TextArg]> {
 impl SemanticContext {
     /// M13 D8: every interned owned-text capacity must be in `1..=4096`, and
     /// owned text never crosses an `extern` declaration (Stage B).
-    fn check_owned_text_declarations(&mut self, module: &HirModule) {
+    pub(super) fn check_owned_text_declarations(&mut self, module: &HirModule) {
         for index in 0..self.types.len() {
             if let Some(crate::types::TypeKind::OwnedText { capacity }) =
                 self.types.get(crate::types::TypeId(index as u32))
@@ -108,7 +113,7 @@ impl SemanticContext {
     /// owned text (LG-003). Struct fields are declaration sites of their own.
     /// Traversal is visited-set bounded, never depth-bounded: no nesting depth
     /// can make an unsupported type look supported.
-    fn contains_text_array(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn contains_text_array(&self, id: crate::types::TypeId) -> bool {
         let mut visited = std::collections::HashSet::new();
         self.contains_text_array_in(id, &mut visited)
     }
@@ -136,7 +141,7 @@ impl SemanticContext {
     }
 
     /// `true` when a value of `id` owns text at any depth (visited-set bounded).
-    fn contains_owned_text(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn contains_owned_text(&self, id: crate::types::TypeId) -> bool {
         let mut visited = std::collections::HashSet::new();
         self.contains_owned_text_in(id, &mut visited)
     }
@@ -172,7 +177,7 @@ impl SemanticContext {
     }
 
     /// LG-003 at one declaration site, with the real span.
-    fn check_text_array_site(&mut self, ty: crate::types::TypeId, span: Span) {
+    pub(super) fn check_text_array_site(&mut self, ty: crate::types::TypeId, span: Span) {
         if self.contains_text_array(ty) {
             self.push_error(
                 DiagnosticCode::UnsupportedConstruct,
@@ -185,7 +190,7 @@ impl SemanticContext {
 
     /// LG-003 backstop over every interned type: a text array that no
     /// declaration site reported still never reaches codegen.
-    fn check_text_array_backstop(&mut self) {
+    pub(super) fn check_text_array_backstop(&mut self) {
         if self
             .diagnostics
             .iter()
@@ -211,14 +216,14 @@ impl SemanticContext {
     }
 
     /// Capacity `N` when `id` is owned text `STR[N]`.
-    fn text_capacity(&self, id: crate::types::TypeId) -> Option<u32> {
+    pub(super) fn text_capacity(&self, id: crate::types::TypeId) -> Option<u32> {
         match self.types.get(id) {
             Some(crate::types::TypeKind::OwnedText { capacity }) => Some(*capacity),
             _ => None,
         }
     }
 
-    fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
+    pub(super) fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
         if len > capacity as usize {
             self.push_error(
                 DiagnosticCode::TextLiteralExceedsCapacity,
@@ -230,7 +235,7 @@ impl SemanticContext {
     }
 
     /// Typing of the `text_*` intrinsics, which are monomorphic per call site.
-    fn check_text_intrinsic(&mut self, name: &str, args: &[HirExpr], span: Span) {
+    pub(super) fn check_text_intrinsic(&mut self, name: &str, args: &[HirExpr], span: Span) {
         let Some(spec) = text_intrinsic_spec(name) else {
             return;
         };
@@ -309,7 +314,7 @@ impl SemanticContext {
 
     /// LG-005: `print` of owned text exists only on hosted Linux x86_64. An
     /// `Unspecified` target has no lowering and is never rejected here.
-    fn check_print_owned_text_target(&mut self, args: &[HirExpr], span: Span) {
+    pub(super) fn check_print_owned_text_target(&mut self, args: &[HirExpr], span: Span) {
         let target = self.io_gate.target;
         if matches!(
             target,
@@ -331,7 +336,7 @@ impl SemanticContext {
     }
 
     /// Owned text value or string literal, as accepted by `==` and `!=`.
-    fn is_text_operand(&self, expr: &HirExpr) -> bool {
+    pub(super) fn is_text_operand(&self, expr: &HirExpr) -> bool {
         self.text_capacity(expr.ty.id).is_some()
             || matches!(
                 &expr.kind,

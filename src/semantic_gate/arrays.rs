@@ -1,8 +1,14 @@
+use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};
+use crate::messages::label;
+use crate::span::{DiagnosticCode, Span};
+use super::context::SemanticContext;
+use super::metadata::CallableSignatures;
+
 impl SemanticContext {
     /// Typing of `array_len(a)` (AR-3): exactly one argument that is a local
     /// fixed array whose elements are not owned text (FUT-29 keeps text
     /// element arrays rejected). The length is the compile-time constant `N`.
-    fn check_array_len(&mut self, args: &[HirExpr], span: Span) {
+    pub(super) fn check_array_len(&mut self, args: &[HirExpr], span: Span) {
         if args.len() != 1 {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
@@ -46,7 +52,7 @@ impl SemanticContext {
         }
     }
 
-    fn check_index_expression(&mut self, base: &HirExpr, index: &HirExpr, span: Span) {
+    pub(super) fn check_index_expression(&mut self, base: &HirExpr, index: &HirExpr, span: Span) {
         // An unknown base or index type must never reach codegen: lowering
         // reports the root cause, and the gate refuses what slips through.
         if self.is_unknown_type(base.ty.id) || self.is_unknown_type(index.ty.id) {
@@ -147,7 +153,7 @@ impl SemanticContext {
 
     /// Element checks of an array literal (shared by the initializer position
     /// and the rejected positions).
-    fn check_array_literal(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
+    pub(super) fn check_array_literal(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
         let HirExprKind::ArrayLiteral { elements } = &expr.kind else {
             return;
         };

@@ -1,3 +1,13 @@
+use crate::ffi::{CallableRegistry, SafetyContext};
+use crate::hir::{HirItem, HirModule, LoweredModule, SymbolTable};
+use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
+use crate::types::TypeRegistry;
+use std::collections::HashMap;
+use super::io::IoGate;
+use super::metadata::CallableSignatures;
+use super::ownership::AffineState;
+use super::ValidatedHir;
+
 pub struct SemanticContext {
     pub types: TypeRegistry,
     pub symbols: SymbolTable,
@@ -226,7 +236,7 @@ impl SemanticContext {
         }
     }
 
-    fn push_error(
+    pub(super) fn push_error(
         &mut self,
         code: DiagnosticCode,
         span: Span,

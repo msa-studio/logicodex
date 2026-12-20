@@ -9,18 +9,31 @@
 // FFI call safety, return path validity.
 // =========================================================================
 
-use crate::ffi::{CallableRegistry, FfiGatekeeper, SafetyContext};
+use crate::ffi::{CallableRegistry, SafetyContext};
 use crate::hir::{
-    BinaryOpAst, HirBlock, HirCallableKind, HirCallableSignature, HirCallableValueUse, HirExpr,
-    HirExprKind, HirItem, HirModule, HirStmt, LiteralAst, LoweredModule, SymbolTable,
+    HirExpr, HirModule, LoweredModule, SymbolTable,
 };
-use crate::messages::label;
-use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
-use crate::types::{CallableId, TypeId, TypeRegistry};
+use crate::span::Diagnostic;
+use crate::types::TypeRegistry;
 use std::collections::HashMap;
 
+mod arrays;
+mod callables;
+mod context;
+mod control_flow;
+mod ffi;
+mod generics;
+mod io;
+mod metadata;
+mod numerics;
+mod ownership;
+mod text;
+mod types;
 mod validated;
 pub use validated::ValidatedHir;
+use context::SemanticContext;
+use io::IoGate;
+use numerics::LpeTypeObservation;
 
 /// Test-only override that makes every aggregate (`Struct` / `Array`) affine,
 /// so the affine engine stays covered before D8 introduces a real affine type.

@@ -1,3 +1,10 @@
+use crate::hir::{HirExpr, HirExprKind};
+use crate::span::{DiagnosticCode, Span};
+use std::collections::HashMap;
+use super::context::SemanticContext;
+#[cfg(test)]
+use super::test_affine_override;
+
 /// Affine ownership state of an aggregate (`Struct` / `Array`) local.
 /// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,7 +29,7 @@ impl AffineState {
     }
 }
 
-type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
+pub(super) type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
 
 /// Private ownership classification of a type; see `ownership_class`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,7 +40,7 @@ enum OwnershipClass {
 
 impl SemanticContext {
     /// Affine type, or an `Option`/`Result` instance that wraps one.
-    fn contains_affine(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn contains_affine(&self, id: crate::types::TypeId) -> bool {
         match self.types.resolve(id) {
             crate::types::TypeKind::Option { some } => self.contains_affine(*some),
             crate::types::TypeKind::Result { ok, err } => {
@@ -45,7 +52,7 @@ impl SemanticContext {
 
     /// LG-001 (A26b2-1 Q26B2-1): a fixed array whose elements own text cannot
     /// be passed or returned by value; `UBAH`/`INOUT` stays available.
-    fn check_affine_array_by_value(&mut self, ty: crate::types::TypeId, span: Span) {
+    pub(super) fn check_affine_array_by_value(&mut self, ty: crate::types::TypeId, span: Span) {
         if !matches!(self.types.resolve(ty), crate::types::TypeKind::Array { .. })
             || self.contains_text_array(ty)
             || !self.contains_owned_text(ty)
@@ -60,7 +67,7 @@ impl SemanticContext {
         );
     }
 
-    fn is_affine_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_affine_type(&self, id: crate::types::TypeId) -> bool {
         self.ownership_class(id) == OwnershipClass::Affine
     }
 
@@ -114,7 +121,7 @@ impl SemanticContext {
 
     /// Join the states of reachable paths only; no reachable path leaves the
     /// pre-branch state (the continuation is unreachable and masked anyway).
-    fn join_reachable(before: &AffineStates, live: &[&AffineStates]) -> AffineStates {
+    pub(super) fn join_reachable(before: &AffineStates, live: &[&AffineStates]) -> AffineStates {
         let Some((first, rest)) = live.split_first() else {
             return before.clone();
         };
@@ -125,7 +132,7 @@ impl SemanticContext {
     }
 
     /// A direct aggregate local-to-local bind/assign consumes the source.
-    fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
+    pub(super) fn consume_local_source(&mut self, value: &HirExpr, dest: Option<crate::hir::LocalId>) {
         // A12-1.2: a generated payload extraction from a `match` temporary
         // consumes the whole temporary. Only compiler output can name the
         // payload field, so this is never a source-level partial move.
@@ -175,7 +182,7 @@ impl SemanticContext {
     /// Move one of several values stored or passed by a single construct. A
     /// local that an earlier value of the same construct already moved is a
     /// second move of the same text and is rejected as a use after move.
-    fn consume_sequential(&mut self, value: &HirExpr, moved: &mut Vec<crate::hir::LocalId>) {
+    pub(super) fn consume_sequential(&mut self, value: &HirExpr, moved: &mut Vec<crate::hir::LocalId>) {
         if let HirExprKind::Local(src) = value.kind {
             if self.affine_states.contains_key(&src) {
                 if moved.contains(&src) {
@@ -193,14 +200,14 @@ impl SemanticContext {
         self.consume_local_source(value, None);
     }
 
-    fn is_borrowed_param(&self, local: crate::hir::LocalId) -> bool {
+    pub(super) fn is_borrowed_param(&self, local: crate::hir::LocalId) -> bool {
         matches!(
             self.affine_states.get(&local),
             Some(AffineState::Borrowed | AffineState::BorrowedMut)
         )
     }
 
-    fn push_move_out_of_borrowed(&mut self, span: Span, id: &'static str) {
+    pub(super) fn push_move_out_of_borrowed(&mut self, span: Span, id: &'static str) {
         self.push_error(DiagnosticCode::MoveOutOfBorrowedParam, span, id, &[]);
     }
 
@@ -209,7 +216,7 @@ impl SemanticContext {
     /// argument (2), borrowed parameters cannot feed `inout`/`sink` (3), and a
     /// `sink` argument of affine type becomes `Moved` (4). Argument reads were
     /// already checked, so a moved or maybe-moved `inout` source is rejected there.
-    fn check_call_pass_modes(&mut self, modes: &[crate::ast::ParamMode], args: &[HirExpr]) {
+    pub(super) fn check_call_pass_modes(&mut self, modes: &[crate::ast::ParamMode], args: &[HirExpr]) {
         use crate::ast::ParamMode;
         if modes.iter().all(|mode| *mode == ParamMode::Let) {
             return;
@@ -269,7 +276,7 @@ impl SemanticContext {
 
     /// Reading a moved aggregate local is rejected; field/index reads reach
     /// here through their base and are non-consuming.
-    fn check_affine_read(&mut self, local: crate::hir::LocalId, span: Span) {
+    pub(super) fn check_affine_read(&mut self, local: crate::hir::LocalId, span: Span) {
         match self.affine_states.get(&local).copied() {
             Some(AffineState::Moved) => {
                 self.push_error(

@@ -1,5 +1,11 @@
+use crate::hir::{HirBlock, HirCallableKind, HirCallableValueUse, HirExpr, HirExprKind, HirStmt};
+use crate::span::{DiagnosticCode, Span};
+use crate::types::CallableId;
+use super::context::SemanticContext;
+use super::metadata::CallableSignatures;
+
 impl SemanticContext {
-    fn check_callable_references_in_block(
+    pub(super) fn check_callable_references_in_block(
         &mut self,
         block: &HirBlock,
         signatures: &CallableSignatures,
@@ -125,7 +131,7 @@ impl SemanticContext {
     /// A spawn resolves only through the exact actor CallableId it carries,
     /// which must index the frozen Function `__actor_<name>` whose shape
     /// accepts the spawn arguments and returns Unit.
-    fn check_spawn_target(
+    pub(super) fn check_spawn_target(
         &mut self,
         actor_name: &str,
         actor_callable: CallableId,
@@ -175,7 +181,7 @@ impl SemanticContext {
     /// into an i64 context buffer, so any aggregate or owned text would cross
     /// as an address into the sender's stack. Affine first: one diagnostic per
     /// offending value.
-    fn check_thread_boundary(&mut self, value: &HirExpr, boundary: &'static str) {
+    pub(super) fn check_thread_boundary(&mut self, value: &HirExpr, boundary: &'static str) {
         let id = value.ty.id;
         if self.contains_affine(id) {
             self.push_error(
@@ -202,7 +208,7 @@ impl SemanticContext {
 
     /// A26b4-1: Stage B channels carry `I64` only (runtime ABI is `int64`), so a
     /// sent value must have exactly type `I64`; Rule A lets a literal take it.
-    fn check_channel_send_value(&mut self, value: &HirExpr) {
+    pub(super) fn check_channel_send_value(&mut self, value: &HirExpr) {
         let expected = self.types.primitive(crate::types::PrimitiveType::I64);
         let actual = self.value_type_against(expected, value);
         // Exactly `I64`: the transitional `Option`/`Result` scalar-ABI
@@ -223,7 +229,7 @@ impl SemanticContext {
     /// A26b4-1/A26b4-3: `try_send` and `try_recv` have no runtime backend in
     /// Stage B (FUT, Stage C actor runtime). `timeout_recv` is rejected earlier,
     /// in HIR, as `hir.function_not_found` (F-CHAN-TIMEOUT-001).
-    fn push_channel_operation_unavailable(&mut self, op: &str, span: Span) {
+    pub(super) fn push_channel_operation_unavailable(&mut self, op: &str, span: Span) {
         self.push_error(
             DiagnosticCode::UnsupportedConstruct,
             span,
@@ -244,7 +250,7 @@ impl SemanticContext {
         }
     }
 
-    fn check_call_result_used_as_value(
+    pub(super) fn check_call_result_used_as_value(
         &mut self,
         expr: &HirExpr,
         span: Span,

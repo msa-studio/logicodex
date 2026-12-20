@@ -1,8 +1,13 @@
+use crate::hir::{HirExpr, HirExprKind, LiteralAst};
+use crate::span::{DiagnosticCode, Span};
+use super::context::SemanticContext;
+use super::{lpe_trace_active, record_lpe_type};
+
 impl SemanticContext {
     /// Value type used when checking `value` against `expected`. A string
     /// literal where `STR[N]` is expected is the only construction form: it
     /// is accepted as `expected` when its UTF-8 byte length fits `N`.
-    fn value_type_against(
+    pub(super) fn value_type_against(
         &mut self,
         expected: crate::types::TypeId,
         value: &HirExpr,
@@ -44,12 +49,12 @@ impl SemanticContext {
         })
     }
 
-    fn integer_literal_fits(&self, value: i128, id: crate::types::TypeId) -> bool {
+    pub(super) fn integer_literal_fits(&self, value: i128, id: crate::types::TypeId) -> bool {
         self.integer_range(id)
             .map_or(true, |(low, high)| (low..=high).contains(&value))
     }
 
-    fn check_struct_declaration(&mut self, struct_decl: &crate::hir::HirStructDecl, span: Span) {
+    pub(super) fn check_struct_declaration(&mut self, struct_decl: &crate::hir::HirStructDecl, span: Span) {
         let mut seen_fields = std::collections::BTreeSet::new();
 
         // LG-004: codegen routes these constructor names to the Raylib packed
@@ -145,7 +150,7 @@ impl SemanticContext {
         }
     }
 
-    fn expression_effective_type(&self, expr: &HirExpr) -> crate::types::TypeId {
+    pub(super) fn expression_effective_type(&self, expr: &HirExpr) -> crate::types::TypeId {
         let ty = self.expression_effective_type_untraced(expr);
         if lpe_trace_active() && Self::is_lpe_trace_candidate(expr) {
             record_lpe_type(ty, expr);
@@ -181,7 +186,7 @@ impl SemanticContext {
         }
     }
 
-    fn check_cast_expression(
+    pub(super) fn check_cast_expression(
         &mut self,
         source: &HirExpr,
         target: crate::types::TypeRef,
@@ -223,7 +228,7 @@ impl SemanticContext {
         self.is_option_result_i64_scalar_abi(source) && self.is_i64_type(target)
     }
 
-    fn check_field_access(&mut self, base: &HirExpr, field_name: &str, span: Span) {
+    pub(super) fn check_field_access(&mut self, base: &HirExpr, field_name: &str, span: Span) {
         if self.is_unknown_type(base.ty.id) {
             return;
         }
@@ -257,7 +262,7 @@ impl SemanticContext {
         }
     }
 
-    fn check_assignment_target(&mut self, target: &HirExpr, span: Span) {
+    pub(super) fn check_assignment_target(&mut self, target: &HirExpr, span: Span) {
         if self.is_assignment_target(target) {
             return;
         }
@@ -306,11 +311,11 @@ impl SemanticContext {
         }
     }
 
-    fn is_condition_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_condition_type(&self, id: crate::types::TypeId) -> bool {
         self.is_bool_type(id) || self.is_unknown_type(id)
     }
 
-    fn is_bool_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_bool_type(&self, id: crate::types::TypeId) -> bool {
         matches!(
             self.types.resolve(id),
             crate::types::TypeKind::Primitive(crate::types::PrimitiveType::Bool)
@@ -320,7 +325,7 @@ impl SemanticContext {
     /// True if a TypeId resolves to any integer primitive (I8..U64). Used to
     /// treat integer operands of differing widths as compatible under the
     /// uniform-i64 codegen model.
-    fn is_integer_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_integer_type(&self, id: crate::types::TypeId) -> bool {
         use crate::types::{PrimitiveType, TypeKind};
         matches!(
             self.types.resolve(id),
@@ -337,7 +342,7 @@ impl SemanticContext {
         )
     }
 
-    fn is_float_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_float_type(&self, id: crate::types::TypeId) -> bool {
         use crate::types::{PrimitiveType, TypeKind};
         matches!(
             self.types.resolve(id),
@@ -345,18 +350,18 @@ impl SemanticContext {
         )
     }
 
-    fn is_numeric_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_numeric_type(&self, id: crate::types::TypeId) -> bool {
         self.is_integer_type(id) || self.is_float_type(id)
     }
 
     /// True if a TypeId is the not-yet-inferred Unknown type. Call results carry
     /// Unknown today (return-type inference is not wired), so treat it as a
     /// wildcard rather than a hard binary-operand mismatch.
-    fn is_unknown_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_unknown_type(&self, id: crate::types::TypeId) -> bool {
         matches!(self.types.resolve(id), crate::types::TypeKind::Unknown)
     }
 
-    fn types_compatible(
+    pub(super) fn types_compatible(
         &self,
         expected: crate::types::TypeId,
         actual: crate::types::TypeId,
@@ -376,7 +381,7 @@ impl SemanticContext {
             || (self.is_option_result_i64_scalar_abi(actual) && self.is_i64_type(expected))
     }
 
-    fn is_option_result_i64_scalar_abi(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_option_result_i64_scalar_abi(&self, id: crate::types::TypeId) -> bool {
         match self.types.resolve(id) {
             crate::types::TypeKind::Option { some } => self.is_i64_type(*some),
             crate::types::TypeKind::Result { ok, err } => {
@@ -393,14 +398,14 @@ impl SemanticContext {
         )
     }
 
-    fn is_unit_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_unit_type(&self, id: crate::types::TypeId) -> bool {
         matches!(
             self.types.resolve(id),
             crate::types::TypeKind::Primitive(crate::types::PrimitiveType::Unit)
         )
     }
 
-    fn type_label(&self, id: crate::types::TypeId) -> String {
+    pub(super) fn type_label(&self, id: crate::types::TypeId) -> String {
         format!("{:?}", self.types.resolve(id))
     }
 }

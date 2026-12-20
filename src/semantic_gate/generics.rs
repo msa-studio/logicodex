@@ -1,8 +1,12 @@
+use crate::hir::{HirExpr, HirExprKind};
+use crate::span::{Diagnostic, DiagnosticCode};
+use super::context::SemanticContext;
+
 impl SemanticContext {
     /// `Some`/`Ok`/`Err` payloads flow into the payload type of the expected
     /// `Option`/`Result` (NU-3). Only integer payload mismatches are added here;
     /// the constructor's own scalar-ABI type is judged by the caller.
-    fn check_payload_flow(&mut self, expected: crate::types::TypeId, value: &HirExpr) {
+    pub(super) fn check_payload_flow(&mut self, expected: crate::types::TypeId, value: &HirExpr) {
         let (HirExprKind::OptionSome { value: payload }
         | HirExprKind::ResultOk { value: payload }
         | HirExprKind::ResultErr { value: payload }) = &value.kind
@@ -25,7 +29,7 @@ impl SemanticContext {
     /// whose signature is affine means the generic body copies `T`; it is
     /// reported as `GenericAffineCopy`, naming the instance and the generic.
     /// The same body passes at a Copy instance because nothing moves there.
-    fn check_generic_affine_copy(&mut self, function: &crate::hir::HirFunction, first: usize) {
+    pub(super) fn check_generic_affine_copy(&mut self, function: &crate::hir::HirFunction, first: usize) {
         let Some((generic, _)) = function.name.split_once('<') else {
             return;
         };

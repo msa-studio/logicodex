@@ -1,3 +1,13 @@
+use crate::ffi::SafetyContext;
+use crate::hir::{HirBlock, HirCallableKind, HirExpr, HirExprKind, HirStmt, LiteralAst};
+use crate::messages::label;
+use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
+use super::context::SemanticContext;
+use super::io::io_intrinsic_capability;
+use super::metadata::CallableSignatures;
+use super::ownership::{AffineState, AffineStates};
+use super::text::text_intrinsic_spec;
+
 /// Internal reachability result of the affine-state analysis only. It does not
 /// influence semantic/type checking. `breaks`/`continues` carry the affine
 /// states captured at loop-control statements for the innermost enclosing loop.
@@ -23,7 +33,7 @@ impl AffineFlow {
 }
 
 impl SemanticContext {
-    fn check_missing_return(
+    pub(super) fn check_missing_return(
         &mut self,
         return_type: crate::types::TypeId,
         body: &HirBlock,
@@ -106,7 +116,7 @@ impl SemanticContext {
         self.types_compatible(expected, self.expression_effective_type(expr))
     }
 
-    fn check_block(&mut self, block: &HirBlock, signatures: &CallableSignatures) -> AffineFlow {
+    pub(super) fn check_block(&mut self, block: &HirBlock, signatures: &CallableSignatures) -> AffineFlow {
         let mut flow = AffineFlow::default();
         for stmt in &block.statements {
             if flow.terminated {
@@ -403,7 +413,7 @@ impl SemanticContext {
         exits.is_empty()
     }
 
-    fn check_expression(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
+    pub(super) fn check_expression(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
         match &expr.kind {
             HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => {
                 self.check_integer_literal_fits(*value, expr.ty.id, expr.span);

@@ -1,3 +1,7 @@
+use crate::hir::{HirExpr, HirExprKind};
+use crate::span::{DiagnosticCode, Span};
+use super::context::SemanticContext;
+
 /// Coarse target classification used only by the I/O gate. Computed in
 /// `main.rs` from the real LLVM target triple, never from host `cfg!`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,7 +119,7 @@ impl SemanticContext {
     /// Argument typing of the I/O intrinsics (RFC-B-IO IO-4, D15): a path or
     /// text argument is a string literal or owned text; `buf` is owned text
     /// (the D7 `UBAH` mode checks make it a mutable whole local).
-    fn check_io_arguments(&mut self, name: &str, args: &[HirExpr], span: Span) {
+    pub(super) fn check_io_arguments(&mut self, name: &str, args: &[HirExpr], span: Span) {
         // `true` = destination buffer (owned text only), `false` = read-only text.
         let spec: &[bool] = match name {
             "file_read_text" => &[false, true],
@@ -185,7 +189,7 @@ impl SemanticContext {
 
     /// A17-1 2.4: target class first, then the required grant. This is the
     /// only place I/O availability is decided.
-    fn check_io_gate(&mut self, name: &str, span: Span) {
+    pub(super) fn check_io_gate(&mut self, name: &str, span: Span) {
         match self.io_gate.check(name) {
             None => {}
             Some(IoGateViolation::UnavailableOnTarget(target)) => self.push_error(
@@ -220,7 +224,7 @@ impl SemanticContext {
         )
     }
 
-    fn check_target_runtime_failure(
+    pub(super) fn check_target_runtime_failure(
         &mut self,
         key: &'static str,
         span: Span,

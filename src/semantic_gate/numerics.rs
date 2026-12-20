@@ -1,3 +1,9 @@
+use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};
+use crate::messages::label;
+use crate::span::{DiagnosticCode, Span};
+use super::context::SemanticContext;
+use super::record_lpe_type;
+
 /// One literal-polymorphic node: the type the gate assigned it (Rule A) and
 /// the type HIR stamped on it. They must be equal (A26b3-2 §4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +21,7 @@ impl SemanticContext {
     /// Literal-polymorphic expression (A26b3-1 Q26B3-1): an unsuffixed integer
     /// literal, a negation of one, or an arithmetic/bitwise/shift operator over
     /// two of them.
-    fn is_literal_polymorphic(&self, expr: &HirExpr) -> bool {
+    pub(super) fn is_literal_polymorphic(&self, expr: &HirExpr) -> bool {
         match &expr.kind {
             // An `Unknown`-stamped literal stays a wildcard, not a literal.
             HirExprKind::Literal(LiteralAst::Integer(_)) => self.is_integer_type(expr.ty.id),
@@ -32,7 +38,7 @@ impl SemanticContext {
         }
     }
 
-    fn is_integer_arithmetic_op(op: &BinaryOpAst) -> bool {
+    pub(super) fn is_integer_arithmetic_op(op: &BinaryOpAst) -> bool {
         matches!(
             op,
             BinaryOpAst::Add
@@ -52,7 +58,7 @@ impl SemanticContext {
     /// against the integer type `id` it took. A negation directly over a literal
     /// is folded first, so `-128` is checked as `-128`. Folded constant results
     /// are not checked (A26b3-1 Rule A item 6).
-    fn check_lpe_literals(&mut self, expr: &HirExpr, id: crate::types::TypeId, negated: bool) {
+    pub(super) fn check_lpe_literals(&mut self, expr: &HirExpr, id: crate::types::TypeId, negated: bool) {
         match &expr.kind {
             HirExprKind::Literal(LiteralAst::Integer(value)) => {
                 record_lpe_type(id, expr);
@@ -76,7 +82,7 @@ impl SemanticContext {
         }
     }
 
-    fn push_implicit_integer_conversion(
+    pub(super) fn push_implicit_integer_conversion(
         &mut self,
         expected: crate::types::TypeId,
         actual: crate::types::TypeId,
@@ -93,7 +99,7 @@ impl SemanticContext {
         );
     }
 
-    fn check_integer_literal_fits(&mut self, value: i128, id: crate::types::TypeId, span: Span) {
+    pub(super) fn check_integer_literal_fits(&mut self, value: i128, id: crate::types::TypeId, span: Span) {
         if !self.integer_literal_fits(value, id) {
             self.push_error(
                 DiagnosticCode::LiteralOutOfRange,
@@ -107,7 +113,7 @@ impl SemanticContext {
     /// A decimal literal must round to a finite value of its type (overflow to
     /// infinity is an error). Subnormal and underflow-to-zero results are
     /// accepted as the correctly rounded IEEE-754 value.
-    fn check_float_literal_finite(
+    pub(super) fn check_float_literal_finite(
         &mut self,
         bits: u64,
         ty: crate::types::PrimitiveType,
@@ -128,7 +134,7 @@ impl SemanticContext {
         }
     }
 
-    fn check_binary_operator(
+    pub(super) fn check_binary_operator(
         &mut self,
         op: &BinaryOpAst,
         left: &HirExpr,
@@ -291,7 +297,7 @@ impl SemanticContext {
         }
     }
 
-    fn check_unary_operator(&mut self, op: &crate::hir::UnaryOpAst, operand: &HirExpr, span: Span) {
+    pub(super) fn check_unary_operator(&mut self, op: &crate::hir::UnaryOpAst, operand: &HirExpr, span: Span) {
         if self.is_unknown_type(operand.ty.id) {
             return;
         }

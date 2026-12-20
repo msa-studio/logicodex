@@ -1,11 +1,19 @@
+use crate::hir::{HirCallableKind, HirCallableSignature, HirCallableValueUse, HirItem, LoweredModule};
+use crate::span::{DiagnosticCode, Span};
+use crate::types::{CallableId, TypeId};
+use std::collections::HashMap;
+use super::context::SemanticContext;
+use super::io::io_intrinsic_capability;
+use super::text::text_intrinsic_spec;
+
 /// Frozen language-level callable metadata carried by `LoweredModule`.
-type CallableSignatures = HashMap<CallableId, HirCallableSignature>;
+pub(super) type CallableSignatures = HashMap<CallableId, HirCallableSignature>;
 
 impl SemanticContext {
     /// Fail closed on missing, duplicate, stale, inconsistent, or
     /// provenance-invalid frozen callable metadata before any other semantic
     /// check (and therefore before any LLVM construction) runs.
-    fn check_callable_metadata_integrity(&mut self, lowered: &LoweredModule) {
+    pub(super) fn check_callable_metadata_integrity(&mut self, lowered: &LoweredModule) {
         let signatures = &lowered.callable_signatures;
 
         let mut declarations: HashMap<&str, Vec<HirCallableKind>> = HashMap::new();
@@ -391,7 +399,7 @@ impl SemanticContext {
             }
     }
 
-    fn push_missing_callable_metadata(&mut self, callee: CallableId, span: Span) {
+    pub(super) fn push_missing_callable_metadata(&mut self, callee: CallableId, span: Span) {
         self.push_callable_metadata_error(
             span,
             "semantic_gate.callable_metadata_missing_reference",
@@ -399,7 +407,7 @@ impl SemanticContext {
         );
     }
 
-    fn push_callable_metadata_error(
+    pub(super) fn push_callable_metadata_error(
         &mut self,
         span: Span,
         id: &'static str,

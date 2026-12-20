@@ -1,6 +1,11 @@
+use crate::ffi::FfiGatekeeper;
+use crate::hir::{HirCallableSignature, HirExpr};
+use crate::span::{DiagnosticCode, Span};
+use super::context::SemanticContext;
+
 impl SemanticContext {
     /// Types an extern signature may use: exactly what `type_id_to_llvm` lowers.
-    fn is_extern_signature_type(&self, id: crate::types::TypeId) -> bool {
+    pub(super) fn is_extern_signature_type(&self, id: crate::types::TypeId) -> bool {
         use crate::types::PrimitiveType as P;
         match self.types.resolve(id) {
             crate::types::TypeKind::Primitive(primitive) => {
@@ -18,7 +23,7 @@ impl SemanticContext {
     /// information only: it must agree with the frozen declaration or the call
     /// is rejected, and its own safety/arity/policy never replaces the frozen
     /// policy.
-    fn check_frozen_extern_call(
+    pub(super) fn check_frozen_extern_call(
         &mut self,
         callable: &HirCallableSignature,
         args: &[HirExpr],
