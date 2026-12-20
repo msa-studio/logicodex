@@ -8,7 +8,9 @@ mode permits only the enumerated new MOD-01 files. Two granularity extensions
 level (M1), and an inline `mod NAME { .. }` may be extracted to its child file (M2).
 `--wiring` (M3) verifies `wire:` commits: only `mod NAME;`, non-`pub` `use` and
 `pub(super)` / `pub(in crate::PARENT)` visibility insertions at the start of a logical line,
-after any outer `#[..]` attributes (blank lines ignored). `--facade` (M4) verifies `facade:`
+after any outer `#[..]` attributes (blank lines ignored). With `--surface-base REV` it also accepts
+R1 (ancestor reach `pub(in crate::P)` for an item that was private in P's file at REV) and R2 (`VIS mod NAME;` for a
+new child file) per OD-MOD-BC-08B-REACH-01. `--facade` (M4) verifies `facade:`
 commits (OD-MOD-BC-08A-BOUNDARIES-01 §2.1): only the façade file gains explicit
 `VIS use CHILD::{A, B};` lines for names that were items of that visibility at `--base` (or
 `--surface-base`, the PR's starting point); it may also swap a private `use CHILD::..;` for its
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import functools
 import json
 import os
 import re
@@ -421,12 +424,18 @@ def logical_lines(text: str, vis_use: bool = False) -> list:
     return out
 
 
-def vis_forms(path: str) -> list:
+def mod_parts(path: str) -> list:
+    """Module path components of a source file (`src/a/b.rs` and `src/a/b/mod.rs` -> [a, b])."""
     parts = list(Path(path).with_suffix("").parts)
     if parts and parts[0] == "src":
         parts = parts[1:]
     if parts and parts[-1] == "mod":
         parts = parts[:-1]
+    return parts
+
+
+def vis_forms(path: str) -> list:
+    parts = mod_parts(path)
     if len(parts) == 1 and parts[0] in ("lib", "main") or not parts:
         return []
     return ["pub(super) "] + (["pub(in crate::" + "::".join(parts[:-1]) + ") "] if len(parts) > 1 else [])
@@ -462,11 +471,112 @@ def wiring_line_ok(l: str) -> bool:
     return bool(re.fullmatch(r"(#\[cfg\(test\)\] )?mod \w+;", l) or re.fullmatch(r"use\b[^;]*;", mask(l).rstrip()))
 
 
-def check_wiring(files: dict) -> list:
-    """M3: only `mod x;`, non-pub `use` and pub(super)/pub(in crate::PARENT) insertions."""
+def ancestor_forms(path: str) -> list:
+    """R1: (`pub(in crate::P) `, P parts) for each proper non-crate ancestor P of the file's module."""
+    parts = mod_parts(path)
+    if len(parts) == 1 and parts[0] in ("lib", "main") or not parts:
+        return []
+    return [(f"pub(in crate::{'::'.join(parts[:k])}) ", parts[:k]) for k in range(1, len(parts))]
+
+
+def vis_split(masked: str):
+    """(visibility text without spaces, "" if private; rest) of masked text that starts at an item anchor."""
+    vm = re.match(r"pub\b\s*(\([^)]*\))?\s*", masked)
+    return (re.sub(r"\s+", "", vm.group(0)), masked[vm.end():]) if vm else ("", masked)
+
+
+def anchor_line(raw: str, lo: int = 0, hi: int = None):
+    """(stripped physical line holding the anchor of raw[lo:hi], masked text from the anchor to `hi`)."""
+    m = mask(raw)
+    i = lo + after_attrs(m[lo:hi])
+    le = raw.find("\n", i)
+    return raw[raw.rfind("\n", 0, i) + 1:len(raw) if le < 0 else le].strip(), m[i:hi]
+
+
+def struct_fields(raw: str, sname: str):
+    """(line, identity, vis) of each named field of a braced struct."""
+    hb = braced(raw)
+    if hb is None:
+        return []
+    body, depth, start, segs = hb[1], 0, 0, []
+    for i, ch in enumerate(mask(body).replace("->", "  ") + ","):
+        depth += ch in "([{<"
+        depth -= ch in ")]}>"
+        if ch == "," and depth == 0:
+            segs.append((start, i))
+            start = i + 1
+    out = []
+    for lo, hi in segs:
+        if body[lo:hi].strip():
+            line, m = anchor_line(body, lo, hi)
+            vis, rest = vis_split(m)
+            fm = re.match(r"(?:r#)?([A-Za-z_]\w*)\s*:(?!:)", rest)
+            if fm:
+                out.append((line, ("field", sname, fm.group(1)), vis))
+    return out
+
+
+@functools.lru_cache(maxsize=64)
+def decl_ids(text: str) -> tuple:
+    """(anchor line, identity, vis) of each top-level named item, inherent-impl member and named struct field (R1)."""
+    out = []
+    for kind, _, _, raw in split_items(text, True)[0]:
+        line, m = anchor_line(raw)
+        vis, rest = vis_split(m)
+        if kind in NAMED_KINDS and (nm := NAMED.match(rest)):
+            out.append((line, ("item", nm.group(1), nm.group(2)), vis))
+            if kind == "struct":
+                out += struct_fields(raw, nm.group(2))
+        elif kind == "impl" and (hb := braced(raw)) and is_inherent(hb[0]):
+            for mk, _, _, mraw in split_items(hb[1], True)[0]:
+                mline, mm = anchor_line(mraw)
+                mvis, mrest = vis_split(mm)
+                if mk in ("fn", "const", "type") and (nm := NAMED.match(mrest)):
+                    out.append((mline, ("member", norm(hb[0]), nm.group(1), nm.group(2)), mvis))
+    return tuple(out)
+
+
+def module_text(read, parts: list, prefix: str):
+    """Source of module `parts` via `read`, None unless exactly one of `NAME.rs` / `NAME/mod.rs` exists."""
+    base = prefix + "/".join(parts)
+    texts = [t for t in (read(base + ".rs"), read(base + "/mod.rs")) if t is not None]
+    return texts[0] if len(texts) == 1 else None
+
+
+def reach_ok(path: str, line: str, anc: list, head: str, read) -> bool:
+    """R1 conditions 2-4 for the declaration whose anchor line is `line` in `path` (`head` text) and ancestor `anc`."""
+    try:
+        cands = [i for l, i, _ in decl_ids(head or "") if l == line]
+        ptext, ftext = module_text(read, anc, "src/" if path.startswith("src/") else ""), read(path)
+        pids = decl_ids(ptext) if ptext is not None else None
+        fids = [i for _, i, _ in decl_ids(ftext)] if ftext is not None else []
+    except ValueError:
+        return False
+    return bool(cands) and pids is not None and all(i not in fids and [v for _, j, v in pids if j == i] == [""] for i in cands)
+
+
+def new_mod_ok(path: str, line: str, read) -> bool:
+    """R2: a new `VIS mod NAME;` line whose child file did not exist at the surface base."""
+    m = re.fullmatch(r"pub\((super|in crate::\w+(?:::\w+)*)\) mod (\w+);", line)
+    parts = mod_parts(path)
+    if not m or len(parts) == 1 and parts[0] in ("lib", "main") or not parts:
+        return False
+    if m.group(1) != "super" and m.group(1)[len("in crate::"):].split("::") != parts[:len(m.group(1)[len("in crate::"):].split("::"))]:
+        return False
+    p = Path(path)
+    d = p.parent if p.name in ("lib.rs", "main.rs", "mod.rs") else p.with_suffix("")
+    return all(read(str(f)) is None for f in (d / f"{m.group(2)}.rs", d / m.group(2) / "mod.rs"))
+
+
+def check_wiring(files: dict, origin_read=None) -> list:
+    """M3: only `mod x;`, non-pub `use` and pub(super)/pub(in crate::PARENT) insertions.
+
+    With `origin_read` (reads a file at `--surface-base`): R1 ancestor reach and R2 new module visibility."""
     problems = []
     for path, (base, head) in sorted(files.items()):
         a, b, forms = logical_lines(base or ""), logical_lines(head or ""), vis_forms(path)
+        anc = ancestor_forms(path) if origin_read else []
+        r2 = lambda l: origin_read is not None and new_mod_ok(path, l, origin_read)
         left_old, left_new = [], []
         for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
             if tag == "equal":
@@ -474,12 +584,13 @@ def check_wiring(files: dict) -> list:
             olds, news = a[i1:i2], list(b[j1:j2])
             for o in list(olds):
                 for n in news:
-                    if vis_inserted(o, n, forms):
+                    if vis_inserted(o, n, forms) or any(vis_inserted(o, n, [ins]) and reach_ok(path, n, P, head, origin_read) for ins, P in anc):
                         olds.remove(o)
                         news.remove(n)
                         break
+            pure_insert = tag == "insert"
             problems += [f"{path}:1: wiring change not allowed ({'removed' if l in olds else 'added'}): {l[:100]}"
-                         for l in olds + news if not wiring_line_ok(l)]
+                         for l in olds + news if not wiring_line_ok(l) and not (l in news and pure_insert and r2(l))]
             left_old += olds
             left_new += news
         # a retained line removed in one hunk and re-added in another was reordered
@@ -768,7 +879,7 @@ def verify(repo: Path, base: str, rng: str, allow: dict, bootstrap: bool, wiring
         origin = {p: blob(repo, rev, p) for p in files}
         problems += check_facade(files, origin, lambda p: blob(repo, b, p), lambda p: blob(repo, rev, p))
     else:
-        problems += (check_wiring if wiring else check_move)(files)
+        problems += check_wiring(files, (lambda p: blob(repo, surface_base, p)) if surface_base else None) if wiring else check_move(files)
     return problems
 
 
@@ -804,6 +915,11 @@ ALLOW2 = {
     "bootstrap_paths": [],
     "strict": {"move_paths": ["src/p.rs", "src/p/a.rs", "src/p/b.rs", "src/p/tests.rs", "src/lib.rs", "src/tests.rs", "src/parent/child.rs"], "policy_paths": []},
 }
+ALLOW3 = {
+    "schema": SCHEMA,
+    "bootstrap_paths": [],
+    "strict": {"move_paths": ["src/hir.rs", "src/hir/lowering/mod.rs", "src/hir/lowering/x.rs", "src/hir/lowering/x/mod.rs", "src/hir/walk.rs"], "policy_paths": []},
+}
 MAC = "macro_rules! m { ($x:expr) => { $x }; }\n"
 
 
@@ -836,6 +952,17 @@ def facade_scenario(base: dict, moved: dict, facade: dict, via: str = "base", re
     if via == "surface":
         return verify(r.dir, "", f"{heads[1]}..{heads[2]}", ALLOW2, False, facade=True, surface_base=rev(r, heads) if rev else heads[0])
     return verify(r.dir, heads[0], f"{heads[1]}..{heads[2]}", ALLOW2, False, facade=True)
+
+
+def reach_scenario(rev: dict, base: dict, head: dict, surface: bool = True) -> list:
+    """Three commits (surface base REV, range base, head); verify `--wiring` on the last, with `--surface-base` REV if `surface`."""
+    r = Repo()
+    heads = []
+    for files in (rev, base, head):
+        for p, t in files.items():
+            r.write(p, t)
+        heads.append(r.commit("c"))
+    return verify(r.dir, "", f"{heads[1]}..{heads[2]}", ALLOW3, False, wiring=True, surface_base=heads[0] if surface else "")
 
 
 def self_test() -> int:
@@ -1023,6 +1150,46 @@ def self_test() -> int:
     expect("M4 P2 two-commit history", facade_scenario({FS: FB}, FM, {FS: FM[FS].replace("mod a;\n", "mod a;\npub use a::{X};\npub(crate) use a::{Y};\n")}, "surface"), True)
     expect("M4 non-façade file", facade_scenario({"src/lib.rs": "pub struct X;\n"}, {"src/lib.rs": "fn z() {}\n", "src/tests.rs": "pub(super) struct X;\n"}, {"src/lib.rs": "fn z() {}\npub use tests::{X};\n"}), False, "not a `mod tests;`")
     expect("M3 rejects unlisted path", scenario({"src/zz.rs": F2}, {"src/zz.rs": "use a::b;\n" + F2}, allow=ALLOW2, wiring=True), False, "not approved")
+    # M3 R1/R2 (OD-MOD-BC-08B-REACH-01): ancestor reach and new module visibility, only with --surface-base
+    H, X, LM = "src/hir.rs", "src/hir/lowering/x.rs", "src/hir/lowering/mod.rs"
+    HV = "pub(in crate::hir) "
+    r1 = lambda name, rev, base, head, ok, needle="", surface=True: expect("R1 " + name, reach_scenario({H: rev}, {H: "", X: base}, {X: head}, surface), ok, needle)
+    r1("top-level fn", "fn f() {}\nfn g() {}\n", "fn f() {}\n", HV + "fn f() {}\n", True)
+    IM = "impl Mono {\n    fn m(&self) {}\n    fn k(&self) {}\n}\n"
+    r1("impl member", IM, "impl Mono {\n    fn m(&self) {}\n}\n", "impl Mono {\n    " + HV + "fn m(&self) {}\n}\n", True)
+    FLD = "struct Mono {\n    a: u32,\n    b: Vec<(u8, u8)>,\n}\n"
+    r1("struct field", FLD, FLD, FLD.replace("    a:", "    " + HV + "a:").replace("    b:", "    " + HV + "b:"), True)
+    r1("pub(super) at REV", "pub(super) fn f() {}\n", "fn f() {}\n", HV + "fn f() {}\n", False, "wiring change")
+    r1("pub(crate) at REV", "pub(crate) fn f() {}\n", "fn f() {}\n", HV + "fn f() {}\n", False, "wiring change")
+    r1("item in cfg(test) mod at REV", "#[cfg(test)]\nmod tests {\n    fn f() {}\n}\n", "fn f() {}\n", HV + "fn f() {}\n", False, "wiring change")
+    r1("absent from ancestor at REV", "fn g() {}\n", "fn f() {}\n", HV + "fn f() {}\n", False, "wiring change")
+    r1("ambiguous at REV", "#[cfg(a)]\nfn f() { 1 }\n#[cfg(b)]\nfn f() { 2 }\n", "fn f() {}\n", HV + "fn f() {}\n", False, "wiring change")
+    r1("member of other impl header", IM, "impl Other {\n    fn m(&self) {}\n}\n", "impl Other {\n    " + HV + "fn m(&self) {}\n}\n", False, "wiring change")
+    r1("tuple field", "struct Mono(u8);\n", "struct Mono(u8);\n", "struct Mono(" + HV + "u8);\n", False, "wiring change")
+    r1("other module", "fn f() {}\n", "fn f() {}\n", "pub(in crate::other) fn f() {}\n", False, "wiring change")
+    r1("crate", "fn f() {}\n", "fn f() {}\n", "pub(in crate) fn f() {}\n", False, "wiring change")
+    r1("pub(crate)", "fn f() {}\n", "fn f() {}\n", "pub(crate) fn f() {}\n", False, "wiring change")
+    r1("pub", "fn f() {}\n", "fn f() {}\n", "pub fn f() {}\n", False, "wiring change")
+    r1("without --surface-base", "fn f() {}\n", "fn f() {}\n", HV + "fn f() {}\n", False, "wiring change", surface=False)
+    expect("R1 identity already in file at REV", reach_scenario({H: "fn f() {}\n", X: "fn f() {}\n"}, {H: "", X: "fn f() {}\n"}, {X: HV + "fn f() {}\n"}), False, "wiring change")
+    expect("R1 ancestor file missing at REV", reach_scenario({"src/other.rs": "fn f() {}\n"}, {H: "", X: "fn f() {}\n"}, {X: HV + "fn f() {}\n"}), False, "wiring change")
+    expect("R1 parent form pub(in crate::PARENT) unchanged", reach_scenario({H: "fn f() {}\n"}, {H: "", X: "fn f() {}\n"}, {X: "pub(in crate::hir::lowering) fn f() {}\n"}), True)
+    r2 = lambda name, rev, line, ok, needle="", surface=True: expect("R2 " + name, reach_scenario({H: "", **rev}, {LM: "use super::*;\n", X: "fn f() {}\n"}, {LM: "use super::*;\n" + line}, surface), ok, needle)
+    r2("pub(super) mod, new file", {}, "pub(super) mod x;\n", True)
+    r2("pub(in crate::hir) mod, new file", {}, "pub(in crate::hir) mod x;\n", True)
+    r2("pub(in crate::hir::lowering) mod", {}, "pub(in crate::hir::lowering) mod x;\n", True)
+    r2("pub(super) mod, x.rs existed", {X: "fn g() {}\n"}, "pub(super) mod x;\n", False, "wiring change")
+    r2("pub(super) mod, x/mod.rs existed", {"src/hir/lowering/x/mod.rs": "fn g() {}\n"}, "pub(super) mod x;\n", False, "wiring change")
+    r2("pub(crate) mod", {}, "pub(crate) mod x;\n", False, "wiring change")
+    r2("pub mod", {}, "pub mod x;\n", False, "wiring change")
+    r2("pub(in crate) mod", {}, "pub(in crate) mod x;\n", False, "wiring change")
+    r2("pub(in crate::other) mod", {}, "pub(in crate::other) mod x;\n", False, "wiring change")
+    r2("pub(in crate::hir::lowering::x) mod", {}, "pub(in crate::hir::lowering::x) mod x;\n", False, "wiring change")
+    r2_replace = lambda name, old, line: expect("R2 replacement " + name, reach_scenario({H: "", LM: old}, {LM: old, X: "fn f() {}\n"}, {LM: line, X: "fn f() {}\n"}), False, "wiring change")
+    r2_replace("existing mod line", "mod old;\n", "pub(super) mod x;\n")
+    r2_replace("existing use line", "use super::*;\n", "pub(super) mod x;\n")
+    r2_replace("existing visibility line", "pub(super) fn old() {}\n", "pub(super) mod x;\n")
+    r2("without --surface-base", {}, "pub(super) mod x;\n", False, "wiring change", surface=False)
     print(f"self-test: {'PASS' if not failures else 'FAIL ' + str(failures)}")
     return 0 if not failures else 1
 
@@ -1034,7 +1201,7 @@ def main(argv=None) -> int:
     ap.add_argument("--wiring", action="store_true", help="verify a wire: commit (M3)")
     ap.add_argument("--facade", action="store_true", help="verify a facade: commit (M4); --base is the PR base the re-exported items came from")
     ap.add_argument("--base")
-    ap.add_argument("--surface-base", help="with --facade: the PR's starting point; the re-exported items are checked against the façade at this revision (default: the range base)")
+    ap.add_argument("--surface-base", help="the PR's starting point. With --facade: re-exported items are checked against the façade at this revision (default: the range base). With --wiring: enables R1/R2 (OD-MOD-BC-08B-REACH-01)")
     ap.add_argument("--range", dest="rng")
     ap.add_argument("--allowlist", default="research/mod_bc/move-allowlist.json")
     ap.add_argument("--repo", default=".")
@@ -1047,8 +1214,8 @@ def main(argv=None) -> int:
     if args.wiring + args.bootstrap + args.facade > 1:
         print("usage: --wiring, --bootstrap and --facade are exclusive", file=sys.stderr)
         return 2
-    if args.surface_base and not args.facade:
-        print("usage: --surface-base needs --facade", file=sys.stderr)
+    if args.surface_base and not (args.facade or args.wiring):
+        print("usage: --surface-base needs --facade or --wiring", file=sys.stderr)
         return 2
     if not (args.base or args.rng):
         print("usage: --base REF or --range A..B required", file=sys.stderr)
