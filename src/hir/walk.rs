@@ -1,3 +1,9 @@
+use super::lowering::generics::{is_scalar_abi_option, Monomorphizer};
+use crate::ast;
+use crate::hir::builtins::*;
+use crate::span::{DiagnosticCode, Span};
+use std::collections::HashMap;
+
 impl Monomorphizer {
     // ----- statements ----------------------------------------------------
     fn walk_block(&mut self, stmts: &mut Vec<ast::Stmt>) {
@@ -6,7 +12,7 @@ impl Monomorphizer {
         self.scopes.pop();
     }
 
-    fn walk_stmts(&mut self, stmts: &mut Vec<ast::Stmt>) {
+    pub(in crate::hir) fn walk_stmts(&mut self, stmts: &mut Vec<ast::Stmt>) {
         let mut index = 0;
         while index < stmts.len() {
             match self.walk_stmt(&mut stmts[index]) {
@@ -323,7 +329,7 @@ impl Monomorphizer {
 
     /// Walk and rewrite one expression, returning its concrete type when it
     /// can be determined from the arguments alone (GN-3).
-    fn walk_expr(
+    pub(in crate::hir) fn walk_expr(
         &mut self,
         expr: &mut ast::Expr,
         expected: Option<&ast::Type>,

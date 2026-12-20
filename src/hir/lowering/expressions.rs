@@ -1,5 +1,14 @@
+use super::module::lower_type_ast;
+use crate::ast;
+use crate::hir::model::*;
+use crate::hir::{LoweringContext, SymbolId};
+use crate::span::{DiagnosticCode, Span};
+use crate::types::{
+    CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,
+};
+
 impl<'a> LoweringContext<'a> {
-    fn lower_expr(&mut self, expr: ExprAst, span: Span) -> HirExpr {
+    pub(in crate::hir) fn lower_expr(&mut self, expr: ExprAst, span: Span) -> HirExpr {
         match expr {
             ExprAst::Literal(literal) => HirExpr {
                 ty: literal_type(self.types, &literal),
@@ -539,7 +548,7 @@ fn retype_lpe_operand(registry: &TypeRegistry, left: &mut HirExpr, right: &mut H
 /// Rule A item 1: an LPE flowing into a place of integer type takes that type.
 /// Array elements and `Some`/`Ok`/`Err` payloads are reached through the
 /// expected aggregate type.
-fn retype_to_expected(registry: &TypeRegistry, expr: &mut HirExpr, expected: TypeId) {
+pub(in crate::hir) fn retype_to_expected(registry: &TypeRegistry, expr: &mut HirExpr, expected: TypeId) {
     if registry.get(expected).is_none() {
         return;
     }
@@ -587,7 +596,7 @@ fn retype_to_expected(registry: &TypeRegistry, expr: &mut HirExpr, expected: Typ
 }
 
 /// `return` values flow into the function's declared return type.
-fn retype_block_returns(registry: &TypeRegistry, block: &mut HirBlock, expected: TypeId) {
+pub(in crate::hir) fn retype_block_returns(registry: &TypeRegistry, block: &mut HirBlock, expected: TypeId) {
     for stmt in &mut block.statements {
         match &mut stmt.node {
             HirStmt::Return(Some(value)) => retype_to_expected(registry, value, expected),
@@ -617,23 +626,23 @@ fn bool_ref(registry: &TypeRegistry) -> TypeRef {
         id: registry.primitive(PrimitiveType::Bool),
     }
 }
-fn unit_ref(registry: &TypeRegistry) -> TypeRef {
+pub(in crate::hir) fn unit_ref(registry: &TypeRegistry) -> TypeRef {
     TypeRef {
         id: registry.primitive(PrimitiveType::Unit),
     }
 }
-fn i64_ref(registry: &TypeRegistry) -> TypeRef {
+pub(in crate::hir) fn i64_ref(registry: &TypeRegistry) -> TypeRef {
     TypeRef {
         id: registry.primitive(PrimitiveType::I64),
     }
 }
-fn unknown_ref(registry: &TypeRegistry) -> TypeRef {
+pub(in crate::hir) fn unknown_ref(registry: &TypeRegistry) -> TypeRef {
     TypeRef {
         id: registry.unknown(),
     }
 }
 
-fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
+pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
     match expr {
         ast::Expr::Integer(v) => ExprAst::Literal(LiteralAst::Integer(v)),
         ast::Expr::TypedInteger { value, ty } => ExprAst::Literal(LiteralAst::TypedInteger {

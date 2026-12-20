@@ -1,7 +1,12 @@
+use crate::ast;
+use crate::hir::builtins::*;
+use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
+use std::collections::HashMap;
+
 /// GN-6: at most this many distinct instances per program.
 const GENERIC_INSTANCE_LIMIT: usize = 256;
 
-struct GenericFnDef {
+pub(in crate::hir) struct GenericFnDef {
     type_params: Vec<String>,
     params: Vec<ast::Param>,
     return_type: Option<ast::Type>,
@@ -9,47 +14,47 @@ struct GenericFnDef {
     span: Span,
 }
 
-struct GenericEnumDef {
-    type_params: Vec<String>,
-    variants: Vec<ast::GenericVariant>,
+pub(in crate::hir) struct GenericEnumDef {
+    pub(in crate::hir) type_params: Vec<String>,
+    pub(in crate::hir) variants: Vec<ast::GenericVariant>,
 }
 
 #[derive(Clone)]
-struct EnumInstance {
-    generic: String,
+pub(in crate::hir) struct EnumInstance {
+    pub(in crate::hir) generic: String,
     args: Vec<ast::Type>,
     /// Concrete payload type of each variant, in declaration order.
-    payloads: Vec<Option<ast::Type>>,
+    pub(in crate::hir) payloads: Vec<Option<ast::Type>>,
 }
 
 type Bindings = HashMap<String, ast::Type>;
 
-struct Monomorphizer {
-    fns: HashMap<String, GenericFnDef>,
-    enums: HashMap<String, GenericEnumDef>,
-    signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
-    structs: std::collections::HashSet<String>,
+pub(in crate::hir) struct Monomorphizer {
+    pub(in crate::hir) fns: HashMap<String, GenericFnDef>,
+    pub(in crate::hir) enums: HashMap<String, GenericEnumDef>,
+    pub(in crate::hir) signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
+    pub(in crate::hir) structs: std::collections::HashSet<String>,
     /// Declared field types of every struct, for expected-type propagation.
-    struct_fields: HashMap<String, Vec<(String, ast::Type)>>,
+    pub(in crate::hir) struct_fields: HashMap<String, Vec<(String, ast::Type)>>,
     /// Unit-only enums (user declared and the built-in `IoError`) with their
     /// variants, used to default unselected payload slots.
     plain_enums: HashMap<String, Vec<String>>,
     /// The built-in `IoError` is emitted only when the program names it.
-    io_error_used: bool,
+    pub(in crate::hir) io_error_used: bool,
     /// Set while walking a direct argument of a module-qualified call, whose
     /// parameter types the monomorphizer cannot see: an untyped `None` then
     /// keeps its scalar-ABI form for `semantic_gate` to check, as before PR-12.
-    scalar_fallback: bool,
+    pub(in crate::hir) scalar_fallback: bool,
     instances: std::collections::HashSet<String>,
-    enum_instances: HashMap<String, EnumInstance>,
+    pub(in crate::hir) enum_instances: HashMap<String, EnumInstance>,
     enum_items: Vec<ast::Stmt>,
     fn_items: Vec<ast::Stmt>,
     queue: std::collections::VecDeque<(String, String, Bindings)>,
     subst: Bindings,
-    scopes: Vec<HashMap<String, ast::Type>>,
-    return_type: Option<ast::Type>,
-    span: Span,
-    temp_counter: usize,
+    pub(in crate::hir) scopes: Vec<HashMap<String, ast::Type>>,
+    pub(in crate::hir) return_type: Option<ast::Type>,
+    pub(in crate::hir) span: Span,
+    pub(in crate::hir) temp_counter: usize,
     limit_reported: bool,
     diagnostics: Vec<Diagnostic>,
 }
@@ -182,7 +187,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
 
 /// Representation rule (A12-1.1): only these two forms keep the transitional
 /// 8-byte scalar ABI; every other instantiation becomes an enum instance.
-fn is_scalar_abi_option(some: &ast::Type) -> bool {
+pub(in crate::hir) fn is_scalar_abi_option(some: &ast::Type) -> bool {
     matches!(some, ast::Type::I64)
 }
 
@@ -196,7 +201,7 @@ fn instance_name(generic: &str, args: &[ast::Type]) -> String {
 }
 
 impl Monomorphizer {
-    fn error(&mut self, code: DiagnosticCode, id: &'static str, fields: &[(&'static str, String)]) {
+    pub(in crate::hir) fn error(&mut self, code: DiagnosticCode, id: &'static str, fields: &[(&'static str, String)]) {
         self.diagnostics.push(Diagnostic::from_catalog(
             code,
             Severity::Error,
@@ -270,7 +275,7 @@ impl Monomorphizer {
         }
     }
 
-    fn lookup(&self, name: &str) -> Option<ast::Type> {
+    pub(in crate::hir) fn lookup(&self, name: &str) -> Option<ast::Type> {
         self.scopes
             .iter()
             .rev()
@@ -279,14 +284,14 @@ impl Monomorphizer {
 
     /// A12-2.3: user locals, parameters and match bindings may not use the
     /// reserved `__ldx_` prefix (generated temporaries are never walked here).
-    fn reject_reserved_name(&mut self, name: &str) {
+    pub(in crate::hir) fn reject_reserved_name(&mut self, name: &str) {
         if crate::module_loader::is_reserved_symbol(name) {
             self.diagnostics
                 .push(reserved_prefix_diagnostic(name, self.span));
         }
     }
 
-    fn define(&mut self, name: &str, ty: Option<ast::Type>) {
+    pub(in crate::hir) fn define(&mut self, name: &str, ty: Option<ast::Type>) {
         if let (Some(ty), Some(scope)) = (ty, self.scopes.last_mut()) {
             scope.insert(name.to_string(), ty);
         }
@@ -340,7 +345,7 @@ impl Monomorphizer {
     }
 
     // ----- types ---------------------------------------------------------
-    fn resolve_type(&mut self, ty: &ast::Type) -> ast::Type {
+    pub(in crate::hir) fn resolve_type(&mut self, ty: &ast::Type) -> ast::Type {
         let bindings = self.subst.clone();
         self.resolve_with(ty, &bindings)
     }
@@ -410,7 +415,7 @@ impl Monomorphizer {
     /// the unannotated `match`/call forms work, without any scalar-ABI, codegen,
     /// types or layout change. `file_exists` returns `Bool`. A user function of
     /// the same name is not an intrinsic call.
-    fn io_intrinsic_return(&mut self, name: &str) -> Option<ast::Type> {
+    pub(in crate::hir) fn io_intrinsic_return(&mut self, name: &str) -> Option<ast::Type> {
         if self.signatures.contains_key(name) || self.structs.contains(name) {
             return None;
         }
@@ -428,7 +433,7 @@ impl Monomorphizer {
     }
 
     /// The concrete instance type of a built-in generic enum.
-    fn builtin_instance_type(&mut self, generic: &str, args: Vec<ast::Type>) -> ast::Type {
+    pub(in crate::hir) fn builtin_instance_type(&mut self, generic: &str, args: Vec<ast::Type>) -> ast::Type {
         let name = match self.request_enum(generic, &args) {
             Some(instance) => instance,
             None => instance_name(generic, &args),
@@ -437,7 +442,7 @@ impl Monomorphizer {
     }
 
     /// The generic (`Option` or `Result`) an instance type belongs to.
-    fn builtin_generic_of(&self, ty: Option<&ast::Type>) -> Option<(String, Vec<ast::Type>)> {
+    pub(in crate::hir) fn builtin_generic_of(&self, ty: Option<&ast::Type>) -> Option<(String, Vec<ast::Type>)> {
         let Some(ast::Type::Named(name)) = ty else {
             return None;
         };
@@ -665,7 +670,7 @@ impl Monomorphizer {
     /// Infer the type arguments of a generic function call from its argument
     /// types only (GN-3), rewrite the callee to the instance name and return
     /// the instance's concrete return type.
-    fn instantiate_call(
+    pub(in crate::hir) fn instantiate_call(
         &mut self,
         name: &str,
         arg_types: &[Option<ast::Type>],
@@ -721,7 +726,7 @@ impl Monomorphizer {
     }
 
     /// Build the instance-struct constructor call for `Enum::Variant(args)`.
-    fn construct(
+    pub(in crate::hir) fn construct(
         &mut self,
         enum_name: &str,
         variant: &str,
@@ -867,7 +872,7 @@ impl Monomorphizer {
 
 /// The existing reserved-prefix diagnostic (`__ldx_`), shared by functions
 /// (module lowering) and by locals, parameters and match bindings (A12-2.3).
-fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
+pub(in crate::hir) fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
     catalog_diagnostic(
         DiagnosticCode::ParserUnsupportedFeature,
         span,
@@ -877,7 +882,7 @@ fn reserved_prefix_diagnostic(name: &str, span: Span) -> Diagnostic {
 }
 
 /// An error diagnostic whose bilingual message comes from the NR-3 catalog.
-fn catalog_diagnostic(
+pub(in crate::hir) fn catalog_diagnostic(
     code: DiagnosticCode,
     span: Span,
     id: &'static str,

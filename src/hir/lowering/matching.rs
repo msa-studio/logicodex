@@ -1,3 +1,9 @@
+use super::expressions::lower_expr_ast;
+use super::statements::{lower_spanned_stmt, lower_stmt_ast};
+use crate::ast;
+use crate::hir::model::*;
+use crate::span::{Span, Spanned};
+
 /// Lower a `MATCH value { pat => body, ... }` into a nested if/else chain.
 ///
 /// Integer/enum patterns become equality tests. Result patterns are lowered
@@ -10,7 +16,7 @@
 /// as the payload binding. This is not the final ADT layout; it is a compiler
 /// foundation step that preserves Ok/Err meaning instead of silently dropping
 /// arms.
-fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
+pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     fn int_lit(value: i64) -> ExprAst {
         ExprAst::Literal(LiteralAst::Integer(value))
     }

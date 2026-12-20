@@ -1,3 +1,12 @@
+use super::expressions::{lower_expr_ast, retype_to_expected, unknown_ref};
+use super::generics::catalog_diagnostic;
+use super::matching::lower_match_to_if;
+use super::module::lower_type_ast;
+use crate::ast;
+use crate::hir::model::*;
+use crate::hir::LoweringContext;
+use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
+
 impl<'a> LoweringContext<'a> {
     fn lower_statement(&mut self, stmt: Spanned<StmtAst>) -> Option<Spanned<HirStmt>> {
         let span = stmt.span;
@@ -79,7 +88,7 @@ impl<'a> LoweringContext<'a> {
         Some(Spanned { node, span })
     }
 
-    fn lower_block(&mut self, block: BlockAst) -> HirBlock {
+    pub(in crate::hir) fn lower_block(&mut self, block: BlockAst) -> HirBlock {
         self.symbols.enter_scope();
         let statements = block
             .statements
@@ -94,7 +103,7 @@ impl<'a> LoweringContext<'a> {
 /// A26b4-1: Stage B channels carry `I64` messages only (the runtime ABI is
 /// `int64`). `lower_type_ast` erases `Msg`, so annotations are checked here,
 /// on the AST, before erasure: `let` annotations and function/actor parameters.
-fn channel_message_type_diagnostics(stmts: &[ast::Stmt]) -> Vec<Diagnostic> {
+pub(in crate::hir) fn channel_message_type_diagnostics(stmts: &[ast::Stmt]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     collect_channel_message_diagnostics(stmts, Span::unknown(), &mut out);
     out
@@ -175,7 +184,7 @@ fn collect_channel_message_diagnostics(
     }
 }
 
-fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
+pub(in crate::hir) fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
     match stmt {
         ast::Stmt::Function { span, .. }
         | ast::Stmt::TestFunction { span, .. }
@@ -189,14 +198,14 @@ fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
     }
 }
 
-fn lower_spanned_stmt(stmt: ast::Stmt) -> Spanned<StmtAst> {
+pub(in crate::hir) fn lower_spanned_stmt(stmt: ast::Stmt) -> Spanned<StmtAst> {
     let span = ast_stmt_span(&stmt);
     Spanned {
         node: lower_stmt_ast(stmt),
         span,
     }
 }
-fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
+pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
     use ast::Stmt;
     match stmt {
         Stmt::Let {

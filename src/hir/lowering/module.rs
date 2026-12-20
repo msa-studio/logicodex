@@ -1,3 +1,17 @@
+use super::expressions::{i64_ref, retype_block_returns, unit_ref};
+use super::generics::{catalog_diagnostic, monomorphize, reserved_prefix_diagnostic};
+use super::statements::{
+    ast_stmt_span, channel_message_type_diagnostics, lower_spanned_stmt, lower_stmt_ast,
+};
+use crate::abi::SafetyContext;
+use crate::ast;
+use crate::hir::model::*;
+use crate::hir::LoweringContext;
+use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
+use crate::types::{
+    CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,
+};
+
 impl<'a> LoweringContext<'a> {
     /// Convert an AST Program to HIR ModuleAst and lower it.
     pub fn lower_program(&mut self, program: ast::Program) -> Result<HirModule, Vec<Diagnostic>> {
@@ -771,7 +785,7 @@ impl<'a> LoweringContext<'a> {
         Some(Spanned { node, span })
     }
 
-    fn lower_type(&mut self, ty: TypeAst) -> TypeRef {
+    pub(in crate::hir) fn lower_type(&mut self, ty: TypeAst) -> TypeRef {
         let id = match ty {
             TypeAst::Named(name) => {
                 if name == "Unit" {
@@ -867,7 +881,7 @@ fn named_type_id(registry: &mut TypeRegistry, name: &str) -> TypeId {
     }
 }
 
-fn lower_type_ast(ty: ast::Type) -> TypeAst {
+pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
     match ty {
         ast::Type::I32 => TypeAst::Named("i32".to_string()),
         ast::Type::I64 => TypeAst::Named("i64".to_string()),

@@ -19,8 +19,10 @@ use std::collections::HashMap;
 
 mod builtins;
 mod context;
+mod lowering;
 mod model;
 mod symbols;
+mod walk;
 
 pub(crate) use builtins::IO_RESULT_INSTANCE;
 pub use builtins::MATCH_PAYLOAD_PREFIX;
@@ -36,6 +38,7 @@ pub use model::{
 pub use symbols::{LocalId, SymbolId, SymbolTable};
 
 use builtins::*;
+use lowering::generics::{catalog_diagnostic, GenericEnumDef};
 use model::TEST_CALLABLE_PREFIX;
 
 impl<'a> LoweringContext<'a> {

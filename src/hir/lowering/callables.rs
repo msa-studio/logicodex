@@ -1,5 +1,13 @@
+use super::expressions::{i64_ref, retype_to_expected};
+use crate::ast;
+use crate::hir::builtins::*;
+use crate::hir::model::*;
+use crate::hir::LoweringContext;
+use crate::span::Span;
+use crate::types::{CallableId, PrimitiveType, TypeId};
+
 impl<'a> LoweringContext<'a> {
-    fn register_builtin_callables(&mut self) {
+    pub(in crate::hir) fn register_builtin_callables(&mut self) {
         // Register built-in callables. `print` is always available; the runtime
         // ABI builtins below are backed by the std/runtime profile assembly
         // (logicodex_sleep -> nanosleep, logicodex_yield -> sched_yield).
@@ -151,7 +159,7 @@ impl<'a> LoweringContext<'a> {
     /// instance struct the monomorphizer forced (A17-1 / AUD-1 extension). A
     /// program that calls no I/O intrinsic has no such instance and keeps the
     /// placeholder, which nothing can reference.
-    fn set_io_result_returns(&mut self) {
+    pub(in crate::hir) fn set_io_result_returns(&mut self) {
         let Some((layout, _)) = self.types.find_struct_by_name(IO_RESULT_INSTANCE) else {
             return;
         };
@@ -173,7 +181,7 @@ impl<'a> LoweringContext<'a> {
     /// TODO(type-check): verify the resolved local has type Channel<_, _, I64>
     /// (or handle-compatible). The semantic pass does not yet enforce this.
     /// Arguments flow into the callee's frozen parameter types (A26b3-2).
-    fn retype_call_arguments(&mut self, callee: CallableId, args: &mut [HirExpr]) {
+    pub(in crate::hir) fn retype_call_arguments(&mut self, callee: CallableId, args: &mut [HirExpr]) {
         let Some(params) = self.symbols.callable_params(callee).map(<[TypeId]>::to_vec) else {
             return;
         };
@@ -182,7 +190,7 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
-    fn lower_channel_ref(&mut self, name: &str, span: Span) -> HirExpr {
+    pub(in crate::hir) fn lower_channel_ref(&mut self, name: &str, span: Span) -> HirExpr {
         if let Some((local, ty)) = self.symbols.lookup_local(name) {
             HirExpr {
                 kind: HirExprKind::Local(local),
