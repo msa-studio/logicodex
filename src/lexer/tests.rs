@@ -1,3 +1,4 @@
+//! Lexer unit tests, compiled under cfg(test) only. Load dict/core_map.json through Lexicon; add new cases instead of rewriting existing assertions.
 #[cfg(test)]
 mod lexer_tests {
     use super::super::{Lexer, Lexicon, TokenKind};

@@ -1,3 +1,4 @@
+//! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
 use super::expressions::{i64_ref, retype_block_returns, unit_ref};
 use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic};
 use super::statements::{

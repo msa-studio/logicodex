@@ -1,3 +1,4 @@
+//! Parser cursor: construction, token navigation, layout and terminator handling, nesting guard. No grammar rules here; productions belong in declarations, statements, expressions or type_syntax.
 use super::*;
 
 impl Parser {

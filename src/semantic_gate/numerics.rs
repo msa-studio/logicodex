@@ -1,3 +1,4 @@
+//! Numeric checks: literal fit, literal-polymorphic types, operators and implicit conversions. Sealed child of semantic_gate. Add numeric rules here.
 use super::context::SemanticContext;
 use super::record_lpe_type;
 use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};

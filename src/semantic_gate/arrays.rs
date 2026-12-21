@@ -1,3 +1,4 @@
+//! Array checks: length, literal elements and constant index bounds. Sealed child of semantic_gate; callers use SemanticContext only. Add array rules here.
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
 use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};

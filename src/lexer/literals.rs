@@ -1,3 +1,4 @@
+//! Numeric and string literal scanning, as Lexer methods. Suffix rules live here; character dispatch stays in scanner.rs. New literal forms extend here.
 use super::{LexError, Lexer, Token, TokenKind};
 
 impl<'a> Lexer<'a> {

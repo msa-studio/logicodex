@@ -1,3 +1,4 @@
+//! LlvmCompiler state: LLVM context, module, builder, registries and construction. Shared by every codegen submodule; add new per-compilation state here.
 use super::*;
 
 #[derive(Debug, Clone, Copy)]

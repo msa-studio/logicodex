@@ -1,3 +1,4 @@
+//! Lowers HIR expressions: literals, locals, operators, casts, results, options, fields, and concurrency primitives. Extend with new expression kinds here.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

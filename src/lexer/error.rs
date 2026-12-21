@@ -1,3 +1,4 @@
+//! LexError: lexer failure type, messages rendered through crate::messages. Add new lexer failures as variants with message keys; no message text inline.
 use thiserror::Error;
 
 #[derive(Debug, Error)]

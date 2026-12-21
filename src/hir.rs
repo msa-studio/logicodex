@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+//! HIR coordinator: module wiring, re-exports and LoweringContext diagnostics helpers only. Logic lives in sealed children; semantic_gate stays the Meaning Authority. Public surface changes need an owner decision.
 
 // =========================================================================
 // HIR and lowering contracts.

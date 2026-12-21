@@ -1,3 +1,4 @@
+//! ValidatedHir: proof artifact that a module passed the gate. Constructed only inside semantic_gate; codegen consumes it. Never add a public constructor.
 use crate::ffi::{CallableRegistry, CapabilityPolicy};
 use crate::hir::LoweredModule;
 use crate::types::TypeRegistry;

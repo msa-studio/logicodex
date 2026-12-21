@@ -1,3 +1,4 @@
+//! Type syntax: parse_type and generic type-parameter lists. No expression or statement grammar; new type forms are added here.
 use super::*;
 
 impl Parser {

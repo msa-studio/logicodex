@@ -1,3 +1,4 @@
+//! Generic instantiation rules: Monomorphizer state, type unification, instance naming and catalog diagnostics. Traversal lives in walk.rs; keep type decisions here.
 use crate::ast;
 use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};

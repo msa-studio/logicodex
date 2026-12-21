@@ -1,3 +1,4 @@
+//! Text value lowering: storage layout, literals, copy, append, slice, equality, scalar counting and guards. Extend for new text operations.
 use super::*;
 
 // =========================================================================

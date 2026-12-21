@@ -1,3 +1,4 @@
+//! Numeric lowering: bool and i64 conversion, float arithmetic, numeric casts and width wrapping. Extend for new numeric types.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

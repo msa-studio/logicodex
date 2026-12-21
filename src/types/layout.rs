@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+//! Struct and enum layout engine: sizes, alignment and offsets from the type registry. Pure computation; no codegen or target specifics. Extend via TargetLayout or LayoutAttribute.
 
 // =========================================================================
 // Struct and enum layout contracts.

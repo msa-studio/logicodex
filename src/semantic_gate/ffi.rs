@@ -1,3 +1,4 @@
+//! Extern call checks: frozen extern signature types and call safety through the FFI gatekeeper. Sealed child of semantic_gate. Add FFI rules here.
 use super::context::SemanticContext;
 use crate::ffi::FfiGatekeeper;
 use crate::hir::{HirCallableSignature, HirExpr};

@@ -1,3 +1,4 @@
+//! Statement grammar: let, control flow, match, assignment, unsafe, actor and service statements, and blocks. Declarations and expressions stay in siblings; new statement forms are added here.
 use super::*;
 
 impl Parser {

@@ -1,3 +1,4 @@
+//! Memory integrity and physical-access plans, hardware zones and volatile MMIO emission for freestanding builds. Extend with new hardening policies.
 use super::*;
 
 #[derive(Debug, Clone)]

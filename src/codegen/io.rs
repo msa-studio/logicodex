@@ -1,3 +1,4 @@
+//! Hosted I/O intrinsic lowering: write, read, file and stdin helpers over target-selected system calls. Platform numbers come from target policy.
 use super::*;
 
 // =========================================================================

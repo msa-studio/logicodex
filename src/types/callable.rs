@@ -1,4 +1,5 @@
 //! Callable signature data owned by the type layer.
+//! Crate-private; ffi re-exports it. Holds data only, no checks; semantic_gate decides meaning. Add new signature fields here.
 
 use crate::abi::{CallableSafety, CallingConvention};
 use crate::types::TypeId;

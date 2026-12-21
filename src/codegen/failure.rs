@@ -1,3 +1,4 @@
+//! Runtime failure codes, emergency records and cached failure functions. Boundary: selects behavior via target policy; extend with new failure kinds.
 use super::*;
 
 /// Runtime failures that share the D1 failure action (hosted exit 70 plus an

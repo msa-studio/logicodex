@@ -5,6 +5,7 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
+//! Compile driver coordinator: orchestrates parse, lowering, semantic gate, codegen and link for check, build and test commands. Owns profile and diagnostic policy.
 use crate as logicodex;
 use crate::{
     ast, codegen, ffi, hir, lexer, lod, messages, module_loader, os, parser, semantic_gate, span,

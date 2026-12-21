@@ -1,3 +1,4 @@
+//! Lowers HIR blocks and statements, dispatching to expression and control-flow emitters. Extension point: emit_hir_stmt for new statement kinds.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

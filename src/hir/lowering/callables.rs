@@ -1,3 +1,4 @@
+//! Lowering of callables: builtin callable registration, IO result returns and channel references. Registers signatures only; semantic_gate validates them. New builtin callables go here.
 use super::expressions::{i64_ref, retype_to_expected};
 use crate::ast;
 use crate::hir::builtins::*;

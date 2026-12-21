@@ -1,3 +1,4 @@
+//! Lexer: character cursor and tokenize() loop turning source into tokens. Lexeme lookup goes through Lexicon; literal rules live in literals.rs. New punctuation dispatch is added here.
 use super::{LexError, Lexicon, Token, TokenKind};
 
 pub struct Lexer<'a> {

@@ -1,3 +1,4 @@
+//! Match lowering: rewrites match onto if chains over tag and payload fields. Syntactic rewrite only; exhaustiveness and meaning checks belong to semantic_gate. Add new patterns here.
 use super::expressions::lower_expr_ast;
 use super::statements::{lower_spanned_stmt, lower_stmt_ast};
 use crate::ast;

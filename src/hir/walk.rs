@@ -1,3 +1,4 @@
+//! Monomorphization walk: monomorphize() entry and traversal of AST items. Instantiation rules live in lowering/generics.rs; keep this traversal free of type decisions.
 use super::lowering::generics::{
     is_scalar_abi_option, GenericEnumDef, GenericFnDef, Monomorphizer,
 };

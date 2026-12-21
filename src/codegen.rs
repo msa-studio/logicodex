@@ -5,6 +5,7 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
+//! Codegen coordinator: lowers ValidatedHir to LLVM IR and objects via the public compile entry points. No semantic policy; sealed children extend LlvmCompiler by concern.
 
 use crate::ffi::{CallableRegistry, CallableSignature};
 use crate::os::target::{

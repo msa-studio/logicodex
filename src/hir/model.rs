@@ -1,3 +1,4 @@
+//! AST and HIR data model: node types only. No lowering or validation logic. New language nodes are added here first, then handled in lowering and semantic_gate.
 use super::*;
 
 #[derive(Debug, Clone, PartialEq)]

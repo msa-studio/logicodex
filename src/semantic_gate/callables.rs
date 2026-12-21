@@ -1,3 +1,4 @@
+//! Callable checks: references, spawn targets, thread boundaries, channel sends and call result use. Sealed child of semantic_gate. Add callable rules here.
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
 use crate::hir::{HirBlock, HirCallableKind, HirCallableValueUse, HirExpr, HirExprKind, HirStmt};

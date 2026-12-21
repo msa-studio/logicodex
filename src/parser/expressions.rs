@@ -1,3 +1,4 @@
+//! Expression grammar: precedence ladder from logical-or to primary, postfix, literals and calls. Statements and types stay in siblings; new operators go in the matching precedence level.
 use super::*;
 
 impl Parser {

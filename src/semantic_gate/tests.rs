@@ -1,3 +1,4 @@
+//! Semantic gate unit tests, compiled under cfg(test) only. Reach internals through use super::*; add new cases instead of rewriting existing assertions.
 use super::*;
 use super::{DiagnosticCode, Span, Spanned};
 use crate::ffi::{CallableSafety, CallingConvention};

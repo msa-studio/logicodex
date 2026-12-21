@@ -1,3 +1,4 @@
+//! Expression lowering: AST expressions become typed HIR expressions. Reports lowering diagnostics only; meaning checks belong to semantic_gate. New expression forms are added here.
 use super::module::lower_type_ast;
 use crate::ast;
 use crate::hir::model::*;

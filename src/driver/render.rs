@@ -1,3 +1,4 @@
+//! Diagnostic rendering: language selection and span-aware formatting of catalog diagnostics for the driver. Extend here for new output languages.
 use crate::span;
 
 /// Language selection for rendered diagnostics (DG-3). `both` is the default

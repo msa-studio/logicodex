@@ -1,3 +1,4 @@
+//! Text checks: owned text declarations, text arrays, capacity and text intrinsic specs. Sealed child of semantic_gate. Add text rules here.
 use super::context::SemanticContext;
 use super::io::TargetClass;
 use crate::hir::{HirExpr, HirExprKind, HirItem, HirModule};

@@ -1,3 +1,4 @@
+//! Lexicon: loads the token dictionary (embedded or --dict path), maps lexemes and identifier aliases to TokenKind. Scanning stays in scanner; new dictionary formats extend here.
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::fs;

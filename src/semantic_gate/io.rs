@@ -1,3 +1,4 @@
+//! IO gate: capabilities, grants, target classes and IO intrinsic argument checks. Sealed child of semantic_gate; public types re-exported by the parent. Add intrinsics here.
 use super::context::SemanticContext;
 use crate::hir::{HirExpr, HirExprKind};
 use crate::span::{DiagnosticCode, Span};

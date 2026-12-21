@@ -1,3 +1,4 @@
+//! Callable metadata integrity checks: signatures of builtins and canonical constructors. Sealed child of semantic_gate. Add new builtin signature rules here.
 use super::context::SemanticContext;
 use super::io::io_intrinsic_capability;
 use super::text::text_intrinsic_spec;

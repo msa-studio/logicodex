@@ -1,3 +1,4 @@
+//! SemanticContext: gate state and module check entry points dispatching to concern children. Public only through the coordinator re-export; add new checks by wiring a child here.
 use super::io::IoGate;
 use super::metadata::CallableSignatures;
 use super::ownership::AffineState;

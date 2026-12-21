@@ -1,3 +1,4 @@
+//! SymbolTable: scopes, locals, callable signatures and visibility during lowering. Storage and lookup only; never decide semantics. Extend with new symbol kinds here.
 use super::*;
 
 #[derive(Debug, Default)]

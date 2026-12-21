@@ -1,3 +1,4 @@
+//! Linux x86_64 hosted policy: syscall numbers and inline-asm emitters for I/O syscalls, print write, failure body and SIGPIPE blocking. Sole home for these platform specifics.
 use super::*;
 
 pub(in crate::codegen) const LINUX_X86_64_SYS_READ: u64 = 0;

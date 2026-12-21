@@ -1,3 +1,4 @@
+//! Control-flow checks: blocks, statements, conditions, returns, loops and affine flow joins. Sealed child of semantic_gate. Add statement or expression rules here.
 use super::context::SemanticContext;
 use super::io::io_intrinsic_capability;
 use super::metadata::CallableSignatures;

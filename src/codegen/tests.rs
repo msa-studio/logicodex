@@ -1,3 +1,4 @@
+//! Unit tests for codegen: failure routing by target triple, fail-closed types, casts and fallthrough IR checks. Test-only module.
 use super::*;
 
 fn failure_ir(target: CompilationTarget, triple: &str) -> Result<String> {

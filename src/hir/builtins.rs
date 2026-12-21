@@ -1,3 +1,4 @@
+//! Built-in names: IO error variants, match temp prefixes and builtin generic enum catalog. Constants and lookups only; no lowering logic. Add new builtins here.
 use super::*;
 
 /// A12-1.3: the IO-2 variants, in declaration order.
