@@ -19,7 +19,7 @@ impl DiagnosticLanguage {
     }
 
     /// Render one catalog message pair in the selected language.
-    pub fn join(self, ms: String, en: String) -> String {
+    fn join(self, ms: String, en: String) -> String {
         match self {
             Self::Ms => ms,
             Self::En => en,
