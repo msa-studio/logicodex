@@ -49,6 +49,7 @@ use io::{
 pub use context::LlvmCompiler;
 pub use types::basic_type_fn_type;
 pub use types::wrap_width_int_type;
+pub use memory::{MemoryIntegrityPlan, PhysicalMemoryAccessPlan};
 
 pub struct CodegenOptions {
     pub module_name: String,
