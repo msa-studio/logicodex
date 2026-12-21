@@ -4,8 +4,10 @@
   "status": "CLOSED_PENDING_OWNER_SIGNATURE",
   "record_date": "2026-12-22",
   "governing_decision": "OD-MOD-BC-14-START-01",
-  "final_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
-  "final_technical_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
+  "final_head": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
+  "final_technical_head": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
+  "governance_candidate_status": "later docs-only descendant; exact candidate SHA is established by the review packet and PR head readback after commit",
+  "validation_run_head_note": "Raw logs are from the last validated docs-only parent e9608cb7476b948b23b5f4cda082c303e45bfffc; source and baseline state are unchanged from immutable technical HEAD 3efb15ac6f64f0f87015a733d0b418ebdc898af9. e9608cb7476b948b23b5f4cda082c303e45bfffc is not the final technical head.",
   "technical_source_base": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
   "final_report": "docs/governance/stage-bc-modularization-final-report.md",
   "baseline_digest": {
@@ -18,8 +20,8 @@
     "run_1": "PASS",
     "run_2": "PASS",
     "llvm": "23.1.7",
-    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-candidate-equivalence-2c0faf7.log",
-    "bound_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045"
+    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-equivalence-e9608cb.log",
+    "validation_run_head": "e9608cb7476b948b23b5f4cda082c303e45bfffc"
   },
   "ci": {
     "workflow_run": 50902659519,
@@ -34,15 +36,14 @@
       "Freestanding x86_64 QEMU boot",
       "Size report (advisory)"
     ],
-    "inherited_by_final_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
-    "technical_evidence_note": "CI and performance technical evidence are from technical source base 3efb15ac6f64f0f87015a733d0b418ebdc898af9 and are inherited by the docs-only final head 2c0faf7bd0851fa562b5cbee1f5eec9a1675f045."
+    "technical_evidence_note": "CI and performance technical evidence are from technical source base 3efb15ac6f64f0f87015a733d0b418ebdc898af9 and are inherited by the later docs-only governance candidate; the final technical head is 3efb15ac6f64f0f87015a733d0b418ebdc898af9."
   },
   "integrity": {
     "full_integrity": "PASS",
     "enumerated_test_entries": 1359,
     "gates_rc0": 21,
-    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-candidate-integrity-2c0faf7.log",
-    "bound_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045"
+    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-e9608cb.log",
+    "validation_run_head": "e9608cb7476b948b23b5f4cda082c303e45bfffc"
   },
   "test_inventory": {
     "owner_inventory_before": 1284,
@@ -630,7 +631,7 @@
     "note": "Authoritative inventory: signed owner inventory 1284 -> 1323 (+39), no tests deleted, 14 names reconciled, ignored 3 -> 5 with the two manual switches. enumerated_test_entries=1359 is the separate final integrity runner count. The authoritative final-head ignored inventory is the five names returned by `cargo test --all-targets -- --list --ignored`. No literal source-grep count is used as inventory.",
     "ignored_inventory": {
       "command": "cargo test --all-targets -- --list --ignored",
-      "head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
+      "validation_run_head": "e9608cb7476b948b23b5f4cda082c303e45bfffc",
       "log": "/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log",
       "count": 5,
       "tests": [
