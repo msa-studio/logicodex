@@ -64,6 +64,7 @@
       "src/semantic_gate/text.rs",
       "src/semantic_gate/types.rs",
       "src/semantic_gate/validated.rs",
+      "src/codegen.rs",
       "src/codegen/context.rs",
       "src/codegen/types.rs",
       "src/codegen/abi.rs",
