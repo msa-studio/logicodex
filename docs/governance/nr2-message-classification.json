@@ -5942,10 +5942,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 35,
+   "line": 100,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_variable_expr",
     "key": "hir.name_not_found",
     "ordinal": 1
    },
@@ -5955,10 +5955,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 104,
+   "line": 179,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_call_expr",
     "key": "hir.function_not_found",
     "ordinal": 1
    },
@@ -5968,10 +5968,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 112,
+   "line": 187,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_call_expr",
     "key": "hir.dynamic_callee_unsupported",
     "ordinal": 1
    },
@@ -5981,10 +5981,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 151,
+   "line": 229,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_qualified_call_expr",
     "key": "hir.qualified_function_not_found",
     "ordinal": 1
    },
@@ -5994,10 +5994,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 167,
+   "line": 245,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_qualified_call_expr",
     "key": "hir.qualified_function_private",
     "ordinal": 1
    },
@@ -6007,10 +6007,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 254,
+   "line": 342,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_enum_variant_expr",
     "key": "hir.enum_variant_not_found",
     "ordinal": 1
    },
@@ -6020,10 +6020,10 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 361,
+   "line": 449,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_expr",
+    "function": "lower_spawn_expr",
     "key": "hir.actor_not_defined",
     "ordinal": 1
    },
