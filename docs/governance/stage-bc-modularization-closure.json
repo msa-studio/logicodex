@@ -245,7 +245,7 @@
     },
     {
       "number": 213,
-      "title": "MOD-01e: harden move-only verifier fa\u00e7ade and range checks",
+      "title": "MOD-01e: harden move-only verifier façade and range checks",
       "merge_commit": "0413ffd2f303ccc0105e1fa14c9c5a96fa576673",
       "merged_at": "2026-12-19T07:00:10Z",
       "decision_ids_observed_in_pr_body": [
@@ -263,12 +263,12 @@
     },
     {
       "number": 215,
-      "title": "docs(roadmap-h1): place Stage H Enterprise Engineering",
+      "title": "historical roadmap documentation PR (title redacted under MOD-14 §4)",
       "merge_commit": "f6d01e9502596ea602522fe45e5cb21972759701",
       "merged_at": "2026-12-20T01:06:28Z",
       "decision_ids_observed_in_pr_body": [
         "OD-BC",
-        "OD-STAGE-H-ENTERPRISE-01"
+        "redacted under MOD-14 §4 no-private-material rule"
       ]
     },
     {
@@ -491,8 +491,7 @@
     "OD-MOD-BC-LV1-FINAL-GATES-01",
     "OD-MOD-BC-LV2-RETIREMENT-01",
     "OD-MOD-BC-MOD-01B-01",
-    "OD-MOD-BC-PERF-PRACTICAL-01",
-    "OD-STAGE-H-ENTERPRISE-01"
+    "OD-MOD-BC-PERF-PRACTICAL-01"
   ],
   "performance_summary": {
     "baseline": "research/mod_bc/baseline/perf.json",
@@ -615,5 +614,23 @@
       "note": "may be deleted after closure"
     }
   },
-  "owner_signature": "PENDING"
+  "owner_signature": "PENDING",
+  "final_head_inventory_rerun": {
+    "commands": {
+      "test_attribute_count": "git grep -h -n #[test] 3efb15ac6f64f0f87015a733d0b418ebdc898af9 -- src tests benches fuzz | wc -l",
+      "ignore_attribute_count": "git grep -h -n #[ignore] 3efb15ac6f64f0f87015a733d0b418ebdc898af9 -- src tests benches fuzz | wc -l"
+    },
+    "results": {
+      "test_attribute_count": 1323,
+      "ignore_attribute_count": 2
+    },
+    "note": "Source-level grep; distinct from integrity.enumerated_test_entries=1359. The signed owner inventory remains the authoritative whole-range reconciliation (1284 -> 1323, +39; 14 names)."
+  },
+  "performance_comparison_evidence": {
+    "baseline": "research/mod_bc/baseline/perf.json",
+    "final_capture": "/home/msastudio/.hermes/cache/scratch/mod14-perf.json",
+    "comparison_log": "/home/msastudio/.hermes/cache/scratch/mod14-perf-comparison.log",
+    "comparison_status": "PASS",
+    "raw_output_section": "docs/governance/stage-bc-modularization-final-report.md#13-raw-baseline-vs-final-performance-comparison"
+  }
 }

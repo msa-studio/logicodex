@@ -2,7 +2,7 @@
 
 MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 hosted-core/freestanding boundary. HambaAdy D19 recorded TA-01 through TA-06 SATISFIED, MEM-B/CPB-3/Stage B Technical PASS and zero open technical findings. Owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01` accepted the audit and authorized formal closure. Canonical records: `docs/governance/stage-b-memory-track-closure.json`, `docs/governance/stage-b-pr30-evidence-package-20261214.json`, and `docs/governance/stage-b-d19-final-audit-20261216/`. PR-29 precedes PR-30; MOD-BC is the next milestone after post-merge verification.
 
-**LEX-BC placement status (2026-12-17):** LEX-BC and NCL-BC are placed in `master-roadmap.md` after MOD-BC and before Stage C, but are not authorized. MOD-BC remains the active milestone. This note does not change the active owner-locked sequence below.
+**LEX-BC placement status (2026-12-17):** LEX-BC and NCL-BC are placed in `master-roadmap.md` after MOD-BC and before Stage C, but are not authorized. MOD-BC is closed. This note does not change the active owner-locked sequence below.
 
 **MOD-BC closed (2026-12-22):** MOD-BC is closed by `docs/governance/stage-bc-modularization-closure.json`. LEX-BC starts only when this file names it as active and its RFC is approved; LEX-BC is not active.
 

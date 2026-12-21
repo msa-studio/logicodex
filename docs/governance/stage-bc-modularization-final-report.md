@@ -15,7 +15,7 @@ CI status of the final HEAD `3efb15ac6f64f0f87015a733d0b418ebdc898af9`: workflow
 | 1 | 23.1.7 | PASS: records.jsonl x2 identical to baseline; state unchanged (rc=0) |
 | 2 | 23.1.7 | PASS: records.jsonl x2 identical to baseline; state unchanged (rc=0) |
 
-Aggregate marker: `MOD14_EQUIVALENCE_FINAL=PASS`. Baseline record digest: `d8694a2ea4399b53a43afa6556eb115a0dbcfdeca3bba4986fb2ecd2478a4ec0` (`research/mod_bc/baseline/digest.json`).
+Aggregate marker: `MOD14_FINAL_EQUIVALENCE=PASS`. Baseline record digest: `d8694a2ea4399b53a43afa6556eb115a0dbcfdeca3bba4986fb2ecd2478a4ec0` (`research/mod_bc/baseline/digest.json`).
 
 ## 3. Full integrity (`make integrity`)
 
@@ -95,7 +95,7 @@ Merge SHA and date are from the PR manifest. Decision IDs are those observed in 
 | #212 | MOD-08a: move HIR model and symbols into cohesive modules | `5f3c218e42831ff26318860ea26ee43690bb8a8d` | 2026-12-19 | `OD-08a`, `OD-08b`, `OD-MOD-BC-08A-BOUNDARIES-01`, `OD-MOD-BC-A-MOD-1` |
 | #213 | MOD-01e: harden move-only verifier façade and range checks | `0413ffd2f303ccc0105e1fa14c9c5a96fa576673` | 2026-12-19 | `OD-01e` |
 | #214 | tool(mod-01f): verify ancestor reach and module visibility | `3ce3c477b88e67ae74195dc5d41804bf395e0e50` | 2026-12-20 | `OD-MOD-BC-08B-REACH-01` |
-| #215 | docs(roadmap-h1): place Stage H Enterprise Engineering | `f6d01e9502596ea602522fe45e5cb21972759701` | 2026-12-20 | `OD-BC`, `OD-STAGE-H-ENTERPRISE-01` |
+| #215 | historical roadmap documentation PR (title redacted under MOD-14 §4) | `f6d01e9502596ea602522fe45e5cb21972759701` | 2026-12-20 | `OD-BC`; others redacted under MOD-14 §4 no-private-material rule |
 | #216 | MOD-01g: allow cfg(test) private wiring imports | `a34f1edb9849e15055fb21368e23041d2df321dc` | 2026-12-20 | `OD-01g`, `OD-07`, `OD-08a`, `OD-08b`, `OD-MOD-BC-08B-FACADE-REACH-01` |
 | #217 | MOD-08b: split HIR lowering and monomorphization | `d136fc9165b2e6c7851271862c2f1c0364ccbf74` | 2026-12-20 | `OD-01g`, `OD-08b`, `OD-BC-08B-RESET-01`, `OD-BC-08B-RESET-01-A1`, `OD-MOD-BC-08B-DIVIDERS-01`, `OD-MOD-BC-08B-DIVIDERS-02`, `OD-MOD-BC-08B-FACADE-REACH-01` |
 | #218 | MOD-01h: seal semantic gate submodules | `917e4e695ed5740def8e34b7daac56ad6b410d06` | 2026-12-20 | `OD-01h`, `OD-09`, `OD-MOD-BC-09-LAYOUT-01` |
@@ -199,3 +199,162 @@ LEX hotfix row: **none**. No `LEX-HF-<n>` was merged during MOD-BC.
 1. After merge, LEX-00 is finalized on the post-MOD-14 tree under `OD-LEX-BC-01`.
 2. LEX-BC work starts only after its RFC is approved and `current-authority.md` names it as active. LEX-BC is not active.
 3. NCL-BC follows LEX-BC; Stage C starts only after NCL-BC closes. The Stage C entry gate is unchanged.
+
+## 12. Raw final make integrity wrapper output
+
+Raw final make integrity wrapper output (verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity.log`):
+
+```text
+---------->>> FULL INTEGRITY START
+log_dir=/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-logs
+gate_start=diff_check
+gate_done=diff_check rc=0
+diff_check                       rc=0
+gate_start=architecture_control
+gate_done=architecture_control rc=0
+architecture_control             rc=0
+gate_start=authority_docs_self_test
+gate_done=authority_docs_self_test rc=0
+authority_docs_self_test         rc=0
+gate_start=authority_docs
+gate_done=authority_docs rc=0
+authority_docs                   rc=0
+gate_start=version_reference_hygiene_self_test
+gate_done=version_reference_hygiene_self_test rc=0
+version_reference_hygiene_self_test rc=0
+gate_start=version_reference_hygiene
+gate_done=version_reference_hygiene rc=0
+version_reference_hygiene        rc=0
+gate_start=code_lifecycle_self_test
+gate_done=code_lifecycle_self_test rc=0
+code_lifecycle_self_test         rc=0
+gate_start=code_lifecycle
+gate_done=code_lifecycle rc=0
+code_lifecycle                   rc=0
+gate_start=cargo_fmt
+gate_done=cargo_fmt rc=0
+cargo_fmt                        rc=0
+gate_start=cargo_clippy
+gate_done=cargo_clippy rc=0
+cargo_clippy                     rc=0
+gate_start=test_inventory
+gate_done=test_inventory rc=0
+test_inventory                   rc=0
+gate_start=full_cargo_test
+gate_running=full_cargo_test elapsed=20s
+gate_running=full_cargo_test elapsed=40s
+gate_running=full_cargo_test elapsed=60s
+gate_running=full_cargo_test elapsed=80s
+gate_running=full_cargo_test elapsed=100s
+gate_running=full_cargo_test elapsed=120s
+gate_running=full_cargo_test elapsed=140s
+gate_running=full_cargo_test elapsed=160s
+gate_running=full_cargo_test elapsed=180s
+gate_running=full_cargo_test elapsed=200s
+gate_running=full_cargo_test elapsed=220s
+gate_running=full_cargo_test elapsed=240s
+gate_running=full_cargo_test elapsed=260s
+gate_running=full_cargo_test elapsed=280s
+gate_running=full_cargo_test elapsed=300s
+gate_running=full_cargo_test elapsed=320s
+gate_done=full_cargo_test rc=0
+full_cargo_test                  rc=0
+gate_start=semantic_authority
+gate_done=semantic_authority rc=0
+semantic_authority               rc=0
+gate_start=contract_metadata
+gate_done=contract_metadata rc=0
+contract_metadata                rc=0
+gate_start=contract_hashes
+gate_done=contract_hashes rc=0
+contract_hashes                  rc=0
+gate_start=contract_cases
+gate_running=contract_cases elapsed=20s
+gate_running=contract_cases elapsed=40s
+gate_running=contract_cases elapsed=60s
+gate_done=contract_cases rc=0
+contract_cases                   rc=0
+gate_start=stdlib_stage0
+gate_running=stdlib_stage0 elapsed=20s
+gate_running=stdlib_stage0 elapsed=40s
+gate_running=stdlib_stage0 elapsed=60s
+gate_done=stdlib_stage0 rc=0
+stdlib_stage0                    rc=0
+gate_start=cpb_runway
+gate_running=cpb_runway elapsed=20s
+gate_running=cpb_runway elapsed=40s
+gate_running=cpb_runway elapsed=60s
+gate_done=cpb_runway rc=0
+cpb_runway                       rc=0
+gate_start=freestanding_boot_evidence
+gate_done=freestanding_boot_evidence rc=0
+freestanding_boot_evidence       rc=0
+gate_start=freestanding_boot_e2e
+gate_done=freestanding_boot_e2e rc=0
+freestanding_boot_e2e            rc=0
+gate_start=freestanding_validator
+gate_done=freestanding_validator rc=0
+freestanding_validator           rc=0
+enumerated_test_entries=1359
+---------->>> FULL INTEGRITY SUMMARY
+diff_check                       rc=0
+architecture_control             rc=0
+authority_docs_self_test         rc=0
+authority_docs                   rc=0
+version_reference_hygiene_self_test rc=0
+version_reference_hygiene        rc=0
+code_lifecycle_self_test         rc=0
+code_lifecycle                   rc=0
+cargo_fmt                        rc=0
+cargo_clippy                     rc=0
+test_inventory                   rc=0
+full_cargo_test                  rc=0
+semantic_authority               rc=0
+contract_metadata                rc=0
+contract_hashes                  rc=0
+contract_cases                   rc=0
+stdlib_stage0                    rc=0
+cpb_runway                       rc=0
+freestanding_boot_evidence       rc=0
+freestanding_boot_e2e            rc=0
+freestanding_validator           rc=0
+enumerated_test_entries=1359
+full_integrity=PASS
+---------->>> FULL INTEGRITY END
+FINAL_MAKE_INTEGRITY_RC=0
+```
+
+### Final-head inventory re-run
+
+Observed at final technical HEAD `3efb15ac6f64f0f87015a733d0b418ebdc898af9`:
+
+- `git grep -h -n #[test] 3efb15ac6f64f0f87015a733d0b418ebdc898af9 -- src tests benches fuzz | wc -l` returned `1323`.
+- `git grep -h -n #[ignore] 3efb15ac6f64f0f87015a733d0b418ebdc898af9 -- src tests benches fuzz | wc -l` returned `2`.
+
+The signed owner inventory remains the authoritative whole-range reconciliation (1284 -> 1323, +39; 14 names). This source-level grep is distinct from `enumerated_test_entries=1359`, which is the count of test entries enumerated by `make integrity`, not a source `#[test]` grep.
+
+## 13. Raw baseline-vs-final performance comparison
+
+Raw baseline-vs-final performance comparison (verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-perf-comparison.log`; baseline path `research/mod_bc/baseline/perf.json`):
+
+```text
+COMMAND: python3 baseline_vs_final_perf.py
+BASELINE=research/mod_bc/baseline/perf.json
+FINAL_CAPTURE=/home/msastudio/.hermes/cache/scratch/mod14-perf.json
+cold_seconds: baseline=77.18 final=49.96 delta_pct=-35.27
+warm_seconds: baseline=0.17 final=0.13 delta_pct=-23.53
+invalidated_incremental_seconds: baseline=69.64 final=39.64 delta_pct=-43.08
+release_binary_bytes: baseline=109647776 final=109644192 delta_pct=-0.0033
+examples/00_sanity.ldx: baseline=0.01 final=0.01 baseline_range=0.01-0.01 final_range=0.01-0.01
+examples/01b_arithmetic.ldx: baseline=0.01 final=0.01 baseline_range=0.01-0.02 final_range=0.01-0.01
+examples/02a_if_then_else.ldx: baseline=0.01 final=0.01 baseline_range=0.01-0.01 final_range=0.01-0.01
+examples/03a_functions.ldx: baseline=0.01 final=0.01 baseline_range=0.01-0.01 final_range=0.01-0.01
+examples/04a_struct.ldx: baseline=0.01 final=0.01 baseline_range=0.01-0.02 final_range=0.01-0.01
+examples/05_comprehensive.ldx: baseline=0.02 final=0.01 baseline_range=0.01-0.02 final_range=0.01-0.01
+examples/freestanding/minimal.ldx: baseline=0.02 final=0.01 baseline_range=0.02-0.03 final_range=0.01-0.01
+tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx: baseline=0.02 final=0.01 baseline_range=0.01-0.02 final_range=0.01-0.01
+tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx: baseline=0.02 final=0.01 baseline_range=0.02-0.02 final_range=0.01-0.01
+tests/fixtures/v2/control_flow.ldx: baseline=0.02 final=0.01 baseline_range=0.02-0.02 final_range=0.01-0.01
+tests/fixtures/v2/functions.ldx: baseline=0.02 final=0.01 baseline_range=0.01-0.04 final_range=0.01-0.01
+COMPARISON_STATUS=PASS
+```
