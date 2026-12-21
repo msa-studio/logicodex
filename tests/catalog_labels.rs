@@ -83,8 +83,37 @@ fn every_label_param_value_resolves_to_a_label_id() {
 /// The gate passes only `label::` constants for label params, never a literal.
 #[test]
 fn gate_emitting_sites_use_label_constants_not_literals() {
-    let text = source("src/semantic_gate.rs");
-    let production = &text[..text.find("#[cfg(test)]\nmod tests").unwrap_or(text.len())];
+    let mut files = vec!["src/semantic_gate.rs".to_string()];
+    let mut children: Vec<String> = fs::read_dir(root().join("src/semantic_gate"))
+        .expect("read src/semantic_gate")
+        .map(|entry| entry.expect("dir entry").path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
+        .filter(|path| path.file_name().is_some_and(|name| name != "tests.rs"))
+        .map(|path| {
+            format!(
+                "src/semantic_gate/{}",
+                path.file_name().unwrap().to_string_lossy()
+            )
+        })
+        .collect();
+    children.sort();
+    assert!(
+        !children.is_empty(),
+        "no semantic_gate child sources scanned"
+    );
+    files.extend(children);
+    assert!(
+        files.iter().any(|f| f == "src/semantic_gate.rs") && files.len() > 1,
+        "coordinator and a child source must be scanned: {files:?}"
+    );
+    let production: String = files
+        .iter()
+        .map(|file| {
+            let text = source(file);
+            text[..text.find("#[cfg(test)]\nmod tests").unwrap_or(text.len())].to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
     let compact: String = production.split_whitespace().collect::<Vec<_>>().join(" ");
     for helper in ["push_binary_operator_error(", "push_unary_operator_error("] {
         let mut calls = 0;
@@ -114,7 +143,7 @@ fn gate_emitting_sites_use_label_constants_not_literals() {
             let value = &compact[at + literal.len()..];
             assert!(
                 value.starts_with(|c: char| c.is_ascii_digit()),
-                "a `{param}` field is a string literal in src/semantic_gate.rs: {}",
+                "a `{param}` field is a string literal in the semantic gate production sources: {}",
                 &value[..value.len().min(40)]
             );
         }
