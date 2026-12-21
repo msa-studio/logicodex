@@ -35,12 +35,20 @@ mod io;
 mod memory;
 mod numerics;
 mod statements;
+mod target;
 mod text;
 mod types;
 
 use abi::FieldValueAsWorking;
 pub use context::LlvmCompiler;
 use failure::RuntimeFailure;
+use target::linux_x86_64::{
+    LINUX_KERNEL_SIGSET_BYTES, LINUX_SIG_BLOCK, LINUX_X86_64_SIGPIPE_MASK,
+    LINUX_X86_64_SYS_EXIT_GROUP, LINUX_X86_64_SYS_RT_SIGPROCMASK, LINUX_X86_64_SYS_WRITE,
+};
+use target::{runtime_failure_action, IndexFailureAction};
+#[cfg(test)]
+use target::index_failure_action;
 pub use failure::{index_oob_emergency_record, runtime_emergency_record};
 #[cfg(test)]
 use io::{

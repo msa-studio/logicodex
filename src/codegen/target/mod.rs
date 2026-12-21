@@ -1,6 +1,10 @@
+use super::*;
+
+pub(super) mod linux_x86_64;
+
 /// D1 failure action selected for a codegen target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum IndexFailureAction {
+pub(in crate::codegen) enum IndexFailureAction {
     /// Freestanding: `llvm.trap`.
     Trap,
     /// Hosted Linux x86_64: block SIGPIPE, raw `write(2, ..)`, `exit_group(70)`.
@@ -11,14 +15,14 @@ enum IndexFailureAction {
 /// the LLVM triple of the hosted `Native` target; it, not Rust `cfg`, decides
 /// hosted support. Only Linux x86_64 is defined; every other hosted triple and
 /// wasm fail closed. This does not imply cross-compilation support.
-fn index_failure_action(
+pub(in crate::codegen) fn index_failure_action(
     target: CompilationTarget,
     native_triple: &str,
 ) -> Result<IndexFailureAction> {
     runtime_failure_action(target, native_triple, RuntimeFailure::IndexOutOfBounds)
 }
 
-fn runtime_failure_action(
+pub(in crate::codegen) fn runtime_failure_action(
     target: CompilationTarget,
     native_triple: &str,
     failure: RuntimeFailure,
