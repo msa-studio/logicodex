@@ -359,36 +359,12 @@ impl Parser {
             // the `::baru` path follows, so the type position is unaffected.
             let is_create = self.peek_channel_baru();
             if is_create {
-                self.advance(); // Channel
-                self.advance(); // first ':'
-                self.advance(); // second ':'
-                self.advance(); // baru (identifier)
-                self.consume(TokenKind::LeftParen, "'(' after Channel::baru")?;
-                let capacity = self.expression()?;
-                self.consume(TokenKind::RightParen, "')' after channel capacity")?;
-                return Ok(Expr::ChannelCreate {
-                    capacity: Box::new(capacity),
-                });
+                return self.channel_create_expr();
             }
         }
         // Spawn — lahirkan KotakName()
         if self.matches(TokenKind::Spawn) {
-            let actor_name = self
-                .consume(TokenKind::Identifier, "Kotak name after 'lahirkan'")?
-                .lexeme
-                .clone();
-            self.consume(TokenKind::LeftParen, "'(' after Kotak name")?;
-            let mut args = Vec::new();
-            if !self.check(TokenKind::RightParen) {
-                loop {
-                    args.push(self.expression()?);
-                    if !self.matches(TokenKind::Comma) {
-                        break;
-                    }
-                }
-            }
-            self.consume(TokenKind::RightParen, "')' after lahirkan args")?;
-            return Ok(Expr::Spawn { actor_name, args });
+            return self.spawn_expr();
         }
         // Join — join ActorName
         if self.matches(TokenKind::Join) {
@@ -413,247 +389,18 @@ impl Parser {
                 duration_ms: Box::new(duration_ms),
             });
         }
-        // Ketuk 2: Ok(value) and Err(value) result constructors
-        if self.matches(TokenKind::Ok) {
-            self.consume(TokenKind::LeftParen, "'(' after 'Ok'")?;
-            let value = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after Ok value")?;
-            return Ok(Expr::Ok {
-                value: Box::new(value),
-            });
-        }
-        if self.matches(TokenKind::Err) {
-            self.consume(TokenKind::LeftParen, "'(' after 'Err'")?;
-            let value = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after Err value")?;
-            return Ok(Expr::Err {
-                value: Box::new(value),
-            });
-        }
-        if self.check(TokenKind::Identifier) && self.peek().lexeme == "Some" {
-            self.advance();
-            self.consume(TokenKind::LeftParen, "'(' after 'Some'")?;
-            let value = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after Some value")?;
-            return Ok(Expr::Some {
-                value: Box::new(value),
-            });
-        }
-        if self.check(TokenKind::Identifier) && self.peek().lexeme == "None" {
-            self.advance();
-            return Ok(Expr::None);
+        if let Some(result) = self.result_option_expr() {
+            return result;
         }
         // Collections Foundation Stage 0: fixed array literal expression.
         // Type context remains handled by parse_type(): []T and [T; N].
         // Expression context handles: [a, b, c]
         if self.matches(TokenKind::LeftBracket) {
-            let mut elements = Vec::new();
-            let mut element_spans = Vec::new();
-
-            if !self.check(TokenKind::RightBracket) {
-                loop {
-                    let element_start = self.peek().clone();
-                    elements.push(self.expression()?);
-                    let element_end = self.previous().clone();
-                    element_spans.push(Self::span_between(&element_start, &element_end));
-                    if !self.matches(TokenKind::Comma) {
-                        break;
-                    }
-
-                    // Optional trailing comma: [1, 2, 3,]
-                    if self.check(TokenKind::RightBracket) {
-                        break;
-                    }
-                }
-            }
-
-            self.consume(TokenKind::RightBracket, "']' after array literal")?;
-            return Ok(Expr::ArrayLiteral {
-                elements,
-                element_spans,
-            });
+            return self.array_literal_expr();
         }
 
         if self.matches(TokenKind::Identifier) {
-            let name = self.previous().lexeme.clone();
-            // Enum variant path: `Enum::Variant` (two `:` tokens; no `::` token).
-            if self.check(TokenKind::Colon)
-                && self
-                    .tokens
-                    .get(self.current + 1)
-                    .map_or(false, |t| t.kind == TokenKind::Colon)
-            {
-                self.advance(); // first ':'
-                self.advance(); // second ':'
-                let variant = self
-                    .consume(TokenKind::Identifier, "variant name after '::'")?
-                    .lexeme
-                    .clone();
-                if self.check(TokenKind::LeftParen) {
-                    let start = self.previous().clone();
-                    self.advance(); // consume '('
-                    let mut args = Vec::new();
-                    if !self.check(TokenKind::RightParen) {
-                        loop {
-                            args.push(self.expression()?);
-                            if !self.matches(TokenKind::Comma) {
-                                break;
-                            }
-                        }
-                    }
-                    self.consume(TokenKind::RightParen, ") after variant arguments")?;
-                    let end = self.previous().clone();
-                    return Ok(Expr::EnumConstruct {
-                        enum_name: name,
-                        variant,
-                        args,
-                        span: Self::span_between(&start, &end),
-                    });
-                }
-                return Ok(Expr::EnumVariant {
-                    enum_name: name,
-                    variant,
-                });
-            }
-            // Check if followed by '(' → function or struct constructor call
-            if self.check(TokenKind::LeftParen) {
-                let call_start = self.previous().clone();
-                self.advance(); // consume '('
-                let mut args = Vec::new();
-                let mut arg_spans = Vec::new();
-                if !self.check(TokenKind::RightParen) {
-                    loop {
-                        let arg_start = self.peek().clone();
-                        args.push(self.expression()?);
-                        let arg_end = self.previous().clone();
-                        arg_spans.push(Self::span_between(&arg_start, &arg_end));
-                        if !self.matches(TokenKind::Comma) {
-                            break;
-                        }
-                    }
-                }
-                let close = self
-                    .consume(TokenKind::RightParen, "')' after arguments")?
-                    .clone();
-                return Ok(Expr::Call {
-                    callee: Box::new(Expr::Variable(name)),
-                    args,
-                    span: Self::span_between(&call_start, &close),
-                    arg_spans,
-                });
-            }
-            // Ketuk 1: Check if followed by '[' → buffer/slice indexing
-            if self.check(TokenKind::LeftBracket) {
-                self.advance(); // consume '['
-                let index = self.expression()?;
-                self.consume(TokenKind::RightBracket, "']' after index")?;
-                return Ok(Expr::Index {
-                    base: Box::new(Expr::Variable(name)),
-                    index: Box::new(index),
-                });
-            }
-            // Ketuk 3: Check if followed by '.' → qualified call, channel
-            // method, or field access. Accumulate the full dotted chain first,
-            // then decide based on what follows:
-            //   a.b.c(args)   -> QualifiedCall{ module: "a.b", function: "c" }
-            //   a.method(args)-> (len 2) channel method or single-seg qualified call
-            //   a.b.c         -> nested FieldAccess chain (no '(' -> struct fields)
-            // h.read(1024), pintu.hantar(val) stay in the len-2 case.
-            if self.check(TokenKind::Dot) {
-                let mut segments: Vec<String> = vec![name.clone()];
-                while self.matches(TokenKind::Dot) {
-                    let seg = self.consume_member_name("field or method name after '.'")?;
-                    segments.push(seg);
-                    if !self.check(TokenKind::Dot) {
-                        break;
-                    }
-                }
-                // No call follows -> field-access chain (preserves `obj.field`).
-                if !self.check(TokenKind::LeftParen) {
-                    let mut expr = Expr::Variable(segments[0].clone());
-                    for field in segments.iter().skip(1) {
-                        expr = Expr::FieldAccess {
-                            base: Box::new(expr),
-                            field: field.clone(),
-                        };
-                    }
-                    return Ok(expr);
-                }
-                // A call follows: last segment is the function name; any
-                // preceding segments form the (possibly dotted) module path.
-                let function = segments.last().unwrap().clone();
-                if segments.len() == 2 {
-                    // Single-segment base: unchanged channel-method / qualified-call.
-                    let method = function;
-                    self.consume(TokenKind::LeftParen, "'(' after method name")?;
-                    if method == "send" {
-                        let value = self.expression()?;
-                        self.consume(TokenKind::RightParen, "')' after send value")?;
-                        return Ok(Expr::Send {
-                            channel_name: name,
-                            value: Box::new(value),
-                        });
-                    }
-                    if method == "recv" {
-                        self.consume(TokenKind::RightParen, "')' after recv'")?;
-                        return Ok(Expr::Recv { channel_name: name });
-                    }
-                    if method == "try_send" {
-                        let value = self.expression()?;
-                        self.consume(TokenKind::RightParen, "')' after try_send value")?;
-                        return Ok(Expr::TrySend {
-                            channel_name: name,
-                            value: Box::new(value),
-                        });
-                    }
-                    if method == "try_recv" {
-                        self.consume(TokenKind::RightParen, "')' after try_recv'")?;
-                        return Ok(Expr::TryRecv { channel_name: name });
-                    }
-                    if method == "timeout_recv" {
-                        let timeout_ms = self.expression()?;
-                        self.consume(TokenKind::RightParen, "')' after timeout_recv'")?;
-                        return Ok(Expr::TimeoutRecv {
-                            channel_name: name,
-                            timeout_ms: Box::new(timeout_ms),
-                        });
-                    }
-                    let mut args = Vec::new();
-                    if !self.check(TokenKind::RightParen) {
-                        loop {
-                            args.push(self.expression()?);
-                            if !self.matches(TokenKind::Comma) {
-                                break;
-                            }
-                        }
-                    }
-                    self.consume(TokenKind::RightParen, "')' after method args")?;
-                    return Ok(Expr::QualifiedCall {
-                        module: name,
-                        function: method,
-                        args,
-                    });
-                }
-                // Multi-segment dotted module path, e.g. `core.math.abs_i64(...)`.
-                self.consume(TokenKind::LeftParen, "'(' after qualified call")?;
-                let mut args = Vec::new();
-                if !self.check(TokenKind::RightParen) {
-                    loop {
-                        args.push(self.expression()?);
-                        if !self.matches(TokenKind::Comma) {
-                            break;
-                        }
-                    }
-                }
-                self.consume(TokenKind::RightParen, "')' after qualified-call args")?;
-                let module = segments[..segments.len() - 1].join(".");
-                return Ok(Expr::QualifiedCall {
-                    module,
-                    function,
-                    args,
-                });
-            }
-            return Ok(Expr::Variable(name));
+            return self.identifier_expr();
         }
         if self.matches(TokenKind::Address) {
             let value = self.consume_integer_literal("literal after addr")?;
@@ -689,6 +436,316 @@ impl Parser {
             found: t.lexeme.clone(),
             line: t.line,
             column: t.column,
+        })
+    }
+
+    /// `Channel::baru(capacity)`; the caller has confirmed the `::baru` path.
+    fn channel_create_expr(&mut self) -> Result<Expr, ParseError> {
+        self.advance(); // Channel
+        self.advance(); // first ':'
+        self.advance(); // second ':'
+        self.advance(); // baru (identifier)
+        self.consume(TokenKind::LeftParen, "'(' after Channel::baru")?;
+        let capacity = self.expression()?;
+        self.consume(TokenKind::RightParen, "')' after channel capacity")?;
+        Ok(Expr::ChannelCreate {
+            capacity: Box::new(capacity),
+        })
+    }
+
+    /// `lahirkan KotakName(args)`; the caller has consumed `lahirkan`.
+    fn spawn_expr(&mut self) -> Result<Expr, ParseError> {
+        let actor_name = self
+            .consume(TokenKind::Identifier, "Kotak name after 'lahirkan'")?
+            .lexeme
+            .clone();
+        self.consume(TokenKind::LeftParen, "'(' after Kotak name")?;
+        let mut args = Vec::new();
+        if !self.check(TokenKind::RightParen) {
+            loop {
+                args.push(self.expression()?);
+                if !self.matches(TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenKind::RightParen, "')' after lahirkan args")?;
+        Ok(Expr::Spawn { actor_name, args })
+    }
+
+    /// Ketuk 2: `Ok(value)`, `Err(value)`, `Some(value)` and `None`.
+    /// Returns `None` without consuming anything when no such token starts here.
+    fn result_option_expr(&mut self) -> Option<Result<Expr, ParseError>> {
+        if self.matches(TokenKind::Ok) {
+            return Some(self.ok_expr());
+        }
+        if self.matches(TokenKind::Err) {
+            return Some(self.err_expr());
+        }
+        if self.check(TokenKind::Identifier) && self.peek().lexeme == "Some" {
+            self.advance();
+            return Some(self.some_expr());
+        }
+        if self.check(TokenKind::Identifier) && self.peek().lexeme == "None" {
+            self.advance();
+            return Some(Ok(Expr::None));
+        }
+        None
+    }
+
+    fn ok_expr(&mut self) -> Result<Expr, ParseError> {
+        self.consume(TokenKind::LeftParen, "'(' after 'Ok'")?;
+        let value = self.expression()?;
+        self.consume(TokenKind::RightParen, "')' after Ok value")?;
+        Ok(Expr::Ok {
+            value: Box::new(value),
+        })
+    }
+
+    fn err_expr(&mut self) -> Result<Expr, ParseError> {
+        self.consume(TokenKind::LeftParen, "'(' after 'Err'")?;
+        let value = self.expression()?;
+        self.consume(TokenKind::RightParen, "')' after Err value")?;
+        Ok(Expr::Err {
+            value: Box::new(value),
+        })
+    }
+
+    fn some_expr(&mut self) -> Result<Expr, ParseError> {
+        self.consume(TokenKind::LeftParen, "'(' after 'Some'")?;
+        let value = self.expression()?;
+        self.consume(TokenKind::RightParen, "')' after Some value")?;
+        Ok(Expr::Some {
+            value: Box::new(value),
+        })
+    }
+
+    /// `[a, b, c]` with optional trailing comma; the caller consumed `[`.
+    fn array_literal_expr(&mut self) -> Result<Expr, ParseError> {
+        let mut elements = Vec::new();
+        let mut element_spans = Vec::new();
+
+        if !self.check(TokenKind::RightBracket) {
+            loop {
+                let element_start = self.peek().clone();
+                elements.push(self.expression()?);
+                let element_end = self.previous().clone();
+                element_spans.push(Self::span_between(&element_start, &element_end));
+                if !self.matches(TokenKind::Comma) {
+                    break;
+                }
+
+                // Optional trailing comma: [1, 2, 3,]
+                if self.check(TokenKind::RightBracket) {
+                    break;
+                }
+            }
+        }
+
+        self.consume(TokenKind::RightBracket, "']' after array literal")?;
+        Ok(Expr::ArrayLiteral {
+            elements,
+            element_spans,
+        })
+    }
+
+    /// Identifier-led expressions; the caller consumed the identifier.
+    fn identifier_expr(&mut self) -> Result<Expr, ParseError> {
+        let name = self.previous().lexeme.clone();
+        // Enum variant path: `Enum::Variant` (two `:` tokens; no `::` token).
+        if self.check(TokenKind::Colon)
+            && self
+                .tokens
+                .get(self.current + 1)
+                .map_or(false, |t| t.kind == TokenKind::Colon)
+        {
+            return self.enum_path_expr(name);
+        }
+        // Check if followed by '(' → function or struct constructor call
+        if self.check(TokenKind::LeftParen) {
+            let call_start = self.previous().clone();
+            self.advance(); // consume '('
+            let mut args = Vec::new();
+            let mut arg_spans = Vec::new();
+            if !self.check(TokenKind::RightParen) {
+                loop {
+                    let arg_start = self.peek().clone();
+                    args.push(self.expression()?);
+                    let arg_end = self.previous().clone();
+                    arg_spans.push(Self::span_between(&arg_start, &arg_end));
+                    if !self.matches(TokenKind::Comma) {
+                        break;
+                    }
+                }
+            }
+            let close = self
+                .consume(TokenKind::RightParen, "')' after arguments")?
+                .clone();
+            return Ok(Expr::Call {
+                callee: Box::new(Expr::Variable(name)),
+                args,
+                span: Self::span_between(&call_start, &close),
+                arg_spans,
+            });
+        }
+        // Ketuk 1: Check if followed by '[' → buffer/slice indexing
+        if self.check(TokenKind::LeftBracket) {
+            self.advance(); // consume '['
+            let index = self.expression()?;
+            self.consume(TokenKind::RightBracket, "']' after index")?;
+            return Ok(Expr::Index {
+                base: Box::new(Expr::Variable(name)),
+                index: Box::new(index),
+            });
+        }
+        if self.check(TokenKind::Dot) {
+            return self.dotted_expr(name);
+        }
+        Ok(Expr::Variable(name))
+    }
+
+    /// `Enum::Variant` or `Enum::Variant(args)`; the caller saw the two `:`.
+    fn enum_path_expr(&mut self, name: String) -> Result<Expr, ParseError> {
+        self.advance(); // first ':'
+        self.advance(); // second ':'
+        let variant = self
+            .consume(TokenKind::Identifier, "variant name after '::'")?
+            .lexeme
+            .clone();
+        if self.check(TokenKind::LeftParen) {
+            let start = self.previous().clone();
+            self.advance(); // consume '('
+            let mut args = Vec::new();
+            if !self.check(TokenKind::RightParen) {
+                loop {
+                    args.push(self.expression()?);
+                    if !self.matches(TokenKind::Comma) {
+                        break;
+                    }
+                }
+            }
+            self.consume(TokenKind::RightParen, ") after variant arguments")?;
+            let end = self.previous().clone();
+            return Ok(Expr::EnumConstruct {
+                enum_name: name,
+                variant,
+                args,
+                span: Self::span_between(&start, &end),
+            });
+        }
+        Ok(Expr::EnumVariant {
+            enum_name: name,
+            variant,
+        })
+    }
+
+    /// Ketuk 3: Check if followed by '.' → qualified call, channel
+    /// method, or field access. Accumulate the full dotted chain first,
+    /// then decide based on what follows:
+    ///   a.b.c(args)   -> QualifiedCall{ module: "a.b", function: "c" }
+    ///   a.method(args)-> (len 2) channel method or single-seg qualified call
+    ///   a.b.c         -> nested FieldAccess chain (no '(' -> struct fields)
+    /// h.read(1024), pintu.hantar(val) stay in the len-2 case.
+    fn dotted_expr(&mut self, name: String) -> Result<Expr, ParseError> {
+        let mut segments: Vec<String> = vec![name.clone()];
+        while self.matches(TokenKind::Dot) {
+            let seg = self.consume_member_name("field or method name after '.'")?;
+            segments.push(seg);
+            if !self.check(TokenKind::Dot) {
+                break;
+            }
+        }
+        // No call follows -> field-access chain (preserves `obj.field`).
+        if !self.check(TokenKind::LeftParen) {
+            let mut expr = Expr::Variable(segments[0].clone());
+            for field in segments.iter().skip(1) {
+                expr = Expr::FieldAccess {
+                    base: Box::new(expr),
+                    field: field.clone(),
+                };
+            }
+            return Ok(expr);
+        }
+        // A call follows: last segment is the function name; any
+        // preceding segments form the (possibly dotted) module path.
+        let function = segments.last().unwrap().clone();
+        if segments.len() == 2 {
+            // Single-segment base: unchanged channel-method / qualified-call.
+            return self.single_segment_method_call(name, function);
+        }
+        // Multi-segment dotted module path, e.g. `core.math.abs_i64(...)`.
+        self.consume(TokenKind::LeftParen, "'(' after qualified call")?;
+        let mut args = Vec::new();
+        if !self.check(TokenKind::RightParen) {
+            loop {
+                args.push(self.expression()?);
+                if !self.matches(TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenKind::RightParen, "')' after qualified-call args")?;
+        let module = segments[..segments.len() - 1].join(".");
+        Ok(Expr::QualifiedCall {
+            module,
+            function,
+            args,
+        })
+    }
+
+    /// `name.method(...)`: channel method or single-segment qualified call.
+    fn single_segment_method_call(
+        &mut self,
+        name: String,
+        method: String,
+    ) -> Result<Expr, ParseError> {
+        self.consume(TokenKind::LeftParen, "'(' after method name")?;
+        if method == "send" {
+            let value = self.expression()?;
+            self.consume(TokenKind::RightParen, "')' after send value")?;
+            return Ok(Expr::Send {
+                channel_name: name,
+                value: Box::new(value),
+            });
+        }
+        if method == "recv" {
+            self.consume(TokenKind::RightParen, "')' after recv'")?;
+            return Ok(Expr::Recv { channel_name: name });
+        }
+        if method == "try_send" {
+            let value = self.expression()?;
+            self.consume(TokenKind::RightParen, "')' after try_send value")?;
+            return Ok(Expr::TrySend {
+                channel_name: name,
+                value: Box::new(value),
+            });
+        }
+        if method == "try_recv" {
+            self.consume(TokenKind::RightParen, "')' after try_recv'")?;
+            return Ok(Expr::TryRecv { channel_name: name });
+        }
+        if method == "timeout_recv" {
+            let timeout_ms = self.expression()?;
+            self.consume(TokenKind::RightParen, "')' after timeout_recv'")?;
+            return Ok(Expr::TimeoutRecv {
+                channel_name: name,
+                timeout_ms: Box::new(timeout_ms),
+            });
+        }
+        let mut args = Vec::new();
+        if !self.check(TokenKind::RightParen) {
+            loop {
+                args.push(self.expression()?);
+                if !self.matches(TokenKind::Comma) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenKind::RightParen, "')' after method args")?;
+        Ok(Expr::QualifiedCall {
+            module: name,
+            function: method,
+            args,
         })
     }
 
