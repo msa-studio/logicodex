@@ -1,3 +1,4 @@
+//! Type checks: value types, integer ranges, casts, field access, struct declarations and assignment targets. Sealed child of semantic_gate. Add type rules here.
 use super::context::SemanticContext;
 use super::{lpe_trace_active, record_lpe_type};
 use crate::hir::{HirExpr, HirExprKind, LiteralAst};

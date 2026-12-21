@@ -1,3 +1,4 @@
+//! Maps HIR and primitive types to LLVM types: integers, floats, structs, storage and function types. Extend here for new type kinds.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

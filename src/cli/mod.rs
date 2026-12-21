@@ -1,3 +1,4 @@
+//! CLI front end: clap argument parsing and command dispatch for the binary only. Never holds compiler logic; call driver entry points. Add new subcommands to Commands here.
 use anyhow::Result;
 use clap::{CommandFactory, Parser as ClapParser, Subcommand};
 use logicodex::driver::{self, DiagnosticLanguage, Profile};

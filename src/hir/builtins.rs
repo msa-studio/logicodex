@@ -1,3 +1,4 @@
+//! Built-in names: IO error variants, match temp prefixes and builtin generic enum catalog. Constants and lookups only; no lowering logic. Add new builtins here.
 use super::*;
 
 /// A12-1.3: the IO-2 variants, in declaration order.
@@ -61,7 +62,7 @@ pub(super) fn payload_field(index: usize) -> String {
     format!("{MATCH_PAYLOAD_PREFIX}{index}")
 }
 
-pub const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
+pub(crate) const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
 
 /// Name prefix of the monomorphizer's generated `match` temporaries.
 pub(super) const MATCH_TEMP_PREFIX: &str = "__ldx_match_";

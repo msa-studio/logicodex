@@ -1,3 +1,4 @@
+//! SymbolTable: scopes, locals, callable signatures and visibility during lowering. Storage and lookup only; never decide semantics. Extend with new symbol kinds here.
 use super::*;
 
 #[derive(Debug, Default)]
@@ -33,31 +34,31 @@ struct LocalBinding {
 impl SymbolTable {
     /// Grant one-shot provenance for a callable that lowering itself is about to
     /// create (PR-23 test callables).
-    pub fn mark_generated_callable(&mut self, name: String) {
+    pub(super) fn mark_generated_callable(&mut self, name: String) {
         self.generated_callables.insert(name);
     }
 
     /// Consume the provenance token for `name`. It is valid for exactly one
     /// item: the compiler-created one. A second item with the same spelling
     /// (user-origin, in this or any later module) finds no token and is rejected.
-    pub fn take_generated_callable(&mut self, name: &str) -> bool {
+    pub(super) fn take_generated_callable(&mut self, name: &str) -> bool {
         self.generated_callables.remove(name)
     }
 
     /// Drop every unconsumed token once the module that owned them is lowered.
-    pub fn clear_generated_callables(&mut self) {
+    pub(super) fn clear_generated_callables(&mut self) {
         self.generated_callables.clear();
     }
 
-    pub fn enter_scope(&mut self) {
+    pub(super) fn enter_scope(&mut self) {
         self.locals.push(HashMap::new());
     }
 
-    pub fn exit_scope(&mut self) {
+    pub(super) fn exit_scope(&mut self) {
         self.locals.pop();
     }
 
-    pub fn define_symbol(&mut self, name: impl Into<String>) -> SymbolId {
+    pub(super) fn define_symbol(&mut self, name: impl Into<String>) -> SymbolId {
         let name = name.into();
         if let Some(existing) = self.symbols.get(&name) {
             return *existing;
@@ -72,7 +73,7 @@ impl SymbolTable {
         self.symbols.get(name).copied()
     }
 
-    pub fn define_local(&mut self, name: impl Into<String>, ty: TypeRef) -> LocalId {
+    pub(super) fn define_local(&mut self, name: impl Into<String>, ty: TypeRef) -> LocalId {
         if self.locals.is_empty() {
             self.enter_scope();
         }
@@ -84,7 +85,7 @@ impl SymbolTable {
         id
     }
 
-    pub fn lookup_local(&self, name: &str) -> Option<(LocalId, TypeRef)> {
+    pub(super) fn lookup_local(&self, name: &str) -> Option<(LocalId, TypeRef)> {
         self.locals
             .iter()
             .rev()
@@ -106,17 +107,17 @@ impl SymbolTable {
     }
 
     /// Record that the (mangled) callable name is exported `public`.
-    pub fn mark_public(&mut self, name: impl Into<String>) {
+    pub(super) fn mark_public(&mut self, name: impl Into<String>) {
         self.public_callables.insert(name.into());
     }
 
     /// Whether the (mangled) callable name was declared `public`.
-    pub fn is_public_callable(&self, name: &str) -> bool {
+    pub(super) fn is_public_callable(&self, name: &str) -> bool {
         self.public_callables.contains(name)
     }
 
     /// Reverse lookup: find the name a CallableId was defined under.
-    pub fn callable_name(&self, id: CallableId) -> Option<&str> {
+    pub(super) fn callable_name(&self, id: CallableId) -> Option<&str> {
         self.callables
             .iter()
             .find(|(_, cid)| **cid == id)
@@ -124,18 +125,18 @@ impl SymbolTable {
     }
 
     /// Snapshot of all callables as an id->name map (for codegen routing).
-    pub fn callables_map(&self) -> HashMap<u32, String> {
+    fn callables_map(&self) -> HashMap<u32, String> {
         self.callables
             .iter()
             .map(|(name, id)| (id.0, name.clone()))
             .collect()
     }
 
-    pub fn set_callable_return(&mut self, id: CallableId, ty: TypeId) {
+    pub(super) fn set_callable_return(&mut self, id: CallableId, ty: TypeId) {
         self.callable_returns.insert(id, ty);
     }
 
-    pub fn callable_return(&self, id: CallableId) -> Option<TypeId> {
+    pub(super) fn callable_return(&self, id: CallableId) -> Option<TypeId> {
         self.callable_returns.get(&id).copied()
     }
 
@@ -242,25 +243,25 @@ impl SymbolTable {
         Ok(signatures)
     }
 
-    pub fn set_callable_return_enum(&mut self, id: CallableId, enum_name: Option<String>) {
+    pub(super) fn set_callable_return_enum(&mut self, id: CallableId, enum_name: Option<String>) {
         self.callable_return_enums.insert(id, enum_name);
     }
 
-    pub fn callable_return_enum(&self, id: CallableId) -> Option<&str> {
+    pub(super) fn callable_return_enum(&self, id: CallableId) -> Option<&str> {
         self.callable_return_enums
             .get(&id)
             .and_then(|name| name.as_deref())
     }
 
-    pub fn set_callable_param_enums(&mut self, id: CallableId, params: Vec<Option<String>>) {
+    pub(super) fn set_callable_param_enums(&mut self, id: CallableId, params: Vec<Option<String>>) {
         self.callable_param_enums.insert(id, params);
     }
 
-    pub fn set_callable_param_modes(&mut self, id: CallableId, modes: Vec<ast::ParamMode>) {
+    pub(super) fn set_callable_param_modes(&mut self, id: CallableId, modes: Vec<ast::ParamMode>) {
         self.callable_param_modes.insert(id, modes);
     }
 
-    pub fn callable_param_enums(&self, id: CallableId) -> Option<&[Option<String>]> {
+    pub(super) fn callable_param_enums(&self, id: CallableId) -> Option<&[Option<String>]> {
         self.callable_param_enums.get(&id).map(Vec::as_slice)
     }
 }

@@ -1,3 +1,4 @@
+//! Ownership checks: affine state, moves, borrowed params and call pass modes. Sealed child of semantic_gate. Add ownership rules here.
 use super::context::SemanticContext;
 #[cfg(test)]
 use super::test_affine_override;

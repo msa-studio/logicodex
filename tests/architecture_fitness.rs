@@ -1230,3 +1230,341 @@ fn sealed_allows_reexports_comments_and_internal_files() {
     assert!(!sealed_internal(src, &src.join("semantic_gate_extra.rs")));
     assert!(!sealed_internal(src, &src.join("driver.rs")));
 }
+
+/// OD-MOD-BC-13-BOUNDARY-01 Q3: production edges must point to the same or a
+/// lower layer. The assignment lives here; `module-map.md` reproduces it. The
+/// graph is top-level, so `hir` takes the layer of its highest part (lowering,
+/// L2); its model part is L1 but is not a separate node.
+const LAYERS: [(&str, u8); 17] = [
+    ("main", 4),
+    ("cli", 4),
+    ("driver", 3),
+    ("lexer", 2),
+    ("parser", 2),
+    ("hir", 2),
+    ("semantic_gate", 2),
+    ("codegen", 2),
+    ("module_loader", 2),
+    ("ffi", 2),
+    ("lod", 2),
+    ("package", 2),
+    ("ast", 1),
+    ("types", 1),
+    ("abi", 1),
+    ("span", 0),
+    ("messages", 0),
+];
+
+/// Not layered in MOD-13; only the edge ratchet applies to them.
+const UNLAYERED: [&str; 5] = [
+    "os",
+    "tier2",
+    "semantic",
+    "contract_metadata",
+    "codegen_contract",
+];
+
+fn layer_of(module: &str) -> Option<u8> {
+    LAYERS.iter().find(|(m, _)| *m == module).map(|&(_, l)| l)
+}
+
+/// Edges from a layered module to a strictly higher layer. Edges touching an
+/// unlayered exception are skipped.
+fn layer_violations(edges: &Edges) -> Vec<String> {
+    let mut out = Vec::new();
+    for (a, targets) in edges {
+        for b in targets {
+            if let (Some(la), Some(lb)) = (layer_of(a), layer_of(b)) {
+                if lb > la {
+                    out.push(format!("LAYER-VIOLATION {a}(L{la})->{b}(L{lb})"));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Every top-level module is layered or a listed exception, never both.
+fn unclassified_modules(modules: &BTreeSet<String>) -> Vec<String> {
+    let mut out: Vec<String> = modules
+        .iter()
+        .filter(|m| layer_of(m).is_none() && !UNLAYERED.contains(&m.as_str()))
+        .map(|m| format!("UNLAYERED-UNLISTED {m}"))
+        .collect();
+    out.extend(
+        UNLAYERED
+            .iter()
+            .filter(|m| layer_of(m).is_some())
+            .map(|m| format!("LAYERED-AND-EXCEPTION {m}")),
+    );
+    out
+}
+
+fn top_level_modules(src: &Path) -> BTreeSet<String> {
+    let mut files = Vec::new();
+    rs_files(src, &mut files);
+    files
+        .iter()
+        .map(|p| {
+            let rel = p.strip_prefix(src).unwrap();
+            let first = rel.components().next().unwrap().as_os_str();
+            first.to_string_lossy().trim_end_matches(".rs").to_string()
+        })
+        .filter(|n| n != "lib" && !EXCLUDED_MODULES.contains(&n.as_str()))
+        .collect()
+}
+
+#[test]
+fn live_production_edges_respect_layers() {
+    let modules = top_level_modules(&root().join("src"));
+    let unclassified = unclassified_modules(&modules);
+    assert!(unclassified.is_empty(), "{unclassified:#?}");
+    let violations = layer_violations(&live().production);
+    assert!(violations.is_empty(), "{violations:#?}");
+}
+
+#[test]
+fn layer_rule_flags_upward_edges_and_skips_exceptions() {
+    let up = edges(&[("span", "hir"), ("driver", "lexer"), ("lexer", "lexer")]);
+    assert_eq!(
+        layer_violations(&up),
+        vec!["LAYER-VIOLATION span(L0)->hir(L2)".to_string()]
+    );
+    let exempt = edges(&[("span", "os"), ("tier2", "driver"), ("os", "main")]);
+    assert!(layer_violations(&exempt).is_empty());
+    let mods: BTreeSet<String> = ["span", "os", "newmod"].map(String::from).into();
+    assert_eq!(
+        unclassified_modules(&mods),
+        vec!["UNLAYERED-UNLISTED newmod".to_string()]
+    );
+}
+
+/// OD-MOD-BC-13-HEADERS-01 §5.3: every file in this generated list starts, after
+/// any license block, blank lines and inner attributes, with one to three `//!`
+/// lines of at most 30 words. Any other `.rs` under `HEADER_DIRS` fails.
+const HEADER_DIRS: [&str; 7] = [
+    "lexer",
+    "parser",
+    "hir",
+    "semantic_gate",
+    "codegen",
+    "driver",
+    "cli",
+];
+const HEADER_MAX_WORDS: usize = 30;
+const HEADER_MAX_LINES: usize = 3;
+
+/// OD-MOD-BC-13-HEADERS-APPROVAL-01: the one approved unchanged header that is
+/// longer than three lines; it must match exactly.
+const WASM_PATH: &str = "src/codegen/target/wasm.rs";
+const WASM_HEADER: [&str; 4] = [
+    "//! Wasm codegen target policy.",
+    "//!",
+    "//! Wasm has no hosted runtime behaviour: failure actions fail closed in",
+    "//! `runtime_failure_action`, so there is nothing to emit here.",
+];
+
+const HEADER_FILES: [&str; 68] = [
+    "src/abi.rs",
+    "src/cli/mod.rs",
+    "src/codegen.rs",
+    "src/codegen/abi.rs",
+    "src/codegen/aggregates.rs",
+    "src/codegen/calls.rs",
+    "src/codegen/context.rs",
+    "src/codegen/control_flow.rs",
+    "src/codegen/expressions.rs",
+    "src/codegen/failure.rs",
+    "src/codegen/functions.rs",
+    "src/codegen/io.rs",
+    "src/codegen/memory.rs",
+    "src/codegen/numerics.rs",
+    "src/codegen/statements.rs",
+    "src/codegen/target/freestanding.rs",
+    "src/codegen/target/linux_x86_64.rs",
+    "src/codegen/target/mod.rs",
+    "src/codegen/target/wasm.rs",
+    "src/codegen/tests.rs",
+    "src/codegen/text.rs",
+    "src/codegen/types.rs",
+    "src/driver.rs",
+    "src/driver/render.rs",
+    "src/hir.rs",
+    "src/hir/builtins.rs",
+    "src/hir/context.rs",
+    "src/hir/lowering/callables.rs",
+    "src/hir/lowering/expressions.rs",
+    "src/hir/lowering/generics.rs",
+    "src/hir/lowering/matching.rs",
+    "src/hir/lowering/mod.rs",
+    "src/hir/lowering/module.rs",
+    "src/hir/lowering/statements.rs",
+    "src/hir/model.rs",
+    "src/hir/symbols.rs",
+    "src/hir/tests.rs",
+    "src/hir/walk.rs",
+    "src/lexer.rs",
+    "src/lexer/error.rs",
+    "src/lexer/lexicon.rs",
+    "src/lexer/literals.rs",
+    "src/lexer/scanner.rs",
+    "src/lexer/tests.rs",
+    "src/lexer/token.rs",
+    "src/parser.rs",
+    "src/parser/cursor.rs",
+    "src/parser/declarations.rs",
+    "src/parser/expressions.rs",
+    "src/parser/statements.rs",
+    "src/parser/type_syntax.rs",
+    "src/semantic_gate.rs",
+    "src/semantic_gate/arrays.rs",
+    "src/semantic_gate/callables.rs",
+    "src/semantic_gate/context.rs",
+    "src/semantic_gate/control_flow.rs",
+    "src/semantic_gate/ffi.rs",
+    "src/semantic_gate/generics.rs",
+    "src/semantic_gate/io.rs",
+    "src/semantic_gate/metadata.rs",
+    "src/semantic_gate/numerics.rs",
+    "src/semantic_gate/ownership.rs",
+    "src/semantic_gate/tests.rs",
+    "src/semantic_gate/text.rs",
+    "src/semantic_gate/types.rs",
+    "src/semantic_gate/validated.rs",
+    "src/types/callable.rs",
+    "src/types/layout.rs",
+];
+
+/// The `//!` header lines of `text`, or why there are none. Only blank lines,
+/// plain `//` comments and inner attributes may precede the header, so a header
+/// after any `use` or item is reported as missing.
+fn header_lines(text: &str) -> Result<Vec<&str>, String> {
+    let mut lines = text.lines().map(str::trim_end).peekable();
+    while let Some(l) = lines.peek() {
+        let skippable = l.trim().is_empty()
+            || l.starts_with("#![")
+            || (l.starts_with("//") && !l.starts_with("//!") && !l.starts_with("///"));
+        if !skippable {
+            break;
+        }
+        lines.next();
+    }
+    let header: Vec<&str> = lines.take_while(|l| l.starts_with("//!")).collect();
+    if header.is_empty() {
+        return Err("no `//!` header before the first item".into());
+    }
+    Ok(header)
+}
+
+fn check_header(path: &str, text: &str) -> Result<(), String> {
+    let header = header_lines(text)?;
+    if path == WASM_PATH {
+        return if header == WASM_HEADER {
+            Ok(())
+        } else {
+            Err("approved wasm header exception must stay unchanged".into())
+        };
+    }
+    if header.len() > HEADER_MAX_LINES {
+        return Err(format!(
+            "{} header lines, max {HEADER_MAX_LINES}",
+            header.len()
+        ));
+    }
+    let body: Vec<&str> = header.iter().map(|l| &l[3..]).collect();
+    if body.iter().any(|l| l.trim().is_empty()) {
+        return Err("empty `//!` line".into());
+    }
+    if !body.iter().all(|l| l.is_ascii()) {
+        return Err("header must be plain ASCII".into());
+    }
+    let words: usize = body.iter().map(|l| l.split_whitespace().count()).sum();
+    if words > HEADER_MAX_WORDS {
+        return Err(format!("{words} header words, max {HEADER_MAX_WORDS}"));
+    }
+    Ok(())
+}
+
+/// Governed `.rs` files (repo-relative) that are not in `HEADER_FILES`.
+fn ungoverned_new_files(src: &Path) -> Vec<String> {
+    let mut files = Vec::new();
+    for dir in HEADER_DIRS {
+        if src.join(dir).is_dir() {
+            rs_files(&src.join(dir), &mut files);
+        }
+    }
+    files
+        .iter()
+        .map(|p| format!("src/{}", p.strip_prefix(src).unwrap().display()))
+        .filter(|p| !HEADER_FILES.contains(&p.as_str()))
+        .collect()
+}
+
+#[test]
+fn module_headers_are_present_and_short() {
+    let mut problems = Vec::new();
+    for path in HEADER_FILES {
+        match fs::read_to_string(root().join(path)) {
+            Ok(text) => {
+                if let Err(e) = check_header(path, &text) {
+                    problems.push(format!("{path}: {e}"));
+                }
+            }
+            Err(e) => problems.push(format!("{path}: {e}")),
+        }
+    }
+    problems.extend(
+        ungoverned_new_files(&root().join("src"))
+            .into_iter()
+            .map(|p| format!("{p}: new file under a governed directory needs a header and a HEADER_FILES entry")),
+    );
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn header_list_is_unique_and_wasm_exception_is_listed() {
+    let unique: BTreeSet<&str> = HEADER_FILES.iter().copied().collect();
+    assert_eq!(unique.len(), HEADER_FILES.len());
+    assert!(unique.contains(WASM_PATH));
+}
+
+#[test]
+fn header_self_test_missing() {
+    assert!(check_header("src/x.rs", "use super::*;\n\nfn f() {}\n").is_err());
+    assert!(check_header("src/x.rs", "// plain comment only\nfn f() {}\n").is_err());
+}
+
+#[test]
+fn header_self_test_31_words() {
+    let words = |n: usize| format!("//! {}\nuse super::*;\n", vec!["w"; n].join(" "));
+    assert!(check_header("src/x.rs", &words(31)).is_err());
+    assert!(check_header("src/x.rs", &words(30)).is_ok());
+    let four = "//! a\n//! b\n//! c\n//! d\nuse super::*;\n";
+    assert!(check_header("src/x.rs", four).is_err());
+}
+
+#[test]
+fn header_self_test_after_use() {
+    let late = "use super::*;\n//! Role. Boundary. Extension.\nfn f() {}\n";
+    assert!(check_header("src/x.rs", late).is_err());
+}
+
+#[test]
+fn header_self_test_valid() {
+    let valid = "// =====\n// License\n// =====\n#![allow(dead_code)]\n//! Role: owns x.\n//! Boundary: no y. Extend here.\n\nuse super::*;\n";
+    assert!(check_header("src/x.rs", valid).is_ok());
+    let wasm = format!("{}\n\nuse super::*;\n", WASM_HEADER.join("\n"));
+    assert!(check_header(WASM_PATH, &wasm).is_ok());
+    assert!(check_header(WASM_PATH, "//! Wasm policy changed.\n").is_err());
+}
+
+#[test]
+fn header_rule_rejects_new_file_in_governed_directory() {
+    let dir = std::env::temp_dir().join(format!("ldx_hdr_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("codegen")).unwrap();
+    fs::write(dir.join("codegen/brand_new.rs"), "//! ok.\n").unwrap();
+    let found = ungoverned_new_files(&dir);
+    fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(found, vec!["src/codegen/brand_new.rs".to_string()]);
+}

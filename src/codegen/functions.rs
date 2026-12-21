@@ -1,3 +1,4 @@
+//! Declares and emits HIR functions, extern functions and the native entry wrapper. Extension point: predeclare_callables for new callable kinds.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

@@ -1,3 +1,4 @@
+//! Declaration grammar: parse() entry plus struct, enum, extern, use, hardware, test and function items. Statement and expression rules stay in siblings; new item kinds are added here.
 use super::*;
 
 impl Parser {

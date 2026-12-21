@@ -1,3 +1,4 @@
+//! Statement lowering: AST statements become HIR statements, including channel annotation diagnostics. No semantic validation; semantic_gate decides meaning. New statement forms are added here.
 use super::expressions::{lower_expr_ast, retype_to_expected, unknown_ref};
 use super::generics::catalog_diagnostic;
 use super::matching::lower_match_to_if;

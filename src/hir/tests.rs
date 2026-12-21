@@ -1,3 +1,4 @@
+//! HIR unit tests, compiled under cfg(test) only. Reach internals through use super::*; add new cases instead of rewriting existing assertions.
 use super::*;
 
 fn spanned<T>(node: T) -> Spanned<T> {

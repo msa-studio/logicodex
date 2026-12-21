@@ -1,3 +1,4 @@
+//! Freestanding target policy: failure body traps without any system call. Extend here for bare-metal specific lowering.
 use super::*;
 
 pub(super) fn emit_failure_body<'ctx>(c: &mut LlvmCompiler<'ctx>) -> Result<()> {

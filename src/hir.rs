@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+//! HIR coordinator: module wiring, re-exports and LoweringContext diagnostics helpers only. Logic lives in sealed children; semantic_gate stays the Meaning Authority. Public surface changes need an owner decision.
 
 // =========================================================================
 // HIR and lowering contracts.
@@ -25,7 +26,7 @@ mod symbols;
 mod walk;
 
 pub(crate) use builtins::IO_RESULT_INSTANCE;
-pub use builtins::MATCH_PAYLOAD_PREFIX;
+pub(crate) use builtins::MATCH_PAYLOAD_PREFIX;
 pub use context::LoweringContext;
 pub use model::{
     AttributeAst, BinaryOpAst, BlockAst, EnumDeclAst, EnumPayloadAst, EnumVariantAst, ExprAst,

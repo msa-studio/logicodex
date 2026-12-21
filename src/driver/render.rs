@@ -1,3 +1,4 @@
+//! Diagnostic rendering: language selection and span-aware formatting of catalog diagnostics for the driver. Extend here for new output languages.
 use crate::span;
 
 /// Language selection for rendered diagnostics (DG-3). `both` is the default
@@ -19,7 +20,7 @@ impl DiagnosticLanguage {
     }
 
     /// Render one catalog message pair in the selected language.
-    pub fn join(self, ms: String, en: String) -> String {
+    fn join(self, ms: String, en: String) -> String {
         match self {
             Self::Ms => ms,
             Self::En => en,

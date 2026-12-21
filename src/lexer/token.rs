@@ -1,3 +1,4 @@
+//! Token and TokenKind definitions with string conversion and Display. Pure data; no scanning or dictionary loading. Add new token kinds here and in the dictionary together.
 use std::fmt;
 
 use super::LexError;

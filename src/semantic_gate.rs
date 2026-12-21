@@ -8,6 +8,7 @@
 // Checks: break/continue in loops, unsafe block correctness,
 // FFI call safety, return path validity.
 // =========================================================================
+//! Semantic gate coordinator: the sole Meaning Authority. Validation entry points live here; concern checks live in sealed children. Never duplicate semantic decisions in codegen or HIR.
 
 use crate::ffi::{CallableRegistry, SafetyContext};
 use crate::hir::{HirExpr, HirModule, LoweredModule, SymbolTable};

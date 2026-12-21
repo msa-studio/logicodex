@@ -1,3 +1,4 @@
+//! Lowers HIR if, while and loop into LLVM basic blocks. Boundary: branching structure only; conditions come from expressions.
 use super::context::LoopTarget;
 use super::*;
 

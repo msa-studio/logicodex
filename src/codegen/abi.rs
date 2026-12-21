@@ -1,3 +1,4 @@
+//! Extern and runtime function declarations plus ABI bit-width conversion between storage and working values. Extend here for new calling-convention rules.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

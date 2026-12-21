@@ -1,3 +1,4 @@
+//! Target policy dispatch: selects behaviour per compilation target by enum match. All platform specifics live under target/; add a new target as a variant plus one file.
 use super::*;
 
 mod freestanding;

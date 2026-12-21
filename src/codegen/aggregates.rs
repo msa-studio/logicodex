@@ -1,3 +1,4 @@
+//! Array and struct lowering: literals, indexed loads and stores, bounds guards, struct registration and constructors. Extend for new aggregate shapes.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

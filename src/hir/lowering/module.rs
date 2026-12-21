@@ -1,3 +1,4 @@
+//! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
 use super::expressions::{i64_ref, retype_block_returns, unit_ref};
 use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic};
 use super::statements::{
@@ -399,7 +400,7 @@ impl<'a> LoweringContext<'a> {
     /// name like "math" mangles this module's Logicodex functions into the
     /// reserved namespace. Restores the previous module name afterwards so a
     /// shared LoweringContext can lower several modules in sequence.
-    pub fn lower_module_as(
+    fn lower_module_as(
         &mut self,
         module_name: &str,
         module: ModuleAst,

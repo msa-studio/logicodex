@@ -1,3 +1,4 @@
+//! Lowers HIR call expressions to LLVM calls. Boundary: callee resolution only; declarations live in abi and functions.
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {

@@ -1,3 +1,4 @@
+//! LoweringContext: mutable state for AST-to-HIR lowering plus enum annotation checks. No semantic validation of meaning; that belongs to semantic_gate. Add shared lowering state here.
 use super::*;
 
 pub struct LoweringContext<'a> {

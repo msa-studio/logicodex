@@ -1,3 +1,4 @@
+//! IO gate: capabilities, grants, target classes and IO intrinsic argument checks. Sealed child of semantic_gate; public types re-exported by the parent. Add intrinsics here.
 use super::context::SemanticContext;
 use crate::hir::{HirExpr, HirExprKind};
 use crate::span::{DiagnosticCode, Span};
@@ -36,7 +37,7 @@ pub enum IoCapability {
 
 impl IoCapability {
     /// Grant name as written after `--grant`.
-    pub fn grant_name(self) -> &'static str {
+    fn grant_name(self) -> &'static str {
         match self {
             IoCapability::Console => "console",
             IoCapability::StorageRead => "storage.read",
@@ -45,7 +46,7 @@ impl IoCapability {
     }
 
     /// Key inside the manifest `[capabilities]` table.
-    pub fn manifest_key(self) -> &'static str {
+    fn manifest_key(self) -> &'static str {
         match self {
             IoCapability::Console => "console",
             IoCapability::StorageRead => "storage_read",
@@ -72,7 +73,7 @@ pub enum IoGateViolation {
 }
 
 impl TargetClass {
-    pub fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             TargetClass::HostedLinuxX86_64 => "hosted-linux-x86_64",
             TargetClass::HostedOther => "hosted-other",
@@ -85,7 +86,7 @@ impl TargetClass {
 
 impl IoGate {
     /// Ordered check (A17-1 2.4): target first, then the required grant.
-    pub fn check(&self, name: &str) -> Option<IoGateViolation> {
+    pub(super) fn check(&self, name: &str) -> Option<IoGateViolation> {
         let capability = io_intrinsic_capability(name)?;
         if self.target != TargetClass::HostedLinuxX86_64 {
             return Some(IoGateViolation::UnavailableOnTarget(self.target));

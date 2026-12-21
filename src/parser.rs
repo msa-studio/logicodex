@@ -5,6 +5,7 @@
 // Copyright (c) 2026. All Rights Reserved.
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
+//! Parser coordinator: Parser, ParseError, CompilerPipeline and nesting limit; grammar lives in sealed children. Never import children from outside parser; new grammar goes in the matching child.
 use crate::ast::{
     BinaryOp, Expr, ExternFnDecl, GenericVariant, MatchArm, MatchPattern, Param, ParamMode,
     Program, Stmt, Type,

@@ -1,3 +1,4 @@
+//! Generic instance checks: payload flow and affine copy rules for monomorphized items. Sealed child of semantic_gate. Add generic rules here.
 use super::context::SemanticContext;
 use crate::hir::{HirExpr, HirExprKind};
 use crate::span::{Diagnostic, DiagnosticCode};
