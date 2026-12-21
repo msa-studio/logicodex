@@ -399,7 +399,7 @@ impl<'a> LoweringContext<'a> {
     /// name like "math" mangles this module's Logicodex functions into the
     /// reserved namespace. Restores the previous module name afterwards so a
     /// shared LoweringContext can lower several modules in sequence.
-    pub fn lower_module_as(
+    fn lower_module_as(
         &mut self,
         module_name: &str,
         module: ModuleAst,

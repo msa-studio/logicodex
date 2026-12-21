@@ -61,7 +61,7 @@ pub(super) fn payload_field(index: usize) -> String {
     format!("{MATCH_PAYLOAD_PREFIX}{index}")
 }
 
-pub const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
+pub(crate) const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
 
 /// Name prefix of the monomorphizer's generated `match` temporaries.
 pub(super) const MATCH_TEMP_PREFIX: &str = "__ldx_match_";

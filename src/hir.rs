@@ -25,7 +25,7 @@ mod symbols;
 mod walk;
 
 pub(crate) use builtins::IO_RESULT_INSTANCE;
-pub use builtins::MATCH_PAYLOAD_PREFIX;
+pub(crate) use builtins::MATCH_PAYLOAD_PREFIX;
 pub use context::LoweringContext;
 pub use model::{
     AttributeAst, BinaryOpAst, BlockAst, EnumDeclAst, EnumPayloadAst, EnumVariantAst, ExprAst,
