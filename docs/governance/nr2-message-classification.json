@@ -1461,10 +1461,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 34,
+   "line": 93,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_local",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "array local address"
@@ -1475,10 +1475,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 43,
+   "line": 102,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_local",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "failed to load local"
@@ -1489,7 +1489,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 51,
+   "line": 13,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_expr",
@@ -1503,10 +1503,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 66,
+   "line": 131,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text ne"
@@ -1517,10 +1517,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 78,
+   "line": 143,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "add"
@@ -1531,10 +1531,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 79,
+   "line": 144,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "sub"
@@ -1545,10 +1545,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 80,
+   "line": 145,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "mul"
@@ -1559,10 +1559,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 84,
+   "line": 149,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 2,
     "text_anchor": "div"
@@ -1573,10 +1573,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 88,
+   "line": 153,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 2,
     "text_anchor": "mod"
@@ -1587,10 +1587,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 98,
+   "line": 163,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 3,
     "text_anchor": "and"
@@ -1601,10 +1601,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 104,
+   "line": 169,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 3,
     "text_anchor": "or"
@@ -1615,10 +1615,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 108,
+   "line": 172,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "bitand"
@@ -1629,10 +1629,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 110,
+   "line": 173,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "bitor"
@@ -1643,10 +1643,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 111,
+   "line": 174,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "xor"
@@ -1657,10 +1657,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 113,
+   "line": 175,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "shl"
@@ -1671,10 +1671,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 118,
+   "line": 179,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_binary",
     "key": "ice",
     "ordinal": 2,
     "text_anchor": "shr"
@@ -1685,10 +1685,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 131,
+   "line": 199,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_unary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "neg"
@@ -1699,10 +1699,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 134,
+   "line": 202,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_unary",
     "key": "ice",
     "ordinal": 2,
     "text_anchor": "not"
@@ -1713,10 +1713,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 137,
+   "line": 205,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_unary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "UnaryOpAst::AddressOf => Err(anyhow!("
@@ -1727,10 +1727,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 140,
+   "line": 208,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_unary",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "UnaryOpAst::Deref => Err(anyhow!("
@@ -1741,10 +1741,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 153,
+   "line": 225,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_result_ok",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "result ok payload shift"
@@ -1755,10 +1755,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 157,
+   "line": 229,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_result_ok",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "result ok tag"
@@ -1769,10 +1769,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 166,
+   "line": 243,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_result_err",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "result err payload shift"
@@ -1783,10 +1783,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 175,
+   "line": 257,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_option_some",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "option some payload shift"
@@ -1797,10 +1797,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 179,
+   "line": 261,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_option_some",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "option some tag"
@@ -1811,10 +1811,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 197,
+   "line": 282,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_field",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "return Err(anyhow!("
@@ -1825,10 +1825,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 219,
+   "line": 303,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_field",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "field base int->ptr"
@@ -1839,10 +1839,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 223,
+   "line": 307,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_field",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "field gep"
@@ -1853,10 +1853,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 233,
+   "line": 317,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_field",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text field address"
@@ -1867,10 +1867,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 238,
+   "line": 322,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_field",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "field load"
@@ -1881,10 +1881,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 287,
+   "line": 372,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_spawn",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "anyhow!("
@@ -1895,10 +1895,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 303,
+   "line": 388,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_spawn",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "bitcast actor entry to i8*"
@@ -1909,10 +1909,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 306,
+   "line": 391,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_spawn",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "spawn call"
@@ -1923,10 +1923,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 323,
+   "line": 443,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "alloc actor ctx"
@@ -1937,10 +1937,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 335,
+   "line": 450,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "ctx gep"
@@ -1951,10 +1951,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 339,
+   "line": 454,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "store captured handle into ctx"
@@ -1965,10 +1965,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 361,
+   "line": 475,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "bitcast ctx to array ptr"
@@ -1979,10 +1979,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 377,
+   "line": 486,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "wrapper ctx gep"
@@ -1993,10 +1993,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 382,
+   "line": 491,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "load captured handle"
@@ -2007,10 +2007,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 387,
+   "line": 496,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "call real actor from wrapper"
@@ -2021,10 +2021,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 390,
+   "line": 499,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "wrapper ret void"
@@ -2035,10 +2035,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 410,
+   "line": 519,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "bitcast wrapper to i8*"
@@ -2049,10 +2049,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 414,
+   "line": 523,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "bitcast ctx to i8*"
@@ -2063,10 +2063,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 421,
+   "line": 531,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_spawn_ctx_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "spawn_ctx call"
@@ -2077,10 +2077,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 437,
+   "line": 409,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_spawn",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "alloc actor handle slot"
@@ -2091,10 +2091,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 444,
+   "line": 416,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_spawn",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "store actor handle"
@@ -2105,10 +2105,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 463,
+   "line": 550,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_join",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "load actor handle"
@@ -2119,10 +2119,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 470,
+   "line": 557,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_join",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "join call"
@@ -2133,10 +2133,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 489,
+   "line": 581,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_create",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "channel create call"
@@ -2147,10 +2147,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 509,
+   "line": 607,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_send",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "send call"
@@ -2161,10 +2161,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 533,
+   "line": 636,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "alloc recv out"
@@ -2175,10 +2175,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 536,
+   "line": 639,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "recv call"
@@ -2189,10 +2189,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 540,
+   "line": 643,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "load recv value"
@@ -2203,10 +2203,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 566,
+   "line": 671,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_try_send",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "trysend channel name"
@@ -2217,10 +2217,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 571,
+   "line": 676,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_try_send",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "trysend call"
@@ -2231,10 +2231,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 595,
+   "line": 701,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_try_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "tryrecv channel name"
@@ -2245,10 +2245,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 600,
+   "line": 706,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_try_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "tryrecv call"
@@ -2259,10 +2259,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 615,
+   "line": 722,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_yield",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "yield call"
@@ -2273,10 +2273,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 633,
+   "line": 745,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_sleep",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "sleep call"
@@ -2287,10 +2287,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 663,
+   "line": 778,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_timeout_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "torecv channel name"
@@ -2301,10 +2301,10 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 668,
+   "line": 783,
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_expr",
+    "function": "emit_hir_channel_timeout_recv",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "timeout_recv call"
@@ -2315,7 +2315,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 678,
+   "line": 56,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_expr",
