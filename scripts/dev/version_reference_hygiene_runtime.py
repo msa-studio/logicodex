@@ -14,6 +14,12 @@ import subprocess
 ACTIVE_RUNTIME_SURFACES = (
     "lib/linker_scripts/x86_64-freestanding.ld",
     "src/codegen.rs",
+    "src/codegen/abi.rs",
+    "src/codegen/context.rs",
+    "src/codegen/control_flow.rs",
+    "src/codegen/functions.rs",
+    "src/codegen/statements.rs",
+    "src/codegen/types.rs",
     "src/os/syscall.rs",
     "src/semantic_gate.rs",
     "src/semantic_gate/arrays.rs",

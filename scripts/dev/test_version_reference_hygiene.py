@@ -269,6 +269,12 @@ def create_fixture(root: Path) -> None:
 def create_runtime_fixture(root: Path) -> None:
     standard_surfaces = (
         "src/codegen.rs",
+        "src/codegen/abi.rs",
+        "src/codegen/context.rs",
+        "src/codegen/control_flow.rs",
+        "src/codegen/functions.rs",
+        "src/codegen/statements.rs",
+        "src/codegen/types.rs",
         "src/os/syscall.rs",
         "src/semantic_gate.rs",
         "src/semantic_gate/arrays.rs",
