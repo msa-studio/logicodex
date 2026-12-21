@@ -286,18 +286,5 @@ fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
     ))
 }
 
-// =========================================================================
-// HIR Function Codegen — Full LLVM IR Emission (A1 Critical)
-//
-// Replaces previous stubs with complete HIR → LLVM lowering for:
-//   - Functions with parameters and return values
-//   - Local variables (Let/Assign)
-//   - Control flow (If/While/Loop/Break/Continue)
-//   - Expressions (Literal, Local, Call, Binary, Unary, Cast)
-//   - Extern function declarations
-// =========================================================================
-
-impl<'ctx> LlvmCompiler<'ctx> {}
-
 #[cfg(test)]
 mod tests;
