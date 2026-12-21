@@ -11,10 +11,6 @@ use super::*;
 // gains no undefined symbol. Availability is decided by `semantic_gate` only;
 // the target test below is a defensive internal error, not a second authority.
 // =========================================================================
-pub(super) const LINUX_X86_64_SYS_READ: u64 = 0;
-pub(super) const LINUX_X86_64_SYS_OPEN: u64 = 2;
-const LINUX_X86_64_SYS_PREAD64: u64 = 17;
-pub(super) const LINUX_X86_64_SYS_CLOSE: u64 = 3;
 /// IO-6: consecutive `EINTR` results retried per syscall before `Interrupted`.
 pub(super) const IO_EINTR_RETRIES: u64 = 8;
 /// IO-7: path scratch (including the NUL) built on the stack inside `open`.
@@ -214,6 +210,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .ok_or_else(|| anyhow!("io helper parameter {index} missing"))
     }
 
+    fn io_sys_nr(&self, call: HostedSyscall) -> IntValue<'ctx> {
+        self.i64_type
+            .const_int(TargetPolicy::host(self.target).syscall_nr(call), false)
+    }
+
     /// `syscall(nr, a, b, c)`: one raw `syscall` instruction, negative errno on failure.
     fn io_syscall_helper(&mut self) -> Result<FunctionValue<'ctx>> {
         self.io_syscall_helper_n("__ldx_io_syscall", 4)
@@ -231,36 +232,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         param_count: usize,
     ) -> Result<FunctionValue<'ctx>> {
         self.io_helper(name, param_count, |this, function| {
-            let i64_ty = this.i64_type;
-            let ty = i64_ty.fn_type(&vec![i64_ty.into(); param_count], false);
-            let registers = if param_count == 5 {
-                "{ax},{di},{si},{dx},{r10}"
-            } else {
-                "{ax},{di},{si},{dx}"
-            };
-            let asm = this.context.create_inline_asm(
-                ty,
-                "syscall".to_string(),
-                format!(
-                    "={{ax}},{registers},~{{rcx}},~{{r11}},~{{memory}},~{{dirflag}},~{{fpsr}},~{{flags}}"
-                ),
-                true,
-                false,
-                None,
-                false,
-            );
-            let args: Vec<inkwell::values::BasicMetadataValueEnum<'ctx>> = (0..param_count as u32)
-                .map(|i| Self::io_param(function, i).map(Into::into))
-                .collect::<Result<_>>()?;
-            let result = this
-                .builder
-                .build_indirect_call(ty, asm, &args, "io_sys")
-                .context("io syscall")?
-                .try_as_basic_value()
-                .basic()
-                .ok_or_else(|| anyhow!("syscall returned no value"))?
-                .into_int_value();
-            this.io_ret(result)
+            TargetPolicy::host(this.target).emit_syscall_helper_body(this, function, param_count)
         })
     }
 
@@ -351,15 +323,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             this.builder.position_at_end(step);
             let at = this.io_add(addr, off)?;
             let left = this.io_sub(len, off)?;
-            let result = this.io_call(
-                retry,
-                &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_WRITE, false),
-                    fd,
-                    at,
-                    left,
-                ],
-            )?;
+            let result =
+                this.io_call(retry, &[this.io_sys_nr(HostedSyscall::Write), fd, at, left])?;
             let bad = this.io_cmp(IntPredicate::SLE, result, this.io_const(0))?;
             this.io_branch(bad, failed, advance)?;
             this.builder.position_at_end(failed);
@@ -448,7 +413,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let result = this.io_call(
                 retry,
                 &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_OPEN, false),
+                    this.io_sys_nr(HostedSyscall::Open),
                     scratch_addr,
                     flags,
                     mode,
@@ -467,7 +432,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.io_call(
             sys,
             &[
-                self.i64_type.const_int(LINUX_X86_64_SYS_CLOSE, false),
+                self.io_sys_nr(HostedSyscall::Close),
                 fd,
                 self.io_const(0),
                 self.io_const(0),
@@ -621,15 +586,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             this.builder.position_at_end(fill);
             let at = this.io_add(buf, have)?;
             let left = this.io_sub(cap, have)?;
-            let read = this.io_call(
-                retry,
-                &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
-                    fd,
-                    at,
-                    left,
-                ],
-            )?;
+            let read = this.io_call(retry, &[this.io_sys_nr(HostedSyscall::Read), fd, at, left])?;
             let negative = this.io_cmp(IntPredicate::SLT, read, this.io_const(0))?;
             this.io_branch(negative, read_failed, fill_checked)?;
             this.builder.position_at_end(read_failed);
@@ -647,7 +604,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let extra = this.io_call(
                 retry,
                 &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
+                    this.io_sys_nr(HostedSyscall::Read),
                     fd,
                     probe_addr,
                     this.io_const(1),
@@ -851,13 +808,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let from = this.io_add(offset, have)?;
             let read = this.io_call(
                 retry,
-                &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_PREAD64, false),
-                    fd,
-                    at,
-                    left,
-                    from,
-                ],
+                &[this.io_sys_nr(HostedSyscall::Pread), fd, at, left, from],
             )?;
             let read_negative = this.io_cmp(IntPredicate::SLT, read, this.io_const(0))?;
             this.io_branch(read_negative, read_failed, fill_checked)?;
@@ -922,7 +873,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let extra = this.io_call(
                 retry,
                 &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_PREAD64, false),
+                    this.io_sys_nr(HostedSyscall::Pread),
                     fd,
                     probe_addr,
                     this.io_const(1),
@@ -1041,7 +992,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let read = this.io_call(
                 retry,
                 &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
+                    this.io_sys_nr(HostedSyscall::Read),
                     this.io_const(0),
                     probe_addr,
                     this.io_const(1),
@@ -1082,7 +1033,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let skipped = this.io_call(
                 retry,
                 &[
-                    this.i64_type.const_int(LINUX_X86_64_SYS_READ, false),
+                    this.io_sys_nr(HostedSyscall::Read),
                     this.io_const(0),
                     probe_addr,
                     this.io_const(1),

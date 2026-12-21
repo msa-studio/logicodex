@@ -1,6 +1,113 @@
 use super::*;
 
+mod freestanding;
 pub(super) mod linux_x86_64;
+mod wasm;
+
+/// Target behaviour selected for codegen. Enum dispatch, no trait object.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum TargetPolicy {
+    LinuxX86_64,
+    Freestanding,
+    Wasm,
+    UnsupportedHosted,
+}
+
+/// Hosted syscalls that generic I/O lowering names without knowing numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum HostedSyscall {
+    Read,
+    Write,
+    Open,
+    Close,
+    Pread,
+}
+
+impl TargetPolicy {
+    pub(super) fn select(target: CompilationTarget, native_triple: &str) -> TargetPolicy {
+        match target {
+            CompilationTarget::Freestanding { .. } => TargetPolicy::Freestanding,
+            CompilationTarget::Native => {
+                let mut parts = native_triple.split('-');
+                let arch = parts.next().unwrap_or("");
+                let linux = parts.any(|p| p == "linux");
+                if arch == "x86_64" && linux {
+                    TargetPolicy::LinuxX86_64
+                } else {
+                    TargetPolicy::UnsupportedHosted
+                }
+            }
+            CompilationTarget::Wasm => TargetPolicy::Wasm,
+        }
+    }
+
+    pub(super) fn host(target: CompilationTarget) -> TargetPolicy {
+        let triple = inkwell::targets::TargetMachine::get_default_triple();
+        let triple = triple.as_str().to_string_lossy().into_owned();
+        TargetPolicy::select(target, &triple)
+    }
+
+    pub(super) fn has_hosted_write(self) -> bool {
+        self == TargetPolicy::LinuxX86_64
+    }
+
+    pub(super) fn syscall_nr(self, call: HostedSyscall) -> u64 {
+        match self {
+            // Non-Linux arms are unreachable: `semantic_gate` and the `Native` check reject them first.
+            TargetPolicy::LinuxX86_64
+            | TargetPolicy::Freestanding
+            | TargetPolicy::Wasm
+            | TargetPolicy::UnsupportedHosted => linux_x86_64::syscall_nr(call),
+        }
+    }
+
+    pub(super) fn emit_failure_body<'ctx>(
+        self,
+        c: &mut LlvmCompiler<'ctx>,
+        failure: RuntimeFailure,
+    ) -> Result<()> {
+        match self {
+            TargetPolicy::Freestanding => freestanding::emit_failure_body(c),
+            TargetPolicy::LinuxX86_64 => linux_x86_64::emit_failure_body(c, failure),
+            // Unreachable: `runtime_failure_action` already returned `Err` for these targets.
+            TargetPolicy::Wasm | TargetPolicy::UnsupportedHosted => {
+                linux_x86_64::emit_failure_body(c, failure)
+            }
+        }
+    }
+
+    pub(super) fn emit_syscall_helper_body<'ctx>(
+        self,
+        c: &mut LlvmCompiler<'ctx>,
+        function: FunctionValue<'ctx>,
+        param_count: usize,
+    ) -> Result<()> {
+        match self {
+            // Non-Linux arms are unreachable: I/O intrinsics are gated by `semantic_gate` and the `Native` check.
+            TargetPolicy::LinuxX86_64
+            | TargetPolicy::Freestanding
+            | TargetPolicy::Wasm
+            | TargetPolicy::UnsupportedHosted => {
+                linux_x86_64::emit_syscall_helper_body(c, function, param_count)
+            }
+        }
+    }
+
+    pub(super) fn emit_print_write<'ctx>(
+        self,
+        c: &mut LlvmCompiler<'ctx>,
+        buffer: IntValue<'ctx>,
+        total: IntValue<'ctx>,
+    ) -> Result<()> {
+        match self {
+            // Non-Linux arms are unreachable: callers check `has_hosted_write()` first.
+            TargetPolicy::LinuxX86_64
+            | TargetPolicy::Freestanding
+            | TargetPolicy::Wasm
+            | TargetPolicy::UnsupportedHosted => linux_x86_64::emit_print_write(c, buffer, total),
+        }
+    }
+}
 
 /// D1 failure action selected for a codegen target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,10 +138,7 @@ pub(in crate::codegen) fn runtime_failure_action(
     match target {
         CompilationTarget::Freestanding { .. } => Ok(IndexFailureAction::Trap),
         CompilationTarget::Native => {
-            let mut parts = native_triple.split('-');
-            let arch = parts.next().unwrap_or("");
-            let linux = parts.any(|p| p == "linux");
-            if arch == "x86_64" && linux {
+            if TargetPolicy::select(target, native_triple) == TargetPolicy::LinuxX86_64 {
                 Ok(IndexFailureAction::LinuxX86_64Syscall)
             } else {
                 // Class I (PR-26b-2a): `semantic_gate` rejects every source form

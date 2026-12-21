@@ -336,10 +336,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
         let triple = inkwell::targets::TargetMachine::get_default_triple();
         let triple = triple.as_str().to_string_lossy().into_owned();
-        let hosted = matches!(
-            runtime_failure_action(self.target, &triple, RuntimeFailure::IndexOutOfBounds),
-            Ok(IndexFailureAction::LinuxX86_64Syscall)
-        );
+        let policy = TargetPolicy::select(self.target, &triple);
+        let hosted = policy.has_hosted_write();
         if !hosted {
             if capacity.is_some() {
                 return Err(anyhow!(
@@ -392,32 +390,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .builder
             .build_ptr_to_int(buffer, self.i64_type, "print_addr")
             .context("print address")?;
-        let i64_ty = self.i64_type;
-        let write_ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
-        let write_asm = self.context.create_inline_asm(
-            write_ty,
-            "syscall".to_string(),
-            "={ax},{ax},{di},{si},{dx},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
-                .to_string(),
-            true,
-            false,
-            None,
-            false,
-        );
-        // write(1, line, len + 1); like integer `print`, the result is ignored.
-        self.builder
-            .build_indirect_call(
-                write_ty,
-                write_asm,
-                &[
-                    i64_ty.const_int(LINUX_X86_64_SYS_WRITE, false).into(),
-                    i64_ty.const_int(1, false).into(),
-                    buffer.into(),
-                    total.into(),
-                ],
-                "",
-            )
-            .context("print write")?;
+        policy.emit_print_write(self, buffer, total)?;
         Ok(Some(len))
     }
 

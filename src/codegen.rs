@@ -42,21 +42,18 @@ mod types;
 use abi::FieldValueAsWorking;
 pub use context::LlvmCompiler;
 use failure::RuntimeFailure;
-use target::linux_x86_64::{
-    LINUX_KERNEL_SIGSET_BYTES, LINUX_SIG_BLOCK, LINUX_X86_64_SIGPIPE_MASK,
-    LINUX_X86_64_SYS_EXIT_GROUP, LINUX_X86_64_SYS_RT_SIGPROCMASK, LINUX_X86_64_SYS_WRITE,
-};
-use target::{runtime_failure_action, IndexFailureAction};
-#[cfg(test)]
-use target::index_failure_action;
 pub use failure::{index_oob_emergency_record, runtime_emergency_record};
 #[cfg(test)]
 use io::{
     io_code, IO_EINTR_RETRIES, IO_OPEN_WRITE_FLAGS, IO_OPEN_WRITE_MODE, IO_TAG_INTERRUPTED,
-    IO_TAG_NOT_FOUND, IO_TAG_OTHER, IO_TAG_PERMISSION_DENIED, LINUX_X86_64_SYS_CLOSE,
-    LINUX_X86_64_SYS_OPEN, LINUX_X86_64_SYS_READ,
+    IO_TAG_NOT_FOUND, IO_TAG_OTHER, IO_TAG_PERMISSION_DENIED,
 };
 pub use memory::{MemoryIntegrityPlan, PhysicalMemoryAccessPlan};
+#[cfg(test)]
+use target::linux_x86_64::*;
+#[cfg(test)]
+use target::{index_failure_action, IndexFailureAction};
+use target::{runtime_failure_action, HostedSyscall, TargetPolicy};
 pub use types::basic_type_fn_type;
 pub use types::wrap_width_int_type;
 
