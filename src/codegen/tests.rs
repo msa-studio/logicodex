@@ -122,10 +122,9 @@ fn folded_float_cast(from: PrimitiveType, to: PrimitiveType, bits: u64) -> Strin
     use inkwell::targets::{CodeModel, InitializationConfig, RelocMode, Target, TargetMachine};
     let context = Context::create();
     let compiler = LlvmCompiler::new(&context, "float_cast_fold");
-    let func =
-        compiler
-            .module
-            .add_function("probe", compiler.i64_type.fn_type(&[], false), None);
+    let func = compiler
+        .module
+        .add_function("probe", compiler.i64_type.fn_type(&[], false), None);
     let entry = context.append_basic_block(func, "entry");
     compiler.builder.position_at_end(entry);
     let input = compiler.i64_type.const_int(bits, false);
@@ -457,9 +456,9 @@ fn run_stub(mode: u64, k: u64, drive: &str, len: u64) -> Stub {
     let counter = c.module.add_global(i64_ty, None, "stub_calls");
     counter.set_initializer(&i64_ty.const_zero());
     // stub_sys(nr, a, b, c): scripted by `mode`.
-    let sys =
-        c.module
-            .add_function("stub_sys", i64_ty.fn_type(&[i64_ty.into(); 4], false), None);
+    let sys = c
+        .module
+        .add_function("stub_sys", i64_ty.fn_type(&[i64_ty.into(); 4], false), None);
     let entry = context.append_basic_block(sys, "entry");
     c.builder.position_at_end(entry);
     let n = c

@@ -121,7 +121,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("text bytes gep")
     }
 
-    pub(super) fn load_text_len(&self, text: PointerValue<'ctx>, capacity: u32) -> Result<IntValue<'ctx>> {
+    pub(super) fn load_text_len(
+        &self,
+        text: PointerValue<'ctx>,
+        capacity: u32,
+    ) -> Result<IntValue<'ctx>> {
         let slot = self.text_len_slot(text, capacity)?;
         let len = self
             .builder

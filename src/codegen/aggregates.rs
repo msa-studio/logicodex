@@ -333,7 +333,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     // ─── Struct registration ───
     /// Register a HIR struct declaration, creating its LLVM struct type.
-    pub(super) fn register_hir_struct(&mut self, struct_decl: &crate::hir::HirStructDecl) -> Result<()> {
+    pub(super) fn register_hir_struct(
+        &mut self,
+        struct_decl: &crate::hir::HirStructDecl,
+    ) -> Result<()> {
         let field_types: Result<Vec<_>> = struct_decl
             .fields
             .iter()

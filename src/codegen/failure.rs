@@ -82,7 +82,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.index_oob_failure_fn_for(&triple)
     }
 
-    pub(super) fn index_oob_failure_fn_for(&mut self, native_triple: &str) -> Result<FunctionValue<'ctx>> {
+    pub(super) fn index_oob_failure_fn_for(
+        &mut self,
+        native_triple: &str,
+    ) -> Result<FunctionValue<'ctx>> {
         self.runtime_failure_fn_for(RuntimeFailure::IndexOutOfBounds, native_triple)
     }
 
@@ -90,7 +93,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.text_failure_fn(RuntimeFailure::TextCapacityExceeded)
     }
 
-    pub(super) fn text_failure_fn(&mut self, failure: RuntimeFailure) -> Result<FunctionValue<'ctx>> {
+    pub(super) fn text_failure_fn(
+        &mut self,
+        failure: RuntimeFailure,
+    ) -> Result<FunctionValue<'ctx>> {
         let triple = inkwell::targets::TargetMachine::get_default_triple();
         let triple = triple.as_str().to_string_lossy().into_owned();
         self.runtime_failure_fn_for(failure, &triple)
