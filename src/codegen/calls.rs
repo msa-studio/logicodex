@@ -1,5 +1,7 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
-    fn emit_hir_call(
+    pub(super) fn emit_hir_call(
         &mut self,
         callee: crate::types::CallableId,
         args: &[crate::hir::HirExpr],

@@ -1,6 +1,8 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
     /// Detect if a callee name is a struct constructor (e.g., "Color" → packed u32).
-    fn compare_to_i64(
+    pub(super) fn compare_to_i64(
         &self,
         predicate: IntPredicate,
         left: IntValue<'ctx>,
@@ -14,13 +16,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(self.bool_to_i64(cmp))
     }
 
-    fn i64_to_bool(&self, value: IntValue<'ctx>, name: &str) -> Result<IntValue<'ctx>> {
+    pub(super) fn i64_to_bool(&self, value: IntValue<'ctx>, name: &str) -> Result<IntValue<'ctx>> {
         self.builder
             .build_int_compare(IntPredicate::NE, value, self.i64_type.const_zero(), name)
             .context("failed to normalize integer to bool")
     }
 
-    fn bool_to_i64(&self, value: IntValue<'ctx>) -> IntValue<'ctx> {
+    pub(super) fn bool_to_i64(&self, value: IntValue<'ctx>) -> IntValue<'ctx> {
         self.builder
             .build_int_z_extend(value, self.i64_type, "booltoint")
             .expect("zext from i1 to i64 is valid")
@@ -32,7 +34,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// operators the gate rejects on floats (`%`, bitwise, shifts, logical).
     /// `!=` is the unordered `une` so that `NaN != NaN` holds; every other
     /// comparison is ordered.
-    fn emit_float_binary(
+    pub(super) fn emit_float_binary(
         &self,
         op: &crate::hir::BinaryOpAst,
         l: IntValue<'ctx>,
@@ -79,7 +81,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Working float bits of `ty` as a native LLVM float value.
-    fn working_to_float(
+    pub(super) fn working_to_float(
         &self,
         bits: IntValue<'ctx>,
         prim: PrimitiveType,
@@ -104,7 +106,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// nearest (`sitofp`/`uitofp`); float -> integer saturates and maps NaN to 0
     /// (`llvm.fpto[su]i.sat`, lowered inline without libm); `F32` <-> `F64`
     /// uses `fpext`/`fptrunc`.
-    fn emit_float_cast(
+    pub(super) fn emit_float_cast(
         &self,
         value: IntValue<'ctx>,
         source: crate::types::TypeRef,
@@ -121,7 +123,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Primitive-level lowering of a cast where at least one side is a float.
-    fn lower_numeric_cast(
+    pub(super) fn lower_numeric_cast(
         &self,
         value: IntValue<'ctx>,
         from: PrimitiveType,
@@ -203,7 +205,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// truncate to the type's bit width then re-extend (sign- or zero-extend)
     /// back to i64, so the value wraps exactly as a register of that width would.
     /// A no-op for 64-bit ints and non-integer types.
-    fn wrap_to_width(
+    pub(super) fn wrap_to_width(
         &self,
         value: IntValue<'ctx>,
         ty: crate::types::TypeRef,

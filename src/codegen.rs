@@ -24,13 +24,28 @@ use std::collections::HashMap;
 use std::path::Path;
 
 mod abi;
+mod aggregates;
+mod calls;
 mod context;
 mod control_flow;
+mod expressions;
+mod failure;
 mod functions;
+mod io;
+mod memory;
+mod numerics;
 mod statements;
+mod text;
 mod types;
 
 use abi::FieldValueAsWorking;
+use failure::RuntimeFailure;
+#[cfg(test)]
+use io::{
+    io_code, IO_EINTR_RETRIES, IO_OPEN_WRITE_FLAGS, IO_OPEN_WRITE_MODE, IO_TAG_INTERRUPTED,
+    IO_TAG_NOT_FOUND, IO_TAG_OTHER, IO_TAG_PERMISSION_DENIED, LINUX_X86_64_SYS_CLOSE,
+    LINUX_X86_64_SYS_OPEN, LINUX_X86_64_SYS_READ,
+};
 pub use context::LlvmCompiler;
 pub use types::basic_type_fn_type;
 pub use types::wrap_width_int_type;

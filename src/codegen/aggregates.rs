@@ -1,5 +1,7 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
-    fn local_array_info(
+    pub(super) fn local_array_info(
         &self,
         base: &crate::hir::HirExpr,
     ) -> Result<(
@@ -36,7 +38,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
-    fn emit_hir_array_literal_init(
+    pub(super) fn emit_hir_array_literal_init(
         &mut self,
         ty: crate::types::TypeRef,
         alloca: PointerValue<'ctx>,
@@ -99,7 +101,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn emit_hir_index_load(
+    pub(super) fn emit_hir_index_load(
         &mut self,
         base: &crate::hir::HirExpr,
         index: &crate::hir::HirExpr,
@@ -129,7 +131,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Address of `base[index]` after the bounds guard (array-valued elements).
-    fn emit_hir_index_slot(
+    pub(super) fn emit_hir_index_slot(
         &mut self,
         base: &crate::hir::HirExpr,
         index: &crate::hir::HirExpr,
@@ -147,7 +149,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// LLVM `[N x T]` type of a HIR fixed-array type; `None` for every other type.
-    fn array_llvm_type(
+    pub(super) fn array_llvm_type(
         &self,
         ty: crate::types::TypeRef,
     ) -> Result<Option<inkwell::types::ArrayType<'ctx>>> {
@@ -157,7 +159,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
-    fn int_to_array_ptr(
+    pub(super) fn int_to_array_ptr(
         &self,
         address: IntValue<'ctx>,
         array_ty: inkwell::types::ArrayType<'ctx>,
@@ -176,7 +178,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// first-class `[N x T]` load or store, so no backend aggregate move can
     /// introduce a libc symbol (LG-001, A8-1/A12-2 precedent). Floats copy as
     /// their bit pattern. Leaves the builder after the loop.
-    fn emit_array_copy(
+    pub(super) fn emit_array_copy(
         &mut self,
         dst: PointerValue<'ctx>,
         src: PointerValue<'ctx>,
@@ -253,7 +255,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn emit_hir_index_store(
+    pub(super) fn emit_hir_index_store(
         &mut self,
         base: &crate::hir::HirExpr,
         index: &crate::hir::HirExpr,
@@ -331,7 +333,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     // ─── Struct registration ───
     /// Register a HIR struct declaration, creating its LLVM struct type.
-    fn register_hir_struct(&mut self, struct_decl: &crate::hir::HirStructDecl) -> Result<()> {
+    pub(super) fn register_hir_struct(&mut self, struct_decl: &crate::hir::HirStructDecl) -> Result<()> {
         let field_types: Result<Vec<_>> = struct_decl
             .fields
             .iter()
@@ -353,7 +355,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// Emit a struct constructor call: `StructName(field1, ...)` → struct value.
     /// Supports: Color(r,g,b,a) → packed u32, Vector2(x,y) → 8-byte struct,
     ///           Rectangle(x,y,w,h) → 16-byte struct.
-    fn emit_hir_struct_constructor(
+    pub(super) fn emit_hir_struct_constructor(
         &mut self,
         struct_name: &str,
         args: &[crate::hir::HirExpr],

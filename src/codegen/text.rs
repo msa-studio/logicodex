@@ -1,3 +1,5 @@
+use super::*;
+
 // =========================================================================
 // M13 D8 owned text `STR[N]`.
 //
@@ -9,20 +11,20 @@
 // symbol and no allocator or libc call is introduced.
 // =========================================================================
 impl<'ctx> LlvmCompiler<'ctx> {
-    fn text_capacity_of(&self, id: TypeId) -> Option<u32> {
+    pub(super) fn text_capacity_of(&self, id: TypeId) -> Option<u32> {
         match self.types.as_ref()?.get(id)? {
             TypeKind::OwnedText { capacity } => Some(*capacity),
             _ => None,
         }
     }
 
-    fn text_struct_type(&self, capacity: u32) -> inkwell::types::StructType<'ctx> {
+    pub(super) fn text_struct_type(&self, capacity: u32) -> inkwell::types::StructType<'ctx> {
         let bytes = self.context.i8_type().array_type(capacity);
         self.context
             .struct_type(&[self.context.i32_type().into(), bytes.into()], false)
     }
 
-    fn i8_ptr_type(&self) -> inkwell::types::PointerType<'ctx> {
+    pub(super) fn i8_ptr_type(&self) -> inkwell::types::PointerType<'ctx> {
         self.context
             .i8_type()
             .ptr_type(inkwell::AddressSpace::default())
@@ -30,7 +32,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Copy one inline text field `{ i32 len, [N x i8] }` with the explicit
     /// byte loop (never `llvm.memcpy`).
-    fn emit_inline_text_copy(
+    pub(super) fn emit_inline_text_copy(
         &self,
         dst: PointerValue<'ctx>,
         src: PointerValue<'ctx>,
@@ -53,7 +55,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Address of field `field_index` of the struct value `base` (an i64 address).
-    fn struct_field_ptr(
+    pub(super) fn struct_field_ptr(
         &mut self,
         base: &crate::hir::HirExpr,
         field_index: usize,
@@ -88,7 +90,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("field gep")
     }
 
-    fn text_ptr_from_int(
+    pub(super) fn text_ptr_from_int(
         &self,
         value: IntValue<'ctx>,
         capacity: u32,
@@ -109,7 +111,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("text len gep")
     }
 
-    fn text_bytes_ptr(
+    pub(super) fn text_bytes_ptr(
         &self,
         text: PointerValue<'ctx>,
         capacity: u32,
@@ -119,7 +121,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("text bytes gep")
     }
 
-    fn load_text_len(&self, text: PointerValue<'ctx>, capacity: u32) -> Result<IntValue<'ctx>> {
+    pub(super) fn load_text_len(&self, text: PointerValue<'ctx>, capacity: u32) -> Result<IntValue<'ctx>> {
         let slot = self.text_len_slot(text, capacity)?;
         let len = self
             .builder
@@ -131,7 +133,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("text len widen")
     }
 
-    fn store_text_len(
+    pub(super) fn store_text_len(
         &self,
         text: PointerValue<'ctx>,
         capacity: u32,
@@ -148,7 +150,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn byte_at(
+    pub(super) fn byte_at(
         &self,
         base: PointerValue<'ctx>,
         index: IntValue<'ctx>,
@@ -162,7 +164,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Entry-block storage for one text value of `capacity`, with `len = 0`.
-    fn new_text_storage(
+    pub(super) fn new_text_storage(
         &self,
         func: FunctionValue<'ctx>,
         capacity: u32,
@@ -241,7 +243,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn string_literal_bytes(expr: &crate::hir::HirExpr) -> Option<&[u8]> {
+    pub(super) fn string_literal_bytes(expr: &crate::hir::HirExpr) -> Option<&[u8]> {
         match &expr.kind {
             crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::String(text)) => {
                 Some(text.as_bytes())
@@ -251,7 +253,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Store `bytes` at `dst[offset..]` with constant-length stores.
-    fn emit_literal_bytes(
+    pub(super) fn emit_literal_bytes(
         &self,
         dst: PointerValue<'ctx>,
         offset: IntValue<'ctx>,
@@ -275,7 +277,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Write the contents of `expr` (a string literal or a text value) into
     /// the text storage `dst` of the same capacity.
-    fn emit_text_into(
+    pub(super) fn emit_text_into(
         &mut self,
         dst: PointerValue<'ctx>,
         capacity: u32,
@@ -301,7 +303,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// A fresh by-value copy of `expr` as an i64 storage address.
-    fn emit_text_temp(
+    pub(super) fn emit_text_temp(
         &mut self,
         capacity: u32,
         expr: &crate::hir::HirExpr,
@@ -318,7 +320,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// `write(1, ..)`. Returns the byte count (without the newline), or `None`
     /// when `arg` is not text or the target has no hosted write: a literal then
     /// keeps its previous lowering, owned text is rejected.
-    fn emit_print_text(
+    pub(super) fn emit_print_text(
         &mut self,
         arg: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
@@ -416,7 +418,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Lower `array_len`, `text_len`, `text_append` and `text_eq`; `None` for other names.
-    fn emit_text_intrinsic(
+    pub(super) fn emit_text_intrinsic(
         &mut self,
         name: &str,
         args: &[crate::hir::HirExpr],
@@ -543,7 +545,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn text_value(
+    pub(super) fn text_value(
         &mut self,
         name: &str,
         args: &[crate::hir::HirExpr],
@@ -973,7 +975,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Byte equality of two text operands (`text_eq`, `==`, `!=`). A string
     /// literal operand is materialised in a temporary of its own length.
-    fn emit_text_equality(
+    pub(super) fn emit_text_equality(
         &mut self,
         name: &str,
         left: &crate::hir::HirExpr,

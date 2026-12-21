@@ -1,3 +1,5 @@
+use super::*;
+
 // =========================================================================
 // Stage B PR-17 files and I/O lowering (RFC-B-IO IO-3..IO-7, D15).
 //
@@ -9,25 +11,25 @@
 // gains no undefined symbol. Availability is decided by `semantic_gate` only;
 // the target test below is a defensive internal error, not a second authority.
 // =========================================================================
-const LINUX_X86_64_SYS_READ: u64 = 0;
-const LINUX_X86_64_SYS_OPEN: u64 = 2;
+pub(super) const LINUX_X86_64_SYS_READ: u64 = 0;
+pub(super) const LINUX_X86_64_SYS_OPEN: u64 = 2;
 const LINUX_X86_64_SYS_PREAD64: u64 = 17;
-const LINUX_X86_64_SYS_CLOSE: u64 = 3;
+pub(super) const LINUX_X86_64_SYS_CLOSE: u64 = 3;
 /// IO-6: consecutive `EINTR` results retried per syscall before `Interrupted`.
-const IO_EINTR_RETRIES: u64 = 8;
+pub(super) const IO_EINTR_RETRIES: u64 = 8;
 /// IO-7: path scratch (including the NUL) built on the stack inside `open`.
 const IO_PATH_SCRATCH: u64 = 4096;
 /// IO-6: `O_WRONLY | O_CREAT | O_TRUNC` and mode 0644.
-const IO_OPEN_WRITE_FLAGS: u64 = 0x241;
-const IO_OPEN_WRITE_MODE: u64 = 0o644;
+pub(super) const IO_OPEN_WRITE_FLAGS: u64 = 0x241;
+pub(super) const IO_OPEN_WRITE_MODE: u64 = 0o644;
 /// `IoError` variant indices (IO-2 order).
-const IO_TAG_NOT_FOUND: i64 = 0;
-const IO_TAG_PERMISSION_DENIED: i64 = 1;
+pub(super) const IO_TAG_NOT_FOUND: i64 = 0;
+pub(super) const IO_TAG_PERMISSION_DENIED: i64 = 1;
 const IO_TAG_TOO_LARGE: i64 = 2;
 const IO_TAG_INVALID_UTF8: i64 = 3;
 const IO_TAG_END_OF_INPUT: i64 = 4;
-const IO_TAG_INTERRUPTED: i64 = 5;
-const IO_TAG_OTHER: i64 = 6;
+pub(super) const IO_TAG_INTERRUPTED: i64 = 5;
+pub(super) const IO_TAG_OTHER: i64 = 6;
 const IO_NAMES: [&str; 7] = [
     "file_read_text",
     "file_read_at",
@@ -39,16 +41,16 @@ const IO_NAMES: [&str; 7] = [
 ];
 
 /// The helper return that encodes `IoError` variant `tag`.
-const fn io_code(tag: i64) -> i64 {
+pub(super) const fn io_code(tag: i64) -> i64 {
     -(tag + 1)
 }
 
 impl<'ctx> LlvmCompiler<'ctx> {
-    fn io_const(&self, value: i64) -> IntValue<'ctx> {
+    pub(super) fn io_const(&self, value: i64) -> IntValue<'ctx> {
         self.i64_type.const_int(value as u64, true)
     }
 
-    fn io_cmp(
+    pub(super) fn io_cmp(
         &self,
         pred: IntPredicate,
         a: IntValue<'ctx>,
@@ -59,7 +61,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("io compare")
     }
 
-    fn io_add(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+    pub(super) fn io_add(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
         self.builder.build_int_add(a, b, "io_add").context("io add")
     }
 
@@ -67,7 +69,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.builder.build_int_sub(a, b, "io_sub").context("io sub")
     }
 
-    fn io_select(
+    pub(super) fn io_select(
         &self,
         cond: IntValue<'ctx>,
         yes: IntValue<'ctx>,
@@ -79,7 +81,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .map(|value| value.into_int_value())
     }
 
-    fn io_and(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+    pub(super) fn io_and(&self, a: IntValue<'ctx>, b: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
         self.builder.build_and(a, b, "io_and").context("io and")
     }
 
@@ -87,7 +89,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.builder.build_or(a, b, "io_or").context("io or")
     }
 
-    fn io_call(
+    pub(super) fn io_call(
         &self,
         callee: FunctionValue<'ctx>,
         args: &[IntValue<'ctx>],
@@ -151,7 +153,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn io_ret(&self, value: IntValue<'ctx>) -> Result<()> {
+    pub(super) fn io_ret(&self, value: IntValue<'ctx>) -> Result<()> {
         self.builder
             .build_return(Some(&value))
             .context("io return")?;
@@ -179,7 +181,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Build the internal helper `name` once. `body` runs with the builder at
     /// the entry block; the caller's insertion point is restored afterwards.
-    fn io_helper(
+    pub(super) fn io_helper(
         &mut self,
         name: &str,
         param_count: usize,
@@ -205,7 +207,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(function)
     }
 
-    fn io_param(function: FunctionValue<'ctx>, index: u32) -> Result<IntValue<'ctx>> {
+    pub(super) fn io_param(function: FunctionValue<'ctx>, index: u32) -> Result<IntValue<'ctx>> {
         function
             .get_nth_param(index)
             .map(|param| param.into_int_value())
@@ -265,7 +267,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// IO-6 retry: call `sys`; a result of `-EINTR` is retried up to
     /// `IO_EINTR_RETRIES` more times, then returned (the caller maps it to
     /// `Interrupted`). Any other result, including a short count, returns at once.
-    fn io_retry_helper(
+    pub(super) fn io_retry_helper(
         &mut self,
         name: &str,
         sys: FunctionValue<'ctx>,
@@ -311,7 +313,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// IO-6 errno mapping for a negative syscall result: `-(tag + 1)`.
-    fn io_errno_code(&self, result: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
+    pub(super) fn io_errno_code(&self, result: IntValue<'ctx>) -> Result<IntValue<'ctx>> {
         let is = |value: i64| self.io_cmp(IntPredicate::EQ, result, self.io_const(value));
         let permission = self.io_or(is(-13)?, is(-1)?)?;
         let mut code = self.io_const(io_code(IO_TAG_OTHER));
@@ -326,7 +328,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// `write_all(fd, addr, len)`: continue short writes until every byte is
     /// written (progress is not counted against the `EINTR` bound).
-    fn io_write_all_helper(
+    pub(super) fn io_write_all_helper(
         &mut self,
         name: &str,
         retry: FunctionValue<'ctx>,
@@ -1212,7 +1214,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Lower an I/O intrinsic call; `None` for any other name.
-    fn emit_io_intrinsic(
+    pub(super) fn emit_io_intrinsic(
         &mut self,
         name: &str,
         args: &[crate::hir::HirExpr],

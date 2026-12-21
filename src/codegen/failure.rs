@@ -1,7 +1,9 @@
+use super::*;
+
 /// Runtime failures that share the D1 failure action (hosted exit 70 plus an
 /// emergency record, freestanding `llvm.trap`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum RuntimeFailure {
+pub(super) enum RuntimeFailure {
     IndexOutOfBounds,
     TextCapacityExceeded,
     TextRangeOutOfBounds,
@@ -41,7 +43,7 @@ impl RuntimeFailure {
     }
 
     /// (failure description, rejected feature) for the unsupported-target error.
-    fn unsupported_subject(self) -> (&'static str, &'static str) {
+    pub(super) fn unsupported_subject(self) -> (&'static str, &'static str) {
         match self {
             Self::IndexOutOfBounds => ("array bounds", "dynamic array indexing"),
             Self::TextCapacityExceeded => ("text capacity", "text_append"),
@@ -74,21 +76,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// [`index_failure_action`]). `Native` is the compiler's hosted target and
     /// is described by the LLVM default triple the native object is emitted
     /// for, never by Rust compiler `cfg`.
-    fn index_oob_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
+    pub(super) fn index_oob_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
         let triple = inkwell::targets::TargetMachine::get_default_triple();
         let triple = triple.as_str().to_string_lossy().into_owned();
         self.index_oob_failure_fn_for(&triple)
     }
 
-    fn index_oob_failure_fn_for(&mut self, native_triple: &str) -> Result<FunctionValue<'ctx>> {
+    pub(super) fn index_oob_failure_fn_for(&mut self, native_triple: &str) -> Result<FunctionValue<'ctx>> {
         self.runtime_failure_fn_for(RuntimeFailure::IndexOutOfBounds, native_triple)
     }
 
-    fn text_capacity_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
+    pub(super) fn text_capacity_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
         self.text_failure_fn(RuntimeFailure::TextCapacityExceeded)
     }
 
-    fn text_failure_fn(&mut self, failure: RuntimeFailure) -> Result<FunctionValue<'ctx>> {
+    pub(super) fn text_failure_fn(&mut self, failure: RuntimeFailure) -> Result<FunctionValue<'ctx>> {
         let triple = inkwell::targets::TargetMachine::get_default_triple();
         let triple = triple.as_str().to_string_lossy().into_owned();
         self.runtime_failure_fn_for(failure, &triple)

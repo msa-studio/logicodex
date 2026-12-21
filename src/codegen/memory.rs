@@ -1,3 +1,5 @@
+use super::*;
+
 #[derive(Debug, Clone)]
 pub struct MemoryIntegrityPlan {
     pub golden_hash_symbol: &'static str,
@@ -40,7 +42,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// emit a hardware (MMIO) zone. Increments the zone depth so
     /// that memory operations inside the body are emitted as *volatile*
     /// (the optimizer must not elide or reorder MMIO accesses).
-    fn emit_hardware_zone(
+    pub(super) fn emit_hardware_zone(
         &mut self,
         block: &crate::hir::HirBlock,
         func: FunctionValue<'ctx>,
@@ -52,7 +54,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// volatile store for MMIO (used when hw_zone_depth > 0).
-    fn emit_mmio_volatile_write(
+    pub(super) fn emit_mmio_volatile_write(
         &self,
         ptr: PointerValue<'ctx>,
         val: BasicValueEnum<'ctx>,
@@ -68,7 +70,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// volatile load for MMIO (used when hw_zone_depth > 0).
-    fn emit_mmio_volatile_read(
+    pub(super) fn emit_mmio_volatile_read(
         &self,
         ty: BasicTypeEnum<'ctx>,
         ptr: PointerValue<'ctx>,

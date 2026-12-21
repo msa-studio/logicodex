@@ -1,5 +1,7 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
-    fn emit_hir_expr(
+    pub(super) fn emit_hir_expr(
         &mut self,
         expr: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
