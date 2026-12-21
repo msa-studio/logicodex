@@ -12,7 +12,7 @@ pub(super) enum RuntimeFailure {
 }
 
 impl RuntimeFailure {
-    fn code(self) -> crate::span::DiagnosticCode {
+    pub(super) fn code(self) -> crate::span::DiagnosticCode {
         match self {
             Self::IndexOutOfBounds => crate::span::DiagnosticCode::IndexOutOfBounds,
             Self::TextCapacityExceeded => crate::span::DiagnosticCode::TextCapacityExceeded,
@@ -32,7 +32,7 @@ impl RuntimeFailure {
         }
     }
 
-    fn record_global_name(self) -> &'static str {
+    pub(super) fn record_global_name(self) -> &'static str {
         match self {
             Self::IndexOutOfBounds => "ldx_index_oob_record",
             Self::TextCapacityExceeded => "ldx_text_capacity_record",
@@ -110,7 +110,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if let Some(existing) = self.module.get_function(failure.function_name()) {
             return Ok(existing);
         }
-        let action = runtime_failure_action(self.target, native_triple, failure)?;
+        runtime_failure_action(self.target, native_triple, failure)?;
+        let policy = TargetPolicy::select(self.target, native_triple);
 
         let resume = self.builder.get_insert_block();
         let void_ty = self.context.void_type();
@@ -131,116 +132,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let entry = self.context.append_basic_block(func, "entry");
         self.builder.position_at_end(entry);
 
-        if action == IndexFailureAction::Trap {
-            let trap = self.module.get_function("llvm.trap").unwrap_or_else(|| {
-                self.module
-                    .add_function("llvm.trap", void_ty.fn_type(&[], false), None)
-            });
-            self.builder
-                .build_call(trap, &[], "")
-                .context("index failure trap")?;
-        } else {
-            let record = runtime_emergency_record(failure.code());
-            let msg = self
-                .builder
-                .build_global_string_ptr(&record, failure.record_global_name())
-                .context("index failure record")?
-                .as_pointer_value();
-            let msg = self
-                .builder
-                .build_ptr_to_int(msg, self.i64_type, "record_addr")
-                .context("record address")?;
-            let i64_ty = self.i64_type;
-            // rt_sigprocmask(SIG_BLOCK, &{SIGPIPE}, NULL, 8): a closed or broken
-            // stderr must surface as a write error, never as a fatal signal.
-            let mask = self
-                .builder
-                .build_alloca(i64_ty, "sigpipe_mask")
-                .context("sigpipe mask slot")?;
-            self.builder
-                .build_store(mask, i64_ty.const_int(LINUX_X86_64_SIGPIPE_MASK, false))
-                .context("sigpipe mask store")?;
-            let mask = self
-                .builder
-                .build_ptr_to_int(mask, i64_ty, "sigpipe_mask_addr")
-                .context("sigpipe mask address")?;
-            let sigprocmask_ty = i64_ty.fn_type(&[i64_ty.into(); 5], false);
-            let sigprocmask_asm = self.context.create_inline_asm(
-                sigprocmask_ty,
-                "syscall".to_string(),
-                "={ax},{ax},{di},{si},{dx},{r10},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
-                    .to_string(),
-                true,
-                false,
-                None,
-                false,
-            );
-            self.builder
-                .build_indirect_call(
-                    sigprocmask_ty,
-                    sigprocmask_asm,
-                    &[
-                        i64_ty
-                            .const_int(LINUX_X86_64_SYS_RT_SIGPROCMASK, false)
-                            .into(),
-                        i64_ty.const_int(LINUX_SIG_BLOCK, false).into(),
-                        mask.into(),
-                        i64_ty.const_zero().into(),
-                        i64_ty.const_int(LINUX_KERNEL_SIGSET_BYTES, false).into(),
-                    ],
-                    "",
-                )
-                .context("index failure sigprocmask")?;
-            let write_ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
-            let write_asm = self.context.create_inline_asm(
-                write_ty,
-                "syscall".to_string(),
-                "={ax},{ax},{di},{si},{dx},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
-                    .to_string(),
-                true,
-                false,
-                None,
-                false,
-            );
-            // write(2, record, len); the result is deliberately ignored.
-            self.builder
-                .build_indirect_call(
-                    write_ty,
-                    write_asm,
-                    &[
-                        i64_ty.const_int(LINUX_X86_64_SYS_WRITE, false).into(),
-                        i64_ty.const_int(2, false).into(),
-                        msg.into(),
-                        i64_ty.const_int(record.len() as u64, false).into(),
-                    ],
-                    "",
-                )
-                .context("index failure write")?;
-            let exit_ty = i64_ty.fn_type(&[i64_ty.into(); 2], false);
-            let exit_asm = self.context.create_inline_asm(
-                exit_ty,
-                "syscall".to_string(),
-                "={ax},{ax},{di},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}".to_string(),
-                true,
-                false,
-                None,
-                false,
-            );
-            // exit_group(70)
-            self.builder
-                .build_indirect_call(
-                    exit_ty,
-                    exit_asm,
-                    &[
-                        i64_ty.const_int(LINUX_X86_64_SYS_EXIT_GROUP, false).into(),
-                        i64_ty
-                            .const_int(HOSTED_RUNTIME_FAILURE_STATUS as u64, false)
-                            .into(),
-                    ],
-                    "",
-                )
-                .context("index failure exit")?;
-        }
+        policy.emit_failure_body(self, failure)?;
         self.builder
             .build_unreachable()
             .context("index failure unreachable")?;

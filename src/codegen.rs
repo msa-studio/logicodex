@@ -35,6 +35,7 @@ mod io;
 mod memory;
 mod numerics;
 mod statements;
+mod target;
 mod text;
 mod types;
 
@@ -45,10 +46,14 @@ pub use failure::{index_oob_emergency_record, runtime_emergency_record};
 #[cfg(test)]
 use io::{
     io_code, IO_EINTR_RETRIES, IO_OPEN_WRITE_FLAGS, IO_OPEN_WRITE_MODE, IO_TAG_INTERRUPTED,
-    IO_TAG_NOT_FOUND, IO_TAG_OTHER, IO_TAG_PERMISSION_DENIED, LINUX_X86_64_SYS_CLOSE,
-    LINUX_X86_64_SYS_OPEN, LINUX_X86_64_SYS_READ,
+    IO_TAG_NOT_FOUND, IO_TAG_OTHER, IO_TAG_PERMISSION_DENIED,
 };
 pub use memory::{MemoryIntegrityPlan, PhysicalMemoryAccessPlan};
+#[cfg(test)]
+use target::linux_x86_64::*;
+#[cfg(test)]
+use target::{index_failure_action, IndexFailureAction};
+use target::{runtime_failure_action, HostedSyscall, TargetPolicy};
 pub use types::basic_type_fn_type;
 pub use types::wrap_width_int_type;
 
@@ -73,64 +78,6 @@ pub const INDEX_OOB_FAILURE_FN: &str = "__logicodex_index_oob";
 /// Name of the per-module noreturn function every text capacity guard calls.
 pub const TEXT_CAPACITY_FAILURE_FN: &str = "__logicodex_text_capacity";
 
-const LINUX_X86_64_SYS_WRITE: u64 = 1;
-const LINUX_X86_64_SYS_RT_SIGPROCMASK: u64 = 14;
-const LINUX_X86_64_SYS_EXIT_GROUP: u64 = 231;
-const LINUX_SIG_BLOCK: u64 = 0;
-const LINUX_KERNEL_SIGSET_BYTES: u64 = 8;
-/// Bit for SIGPIPE (signal 13) in the kernel sigset: `1 << (13 - 1)`.
-const LINUX_X86_64_SIGPIPE_MASK: u64 = 1 << 12;
-
-/// D1 failure action selected for a codegen target.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum IndexFailureAction {
-    /// Freestanding: `llvm.trap`.
-    Trap,
-    /// Hosted Linux x86_64: block SIGPIPE, raw `write(2, ..)`, `exit_group(70)`.
-    LinuxX86_64Syscall,
-}
-
-/// Route the D1 failure action from the codegen target. `native_triple` is
-/// the LLVM triple of the hosted `Native` target; it, not Rust `cfg`, decides
-/// hosted support. Only Linux x86_64 is defined; every other hosted triple and
-/// wasm fail closed. This does not imply cross-compilation support.
-fn index_failure_action(
-    target: CompilationTarget,
-    native_triple: &str,
-) -> Result<IndexFailureAction> {
-    runtime_failure_action(target, native_triple, RuntimeFailure::IndexOutOfBounds)
-}
-
-fn runtime_failure_action(
-    target: CompilationTarget,
-    native_triple: &str,
-    failure: RuntimeFailure,
-) -> Result<IndexFailureAction> {
-    let (what, feature) = failure.unsupported_subject();
-    match target {
-        CompilationTarget::Freestanding { .. } => Ok(IndexFailureAction::Trap),
-        CompilationTarget::Native => {
-            let mut parts = native_triple.split('-');
-            let arch = parts.next().unwrap_or("");
-            let linux = parts.any(|p| p == "linux");
-            if arch == "x86_64" && linux {
-                Ok(IndexFailureAction::LinuxX86_64Syscall)
-            } else {
-                // Class I (PR-26b-2a): `semantic_gate` rejects every source form
-                // that needs a failure action on this target (LG-006).
-                Err(anyhow!(
-                    "runtime {what} failure action requested for hosted target `{native_triple}` \
-                     (only Linux x86_64 is defined): {feature} reached LLVM lowering without \
-                     passing the semantic gate for this target"
-                ))
-            }
-        }
-        CompilationTarget::Wasm => Err(anyhow!(
-            "runtime {what} failure action requested for the wasm target: {feature} reached \
-             LLVM lowering without passing the semantic gate for this target"
-        )),
-    }
-}
 /// Backend trait for HIR-based codegen (the single compilation engine).
 pub trait CodegenBackend {
     fn compile_hir_module(
@@ -338,19 +285,6 @@ fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
         ],
     ))
 }
-
-// =========================================================================
-// HIR Function Codegen — Full LLVM IR Emission (A1 Critical)
-//
-// Replaces previous stubs with complete HIR → LLVM lowering for:
-//   - Functions with parameters and return values
-//   - Local variables (Let/Assign)
-//   - Control flow (If/While/Loop/Break/Continue)
-//   - Expressions (Literal, Local, Call, Binary, Unary, Cast)
-//   - Extern function declarations
-// =========================================================================
-
-impl<'ctx> LlvmCompiler<'ctx> {}
 
 #[cfg(test)]
 mod tests;
