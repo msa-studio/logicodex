@@ -4,8 +4,8 @@
   "status": "CLOSED_PENDING_OWNER_SIGNATURE",
   "record_date": "2026-12-22",
   "governing_decision": "OD-MOD-BC-14-START-01",
-  "final_head": "41a983c2480ac1d097dac00e76e02d0c88656e2b",
-  "final_technical_head": "41a983c2480ac1d097dac00e76e02d0c88656e2b",
+  "final_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
+  "final_technical_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
   "technical_source_base": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
   "final_report": "docs/governance/stage-bc-modularization-final-report.md",
   "baseline_digest": {
@@ -17,7 +17,9 @@
     "verify_runs": 2,
     "run_1": "PASS",
     "run_2": "PASS",
-    "llvm": "23.1.7"
+    "llvm": "23.1.7",
+    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-candidate-equivalence-2c0faf7.log",
+    "bound_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045"
   },
   "ci": {
     "workflow_run": 50902659519,
@@ -32,12 +34,15 @@
       "Freestanding x86_64 QEMU boot",
       "Size report (advisory)"
     ],
-    "inherited_by_final_head": "41a983c2480ac1d097dac00e76e02d0c88656e2b"
+    "inherited_by_final_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
+    "technical_evidence_note": "CI and performance technical evidence are from technical source base 3efb15ac6f64f0f87015a733d0b418ebdc898af9 and are inherited by the docs-only final head 2c0faf7bd0851fa562b5cbee1f5eec9a1675f045."
   },
   "integrity": {
     "full_integrity": "PASS",
     "enumerated_test_entries": 1359,
-    "gates_rc0": 21
+    "gates_rc0": 21,
+    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-candidate-integrity-2c0faf7.log",
+    "bound_head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045"
   },
   "test_inventory": {
     "owner_inventory_before": 1284,
@@ -248,7 +253,7 @@
     },
     {
       "number": 213,
-      "title": "MOD-01e: harden move-only verifier fa\u00e7ade and range checks",
+      "title": "MOD-01e: harden move-only verifier façade and range checks",
       "merge_commit": "0413ffd2f303ccc0105e1fa14c9c5a96fa576673",
       "merged_at": "2026-12-19T07:00:10Z",
       "decision_ids_observed_in_pr_body": [
@@ -266,12 +271,12 @@
     },
     {
       "number": 215,
-      "title": "historical roadmap documentation PR (title redacted under MOD-14 \u00a74)",
+      "title": "historical roadmap documentation PR (title redacted under MOD-14 §4)",
       "merge_commit": "f6d01e9502596ea602522fe45e5cb21972759701",
       "merged_at": "2026-12-20T01:06:28Z",
       "decision_ids_observed_in_pr_body": [
         "OD-BC",
-        "redacted under MOD-14 \u00a74 no-private-material rule"
+        "redacted under MOD-14 §4 no-private-material rule"
       ]
     },
     {
@@ -595,7 +600,10 @@
       "delta": -3584
     },
     "repinned": false,
-    "policy": "OD-MOD-BC-PERF-PRACTICAL-01"
+    "policy": "OD-MOD-BC-PERF-PRACTICAL-01",
+    "noise_band_status": "NOT_PRACTICAL_FOR_BUILD_ARTIFACT",
+    "noise_band_policy_id": "OD-MOD-BC-PERF-PRACTICAL-01",
+    "noise_band_reason": "Baseline perf JSON stores one build measurement rather than repeated samples; no band invented, no repin. The 11 corpus units have five-sample medians/min/max and the declared tolerance (0.25s absolute, 10% relative, minimum 5 samples) is the available noise band."
   },
   "lex_hotfix": "none",
   "open_items_carried_forward": {
@@ -622,7 +630,7 @@
     "note": "Authoritative inventory: signed owner inventory 1284 -> 1323 (+39), no tests deleted, 14 names reconciled, ignored 3 -> 5 with the two manual switches. enumerated_test_entries=1359 is the separate final integrity runner count. The authoritative final-head ignored inventory is the five names returned by `cargo test --all-targets -- --list --ignored`. No literal source-grep count is used as inventory.",
     "ignored_inventory": {
       "command": "cargo test --all-targets -- --list --ignored",
-      "head": "41a983c2480ac1d097dac00e76e02d0c88656e2b",
+      "head": "2c0faf7bd0851fa562b5cbee1f5eec9a1675f045",
       "log": "/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log",
       "count": 5,
       "tests": [
@@ -644,5 +652,6 @@
   },
   "lmams_evidence_command": "git show --format=fuller --name-status --no-renames <merge_commit>",
   "lmams_evidence_log": "/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence-redacted.log",
-  "lmams_evidence_status": "PASS"
+  "lmams_evidence_status": "PASS",
+  "lmams_substantiation": "docs/governance/stage-bc-modularization-final-report.md#lmams-per-pr-substantiation-matrix"
 }

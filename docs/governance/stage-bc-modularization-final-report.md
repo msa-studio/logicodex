@@ -4,22 +4,22 @@ Status: Record for owner signature. Governing decision: `OD-MOD-BC-14-START-01` 
 
 ## 1. Final MOD-14 HEAD
 
-Final MOD-14 HEAD: `41a983c2480ac1d097dac00e76e02d0c88656e2b`. Technical source base (MOD-13, PR #227): `3efb15ac6f64f0f87015a733d0b418ebdc898af9`. MOD-14 changes are docs and records only. Evidence was captured in scratch logs outside the repository; no source, test, baseline, script or workflow file changed.
+Final MOD-14 HEAD: `2c0faf7bd0851fa562b5cbee1f5eec9a1675f045`. Technical source base (MOD-13, PR #227): `3efb15ac6f64f0f87015a733d0b418ebdc898af9`. MOD-14 changes are docs and records only. Evidence was captured in scratch logs outside the repository; no source, test, baseline, script or workflow file changed.
 
-CI workflow run 50902659519 was executed on the technical source base `3efb15ac6f64f0f87015a733d0b418ebdc898af9` and is inherited by the docs-only final head `41a983c2480ac1d097dac00e76e02d0c88656e2b`. Status completed, conclusion success. Six jobs, all successful: Check (fmt + clippy + build); Test (full suite); Fuzz smoke (V1); Release build + contract cases; Freestanding x86_64 QEMU boot; Size report (advisory).
+CI workflow run 50902659519 was executed on the technical source base `3efb15ac6f64f0f87015a733d0b418ebdc898af9` and is inherited by the docs-only final head `2c0faf7bd0851fa562b5cbee1f5eec9a1675f045`. Status completed, conclusion success. Six jobs, all successful: Check (fmt + clippy + build); Test (full suite); Fuzz smoke (V1); Release build + contract cases; Freestanding x86_64 QEMU boot; Size report (advisory).
 
-## 2. Equivalence (`mod_bc_baseline.sh verify`, twice on the final HEAD)
+## 2. Equivalence (`mod_bc_baseline.sh verify`, twice on final head `2c0faf7`)
 
 | Run | LLVM | Result |
 |---|---|---|
 | 1 | 23.1.7 | PASS: records.jsonl x2 identical to baseline; state unchanged (rc=0) |
 | 2 | 23.1.7 | PASS: records.jsonl x2 identical to baseline; state unchanged (rc=0) |
 
-Aggregate marker: `MOD14_FINAL_EQUIVALENCE=PASS`. Baseline record digest: `d8694a2ea4399b53a43afa6556eb115a0dbcfdeca3bba4986fb2ecd2478a4ec0` (`research/mod_bc/baseline/digest.json`).
+Provenance: both runs are bound to final head `2c0faf7bd0851fa562b5cbee1f5eec9a1675f045` by raw log `/home/msastudio/.hermes/cache/scratch/mod14-candidate-equivalence-2c0faf7.log`, whose decisive markers are `VERIFY_RUN_2_RC=0` and `MOD14_CANDIDATE_EQUIVALENCE=PASS`. Aggregate marker: `MOD14_FINAL_EQUIVALENCE=PASS`. Baseline record digest: `d8694a2ea4399b53a43afa6556eb115a0dbcfdeca3bba4986fb2ecd2478a4ec0` (`research/mod_bc/baseline/digest.json`).
 
 ## 3. Full integrity (`make integrity`)
 
-Aggregate lines from `summary.log` (every gate `rc=0`, `failures.list` empty):
+Provenance: the run is bound to final head `2c0faf7bd0851fa562b5cbee1f5eec9a1675f045` by raw log `/home/msastudio/.hermes/cache/scratch/mod14-candidate-integrity-2c0faf7.log`, whose decisive markers are `enumerated_test_entries=1359`, `full_integrity=PASS` and `MOD14_CANDIDATE_INTEGRITY_RC=0`. Aggregate lines from `summary.log` (every gate `rc=0`, `failures.list` empty):
 
 ```
 diff_check                       rc=0
@@ -136,7 +136,7 @@ All 11 unit deltas are within the 0.25 s absolute tolerance: **yes**. Unit compi
 | Invalidated incremental build (s) | 69.64 | 39.64 | -30.00 (-43.1%) |
 | Release binary (bytes) | 109647776 | 109644192 | -3584 (-0.003%) |
 
-Build-time increases are single-run measurements with no noise band recorded. The pinned baseline is not changed.
+Noise band: under `OD-MOD-BC-PERF-PRACTICAL-01`, a build/artifact noise band was not practical because the baseline perf JSON stores one build measurement per metric rather than repeated samples; no band is invented and the baseline is not repinned (`noise_band_status: NOT_PRACTICAL_FOR_BUILD_ARTIFACT`). The 11 corpus units carry five-sample medians with min/max, and the declared tolerance (0.25 s absolute, 10% relative, minimum 5 samples) is the available noise band. The pinned baseline is not changed.
 
 ## 7. LMAMS 9.3 checklist per PR
 
@@ -179,7 +179,46 @@ Rules are those of `docs/architecture/module-architecture-standard.md` §9.3 (1 
 
 ### LMAMS evidence basis
 
-The mapping is grounded in the exact PR manifest (§5) and the per-PR command `git show --format=fuller --name-status --no-renames <merge_commit>`, captured at `/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence.log` (full contents in §14). A rule is marked not applicable where no LMAMS-relevant path or decision applies to that PR.
+The mapping is a reproducible decision procedure. For each PR, rules are derived from its observed changed-path classes in the raw `git show --name-status` log (§14) and the PR manifest (§5): docs/governance/module-map-only changes map to rule 12; harness/verifier/lifecycle/refactor changes map to 11; semantic/type/HIR/authority changes map to 1/2/3/5 as listed; codegen policy changes map to 4; target-specific changes map to 8; private/quarantine changes map to 6; frozen public paths map to 7; language-data catalog changes map to 9; no crate/dyn changes map to 10; otherwise n/a. No rule outside §9.3 is used.
+
+The mapping is grounded in the exact PR manifest (§5) and the per-PR command `git show --format=fuller --name-status --no-renames <merge_commit>`, captured at `/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence-redacted.log` (full contents in §14; embedded evidence is redacted under the no-private-material rule). A rule is marked not applicable where no LMAMS-relevant path or decision applies to that PR.
+
+### LMAMS per-PR substantiation matrix
+
+| PR | Observed changed-path class | Applicable rules | Raw evidence anchor |
+|---|---|---|---|
+| #196 | docs/governance/module-map only | 12 | merge `d5e54ddc13197899c8f5d3f59571ba29d7f8ae48`; §14 `PR #196 merge=...` |
+| #197 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `cc00e4b24e7f1db5ee3d73586b90c99d33cbd936`; §14 `PR #197 merge=...` |
+| #198 | docs/governance/module-map only | 12 | merge `993420fbe8a98bedcef7d73c7a15f2f34d4a3a99`; §14 `PR #198 merge=...` |
+| #199 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `ceb75f8f7b953e4c7720367370cf4c6f56cb0bc3`; §14 `PR #199 merge=...` |
+| #200 | frozen public paths; harness/verifier/lifecycle/refactor | 11; 7 (frozen paths kept) | merge `606fc91f1d6386b06a053b46b59e4868b1ec3f34`; §14 `PR #200 merge=...` |
+| #201 | frozen public paths; harness/verifier/lifecycle/refactor | 11; 7 (frozen paths kept) | merge `e26374402a0b99a08f66efff0f5a069f3996237c`; §14 `PR #201 merge=...` |
+| #202 | semantic/type/HIR/authority; frozen public paths; harness/verifier/lifecycle/refactor | 1, 5, 7, 11 | merge `32eae370e4f06d2c075a11eebcc19345e0fd7d4a`; §14 `PR #202 merge=...` |
+| #203 | semantic/type/HIR/authority; frozen public paths; harness/verifier/lifecycle/refactor | 1, 5, 7, 11 | merge `58b4f6411dbb936f0cfd3ce46b4962e82053d432`; §14 `PR #203 merge=...` |
+| #204 | docs/governance/module-map only | 12 | merge `0b80e47ec9b320683efbea443683790dfb4840e0`; §14 `PR #204 merge=...` |
+| #205 | private/quarantine; harness/verifier/lifecycle/refactor | 11; 6 (dormant quarantine) | merge `f4bc9dff3e86c790f427543bfcfe74f4bdab9088`; §14 `PR #205 merge=...` |
+| #206 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 5, 11 | merge `f031ab1e940c7723fdc55cf42e2ad753bbf0dc42`; §14 `PR #206 merge=...` |
+| #207 | semantic/type/HIR/authority; codegen policy; harness/verifier/lifecycle/refactor | 2, 3, 4, 5, 11 | merge `9eec080def9bcd00cec9ced6f6750c9530d006ee`; §14 `PR #207 merge=...` |
+| #208 | semantic/type/HIR/authority; language-data catalog; harness/verifier/lifecycle/refactor | 1, 9, 11 | merge `de083eeef74ac4b12db317ffa2c444d6ef43e9b3`; §14 `PR #208 merge=...` |
+| #209 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `7312aa638557ada4f23e45fba3d8806f56f742f0`; §14 `PR #209 merge=...` |
+| #210 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 1, 11 | merge `dc9654d52d5df5c75dd5433b254bea8a74ed1bbb`; §14 `PR #210 merge=...` |
+| #211 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `2d3a431abda8b6ebff7c387e95e4094741e0a4a5`; §14 `PR #211 merge=...` |
+| #212 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 1, 3, 5, 11 | merge `5f3c218e42831ff26318860ea26ee43690bb8a8d`; §14 `PR #212 merge=...` |
+| #213 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `0413ffd2f303ccc0105e1fa14c9c5a96fa576673`; §14 `PR #213 merge=...` |
+| #214 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `3ce3c477b88e67ae74195dc5d41804bf395e0e50`; §14 `PR #214 merge=...` |
+| #215 | docs/governance/module-map only | 12 | merge `f6d01e9502596ea602522fe45e5cb21972759701`; §14 `PR #215 merge=...` |
+| #216 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `a34f1edb9849e15055fb21368e23041d2df321dc`; §14 `PR #216 merge=...` |
+| #217 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 1, 3, 5, 11 | merge `d136fc9165b2e6c7851271862c2f1c0364ccbf74`; §14 `PR #217 merge=...` |
+| #218 | harness/verifier/lifecycle/refactor | 11 (equivalence harness/verifier) | merge `917e4e695ed5740def8e34b7daac56ad6b410d06`; §14 `PR #218 merge=...` |
+| #219 | semantic/type/HIR/authority; private/quarantine; harness/verifier/lifecycle/refactor | 1, 2, 5, 6, 11 | merge `a05203e38d3b7d771d2440bce0ba2c0ea173ea5f`; §14 `PR #219 merge=...` |
+| #220 | semantic/type/HIR/authority; codegen policy; private/quarantine; harness/verifier/lifecycle/refactor | 1, 4, 5, 6, 11 | merge `78d17dba88722a6dd16e1812a328b015f388e09f`; §14 `PR #220 merge=...` |
+| #221 | semantic/type/HIR/authority; codegen policy; private/quarantine; harness/verifier/lifecycle/refactor | 1, 4, 5, 6, 11 | merge `b02f55f50ba85a6f1f392a16b9cb4347f50fa197`; §14 `PR #221 merge=...` |
+| #222 | semantic/type/HIR/authority; codegen policy; target-specific; harness/verifier/lifecycle/refactor | 1, 4, 8, 11 | merge `b7fdac49d93ce180eca15a6eee6ee0fd19d56c5b`; §14 `PR #222 merge=...` |
+| #223 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 1, 11 | merge `534c91da99fc7737b6054a043ed5e5fe146d0c1e`; §14 `PR #223 merge=...` |
+| #224 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 1, 11 | merge `621dff497dc6a50acb70d149d370a01fe707536f`; §14 `PR #224 merge=...` |
+| #225 | semantic/type/HIR/authority; harness/verifier/lifecycle/refactor | 1, 11 | merge `aeb3e09cd56f0f601e02791113c83fd4b3989890`; §14 `PR #225 merge=...` |
+| #226 | docs/governance/module-map only | 12 | merge `fe9907ce43c3f08997f3072262f9644ba4248e42`; §14 `PR #226 merge=...` |
+| #227 | semantic/type/HIR/authority; private/quarantine; frozen public paths; docs/governance | 5, 6, 7, 12 | merge `3efb15ac6f64f0f87015a733d0b418ebdc898af9`; §14 `PR #227 merge=...` |
 
 ## 8. LEX hotfix
 
@@ -206,11 +245,11 @@ LEX hotfix row: **none**. No `LEX-HF-<n>` was merged during MOD-BC.
 
 ## 12. Raw final make integrity wrapper output
 
-Raw final make integrity wrapper output (verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity.log`):
+Exact raw make integrity wrapper output bound to final head `2c0faf7bd0851fa562b5cbee1f5eec9a1675f045`, verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-candidate-integrity-2c0faf7.log`:
 
 ```text
 ---------->>> FULL INTEGRITY START
-log_dir=/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-logs
+log_dir=/home/msastudio/.hermes/cache/scratch/mod14-candidate-integrity-logs
 gate_start=diff_check
 gate_done=diff_check rc=0
 diff_check                       rc=0
@@ -242,6 +281,8 @@ gate_start=cargo_clippy
 gate_done=cargo_clippy rc=0
 cargo_clippy                     rc=0
 gate_start=test_inventory
+gate_running=test_inventory elapsed=20s
+gate_running=test_inventory elapsed=40s
 gate_done=test_inventory rc=0
 test_inventory                   rc=0
 gate_start=full_cargo_test
@@ -325,12 +366,12 @@ freestanding_validator           rc=0
 enumerated_test_entries=1359
 full_integrity=PASS
 ---------->>> FULL INTEGRITY END
-FINAL_MAKE_INTEGRITY_RC=0
+MOD14_CANDIDATE_INTEGRITY_RC=0
 ```
 
 ### Final-head inventory re-run
 
-Ignored-test inventory at final head `41a983c2480ac1d097dac00e76e02d0c88656e2b`, command `cargo test --all-targets -- --list --ignored` (log `/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log`): exactly five ignored tests: `update_allowed_edges`, `g10_bss_data_segment_init`, `g14_stack_pointer_initialized`, `g1_startup_code_exists`, `mod_bc_capture`. Status: PASS. This is the authoritative ignored-test inventory.
+Ignored-test inventory at final head `2c0faf7bd0851fa562b5cbee1f5eec9a1675f045`, command `cargo test --all-targets -- --list --ignored` (log `/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log`): exactly five ignored tests: `update_allowed_edges`, `g10_bss_data_segment_init`, `g14_stack_pointer_initialized`, `g1_startup_code_exists`, `mod_bc_capture`. Status: PASS. This is the authoritative ignored-test inventory.
 
 Non-authoritative source-token diagnostic: a literal `#[ignore]` grep over `src tests benches fuzz` is not an inventory (it misses ignore attributes with reasons and counts tokens in comments or strings) and is not used for any figure here.
 
@@ -364,7 +405,7 @@ COMPARISON_STATUS=PASS
 
 ## 14. Raw LMAMS per-PR changed-path evidence
 
-Raw LMAMS per-PR changed-path evidence (verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence.log`):
+Raw LMAMS per-PR changed-path evidence (from `/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence-redacted.log`; redacted under the no-private-material rule):
 
 ```text
 COMMAND: git show --format=fuller --name-status --no-renames <merge_commit> for every PR manifest row
