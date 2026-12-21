@@ -33,8 +33,8 @@ pub enum LayoutAttribute {
 }
 
 pub struct LayoutEngine<'a> {
-    pub types: &'a TypeRegistry,
-    pub target: TargetLayout,
+    pub(crate) types: &'a TypeRegistry,
+    pub(crate) target: TargetLayout,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,9 +45,9 @@ pub enum Endian {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TargetLayout {
-    pub pointer_size_bytes: usize,
-    pub pointer_alignment_bytes: usize,
-    pub integer_alignment_bytes: usize,
+    pub(crate) pointer_size_bytes: usize,
+    pub(crate) pointer_alignment_bytes: usize,
+    pub(crate) integer_alignment_bytes: usize,
 }
 
 impl Default for TargetLayout {
@@ -246,18 +246,18 @@ fn layout_error(span: Span, id: &'static str, fields: &[(&'static str, String)])
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumLayout {
-    pub name: String,
-    pub tag_type: TypeId,
-    pub variants: Vec<EnumVariantLayout>,
-    pub total_size_bytes: usize,
-    pub alignment_bytes: usize,
+    pub(crate) name: String,
+    pub(crate) tag_type: TypeId,
+    pub(crate) variants: Vec<EnumVariantLayout>,
+    pub(crate) total_size_bytes: usize,
+    pub(crate) alignment_bytes: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnumVariantLayout {
-    pub name: String,
-    pub tag_value: u64,
-    pub payload: EnumPayloadLayout,
+    pub(crate) name: String,
+    pub(crate) tag_value: u64,
+    pub(crate) payload: EnumPayloadLayout,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -280,8 +280,8 @@ pub enum EnumReprAst {
 
 #[derive(Debug, Default)]
 pub struct LayoutRegistry {
-    pub structs: Vec<StructLayout>,
-    pub enums: Vec<EnumLayout>,
+    pub(crate) structs: Vec<StructLayout>,
+    pub(crate) enums: Vec<EnumLayout>,
 }
 
 #[cfg(test)]
