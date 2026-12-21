@@ -1,4 +1,4 @@
-//! NR-2 M1 (PR-05) conformance: `dict/messages.json` and `src/semantic_gate.rs`.
+//! NR-2 M1 (PR-05) conformance: `dict/messages.json` and `src/semantic_gate.rs` plus `src/semantic_gate/*.rs`.
 
 use std::collections::BTreeSet;
 
@@ -17,14 +17,34 @@ fn placeholders(text: &str) -> BTreeSet<String> {
 }
 
 fn gate_source() -> String {
-    let source = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/semantic_gate.rs"),
-    )
-    .expect("read semantic_gate.rs");
-    let end = source
-        .find("#[cfg(test)]\nmod tests")
-        .expect("test module marker");
-    source[..end].to_string()
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = vec![root.join("src/semantic_gate.rs")];
+    let mut children: Vec<_> = std::fs::read_dir(root.join("src/semantic_gate"))
+        .expect("read src/semantic_gate")
+        .map(|entry| entry.expect("dir entry").path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
+        .filter(|path| path.file_name().is_some_and(|name| name != "tests.rs"))
+        .collect();
+    children.sort();
+    files.extend(children);
+    files
+        .iter()
+        .map(|file| {
+            let source = std::fs::read_to_string(file).expect("read semantic_gate source");
+            let end = if file
+                .file_name()
+                .is_some_and(|name| name == "semantic_gate.rs")
+            {
+                source
+                    .find("#[cfg(test)]\nmod tests")
+                    .expect("test module marker")
+            } else {
+                source.len()
+            };
+            source[..end].to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[test]

@@ -1,0 +1,663 @@
+use super::context::SemanticContext;
+use super::io::io_intrinsic_capability;
+use super::metadata::CallableSignatures;
+use super::ownership::{AffineState, AffineStates};
+use super::text::text_intrinsic_spec;
+use crate::ffi::SafetyContext;
+use crate::hir::{HirBlock, HirCallableKind, HirExpr, HirExprKind, HirStmt, LiteralAst};
+use crate::messages::label;
+use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
+
+/// Internal reachability result of the affine-state analysis only. It does not
+/// influence semantic/type checking. `breaks`/`continues` carry the affine
+/// states captured at loop-control statements for the innermost enclosing loop.
+#[derive(Debug, Default)]
+pub(super) struct AffineFlow {
+    terminated: bool,
+    breaks: Vec<AffineStates>,
+    continues: Vec<AffineStates>,
+}
+
+impl AffineFlow {
+    fn terminated() -> Self {
+        AffineFlow {
+            terminated: true,
+            ..Default::default()
+        }
+    }
+
+    fn absorb_exits(&mut self, other: &mut AffineFlow) {
+        self.breaks.append(&mut other.breaks);
+        self.continues.append(&mut other.continues);
+    }
+}
+
+impl SemanticContext {
+    pub(super) fn check_missing_return(
+        &mut self,
+        return_type: crate::types::TypeId,
+        body: &HirBlock,
+        span: Span,
+    ) {
+        if self.is_unit_type(return_type) || self.is_unknown_type(return_type) {
+            return;
+        }
+
+        if self.block_definitely_returns(body) {
+            return;
+        }
+
+        self.push_error(
+            DiagnosticCode::TypeMismatch,
+            span,
+            "semantic_gate.missing_return_path",
+            &[("type", self.type_label(return_type))],
+        );
+    }
+
+    fn block_definitely_returns(&self, block: &HirBlock) -> bool {
+        // P0 fail-fast policy: only explicit return/control-flow returns satisfy
+        // a non-Unit function return obligation. Tail expressions are still HIR
+        // `Expr` statements and codegen discards their value; treating them as
+        // returns would silently reach codegen's implicit return-zero fallback.
+        self.block_definitely_returns_with_tail_values(block, false)
+    }
+
+    fn block_definitely_returns_with_tail_values(
+        &self,
+        block: &HirBlock,
+        tail_values_allowed: bool,
+    ) -> bool {
+        let last_index = block.statements.len().saturating_sub(1);
+        block.statements.iter().enumerate().any(|(idx, stmt)| {
+            self.statement_definitely_returns(&stmt.node, tail_values_allowed && idx == last_index)
+        })
+    }
+
+    fn statement_definitely_returns(&self, stmt: &HirStmt, tail_value_position: bool) -> bool {
+        match stmt {
+            HirStmt::Return(_) => true,
+            HirStmt::Expr(expr) if tail_value_position => {
+                self.tail_expr_returns_current_function(expr)
+            }
+            HirStmt::If {
+                then_branch,
+                else_branch: None,
+                control_origin: crate::hir::HirControlOrigin::LoweredExhaustiveMatch,
+                ..
+            } => self.block_definitely_returns_with_tail_values(then_branch, tail_value_position),
+            HirStmt::If {
+                then_branch,
+                else_branch: Some(else_branch),
+                ..
+            } => {
+                self.block_definitely_returns_with_tail_values(then_branch, tail_value_position)
+                    && self
+                        .block_definitely_returns_with_tail_values(else_branch, tail_value_position)
+            }
+            HirStmt::UnsafeBlock(block) | HirStmt::HardwareZone(block) => {
+                self.block_definitely_returns_with_tail_values(block, tail_value_position)
+            }
+            // Conservative P0: loops are not treated as guaranteed-return yet.
+            // Full control-flow graph / divergence analysis is a later pass.
+            _ => false,
+        }
+    }
+
+    fn tail_expr_returns_current_function(&self, expr: &HirExpr) -> bool {
+        let Some(expected) = self.current_return_type else {
+            return false;
+        };
+
+        if self.is_unit_type(expected) || self.is_unknown_type(expected) {
+            return false;
+        }
+
+        self.types_compatible(expected, self.expression_effective_type(expr))
+    }
+
+    pub(super) fn check_block(
+        &mut self,
+        block: &HirBlock,
+        signatures: &CallableSignatures,
+    ) -> AffineFlow {
+        let mut flow = AffineFlow::default();
+        for stmt in &block.statements {
+            if flow.terminated {
+                // Unreachable after break/continue/return: still type-checked,
+                // but with affine state masked so it has no affine effect.
+                let saved = std::mem::take(&mut self.affine_states);
+                self.check_statement(stmt, signatures);
+                self.affine_states = saved;
+                continue;
+            }
+            let mut stmt_flow = self.check_statement(stmt, signatures);
+            flow.absorb_exits(&mut stmt_flow);
+            flow.terminated = stmt_flow.terminated;
+        }
+        flow
+    }
+
+    fn check_statement(
+        &mut self,
+        stmt: &Spanned<HirStmt>,
+        signatures: &CallableSignatures,
+    ) -> AffineFlow {
+        let mut flow = AffineFlow::default();
+        match &stmt.node {
+            HirStmt::Let { local, ty, value } => {
+                if self.is_affine_type(ty.id) {
+                    self.affine_states.insert(*local, AffineState::Owned);
+                }
+                self.check_text_array_site(ty.id, stmt.span);
+                if let Some(value) = value {
+                    if matches!(value.kind, HirExprKind::ArrayLiteral { .. }) {
+                        // The typed local initializer is the one position codegen lowers.
+                        self.check_array_literal(value, signatures);
+                    } else {
+                        self.check_expression(value, signatures);
+                    }
+                    if self.is_affine_type(ty.id) {
+                        self.consume_local_source(value, Some(*local));
+                    }
+                    if !self.is_unit_type(ty.id) {
+                        self.check_call_result_used_as_value(
+                            value, stmt.span, "binding", signatures,
+                        );
+                    }
+                    let actual = self.value_type_against(ty.id, value);
+                    if !self.types_compatible(ty.id, actual) {
+                        self.push_error(
+                            DiagnosticCode::TypeMismatch,
+                            stmt.span,
+                            "semantic_gate.binding_type_mismatch",
+                            &[
+                                ("expected", self.type_label(ty.id)),
+                                ("actual", self.type_label(actual)),
+                            ],
+                        );
+                    }
+                }
+            }
+            HirStmt::Assign { target, value } => {
+                // A whole-local target is a (re)initialization, not a read.
+                if !matches!(target.kind, HirExprKind::Local(_)) {
+                    self.check_expression(target, signatures);
+                }
+                self.check_expression(value, signatures);
+                self.check_assignment_target(target, target.span);
+                if let HirExprKind::Local(dest) = target.kind {
+                    if self.is_affine_type(target.ty.id) {
+                        match self.affine_states.get(&dest) {
+                            Some(AffineState::Borrowed) => self.push_move_out_of_borrowed(
+                                stmt.span,
+                                "semantic_gate.borrowed_param_reassigned",
+                            ),
+                            // An `inout` parameter is rewritten in place and
+                            // stays borrowed.
+                            Some(AffineState::BorrowedMut) => {}
+                            _ => {
+                                self.affine_states.insert(dest, AffineState::Owned);
+                            }
+                        }
+                        self.consume_local_source(value, Some(dest));
+                    }
+                } else if self.is_affine_type(value.ty.id) {
+                    // Storing an affine local into a field or element moves it.
+                    self.consume_local_source(value, None);
+                }
+                let value_ty = self.value_type_against(target.ty.id, value);
+                if !self.types_compatible(target.ty.id, value_ty) {
+                    self.push_error(
+                        DiagnosticCode::TypeMismatch,
+                        stmt.span,
+                        "semantic_gate.assignment_type_mismatch",
+                        &[
+                            ("expected", self.type_label(target.ty.id)),
+                            ("actual", self.type_label(value_ty)),
+                        ],
+                    );
+                }
+            }
+            HirStmt::If {
+                condition,
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                self.check_expression(condition, signatures);
+                self.check_condition_type(condition, condition.span, "if");
+                let before = self.affine_states.clone();
+                let mut then_flow = self.check_block(then_branch, signatures);
+                let after_then = std::mem::replace(&mut self.affine_states, before.clone());
+                // Missing else: the else path is the pre-branch state.
+                let mut else_flow = AffineFlow::default();
+                if let Some(else_branch) = else_branch {
+                    else_flow = self.check_block(else_branch, signatures);
+                }
+                let after_else = std::mem::take(&mut self.affine_states);
+                // Terminated branches do not contribute their post-state.
+                let live: Vec<&AffineStates> = [
+                    (!then_flow.terminated).then_some(&after_then),
+                    (!else_flow.terminated).then_some(&after_else),
+                ]
+                .into_iter()
+                .flatten()
+                .collect();
+                self.affine_states = Self::join_reachable(&before, &live);
+                flow.terminated = live.is_empty();
+                flow.absorb_exits(&mut then_flow);
+                flow.absorb_exits(&mut else_flow);
+            }
+            HirStmt::While { condition, body } => {
+                self.check_expression(condition, signatures);
+                self.check_condition_type(condition, stmt.span, "while");
+                flow.terminated = self.check_loop_body(body, signatures, true);
+            }
+            HirStmt::Loop { body } => {
+                flow.terminated = self.check_loop_body(body, signatures, false);
+            }
+            HirStmt::Break { .. } | HirStmt::Continue { .. } if self.loop_depth == 0 => {
+                self.push_error(
+                    DiagnosticCode::UnsafeBoundaryViolation,
+                    stmt.span,
+                    "semantic_gate.loop_control_outside_loop",
+                    &[],
+                );
+                flow.terminated = true;
+            }
+            HirStmt::Break { .. } => {
+                flow.breaks.push(self.affine_states.clone());
+                flow.terminated = true;
+            }
+            HirStmt::Continue { .. } => {
+                flow.continues.push(self.affine_states.clone());
+                flow.terminated = true;
+            }
+            HirStmt::UnsafeBlock(block) => {
+                let previous = self.safety_context;
+                self.safety_context = SafetyContext::Unsafe;
+                flow = self.check_block(block, signatures);
+                self.safety_context = previous;
+            }
+            HirStmt::HardwareZone(block) => {
+                // MMIO zone: inherently unsafe context (volatile hardware access).
+                let previous = self.safety_context;
+                self.safety_context = SafetyContext::Unsafe;
+                flow = self.check_block(block, signatures);
+                self.safety_context = previous;
+            }
+            HirStmt::HardwareDecl { .. } => {
+                // Hardware register declaration: no sub-expressions to check.
+            }
+            HirStmt::Expr(expr) => self.check_expression(expr, signatures),
+            HirStmt::Return(expr) => {
+                flow.terminated = true;
+                match expr {
+                    Some(expr) => {
+                        self.check_expression(expr, signatures);
+                        if let HirExprKind::Local(local) = expr.kind {
+                            if self.is_borrowed_param(local) {
+                                self.push_move_out_of_borrowed(
+                                    expr.span,
+                                    "semantic_gate.borrowed_param_returned",
+                                );
+                            }
+                        } else {
+                            self.consume_local_source(expr, None);
+                        }
+                        if let Some(expected) = self.current_return_type {
+                            if !self.is_unit_type(expected) {
+                                self.check_call_result_used_as_value(
+                                    expr, stmt.span, "return", signatures,
+                                );
+                            }
+                            let actual = self.value_type_against(expected, expr);
+                            // A Unit function returning a value owns one
+                            // Unit-specific diagnostic; the generic mismatch below
+                            // would only duplicate it.
+                            let unit_return_value =
+                                self.is_unit_type(expected) && !self.is_unit_type(actual);
+
+                            if unit_return_value {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    "semantic_gate.unit_function_returns_value",
+                                    &[("type", self.type_label(actual))],
+                                );
+                            }
+
+                            if self.is_unknown_type(expected) || self.is_unknown_type(actual) {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    "semantic_gate.return_type_unknown",
+                                    &[],
+                                );
+                            }
+
+                            if !unit_return_value && !self.types_compatible(expected, actual) {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    "semantic_gate.return_type_mismatch",
+                                    &[
+                                        ("expected", self.type_label(expected)),
+                                        ("actual", self.type_label(actual)),
+                                    ],
+                                );
+                            }
+                        }
+                    }
+                    None => {
+                        if let Some(expected) = self.current_return_type {
+                            if !self.is_unit_type(expected) && !self.is_unknown_type(expected) {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    stmt.span,
+                                    "semantic_gate.return_requires_value",
+                                    &[("expected", self.type_label(expected))],
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        flow
+    }
+
+    /// Analyze a loop body from a snapshot and conservatively join its effects
+    /// with the pre-loop state. The body is re-analyzed once from the state
+    /// joined over the back edges (fallthrough and `continue`) so a move in one
+    /// iteration is seen by the next; diagnostics identical to earlier ones are
+    /// not duplicated. Returns whether code after the loop is unreachable
+    /// (only for `loop` without any reachable `break`).
+    fn check_loop_body(
+        &mut self,
+        body: &HirBlock,
+        signatures: &CallableSignatures,
+        conditional: bool,
+    ) -> bool {
+        let before = self.affine_states.clone();
+        self.loop_depth += 1;
+        let first = self.check_block(body, signatures);
+        let after_first = std::mem::replace(&mut self.affine_states, before.clone());
+        let mut entry: Vec<&AffineStates> = vec![&before];
+        if !first.terminated {
+            entry.push(&after_first);
+        }
+        entry.extend(first.continues.iter());
+        let joined = Self::join_reachable(&before, &entry);
+        self.affine_states = joined.clone();
+        let known = self.diagnostics.len();
+        let second = self.check_block(body, signatures);
+        let mut seen: Vec<Diagnostic> = self.diagnostics[..known].to_vec();
+        let later: Vec<Diagnostic> = self.diagnostics.split_off(known);
+        for diagnostic in later {
+            if !seen.contains(&diagnostic) {
+                seen.push(diagnostic.clone());
+                self.diagnostics.push(diagnostic);
+            }
+        }
+        self.loop_depth -= 1;
+        let after_second = std::mem::take(&mut self.affine_states);
+        // Loop exits: `break` states, plus the normal exit of a conditional
+        // loop (pre-loop, fallthrough and `continue` states).
+        let mut exits: Vec<&AffineStates> = second.breaks.iter().collect();
+        if conditional {
+            exits.push(&joined);
+            if !second.terminated {
+                exits.push(&after_second);
+            }
+            exits.extend(second.continues.iter());
+        }
+        self.affine_states = Self::join_reachable(&before, &exits);
+        exits.is_empty()
+    }
+
+    pub(super) fn check_expression(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
+        match &expr.kind {
+            HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => {
+                self.check_integer_literal_fits(*value, expr.ty.id, expr.span);
+            }
+            HirExprKind::Literal(LiteralAst::Float { bits, ty }) => {
+                self.check_float_literal_finite(*bits, *ty, expr.span);
+            }
+            HirExprKind::Literal(_) => {}
+            HirExprKind::Global(symbol) => {
+                // `u32::MAX` is the lowering's unresolved name (`hir.name_not_found`).
+                if symbol.0 != u32::MAX {
+                    self.push_error(
+                        DiagnosticCode::UnsupportedConstruct,
+                        expr.span,
+                        "semantic_gate.declaration_used_as_value",
+                        &[("name", format!("#{}", symbol.0))],
+                    );
+                }
+            }
+            HirExprKind::Local(local) => self.check_affine_read(*local, expr.span),
+            HirExprKind::Binary { left, op, right } => {
+                self.check_expression(left, signatures);
+                self.check_expression(right, signatures);
+                self.check_binary_operator(op, left, right, expr.span);
+            }
+            HirExprKind::Unary { op, expr: operand } => {
+                self.check_expression(operand, signatures);
+                self.check_unary_operator(op, operand, expr.span);
+            }
+            HirExprKind::Field {
+                base, field_name, ..
+            } => {
+                self.check_expression(base, signatures);
+                self.check_field_access(base, field_name, expr.span);
+            }
+            HirExprKind::Cast {
+                expr: operand,
+                target,
+            } => {
+                self.check_expression(operand, signatures);
+                self.check_cast_expression(operand, *target, expr.span);
+            }
+            HirExprKind::Index { base, index } => {
+                self.check_expression(base, signatures);
+                self.check_expression(index, signatures);
+                self.check_index_expression(base, index, expr.span);
+            }
+            HirExprKind::ArrayLiteral { .. } => {
+                // Reached only outside a typed local initializer (LG-001).
+                self.push_error(
+                    DiagnosticCode::UnsupportedConstruct,
+                    expr.span,
+                    "semantic_gate.array_literal_position_unsupported",
+                    &[],
+                );
+                self.check_array_literal(expr, signatures);
+            }
+            HirExprKind::Call { callee, args } => {
+                for arg in args {
+                    self.check_expression(arg, signatures);
+                }
+
+                // Callable semantics come only from frozen metadata. A plain
+                // HirModule has none, so its calls fail closed here.
+                let Some(callable) = signatures.get(callee).cloned() else {
+                    self.push_missing_callable_metadata(*callee, expr.span);
+                    return;
+                };
+                // Arity follows the frozen signature: a variadic callable
+                // requires at least its fixed prefix and permits trailing
+                // arguments; any other callable requires exact arity. Every
+                // fixed-prefix argument is type-checked.
+                let expected_params = callable.params.clone();
+                let name = callable.name.clone();
+                let wrong_arity = if callable.is_variadic {
+                    args.len() < expected_params.len()
+                } else {
+                    args.len() != expected_params.len()
+                };
+                if wrong_arity {
+                    let id = if callable.is_variadic {
+                        "semantic_gate.function_argument_count_mismatch_variadic"
+                    } else {
+                        "semantic_gate.function_argument_count_mismatch"
+                    };
+                    self.push_error(
+                        DiagnosticCode::TypeMismatch,
+                        expr.span,
+                        id,
+                        &[
+                            ("name", name.to_string()),
+                            ("expected", expected_params.len().to_string()),
+                            ("got", args.len().to_string()),
+                        ],
+                    );
+                } else {
+                    for (idx, (expected, actual)) in
+                        expected_params.iter().copied().zip(args.iter()).enumerate()
+                    {
+                        if !self.is_unit_type(expected) {
+                            self.check_call_result_used_as_value(
+                                actual,
+                                actual.span,
+                                "argument",
+                                signatures,
+                            );
+                        }
+                        let actual_ty = self.value_type_against(expected, actual);
+                        if !self.types_compatible(expected, actual_ty) {
+                            self.push_error(
+                                DiagnosticCode::TypeMismatch,
+                                actual.span,
+                                "semantic_gate.function_argument_type_mismatch",
+                                &[
+                                    ("name", name.to_string()),
+                                    ("position", (idx + 1).to_string()),
+                                    ("expected", self.type_label(expected)),
+                                    ("actual", self.type_label(actual_ty)),
+                                ],
+                            );
+                        }
+                    }
+                }
+
+                // A constructor stores its affine local arguments in the new
+                // aggregate: that moves them (and cannot move a borrowed parameter).
+                if callable.kind == HirCallableKind::Constructor {
+                    let mut moved = Vec::new();
+                    for arg in args {
+                        if self.is_affine_type(arg.ty.id) {
+                            self.consume_sequential(arg, &mut moved);
+                        }
+                    }
+                }
+
+                if callable.kind == HirCallableKind::Constructor
+                    && name == "Color"
+                    && args.len() == 4
+                    && !args.iter().all(|arg| {
+                        matches!(
+                            arg.kind,
+                            HirExprKind::Literal(LiteralAst::Integer(value)) if (0..=255).contains(&value)
+                        )
+                    })
+                {
+                    // LG-004: the Raylib `Color` constructor packs literal bytes only.
+                    self.push_error(
+                        DiagnosticCode::UnsupportedConstruct,
+                        expr.span,
+                        "semantic_gate.color_constructor_literal_only",
+                        &[],
+                    );
+                }
+
+                if callable.kind == HirCallableKind::Builtin {
+                    match name.as_str() {
+                        "print" => self.check_print_owned_text_target(args, expr.span),
+                        name if text_intrinsic_spec(name).is_some() => {
+                            self.check_text_intrinsic(name, args, expr.span)
+                        }
+                        "array_len" => self.check_array_len(args, expr.span),
+                        name if io_intrinsic_capability(name).is_some() => {
+                            self.check_io_gate(name, expr.span);
+                            self.check_io_arguments(name, args, expr.span);
+                        }
+                        _ => {}
+                    }
+                }
+
+                if !wrong_arity {
+                    self.check_call_pass_modes(&callable.param_modes, args);
+                }
+
+                // Only a frozen UserExtern has foreign-call provenance. Function,
+                // Constructor, and Builtin callables are language callables and
+                // never become FFI calls, even when their name collides with a
+                // CallableRegistry entry.
+                if callable.kind == HirCallableKind::UserExtern {
+                    self.check_frozen_extern_call(&callable, args, expr.span);
+                }
+            }
+            HirExprKind::Spawn {
+                actor_name,
+                actor_callable,
+                args,
+            } => {
+                for arg in args {
+                    self.check_expression(arg, signatures);
+                    self.check_thread_boundary(arg, label::ACTOR_CAPTURE);
+                }
+                self.check_spawn_target(actor_name, *actor_callable, args, expr.span, signatures);
+            }
+            HirExprKind::ChannelTrySend {
+                channel_name: _,
+                value,
+            } => {
+                self.check_expression(value, signatures);
+                self.push_channel_operation_unavailable("try_send", expr.span);
+            }
+            HirExprKind::ResultOk { value }
+            | HirExprKind::ResultErr { value }
+            | HirExprKind::OptionSome { value } => self.check_expression(value, signatures),
+            HirExprKind::ChannelCreate { capacity } => self.check_expression(capacity, signatures),
+            HirExprKind::ChannelRecv { channel } => self.check_expression(channel, signatures),
+            HirExprKind::ChannelSend { channel, value } => {
+                self.check_expression(channel, signatures);
+                self.check_expression(value, signatures);
+                let before = self.diagnostics.len();
+                self.check_thread_boundary(value, label::CHANNEL_SEND);
+                if self.diagnostics.len() == before {
+                    self.check_channel_send_value(value);
+                }
+            }
+            HirExprKind::Sleep { duration_ms } => self.check_expression(duration_ms, signatures),
+            HirExprKind::ChannelTimeoutRecv {
+                channel_name: _,
+                timeout_ms,
+            } => self.check_expression(timeout_ms, signatures),
+            HirExprKind::ChannelTryRecv { channel_name: _ } => {
+                self.push_channel_operation_unavailable("try_recv", expr.span);
+            }
+            // No expression-bearing fields (bound explicitly, see above).
+            HirExprKind::OptionNone | HirExprKind::Join { actor_name: _ } | HirExprKind::Yield => {}
+        }
+    }
+
+    fn check_condition_type(&mut self, condition: &HirExpr, span: Span, context: &str) {
+        if self.is_condition_type(condition.ty.id) {
+            return;
+        }
+
+        let label = self.type_label(condition.ty.id);
+        self.push_error(
+            DiagnosticCode::TypeMismatch,
+            span,
+            "semantic_gate.condition_type_mismatch",
+            &[
+                ("context", context.to_string()),
+                ("label", label.to_string()),
+            ],
+        );
+    }
+}
