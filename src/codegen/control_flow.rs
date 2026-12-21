@@ -1,5 +1,8 @@
+use super::context::LoopTarget;
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
-    fn emit_hir_if(
+    pub(super) fn emit_hir_if(
         &mut self,
         condition: &crate::hir::HirExpr,
         then_branch: &crate::hir::HirBlock,
@@ -52,7 +55,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn emit_hir_while(
+    pub(super) fn emit_hir_while(
         &mut self,
         condition: &crate::hir::HirExpr,
         body: &crate::hir::HirBlock,
@@ -89,7 +92,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn emit_hir_loop(
+    pub(super) fn emit_hir_loop(
         &mut self,
         body: &crate::hir::HirBlock,
         func: FunctionValue<'ctx>,

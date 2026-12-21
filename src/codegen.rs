@@ -23,6 +23,17 @@ use inkwell::IntPredicate;
 use std::collections::HashMap;
 use std::path::Path;
 
+mod abi;
+mod context;
+mod control_flow;
+mod functions;
+mod statements;
+mod types;
+
+use context::LlvmCompiler;
+use abi::FieldValueAsWorking;
+use types::wrap_width_int_type;
+
 #[derive(Debug, Clone)]
 pub struct MemoryIntegrityPlan {
     pub golden_hash_symbol: &'static str,

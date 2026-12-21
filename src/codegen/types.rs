@@ -1,6 +1,8 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
     /// Map a Logicodex TypeId to an LLVM BasicTypeEnum.
-    fn type_id_to_llvm(&self, type_id: TypeId) -> Result<BasicTypeEnum<'ctx>> {
+    pub(super) fn type_id_to_llvm(&self, type_id: TypeId) -> Result<BasicTypeEnum<'ctx>> {
         let types = self.types.as_ref().ok_or_else(|| {
             anyhow!("type_id_to_llvm: TypeRegistry not attached — call with_callables()")
         })?;
@@ -23,7 +25,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
-    fn basic_type_fn_type(
+    pub(super) fn basic_type_fn_type(
         &self,
         ret_type: BasicTypeEnum<'ctx>,
         param_types: &[BasicTypeEnum<'ctx>],
@@ -34,7 +36,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Emit a HIR function definition into the LLVM module.
     /// If `ty` is a struct, rebuild its LLVM struct type from the registry layout.
-    fn resolve_struct_llvm(
+    pub(super) fn resolve_struct_llvm(
         &self,
         ty: crate::types::TypeRef,
     ) -> Result<Option<inkwell::types::StructType<'ctx>>> {
@@ -61,7 +63,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Real LLVM integer type of an integer primitive (`I8..U64`).
-    fn int_llvm_type(&self, prim: PrimitiveType) -> Result<IntType<'ctx>> {
+    pub(super) fn int_llvm_type(&self, prim: PrimitiveType) -> Result<IntType<'ctx>> {
         let bits = prim
             .int_bits()
             .ok_or_else(|| anyhow!("int_llvm_type: {:?} is not an integer primitive", prim))?;
@@ -70,7 +72,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Integer primitive of a HIR type, when it is narrower than the i64
     /// working width (`None` for i64/u64 and every non-integer type).
-    fn narrow_int_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
+    pub(super) fn narrow_int_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
         match self.types.as_ref()?.resolve(ty.id) {
             TypeKind::Primitive(p) if p.int_bits().is_some_and(|b| b < 64) => Some(*p),
             // `F32` is stored as its 32-bit pattern, zero-extended like a `U32`.
@@ -80,7 +82,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// `F32`/`F64` primitive of a HIR type.
-    fn float_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
+    pub(super) fn float_primitive(&self, ty: crate::types::TypeRef) -> Option<PrimitiveType> {
         match self.types.as_ref()?.resolve(ty.id) {
             TypeKind::Primitive(p @ (PrimitiveType::F32 | PrimitiveType::F64)) => Some(*p),
             _ => None,
@@ -89,7 +91,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Same-width integer type for a float storage type, so a float slot loads
     /// as its bit pattern; other types are returned unchanged.
-    fn bits_storage_type(&self, ty: BasicTypeEnum<'ctx>) -> BasicTypeEnum<'ctx> {
+    pub(super) fn bits_storage_type(&self, ty: BasicTypeEnum<'ctx>) -> BasicTypeEnum<'ctx> {
         match ty {
             BasicTypeEnum::FloatType(f) if f == self.context.f32_type() => {
                 self.context.i32_type().into()
@@ -101,7 +103,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Whether a HIR type is `Bool`, which is stored as `i1` at every ABI and
     /// storage boundary (F-BOOL-001).
-    fn is_bool_type(&self, ty: crate::types::TypeRef) -> bool {
+    pub(super) fn is_bool_type(&self, ty: crate::types::TypeRef) -> bool {
         matches!(
             self.types.as_ref().map(|t| t.resolve(ty.id)),
             Some(TypeKind::Primitive(PrimitiveType::Bool))
@@ -110,7 +112,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// LLVM type a local is stored as. Hardware (MMIO) registers keep their
     /// i64 access width.
-    fn local_storage_type(&self, local_id: u32) -> BasicTypeEnum<'ctx> {
+    pub(super) fn local_storage_type(&self, local_id: u32) -> BasicTypeEnum<'ctx> {
         if !self.hw_decl_addrs.contains_key(&local_id) {
             if self
                 .hir_local_types
@@ -133,7 +135,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     // ─── HIR Type Helpers ───
-    fn hir_type_to_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
+    pub(super) fn hir_type_to_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
         let types = self
             .types
             .as_ref()
@@ -171,14 +173,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// as `{ i32 len, [N x i8] }` (A12-2.2), matching `LayoutEngine`; every other
     /// field keeps its `hir_type_to_llvm` storage type. Plain locals, parameters
     /// and returns keep the "text value = storage address" model.
-    fn aggregate_field_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
+    pub(super) fn aggregate_field_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
         match self.text_capacity_of(type_ref.id) {
             Some(capacity) => Ok(self.text_struct_type(capacity).into()),
             None => self.hir_type_to_llvm(type_ref),
         }
     }
 
-    fn unit_type_id(&self) -> TypeId {
+    pub(super) fn unit_type_id(&self) -> TypeId {
         // Unit is represented as i8 (void)
         self.types
             .as_ref()

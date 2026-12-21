@@ -1,9 +1,11 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
     /// Fail-closed defensive check that the frozen signature indexed by a
     /// carried CallableId is the expected Function of the expected name and
     /// shape. `semantic_gate` has already enforced this; codegen only refuses
     /// to emit if the invariant is broken.
-    fn expect_frozen_function(
+    pub(super) fn expect_frozen_function(
         &self,
         callable: crate::types::CallableId,
         name: &str,
@@ -35,7 +37,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// Declare a HIR function's LLVM signature and bind it to the exact frozen
     /// CallableId it carries, so forward and recursive calls resolve before
     /// any body is emitted.
-    fn declare_hir_function(
+    pub(super) fn declare_hir_function(
         &mut self,
         function: &crate::hir::HirFunction,
     ) -> Result<FunctionValue<'ctx>> {
@@ -101,7 +103,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(func)
     }
 
-    fn emit_hir_function(
+    pub(super) fn emit_hir_function(
         &mut self,
         function: &crate::hir::HirFunction,
         _target: CompilationTarget,
@@ -247,7 +249,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// function, so the process status was whatever happened to be in the
     /// return register. Rename it and emit a C-ABI `i32 main()` that calls it
     /// and returns 0. Ordinary function return semantics are untouched.
-    fn wrap_native_entry_point(&mut self) -> Result<()> {
+    pub(super) fn wrap_native_entry_point(&mut self) -> Result<()> {
         let Some(body) = self.module.get_function("main") else {
             return Ok(());
         };
@@ -273,7 +275,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Declare a HIR extern function in the LLVM module.
-    fn emit_hir_extern_function(
+    pub(super) fn emit_hir_extern_function(
         &mut self,
         extern_fn: &crate::hir::HirExternFunction,
     ) -> Result<()> {
@@ -298,7 +300,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     // ─── CallableRegistry predeclaration ───
     /// Pre-declare all callable functions from the CallableRegistry.
     /// Must be called before codegen if CallableRegistry is attached.
-    fn predeclare_callables(&mut self) -> Result<()> {
+    pub(super) fn predeclare_callables(&mut self) -> Result<()> {
         // Previously this eagerly declared EVERY signature in the FFI
         // CallableRegistry (all ~55 Raylib functions) into the LLVM module,
         // whether or not the program used them -- producing ~55 dead `declare`

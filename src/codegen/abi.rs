@@ -1,6 +1,8 @@
+use super::*;
+
 impl<'ctx> LlvmCompiler<'ctx> {
     /// Declare an extern function in the LLVM module (or retrieve existing declaration).
-    fn declare_extern_func(
+    pub(super) fn declare_extern_func(
         &mut self,
         signature: &CallableSignature,
     ) -> Result<FunctionValue<'ctx>> {
@@ -26,7 +28,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Declare a runtime function (for threading primitives).
     /// Caches the declaration to avoid duplicates.
-    fn declare_runtime_func(
+    pub(super) fn declare_runtime_func(
         &mut self,
         name: &str,
         fn_type: inkwell::types::FunctionType<'ctx>,
@@ -43,7 +45,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// A narrowed working value in its ABI register type: floats are bitcast
     /// from their bit pattern, everything else is unchanged.
-    fn bits_to_abi_value(
+    pub(super) fn bits_to_abi_value(
         &self,
         bits: IntValue<'ctx>,
         ty: crate::types::TypeRef,
@@ -62,7 +64,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// An ABI float value as its bit pattern in the i64 working value.
-    fn float_abi_to_working(
+    pub(super) fn float_abi_to_working(
         &self,
         value: inkwell::values::FloatValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
@@ -88,7 +90,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// call argument or return. A no-op for 64-bit ints, non-integers and
     /// values that already have the target width. `Bool` narrows to `i1` by
     /// compare-not-equal-zero so any non-zero working value is `true`.
-    fn narrow_for_storage(
+    pub(super) fn narrow_for_storage(
         &self,
         value: IntValue<'ctx>,
         ty: crate::types::TypeRef,
@@ -122,7 +124,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// Extend a value loaded from narrow storage back to the i64 working width
     /// (sign-extend signed, zero-extend unsigned and `Bool`). A no-op for 64-bit
     /// values.
-    fn widen_from_storage(
+    pub(super) fn widen_from_storage(
         &self,
         value: IntValue<'ctx>,
         ty: crate::types::TypeRef,
@@ -154,7 +156,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 }
 
-trait FieldValueAsWorking<'ctx> {
+pub(super) trait FieldValueAsWorking<'ctx> {
     fn field_value_as_working(
         &mut self,
         loaded: BasicValueEnum<'ctx>,
