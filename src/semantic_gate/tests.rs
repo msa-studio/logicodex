@@ -1,11 +1,11 @@
 use super::*;
+use super::{DiagnosticCode, Span, Spanned};
 use crate::ffi::{CallableSafety, CallingConvention};
 use crate::hir::{
     BinaryOpAst, HirBlock, HirCallableKind, HirCallableSignature, HirCallableValueUse, HirItem,
     HirStmt,
 };
 use crate::hir::{HirExprKind, HirFunction, LiteralAst, SymbolId};
-use crate::span::{DiagnosticCode, Span, Spanned};
 use crate::types::CallableId;
 use crate::types::TypeRef;
 

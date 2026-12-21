@@ -11,7 +11,7 @@
 
 use crate::ffi::{CallableRegistry, SafetyContext};
 use crate::hir::{HirExpr, HirModule, LoweredModule, SymbolTable};
-use crate::span::Diagnostic;
+use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use crate::types::TypeRegistry;
 use std::collections::HashMap;
 
