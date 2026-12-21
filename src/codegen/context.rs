@@ -29,7 +29,8 @@ pub struct LlvmCompiler<'ctx> {
     pub(super) hir_struct_names: HashMap<String, u32>, // name → symbol_id
     /// Frozen language-level callable authority (call routing). The FFI
     /// registry remains a separate binding domain and never replaces it.
-    pub(super) callable_signatures: HashMap<crate::types::CallableId, crate::hir::HirCallableSignature>,
+    pub(super) callable_signatures:
+        HashMap<crate::types::CallableId, crate::hir::HirCallableSignature>,
     // CallableRegistry predeclaration tracking
     pub(super) callables_predeclared: bool,
     // Hardware zone depth counter (MMIO volatile semantics)
@@ -121,7 +122,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .is_some()
     }
 
-    pub(super) fn create_entry_alloca(&self, function: FunctionValue<'ctx>, name: &str) -> PointerValue<'ctx> {
+    pub(super) fn create_entry_alloca(
+        &self,
+        function: FunctionValue<'ctx>,
+        name: &str,
+    ) -> PointerValue<'ctx> {
         let entry_builder = self.context.create_builder();
         let entry = function
             .get_first_basic_block()

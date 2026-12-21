@@ -135,7 +135,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     // ─── HIR Type Helpers ───
-    pub(super) fn hir_type_to_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
+    pub(super) fn hir_type_to_llvm(
+        &self,
+        type_ref: crate::types::TypeRef,
+    ) -> Result<BasicTypeEnum<'ctx>> {
         let types = self
             .types
             .as_ref()
@@ -173,7 +176,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
     /// as `{ i32 len, [N x i8] }` (A12-2.2), matching `LayoutEngine`; every other
     /// field keeps its `hir_type_to_llvm` storage type. Plain locals, parameters
     /// and returns keep the "text value = storage address" model.
-    pub(super) fn aggregate_field_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
+    pub(super) fn aggregate_field_llvm(
+        &self,
+        type_ref: crate::types::TypeRef,
+    ) -> Result<BasicTypeEnum<'ctx>> {
         match self.text_capacity_of(type_ref.id) {
             Some(capacity) => Ok(self.text_struct_type(capacity).into()),
             None => self.hir_type_to_llvm(type_ref),

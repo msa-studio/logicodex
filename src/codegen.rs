@@ -30,8 +30,8 @@ mod functions;
 mod statements;
 mod types;
 
-pub use context::LlvmCompiler;
 use abi::FieldValueAsWorking;
+pub use context::LlvmCompiler;
 pub use types::basic_type_fn_type;
 pub use types::wrap_width_int_type;
 
