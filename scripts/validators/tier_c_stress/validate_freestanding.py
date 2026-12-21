@@ -160,8 +160,12 @@ def g11():
 
 @check("G12: MMIO volatile codegen")
 def g12():
-    with open(f"{REPO}/src/codegen.rs") as f:
-        c = f.read()
+    c = ""
+    for name in ("codegen.rs", "codegen/abi.rs", "codegen/context.rs",
+                 "codegen/control_flow.rs", "codegen/functions.rs",
+                 "codegen/statements.rs", "codegen/types.rs"):
+        with open(f"{REPO}/src/{name}") as f:
+            c += f.read()
     assert "emit_hardware_zone" in c
     assert "emit_mmio_volatile_write" in c
     assert "emit_mmio_volatile_read" in c
