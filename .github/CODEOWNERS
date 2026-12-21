@@ -18,6 +18,7 @@
 /src/types/ @mymsa
 /src/abi.rs @mymsa
 /src/codegen.rs @mymsa
+/src/codegen/ @mymsa
 /src/hir.rs @mymsa
 
 # OS / freestanding
