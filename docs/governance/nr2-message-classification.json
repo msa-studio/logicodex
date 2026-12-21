@@ -37,6 +37,12 @@
   "src/ffi.rs",
   "src/types/layout.rs",
   "src/codegen.rs",
+  "src/codegen/abi.rs",
+  "src/codegen/context.rs",
+  "src/codegen/control_flow.rs",
+  "src/codegen/functions.rs",
+  "src/codegen/statements.rs",
+  "src/codegen/types.rs",
   "src/semantic/registry.rs",
   "src/semantic_gate/validated.rs"
  ],
@@ -89,7 +95,25 @@
    },
    "src/codegen.rs": {
     "U": 3,
-    "I": 402
+    "I": 328
+   },
+   "src/codegen/context.rs": {
+    "I": 6
+   },
+   "src/codegen/types.rs": {
+    "I": 9
+   },
+   "src/codegen/abi.rs": {
+    "I": 10
+   },
+   "src/codegen/functions.rs": {
+    "I": 12
+   },
+   "src/codegen/statements.rs": {
+    "I": 27
+   },
+   "src/codegen/control_flow.rs": {
+    "I": 10
    },
    "src/semantic/registry.rs": {
     "U": 7
@@ -107,7 +131,7 @@
  "sites": [
   {
    "file": "src/codegen.rs",
-   "line": 184,
+   "line": 196,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_action",
@@ -121,7 +145,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 191,
+   "line": 203,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_action",
@@ -135,7 +159,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 210,
+   "line": 222,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_emergency_record",
@@ -148,10 +172,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 340,
+   "file": "src/codegen/types.rs",
+   "line": 7,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "type_id_to_llvm",
     "key": "ice",
     "ordinal": 1,
@@ -162,10 +186,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 355,
+   "file": "src/codegen/types.rs",
+   "line": 22,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "type_id_to_llvm",
     "key": "ice",
     "ordinal": 1,
@@ -177,7 +201,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 414,
+   "line": 246,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compare_to_i64",
@@ -191,7 +215,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 421,
+   "line": 253,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "i64_to_bool",
@@ -205,7 +229,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 427,
+   "line": 259,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "bool_to_i64",
@@ -218,10 +242,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 441,
+   "file": "src/codegen/context.rs",
+   "line": 133,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/context.rs",
     "function": "create_entry_alloca",
     "key": "ice",
     "ordinal": 1,
@@ -232,10 +256,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 448,
+   "file": "src/codegen/context.rs",
+   "line": 140,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/context.rs",
     "function": "create_entry_alloca",
     "key": "ice",
     "ordinal": 1,
@@ -246,10 +270,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 461,
+   "file": "src/codegen/context.rs",
+   "line": 153,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/context.rs",
     "function": "create_entry_alloca_typed",
     "key": "ice",
     "ordinal": 1,
@@ -260,10 +284,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 468,
+   "file": "src/codegen/context.rs",
+   "line": 160,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/context.rs",
     "function": "create_entry_alloca_typed",
     "key": "ice",
     "ordinal": 1,
@@ -274,10 +298,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 502,
+   "file": "src/codegen/types.rs",
+   "line": 219,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "basic_type_fn_type",
     "key": "ice",
     "ordinal": 1,
@@ -288,10 +312,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 514,
+   "file": "src/codegen/types.rs",
+   "line": 231,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "wrap_width_int_type",
     "key": "ice",
     "ordinal": 1,
@@ -302,10 +326,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 518,
+   "file": "src/codegen/types.rs",
+   "line": 235,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "wrap_width_int_type",
     "key": "ice",
     "ordinal": 2,
@@ -317,7 +341,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 565,
+   "line": 306,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compile_lowered_with_gate",
@@ -331,7 +355,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 662,
+   "line": 403,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compile_validated",
@@ -346,7 +370,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 678,
+   "line": 419,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compile_validated",
@@ -359,7 +383,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 680,
+   "line": 421,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compile_validated",
@@ -372,7 +396,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 696,
+   "line": 437,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compile_validated",
@@ -384,10 +408,10 @@
    "key": "codegen.write_ir_failed"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 785,
+   "file": "src/codegen/functions.rs",
+   "line": 29,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "expect_frozen_function",
     "key": "ice",
     "ordinal": 1,
@@ -398,10 +422,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 900,
+   "file": "src/codegen/functions.rs",
+   "line": 144,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -412,10 +436,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 933,
+   "file": "src/codegen/functions.rs",
+   "line": 177,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -426,10 +450,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 953,
+   "file": "src/codegen/functions.rs",
+   "line": 197,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -440,10 +464,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 970,
+   "file": "src/codegen/functions.rs",
+   "line": 214,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -454,10 +478,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 975,
+   "file": "src/codegen/functions.rs",
+   "line": 219,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -468,10 +492,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 979,
+   "file": "src/codegen/functions.rs",
+   "line": 223,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -482,10 +506,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 984,
+   "file": "src/codegen/functions.rs",
+   "line": 228,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -496,10 +520,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 987,
+   "file": "src/codegen/functions.rs",
+   "line": 231,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -510,10 +534,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 991,
+   "file": "src/codegen/functions.rs",
+   "line": 235,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "emit_hir_function",
     "key": "ice",
     "ordinal": 1,
@@ -524,10 +548,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1026,
+   "file": "src/codegen/functions.rs",
+   "line": 270,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "wrap_native_entry_point",
     "key": "ice",
     "ordinal": 1,
@@ -538,10 +562,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1029,
+   "file": "src/codegen/functions.rs",
+   "line": 273,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/functions.rs",
     "function": "wrap_native_entry_point",
     "key": "ice",
     "ordinal": 1,
@@ -552,10 +576,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1069,
+   "file": "src/codegen/context.rs",
+   "line": 175,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/context.rs",
     "function": "local_ptr",
     "key": "ice",
     "ordinal": 1,
@@ -566,10 +590,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1074,
+   "file": "src/codegen/context.rs",
+   "line": 180,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/context.rs",
     "function": "local_ptr",
     "key": "ice",
     "ordinal": 1,
@@ -581,7 +605,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1101,
+   "line": 497,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_mmio_volatile_write",
@@ -595,7 +619,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1104,
+   "line": 500,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_mmio_volatile_write",
@@ -609,7 +633,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1118,
+   "line": 514,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_mmio_volatile_read",
@@ -623,7 +647,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1120,
+   "line": 516,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_mmio_volatile_read",
@@ -637,7 +661,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1122,
+   "line": 518,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_mmio_volatile_read",
@@ -650,10 +674,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1152,
+   "file": "src/codegen/statements.rs",
+   "line": 30,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -664,10 +688,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1163,
+   "file": "src/codegen/statements.rs",
+   "line": 41,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -678,10 +702,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1166,
+   "file": "src/codegen/statements.rs",
+   "line": 44,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -692,10 +716,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1181,
+   "file": "src/codegen/statements.rs",
+   "line": 59,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -706,10 +730,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1200,
+   "file": "src/codegen/statements.rs",
+   "line": 78,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -720,10 +744,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1216,
+   "file": "src/codegen/statements.rs",
+   "line": 94,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -734,10 +758,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1254,
+   "file": "src/codegen/statements.rs",
+   "line": 132,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -748,10 +772,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1290,
+   "file": "src/codegen/statements.rs",
+   "line": 168,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -762,10 +786,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1299,
+   "file": "src/codegen/statements.rs",
+   "line": 177,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -776,10 +800,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1308,
+   "file": "src/codegen/statements.rs",
+   "line": 186,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -790,10 +814,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1333,
+   "file": "src/codegen/statements.rs",
+   "line": 211,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -804,10 +828,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1337,
+   "file": "src/codegen/statements.rs",
+   "line": 215,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -818,10 +842,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1344,
+   "file": "src/codegen/statements.rs",
+   "line": 222,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -832,10 +856,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1348,
+   "file": "src/codegen/statements.rs",
+   "line": 226,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -846,10 +870,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1372,
+   "file": "src/codegen/statements.rs",
+   "line": 250,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -860,10 +884,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1385,
+   "file": "src/codegen/statements.rs",
+   "line": 263,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -874,10 +898,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1388,
+   "file": "src/codegen/statements.rs",
+   "line": 266,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -888,10 +912,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1401,
+   "file": "src/codegen/statements.rs",
+   "line": 279,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -902,10 +926,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1407,
+   "file": "src/codegen/statements.rs",
+   "line": 285,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -916,10 +940,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1412,
+   "file": "src/codegen/statements.rs",
+   "line": 290,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -930,10 +954,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1416,
+   "file": "src/codegen/statements.rs",
+   "line": 294,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -944,10 +968,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1426,
+   "file": "src/codegen/statements.rs",
+   "line": 304,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -958,10 +982,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1429,
+   "file": "src/codegen/statements.rs",
+   "line": 307,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -972,10 +996,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1434,
+   "file": "src/codegen/statements.rs",
+   "line": 312,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -986,10 +1010,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1437,
+   "file": "src/codegen/statements.rs",
+   "line": 315,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -1000,10 +1024,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1449,
+   "file": "src/codegen/statements.rs",
+   "line": 327,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -1014,10 +1038,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1454,
+   "file": "src/codegen/statements.rs",
+   "line": 332,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
     "key": "ice",
     "ordinal": 1,
@@ -1028,10 +1052,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1465,
+   "file": "src/codegen/types.rs",
+   "line": 69,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "int_llvm_type",
     "key": "ice",
     "ordinal": 1,
@@ -1042,10 +1066,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1511,
+   "file": "src/codegen/abi.rs",
+   "line": 57,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "bits_to_abi_value",
     "key": "ice",
     "ordinal": 1,
@@ -1056,10 +1080,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1515,
+   "file": "src/codegen/abi.rs",
+   "line": 61,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "bits_to_abi_value",
     "key": "ice",
     "ordinal": 1,
@@ -1070,10 +1094,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1529,
+   "file": "src/codegen/abi.rs",
+   "line": 75,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "float_abi_to_working",
     "key": "ice",
     "ordinal": 1,
@@ -1084,10 +1108,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1533,
+   "file": "src/codegen/abi.rs",
+   "line": 79,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "float_abi_to_working",
     "key": "ice",
     "ordinal": 1,
@@ -1098,10 +1122,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1538,
+   "file": "src/codegen/abi.rs",
+   "line": 84,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "float_abi_to_working",
     "key": "ice",
     "ordinal": 1,
@@ -1113,7 +1137,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1603,
+   "line": 582,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "working_to_float",
@@ -1127,7 +1151,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1606,
+   "line": 585,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "working_to_float",
@@ -1141,7 +1165,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1610,
+   "line": 589,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "working_to_float",
@@ -1155,7 +1179,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1659,
+   "line": 638,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1169,7 +1193,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1665,
+   "line": 644,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1183,7 +1207,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1675,
+   "line": 654,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1197,7 +1221,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1677,
+   "line": 656,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1211,7 +1235,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1681,
+   "line": 660,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1225,7 +1249,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1684,
+   "line": 663,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1239,7 +1263,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1691,
+   "line": 670,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1253,7 +1277,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1695,
+   "line": 674,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1267,7 +1291,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1707,
+   "line": 686,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "lower_numeric_cast",
@@ -1280,10 +1304,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1744,
+   "file": "src/codegen/abi.rs",
+   "line": 110,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "narrow_for_storage",
     "key": "ice",
     "ordinal": 1,
@@ -1294,10 +1318,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1755,
+   "file": "src/codegen/abi.rs",
+   "line": 121,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "narrow_for_storage",
     "key": "ice",
     "ordinal": 1,
@@ -1308,10 +1332,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1773,
+   "file": "src/codegen/abi.rs",
+   "line": 139,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "widen_from_storage",
     "key": "ice",
     "ordinal": 1,
@@ -1322,10 +1346,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1784,
+   "file": "src/codegen/abi.rs",
+   "line": 150,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "widen_from_storage",
     "key": "ice",
     "ordinal": 1,
@@ -1336,10 +1360,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 1788,
+   "file": "src/codegen/abi.rs",
+   "line": 154,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/abi.rs",
     "function": "widen_from_storage",
     "key": "ice",
     "ordinal": 1,
@@ -1351,7 +1375,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1840,
+   "line": 717,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "wrap_to_width",
@@ -1365,7 +1389,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1844,
+   "line": 721,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "wrap_to_width",
@@ -1379,7 +1403,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1848,
+   "line": 725,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "wrap_to_width",
@@ -1393,7 +1417,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1883,
+   "line": 760,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1407,7 +1431,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1892,
+   "line": 769,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1421,7 +1445,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1900,
+   "line": 777,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1435,7 +1459,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1915,
+   "line": 792,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1449,7 +1473,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1927,
+   "line": 804,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1463,7 +1487,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1928,
+   "line": 805,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1477,7 +1501,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1929,
+   "line": 806,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1491,7 +1515,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1933,
+   "line": 810,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1505,7 +1529,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1937,
+   "line": 814,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1519,7 +1543,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1947,
+   "line": 824,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1533,7 +1557,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1953,
+   "line": 830,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1547,7 +1571,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1957,
+   "line": 834,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1561,7 +1585,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1959,
+   "line": 836,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1575,7 +1599,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1960,
+   "line": 837,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1589,7 +1613,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1962,
+   "line": 839,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1603,7 +1627,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1967,
+   "line": 844,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1617,7 +1641,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1980,
+   "line": 857,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1631,7 +1655,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1983,
+   "line": 860,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1645,7 +1669,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1986,
+   "line": 863,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1659,7 +1683,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 1989,
+   "line": 866,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1673,7 +1697,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2002,
+   "line": 879,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1687,7 +1711,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2006,
+   "line": 883,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1701,7 +1725,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2015,
+   "line": 892,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1715,7 +1739,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2024,
+   "line": 901,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1729,7 +1753,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2028,
+   "line": 905,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1743,7 +1767,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2046,
+   "line": 923,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1757,7 +1781,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2068,
+   "line": 945,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1771,7 +1795,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2072,
+   "line": 949,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1785,7 +1809,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2082,
+   "line": 959,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1799,7 +1823,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2087,
+   "line": 964,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1813,7 +1837,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2136,
+   "line": 1013,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1827,7 +1851,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2152,
+   "line": 1029,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1841,7 +1865,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2155,
+   "line": 1032,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1855,7 +1879,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2172,
+   "line": 1049,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1869,7 +1893,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2184,
+   "line": 1061,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1883,7 +1907,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2188,
+   "line": 1065,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1897,7 +1921,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2210,
+   "line": 1087,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1911,7 +1935,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2226,
+   "line": 1103,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1925,7 +1949,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2231,
+   "line": 1108,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1939,7 +1963,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2236,
+   "line": 1113,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1953,7 +1977,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2239,
+   "line": 1116,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1967,7 +1991,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2259,
+   "line": 1136,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1981,7 +2005,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2263,
+   "line": 1140,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -1995,7 +2019,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2270,
+   "line": 1147,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2009,7 +2033,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2286,
+   "line": 1163,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2023,7 +2047,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2293,
+   "line": 1170,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2037,7 +2061,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2312,
+   "line": 1189,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2051,7 +2075,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2319,
+   "line": 1196,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2065,7 +2089,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2338,
+   "line": 1215,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2079,7 +2103,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2358,
+   "line": 1235,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2093,7 +2117,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2382,
+   "line": 1259,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2107,7 +2131,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2385,
+   "line": 1262,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2121,7 +2145,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2389,
+   "line": 1266,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2135,7 +2159,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2415,
+   "line": 1292,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2149,7 +2173,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2420,
+   "line": 1297,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2163,7 +2187,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2444,
+   "line": 1321,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2177,7 +2201,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2449,
+   "line": 1326,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2191,7 +2215,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2464,
+   "line": 1341,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2205,7 +2229,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2482,
+   "line": 1359,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2219,7 +2243,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2512,
+   "line": 1389,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2233,7 +2257,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2517,
+   "line": 1394,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2247,7 +2271,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2527,
+   "line": 1404,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_expr",
@@ -2261,7 +2285,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2549,
+   "line": 1426,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2275,7 +2299,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2571,
+   "line": 1448,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2289,7 +2313,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2599,
+   "line": 1476,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2303,7 +2327,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2606,
+   "line": 1483,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2317,7 +2341,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2618,
+   "line": 1495,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2331,7 +2355,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2633,
+   "line": 1510,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2345,7 +2369,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2674,
+   "line": 1551,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2359,7 +2383,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2725,
+   "line": 1602,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2373,7 +2397,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2729,
+   "line": 1606,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2387,7 +2411,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2763,
+   "line": 1640,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2401,7 +2425,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2769,
+   "line": 1646,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_call",
@@ -2414,10 +2438,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2796,
+   "file": "src/codegen/control_flow.rs",
+   "line": 20,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
@@ -2428,10 +2452,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2805,
+   "file": "src/codegen/control_flow.rs",
+   "line": 29,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
@@ -2442,10 +2466,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2816,
+   "file": "src/codegen/control_flow.rs",
+   "line": 40,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
@@ -2456,10 +2480,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2821,
+   "file": "src/codegen/control_flow.rs",
+   "line": 45,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
@@ -2470,10 +2494,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2829,
+   "file": "src/codegen/control_flow.rs",
+   "line": 53,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
@@ -2484,10 +2508,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2845,
+   "file": "src/codegen/control_flow.rs",
+   "line": 69,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
@@ -2498,10 +2522,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2852,
+   "file": "src/codegen/control_flow.rs",
+   "line": 76,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
@@ -2512,10 +2536,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2864,
+   "file": "src/codegen/control_flow.rs",
+   "line": 88,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
@@ -2526,10 +2550,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2880,
+   "file": "src/codegen/control_flow.rs",
+   "line": 104,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_loop",
     "key": "ice",
     "ordinal": 1,
@@ -2540,10 +2564,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 2892,
+   "file": "src/codegen/control_flow.rs",
+   "line": 116,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/control_flow.rs",
     "function": "emit_hir_loop",
     "key": "ice",
     "ordinal": 1,
@@ -2555,7 +2579,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2913,
+   "line": 1672,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "local_array_info",
@@ -2569,7 +2593,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2918,
+   "line": 1677,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "local_array_info",
@@ -2583,7 +2607,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2927,
+   "line": 1686,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "local_array_info",
@@ -2597,7 +2621,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2930,
+   "line": 1689,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "local_array_info",
@@ -2611,7 +2635,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2946,
+   "line": 1705,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_array_literal_init",
@@ -2625,7 +2649,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2951,
+   "line": 1710,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_array_literal_init",
@@ -2639,7 +2663,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2959,
+   "line": 1718,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_array_literal_init",
@@ -2653,7 +2677,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2975,
+   "line": 1734,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_array_literal_init",
@@ -2667,7 +2691,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 2993,
+   "line": 1752,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_array_literal_init",
@@ -2681,7 +2705,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3012,
+   "line": 1771,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_index_load",
@@ -2695,7 +2719,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3019,
+   "line": 1778,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_index_load",
@@ -2709,7 +2733,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3024,
+   "line": 1783,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_index_load",
@@ -2723,7 +2747,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3042,
+   "line": 1801,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_index_slot",
@@ -2737,7 +2761,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3068,
+   "line": 1827,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "int_to_array_ptr",
@@ -2751,7 +2775,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3088,
+   "line": 1847,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2765,7 +2789,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3094,
+   "line": 1853,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2779,7 +2803,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3100,
+   "line": 1859,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2793,7 +2817,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3106,
+   "line": 1865,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2807,7 +2831,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3109,
+   "line": 1868,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2821,7 +2845,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3115,
+   "line": 1874,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2835,7 +2859,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3120,
+   "line": 1879,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2849,7 +2873,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3131,
+   "line": 1890,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2863,7 +2887,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3134,
+   "line": 1893,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2877,7 +2901,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3140,
+   "line": 1899,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2891,7 +2915,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3144,
+   "line": 1903,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2905,7 +2929,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3147,
+   "line": 1906,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_array_copy",
@@ -2919,7 +2943,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3167,
+   "line": 1926,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_index_store",
@@ -2933,7 +2957,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3173,
+   "line": 1932,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_index_store",
@@ -2947,7 +2971,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3194,
+   "line": 1953,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_index_bounds_guard",
@@ -2961,7 +2985,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3196,
+   "line": 1955,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_index_bounds_guard",
@@ -2975,7 +2999,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3212,
+   "line": 1971,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_index_bounds_guard",
@@ -2989,7 +3013,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3217,
+   "line": 1976,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_index_bounds_guard",
@@ -3003,7 +3027,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3221,
+   "line": 1980,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_index_bounds_guard",
@@ -3017,7 +3041,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3224,
+   "line": 1983,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_index_bounds_guard",
@@ -3031,7 +3055,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3290,
+   "line": 2049,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3045,7 +3069,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3296,
+   "line": 2055,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3059,7 +3083,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3301,
+   "line": 2060,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3073,7 +3097,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3308,
+   "line": 2067,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3087,7 +3111,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3311,
+   "line": 2070,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3101,7 +3125,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3315,
+   "line": 2074,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3115,7 +3139,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3342,
+   "line": 2101,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3129,7 +3153,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3367,
+   "line": 2126,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3143,7 +3167,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3391,
+   "line": 2150,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3157,7 +3181,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3395,
+   "line": 2154,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "runtime_failure_fn_for",
@@ -3170,10 +3194,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 3408,
+   "file": "src/codegen/types.rs",
+   "line": 145,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "hir_type_to_llvm",
     "key": "ice",
     "ordinal": 1,
@@ -3184,10 +3208,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 3422,
+   "file": "src/codegen/types.rs",
+   "line": 159,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "hir_type_to_llvm",
     "key": "ice",
     "ordinal": 1,
@@ -3198,10 +3222,10 @@
    "key": "ice"
   },
   {
-   "file": "src/codegen.rs",
-   "line": 3430,
+   "file": "src/codegen/types.rs",
+   "line": 167,
    "anchor": {
-    "file": "src/codegen.rs",
+    "file": "src/codegen/types.rs",
     "function": "hir_type_to_llvm",
     "key": "ice",
     "ordinal": 1,
@@ -3213,7 +3237,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3522,
+   "line": 2203,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3227,7 +3251,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3564,
+   "line": 2245,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3241,7 +3265,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3573,
+   "line": 2254,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3255,7 +3279,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3577,
+   "line": 2258,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3269,7 +3293,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3583,
+   "line": 2264,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3283,7 +3307,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3617,
+   "line": 2298,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3297,7 +3321,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3626,
+   "line": 2307,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3311,7 +3335,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3630,
+   "line": 2311,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3325,7 +3349,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3636,
+   "line": 2317,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3339,7 +3363,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3649,
+   "line": 2330,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3353,7 +3377,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3680,
+   "line": 2361,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3367,7 +3391,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3701,
+   "line": 2382,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3381,7 +3405,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3705,
+   "line": 2386,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3395,7 +3419,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3714,
+   "line": 2395,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_hir_struct_constructor",
@@ -3409,7 +3433,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3763,
+   "line": 2444,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_inline_text_copy",
@@ -3423,7 +3447,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3791,
+   "line": 2472,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "struct_field_ptr",
@@ -3437,7 +3461,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3805,
+   "line": 2486,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "struct_field_ptr",
@@ -3451,7 +3475,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3808,
+   "line": 2489,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "struct_field_ptr",
@@ -3465,7 +3489,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3823,
+   "line": 2504,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "text_ptr_from_int",
@@ -3479,7 +3503,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3829,
+   "line": 2510,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "text_len_slot",
@@ -3493,7 +3517,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3839,
+   "line": 2520,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "text_bytes_ptr",
@@ -3507,7 +3531,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3847,
+   "line": 2528,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "load_text_len",
@@ -3521,7 +3545,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3851,
+   "line": 2532,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "load_text_len",
@@ -3535,7 +3559,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3864,
+   "line": 2545,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "store_text_len",
@@ -3549,7 +3573,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3867,
+   "line": 2548,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "store_text_len",
@@ -3563,7 +3587,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3880,
+   "line": 2561,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "byte_at",
@@ -3577,7 +3601,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3909,
+   "line": 2590,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3591,7 +3615,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3915,
+   "line": 2596,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3605,7 +3629,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3920,
+   "line": 2601,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3619,7 +3643,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3929,
+   "line": 2610,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3633,7 +3657,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3932,
+   "line": 2613,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3647,7 +3671,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3939,
+   "line": 2620,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3661,7 +3685,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3944,
+   "line": 2625,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3675,7 +3699,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3947,
+   "line": 2628,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3689,7 +3713,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3951,
+   "line": 2632,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3703,7 +3727,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3955,
+   "line": 2636,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3717,7 +3741,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3958,
+   "line": 2639,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_byte_copy",
@@ -3731,7 +3755,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3984,
+   "line": 2665,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_literal_bytes",
@@ -3745,7 +3769,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 3991,
+   "line": 2672,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_literal_bytes",
@@ -3759,7 +3783,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4034,
+   "line": 2715,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_temp",
@@ -3773,7 +3797,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4059,
+   "line": 2740,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3787,7 +3811,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4070,
+   "line": 2751,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3801,7 +3825,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4075,
+   "line": 2756,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3815,7 +3839,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4096,
+   "line": 2777,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3829,7 +3853,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4100,
+   "line": 2781,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3843,7 +3867,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4103,
+   "line": 2784,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3857,7 +3881,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4108,
+   "line": 2789,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3871,7 +3895,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4134,
+   "line": 2815,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_print_text",
@@ -3885,7 +3909,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4188,
+   "line": 2869,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_intrinsic",
@@ -3899,7 +3923,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4197,
+   "line": 2878,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_intrinsic",
@@ -3913,7 +3937,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4203,
+   "line": 2884,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_intrinsic",
@@ -3927,7 +3951,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4207,
+   "line": 2888,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_intrinsic",
@@ -3941,7 +3965,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4210,
+   "line": 2891,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_intrinsic",
@@ -3955,7 +3979,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4217,
+   "line": 2898,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_intrinsic",
@@ -3969,7 +3993,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4254,
+   "line": 2935,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_guard",
@@ -3983,7 +4007,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4258,
+   "line": 2939,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_guard",
@@ -3997,7 +4021,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4261,
+   "line": 2942,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_guard",
@@ -4011,7 +4035,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4291,
+   "line": 2972,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_byte_at",
@@ -4025,7 +4049,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4301,
+   "line": 2982,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_byte_at",
@@ -4039,7 +4063,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4305,
+   "line": 2986,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_byte_at",
@@ -4053,7 +4077,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4325,
+   "line": 3006,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_push_byte",
@@ -4067,7 +4091,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4336,
+   "line": 3017,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_push_byte",
@@ -4081,7 +4105,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4341,
+   "line": 3022,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_push_byte",
@@ -4095,7 +4119,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4345,
+   "line": 3026,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_push_byte",
@@ -4109,7 +4133,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4349,
+   "line": 3030,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_push_byte",
@@ -4123,7 +4147,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4367,
+   "line": 3048,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4137,7 +4161,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4373,
+   "line": 3054,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4151,7 +4175,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4378,
+   "line": 3059,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4165,7 +4189,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4382,
+   "line": 3063,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4179,7 +4203,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4388,
+   "line": 3069,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4193,7 +4217,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4391,
+   "line": 3072,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4207,7 +4231,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4397,
+   "line": 3078,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4221,7 +4245,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4401,
+   "line": 3082,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4235,7 +4259,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4405,
+   "line": 3086,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4249,7 +4273,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4409,
+   "line": 3090,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4263,7 +4287,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4413,
+   "line": 3094,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4277,7 +4301,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4416,
+   "line": 3097,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_scalar_count",
@@ -4291,7 +4315,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4434,
+   "line": 3115,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_is_continuation_byte",
@@ -4305,7 +4329,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4439,
+   "line": 3120,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_is_continuation_byte",
@@ -4319,7 +4343,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4447,
+   "line": 3128,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_is_continuation_byte",
@@ -4333,7 +4357,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4467,
+   "line": 3148,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4347,7 +4371,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4471,
+   "line": 3152,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4361,7 +4385,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4475,
+   "line": 3156,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4375,7 +4399,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4485,
+   "line": 3166,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4389,7 +4413,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4494,
+   "line": 3175,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4403,7 +4427,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4500,
+   "line": 3181,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4417,7 +4441,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4504,
+   "line": 3185,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4431,7 +4455,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4509,
+   "line": 3190,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4445,7 +4469,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4513,
+   "line": 3194,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4459,7 +4483,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4518,
+   "line": 3199,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4473,7 +4497,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4527,
+   "line": 3208,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_slice",
@@ -4487,7 +4511,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4551,
+   "line": 3232,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4501,7 +4525,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4556,
+   "line": 3237,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4515,7 +4539,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4560,
+   "line": 3241,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4529,7 +4553,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4570,
+   "line": 3251,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4543,7 +4567,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4575,
+   "line": 3256,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4557,7 +4581,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4580,
+   "line": 3261,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4571,7 +4595,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4584,
+   "line": 3265,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4585,7 +4609,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4591,
+   "line": 3272,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4599,7 +4623,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4597,
+   "line": 3278,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4613,7 +4637,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4601,
+   "line": 3282,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4627,7 +4651,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4609,
+   "line": 3290,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4641,7 +4665,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4612,
+   "line": 3293,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4655,7 +4679,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4616,
+   "line": 3297,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4669,7 +4693,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4620,
+   "line": 3301,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4683,7 +4707,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4624,
+   "line": 3305,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4697,7 +4721,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4628,
+   "line": 3309,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4711,7 +4735,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4631,
+   "line": 3312,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4725,7 +4749,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4639,
+   "line": 3320,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4739,7 +4763,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4644,
+   "line": 3325,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4753,7 +4777,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4648,
+   "line": 3329,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4767,7 +4791,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4657,
+   "line": 3338,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4781,7 +4805,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4667,
+   "line": 3348,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4795,7 +4819,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4672,
+   "line": 3353,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4809,7 +4833,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4678,
+   "line": 3359,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4823,7 +4847,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4685,
+   "line": 3366,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4837,7 +4861,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4688,
+   "line": 3369,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_append_i64",
@@ -4851,7 +4875,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4729,
+   "line": 3410,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4865,7 +4889,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4733,
+   "line": 3414,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4879,7 +4903,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4741,
+   "line": 3422,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4893,7 +4917,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4744,
+   "line": 3425,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4907,7 +4931,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4749,
+   "line": 3430,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4921,7 +4945,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4754,
+   "line": 3435,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4935,7 +4959,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4757,
+   "line": 3438,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4949,7 +4973,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4762,
+   "line": 3443,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4963,7 +4987,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4767,
+   "line": 3448,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4977,7 +5001,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4772,
+   "line": 3453,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -4991,7 +5015,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4776,
+   "line": 3457,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -5005,7 +5029,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4780,
+   "line": 3461,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -5019,7 +5043,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4783,
+   "line": 3464,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -5033,7 +5057,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4788,
+   "line": 3469,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -5047,7 +5071,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4791,
+   "line": 3472,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -5061,7 +5085,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4796,
+   "line": 3477,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_text_equality",
@@ -5075,7 +5099,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4811,
+   "line": 3492,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "text_arg_capacity",
@@ -5089,7 +5113,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4874,
+   "line": 3555,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_cmp",
@@ -5103,7 +5127,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4878,
+   "line": 3559,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_add",
@@ -5117,7 +5141,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4882,
+   "line": 3563,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_sub",
@@ -5131,7 +5155,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4893,
+   "line": 3574,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_select",
@@ -5145,7 +5169,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4898,
+   "line": 3579,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_and",
@@ -5159,7 +5183,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4902,
+   "line": 3583,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_or",
@@ -5173,7 +5197,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4914,
+   "line": 3595,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_call",
@@ -5187,7 +5211,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4918,
+   "line": 3599,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_call",
@@ -5201,7 +5225,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4924,
+   "line": 3605,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_byte_ptr",
@@ -5215,7 +5239,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4936,
+   "line": 3617,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_load_byte",
@@ -5229,7 +5253,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4940,
+   "line": 3621,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_load_byte",
@@ -5243,7 +5267,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4947,
+   "line": 3628,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_slot",
@@ -5257,7 +5281,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4950,
+   "line": 3631,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_slot",
@@ -5271,7 +5295,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4958,
+   "line": 3639,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_get",
@@ -5285,7 +5309,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4965,
+   "line": 3646,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_set",
@@ -5299,7 +5323,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4972,
+   "line": 3653,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_ret",
@@ -5313,7 +5337,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4984,
+   "line": 3665,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_branch",
@@ -5327,7 +5351,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 4991,
+   "line": 3672,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_jump",
@@ -5341,7 +5365,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5027,
+   "line": 3708,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_param",
@@ -5355,7 +5379,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5071,
+   "line": 3752,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_syscall_helper_n",
@@ -5369,7 +5393,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5074,
+   "line": 3755,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_syscall_helper_n",
@@ -5383,7 +5407,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5216,
+   "line": 3897,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5397,7 +5421,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5220,
+   "line": 3901,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5411,7 +5435,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5245,
+   "line": 3926,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5425,7 +5449,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5248,
+   "line": 3929,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5439,7 +5463,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5260,
+   "line": 3941,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_open_helper",
@@ -5453,7 +5477,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5412,
+   "line": 4093,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_helper",
@@ -5467,7 +5491,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5416,
+   "line": 4097,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_helper",
@@ -5481,7 +5505,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5838,
+   "line": 4519,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5495,7 +5519,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5842,
+   "line": 4523,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5509,7 +5533,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5921,
+   "line": 4602,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5523,7 +5547,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5925,
+   "line": 4606,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_stdin_line_helper",
@@ -5537,7 +5561,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5958,
+   "line": 4639,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_text_source",
@@ -5551,7 +5575,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5962,
+   "line": 4643,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_text_source",
@@ -5565,7 +5589,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5971,
+   "line": 4652,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_text_source",
@@ -5579,7 +5603,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5991,
+   "line": 4672,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5593,7 +5617,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5994,
+   "line": 4675,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5607,7 +5631,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6019,
+   "line": 4700,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5621,7 +5645,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6022,
+   "line": 4703,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5635,7 +5659,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6026,
+   "line": 4707,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_result",
@@ -5649,7 +5673,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6042,
+   "line": 4723,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5663,7 +5687,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6071,
+   "line": 4752,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5677,7 +5701,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6086,
+   "line": 4767,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -5691,7 +5715,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6106,
+   "line": 4787,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
@@ -7038,7 +7062,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5496,
+   "line": 4177,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_not",
@@ -7052,7 +7076,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5635,
+   "line": 4316,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_at_helper",
@@ -7066,7 +7090,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5639,
+   "line": 4320,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_at_helper",
@@ -7080,7 +7104,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 5704,
+   "line": 4385,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "io_file_read_at_helper",
@@ -7094,7 +7118,7 @@
   },
   {
    "file": "src/codegen.rs",
-   "line": 6099,
+   "line": 4780,
    "anchor": {
     "file": "src/codegen.rs",
     "function": "emit_io_intrinsic",
