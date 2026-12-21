@@ -2,11 +2,11 @@
 
 Status: Record for owner signature. Governing decision: `OD-MOD-BC-14-START-01` (2026-12-22). Closure record: `docs/governance/stage-bc-modularization-closure.json` (`owner_signature`: `PENDING`).
 
-## 1. Final technical HEAD
+## 1. Final MOD-14 HEAD
 
-Final technical HEAD (MOD-13, PR #227): `3efb15ac6f64f0f87015a733d0b418ebdc898af9`. MOD-14 changes are docs and records only. Evidence was captured in scratch logs outside the repository; no source, test, baseline, script or workflow file changed.
+Final MOD-14 HEAD: `41a983c2480ac1d097dac00e76e02d0c88656e2b`. Technical source base (MOD-13, PR #227): `3efb15ac6f64f0f87015a733d0b418ebdc898af9`. MOD-14 changes are docs and records only. Evidence was captured in scratch logs outside the repository; no source, test, baseline, script or workflow file changed.
 
-CI status of the final HEAD `3efb15ac6f64f0f87015a733d0b418ebdc898af9`: workflow run 50902659519, status completed, conclusion success. Six jobs, all successful: Check (fmt + clippy + build); Test (full suite); Fuzz smoke (V1); Release build + contract cases; Freestanding x86_64 QEMU boot; Size report (advisory).
+CI workflow run 50902659519 was executed on the technical source base `3efb15ac6f64f0f87015a733d0b418ebdc898af9` and is inherited by the docs-only final head `41a983c2480ac1d097dac00e76e02d0c88656e2b`. Status completed, conclusion success. Six jobs, all successful: Check (fmt + clippy + build); Test (full suite); Fuzz smoke (V1); Release build + contract cases; Freestanding x86_64 QEMU boot; Size report (advisory).
 
 ## 2. Equivalence (`mod_bc_baseline.sh verify`, twice on the final HEAD)
 
@@ -57,7 +57,7 @@ MAKE_INTEGRITY_RC=0
 | `#[test]` functions (`src/`, `tests/`, `benches/`, `fuzz/`), signed owner inventory | 1284 -> 1323 (+39) |
 | Test files deleted under `tests/` | none |
 | Test names absent at final HEAD | 14, all reconciled |
-| `#[ignore]` | 3 -> 5 |
+| Ignored tests | 3 -> 5 (signed owner inventory); final-head `--list --ignored` evidence in §12 |
 
 Source of the inventory figures: signed owner decision `OD-MOD-BC-14-START-01` §1. The enumerated 1359 above is the `make integrity` entry count and is a different measure.
 
@@ -140,7 +140,7 @@ Build-time increases are single-run measurements with no noise band recorded. Th
 
 ## 7. LMAMS 9.3 checklist per PR
 
-Rules are those of `docs/architecture/module-architecture-standard.md` §9.3 (1 cohesion, 2 single semantic authority, 3 one canonical HIR, 4 codegen no semantic policy, 5 dependency direction, 6 private by default, 7 stable public interface, 8 target code at the edge, 9 language data stays data, 10 no new crates/dyn, 11 refactoring discipline, 12 navigation map). The rules column is a title-based classification prepared for review; it is not independently verified. Evidence pointer for every row: the PR merge SHA in §5 and its listed decision IDs. "n/a" = not applicable.
+Rules are those of `docs/architecture/module-architecture-standard.md` §9.3 (1 cohesion, 2 single semantic authority, 3 one canonical HIR, 4 codegen no semantic policy, 5 dependency direction, 6 private by default, 7 stable public interface, 8 target code at the edge, 9 language data stays data, 10 no new crates/dyn, 11 refactoring discipline, 12 navigation map). Evidence pointer for every row: the PR merge SHA in §5, its listed decision IDs, and the raw per-PR changed-path log appended in §14. "n/a" = not applicable.
 
 | PR | LMAMS 9.3 rules touched | Evidence pointer |
 |---|---|---|
@@ -176,6 +176,10 @@ Rules are those of `docs/architecture/module-architecture-standard.md` §9.3 (1 
 | #225 | 1, 11 | `aeb3e09cd56f`; decisions in §5 |
 | #226 | 12 (docs only); others n/a | `fe9907ce43c3`; decisions in §5 |
 | #227 | 5, 6, 7, 12 | `3efb15ac6f64`; decisions in §5 |
+
+### LMAMS evidence basis
+
+The mapping is grounded in the exact PR manifest (§5) and the per-PR command `git show --format=fuller --name-status --no-renames <merge_commit>`, captured at `/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence.log` (full contents in §14). A rule is marked not applicable where no LMAMS-relevant path or decision applies to that PR.
 
 ## 8. LEX hotfix
 
@@ -326,12 +330,11 @@ FINAL_MAKE_INTEGRITY_RC=0
 
 ### Final-head inventory re-run
 
-Observed at final technical HEAD `3efb15ac6f64f0f87015a733d0b418ebdc898af9`:
+Ignored-test inventory at final head `41a983c2480ac1d097dac00e76e02d0c88656e2b`, command `cargo test --all-targets -- --list --ignored` (log `/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log`): exactly five ignored tests: `update_allowed_edges`, `g10_bss_data_segment_init`, `g14_stack_pointer_initialized`, `g1_startup_code_exists`, `mod_bc_capture`. Status: PASS. This is the authoritative ignored-test inventory.
 
-- `git grep -h -n #[test] 3efb15ac6f64f0f87015a733d0b418ebdc898af9 -- src tests benches fuzz | wc -l` returned `1323`.
-- `git grep -h -n #[ignore] 3efb15ac6f64f0f87015a733d0b418ebdc898af9 -- src tests benches fuzz | wc -l` returned `2`.
+Non-authoritative source-token diagnostic: a literal `#[ignore]` grep over `src tests benches fuzz` is not an inventory (it misses ignore attributes with reasons and counts tokens in comments or strings) and is not used for any figure here.
 
-The signed owner inventory remains the authoritative whole-range reconciliation (1284 -> 1323, +39; 14 names). This source-level grep is distinct from `enumerated_test_entries=1359`, which is the count of test entries enumerated by `make integrity`, not a source `#[test]` grep.
+The signed owner inventory remains the authoritative whole-range reconciliation (1284 -> 1323, +39; 14 names; ignored 3 -> 5). `enumerated_test_entries=1359` is the separate final integrity runner count.
 
 ## 13. Raw baseline-vs-final performance comparison
 
@@ -357,4 +360,676 @@ tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx: baseline
 tests/fixtures/v2/control_flow.ldx: baseline=0.02 final=0.01 baseline_range=0.02-0.02 final_range=0.01-0.01
 tests/fixtures/v2/functions.ldx: baseline=0.02 final=0.01 baseline_range=0.01-0.04 final_range=0.01-0.01
 COMPARISON_STATUS=PASS
+```
+
+## 14. Raw LMAMS per-PR changed-path evidence
+
+Raw LMAMS per-PR changed-path evidence (verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-lmams-evidence.log`):
+
+```text
+COMMAND: git show --format=fuller --name-status --no-renames <merge_commit> for every PR manifest row
+
+PR #196 merge=d5e54ddc13197899c8f5d3f59571ba29d7f8ae48
+d5e54ddc13197899c8f5d3f59571ba29d7f8ae48
+a10be6dcb9935e48179ae9b6817838ab1e788ef3
+2026-12-16
+
+A	docs/architecture/modularization-audit.md
+A	docs/architecture/module-inventory.json
+A	docs/governance/mod-bc-owner-amendment-a-mod-1.md
+A	scripts/dev/mod_00_readiness.py
+
+PR #197 merge=cc00e4b24e7f1db5ee3d73586b90c99d33cbd936
+cc00e4b24e7f1db5ee3d73586b90c99d33cbd936
+d5e54ddc13197899c8f5d3f59571ba29d7f8ae48
+2026-12-16
+
+A	research/mod_bc/allowed-edges.json
+A	research/mod_bc/baseline/README.md
+A	research/mod_bc/baseline/corpus.json
+A	research/mod_bc/baseline/digest.json
+A	research/mod_bc/baseline/env.json
+A	research/mod_bc/baseline/perf.json
+A	research/mod_bc/baseline/records.jsonl
+A	research/mod_bc/corpus-spec.json
+A	research/mod_bc/move-allowlist.json
+A	scripts/dev/mod_bc_baseline.sh
+A	scripts/dev/verify_move_only.py
+A	tests/architecture_fitness.rs
+A	tests/mod_bc_equivalence.rs
+A	tests/support/mod_bc_capture.inc
+
+PR #198 merge=993420fbe8a98bedcef7d73c7a15f2f34d4a3a99
+993420fbe8a98bedcef7d73c7a15f2f34d4a3a99
+cc00e4b24e7f1db5ee3d73586b90c99d33cbd936
+2026-12-16
+
+M	docs/architecture/modularization-audit.md
+M	docs/governance/mod-bc-owner-amendment-a-mod-1.md
+A	docs/governance/mod-bc-owner-decision-e6-delegation-20261216.md
+A	docs/governance/mod-bc-work-order-a-mod-1.md
+M	scripts/dev/version_reference_hygiene_runtime.py
+
+PR #199 merge=ceb75f8f7b953e4c7720367370cf4c6f56cb0bc3
+ceb75f8f7b953e4c7720367370cf4c6f56cb0bc3
+993420fbe8a98bedcef7d73c7a15f2f34d4a3a99
+2026-12-17
+
+A	docs/governance/mod-bc-owner-decision-mod-01b-20261216.md
+M	research/mod_bc/baseline/README.md
+A	research/mod_bc/harness-lock.json
+M	scripts/dev/mod_bc_baseline.sh
+
+PR #200 merge=606fc91f1d6386b06a053b46b59e4868b1ec3f34
+606fc91f1d6386b06a053b46b59e4868b1ec3f34
+ceb75f8f7b953e4c7720367370cf4c6f56cb0bc3
+2026-12-17
+
+M	.github/workflows/ci.yml
+M	benches/README.md
+M	benches/criterion/micro/callable_lookup.rs
+M	benches/criterion/micro/door_latency.rs
+M	benches/criterion/micro/gate_latency.rs
+M	benches/criterion/micro/hir_lower.rs
+M	benches/criterion/micro/llvm_emit.rs
+M	benches/criterion/micro/mempool_latency.rs
+M	benches/harness/compare_baseline.py
+M	benches/harness/run_all.sh
+M	benches/reactor/echo_server.rs
+M	benches/reactor/flood_client.rs
+M	benches/reactor/throughput.sh
+M	benches/security/fd_exhaustion.py
+M	benches/security/malformed.py
+M	benches/security/slowloris.py
+M	benches/security/syn_flood.py
+M	benches/stability/longrun.sh
+M	benches/stability/rss_monitor.py
+M	benches/stability/valgrind_check.sh
+M	docs/architecture/compiler-api-freeze.md
+M	docs/architecture/module-inventory.json
+M	docs/architecture/stage-b-fuzzing.md
+A	docs/governance/mod-bc-owner-decision-lv1-cli-markers-20261217.md
+A	docs/governance/mod-bc-owner-decision-lv1-corpus-repin-20261217.md
+A	docs/governance/mod-bc-owner-decision-lv1-final-gates-20261217.md
+M	docs/governance/nr2-message-classification.json
+M	fuzz/src/pipeline.rs
+M	research/mod_bc/baseline/corpus.json
+M	research/mod_bc/baseline/digest.json
+M	research/mod_bc/baseline/env.json
+M	research/mod_bc/baseline/records.jsonl
+M	research/mod_bc/harness-lock.json
+M	scripts/dev/test_version_reference_hygiene.py
+M	scripts/dev/verify_full_integrity.sh
+M	scripts/dev/verify_version_reference_hygiene.py
+A	scripts/validators/tier_c_stress/validate_freestanding.py
+D	scripts/validators/tier_c_stress/validate_v144_freestanding.py
+M	src/codegen.rs
+M	src/main.rs
+M	src/module_loader.rs
+M	src/net/connection.rs
+M	src/net/mod.rs
+M	src/os/startup.rs
+M	src/parser.rs
+M	src/semantic_gate.rs
+M	src/tier2/capability_ir.rs
+M	src/tier2/pass.rs
+M	src/tier2/shard.rs
+M	tests/architecture_fitness.rs
+M	tests/capability_fabric.rs
+M	tests/cpb2_assignment_return_compatibility.rs
+M	tests/cpb2_callable_semantic_consumers.rs
+M	tests/cpb2_diagnostic_boundary_matrix.rs
+M	tests/diag_identity_freeze.rs
+M	tests/diag_span_coverage.rs
+M	tests/fixtures/stage_b_integration/README.md
+M	tests/float_arithmetic.rs
+A	tests/freestanding_gaps.rs
+D	tests/freestanding_v144_gaps.rs
+M	tests/generic_option_result.rs
+M	tests/generics_core.rs
+M	tests/mod_bc_equivalence.rs
+M	tests/numeric_contextual_agreement.rs
+M	tests/numeric_contextual_width.rs
+M	tests/numeric_floats.rs
+M	tests/p0_type_checking.rs
+M	tests/semantic_authority_boundary.rs
+M	tests/shard_topology.rs
+M	tests/support/corpus.inc
+M	tests/support/mod_bc_capture.inc
+M	tests/v2_dictionary_identity.rs
+M	tests/wasm_codegen.rs
+
+PR #201 merge=e26374402a0b99a08f66efff0f5a069f3996237c
+e26374402a0b99a08f66efff0f5a069f3996237c
+606fc91f1d6386b06a053b46b59e4868b1ec3f34
+2026-12-17
+
+M	CHANGELOG.md
+M	dict/messages.json
+M	docs/architecture/compiler-api-freeze.md
+M	docs/examples/REFLEX_ENGINE_EXAMPLES.md
+A	docs/governance/mod-bc-owner-decision-lv2-retirement-20261217.md
+M	docs/governance/nr2-message-classification.json
+M	docs/governance/stage-b-diagnostic-identities.json
+M	research/mod_bc/baseline/corpus.json
+M	research/mod_bc/baseline/digest.json
+M	research/mod_bc/baseline/env.json
+M	research/mod_bc/baseline/records.jsonl
+M	research/mod_bc/corpus-spec.json
+M	research/mod_bc/harness-lock.json
+M	scripts/dev/test_version_reference_hygiene.py
+M	scripts/dev/verify_version_reference_hygiene.py
+M	src/main.rs
+M	src/parser.rs
+M	tests/diag_identity_freeze.rs
+M	tests/fixtures/nr3_m2/render_pins.json
+M	tests/nr3_language_catalog.rs
+
+PR #202 merge=32eae370e4f06d2c075a11eebcc19345e0fd7d4a
+32eae370e4f06d2c075a11eebcc19345e0fd7d4a
+e26374402a0b99a08f66efff0f5a069f3996237c
+2026-12-17
+
+M	docs/architecture/code-lifecycle-inventory.md
+A	docs/governance/mod-bc-owner-decision-02a-lifecycle-20261217.md
+A	docs/governance/mod-bc-owner-decision-classification-metadata-20261217.md
+M	docs/governance/nr2-message-classification.json
+M	src/main.rs
+
+PR #203 merge=58b4f6411dbb936f0cfd3ce46b4962e82053d432
+58b4f6411dbb936f0cfd3ce46b4962e82053d432
+32eae370e4f06d2c075a11eebcc19345e0fd7d4a
+2026-12-18
+
+A	docs/governance/mod-bc-owner-decision-02b-clap-20261217.md
+A	docs/governance/mod-bc-owner-decision-02b-repoints-20261217.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/allowed-edges.json
+M	research/mod_bc/baseline/corpus.json
+M	research/mod_bc/baseline/digest.json
+M	research/mod_bc/baseline/env.json
+M	research/mod_bc/harness-lock.json
+M	research/mod_bc/move-allowlist.json
+A	src/cli/mod.rs
+A	src/driver.rs
+A	src/driver/render.rs
+M	src/lib.rs
+M	src/main.rs
+M	src/semantic_gate.rs
+M	tests/architecture_fitness.rs
+M	tests/diag_structured_fields.rs
+M	tests/fixtures/stage_b_integration/README.md
+M	tests/mod_bc_equivalence.rs
+M	tests/nr3_enforcement.rs
+M	tests/nr3_language_catalog.rs
+M	tests/semantic_authority_boundary.rs
+M	tests/support/mod_bc_capture.inc
+
+PR #204 merge=0b80e47ec9b320683efbea443683790dfb4840e0
+0b80e47ec9b320683efbea443683790dfb4840e0
+58b4f6411dbb936f0cfd3ce46b4962e82053d432
+2026-12-18
+
+M	CHANGELOG.md
+M	docs/architecture/current-authority.md
+A	docs/architecture/master-roadmap-addendum-02.md
+M	docs/architecture/master-roadmap-adoption-report.md
+M	docs/architecture/master-roadmap.md
+A	docs/governance/lex-bc-owner-directive-01.md
+
+PR #205 merge=f4bc9dff3e86c790f427543bfcfe74f4bdab9088
+f4bc9dff3e86c790f427543bfcfe74f4bdab9088
+0b80e47ec9b320683efbea443683790dfb4840e0
+2026-12-18
+
+M	.github/CODEOWNERS
+M	CHANGELOG.md
+M	README.md
+M	docs/architecture/code-lifecycle-inventory.md
+A	docs/governance/mod-bc-owner-decision-03-allowlist-repin-20261218.md
+A	docs/governance/mod-bc-owner-decision-03-quarantine-20261218.md
+A	docs/governance/mod-bc-owner-decision-lex-align-20261218.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/baseline/corpus.json
+M	research/mod_bc/baseline/digest.json
+M	research/mod_bc/baseline/env.json
+M	research/mod_bc/move-allowlist.json
+A	research/quarantine/README.md
+A	research/quarantine/net/affinity.rs
+A	research/quarantine/net/connection.rs
+A	research/quarantine/net/event.rs
+A	research/quarantine/net/host_reactor.rs
+A	research/quarantine/net/mod.rs
+A	research/quarantine/net/nr2-m3-sites.json
+A	research/quarantine/net/policy.rs
+A	research/quarantine/net/reactor.rs
+A	research/quarantine/net/service.rs
+A	research/quarantine/net/shard_local_pool.rs
+A	research/quarantine/net/sharded_reactor.rs
+A	research/quarantine/os/interrupts.rs
+A	research/quarantine/os/source_provider.rs
+M	scripts/dev/test_version_reference_hygiene.py
+M	scripts/dev/verify_move_only.py
+M	scripts/dev/version_reference_hygiene_runtime.py
+M	scripts/validators/tier_c_stress/validate_freestanding.py
+D	src/net/affinity.rs
+D	src/net/connection.rs
+D	src/net/event.rs
+D	src/net/host_reactor.rs
+D	src/net/mod.rs
+D	src/net/policy.rs
+D	src/net/reactor.rs
+D	src/net/service.rs
+D	src/net/shard_local_pool.rs
+D	src/net/sharded_reactor.rs
+D	src/os/interrupts.rs
+D	src/os/source_provider.rs
+M	tests/fixtures/nr3_allowlist.txt
+M	tests/freestanding_gaps.rs
+M	tests/nr3_enforcement.rs
+
+PR #206 merge=f031ab1e940c7723fdc55cf42e2ad753bbf0dc42
+f031ab1e940c7723fdc55cf42e2ad753bbf0dc42
+f4bc9dff3e86c790f427543bfcfe74f4bdab9088
+2026-12-18
+
+M	.github/CODEOWNERS
+M	CHANGELOG.md
+M	docs/architecture/code-lifecycle-inventory.md
+A	docs/governance/mod-bc-owner-decision-04-cycles-20261218.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/allowed-edges.json
+A	src/abi.rs
+M	src/cli/mod.rs
+M	src/codegen_contract.rs
+M	src/driver.rs
+M	src/ffi.rs
+M	src/ffi/raylib.rs
+M	src/hir.rs
+D	src/layout.rs
+M	src/lib.rs
+M	src/messages.rs
+M	src/types.rs
+A	src/types/callable.rs
+A	src/types/layout.rs
+M	tests/architecture_fitness.rs
+M	tests/layout_checked_arithmetic_inventory.rs
+M	tests/llvm23_target_contract.rs
+M	tests/nr3_language_catalog.rs
+
+PR #207 merge=9eec080def9bcd00cec9ced6f6750c9530d006ee
+9eec080def9bcd00cec9ced6f6750c9530d006ee
+f031ab1e940c7723fdc55cf42e2ad753bbf0dc42
+2026-12-18
+
+M	CHANGELOG.md
+A	docs/architecture/stage-boundaries.md
+A	docs/governance/mod-bc-owner-decision-05-validated-hir-20261218.md
+A	docs/governance/mod-bc-owner-decision-05-validated-hir-a1-20261218.md
+M	docs/governance/nr2-message-classification.json
+M	src/codegen.rs
+M	src/driver.rs
+M	src/semantic_gate.rs
+A	src/semantic_gate/validated.rs
+M	tests/semantic_authority_boundary.rs
+
+PR #208 merge=de083eeef74ac4b12db317ffa2c444d6ef43e9b3
+de083eeef74ac4b12db317ffa2c444d6ef43e9b3
+9eec080def9bcd00cec9ced6f6750c9530d006ee
+2026-12-18
+
+M	.github/CODEOWNERS
+A	docs/governance/mod-bc-owner-decision-06-lexer-20261218.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/move-allowlist.json
+M	src/lexer.rs
+A	src/lexer/error.rs
+A	src/lexer/lexicon.rs
+A	src/lexer/literals.rs
+A	src/lexer/scanner.rs
+A	src/lexer/tests.rs
+A	src/lexer/token.rs
+M	tests/nr3_enforcement.rs
+M	tests/nr3_language_catalog.rs
+
+PR #209 merge=7312aa638557ada4f23e45fba3d8806f56f742f0
+7312aa638557ada4f23e45fba3d8806f56f742f0
+de083eeef74ac4b12db317ffa2c444d6ef43e9b3
+2026-12-18
+
+A	docs/governance/mod-bc-owner-decision-07-impl-split-20261218.md
+M	scripts/dev/verify_move_only.py
+
+PR #210 merge=dc9654d52d5df5c75dd5433b254bea8a74ed1bbb
+dc9654d52d5df5c75dd5433b254bea8a74ed1bbb
+7312aa638557ada4f23e45fba3d8806f56f742f0
+2026-12-18
+
+M	.github/CODEOWNERS
+A	docs/governance/mod-bc-owner-decision-07-tests-inline-20261218.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/baseline/corpus.json
+M	research/mod_bc/baseline/digest.json
+M	research/mod_bc/baseline/env.json
+M	research/mod_bc/move-allowlist.json
+M	src/parser.rs
+A	src/parser/cursor.rs
+A	src/parser/declarations.rs
+A	src/parser/expressions.rs
+A	src/parser/statements.rs
+A	src/parser/type_syntax.rs
+M	tests/fixtures/nr3_allowlist.txt
+M	tests/nr3_language_catalog.rs
+
+PR #211 merge=2d3a431abda8b6ebff7c387e95e4094741e0a4a5
+2d3a431abda8b6ebff7c387e95e4094741e0a4a5
+dc9654d52d5df5c75dd5433b254bea8a74ed1bbb
+2026-12-19
+
+M	docs/architecture/current-authority.md
+A	docs/governance/mod-bc-owner-decision-next-01d-20261218.md
+M	docs/governance/stage-bc-modularization-gate-and-lmams.md
+M	tests/architecture_fitness.rs
+M	tests/nr3_enforcement.rs
+M	tests/nr3_language_catalog.rs
+
+PR #212 merge=5f3c218e42831ff26318860ea26ee43690bb8a8d
+5f3c218e42831ff26318860ea26ee43690bb8a8d
+2d3a431abda8b6ebff7c387e95e4094741e0a4a5
+2026-12-19
+
+A	docs/governance/mod-bc-owner-decision-08a-boundaries-20261219.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/move-allowlist.json
+M	src/hir.rs
+A	src/hir/builtins.rs
+A	src/hir/context.rs
+A	src/hir/model.rs
+A	src/hir/symbols.rs
+M	tests/core_array_stage1.rs
+M	tests/m13_owned_text.rs
+M	tests/nr3_language_catalog.rs
+M	tests/text_stage2.rs
+
+PR #213 merge=0413ffd2f303ccc0105e1fa14c9c5a96fa576673
+0413ffd2f303ccc0105e1fa14c9c5a96fa576673
+5f3c218e42831ff26318860ea26ee43690bb8a8d
+2026-12-19
+
+A	docs/governance/mod-bc-owner-decision-01e-facade-glob-20261219.md
+A	docs/governance/mod-bc-owner-decision-01e-facade-pairing-20261219.md
+A	docs/governance/mod-bc-owner-decision-01e-facade-replace-20261219.md
+A	docs/governance/mod-bc-owner-decision-01e-tool-class-20261219.md
+M	scripts/dev/verify_move_only.py
+
+PR #214 merge=3ce3c477b88e67ae74195dc5d41804bf395e0e50
+3ce3c477b88e67ae74195dc5d41804bf395e0e50
+0413ffd2f303ccc0105e1fa14c9c5a96fa576673
+2026-12-20
+
+A	docs/governance/mod-bc-owner-decision-08b-reach-20261219.md
+M	scripts/dev/verify_move_only.py
+
+PR #215 merge=f6d01e9502596ea602522fe45e5cb21972759701
+f6d01e9502596ea602522fe45e5cb21972759701
+3ce3c477b88e67ae74195dc5d41804bf395e0e50
+2026-12-20
+
+M	CHANGELOG.md
+A	docs/architecture/master-roadmap-addendum-03.md
+M	docs/architecture/master-roadmap.md
+[redacted under MOD-14 no-private-material rule]
+[redacted under MOD-14 no-private-material rule]
+
+PR #216 merge=a34f1edb9849e15055fb21368e23041d2df321dc
+a34f1edb9849e15055fb21368e23041d2df321dc
+f6d01e9502596ea602522fe45e5cb21972759701
+2026-12-20
+
+A	docs/governance/mod-bc-owner-decision-08b-facade-reach-20261220.md
+M	scripts/dev/verify_move_only.py
+
+PR #217 merge=d136fc9165b2e6c7851271862c2f1c0364ccbf74
+d136fc9165b2e6c7851271862c2f1c0364ccbf74
+a34f1edb9849e15055fb21368e23041d2df321dc
+2026-12-20
+
+A	docs/governance/mod-bc-owner-decision-08b-dividers-02-20261220.md
+A	docs/governance/mod-bc-owner-decision-08b-dividers-20261220.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/move-allowlist.json
+M	src/hir.rs
+A	src/hir/lowering/callables.rs
+A	src/hir/lowering/expressions.rs
+A	src/hir/lowering/generics.rs
+A	src/hir/lowering/matching.rs
+A	src/hir/lowering/mod.rs
+A	src/hir/lowering/module.rs
+A	src/hir/lowering/statements.rs
+A	src/hir/tests.rs
+A	src/hir/walk.rs
+M	tests/nr3_language_catalog.rs
+
+PR #218 merge=917e4e695ed5740def8e34b7daac56ad6b410d06
+917e4e695ed5740def8e34b7daac56ad6b410d06
+d136fc9165b2e6c7851271862c2f1c0364ccbf74
+2026-12-21
+
+A	docs/governance/mod-bc-owner-decision-09-layout-20261220.md
+M	scripts/dev/verify_move_only.py
+M	tests/architecture_fitness.rs
+
+PR #219 merge=a05203e38d3b7d771d2440bce0ba2c0ea173ea5f
+a05203e38d3b7d771d2440bce0ba2c0ea173ea5f
+917e4e695ed5740def8e34b7daac56ad6b410d06
+2026-12-21
+
+M	.github/CODEOWNERS
+A	docs/governance/mod-bc-owner-decision-09-readers-20261221.md
+M	research/mod_bc/move-allowlist.json
+M	scripts/dev/test_version_reference_hygiene.py
+M	scripts/dev/version_reference_hygiene_runtime.py
+M	src/semantic_gate.rs
+A	src/semantic_gate/arrays.rs
+A	src/semantic_gate/callables.rs
+A	src/semantic_gate/context.rs
+A	src/semantic_gate/control_flow.rs
+A	src/semantic_gate/ffi.rs
+A	src/semantic_gate/generics.rs
+A	src/semantic_gate/io.rs
+A	src/semantic_gate/metadata.rs
+A	src/semantic_gate/numerics.rs
+A	src/semantic_gate/ownership.rs
+A	src/semantic_gate/tests.rs
+A	src/semantic_gate/text.rs
+A	src/semantic_gate/types.rs
+M	tests/catalog_labels.rs
+M	tests/core_array_stage1.rs
+M	tests/m13_owned_text.rs
+M	tests/nr2_m1_catalog_conformance.rs
+M	tests/text_stage2.rs
+
+PR #220 merge=78d17dba88722a6dd16e1812a328b015f388e09f
+78d17dba88722a6dd16e1812a328b015f388e09f
+a05203e38d3b7d771d2440bce0ba2c0ea173ea5f
+2026-12-21
+
+M	.github/CODEOWNERS
+A	docs/governance/mod-bc-owner-decision-10-facade-20261221.md
+A	docs/governance/mod-bc-owner-decision-10-manifest-20261221.md
+A	docs/governance/mod-bc-owner-decision-10-metadata-20261221.md
+A	docs/governance/mod-bc-owner-decision-10-prep-20261221.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/move-allowlist.json
+M	scripts/dev/test_version_reference_hygiene.py
+M	scripts/dev/version_reference_hygiene_runtime.py
+M	scripts/validators/tier_c_stress/validate_freestanding.py
+M	src/codegen.rs
+A	src/codegen/abi.rs
+A	src/codegen/context.rs
+A	src/codegen/control_flow.rs
+A	src/codegen/functions.rs
+A	src/codegen/statements.rs
+A	src/codegen/types.rs
+
+PR #221 merge=b02f55f50ba85a6f1f392a16b9cb4347f50fa197
+b02f55f50ba85a6f1f392a16b9cb4347f50fa197
+78d17dba88722a6dd16e1812a328b015f388e09f
+2026-12-21
+
+A	docs/governance/mod-bc-owner-decision-11-manifest-20261221.md
+A	docs/governance/mod-bc-owner-decision-11-run-20261221.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/move-allowlist.json
+M	scripts/dev/test_version_reference_hygiene.py
+M	scripts/dev/version_reference_hygiene_runtime.py
+M	scripts/validators/tier_c_stress/validate_freestanding.py
+M	src/codegen.rs
+A	src/codegen/aggregates.rs
+A	src/codegen/calls.rs
+A	src/codegen/expressions.rs
+A	src/codegen/failure.rs
+A	src/codegen/io.rs
+A	src/codegen/memory.rs
+A	src/codegen/numerics.rs
+A	src/codegen/tests.rs
+A	src/codegen/text.rs
+M	tests/freestanding_gaps.rs
+
+PR #222 merge=b7fdac49d93ce180eca15a6eee6ee0fd19d56c5b
+b7fdac49d93ce180eca15a6eee6ee0fd19d56c5b
+b02f55f50ba85a6f1f392a16b9cb4347f50fa197
+2026-12-21
+
+A	docs/governance/mod-bc-12-edp-20261221.md
+A	docs/governance/mod-bc-owner-decision-12-edp-20261221.md
+A	docs/governance/mod-bc-owner-decision-12-edp-repair-20261221.md
+A	docs/governance/mod-bc-owner-decision-12-target-policy-20261221.md
+M	docs/governance/nr2-message-classification.json
+M	research/mod_bc/move-allowlist.json
+M	src/codegen.rs
+M	src/codegen/failure.rs
+M	src/codegen/io.rs
+A	src/codegen/target/freestanding.rs
+A	src/codegen/target/linux_x86_64.rs
+A	src/codegen/target/mod.rs
+A	src/codegen/target/wasm.rs
+M	src/codegen/text.rs
+A	tests/codegen_target_policy.rs
+
+PR #223 merge=534c91da99fc7737b6054a043ed5e5fe146d0c1e
+534c91da99fc7737b6054a043ed5e5fe146d0c1e
+b7fdac49d93ce180eca15a6eee6ee0fd19d56c5b
+2026-12-21
+
+M	src/parser/expressions.rs
+
+PR #224 merge=621dff497dc6a50acb70d149d370a01fe707536f
+621dff497dc6a50acb70d149d370a01fe707536f
+534c91da99fc7737b6054a043ed5e5fe146d0c1e
+2026-12-21
+
+A	docs/governance/mod-bc-owner-decision-d-cap-20261221.md
+M	docs/governance/nr2-message-classification.json
+M	src/hir/lowering/expressions.rs
+
+PR #225 merge=aeb3e09cd56f0f601e02791113c83fd4b3989890
+aeb3e09cd56f0f601e02791113c83fd4b3989890
+621dff497dc6a50acb70d149d370a01fe707536f
+2026-12-21
+
+M	docs/governance/nr2-message-classification.json
+M	src/codegen/expressions.rs
+
+PR #226 merge=fe9907ce43c3f08997f3072262f9644ba4248e42
+fe9907ce43c3f08997f3072262f9644ba4248e42
+aeb3e09cd56f0f601e02791113c83fd4b3989890
+2026-12-21
+
+A	docs/governance/mod-bc-owner-decision-perf-practical-20261221.md
+
+PR #227 merge=3efb15ac6f64f0f87015a733d0b418ebdc898af9
+3efb15ac6f64f0f87015a733d0b418ebdc898af9
+fe9907ce43c3f08997f3072262f9644ba4248e42
+2026-12-22
+
+M	.github/workflows/ci.yml
+A	docs/architecture/module-architecture-standard.md
+A	docs/architecture/module-map.md
+A	docs/governance/mod-bc-13-headers-packet-20261221.md
+A	docs/governance/mod-bc-owner-approval-13-headers-20261221.md
+A	docs/governance/mod-bc-owner-decision-13-boundary-20261221.md
+A	docs/governance/mod-bc-owner-directive-module-headers-20261221.md
+M	docs/governance/nr2-message-classification.json
+A	scripts/dev/size_report.py
+M	src/abi.rs
+M	src/cli/mod.rs
+M	src/codegen.rs
+M	src/codegen/abi.rs
+M	src/codegen/aggregates.rs
+M	src/codegen/calls.rs
+M	src/codegen/context.rs
+M	src/codegen/control_flow.rs
+M	src/codegen/expressions.rs
+M	src/codegen/failure.rs
+M	src/codegen/functions.rs
+M	src/codegen/io.rs
+M	src/codegen/memory.rs
+M	src/codegen/numerics.rs
+M	src/codegen/statements.rs
+M	src/codegen/target/freestanding.rs
+M	src/codegen/target/linux_x86_64.rs
+M	src/codegen/target/mod.rs
+M	src/codegen/tests.rs
+M	src/codegen/text.rs
+M	src/codegen/types.rs
+M	src/driver.rs
+M	src/driver/render.rs
+M	src/hir.rs
+M	src/hir/builtins.rs
+M	src/hir/context.rs
+M	src/hir/lowering/callables.rs
+M	src/hir/lowering/expressions.rs
+M	src/hir/lowering/generics.rs
+M	src/hir/lowering/matching.rs
+M	src/hir/lowering/mod.rs
+M	src/hir/lowering/module.rs
+M	src/hir/lowering/statements.rs
+M	src/hir/model.rs
+M	src/hir/symbols.rs
+M	src/hir/tests.rs
+M	src/hir/walk.rs
+M	src/lexer.rs
+M	src/lexer/error.rs
+M	src/lexer/lexicon.rs
+M	src/lexer/literals.rs
+M	src/lexer/scanner.rs
+M	src/lexer/tests.rs
+M	src/lexer/token.rs
+M	src/parser.rs
+M	src/parser/cursor.rs
+M	src/parser/declarations.rs
+M	src/parser/expressions.rs
+M	src/parser/statements.rs
+M	src/parser/type_syntax.rs
+M	src/semantic_gate.rs
+M	src/semantic_gate/arrays.rs
+M	src/semantic_gate/callables.rs
+M	src/semantic_gate/context.rs
+M	src/semantic_gate/control_flow.rs
+M	src/semantic_gate/ffi.rs
+M	src/semantic_gate/generics.rs
+M	src/semantic_gate/io.rs
+M	src/semantic_gate/metadata.rs
+M	src/semantic_gate/numerics.rs
+M	src/semantic_gate/ownership.rs
+M	src/semantic_gate/tests.rs
+M	src/semantic_gate/text.rs
+M	src/semantic_gate/types.rs
+M	src/semantic_gate/validated.rs
+M	src/types/callable.rs
+M	src/types/layout.rs
+M	tests/architecture_fitness.rs
+
+LMAMS_EVIDENCE_STATUS=PASS
 ```
