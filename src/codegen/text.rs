@@ -1,0 +1,1094 @@
+// =========================================================================
+// M13 D8 owned text `STR[N]`.
+//
+// A text local owns dedicated entry-block storage `{ i32 len, [N x i8] }`;
+// its i64 local slot holds the storage address (the uniform i64 value model
+// also used for aggregates). Construction, assignment, by-value argument and
+// return copies write contents into storage. Bytes are copied with explicit
+// IR loops, never `llvm.memcpy`, so no object gains an external `memcpy`
+// symbol and no allocator or libc call is introduced.
+// =========================================================================
+impl<'ctx> LlvmCompiler<'ctx> {
+    fn text_capacity_of(&self, id: TypeId) -> Option<u32> {
+        match self.types.as_ref()?.get(id)? {
+            TypeKind::OwnedText { capacity } => Some(*capacity),
+            _ => None,
+        }
+    }
+
+    fn text_struct_type(&self, capacity: u32) -> inkwell::types::StructType<'ctx> {
+        let bytes = self.context.i8_type().array_type(capacity);
+        self.context
+            .struct_type(&[self.context.i32_type().into(), bytes.into()], false)
+    }
+
+    fn i8_ptr_type(&self) -> inkwell::types::PointerType<'ctx> {
+        self.context
+            .i8_type()
+            .ptr_type(inkwell::AddressSpace::default())
+    }
+
+    /// Copy one inline text field `{ i32 len, [N x i8] }` with the explicit
+    /// byte loop (never `llvm.memcpy`).
+    fn emit_inline_text_copy(
+        &self,
+        dst: PointerValue<'ctx>,
+        src: PointerValue<'ctx>,
+        text_ty: inkwell::types::StructType<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let capacity = match text_ty.get_field_type_at_index(1) {
+            Some(BasicTypeEnum::ArrayType(bytes)) => bytes.len(),
+            _ => {
+                return Err(anyhow!(
+                    "aggregate struct field is not an inline text layout"
+                ))
+            }
+        };
+        let len = self.load_text_len(src, capacity)?;
+        let src_bytes = self.text_bytes_ptr(src, capacity)?;
+        let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
+        self.emit_byte_copy(dst_bytes, self.i64_type.const_zero(), src_bytes, len, func)?;
+        self.store_text_len(dst, capacity, len)
+    }
+
+    /// Address of field `field_index` of the struct value `base` (an i64 address).
+    fn struct_field_ptr(
+        &mut self,
+        base: &crate::hir::HirExpr,
+        field_index: usize,
+        func: FunctionValue<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
+        let base_val = self.emit_hir_expr(base, func)?;
+        let layout = match self.types.as_ref() {
+            Some(t) => match t.resolve(base.ty.id) {
+                crate::types::TypeKind::Struct(lid) => t.get_struct_layout(*lid).cloned(),
+                _ => None,
+            },
+            None => None,
+        }
+        .ok_or_else(|| {
+            anyhow!("unsupported codegen path: field access requires a resolved struct layout")
+        })?;
+        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
+        for f in &layout.fields {
+            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
+        }
+        let struct_type = self.context.struct_type(&field_llvm, false);
+        let ptr = self
+            .builder
+            .build_int_to_ptr(
+                base_val,
+                struct_type.ptr_type(AddressSpace::default()),
+                "field_base_ptr",
+            )
+            .context("field base int->ptr")?;
+        self.builder
+            .build_struct_gep(struct_type, ptr, field_index as u32, "field_ptr")
+            .context("field gep")
+    }
+
+    fn text_ptr_from_int(
+        &self,
+        value: IntValue<'ctx>,
+        capacity: u32,
+    ) -> Result<PointerValue<'ctx>> {
+        self.builder
+            .build_int_to_ptr(
+                value,
+                self.text_struct_type(capacity)
+                    .ptr_type(inkwell::AddressSpace::default()),
+                "text_ptr",
+            )
+            .context("text storage int->ptr")
+    }
+
+    fn text_len_slot(&self, text: PointerValue<'ctx>, capacity: u32) -> Result<PointerValue<'ctx>> {
+        self.builder
+            .build_struct_gep(self.text_struct_type(capacity), text, 0, "text_len_slot")
+            .context("text len gep")
+    }
+
+    fn text_bytes_ptr(
+        &self,
+        text: PointerValue<'ctx>,
+        capacity: u32,
+    ) -> Result<PointerValue<'ctx>> {
+        self.builder
+            .build_struct_gep(self.text_struct_type(capacity), text, 1, "text_bytes")
+            .context("text bytes gep")
+    }
+
+    fn load_text_len(&self, text: PointerValue<'ctx>, capacity: u32) -> Result<IntValue<'ctx>> {
+        let slot = self.text_len_slot(text, capacity)?;
+        let len = self
+            .builder
+            .build_load(self.context.i32_type(), slot, "text_len")
+            .context("text len load")?
+            .into_int_value();
+        self.builder
+            .build_int_z_extend(len, self.i64_type, "text_len64")
+            .context("text len widen")
+    }
+
+    fn store_text_len(
+        &self,
+        text: PointerValue<'ctx>,
+        capacity: u32,
+        len: IntValue<'ctx>,
+    ) -> Result<()> {
+        let slot = self.text_len_slot(text, capacity)?;
+        let len = self
+            .builder
+            .build_int_truncate(len, self.context.i32_type(), "text_len32")
+            .context("text len narrow")?;
+        self.builder
+            .build_store(slot, len)
+            .context("text len store")?;
+        Ok(())
+    }
+
+    fn byte_at(
+        &self,
+        base: PointerValue<'ctx>,
+        index: IntValue<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
+        // SAFETY: indices are bounded by the capacity guards emitted by callers.
+        unsafe {
+            self.builder
+                .build_in_bounds_gep(self.context.i8_type(), base, &[index], "text_byte")
+                .context("text byte gep")
+        }
+    }
+
+    /// Entry-block storage for one text value of `capacity`, with `len = 0`.
+    fn new_text_storage(
+        &self,
+        func: FunctionValue<'ctx>,
+        capacity: u32,
+        name: &str,
+    ) -> Result<PointerValue<'ctx>> {
+        let storage =
+            self.create_entry_alloca_typed(func, name, self.text_struct_type(capacity).into());
+        self.store_text_len(storage, capacity, self.i64_type.const_zero())?;
+        Ok(storage)
+    }
+
+    /// `dst[dst_offset + i] = src[i]` for `i in 0..count`, as an explicit loop.
+    fn emit_byte_copy(
+        &self,
+        dst: PointerValue<'ctx>,
+        dst_offset: IntValue<'ctx>,
+        src: PointerValue<'ctx>,
+        count: IntValue<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let pre = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("text copy outside a block"))?;
+        let header = self.context.append_basic_block(func, "text_copy_head");
+        let body = self.context.append_basic_block(func, "text_copy_body");
+        let done = self.context.append_basic_block(func, "text_copy_done");
+        self.builder
+            .build_unconditional_branch(header)
+            .context("text copy enter")?;
+        self.builder.position_at_end(header);
+        let index = self
+            .builder
+            .build_phi(self.i64_type, "text_copy_i")
+            .context("text copy phi")?;
+        let more = self
+            .builder
+            .build_int_compare(
+                IntPredicate::ULT,
+                index.as_basic_value().into_int_value(),
+                count,
+                "text_copy_more",
+            )
+            .context("text copy compare")?;
+        self.builder
+            .build_conditional_branch(more, body, done)
+            .context("text copy branch")?;
+        self.builder.position_at_end(body);
+        let i = index.as_basic_value().into_int_value();
+        let from = self.byte_at(src, i)?;
+        let at = self
+            .builder
+            .build_int_add(dst_offset, i, "text_copy_at")
+            .context("text copy offset")?;
+        let to = self.byte_at(dst, at)?;
+        let byte = self
+            .builder
+            .build_load(self.context.i8_type(), from, "text_copy_byte")
+            .context("text copy load")?;
+        self.builder
+            .build_store(to, byte)
+            .context("text copy store")?;
+        let next = self
+            .builder
+            .build_int_add(i, self.i64_type.const_int(1, false), "text_copy_next")
+            .context("text copy increment")?;
+        let body_end = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("text copy lost its block"))?;
+        self.builder
+            .build_unconditional_branch(header)
+            .context("text copy back edge")?;
+        index.add_incoming(&[(&self.i64_type.const_zero(), pre), (&next, body_end)]);
+        self.builder.position_at_end(done);
+        Ok(())
+    }
+
+    fn string_literal_bytes(expr: &crate::hir::HirExpr) -> Option<&[u8]> {
+        match &expr.kind {
+            crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::String(text)) => {
+                Some(text.as_bytes())
+            }
+            _ => None,
+        }
+    }
+
+    /// Store `bytes` at `dst[offset..]` with constant-length stores.
+    fn emit_literal_bytes(
+        &self,
+        dst: PointerValue<'ctx>,
+        offset: IntValue<'ctx>,
+        bytes: &[u8],
+    ) -> Result<()> {
+        for (i, byte) in bytes.iter().enumerate() {
+            let at = self
+                .builder
+                .build_int_add(offset, self.i64_type.const_int(i as u64, false), "lit_at")
+                .context("literal offset")?;
+            let to = self.byte_at(dst, at)?;
+            self.builder
+                .build_store(
+                    to,
+                    self.context.i8_type().const_int(u64::from(*byte), false),
+                )
+                .context("literal byte store")?;
+        }
+        Ok(())
+    }
+
+    /// Write the contents of `expr` (a string literal or a text value) into
+    /// the text storage `dst` of the same capacity.
+    fn emit_text_into(
+        &mut self,
+        dst: PointerValue<'ctx>,
+        capacity: u32,
+        expr: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
+        if let Some(bytes) = Self::string_literal_bytes(expr) {
+            self.emit_literal_bytes(dst_bytes, self.i64_type.const_zero(), bytes)?;
+            self.store_text_len(
+                dst,
+                capacity,
+                self.i64_type.const_int(bytes.len() as u64, false),
+            )?;
+            return Ok(());
+        }
+        let src_int = self.emit_hir_expr(expr, func)?;
+        let src = self.text_ptr_from_int(src_int, capacity)?;
+        let len = self.load_text_len(src, capacity)?;
+        let src_bytes = self.text_bytes_ptr(src, capacity)?;
+        self.emit_byte_copy(dst_bytes, self.i64_type.const_zero(), src_bytes, len, func)?;
+        self.store_text_len(dst, capacity, len)
+    }
+
+    /// A fresh by-value copy of `expr` as an i64 storage address.
+    fn emit_text_temp(
+        &mut self,
+        capacity: u32,
+        expr: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let temp = self.new_text_storage(func, capacity, "text_arg")?;
+        self.emit_text_into(temp, capacity, expr, func)?;
+        self.builder
+            .build_ptr_to_int(temp, self.i64_type, "text_arg_addr")
+            .context("text temp address")
+    }
+
+    /// Hosted `print` of text: the bytes followed by one `\n`, in a single
+    /// `write(1, ..)`. Returns the byte count (without the newline), or `None`
+    /// when `arg` is not text or the target has no hosted write: a literal then
+    /// keeps its previous lowering, owned text is rejected.
+    fn emit_print_text(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<Option<IntValue<'ctx>>> {
+        let literal = Self::string_literal_bytes(arg).map(<[u8]>::len);
+        let capacity = self.text_capacity_of(arg.ty.id);
+        if literal.is_none() && capacity.is_none() {
+            return Ok(None);
+        }
+        let triple = inkwell::targets::TargetMachine::get_default_triple();
+        let triple = triple.as_str().to_string_lossy().into_owned();
+        let hosted = matches!(
+            runtime_failure_action(self.target, &triple, RuntimeFailure::IndexOutOfBounds),
+            Ok(IndexFailureAction::LinuxX86_64Syscall)
+        );
+        if !hosted {
+            if capacity.is_some() {
+                return Err(anyhow!(
+                    "print of owned text on a non-hosted-Linux-x86_64 target reached LLVM lowering; the semantic gate rejects it"
+                ));
+            }
+            return Ok(None);
+        }
+        let (buffer, len, total) = match (literal, capacity) {
+            (Some(len), _) => {
+                let crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::String(text)) =
+                    &arg.kind
+                else {
+                    unreachable!("literal length implies a string literal");
+                };
+                let line = self
+                    .builder
+                    .build_global_string_ptr(&format!("{text}\n"), "print_text")
+                    .context("print literal")?
+                    .as_pointer_value();
+                let total = self.i64_type.const_int(len as u64 + 1, false);
+                (line, self.i64_type.const_int(len as u64, false), total)
+            }
+            (None, Some(capacity)) => {
+                let src_int = self.emit_hir_expr(arg, func)?;
+                let src = self.text_ptr_from_int(src_int, capacity)?;
+                let len = self.load_text_len(src, capacity)?;
+                let src_bytes = self.text_bytes_ptr(src, capacity)?;
+                let line = self.create_entry_alloca_typed(
+                    func,
+                    "print_line",
+                    self.context.i8_type().array_type(capacity + 1).into(),
+                );
+                self.emit_byte_copy(line, self.i64_type.const_zero(), src_bytes, len, func)?;
+                self.builder
+                    .build_store(
+                        self.byte_at(line, len)?,
+                        self.context.i8_type().const_int(10, false),
+                    )
+                    .context("print newline")?;
+                let total = self
+                    .builder
+                    .build_int_add(len, self.i64_type.const_int(1, false), "print_total")
+                    .context("print length")?;
+                (line, len, total)
+            }
+            (None, None) => unreachable!("checked above"),
+        };
+        let buffer = self
+            .builder
+            .build_ptr_to_int(buffer, self.i64_type, "print_addr")
+            .context("print address")?;
+        let i64_ty = self.i64_type;
+        let write_ty = i64_ty.fn_type(&[i64_ty.into(); 4], false);
+        let write_asm = self.context.create_inline_asm(
+            write_ty,
+            "syscall".to_string(),
+            "={ax},{ax},{di},{si},{dx},~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}"
+                .to_string(),
+            true,
+            false,
+            None,
+            false,
+        );
+        // write(1, line, len + 1); like integer `print`, the result is ignored.
+        self.builder
+            .build_indirect_call(
+                write_ty,
+                write_asm,
+                &[
+                    i64_ty.const_int(LINUX_X86_64_SYS_WRITE, false).into(),
+                    i64_ty.const_int(1, false).into(),
+                    buffer.into(),
+                    total.into(),
+                ],
+                "",
+            )
+            .context("print write")?;
+        Ok(Some(len))
+    }
+
+    /// Lower `array_len`, `text_len`, `text_append` and `text_eq`; `None` for other names.
+    fn emit_text_intrinsic(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<Option<IntValue<'ctx>>> {
+        match name {
+            "array_len" => {
+                // AR-3: the length is the compile-time constant `N` of the
+                // argument's array type; the argument is not evaluated.
+                let (array_ty, ..) = self.local_array_info(&args[0])?;
+                Ok(Some(
+                    self.i64_type.const_int(u64::from(array_ty.len()), false),
+                ))
+            }
+            "text_len" => {
+                let capacity = self.text_arg_capacity(name, args, 0)?;
+                let text_int = self.emit_hir_expr(&args[0], func)?;
+                let text = self.text_ptr_from_int(text_int, capacity)?;
+                Ok(Some(self.load_text_len(text, capacity)?))
+            }
+            "text_append" | "text_copy" => {
+                let capacity = self.text_arg_capacity(name, args, 0)?;
+                // `semantic_gate` guarantees a whole local; its slot holds the
+                // storage address (also for an `inout` parameter).
+                let dst_int = self.emit_hir_expr(&args[0], func)?;
+                let dst = self.text_ptr_from_int(dst_int, capacity)?;
+                // `text_copy` replaces the contents: it appends to the empty text.
+                let dst_len = if name == "text_copy" {
+                    self.i64_type.const_zero()
+                } else {
+                    self.load_text_len(dst, capacity)?
+                };
+                let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
+                let src = &args[1];
+                let literal = Self::string_literal_bytes(src);
+                let (src_len, src_bytes) = match literal {
+                    Some(bytes) => (self.i64_type.const_int(bytes.len() as u64, false), None),
+                    None => {
+                        let src_capacity = self.text_arg_capacity(name, args, 1)?;
+                        let src_int = self.emit_hir_expr(src, func)?;
+                        let ptr = self.text_ptr_from_int(src_int, src_capacity)?;
+                        let len = self.load_text_len(ptr, src_capacity)?;
+                        (len, Some(self.text_bytes_ptr(ptr, src_capacity)?))
+                    }
+                };
+                let total = self
+                    .builder
+                    .build_int_add(dst_len, src_len, "text_total")
+                    .context("text append total")?;
+                let fits = self
+                    .builder
+                    .build_int_compare(
+                        IntPredicate::ULE,
+                        total,
+                        self.i64_type.const_int(u64::from(capacity), false),
+                        "text_fits",
+                    )
+                    .context("text capacity compare")?;
+                let failure = self.text_capacity_failure_fn()?;
+                let ok_bb = self.context.append_basic_block(func, "text_append_ok");
+                let fail_bb = self.context.append_basic_block(func, "text_append_fail");
+                self.builder
+                    .build_conditional_branch(fits, ok_bb, fail_bb)
+                    .context("text capacity branch")?;
+                self.builder.position_at_end(fail_bb);
+                self.builder
+                    .build_call(failure, &[], "")
+                    .context("text capacity failure call")?;
+                self.builder
+                    .build_unreachable()
+                    .context("text capacity failure unreachable")?;
+                self.builder.position_at_end(ok_bb);
+                match (literal, src_bytes) {
+                    (Some(bytes), _) => self.emit_literal_bytes(dst_bytes, dst_len, bytes)?,
+                    (None, Some(src_bytes)) => {
+                        self.emit_byte_copy(dst_bytes, dst_len, src_bytes, src_len, func)?
+                    }
+                    (None, None) => unreachable!("non-literal source has a byte pointer"),
+                }
+                self.store_text_len(dst, capacity, total)?;
+                Ok(Some(self.i64_type.const_zero()))
+            }
+            "text_clear" => {
+                let capacity = self.text_arg_capacity(name, args, 0)?;
+                let dst_int = self.emit_hir_expr(&args[0], func)?;
+                let dst = self.text_ptr_from_int(dst_int, capacity)?;
+                self.store_text_len(dst, capacity, self.i64_type.const_zero())?;
+                Ok(Some(self.i64_type.const_zero()))
+            }
+            "text_scalar_count" => self.emit_text_scalar_count(name, args, func).map(Some),
+            "text_byte_at" => self.emit_text_byte_at(name, args, func).map(Some),
+            "text_push_byte" => self.emit_text_push_byte(name, args, func).map(Some),
+            "text_slice" => self.emit_text_slice(name, args, func).map(Some),
+            "text_append_i64" => self.emit_text_append_i64(name, args, func).map(Some),
+            "text_eq" => self
+                .emit_text_equality(name, &args[0], &args[1], func)
+                .map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// Continue in a new block only when `ok` holds; otherwise call the
+    /// noreturn D1 failure function for `failure`.
+    fn emit_text_guard(
+        &mut self,
+        ok: IntValue<'ctx>,
+        failure: RuntimeFailure,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let failure_fn = self.text_failure_fn(failure)?;
+        let ok_bb = self.context.append_basic_block(func, "text_guard_ok");
+        let fail_bb = self.context.append_basic_block(func, "text_guard_fail");
+        self.builder
+            .build_conditional_branch(ok, ok_bb, fail_bb)
+            .context("text guard branch")?;
+        self.builder.position_at_end(fail_bb);
+        self.builder
+            .build_call(failure_fn, &[], "")
+            .context("text guard failure call")?;
+        self.builder
+            .build_unreachable()
+            .context("text guard failure unreachable")?;
+        self.builder.position_at_end(ok_bb);
+        Ok(())
+    }
+
+    fn text_value(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        index: usize,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(PointerValue<'ctx>, u32)> {
+        let capacity = self.text_arg_capacity(name, args, index)?;
+        let int = self.emit_hir_expr(&args[index], func)?;
+        Ok((self.text_ptr_from_int(int, capacity)?, capacity))
+    }
+
+    fn emit_text_byte_at(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let (text, capacity) = self.text_value(name, args, 0, func)?;
+        let index = self.emit_hir_expr(&args[1], func)?;
+        let len = self.load_text_len(text, capacity)?;
+        // Unsigned compare also rejects negative indices.
+        let ok = self
+            .builder
+            .build_int_compare(IntPredicate::ULT, index, len, "text_index_ok")
+            .context("text index compare")?;
+        self.emit_text_guard(ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
+        let bytes = self.text_bytes_ptr(text, capacity)?;
+        let byte = self
+            .builder
+            .build_load(
+                self.context.i8_type(),
+                self.byte_at(bytes, index)?,
+                "text_byte_at",
+            )
+            .context("text byte load")?
+            .into_int_value();
+        self.builder
+            .build_int_z_extend(byte, self.i64_type, "text_byte_at64")
+            .context("text byte widen")
+    }
+
+    fn emit_text_push_byte(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let (dst, capacity) = self.text_value(name, args, 0, func)?;
+        let value = self.emit_hir_expr(&args[1], func)?;
+        // TX-7: ASCII only keeps every `STR[N]` valid UTF-8.
+        let ascii = self
+            .builder
+            .build_int_compare(
+                IntPredicate::ULT,
+                value,
+                self.i64_type.const_int(128, false),
+                "text_byte_ascii",
+            )
+            .context("text byte ascii compare")?;
+        self.emit_text_guard(ascii, RuntimeFailure::TextInvalidByte, func)?;
+        let len = self.load_text_len(dst, capacity)?;
+        let room = self
+            .builder
+            .build_int_compare(
+                IntPredicate::ULT,
+                len,
+                self.i64_type.const_int(u64::from(capacity), false),
+                "text_push_room",
+            )
+            .context("text push capacity compare")?;
+        self.emit_text_guard(room, RuntimeFailure::TextCapacityExceeded, func)?;
+        let byte = self
+            .builder
+            .build_int_truncate(value, self.context.i8_type(), "text_push_byte8")
+            .context("text byte narrow")?;
+        let bytes = self.text_bytes_ptr(dst, capacity)?;
+        self.builder
+            .build_store(self.byte_at(bytes, len)?, byte)
+            .context("text push store")?;
+        let next = self
+            .builder
+            .build_int_add(len, self.i64_type.const_int(1, false), "text_push_len")
+            .context("text push length")?;
+        self.store_text_len(dst, capacity, next)?;
+        Ok(self.i64_type.const_zero())
+    }
+
+    /// Number of bytes that are not UTF-8 continuation bytes (`10xxxxxx`).
+    fn emit_text_scalar_count(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let (text, capacity) = self.text_value(name, args, 0, func)?;
+        let len = self.load_text_len(text, capacity)?;
+        let bytes = self.text_bytes_ptr(text, capacity)?;
+        let pre = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("text scalar count outside a block"))?;
+        let head = self.context.append_basic_block(func, "text_scalars_head");
+        let body = self.context.append_basic_block(func, "text_scalars_body");
+        let done = self.context.append_basic_block(func, "text_scalars_done");
+        self.builder
+            .build_unconditional_branch(head)
+            .context("text scalar enter")?;
+        self.builder.position_at_end(head);
+        let index = self
+            .builder
+            .build_phi(self.i64_type, "text_scalars_i")
+            .context("text scalar index phi")?;
+        let count = self
+            .builder
+            .build_phi(self.i64_type, "text_scalars_n")
+            .context("text scalar count phi")?;
+        let i = index.as_basic_value().into_int_value();
+        let n = count.as_basic_value().into_int_value();
+        let more = self
+            .builder
+            .build_int_compare(IntPredicate::ULT, i, len, "text_scalars_more")
+            .context("text scalar bound")?;
+        self.builder
+            .build_conditional_branch(more, body, done)
+            .context("text scalar branch")?;
+        self.builder.position_at_end(body);
+        let cont = self.emit_is_continuation_byte(bytes, i)?;
+        let lead = self
+            .builder
+            .build_not(cont, "text_scalar_lead")
+            .context("text scalar lead")?;
+        let lead = self
+            .builder
+            .build_int_z_extend(lead, self.i64_type, "text_scalar_lead64")
+            .context("text scalar widen")?;
+        let n_next = self
+            .builder
+            .build_int_add(n, lead, "text_scalars_next_n")
+            .context("text scalar add")?;
+        let i_next = self
+            .builder
+            .build_int_add(i, self.i64_type.const_int(1, false), "text_scalars_next_i")
+            .context("text scalar increment")?;
+        let body_end = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("text scalar count lost its block"))?;
+        self.builder
+            .build_unconditional_branch(head)
+            .context("text scalar back edge")?;
+        let zero = self.i64_type.const_zero();
+        index.add_incoming(&[(&zero, pre), (&i_next, body_end)]);
+        count.add_incoming(&[(&zero, pre), (&n_next, body_end)]);
+        self.builder.position_at_end(done);
+        Ok(n)
+    }
+
+    /// `i1`: `bytes[index]` is a UTF-8 continuation byte.
+    fn emit_is_continuation_byte(
+        &self,
+        bytes: PointerValue<'ctx>,
+        index: IntValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let i8_type = self.context.i8_type();
+        let byte = self
+            .builder
+            .build_load(i8_type, self.byte_at(bytes, index)?, "text_cont_byte")
+            .context("text continuation load")?
+            .into_int_value();
+        let top = self
+            .builder
+            .build_and(byte, i8_type.const_int(0xC0, false), "text_cont_top")
+            .context("text continuation mask")?;
+        self.builder
+            .build_int_compare(
+                IntPredicate::EQ,
+                top,
+                i8_type.const_int(0x80, false),
+                "text_cont",
+            )
+            .context("text continuation compare")
+    }
+
+    /// `text_slice(dst, src, start, end)`: `dst = src[start, end)` in bytes.
+    fn emit_text_slice(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let (dst, dst_cap) = self.text_value(name, args, 0, func)?;
+        let (src, src_cap) = self.text_value(name, args, 1, func)?;
+        let start = self.emit_hir_expr(&args[2], func)?;
+        let end = self.emit_hir_expr(&args[3], func)?;
+        let src_len = self.load_text_len(src, src_cap)?;
+        let src_bytes = self.text_bytes_ptr(src, src_cap)?;
+        // Unsigned compares reject negative offsets: `start <= end <= len`.
+        let end_ok = self
+            .builder
+            .build_int_compare(IntPredicate::ULE, end, src_len, "text_end_ok")
+            .context("text slice end compare")?;
+        let start_ok = self
+            .builder
+            .build_int_compare(IntPredicate::ULE, start, end, "text_start_ok")
+            .context("text slice start compare")?;
+        let range_ok = self
+            .builder
+            .build_and(start_ok, end_ok, "text_range_ok")
+            .context("text slice range")?;
+        self.emit_text_guard(range_ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
+        // Both ends must sit on a scalar boundary: offset == len, or the byte
+        // there is not a continuation byte. The load index is clamped so it
+        // stays inside the storage when `offset == len`.
+        let mut boundary_ok = None;
+        for offset in [start, end] {
+            let inside = self
+                .builder
+                .build_int_compare(IntPredicate::ULT, offset, src_len, "text_offset_inside")
+                .context("text offset compare")?;
+            let index = self
+                .builder
+                .build_select(
+                    inside,
+                    offset,
+                    self.i64_type.const_zero(),
+                    "text_offset_index",
+                )
+                .context("text offset clamp")?
+                .into_int_value();
+            let cont = self.emit_is_continuation_byte(src_bytes, index)?;
+            let inside_cont = self
+                .builder
+                .build_and(inside, cont, "text_offset_bad")
+                .context("text offset check")?;
+            let good = self
+                .builder
+                .build_not(inside_cont, "text_offset_good")
+                .context("text offset negate")?;
+            boundary_ok = Some(match boundary_ok {
+                Some(prev) => self
+                    .builder
+                    .build_and(prev, good, "text_boundary_ok")
+                    .context("text boundary combine")?,
+                None => good,
+            });
+        }
+        let boundary_ok = boundary_ok.expect("two offsets checked");
+        self.emit_text_guard(boundary_ok, RuntimeFailure::TextScalarBoundary, func)?;
+        let new_len = self
+            .builder
+            .build_int_sub(end, start, "text_slice_len")
+            .context("text slice length")?;
+        let fits = self
+            .builder
+            .build_int_compare(
+                IntPredicate::ULE,
+                new_len,
+                self.i64_type.const_int(u64::from(dst_cap), false),
+                "text_slice_fits",
+            )
+            .context("text slice capacity compare")?;
+        self.emit_text_guard(fits, RuntimeFailure::TextCapacityExceeded, func)?;
+        let dst_bytes = self.text_bytes_ptr(dst, dst_cap)?;
+        let from = self.byte_at(src_bytes, start)?;
+        self.emit_byte_copy(dst_bytes, self.i64_type.const_zero(), from, new_len, func)?;
+        self.store_text_len(dst, dst_cap, new_len)?;
+        Ok(self.i64_type.const_zero())
+    }
+
+    /// `text_append_i64(dst, n)`: decimal digits of `n`, `-` first when negative.
+    fn emit_text_append_i64(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        const MAX_DIGITS: u32 = 20;
+        let i64_type = self.i64_type;
+        let i8_type = self.context.i8_type();
+        let (dst, capacity) = self.text_value(name, args, 0, func)?;
+        let value = self.emit_hir_expr(&args[1], func)?;
+        let negative = self
+            .builder
+            .build_int_compare(IntPredicate::SLT, value, i64_type.const_zero(), "i64_neg")
+            .context("i64 sign")?;
+        // `0 - MIN` wraps to 2^63, which is the correct unsigned magnitude.
+        let flipped = self
+            .builder
+            .build_int_sub(i64_type.const_zero(), value, "i64_flip")
+            .context("i64 negate")?;
+        let magnitude = self
+            .builder
+            .build_select(negative, flipped, value, "i64_magnitude")
+            .context("i64 magnitude")?
+            .into_int_value();
+        let scratch = self.create_entry_alloca_typed(
+            func,
+            "i64_digits",
+            i8_type.array_type(MAX_DIGITS).into(),
+        );
+        let pre = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("text append i64 outside a block"))?;
+        let head = self.context.append_basic_block(func, "i64_digits_head");
+        let done = self.context.append_basic_block(func, "i64_digits_done");
+        self.builder
+            .build_unconditional_branch(head)
+            .context("i64 digits enter")?;
+        self.builder.position_at_end(head);
+        let rest = self
+            .builder
+            .build_phi(i64_type, "i64_rest")
+            .context("i64 rest phi")?;
+        let used = self
+            .builder
+            .build_phi(i64_type, "i64_used")
+            .context("i64 used phi")?;
+        let m = rest.as_basic_value().into_int_value();
+        let n = used.as_basic_value().into_int_value();
+        let ten = i64_type.const_int(10, false);
+        let digit = self
+            .builder
+            .build_int_unsigned_rem(m, ten, "i64_digit")
+            .context("i64 rem")?;
+        let ch = self
+            .builder
+            .build_int_truncate(
+                self.builder
+                    .build_int_add(digit, i64_type.const_int(48, false), "i64_ascii")
+                    .context("i64 ascii")?,
+                i8_type,
+                "i64_ch",
+            )
+            .context("i64 char")?;
+        let slot = self
+            .builder
+            .build_int_sub(
+                i64_type.const_int(u64::from(MAX_DIGITS - 1), false),
+                n,
+                "i64_slot",
+            )
+            .context("i64 slot")?;
+        self.builder
+            .build_store(self.byte_at(scratch, slot)?, ch)
+            .context("i64 digit store")?;
+        let m_next = self
+            .builder
+            .build_int_unsigned_div(m, ten, "i64_next")
+            .context("i64 div")?;
+        let n_next = self
+            .builder
+            .build_int_add(n, i64_type.const_int(1, false), "i64_used_next")
+            .context("i64 used")?;
+        let again = self
+            .builder
+            .build_int_compare(IntPredicate::NE, m_next, i64_type.const_zero(), "i64_again")
+            .context("i64 loop test")?;
+        let head_end = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("text append i64 lost its block"))?;
+        self.builder
+            .build_conditional_branch(again, head, done)
+            .context("i64 loop branch")?;
+        rest.add_incoming(&[(&magnitude, pre), (&m_next, head_end)]);
+        used.add_incoming(&[(&i64_type.const_zero(), pre), (&n_next, head_end)]);
+        self.builder.position_at_end(done);
+        let digits = n_next;
+        let sign = self
+            .builder
+            .build_int_z_extend(negative, i64_type, "i64_sign")
+            .context("i64 sign widen")?;
+        let dst_len = self.load_text_len(dst, capacity)?;
+        let added = self
+            .builder
+            .build_int_add(digits, sign, "i64_added")
+            .context("i64 added")?;
+        let total = self
+            .builder
+            .build_int_add(dst_len, added, "i64_total")
+            .context("i64 total")?;
+        let fits = self
+            .builder
+            .build_int_compare(
+                IntPredicate::ULE,
+                total,
+                i64_type.const_int(u64::from(capacity), false),
+                "i64_fits",
+            )
+            .context("i64 capacity compare")?;
+        self.emit_text_guard(fits, RuntimeFailure::TextCapacityExceeded, func)?;
+        let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
+        let first = self
+            .builder
+            .build_int_sub(
+                i64_type.const_int(u64::from(MAX_DIGITS), false),
+                digits,
+                "i64_first",
+            )
+            .context("i64 first digit")?;
+        let from = self.byte_at(scratch, first)?;
+        let at = self
+            .builder
+            .build_int_add(dst_len, sign, "i64_at")
+            .context("i64 offset")?;
+        self.emit_byte_copy(dst_bytes, at, from, digits, func)?;
+        let minus_bb = self.context.append_basic_block(func, "i64_minus");
+        let end_bb = self.context.append_basic_block(func, "i64_end");
+        self.builder
+            .build_conditional_branch(negative, minus_bb, end_bb)
+            .context("i64 sign branch")?;
+        self.builder.position_at_end(minus_bb);
+        self.builder
+            .build_store(
+                self.byte_at(dst_bytes, dst_len)?,
+                i8_type.const_int(u64::from(b'-'), false),
+            )
+            .context("i64 minus store")?;
+        self.builder
+            .build_unconditional_branch(end_bb)
+            .context("i64 minus join")?;
+        self.builder.position_at_end(end_bb);
+        self.store_text_len(dst, capacity, total)?;
+        Ok(i64_type.const_zero())
+    }
+
+    /// Byte equality of two text operands (`text_eq`, `==`, `!=`). A string
+    /// literal operand is materialised in a temporary of its own length.
+    fn emit_text_equality(
+        &mut self,
+        name: &str,
+        left: &crate::hir::HirExpr,
+        right: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let mut operand = |this: &mut Self,
+                           expr: &crate::hir::HirExpr|
+         -> Result<(IntValue<'ctx>, u32)> {
+            match Self::string_literal_bytes(expr) {
+                Some(bytes) => {
+                    let capacity = (bytes.len() as u32).max(1);
+                    Ok((this.emit_text_temp(capacity, expr, func)?, capacity))
+                }
+                None => {
+                    let capacity = this.text_arg_capacity(name, std::slice::from_ref(expr), 0)?;
+                    Ok((this.emit_hir_expr(expr, func)?, capacity))
+                }
+            }
+        };
+        {
+            let (a_int, cap_a) = operand(self, left)?;
+            let (b_int, cap_b) = operand(self, right)?;
+            let a = self.text_ptr_from_int(a_int, cap_a)?;
+            let b = self.text_ptr_from_int(b_int, cap_b)?;
+            let len_a = self.load_text_len(a, cap_a)?;
+            let len_b = self.load_text_len(b, cap_b)?;
+            let bytes_a = self.text_bytes_ptr(a, cap_a)?;
+            let bytes_b = self.text_bytes_ptr(b, cap_b)?;
+            let result = self.create_entry_alloca(func, "text_eq_result");
+            self.builder
+                .build_store(result, self.i64_type.const_zero())
+                .context("text eq init")?;
+            let same_len = self
+                .builder
+                .build_int_compare(IntPredicate::EQ, len_a, len_b, "text_same_len")
+                .context("text eq length")?;
+            let head = self.context.append_basic_block(func, "text_eq_head");
+            let body = self.context.append_basic_block(func, "text_eq_body");
+            let equal = self.context.append_basic_block(func, "text_eq_equal");
+            let done = self.context.append_basic_block(func, "text_eq_done");
+            let pre = self
+                .builder
+                .get_insert_block()
+                .ok_or_else(|| anyhow!("text eq outside a block"))?;
+            self.builder
+                .build_conditional_branch(same_len, head, done)
+                .context("text eq length branch")?;
+            self.builder.position_at_end(head);
+            let index = self
+                .builder
+                .build_phi(self.i64_type, "text_eq_i")
+                .context("text eq phi")?;
+            let i = index.as_basic_value().into_int_value();
+            let more = self
+                .builder
+                .build_int_compare(IntPredicate::ULT, i, len_a, "text_eq_more")
+                .context("text eq bound")?;
+            self.builder
+                .build_conditional_branch(more, body, equal)
+                .context("text eq loop branch")?;
+            self.builder.position_at_end(body);
+            let byte_a = self
+                .builder
+                .build_load(self.context.i8_type(), self.byte_at(bytes_a, i)?, "ea")
+                .context("text eq load a")?
+                .into_int_value();
+            let byte_b = self
+                .builder
+                .build_load(self.context.i8_type(), self.byte_at(bytes_b, i)?, "eb")
+                .context("text eq load b")?
+                .into_int_value();
+            let same = self
+                .builder
+                .build_int_compare(IntPredicate::EQ, byte_a, byte_b, "text_same_byte")
+                .context("text eq byte")?;
+            let next = self
+                .builder
+                .build_int_add(i, self.i64_type.const_int(1, false), "text_eq_next")
+                .context("text eq increment")?;
+            let body_end = self
+                .builder
+                .get_insert_block()
+                .ok_or_else(|| anyhow!("text eq lost its block"))?;
+            self.builder
+                .build_conditional_branch(same, head, done)
+                .context("text eq byte branch")?;
+            index.add_incoming(&[(&self.i64_type.const_zero(), pre), (&next, body_end)]);
+            self.builder.position_at_end(equal);
+            self.builder
+                .build_store(result, self.i64_type.const_int(1, false))
+                .context("text eq true")?;
+            self.builder
+                .build_unconditional_branch(done)
+                .context("text eq finish")?;
+            self.builder.position_at_end(done);
+            let value = self
+                .builder
+                .build_load(self.i64_type, result, "text_eq_value")
+                .context("text eq result")?
+                .into_int_value();
+            Ok(value)
+        }
+    }
+
+    fn text_arg_capacity(
+        &self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        index: usize,
+    ) -> Result<u32> {
+        args.get(index)
+            .and_then(|arg| self.text_capacity_of(arg.ty.id))
+            .ok_or_else(|| {
+                anyhow!("[TextIntrinsic] `{name}` argument {index} is not owned text at LLVM entry")
+            })
+    }
+}
