@@ -31,9 +31,16 @@ fn gate_source() -> String {
         .iter()
         .map(|file| {
             let source = std::fs::read_to_string(file).expect("read semantic_gate source");
-            let end = source
-                .find("#[cfg(test)]\nmod tests")
-                .unwrap_or(source.len());
+            let end = if file
+                .file_name()
+                .is_some_and(|name| name == "semantic_gate.rs")
+            {
+                source
+                    .find("#[cfg(test)]\nmod tests")
+                    .expect("test module marker")
+            } else {
+                source.len()
+            };
             source[..end].to_string()
         })
         .collect::<Vec<_>>()
