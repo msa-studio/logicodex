@@ -1055,7 +1055,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     // ─── HIR Block / Statement / Expression Emitters ───
-
     /// Resolve a HIR local's backing pointer: an MMIO address (inttoptr) for
     /// hardware-declared registers, otherwise its stack alloca.
     fn local_ptr(&self, local_id: u32) -> Result<PointerValue<'ctx>> {
@@ -3401,7 +3400,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     // ─── HIR Type Helpers ───
-
     fn hir_type_to_llvm(&self, type_ref: crate::types::TypeRef) -> Result<BasicTypeEnum<'ctx>> {
         let types = self
             .types
@@ -3456,7 +3454,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     // ─── CallableRegistry predeclaration ───
-
     /// Pre-declare all callable functions from the CallableRegistry.
     /// Must be called before codegen if CallableRegistry is attached.
     fn predeclare_callables(&mut self) -> Result<()> {
@@ -3478,7 +3475,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     // ─── Struct registration ───
-
     /// Register a HIR struct declaration, creating its LLVM struct type.
     fn register_hir_struct(&mut self, struct_decl: &crate::hir::HirStructDecl) -> Result<()> {
         let field_types: Result<Vec<_>> = struct_decl
