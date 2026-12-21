@@ -15,401 +15,50 @@ impl<'a> LoweringContext<'a> {
                 kind: HirExprKind::Literal(literal),
                 span,
             },
-            ExprAst::Variable(name) => {
-                if let Some((local, ty)) = self.symbols.lookup_local(&name) {
-                    HirExpr {
-                        kind: HirExprKind::Local(local),
-                        ty,
-                        span,
-                    }
-                } else if let Some(symbol) = self.symbols.lookup_symbol(&name) {
-                    HirExpr {
-                        kind: HirExprKind::Global(symbol),
-                        ty: unknown_ref(self.types),
-                        span,
-                    }
-                } else {
-                    self.push_lowering_diagnostic(
-                        DiagnosticCode::UnknownName,
-                        span,
-                        "hir.name_not_found",
-                        &[("name", name.to_string())],
-                    );
-                    HirExpr {
-                        kind: HirExprKind::Global(SymbolId(u32::MAX)),
-                        ty: unknown_ref(self.types),
-                        span,
-                    }
-                }
-            }
-            ExprAst::Binary { left, op, right } => {
-                let mut left = self.lower_expr(*left, span);
-                let mut right = self.lower_expr(*right, span);
-                retype_lpe_operand(self.types, &mut left, &mut right);
-                let ty = binary_type(self.types, op, left.ty, right.ty);
-                HirExpr {
-                    kind: HirExprKind::Binary {
-                        left: Box::new(left),
-                        op,
-                        right: Box::new(right),
-                    },
-                    ty,
-                    span,
-                }
-            }
-            ExprAst::Unary { op, expr } => {
-                let lowered = self.lower_expr(*expr, span);
-                let ty = match op {
-                    UnaryOpAst::LogicalNot => bool_ref(self.types),
-                    UnaryOpAst::AddressOf => {
-                        let ptr_kind = TypeKind::Pointer {
-                            pointee: lowered.ty.id,
-                            mutability: Mutability::Immutable,
-                        };
-                        TypeRef {
-                            id: self.types.intern(ptr_kind),
-                        }
-                    }
-                    UnaryOpAst::Deref | UnaryOpAst::Negate => lowered.ty,
-                };
-                HirExpr {
-                    kind: HirExprKind::Unary {
-                        op,
-                        expr: Box::new(lowered),
-                    },
-                    ty,
-                    span,
-                }
-            }
+            ExprAst::Variable(name) => self.lower_variable_expr(name, span),
+            ExprAst::Binary { left, op, right } => self.lower_binary_expr(left, op, right, span),
+            ExprAst::Unary { op, expr } => self.lower_unary_expr(op, expr, span),
             ExprAst::Call {
                 callee,
                 args,
                 span: call_span,
                 arg_spans,
-            } => {
-                let raw_args = args.clone();
-                let mut lowered_args: Vec<_> = args
-                    .into_iter()
-                    .enumerate()
-                    .map(|(index, arg)| {
-                        self.lower_expr(arg, arg_spans.get(index).copied().unwrap_or(call_span))
-                    })
-                    .collect();
-                let callee_id = match *callee {
-                    ExprAst::Variable(name) => {
-                        self.resolve_unqualified_callable(&name).unwrap_or_else(|| {
-                            self.push_lowering_diagnostic(
-                                DiagnosticCode::UnknownFunction,
-                                call_span,
-                                "hir.function_not_found",
-                                &[("name", name.to_string())],
-                            );
-                            CallableId(u32::MAX)
-                        })
-                    }
-                    other => {
-                        let _ = self.lower_expr(other, call_span);
-                        self.push_lowering_error(call_span, "hir.dynamic_callee_unsupported", &[]);
-                        CallableId(u32::MAX)
-                    }
-                };
-                self.check_call_argument_enum_qualifiers(callee_id, &raw_args, call_span);
-                self.retype_call_arguments(callee_id, &mut lowered_args);
-                HirExpr {
-                    kind: HirExprKind::Call {
-                        callee: callee_id,
-                        args: lowered_args,
-                    },
-                    ty: self
-                        .symbols
-                        .callable_return(callee_id)
-                        .map(|id| TypeRef { id })
-                        .unwrap_or_else(|| unknown_ref(self.types)),
-                    span: call_span,
-                }
-            }
+            } => self.lower_call_expr(callee, args, call_span, arg_spans),
             ExprAst::QualifiedCall {
                 module,
                 function,
                 args,
-            } => {
-                let raw_args = args.clone();
-                let mut lowered_args: Vec<_> = args
-                    .into_iter()
-                    .map(|arg| self.lower_expr(arg, span))
-                    .collect();
-                // The module is explicit data on the node, not inferred from a
-                // bare name, so resolution mangles directly and looks the
-                // mangled name up -- it does not go through
-                // resolve_unqualified_callable, which is for the contextual
-                // same-module case plain Call uses.
-                let mangled = crate::module_loader::mangle_symbol(&module, &function);
-                let callee_id = self.symbols.lookup_callable(&mangled).unwrap_or_else(|| {
-                    self.push_lowering_diagnostic(
-                        DiagnosticCode::UnknownFunction,
-                        span,
-                        "hir.qualified_function_not_found",
-                        &[
-                            ("module", module.to_string()),
-                            ("function", function.to_string()),
-                        ],
-                    );
-                    CallableId(u32::MAX)
-                });
-                // Visibility: a qualified cross-module call may target only a
-                // `public` function. The symbol resolved (mangling makes every
-                // module function findable), but privacy is enforced here: a
-                // non-public target is denied with a clear bilingual error
-                // rather than silently allowed.
-                if callee_id != CallableId(u32::MAX) && !self.symbols.is_public_callable(&mangled) {
-                    self.push_lowering_error(
-                        span,
-                        "hir.qualified_function_private",
-                        &[
-                            ("module", module.to_string()),
-                            ("function", function.to_string()),
-                        ],
-                    );
-                }
-                self.check_call_argument_enum_qualifiers(callee_id, &raw_args, span);
-                self.retype_call_arguments(callee_id, &mut lowered_args);
-                HirExpr {
-                    kind: HirExprKind::Call {
-                        callee: callee_id,
-                        args: lowered_args,
-                    },
-                    ty: self
-                        .symbols
-                        .callable_return(callee_id)
-                        .map(|id| TypeRef { id })
-                        .unwrap_or_else(|| unknown_ref(self.types)),
-                    span,
-                }
-            }
-            ExprAst::Index { base, index } => {
-                let base = self.lower_expr(*base, span);
-                let index = self.lower_expr(*index, span);
-                let element_ty = match self.types.resolve(base.ty.id) {
-                    TypeKind::Array { element, .. } => TypeRef { id: *element },
-                    _ => i64_ref(self.types),
-                };
-                HirExpr {
-                    kind: HirExprKind::Index {
-                        base: Box::new(base),
-                        index: Box::new(index),
-                    },
-                    ty: element_ty,
-                    span,
-                }
-            }
+            } => self.lower_qualified_call_expr(module, function, args, span),
+            ExprAst::Index { base, index } => self.lower_index_expr(base, index, span),
             ExprAst::ArrayLiteral {
                 elements,
                 element_spans,
-            } => {
-                let mut lowered: Vec<HirExpr> = elements
-                    .into_iter()
-                    .enumerate()
-                    .map(|(index, element)| {
-                        self.lower_expr(element, element_spans.get(index).copied().unwrap_or(span))
-                    })
-                    .collect();
-                let len = lowered.len();
-                // Rule A: a literal-polymorphic element takes the type of the
-                // others, so a leading one defers to the first non-literal
-                // integer element (the selection `semantic_gate` makes).
-                let element_id = match lowered.first() {
-                    Some(first) if is_lpe(self.types, first) => {
-                        lowered
-                            .iter()
-                            .find(|e| !is_lpe(self.types, e) && is_integer_ty(self.types, e.ty.id))
-                            .unwrap_or(first)
-                            .ty
-                            .id
-                    }
-                    Some(first) => first.ty.id,
-                    None => self.types.primitive(PrimitiveType::I64),
-                };
-                for element in lowered.iter_mut() {
-                    retype_to_expected(self.types, element, element_id);
-                }
-                let array_id = self.types.intern(TypeKind::Array {
-                    element: element_id,
-                    len,
-                });
-                HirExpr {
-                    kind: HirExprKind::ArrayLiteral { elements: lowered },
-                    ty: TypeRef { id: array_id },
-                    span,
-                }
-            }
+            } => self.lower_array_literal_expr(elements, element_spans, span),
             ExprAst::EnumVariant { enum_name, variant } => {
-                let tag = self.types.enum_variant_tag(&enum_name, &variant);
-
-                let tag = match tag {
-                    Some(tag) => tag,
-                    None => {
-                        self.push_lowering_diagnostic(
-                            DiagnosticCode::UnknownEnumVariant,
-                            span,
-                            "hir.enum_variant_not_found",
-                            &[
-                                ("enum_name", enum_name.to_string()),
-                                ("variant", variant.to_string()),
-                            ],
-                        );
-                        0
-                    }
-                };
-
-                let i64_id = self.types.primitive(PrimitiveType::I64);
-                HirExpr {
-                    kind: HirExprKind::Literal(LiteralAst::Integer(tag)),
-                    ty: TypeRef { id: i64_id },
-                    span,
-                }
+                self.lower_enum_variant_expr(enum_name, variant, span)
             }
-            ExprAst::ResultOk { value } => {
-                let value = self.lower_expr(*value, span);
-                HirExpr {
-                    kind: HirExprKind::ResultOk {
-                        value: Box::new(value),
-                    },
-                    ty: i64_ref(self.types),
-                    span,
-                }
-            }
-            ExprAst::ResultErr { value } => {
-                let value = self.lower_expr(*value, span);
-                HirExpr {
-                    kind: HirExprKind::ResultErr {
-                        value: Box::new(value),
-                    },
-                    ty: i64_ref(self.types),
-                    span,
-                }
-            }
-            ExprAst::OptionSome { value } => {
-                let value = self.lower_expr(*value, span);
-                HirExpr {
-                    kind: HirExprKind::OptionSome {
-                        value: Box::new(value),
-                    },
-                    ty: i64_ref(self.types),
-                    span,
-                }
-            }
+            ExprAst::ResultOk { value } => self.lower_result_ok_expr(value, span),
+            ExprAst::ResultErr { value } => self.lower_result_err_expr(value, span),
+            ExprAst::OptionSome { value } => self.lower_option_some_expr(value, span),
             ExprAst::OptionNone => HirExpr {
                 kind: HirExprKind::OptionNone,
                 ty: i64_ref(self.types),
                 span,
             },
-            ExprAst::Field { base, field } => {
-                let base = self.lower_expr(*base, span);
-                let struct_layout_id = match self.types.resolve(base.ty.id) {
-                    TypeKind::Struct(lid) => Some(*lid),
-                    _ => None,
-                };
-                let (field_index, field_ty) = if let Some(lid) = struct_layout_id {
-                    match self.types.get_struct_layout(lid) {
-                        Some(layout) => match layout.fields.iter().position(|f| f.name == field) {
-                            Some(idx) => (
-                                idx,
-                                TypeRef {
-                                    id: layout.fields[idx].ty,
-                                },
-                            ),
-                            None => (0usize, unknown_ref(self.types)),
-                        },
-                        None => (0usize, unknown_ref(self.types)),
-                    }
-                } else {
-                    (0usize, unknown_ref(self.types))
-                };
-                HirExpr {
-                    kind: HirExprKind::Field {
-                        base: Box::new(base),
-                        field_index,
-                        field_name: field,
-                    },
-                    ty: field_ty,
-                    span,
-                }
-            }
-            ExprAst::Cast { expr, target } => {
-                let lowered = self.lower_expr(*expr, span);
-                let target = self.lower_type(target);
-                HirExpr {
-                    kind: HirExprKind::Cast {
-                        expr: Box::new(lowered),
-                        target,
-                    },
-                    ty: target,
-                    span,
-                }
-            }
+            ExprAst::Field { base, field } => self.lower_field_expr(base, field, span),
+            ExprAst::Cast { expr, target } => self.lower_cast_expr(expr, target, span),
             // ─── Threading (A3) — lowered to HIR ───
-            ExprAst::Spawn { actor_name, args } => {
-                // Copy the exact CallableId the pre-pass assigned to the actor's
-                // lowered function `__actor_<name>`; never allocate one here.
-                let actor_symbol = format!("__actor_{actor_name}");
-                let actor_callable = self
-                    .resolve_unqualified_callable(&actor_symbol)
-                    .unwrap_or_else(|| {
-                        self.push_lowering_diagnostic(
-                            DiagnosticCode::UnknownFunction,
-                            span,
-                            "hir.actor_not_defined",
-                            &[("actor_name", actor_name.to_string())],
-                        );
-                        CallableId(u32::MAX)
-                    });
-                let lowered_args: Vec<_> = args
-                    .into_iter()
-                    .map(|arg| self.lower_expr(arg, span))
-                    .collect();
-                HirExpr {
-                    kind: HirExprKind::Spawn {
-                        actor_name,
-                        actor_callable,
-                        args: lowered_args,
-                    },
-                    ty: unit_ref(self.types),
-                    span,
-                }
-            }
+            ExprAst::Spawn { actor_name, args } => self.lower_spawn_expr(actor_name, args, span),
             ExprAst::Join { actor_name } => HirExpr {
                 kind: HirExprKind::Join { actor_name },
                 ty: unit_ref(self.types),
                 span,
             },
-            ExprAst::ChannelCreate { capacity } => {
-                let lowered = self.lower_expr(*capacity, span);
-                HirExpr {
-                    kind: HirExprKind::ChannelCreate {
-                        capacity: Box::new(lowered),
-                    },
-                    // Channel::baru returns an i64 handle.
-                    ty: i64_ref(self.types),
-                    span,
-                }
-            }
+            ExprAst::ChannelCreate { capacity } => self.lower_channel_create_expr(capacity, span),
             ExprAst::ChannelSend {
                 channel_name,
                 value,
-            } => {
-                // Resolve the channel variable to its handle (a Local), so the
-                // HIR carries a value/handle, not a name. ABI-1 by-handle.
-                let channel = self.lower_channel_ref(&channel_name, span);
-                let lowered = self.lower_expr(*value, span);
-                HirExpr {
-                    kind: HirExprKind::ChannelSend {
-                        channel: Box::new(channel),
-                        value: Box::new(lowered),
-                    },
-                    ty: unit_ref(self.types),
-                    span,
-                }
-            }
+            } => self.lower_channel_send_expr(channel_name, value, span),
             ExprAst::ChannelRecv { channel_name } => HirExpr {
                 kind: HirExprKind::ChannelRecv {
                     channel: Box::new(self.lower_channel_ref(&channel_name, span)),
@@ -422,22 +71,445 @@ impl<'a> LoweringContext<'a> {
             ExprAst::ChannelTrySend {
                 channel_name,
                 value,
-            } => {
-                let lowered = self.lower_expr(*value, span);
-                HirExpr {
-                    kind: HirExprKind::ChannelTrySend {
-                        channel_name,
-                        value: Box::new(lowered),
-                    },
-                    ty: bool_ref(self.types),
-                    span,
-                }
-            }
+            } => self.lower_channel_try_send_expr(channel_name, value, span),
             ExprAst::ChannelTryRecv { channel_name } => HirExpr {
                 kind: HirExprKind::ChannelTryRecv { channel_name },
                 ty: i64_ref(self.types), // Option<T> represented as i64 (0=None, else=Some)
                 span,
             },
+        }
+    }
+
+    fn lower_variable_expr(&mut self, name: String, span: Span) -> HirExpr {
+        if let Some((local, ty)) = self.symbols.lookup_local(&name) {
+            HirExpr {
+                kind: HirExprKind::Local(local),
+                ty,
+                span,
+            }
+        } else if let Some(symbol) = self.symbols.lookup_symbol(&name) {
+            HirExpr {
+                kind: HirExprKind::Global(symbol),
+                ty: unknown_ref(self.types),
+                span,
+            }
+        } else {
+            self.push_lowering_diagnostic(
+                DiagnosticCode::UnknownName,
+                span,
+                "hir.name_not_found",
+                &[("name", name.to_string())],
+            );
+            HirExpr {
+                kind: HirExprKind::Global(SymbolId(u32::MAX)),
+                ty: unknown_ref(self.types),
+                span,
+            }
+        }
+    }
+
+    fn lower_binary_expr(
+        &mut self,
+        left: Box<ExprAst>,
+        op: BinaryOpAst,
+        right: Box<ExprAst>,
+        span: Span,
+    ) -> HirExpr {
+        let mut left = self.lower_expr(*left, span);
+        let mut right = self.lower_expr(*right, span);
+        retype_lpe_operand(self.types, &mut left, &mut right);
+        let ty = binary_type(self.types, op, left.ty, right.ty);
+        HirExpr {
+            kind: HirExprKind::Binary {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            },
+            ty,
+            span,
+        }
+    }
+
+    fn lower_unary_expr(&mut self, op: UnaryOpAst, expr: Box<ExprAst>, span: Span) -> HirExpr {
+        let lowered = self.lower_expr(*expr, span);
+        let ty = match op {
+            UnaryOpAst::LogicalNot => bool_ref(self.types),
+            UnaryOpAst::AddressOf => {
+                let ptr_kind = TypeKind::Pointer {
+                    pointee: lowered.ty.id,
+                    mutability: Mutability::Immutable,
+                };
+                TypeRef {
+                    id: self.types.intern(ptr_kind),
+                }
+            }
+            UnaryOpAst::Deref | UnaryOpAst::Negate => lowered.ty,
+        };
+        HirExpr {
+            kind: HirExprKind::Unary {
+                op,
+                expr: Box::new(lowered),
+            },
+            ty,
+            span,
+        }
+    }
+
+    fn lower_call_expr(
+        &mut self,
+        callee: Box<ExprAst>,
+        args: Vec<ExprAst>,
+        call_span: Span,
+        arg_spans: Vec<Span>,
+    ) -> HirExpr {
+        let raw_args = args.clone();
+        let mut lowered_args: Vec<_> = args
+            .into_iter()
+            .enumerate()
+            .map(|(index, arg)| {
+                self.lower_expr(arg, arg_spans.get(index).copied().unwrap_or(call_span))
+            })
+            .collect();
+        let callee_id = match *callee {
+            ExprAst::Variable(name) => {
+                self.resolve_unqualified_callable(&name).unwrap_or_else(|| {
+                    self.push_lowering_diagnostic(
+                        DiagnosticCode::UnknownFunction,
+                        call_span,
+                        "hir.function_not_found",
+                        &[("name", name.to_string())],
+                    );
+                    CallableId(u32::MAX)
+                })
+            }
+            other => {
+                let _ = self.lower_expr(other, call_span);
+                self.push_lowering_error(call_span, "hir.dynamic_callee_unsupported", &[]);
+                CallableId(u32::MAX)
+            }
+        };
+        self.check_call_argument_enum_qualifiers(callee_id, &raw_args, call_span);
+        self.retype_call_arguments(callee_id, &mut lowered_args);
+        HirExpr {
+            kind: HirExprKind::Call {
+                callee: callee_id,
+                args: lowered_args,
+            },
+            ty: self
+                .symbols
+                .callable_return(callee_id)
+                .map(|id| TypeRef { id })
+                .unwrap_or_else(|| unknown_ref(self.types)),
+            span: call_span,
+        }
+    }
+
+    fn lower_qualified_call_expr(
+        &mut self,
+        module: String,
+        function: String,
+        args: Vec<ExprAst>,
+        span: Span,
+    ) -> HirExpr {
+        let raw_args = args.clone();
+        let mut lowered_args: Vec<_> = args
+            .into_iter()
+            .map(|arg| self.lower_expr(arg, span))
+            .collect();
+        // The module is explicit data on the node, not inferred from a
+        // bare name, so resolution mangles directly and looks the
+        // mangled name up -- it does not go through
+        // resolve_unqualified_callable, which is for the contextual
+        // same-module case plain Call uses.
+        let mangled = crate::module_loader::mangle_symbol(&module, &function);
+        let callee_id = self.symbols.lookup_callable(&mangled).unwrap_or_else(|| {
+            self.push_lowering_diagnostic(
+                DiagnosticCode::UnknownFunction,
+                span,
+                "hir.qualified_function_not_found",
+                &[
+                    ("module", module.to_string()),
+                    ("function", function.to_string()),
+                ],
+            );
+            CallableId(u32::MAX)
+        });
+        // Visibility: a qualified cross-module call may target only a
+        // `public` function. The symbol resolved (mangling makes every
+        // module function findable), but privacy is enforced here: a
+        // non-public target is denied with a clear bilingual error
+        // rather than silently allowed.
+        if callee_id != CallableId(u32::MAX) && !self.symbols.is_public_callable(&mangled) {
+            self.push_lowering_error(
+                span,
+                "hir.qualified_function_private",
+                &[
+                    ("module", module.to_string()),
+                    ("function", function.to_string()),
+                ],
+            );
+        }
+        self.check_call_argument_enum_qualifiers(callee_id, &raw_args, span);
+        self.retype_call_arguments(callee_id, &mut lowered_args);
+        HirExpr {
+            kind: HirExprKind::Call {
+                callee: callee_id,
+                args: lowered_args,
+            },
+            ty: self
+                .symbols
+                .callable_return(callee_id)
+                .map(|id| TypeRef { id })
+                .unwrap_or_else(|| unknown_ref(self.types)),
+            span,
+        }
+    }
+
+    fn lower_index_expr(&mut self, base: Box<ExprAst>, index: Box<ExprAst>, span: Span) -> HirExpr {
+        let base = self.lower_expr(*base, span);
+        let index = self.lower_expr(*index, span);
+        let element_ty = match self.types.resolve(base.ty.id) {
+            TypeKind::Array { element, .. } => TypeRef { id: *element },
+            _ => i64_ref(self.types),
+        };
+        HirExpr {
+            kind: HirExprKind::Index {
+                base: Box::new(base),
+                index: Box::new(index),
+            },
+            ty: element_ty,
+            span,
+        }
+    }
+
+    fn lower_array_literal_expr(
+        &mut self,
+        elements: Vec<ExprAst>,
+        element_spans: Vec<Span>,
+        span: Span,
+    ) -> HirExpr {
+        let mut lowered: Vec<HirExpr> = elements
+            .into_iter()
+            .enumerate()
+            .map(|(index, element)| {
+                self.lower_expr(element, element_spans.get(index).copied().unwrap_or(span))
+            })
+            .collect();
+        let len = lowered.len();
+        // Rule A: a literal-polymorphic element takes the type of the
+        // others, so a leading one defers to the first non-literal
+        // integer element (the selection `semantic_gate` makes).
+        let element_id = match lowered.first() {
+            Some(first) if is_lpe(self.types, first) => {
+                lowered
+                    .iter()
+                    .find(|e| !is_lpe(self.types, e) && is_integer_ty(self.types, e.ty.id))
+                    .unwrap_or(first)
+                    .ty
+                    .id
+            }
+            Some(first) => first.ty.id,
+            None => self.types.primitive(PrimitiveType::I64),
+        };
+        for element in lowered.iter_mut() {
+            retype_to_expected(self.types, element, element_id);
+        }
+        let array_id = self.types.intern(TypeKind::Array {
+            element: element_id,
+            len,
+        });
+        HirExpr {
+            kind: HirExprKind::ArrayLiteral { elements: lowered },
+            ty: TypeRef { id: array_id },
+            span,
+        }
+    }
+
+    fn lower_enum_variant_expr(
+        &mut self,
+        enum_name: String,
+        variant: String,
+        span: Span,
+    ) -> HirExpr {
+        let tag = self.types.enum_variant_tag(&enum_name, &variant);
+
+        let tag = match tag {
+            Some(tag) => tag,
+            None => {
+                self.push_lowering_diagnostic(
+                    DiagnosticCode::UnknownEnumVariant,
+                    span,
+                    "hir.enum_variant_not_found",
+                    &[
+                        ("enum_name", enum_name.to_string()),
+                        ("variant", variant.to_string()),
+                    ],
+                );
+                0
+            }
+        };
+
+        let i64_id = self.types.primitive(PrimitiveType::I64);
+        HirExpr {
+            kind: HirExprKind::Literal(LiteralAst::Integer(tag)),
+            ty: TypeRef { id: i64_id },
+            span,
+        }
+    }
+
+    fn lower_result_ok_expr(&mut self, value: Box<ExprAst>, span: Span) -> HirExpr {
+        let value = self.lower_expr(*value, span);
+        HirExpr {
+            kind: HirExprKind::ResultOk {
+                value: Box::new(value),
+            },
+            ty: i64_ref(self.types),
+            span,
+        }
+    }
+
+    fn lower_result_err_expr(&mut self, value: Box<ExprAst>, span: Span) -> HirExpr {
+        let value = self.lower_expr(*value, span);
+        HirExpr {
+            kind: HirExprKind::ResultErr {
+                value: Box::new(value),
+            },
+            ty: i64_ref(self.types),
+            span,
+        }
+    }
+
+    fn lower_option_some_expr(&mut self, value: Box<ExprAst>, span: Span) -> HirExpr {
+        let value = self.lower_expr(*value, span);
+        HirExpr {
+            kind: HirExprKind::OptionSome {
+                value: Box::new(value),
+            },
+            ty: i64_ref(self.types),
+            span,
+        }
+    }
+
+    fn lower_field_expr(&mut self, base: Box<ExprAst>, field: String, span: Span) -> HirExpr {
+        let base = self.lower_expr(*base, span);
+        let struct_layout_id = match self.types.resolve(base.ty.id) {
+            TypeKind::Struct(lid) => Some(*lid),
+            _ => None,
+        };
+        let (field_index, field_ty) = if let Some(lid) = struct_layout_id {
+            match self.types.get_struct_layout(lid) {
+                Some(layout) => match layout.fields.iter().position(|f| f.name == field) {
+                    Some(idx) => (
+                        idx,
+                        TypeRef {
+                            id: layout.fields[idx].ty,
+                        },
+                    ),
+                    None => (0usize, unknown_ref(self.types)),
+                },
+                None => (0usize, unknown_ref(self.types)),
+            }
+        } else {
+            (0usize, unknown_ref(self.types))
+        };
+        HirExpr {
+            kind: HirExprKind::Field {
+                base: Box::new(base),
+                field_index,
+                field_name: field,
+            },
+            ty: field_ty,
+            span,
+        }
+    }
+
+    fn lower_cast_expr(&mut self, expr: Box<ExprAst>, target: TypeAst, span: Span) -> HirExpr {
+        let lowered = self.lower_expr(*expr, span);
+        let target = self.lower_type(target);
+        HirExpr {
+            kind: HirExprKind::Cast {
+                expr: Box::new(lowered),
+                target,
+            },
+            ty: target,
+            span,
+        }
+    }
+
+    fn lower_spawn_expr(&mut self, actor_name: String, args: Vec<ExprAst>, span: Span) -> HirExpr {
+        // Copy the exact CallableId the pre-pass assigned to the actor's
+        // lowered function `__actor_<name>`; never allocate one here.
+        let actor_symbol = format!("__actor_{actor_name}");
+        let actor_callable = self
+            .resolve_unqualified_callable(&actor_symbol)
+            .unwrap_or_else(|| {
+                self.push_lowering_diagnostic(
+                    DiagnosticCode::UnknownFunction,
+                    span,
+                    "hir.actor_not_defined",
+                    &[("actor_name", actor_name.to_string())],
+                );
+                CallableId(u32::MAX)
+            });
+        let lowered_args: Vec<_> = args
+            .into_iter()
+            .map(|arg| self.lower_expr(arg, span))
+            .collect();
+        HirExpr {
+            kind: HirExprKind::Spawn {
+                actor_name,
+                actor_callable,
+                args: lowered_args,
+            },
+            ty: unit_ref(self.types),
+            span,
+        }
+    }
+
+    fn lower_channel_create_expr(&mut self, capacity: Box<ExprAst>, span: Span) -> HirExpr {
+        let lowered = self.lower_expr(*capacity, span);
+        HirExpr {
+            kind: HirExprKind::ChannelCreate {
+                capacity: Box::new(lowered),
+            },
+            // Channel::baru returns an i64 handle.
+            ty: i64_ref(self.types),
+            span,
+        }
+    }
+
+    fn lower_channel_send_expr(
+        &mut self,
+        channel_name: String,
+        value: Box<ExprAst>,
+        span: Span,
+    ) -> HirExpr {
+        let channel = self.lower_channel_ref(&channel_name, span);
+        let lowered = self.lower_expr(*value, span);
+        HirExpr {
+            kind: HirExprKind::ChannelSend {
+                channel: Box::new(channel),
+                value: Box::new(lowered),
+            },
+            ty: unit_ref(self.types),
+            span,
+        }
+    }
+
+    fn lower_channel_try_send_expr(
+        &mut self,
+        channel_name: String,
+        value: Box<ExprAst>,
+        span: Span,
+    ) -> HirExpr {
+        let lowered = self.lower_expr(*value, span);
+        HirExpr {
+            kind: HirExprKind::ChannelTrySend {
+                channel_name,
+                value: Box::new(lowered),
+            },
+            ty: bool_ref(self.types),
+            span,
         }
     }
 }
