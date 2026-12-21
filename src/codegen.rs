@@ -728,6 +728,7 @@ fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
 //   - Expressions (Literal, Local, Call, Binary, Unary, Cast)
 //   - Extern function declarations
 // =========================================================================
+
 impl<'ctx> LlvmCompiler<'ctx> {
     /// Emit a HIR function definition into the LLVM module.
     /// If `ty` is a struct, rebuild its LLVM struct type from the registry layout.
