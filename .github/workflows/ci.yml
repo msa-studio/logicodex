@@ -390,3 +390,15 @@ jobs:
           path: fuzz/artifacts/**
           retention-days: 14
           if-no-files-found: ignore
+
+  size-report:
+    name: Size report (advisory)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate MOD-13 size report
+        run: python3 -B scripts/dev/size_report.py
