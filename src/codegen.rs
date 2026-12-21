@@ -30,9 +30,9 @@ mod functions;
 mod statements;
 mod types;
 
-use context::LlvmCompiler;
+pub use context::LlvmCompiler;
 use abi::FieldValueAsWorking;
-use types::wrap_width_int_type;
+pub use types::wrap_width_int_type;
 
 #[derive(Debug, Clone)]
 pub struct MemoryIntegrityPlan {
