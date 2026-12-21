@@ -94,7 +94,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Select the compilation target (drives the runtime failure action).
-    pub fn with_target(mut self, target: CompilationTarget) -> Self {
+    pub(super) fn with_target(mut self, target: CompilationTarget) -> Self {
         self.target = target;
         self
     }
@@ -107,7 +107,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Attach the frozen callable metadata carried by `LoweredModule`.
-    pub fn with_callable_signatures(
+    pub(super) fn with_callable_signatures(
         mut self,
         signatures: HashMap<crate::types::CallableId, crate::hir::HirCallableSignature>,
     ) -> Self {
