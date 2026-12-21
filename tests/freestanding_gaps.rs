@@ -389,7 +389,13 @@ fn g11_exception_handlers_count() {
 
 #[test]
 fn g12_mmio_codegen_exists() {
-    let codegen = include_str!("../src/codegen.rs");
+    let codegen = concat!(
+        include_str!("../src/codegen.rs"),
+        include_str!("../src/codegen/context.rs"),
+        include_str!("../src/codegen/expressions.rs"),
+        include_str!("../src/codegen/memory.rs"),
+        include_str!("../src/codegen/statements.rs"),
+    );
     assert!(
         codegen.contains("emit_hardware_zone"),
         "G12: emit_hardware_zone() missing"
