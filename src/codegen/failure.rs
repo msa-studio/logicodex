@@ -102,46 +102,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     pub(super) fn text_capacity_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
-        self.host_failure_fn(RuntimeFailure::TextCapacityExceeded)
+        self.text_failure_fn(RuntimeFailure::TextCapacityExceeded)
     }
 
-    /// The failure function for `failure` on the compiler's own target triple.
-    pub(super) fn host_failure_fn(
+    pub(super) fn text_failure_fn(
         &mut self,
         failure: RuntimeFailure,
     ) -> Result<FunctionValue<'ctx>> {
         let triple = inkwell::targets::TargetMachine::get_default_triple();
         let triple = triple.as_str().to_string_lossy().into_owned();
         self.runtime_failure_fn_for(failure, &triple)
-    }
-
-    /// Continue only when `ok`; otherwise take the runtime failure action.
-    pub(super) fn emit_runtime_guard(
-        &mut self,
-        ok: IntValue<'ctx>,
-        failure: RuntimeFailure,
-        func: FunctionValue<'ctx>,
-        label: &str,
-    ) -> Result<()> {
-        let failure_fn = self.host_failure_fn(failure)?;
-        let ok_bb = self
-            .context
-            .append_basic_block(func, &format!("{label}_ok"));
-        let fail_bb = self
-            .context
-            .append_basic_block(func, &format!("{label}_fail"));
-        self.builder
-            .build_conditional_branch(ok, ok_bb, fail_bb)
-            .context("runtime guard branch")?;
-        self.builder.position_at_end(fail_bb);
-        self.builder
-            .build_call(failure_fn, &[], "")
-            .context("runtime guard failure call")?;
-        self.builder
-            .build_unreachable()
-            .context("runtime guard failure unreachable")?;
-        self.builder.position_at_end(ok_bb);
-        Ok(())
     }
 
     pub(super) fn runtime_failure_fn_for(

@@ -266,12 +266,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .builder
                 .build_int_compare(IntPredicate::NE, r, self.i64_type.const_zero(), "nonzero")
                 .context("divisor check")?;
-            self.emit_runtime_guard(
-                nonzero,
-                RuntimeFailure::IntegerDivideByZero,
-                func,
-                "div_guard",
-            )?;
+            self.emit_integer_guard(nonzero, RuntimeFailure::IntegerDivideByZero, func)?;
         }
         if unsigned {
             return if remainder {
@@ -361,12 +356,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     "count_non_negative",
                 )
                 .context("shift count check")?;
-            self.emit_runtime_guard(
-                non_negative,
-                RuntimeFailure::ShiftCountNegative,
-                func,
-                "shift_guard",
-            )?;
+            self.emit_integer_guard(non_negative, RuntimeFailure::ShiftCountNegative, func)?;
         }
         let over = self
             .builder
@@ -396,6 +386,31 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .build_select(over, self.i64_type.const_zero(), shifted, "shift_result")
             .context("over-width shift")?
             .into_int_value())
+    }
+
+    /// Continue only when `ok`; otherwise take the runtime failure action.
+    fn emit_integer_guard(
+        &mut self,
+        ok: IntValue<'ctx>,
+        failure: RuntimeFailure,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        // `text_failure_fn` builds the failure function for any `RuntimeFailure`.
+        let failure_fn = self.text_failure_fn(failure)?;
+        let ok_bb = self.context.append_basic_block(func, "int_guard_ok");
+        let fail_bb = self.context.append_basic_block(func, "int_guard_fail");
+        self.builder
+            .build_conditional_branch(ok, ok_bb, fail_bb)
+            .context("integer guard branch")?;
+        self.builder.position_at_end(fail_bb);
+        self.builder
+            .build_call(failure_fn, &[], "")
+            .context("integer guard failure call")?;
+        self.builder
+            .build_unreachable()
+            .context("integer guard failure unreachable")?;
+        self.builder.position_at_end(ok_bb);
+        Ok(())
     }
 
     fn int_width(&self, ty: crate::types::TypeRef) -> u32 {
