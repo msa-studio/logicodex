@@ -7,6 +7,8 @@
 
 ### Fixed
 
+- LEX-HF-4 (`OD-LEX-HF4-01`), compatibility delta, not equivalence. `print` now rejects `F32`, `F64`, structs, arrays, generic enums, generic-layout `Option`/`Result` and `Unit`, and `==`/`!=` reject the same types except floats (`UnsupportedConstruct`, `semantic_gate.print_type_unsupported`, `semantic_gate.equality_type_unsupported`). These printed or compared addresses or raw bits. Programs using them may have been accepted before.
+
 - LEX-HF-3 (`OD-LEX-HF3-FORMS-01`, `OD-LEX-HF3-SPAN-ENUM-01`, `OD-LEX-HF3-IMPORTED-ENUM-01`), compatibility delta, not equivalence. Forms the compiler does not lower now fail closed instead of being silently dropped or defaulted: `[]T`, `Buffer<T>` and opaque types and unsupported in-block declarations (`UnsupportedConstruct`, `hir.unsupported_type`, `hir.construct_not_supported_in_block`), and `compile` of a top-level `service` (`cli.service_runtime_unavailable`; `check` is unchanged). Unsupported payloads on plain or unknown enums, and generic enum payloads and match bindings in imported modules, are rejected with existing diagnostics (`hir.generic_variant_payload_arity`, `hir.enum_variant_not_found`). Programs using these forms may have been accepted before.
 
 - LEX-HF-2 successor MOD-BC baseline, compatibility delta, not equivalence. Six `ir` records changed under S-1 to S-6; all remained `OK` with exit code 0, and no `run` or `check` record changed.
