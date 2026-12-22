@@ -25,10 +25,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
         match stmt {
             HirStmt::Let { local, ty, value } => {
                 let alloca_ty = self.hir_type_to_llvm(*ty)?;
-                let alloca = self
-                    .builder
-                    .build_alloca(alloca_ty, &format!("local_{}", local.0))
-                    .context("failed to allocate local")?;
+                let name = format!("local_{}", local.0);
+                // Inside a loop an in-place alloca would grow the stack every turn.
+                let alloca = if self.loop_targets.is_empty() {
+                    self.builder
+                        .build_alloca(alloca_ty, &name)
+                        .context("failed to allocate local")?
+                } else {
+                    self.create_entry_alloca_typed(func, &name, alloca_ty)
+                };
 
                 if let Some(capacity) = self.text_capacity_of(ty.id) {
                     let storage =
