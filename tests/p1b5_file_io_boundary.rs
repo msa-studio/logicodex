@@ -113,7 +113,7 @@ function main() -> I64 begin
     return 1;
 end
 "#,
-        "code: TypeMismatch",
+        "code: UnsupportedConstruct",
     );
 }
 
