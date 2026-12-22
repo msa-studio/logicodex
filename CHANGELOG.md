@@ -9,6 +9,8 @@
 
 - LEX-HF-1 (`OD-LEX-BC-02` section 2.2), compatibility delta, not equivalence. DF-8: `Unit` values are now stored and loaded at their one-byte slot width. DF-1: comparisons, `/`, `%` and `>>` on unsigned operands now use unsigned instructions, and `print` of a `U64` calls the new runtime symbol `logicodex_print_u64`. This amends OUT-1 ("existing integer printing unchanged") for `U64` values at or above 2^63 only.
 
+- LEX-HF-1R (`OD-LEX-HF2-ENTRY-01`), compatibility delta, not equivalence. The successor MOD-BC baseline records exactly one `ir` change in `tests/fixtures/v2/bitwise.ldx`: `U32` right shift changed from `ashr` to `lshr` under DF-1. No run/check result changed; the baseline harness remains pinned.
+
 - DOC-1 A-DOC1-2 refreshes the exact Linux LLVM pin from the obsolete apt.llvm.org patch to the currently served LLVM 23.1.8 across CI/release checks, hygiene expectations, cache keys and current-toolchain docs; MacPorts `llvm-23` remains at 23.1.6 as accepted residual R-TC-1.
 
 ### Added

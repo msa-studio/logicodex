@@ -1,0 +1,24 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-HF-1",
+  "owner_decision": "OD-LEX-HF2-ENTRY-01",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_main_commit": "06516d0d871ef3399e2ed884b64a3ba29edea904",
+  "hotfix_merge_commit": "72b8f97c3051b5bd15d35e4037a1e15949873cd0",
+  "unchanged_members_read_from_commit": "06516d0d871ef3399e2ed884b64a3ba29edea904",
+  "changed_members": ["records.jsonl", "digest.json"],
+  "changed_record_count": 1,
+  "changed_record": {
+    "lane": "ir",
+    "path": "tests/fixtures/v2/bitwise.ldx",
+    "command_variant": "default",
+    "target": "native",
+    "cause": "DF-1: ashr became lshr for a U32 right shift",
+    "old_line_sha256": "eaa7d637ef699c1f4c7cd45e788f3dd76d74397795861cf6c1f85079ac8ac565",
+    "new_line_sha256": "91226519e637bb14a050dae08380e9d99633e8a0489e781cf72ddc281d84d7d9"
+  },
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "f16624f6b0e0e57ac744f46f4b79b590a15358390870d5c165768e9ad0caae25"
+}
