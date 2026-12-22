@@ -801,6 +801,21 @@
       ],
       "class": "U"
     },
+    "semantic_gate.print_type_unsupported": {
+      "en": "Error: `print` does not support type {type} yet",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.equality_type_unsupported": {
+      "en": "Error: `{operator}` does not support type {type} yet; compare the fields or elements instead",
+      "params": [
+        "operator",
+        "type"
+      ],
+      "class": "U"
+    },
     "hir.channel_message_type_unsupported": {
       "en": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
       "params": [

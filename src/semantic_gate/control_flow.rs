@@ -440,9 +440,13 @@ impl SemanticContext {
             }
             HirExprKind::Local(local) => self.check_affine_read(*local, expr.span),
             HirExprKind::Binary { left, op, right } => {
+                let before = self.diagnostics.len();
                 self.check_expression(left, signatures);
                 self.check_expression(right, signatures);
                 self.check_binary_operator(op, left, right, expr.span);
+                if self.diagnostics.len() == before {
+                    self.check_equality_operand_types(op, left, right, expr.span);
+                }
             }
             HirExprKind::Unary { op, expr: operand } => {
                 self.check_expression(operand, signatures);
@@ -477,6 +481,7 @@ impl SemanticContext {
                 self.check_array_literal(expr, signatures);
             }
             HirExprKind::Call { callee, args } => {
+                let before = self.diagnostics.len();
                 for arg in args {
                     self.check_expression(arg, signatures);
                 }
@@ -575,7 +580,12 @@ impl SemanticContext {
 
                 if callable.kind == HirCallableKind::Builtin {
                     match name.as_str() {
-                        "print" => self.check_print_owned_text_target(args, expr.span),
+                        "print" => {
+                            self.check_print_owned_text_target(args, expr.span);
+                            if self.diagnostics.len() == before {
+                                self.check_print_argument_types(args);
+                            }
+                        }
                         name if text_intrinsic_spec(name).is_some() => {
                             self.check_text_intrinsic(name, args, expr.span)
                         }
