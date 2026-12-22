@@ -196,6 +196,9 @@ impl SemanticContext {
                 } else {
                     // NU-3: operands (and a shift count) share one integer type.
                     self.check_integer_operands_match(left, right, span);
+                    if matches!(op, BinaryOpAst::ShiftLeft | BinaryOpAst::ShiftRight) {
+                        self.check_literal_shift_count(left_ty, right_ty, right);
+                    }
                 }
             }
             BinaryOpAst::Lt | BinaryOpAst::Lte | BinaryOpAst::Gt | BinaryOpAst::Gte => {
@@ -236,6 +239,41 @@ impl SemanticContext {
                 }
             }
         }
+    }
+
+    /// S-4: a literal count must be in `0..width` of the shifted type. A count
+    /// that does not fit, or has another type, is already reported elsewhere.
+    fn check_literal_shift_count(
+        &mut self,
+        left_ty: crate::types::TypeId,
+        right_ty: crate::types::TypeId,
+        right: &HirExpr,
+    ) {
+        let Some(count) = right.integer_literal() else {
+            return;
+        };
+        let same_type =
+            self.is_literal_polymorphic(right) || self.types.is_equivalent(left_ty, right_ty);
+        let Some(bits) = (match self.types.resolve(left_ty) {
+            crate::types::TypeKind::Primitive(prim) => prim.int_bits(),
+            _ => None,
+        }) else {
+            return;
+        };
+        let max = i128::from(bits) - 1;
+        if !same_type || !self.integer_literal_fits(count, left_ty) || (0..=max).contains(&count) {
+            return;
+        }
+        self.push_error(
+            DiagnosticCode::LiteralOutOfRange,
+            right.span,
+            "semantic_gate.shift_count_out_of_range",
+            &[
+                ("count", count.to_string()),
+                ("type", self.type_label(left_ty)),
+                ("max", max.to_string()),
+            ],
+        );
     }
 
     /// NU-6: `+ - * /` and the six comparisons accept two operands of the same

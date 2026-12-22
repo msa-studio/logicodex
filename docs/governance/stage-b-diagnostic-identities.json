@@ -222,6 +222,18 @@
    "trigger": "source",
    "test": "source_runtime_failure_unavailable_on_target",
    "runtime_id": null
+  },
+  {
+   "code": "IntegerDivideByZero",
+   "trigger": "source",
+   "test": "source_integer_divide_by_zero",
+   "runtime_id": 1006
+  },
+  {
+   "code": "ShiftCountNegative",
+   "trigger": "source",
+   "test": "source_shift_count_negative",
+   "runtime_id": 1007
   }
  ],
  "runtime_ids": [
@@ -249,6 +261,16 @@
    "id": 1005,
    "code": "TextInvalidByte",
    "constant": "TEXT_INVALID_BYTE_RUNTIME_ID"
+  },
+  {
+   "id": 1006,
+   "code": "IntegerDivideByZero",
+   "constant": "INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID"
+  },
+  {
+   "id": 1007,
+   "code": "ShiftCountNegative",
+   "constant": "SHIFT_COUNT_NEGATIVE_RUNTIME_ID"
   }
  ],
  "builtin_types": [
@@ -413,6 +435,16 @@
   {
    "type": "DiagnosticCode",
    "item": "TEXT_INVALID_BYTE_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "SHIFT_COUNT_NEGATIVE_RUNTIME_ID",
    "kind": "const"
   },
   {

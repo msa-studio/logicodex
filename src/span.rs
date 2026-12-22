@@ -251,6 +251,10 @@ pub enum DiagnosticCode {
     /// Stage B A26b2-1 Q26B2-8: an operation needs a runtime failure action
     /// that the selected target class does not define (LG-006).
     RuntimeFailureUnavailableOnTarget,
+    /// LEX-HF-2 S-2: runtime integer `/` or `%` by zero.
+    IntegerDivideByZero,
+    /// LEX-HF-2 S-4: runtime shift by a negative count.
+    ShiftCountNegative,
 }
 
 impl DiagnosticCode {
@@ -263,6 +267,8 @@ impl DiagnosticCode {
             Self::TextRangeOutOfBounds => Some(Self::TEXT_RANGE_OUT_OF_BOUNDS_RUNTIME_ID),
             Self::TextScalarBoundary => Some(Self::TEXT_SCALAR_BOUNDARY_RUNTIME_ID),
             Self::TextInvalidByte => Some(Self::TEXT_INVALID_BYTE_RUNTIME_ID),
+            Self::IntegerDivideByZero => Some(Self::INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID),
+            Self::ShiftCountNegative => Some(Self::SHIFT_COUNT_NEGATIVE_RUNTIME_ID),
             _ => None,
         }
     }
@@ -281,6 +287,12 @@ impl DiagnosticCode {
 
     /// Reserved runtime identity for `TextInvalidByte`. Never reuse or renumber.
     pub const TEXT_INVALID_BYTE_RUNTIME_ID: u32 = 1005;
+
+    /// Reserved runtime identity for `IntegerDivideByZero`. Never reuse or renumber.
+    pub const INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID: u32 = 1006;
+
+    /// Reserved runtime identity for `ShiftCountNegative`. Never reuse or renumber.
+    pub const SHIFT_COUNT_NEGATIVE_RUNTIME_ID: u32 = 1007;
 }
 
 #[derive(Clone, PartialEq, Eq)]

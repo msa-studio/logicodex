@@ -84,6 +84,7 @@
     "semantic_gate.return_requires_value": "Ralat: Pulangan memerlukan nilai jenis {expected}",
     "semantic_gate.return_type_mismatch": "Ralat: Jenis pulangan tidak sepadan: dijangka {expected}, diterima {actual}",
     "semantic_gate.return_type_unknown": "Ralat: Jenis pulangan tidak diketahui",
+    "semantic_gate.shift_count_out_of_range": "Ralat: Bilangan anjakan {count} di luar julat jenis {type}; julat yang dibenarkan ialah 0 hingga {max}",
     "semantic_gate.struct_field_duplicate": "Ralat: Medan struct `{field}` diisytihar lebih daripada sekali dalam `{struct}`",
     "semantic_gate.struct_field_never": "Ralat: Medan struct `{struct}.{field}` menggunakan jenis Never yang tiada layout nilai",
     "semantic_gate.struct_field_not_found": "Ralat: Medan struct `{field}` tidak ditemui pada {base}",

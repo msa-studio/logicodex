@@ -239,3 +239,184 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(extended)
     }
 }
+
+impl<'ctx> LlvmCompiler<'ctx> {
+    /// S-2 and S-3 on working values. A literal divisor needs no guard: the gate
+    /// rejects zero, and `-1` is lowered without a division.
+    pub(super) fn emit_int_div_rem(
+        &mut self,
+        remainder: bool,
+        unsigned: bool,
+        l: IntValue<'ctx>,
+        r: IntValue<'ctx>,
+        divisor: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let literal = divisor.integer_literal();
+        if !unsigned && literal == Some(-1) {
+            return if remainder {
+                Ok(self.i64_type.const_zero())
+            } else {
+                self.builder.build_int_neg(l, "divneg").context("div by -1")
+            };
+        }
+        let guarded = !matches!(literal, Some(value) if value != 0);
+        if guarded {
+            let nonzero = self
+                .builder
+                .build_int_compare(IntPredicate::NE, r, self.i64_type.const_zero(), "nonzero")
+                .context("divisor check")?;
+            self.emit_integer_guard(nonzero, RuntimeFailure::IntegerDivideByZero, func)?;
+        }
+        if unsigned {
+            return if remainder {
+                self.builder.build_int_unsigned_rem(l, r, "modtmp")
+            } else {
+                self.builder.build_int_unsigned_div(l, r, "divtmp")
+            }
+            .context("unsigned div/rem");
+        }
+        // `sdiv`/`srem` must never see `MIN / -1`, so a runtime `-1` divides by 1.
+        let (r, minus_one) = if guarded {
+            let minus_one = self
+                .builder
+                .build_int_compare(
+                    IntPredicate::EQ,
+                    r,
+                    self.i64_type.const_all_ones(),
+                    "is_minus_one",
+                )
+                .context("divisor -1 check")?;
+            let safe = self
+                .builder
+                .build_select(minus_one, self.i64_type.const_int(1, false), r, "divisor")
+                .context("safe divisor")?
+                .into_int_value();
+            (safe, Some(minus_one))
+        } else {
+            (r, None)
+        };
+        if remainder {
+            // `x % 1` is already the required 0.
+            return self
+                .builder
+                .build_int_signed_rem(l, r, "modtmp")
+                .context("mod");
+        }
+        let quotient = self
+            .builder
+            .build_int_signed_div(l, r, "divtmp")
+            .context("div")?;
+        match minus_one {
+            Some(minus_one) => {
+                let negated = self.builder.build_int_neg(l, "divneg")?;
+                Ok(self
+                    .builder
+                    .build_select(minus_one, negated, quotient, "quotient")
+                    .context("wrapped quotient")?
+                    .into_int_value())
+            }
+            None => Ok(quotient),
+        }
+    }
+
+    /// S-4 on working values: a literal count in `0..width` is a plain shift; a
+    /// runtime count fails when negative and saturates at the type width.
+    pub(super) fn emit_int_shift(
+        &mut self,
+        left_shift: bool,
+        value: IntValue<'ctx>,
+        count: IntValue<'ctx>,
+        ty: crate::types::TypeRef,
+        count_expr: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let width = self.int_width(ty);
+        let signed = !self.is_unsigned_type(ty);
+        let shift = |compiler: &Self, amount| {
+            if left_shift {
+                compiler.builder.build_left_shift(value, amount, "shltmp")
+            } else {
+                compiler
+                    .builder
+                    .build_right_shift(value, amount, signed, "shrtmp")
+            }
+            .context("shift")
+        };
+        if matches!(count_expr.integer_literal(), Some(n) if (0..i128::from(width)).contains(&n)) {
+            return shift(self, count);
+        }
+        if !self.is_unsigned_type(count_expr.ty) {
+            let non_negative = self
+                .builder
+                .build_int_compare(
+                    IntPredicate::SGE,
+                    count,
+                    self.i64_type.const_zero(),
+                    "count_non_negative",
+                )
+                .context("shift count check")?;
+            self.emit_integer_guard(non_negative, RuntimeFailure::ShiftCountNegative, func)?;
+        }
+        let over = self
+            .builder
+            .build_int_compare(
+                IntPredicate::UGE,
+                count,
+                self.i64_type.const_int(width.into(), false),
+                "count_over",
+            )
+            .context("shift width check")?;
+        // A signed right shift saturates to the sign fill; the others to 0.
+        let sign_fill = signed && !left_shift;
+        let saturated = self
+            .i64_type
+            .const_int(if sign_fill { 63 } else { 0 }, false);
+        let amount = self
+            .builder
+            .build_select(over, saturated, count, "shift_amount")
+            .context("safe shift count")?
+            .into_int_value();
+        let shifted = shift(self, amount)?;
+        if sign_fill {
+            return Ok(shifted);
+        }
+        Ok(self
+            .builder
+            .build_select(over, self.i64_type.const_zero(), shifted, "shift_result")
+            .context("over-width shift")?
+            .into_int_value())
+    }
+
+    /// Continue only when `ok`; otherwise take the runtime failure action.
+    fn emit_integer_guard(
+        &mut self,
+        ok: IntValue<'ctx>,
+        failure: RuntimeFailure,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        // `text_failure_fn` builds the failure function for any `RuntimeFailure`.
+        let failure_fn = self.text_failure_fn(failure)?;
+        let ok_bb = self.context.append_basic_block(func, "int_guard_ok");
+        let fail_bb = self.context.append_basic_block(func, "int_guard_fail");
+        self.builder
+            .build_conditional_branch(ok, ok_bb, fail_bb)
+            .context("integer guard branch")?;
+        self.builder.position_at_end(fail_bb);
+        self.builder
+            .build_call(failure_fn, &[], "")
+            .context("integer guard failure call")?;
+        self.builder
+            .build_unreachable()
+            .context("integer guard failure unreachable")?;
+        self.builder.position_at_end(ok_bb);
+        Ok(())
+    }
+
+    fn int_width(&self, ty: crate::types::TypeRef) -> u32 {
+        match self.types.as_ref().map(|types| types.resolve(ty.id)) {
+            Some(TypeKind::Primitive(prim)) => prim.int_bits().map_or(64, u32::from),
+            _ => 64,
+        }
+    }
+}

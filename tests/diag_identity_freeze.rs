@@ -37,7 +37,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 36] = [
+const ALL: [DiagnosticCode; 38] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -74,6 +74,8 @@ const ALL: [DiagnosticCode; 36] = [
     DiagnosticCode::InvalidCast,
     DiagnosticCode::UnsupportedConstruct,
     DiagnosticCode::RuntimeFailureUnavailableOnTarget,
+    DiagnosticCode::IntegerDivideByZero,
+    DiagnosticCode::ShiftCountNegative,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -114,7 +116,9 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::LiteralOutOfRange
         | D::InvalidCast
         | D::UnsupportedConstruct
-        | D::RuntimeFailureUnavailableOnTarget => ALL.len(),
+        | D::RuntimeFailureUnavailableOnTarget
+        | D::IntegerDivideByZero
+        | D::ShiftCountNegative => ALL.len(),
     }
 }
 
@@ -131,7 +135,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 36);
+    assert_eq!(exhaustive_guard(ALL[0]), 38);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -530,6 +534,22 @@ fn source_text_invalid_byte() {
 }
 
 #[test]
+fn source_integer_divide_by_zero() {
+    runs_with_runtime_id(
+        &main_fn("    let z: I64 = 0;\n    return 1 / z;"),
+        DiagnosticCode::IntegerDivideByZero,
+    );
+}
+
+#[test]
+fn source_shift_count_negative() {
+    runs_with_runtime_id(
+        &main_fn("    let n: I64 = 0 - 1;\n    return 1 << n;"),
+        DiagnosticCode::ShiftCountNegative,
+    );
+}
+
+#[test]
 fn source_generic_type_not_inferred() {
     check_rejects(
         &format!(
@@ -714,6 +734,16 @@ fn runtime_ids_are_exact_and_never_reused() {
             DiagnosticCode::TextInvalidByte,
             DiagnosticCode::TEXT_INVALID_BYTE_RUNTIME_ID,
         ),
+        (
+            1006,
+            DiagnosticCode::IntegerDivideByZero,
+            DiagnosticCode::INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID,
+        ),
+        (
+            1007,
+            DiagnosticCode::ShiftCountNegative,
+            DiagnosticCode::SHIFT_COUNT_NEGATIVE_RUNTIME_ID,
+        ),
     ];
     let listed = registry["runtime_ids"].as_array().expect("runtime_ids");
     assert_eq!(listed.len(), expected.len());
@@ -866,6 +896,12 @@ fn exercise(entry: (&str, &str)) {
         ("DiagnosticCode", "TEXT_INVALID_BYTE_RUNTIME_ID") => {
             assert_eq!(DiagnosticCode::TEXT_INVALID_BYTE_RUNTIME_ID, 1005)
         }
+        ("DiagnosticCode", "INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID") => {
+            assert_eq!(DiagnosticCode::INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID, 1006)
+        }
+        ("DiagnosticCode", "SHIFT_COUNT_NEGATIVE_RUNTIME_ID") => {
+            assert_eq!(DiagnosticCode::SHIFT_COUNT_NEGATIVE_RUNTIME_ID, 1007)
+        }
         ("Severity", "Error") => assert_ne!(Severity::Error, Severity::Info),
         ("Severity", "Warning") => assert_ne!(Severity::Warning, Severity::Error),
         ("Severity", "Info") => assert_ne!(Severity::Info, Severity::Error),
@@ -908,6 +944,8 @@ const EXERCISED: &[(&str, &str)] = &[
     ("DiagnosticCode", "TEXT_RANGE_OUT_OF_BOUNDS_RUNTIME_ID"),
     ("DiagnosticCode", "TEXT_SCALAR_BOUNDARY_RUNTIME_ID"),
     ("DiagnosticCode", "TEXT_INVALID_BYTE_RUNTIME_ID"),
+    ("DiagnosticCode", "INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID"),
+    ("DiagnosticCode", "SHIFT_COUNT_NEGATIVE_RUNTIME_ID"),
     ("Severity", "Error"),
     ("Severity", "Warning"),
     ("Severity", "Info"),

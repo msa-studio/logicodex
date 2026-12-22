@@ -1,0 +1,24 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-HF-2",
+  "owner_decision": "OD-LEX-BC-02",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "233397a0f5e85aafb8121849986ab39c0486195b",
+  "hotfix_candidate_commit": "4bdefc176c4cebd48d09f6bf7bf7f25d6e88365e",
+  "hotfix_merge_commit": null,
+  "changed_members": ["records.jsonl", "digest.json"],
+  "changed_record_count": 6,
+  "changed_records": [
+    {"lane":"ir","path":"examples/01b_arithmetic.ldx","target":"native"},
+    {"lane":"ir","path":"examples/01c_boolean.ldx","target":"native"},
+    {"lane":"ir","path":"tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx","target":"native"},
+    {"lane":"ir","path":"tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx","target":"native"},
+    {"lane":"ir","path":"tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx","target":"wasm"},
+    {"lane":"ir","path":"tests/fixtures/v2/arithmetic.ldx","target":"native"}
+  ],
+  "unchanged_record_classes": ["run", "check"],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "149ab5d45ae442ae49c3e11f2e996cdfe471699bcb06e764e9d23b1a2c42d01d"
+}

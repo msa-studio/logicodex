@@ -529,6 +529,24 @@ pub struct HirExpr {
     pub span: Span,
 }
 
+impl HirExpr {
+    /// The value of an integer literal or a negated integer literal (`OD-LEX-BC-02` S-4).
+    pub(crate) fn integer_literal(&self) -> Option<i128> {
+        let plain = |expr: &HirExpr| match &expr.kind {
+            HirExprKind::Literal(LiteralAst::Integer(value)) => Some(i128::from(*value)),
+            HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => Some(*value),
+            _ => None,
+        };
+        match &self.kind {
+            HirExprKind::Unary {
+                op: UnaryOpAst::Negate,
+                expr,
+            } => plain(expr).map(|value| -value),
+            _ => plain(self),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum HirExprKind {
     Literal(LiteralAst),

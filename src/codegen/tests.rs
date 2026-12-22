@@ -72,6 +72,42 @@ fn wasm_failure_is_rejected() {
 }
 
 #[test]
+fn integer_failures_trap_off_hosted_linux_x86_64() {
+    for failure in [
+        RuntimeFailure::IntegerDivideByZero,
+        RuntimeFailure::ShiftCountNegative,
+    ] {
+        for (target, triple) in [
+            (CompilationTarget::Native, "aarch64-unknown-linux-gnu"),
+            (CompilationTarget::Native, "x86_64-apple-darwin"),
+            (CompilationTarget::Native, "x86_64-pc-windows-msvc"),
+            (CompilationTarget::Wasm, "x86_64-unknown-linux-gnu"),
+        ] {
+            assert_eq!(
+                runtime_failure_action(target, triple, failure).unwrap(),
+                IndexFailureAction::Trap,
+                "{failure:?} {triple}"
+            );
+            let context = Context::create();
+            let mut compiler = LlvmCompiler::new(&context, "hf2").with_target(target);
+            compiler.runtime_failure_fn_for(failure, triple).unwrap();
+            let ir = compiler.module.print_to_string().to_string();
+            assert!(ir.contains("llvm.trap"), "{ir}");
+            assert!(!ir.contains("syscall"), "{ir}");
+        }
+        assert_eq!(
+            runtime_failure_action(
+                CompilationTarget::Native,
+                "x86_64-unknown-linux-gnu",
+                failure
+            )
+            .unwrap(),
+            IndexFailureAction::LinuxX86_64Syscall
+        );
+    }
+}
+
+#[test]
 fn failure_function_is_cached() {
     let context = Context::create();
     let mut compiler =
