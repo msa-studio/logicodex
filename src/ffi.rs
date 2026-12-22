@@ -101,6 +101,7 @@ impl CapabilityPolicy {
         "logicodex_channel_try_send",
         "logicodex_channel_try_recv",
         "logicodex_print_i64",
+        "logicodex_print_u64",
         "logicodex_yield",
         "logicodex_sleep",
     ];

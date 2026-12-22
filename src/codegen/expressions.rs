@@ -140,24 +140,52 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 return result;
             }
         }
+        let unsigned = self.is_unsigned_type(left.ty);
+        let ordering = |signed_predicate, unsigned_predicate| {
+            if unsigned {
+                unsigned_predicate
+            } else {
+                signed_predicate
+            }
+        };
         let result = (match op {
             BinaryOpAst::Add => self.builder.build_int_add(l, r, "addtmp").context("add"),
             BinaryOpAst::Sub => self.builder.build_int_sub(l, r, "subtmp").context("sub"),
             BinaryOpAst::Mul => self.builder.build_int_mul(l, r, "multmp").context("mul"),
+            BinaryOpAst::Div if unsigned => self
+                .builder
+                .build_int_unsigned_div(l, r, "divtmp")
+                .context("div"),
             BinaryOpAst::Div => self
                 .builder
                 .build_int_signed_div(l, r, "divtmp")
                 .context("div"),
+            BinaryOpAst::Mod if unsigned => self
+                .builder
+                .build_int_unsigned_rem(l, r, "modtmp")
+                .context("mod"),
             BinaryOpAst::Mod => self
                 .builder
                 .build_int_signed_rem(l, r, "modtmp")
                 .context("mod"),
             BinaryOpAst::Eq => self.compare_to_i64(IntPredicate::EQ, l, r, "eqtmp"),
             BinaryOpAst::NotEq => self.compare_to_i64(IntPredicate::NE, l, r, "netmp"),
-            BinaryOpAst::Lt => self.compare_to_i64(IntPredicate::SLT, l, r, "lttmp"),
-            BinaryOpAst::Lte => self.compare_to_i64(IntPredicate::SLE, l, r, "letmp"),
-            BinaryOpAst::Gt => self.compare_to_i64(IntPredicate::SGT, l, r, "gttmp"),
-            BinaryOpAst::Gte => self.compare_to_i64(IntPredicate::SGE, l, r, "getmp"),
+            BinaryOpAst::Lt => {
+                let predicate = ordering(IntPredicate::SLT, IntPredicate::ULT);
+                self.compare_to_i64(predicate, l, r, "lttmp")
+            }
+            BinaryOpAst::Lte => {
+                let predicate = ordering(IntPredicate::SLE, IntPredicate::ULE);
+                self.compare_to_i64(predicate, l, r, "letmp")
+            }
+            BinaryOpAst::Gt => {
+                let predicate = ordering(IntPredicate::SGT, IntPredicate::UGT);
+                self.compare_to_i64(predicate, l, r, "gttmp")
+            }
+            BinaryOpAst::Gte => {
+                let predicate = ordering(IntPredicate::SGE, IntPredicate::UGE);
+                self.compare_to_i64(predicate, l, r, "getmp")
+            }
             BinaryOpAst::LogicalAnd => {
                 let lb = self.i64_to_bool(l, "andlhs")?;
                 let rb = self.i64_to_bool(r, "andrhs")?;
@@ -176,7 +204,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             BinaryOpAst::ShiftLeft => self.builder.build_left_shift(l, r, "shltmp").context("shl"),
             BinaryOpAst::ShiftRight => self
                 .builder
-                .build_right_shift(l, r, true, "shrtmp")
+                .build_right_shift(l, r, !unsigned, "shrtmp")
                 .context("shr"),
         })?;
         self.wrap_to_width(result, expr.ty)

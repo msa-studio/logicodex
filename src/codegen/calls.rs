@@ -38,8 +38,17 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     continue;
                 }
                 let val = self.emit_hir_expr(arg, func)?;
+                let print_fn = match self.types.as_ref().map(|t| t.resolve(arg.ty.id)) {
+                    Some(TypeKind::Primitive(PrimitiveType::U64)) => self.declare_runtime_func(
+                        "logicodex_print_u64",
+                        self.context
+                            .void_type()
+                            .fn_type(&[self.i64_type.into()], false),
+                    ),
+                    _ => self.print_fn,
+                };
                 self.builder
-                    .build_call(self.print_fn, &[val.into()], "printtmp")
+                    .build_call(print_fn, &[val.into()], "printtmp")
                     .context("failed to build print call")?;
                 last = val;
             }

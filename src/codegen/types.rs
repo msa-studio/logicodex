@@ -63,6 +63,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(Some(self.context.struct_type(&field_llvm, false)))
     }
 
+    /// Whether a HIR type is `U8..U64`, which selects the unsigned instructions.
+    pub(super) fn is_unsigned_type(&self, ty: crate::types::TypeRef) -> bool {
+        matches!(
+            self.types.as_ref().map(|t| t.resolve(ty.id)),
+            Some(TypeKind::Primitive(p)) if p.is_unsigned_int()
+        )
+    }
+
     /// Real LLVM integer type of an integer primitive (`I8..U64`).
     pub(super) fn int_llvm_type(&self, prim: PrimitiveType) -> Result<IntType<'ctx>> {
         let bits = prim
@@ -78,6 +86,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             TypeKind::Primitive(p) if p.int_bits().is_some_and(|b| b < 64) => Some(*p),
             // `F32` is stored as its 32-bit pattern, zero-extended like a `U32`.
             TypeKind::Primitive(PrimitiveType::F32) => Some(PrimitiveType::U32),
+            // `Unit` has a one-byte slot.
+            TypeKind::Primitive(PrimitiveType::Unit) => Some(PrimitiveType::U8),
             _ => None,
         }
     }
