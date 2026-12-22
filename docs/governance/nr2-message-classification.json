@@ -70,9 +70,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 530,
+  "total": 529,
   "U": 105,
-  "I": 425,
+  "I": 424,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -133,7 +133,7 @@
     "I": 11
    },
    "src/codegen/expressions.rs": {
-    "I": 61
+    "I": 60
    },
    "src/codegen/failure.rs": {
     "I": 2
@@ -719,7 +719,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 31,
+   "line": 33,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -733,7 +733,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 42,
+   "line": 47,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -747,7 +747,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 45,
+   "line": 50,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -761,7 +761,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 60,
+   "line": 65,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -775,7 +775,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 79,
+   "line": 84,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -789,7 +789,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 95,
+   "line": 100,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -803,7 +803,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 133,
+   "line": 138,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -817,7 +817,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 169,
+   "line": 174,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -831,7 +831,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 178,
+   "line": 183,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -845,7 +845,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 187,
+   "line": 192,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -859,7 +859,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 212,
+   "line": 217,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -873,7 +873,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 216,
+   "line": 221,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -887,7 +887,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 223,
+   "line": 228,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -901,7 +901,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 227,
+   "line": 232,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -915,7 +915,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 251,
+   "line": 256,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -929,7 +929,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 264,
+   "line": 269,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -943,7 +943,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 267,
+   "line": 272,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -957,7 +957,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 280,
+   "line": 285,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -971,7 +971,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 286,
+   "line": 291,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -985,7 +985,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 291,
+   "line": 296,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -999,7 +999,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 295,
+   "line": 300,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -1013,7 +1013,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 305,
+   "line": 310,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -1027,7 +1027,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 308,
+   "line": 313,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -1041,7 +1041,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 313,
+   "line": 318,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -1055,7 +1055,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 316,
+   "line": 321,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -1069,7 +1069,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 328,
+   "line": 333,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -1083,7 +1083,7 @@
   },
   {
    "file": "src/codegen/statements.rs",
-   "line": 333,
+   "line": 338,
    "anchor": {
     "file": "src/codegen/statements.rs",
     "function": "emit_hir_stmt",
@@ -2301,21 +2301,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 686,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_channel_recv",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "alloc recv out"
-   },
-   "text": "alloc recv out",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 689,
+   "line": 687,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_recv",
@@ -2329,7 +2315,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 693,
+   "line": 691,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_recv",
@@ -2343,7 +2329,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 721,
+   "line": 719,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_send",
@@ -2357,7 +2343,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 726,
+   "line": 724,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_send",
@@ -2371,7 +2357,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 751,
+   "line": 749,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_recv",
@@ -2385,7 +2371,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 756,
+   "line": 754,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_recv",
@@ -2399,7 +2385,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 772,
+   "line": 770,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_yield",
@@ -2413,7 +2399,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 795,
+   "line": 793,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_sleep",
@@ -2427,7 +2413,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 828,
+   "line": 826,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_timeout_recv",
@@ -2441,7 +2427,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 833,
+   "line": 831,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_timeout_recv",

@@ -680,10 +680,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             ),
         );
         let handle = self.emit_hir_expr(channel, func)?;
-        let out_slot = self
-            .builder
-            .build_alloca(self.i64_type, "recv_out")
-            .context("alloc recv out")?;
+        // Always in the entry block: a `while` condition is emitted before its loop.
+        let out_slot = self.create_entry_alloca(func, "recv_out");
         self.builder
             .build_call(recv_fn, &[handle.into(), out_slot.into()], "recv_call")
             .context("recv call")?;
