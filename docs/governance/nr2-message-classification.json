@@ -70,9 +70,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 508,
+  "total": 523,
   "U": 99,
-  "I": 409,
+  "I": 424,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -133,7 +133,7 @@
     "I": 11
    },
    "src/codegen/expressions.rs": {
-    "I": 62
+    "I": 61
    },
    "src/codegen/failure.rs": {
     "I": 2
@@ -145,7 +145,7 @@
     "I": 5
    },
    "src/codegen/numerics.rs": {
-    "I": 18
+    "I": 34
    },
    "src/codegen/text.rs": {
     "I": 119
@@ -175,7 +175,7 @@
  "sites": [
   {
    "file": "src/codegen/target/mod.rs",
-   "line": 147,
+   "line": 157,
    "anchor": {
     "file": "src/codegen/target/mod.rs",
     "function": "runtime_failure_action",
@@ -189,7 +189,7 @@
   },
   {
    "file": "src/codegen/target/mod.rs",
-   "line": 154,
+   "line": 164,
    "anchor": {
     "file": "src/codegen/target/mod.rs",
     "function": "runtime_failure_action",
@@ -203,7 +203,7 @@
   },
   {
    "file": "src/codegen/failure.rs",
-   "line": 70,
+   "line": 81,
    "anchor": {
     "file": "src/codegen/failure.rs",
     "function": "runtime_emergency_record",
@@ -1460,6 +1460,230 @@
    "key": "ice"
   },
   {
+   "file": "src/codegen/numerics.rs",
+   "line": 260,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "div by -1"
+   },
+   "text": "div by -1",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 268,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "divisor check"
+   },
+   "text": "divisor check",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 277,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "unsigned div/rem"
+   },
+   "text": "unsigned div/rem",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 289,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "divisor -1 check"
+   },
+   "text": "divisor -1 check",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 293,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "safe divisor"
+   },
+   "text": "safe divisor",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 304,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 3,
+    "text_anchor": "mod"
+   },
+   "text": "mod",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 309,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 7,
+    "text_anchor": "div"
+   },
+   "text": "div",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 316,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_div_rem",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "wrapped quotient"
+   },
+   "text": "wrapped quotient",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 344,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_shift",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "shift"
+   },
+   "text": "shift",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 358,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_shift",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "shift count check"
+   },
+   "text": "shift count check",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 369,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_shift",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "shift width check"
+   },
+   "text": "shift width check",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 378,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_shift",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "safe shift count"
+   },
+   "text": "safe shift count",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 387,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_int_shift",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "over-width shift"
+   },
+   "text": "over-width shift",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 404,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_integer_guard",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "integer guard branch"
+   },
+   "text": "integer guard branch",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 408,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_integer_guard",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "integer guard failure call"
+   },
+   "text": "integer guard failure call",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/numerics.rs",
+   "line": 411,
+   "anchor": {
+    "file": "src/codegen/numerics.rs",
+    "function": "emit_integer_guard",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "integer guard failure unreachable"
+   },
+   "text": "integer guard failure unreachable",
+   "class": "I",
+   "key": "ice"
+  },
+  {
    "file": "src/codegen/expressions.rs",
    "line": 94,
    "anchor": {
@@ -1517,7 +1741,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 152,
+   "line": 155,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_binary",
@@ -1531,7 +1755,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 153,
+   "line": 156,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_binary",
@@ -1545,7 +1769,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 154,
+   "line": 157,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_binary",
@@ -1559,63 +1783,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 158,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_binary",
-    "key": "ice",
-    "ordinal": 2,
-    "text_anchor": "div"
-   },
-   "text": "div",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 166,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_binary",
-    "key": "ice",
-    "ordinal": 2,
-    "text_anchor": "mod"
-   },
-   "text": "mod",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 192,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_binary",
-    "key": "ice",
-    "ordinal": 3,
-    "text_anchor": "and"
-   },
-   "text": "and",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 198,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_binary",
-    "key": "ice",
-    "ordinal": 3,
-    "text_anchor": "or"
-   },
-   "text": "or",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 201,
+   "line": 181,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_binary",
@@ -1629,7 +1797,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 202,
+   "line": 182,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_binary",
@@ -1643,7 +1811,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 203,
+   "line": 183,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_binary",
@@ -1657,35 +1825,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 204,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_binary",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "shl"
-   },
-   "text": "shl",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 208,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_binary",
-    "key": "ice",
-    "ordinal": 2,
-    "text_anchor": "shr"
-   },
-   "text": "shr",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 228,
+   "line": 249,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_unary",
@@ -1699,7 +1839,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 231,
+   "line": 252,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_unary",
@@ -1713,7 +1853,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 234,
+   "line": 255,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_unary",
@@ -1727,7 +1867,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 237,
+   "line": 258,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_unary",
@@ -1741,7 +1881,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 254,
+   "line": 275,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_result_ok",
@@ -1755,7 +1895,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 258,
+   "line": 279,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_result_ok",
@@ -1769,7 +1909,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 272,
+   "line": 293,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_result_err",
@@ -1783,7 +1923,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 286,
+   "line": 307,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_option_some",
@@ -1797,7 +1937,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 290,
+   "line": 311,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_option_some",
@@ -1811,7 +1951,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 311,
+   "line": 332,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_field",
@@ -1825,7 +1965,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 332,
+   "line": 353,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_field",
@@ -1839,7 +1979,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 336,
+   "line": 357,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_field",
@@ -1853,7 +1993,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 346,
+   "line": 367,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_field",
@@ -1867,7 +2007,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 351,
+   "line": 372,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_field",
@@ -1881,7 +2021,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 401,
+   "line": 422,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_spawn",
@@ -1895,7 +2035,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 417,
+   "line": 438,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_spawn",
@@ -1909,7 +2049,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 420,
+   "line": 441,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_spawn",
@@ -1923,7 +2063,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 472,
+   "line": 493,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -1937,7 +2077,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 479,
+   "line": 500,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -1951,7 +2091,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 483,
+   "line": 504,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -1965,7 +2105,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 504,
+   "line": 525,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -1979,7 +2119,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 515,
+   "line": 536,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -1993,7 +2133,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 520,
+   "line": 541,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -2007,7 +2147,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 525,
+   "line": 546,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -2021,7 +2161,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 528,
+   "line": 549,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -2035,7 +2175,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 548,
+   "line": 569,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -2049,7 +2189,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 552,
+   "line": 573,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -2063,7 +2203,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 560,
+   "line": 581,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_spawn_ctx_call",
@@ -2077,7 +2217,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 438,
+   "line": 459,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_spawn",
@@ -2091,7 +2231,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 445,
+   "line": 466,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_spawn",
@@ -2105,7 +2245,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 579,
+   "line": 600,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_join",
@@ -2119,7 +2259,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 586,
+   "line": 607,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_join",
@@ -2133,7 +2273,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 610,
+   "line": 631,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_create",
@@ -2147,7 +2287,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 636,
+   "line": 657,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_send",
@@ -2161,7 +2301,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 665,
+   "line": 686,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_recv",
@@ -2175,7 +2315,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 668,
+   "line": 689,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_recv",
@@ -2189,7 +2329,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 672,
+   "line": 693,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_recv",
@@ -2203,7 +2343,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 700,
+   "line": 721,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_send",
@@ -2217,7 +2357,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 705,
+   "line": 726,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_send",
@@ -2231,7 +2371,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 730,
+   "line": 751,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_recv",
@@ -2245,7 +2385,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 735,
+   "line": 756,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_try_recv",
@@ -2259,7 +2399,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 751,
+   "line": 772,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_yield",
@@ -2273,7 +2413,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 774,
+   "line": 795,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_sleep",
@@ -2287,7 +2427,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 807,
+   "line": 828,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_timeout_recv",
@@ -2301,7 +2441,7 @@
   },
   {
    "file": "src/codegen/expressions.rs",
-   "line": 812,
+   "line": 833,
    "anchor": {
     "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_timeout_recv",
@@ -2324,6 +2464,76 @@
     "text_anchor": "HirExprKind::ArrayLiteral { .. } => Err("
    },
    "text": "array literal outside a typed local initializer reached LLVM lowering; the semantic gate rejects it",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "line": 179,
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_hir_binary",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "short-circuit operators return above"
+   },
+   "text": "short-circuit operators return above",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "line": 203,
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_short_circuit",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "short circuit outside a block"
+   },
+   "text": "short circuit outside a block",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "line": 213,
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_short_circuit",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "short circuit branch"
+   },
+   "text": "short circuit branch",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "line": 223,
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_short_circuit",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "short circuit join"
+   },
+   "text": "short circuit join",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "line": 229,
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_short_circuit",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "short circuit phi"
+   },
+   "text": "short circuit phi",
    "class": "I",
    "key": "ice"
   },
@@ -3225,7 +3435,7 @@
   },
   {
    "file": "src/codegen/failure.rs",
-   "line": 139,
+   "line": 150,
    "anchor": {
     "file": "src/codegen/failure.rs",
     "function": "runtime_failure_fn_for",
