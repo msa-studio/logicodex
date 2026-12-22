@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use logicodex::ast::{MatchPattern, Program, Stmt};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
+use logicodex::messages::{render, ICE_HEADER_ID};
 use logicodex::parser::{CompilerPipeline, Parser};
 use logicodex::span::{Diagnostic, DiagnosticCode, Span};
 use logicodex::types::TypeRegistry;
@@ -15,14 +17,17 @@ use logicodex::types::TypeRegistry;
 const TYPE_KEY: &str = "hir.unsupported_type";
 const BLOCK_KEY: &str = "hir.construct_not_supported_in_block";
 
-fn lowering_diagnostics(source: &str, module: Option<&str>) -> Vec<Diagnostic> {
+fn parse(source: &str) -> Program {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("load dictionary");
     let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
-    let program = Parser::new(tokens)
+    Parser::new(tokens)
         .with_pipeline(CompilerPipeline::Hir)
         .parse()
-        .unwrap_or_else(|error| panic!("parse: {error}\n{source}"));
+        .unwrap_or_else(|error| panic!("parse: {error}\n{source}"))
+}
+
+fn lower(program: Program, module: Option<&str>) -> Vec<Diagnostic> {
     let mut symbols = SymbolTable::default();
     let mut types = TypeRegistry::new();
     let mut context = LoweringContext {
@@ -38,6 +43,10 @@ fn lowering_diagnostics(source: &str, module: Option<&str>) -> Vec<Diagnostic> {
     }
     .err()
     .unwrap_or_default()
+}
+
+fn lowering_diagnostics(source: &str, module: Option<&str>) -> Vec<Diagnostic> {
+    lower(parse(source), module)
 }
 
 fn summary(found: &[Diagnostic]) -> Vec<String> {
@@ -121,12 +130,6 @@ fn slice_buffer_and_opaque_locals_are_rejected() {
             2,
         ),
         ("script_let", "print 1;\nlet s: []I64 = 0;\n", "[]I64", 2),
-        (
-            "hardware_declaration",
-            "print 1;\nHARDWARE reg: FileHandle = ADDRESS 16;\n",
-            "FileHandle",
-            2,
-        ),
     ]);
 }
 
@@ -395,7 +398,6 @@ fn every_kind_of_block_is_checked() {
         ("test_body", "print 1;\ntest function t() -> I64 begin\n    @\n    return 0;\nend\n"),
         ("generic_body", "function f<T>(a: T) -> I64 begin\n    print 1;\n    @\n    return 0;\nend\n"),
         ("script_if", "print 1;\nif true begin\n    @\nend\n"),
-        ("script_unsafe", "print 1;\nunsafe begin\n    @\nend\n"),
     ];
     let wrong: Vec<String> = blocks
         .iter()
@@ -404,6 +406,85 @@ fn every_kind_of_block_is_checked() {
             check_nested(&source, "use", 3, false).map(|error| format!("{name}: {error}"))
         })
         .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// OD-LEX-HF3-SPAN-ENUM-01 section 1: neither the item nor anything around it
+/// has a span. Tighten these once the AST carries statement spans (LEX-D8).
+#[test]
+fn items_with_no_span_anywhere_report_unknown() {
+    let cases = [
+        (
+            "hardware_declaration",
+            "print 1;\nHARDWARE reg: FileHandle = ADDRESS 16;\n",
+            TYPE_KEY,
+            "type",
+            "FileHandle",
+        ),
+        (
+            "script_unsafe",
+            "print 1;\nunsafe begin\n    use nosuchmodule;\nend\n",
+            BLOCK_KEY,
+            "construct",
+            "use",
+        ),
+        (
+            "script_hw_unsafe",
+            "print 1;\nhw_unsafe begin\n    use nosuchmodule;\nend\n",
+            BLOCK_KEY,
+            "construct",
+            "use",
+        ),
+        (
+            "script_while",
+            "print 1;\nwhile false begin\n    use nosuchmodule;\nend\n",
+            BLOCK_KEY,
+            "construct",
+            "use",
+        ),
+        (
+            "script_loop",
+            "print 1;\nloop begin\n    use nosuchmodule;\n    break;\nend\n",
+            BLOCK_KEY,
+            "construct",
+            "use",
+        ),
+        (
+            "script_match",
+            "print 1;\nmatch 1 begin\n    _ => begin use nosuchmodule; end\nend\n",
+            BLOCK_KEY,
+            "construct",
+            "use",
+        ),
+    ];
+    let mut wrong = Vec::new();
+    for (name, source, key, field, value) in cases {
+        let found = lowering_diagnostics(source, None);
+        if !find(&found, key, field, value).is_some_and(|d| d.primary_span == Span::unknown()) {
+            wrong.push(format!("{name}: got {:?}", summary(&found)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The item has no span, so the enclosing function's (line 2) is the one to use.
+#[test]
+fn items_without_a_span_inside_a_function_report_the_function() {
+    let mut wrong = Vec::new();
+    for (construct, decl) in [
+        ("use", "use nosuchmodule;"),
+        ("enum", "enum Colour begin Red; end"),
+    ] {
+        let source = format!(
+            "print 1;\nfunction main() -> I64 begin\n    print 1;\n    {decl}\n    return 0;\nend\n"
+        );
+        let found = lowering_diagnostics(&source, None);
+        if !find(&found, BLOCK_KEY, "construct", construct)
+            .is_some_and(|d| is_real(d.primary_span) && d.primary_span.start_line == 2)
+        {
+            wrong.push(format!("{construct}: got {:?}", summary(&found)));
+        }
+    }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
@@ -649,4 +730,178 @@ fn top_level_function_beside_script_statements_stays_accepted() {
             "function one() -> I64 begin\n    return 1;\nend\nlet n: I64 = one();\nif n == 1 begin\n    print n;\nend\n",
         )],
     );
+}
+
+// Enum payloads (OD-LEX-HF3-SPAN-ENUM-01 section 2) -------------------------------
+
+const ARITY_KEY: &str = "hir.generic_variant_payload_arity";
+const NOT_FOUND_KEY: &str = "hir.enum_variant_not_found";
+const COLOUR: &str = "enum Colour begin Red; Blue; end\n";
+
+fn has_enum_diagnostic(
+    found: &[Diagnostic],
+    code: DiagnosticCode,
+    key: &str,
+    fields: &[(&'static str, &str)],
+    line: u32,
+) -> bool {
+    let fields: Vec<(&'static str, String)> =
+        fields.iter().map(|&(k, v)| (k, v.to_string())).collect();
+    found.iter().any(|d| {
+        d.code == code
+            && d.template() == key
+            && d.fields() == fields
+            && is_real(d.primary_span)
+            && d.primary_span.start_line == line
+    })
+}
+
+fn arity(found: &str) -> [(&'static str, &str); 4] {
+    [
+        ("enum_name", "Colour"),
+        ("variant", "Red"),
+        ("expected", "0"),
+        ("found", found),
+    ]
+}
+
+#[test]
+fn plain_enum_variant_with_arguments_is_rejected() {
+    let cases = [
+        ("one_argument", "print Colour::Red(5);", "1"),
+        ("two_arguments", "print Colour::Red(5, 6);", "2"),
+        // Rejected outright, so `s()` cannot be silently skipped.
+        ("expression_argument", "print Colour::Red(s());", "1"),
+    ];
+    let mut wrong = Vec::new();
+    for (name, statement, count) in cases {
+        let source = format!(
+            "{COLOUR}function s() -> I64 begin\n    print 9;\n    return 1;\nend\n{statement}\n"
+        );
+        let found = lowering_diagnostics(&source, None);
+        if !has_enum_diagnostic(
+            &found,
+            DiagnosticCode::TypeMismatch,
+            ARITY_KEY,
+            &arity(count),
+            6,
+        ) {
+            wrong.push(format!("{name}: got {:?}", summary(&found)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn unknown_enum_or_variant_with_arguments_is_rejected() {
+    let cases = [
+        (
+            "unknown_variant",
+            "print Colour::Pink(5);",
+            "Colour",
+            "Pink",
+        ),
+        ("unknown_enum", "print Nope::X(5);", "Nope", "X"),
+        ("let_binding", "let k = Nope::X(5);", "Nope", "X"),
+    ];
+    let mut wrong = Vec::new();
+    for (name, statement, enum_name, variant) in cases {
+        let source = format!("{COLOUR}print 1;\n{statement}\n");
+        let found = lowering_diagnostics(&source, None);
+        if !has_enum_diagnostic(
+            &found,
+            DiagnosticCode::UnknownEnumVariant,
+            NOT_FOUND_KEY,
+            &[("enum_name", enum_name), ("variant", variant)],
+            3,
+        ) {
+            wrong.push(format!("{name}: got {:?}", summary(&found)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// `match` has no span, so the enclosing function's (line 2) is the one to use.
+const BINDING_ON_PLAIN_ENUM: &str = "enum Colour begin Red; Blue; end\nfunction main() -> I64 begin\n    let k = Colour::Red;\n    match k begin\n        Colour::Red(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n";
+
+#[test]
+fn payload_binding_on_a_plain_enum_is_rejected() {
+    let found = lowering_diagnostics(BINDING_ON_PLAIN_ENUM, None);
+    assert!(
+        has_enum_diagnostic(
+            &found,
+            DiagnosticCode::TypeMismatch,
+            ARITY_KEY,
+            &arity("1"),
+            2,
+        ),
+        "got {:?}",
+        summary(&found)
+    );
+}
+
+#[test]
+fn enum_payload_diagnostics_are_bilingual() {
+    let construction = format!("{COLOUR}print Colour::Red(5);\n");
+    let mut wrong = Vec::new();
+    for (name, source) in [
+        ("construction", construction.as_str()),
+        ("matching", BINDING_ON_PLAIN_ENUM),
+    ] {
+        let found = lowering_diagnostics(source, None);
+        if !found.iter().any(|d| {
+            d.message_en() == "Error: Variant `Colour::Red` takes 0 values but 1 were given"
+                && d.message_ms()
+                    == "Ralat: Varian `Colour::Red` menerima 0 nilai tetapi 1 diberikan"
+        }) {
+            wrong.push(format!("{name}: got {:?}", summary(&found)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The parser never builds a `Tuple` pattern, so it is planted in the AST.
+#[test]
+fn tuple_pattern_is_an_internal_error_not_a_dropped_arm() {
+    let mut program = parse(
+        "function main() -> I64 begin\n    match 1 begin\n        _ => begin return 1; end\n    end\n    return 0;\nend\n",
+    );
+    let Some(Stmt::Function { body, .. }) = program.statements.first_mut() else {
+        panic!("expected a function");
+    };
+    let Some(Stmt::Match { arms, .. }) = body.first_mut() else {
+        panic!("expected a match");
+    };
+    arms[0].pattern = MatchPattern::Tuple(Vec::new());
+
+    let panic = std::panic::catch_unwind(|| summary(&lower(program, None)))
+        .expect_err("the arm was dropped without an internal error");
+    let text = panic.downcast_ref::<String>().cloned().unwrap_or_default();
+    let (ms, en) = render(ICE_HEADER_ID, &[]);
+    assert!(text.starts_with(&format!("{ms}\n{en}\n")), "got {text}");
+}
+
+fn exit_code(name: &str, source: &str) -> Option<i32> {
+    let dir = project(name, &[("main.ldx", source)]);
+    let (ok, output) = cli(&dir, &["compile"]);
+    assert!(ok, "{name}: compile failed\n{output}");
+    let run = Command::new(dir.join("main"))
+        .status()
+        .expect("run program");
+    let _ = fs::remove_dir_all(&dir);
+    run.code()
+}
+
+#[test]
+fn plain_variants_and_payloadless_match_still_run() {
+    let source = format!(
+        "{COLOUR}function main() -> I64 begin\n    let a = Colour::Blue;\n    let b = Colour::Red();\n    let n: I64 = 0;\n    match a begin\n        Colour::Blue => begin n = 40; end,\n        _ => begin n = 1; end\n    end\n    match b begin\n        Colour::Red => begin n = n + 2; end,\n        _ => begin n = 3; end\n    end\n    return n;\nend\n"
+    );
+    assert_eq!(exit_code("plain_match", &source), Some(42));
+}
+
+#[test]
+fn generic_payload_and_match_binding_still_run() {
+    let source = "enum M<T> begin J(T); N; end\nfunction main() -> I64 begin\n    let m: M<I64> = M::J(42);\n    match m begin\n        M::J(x) => begin return x; end,\n        M::N => begin return 1; end\n    end\n    return 0;\nend\n";
+    assert_eq!(exit_code("generic_match", source), Some(42));
 }
