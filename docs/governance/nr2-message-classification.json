@@ -70,9 +70,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 530,
+  "total": 529,
   "U": 105,
-  "I": 425,
+  "I": 424,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -133,7 +133,7 @@
     "I": 11
    },
    "src/codegen/expressions.rs": {
-    "I": 61
+    "I": 60
    },
    "src/codegen/failure.rs": {
     "I": 2
@@ -2296,20 +2296,6 @@
     "text_anchor": "send call"
    },
    "text": "send call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "line": 686,
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_channel_recv",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "alloc recv out"
-   },
-   "text": "alloc recv out",
    "class": "I",
    "key": "ice"
   },
