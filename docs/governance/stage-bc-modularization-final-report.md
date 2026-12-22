@@ -4,18 +4,22 @@ Status: Record for owner signature. Governing decision: `OD-MOD-BC-14-START-01` 
 
 ## 1. Final technical HEAD and governance candidate
 
-Final technical/source HEAD (immutable): `3efb15ac6f64f0f87015a733d0b418ebdc898af9` (MOD-13, PR #227 merge). `governance_candidate_status`: later docs-only descendant; exact candidate SHA is established by the review packet and PR head readback after commit. MOD-14 changes are docs and records only. Raw equivalence and integrity logs were run on the last validated docs-only parent (`validation_run_head` `e9608cb7476b948b23b5f4cda082c303e45bfffc`); source and baseline state are unchanged from immutable technical HEAD `3efb15a`. `e9608cb` is not the final technical head. Evidence was captured in scratch logs outside the repository; no source, test, baseline, script or workflow file changed.
+Final technical/source HEAD (immutable): `3efb15ac6f64f0f87015a733d0b418ebdc898af9` (MOD-13, PR #227 merge). `governance_candidate_status`: later docs-only descendant; exact candidate SHA is established by the review packet and PR head readback after commit. MOD-14 changes are docs and records only. Raw equivalence and integrity logs were run on the last validated docs-only parent (`validation_run_head` `5c6ea677fa7d7da36b86076cefefebd39ddf38b1`); source and baseline state are unchanged from immutable technical HEAD `3efb15a`. `5c6ea67` is not the final technical head. Evidence was captured in scratch logs outside the repository; no source, test, baseline, script or workflow file changed.
+
+Immutable-parent evidence note: `validation_parent_head`=`5c6ea677fa7d7da36b86076cefefebd39ddf38b1`. A later governance-only commit may follow, with no source, test, baseline or workflow bytes changed. `git diff --name-only validation_parent_head..HEAD` is governance-only for this repair (the two files `docs/governance/stage-bc-modularization-final-report.md` and `docs/governance/stage-bc-modularization-closure.json`); source, tests, baseline, scripts and workflows are unchanged; therefore the validation applies to the technical state.
+
+Semantic-boundary evidence pointers: observed integrity gates `semantic_authority rc=0` and `architecture_control rc=0` (raw log `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-5c6ea67.log`); repository records `docs/architecture/current-authority.md` and `docs/architecture/module-map.md`; and this report's authority section, "## 7. LMAMS 9.3 checklist per PR" (rules 2 single semantic authority, 3 one canonical HIR).
 
 CI workflow run 50902659519 was executed on the technical source base `3efb15ac6f64f0f87015a733d0b418ebdc898af9` and is inherited by the later docs-only governance candidate. Status completed, conclusion success. Six jobs, all successful: Check (fmt + clippy + build); Test (full suite); Fuzz smoke (V1); Release build + contract cases; Freestanding x86_64 QEMU boot; Size report (advisory).
 
-## 2. Equivalence (`mod_bc_baseline.sh verify`, twice; `validation_run_head` `e9608cb`, source unchanged from technical HEAD `3efb15a`)
+## 2. Equivalence (`mod_bc_baseline.sh verify`, twice; `validation_run_head` `5c6ea67`, source unchanged from technical HEAD `3efb15a`)
 
 | Run | LLVM | Result |
 |---|---|---|
 | 1 | 23.1.7 | PASS: records.jsonl x2 identical to baseline; state unchanged (rc=0) |
 | 2 | 23.1.7 | PASS: records.jsonl x2 identical to baseline; state unchanged (rc=0) |
 
-Provenance: both runs are bound to `validation_run_head` `e9608cb7476b948b23b5f4cda082c303e45bfffc` (last validated docs-only parent; source unchanged from technical HEAD `3efb15a`) by raw log `/home/msastudio/.hermes/cache/scratch/mod14-final-equivalence-e9608cb.log`, whose decisive markers are `VERIFY_RUN_2_RC=0` and `MOD14_FINAL_EQUIVALENCE=PASS`. Complete raw log contents, verbatim:
+Provenance: both runs are bound to `validation_run_head` `5c6ea677fa7d7da36b86076cefefebd39ddf38b1` (last validated docs-only parent; source unchanged from technical HEAD `3efb15a`) by raw log `/home/msastudio/.hermes/cache/scratch/mod14-final-equivalence-5c6ea67.log`, whose decisive markers are `VERIFY_RUN_2_RC=0` and `MOD14_FINAL_EQUIVALENCE=PASS`. Complete raw log contents, verbatim:
 
 ```text
 === VERIFY_RUN_1 ===
@@ -33,7 +37,7 @@ Aggregate marker: `MOD14_FINAL_EQUIVALENCE=PASS`. Baseline record digest: `d8694
 
 ## 3. Full integrity (`make integrity`)
 
-Provenance: the run is bound to `validation_run_head` `e9608cb7476b948b23b5f4cda082c303e45bfffc` (last validated docs-only parent; source unchanged from technical HEAD `3efb15a`) by raw log `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-e9608cb.log`, whose decisive markers are `enumerated_test_entries=1359`, `full_integrity=PASS` and `MOD14_FINAL_INTEGRITY_RC=0`. Aggregate lines from `summary.log` (every gate `rc=0`, `failures.list` empty):
+Provenance: the run is bound to `validation_run_head` `5c6ea677fa7d7da36b86076cefefebd39ddf38b1` (last validated docs-only parent; source unchanged from technical HEAD `3efb15a`) by raw log `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-5c6ea67.log`, whose decisive markers are `enumerated_test_entries=1359`, `full_integrity=PASS` and `MOD14_FINAL_INTEGRITY_RC=0`. Aggregate lines from `summary.log` (every gate `rc=0`, `failures.list` empty):
 
 ```
 diff_check                       rc=0
@@ -259,11 +263,11 @@ LEX hotfix row: **none**. No `LEX-HF-<n>` was merged during MOD-BC.
 
 ## 12. Raw final make integrity wrapper output
 
-Exact raw make integrity wrapper output bound to `validation_run_head` `e9608cb7476b948b23b5f4cda082c303e45bfffc`, verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-e9608cb.log`:
+Exact raw make integrity wrapper output bound to `validation_run_head` `5c6ea677fa7d7da36b86076cefefebd39ddf38b1`, verbatim from `/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-5c6ea67.log`:
 
 ```text
 ---------->>> FULL INTEGRITY START
-log_dir=/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-e9608cb-logs
+log_dir=/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-5c6ea67-logs
 gate_start=diff_check
 gate_done=diff_check rc=0
 diff_check                       rc=0
@@ -383,7 +387,7 @@ MOD14_FINAL_INTEGRITY_RC=0
 
 ### Final-head inventory re-run
 
-Ignored-test inventory at `validation_run_head` `e9608cb7476b948b23b5f4cda082c303e45bfffc` (source unchanged from technical HEAD `3efb15a`), command `cargo test --all-targets -- --list --ignored` (log `/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log`): exactly five ignored tests: `update_allowed_edges`, `g10_bss_data_segment_init`, `g14_stack_pointer_initialized`, `g1_startup_code_exists`, `mod_bc_capture`. Status: PASS. This is the authoritative ignored-test inventory.
+Ignored-test inventory at `validation_run_head` `5c6ea677fa7d7da36b86076cefefebd39ddf38b1` (source unchanged from technical HEAD `3efb15a`), command `cargo test --all-targets -- --list --ignored` (log `/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log`): exactly five ignored tests: `update_allowed_edges`, `g10_bss_data_segment_init`, `g14_stack_pointer_initialized`, `g1_startup_code_exists`, `mod_bc_capture`. Status: PASS. This is the authoritative ignored-test inventory.
 
 Non-authoritative source-token diagnostic: a literal `#[ignore]` grep over `src tests benches fuzz` is not an inventory (it misses ignore attributes with reasons and counts tokens in comments or strings) and is not used for any figure here.
 

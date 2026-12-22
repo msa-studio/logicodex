@@ -7,7 +7,10 @@
   "final_head": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
   "final_technical_head": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
   "governance_candidate_status": "later docs-only descendant; exact candidate SHA is established by the review packet and PR head readback after commit",
-  "validation_run_head_note": "Raw logs are from the last validated docs-only parent e9608cb7476b948b23b5f4cda082c303e45bfffc; source and baseline state are unchanged from immutable technical HEAD 3efb15ac6f64f0f87015a733d0b418ebdc898af9. e9608cb7476b948b23b5f4cda082c303e45bfffc is not the final technical head.",
+  "validation_run_head_note": "Raw logs are from the last validated docs-only parent 5c6ea677fa7d7da36b86076cefefebd39ddf38b1; source and baseline state are unchanged from immutable technical HEAD 3efb15ac6f64f0f87015a733d0b418ebdc898af9. 5c6ea677fa7d7da36b86076cefefebd39ddf38b1 is not the final technical head.",
+  "validation_parent_head": "5c6ea677fa7d7da36b86076cefefebd39ddf38b1",
+  "validation_parent_note": "A later governance-only commit may follow, with no source, test, baseline or workflow bytes changed. git diff --name-only validation_parent_head..HEAD is governance-only for this repair; source, tests, baseline, scripts and workflows are unchanged; therefore the validation applies to the technical state.",
+  "semantic_boundary_evidence": {"integrity_gates": ["semantic_authority rc=0", "architecture_control rc=0"], "integrity_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-5c6ea67.log", "repository_records": ["docs/architecture/current-authority.md", "docs/architecture/module-map.md"], "final_report_authority_section": "docs/governance/stage-bc-modularization-final-report.md ## 7. LMAMS 9.3 checklist per PR"},
   "technical_source_base": "3efb15ac6f64f0f87015a733d0b418ebdc898af9",
   "final_report": "docs/governance/stage-bc-modularization-final-report.md",
   "baseline_digest": {
@@ -20,8 +23,8 @@
     "run_1": "PASS",
     "run_2": "PASS",
     "llvm": "23.1.7",
-    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-equivalence-e9608cb.log",
-    "validation_run_head": "e9608cb7476b948b23b5f4cda082c303e45bfffc"
+    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-equivalence-5c6ea67.log",
+    "validation_run_head": "5c6ea677fa7d7da36b86076cefefebd39ddf38b1"
   },
   "ci": {
     "workflow_run": 50902659519,
@@ -42,8 +45,8 @@
     "full_integrity": "PASS",
     "enumerated_test_entries": 1359,
     "gates_rc0": 21,
-    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-e9608cb.log",
-    "validation_run_head": "e9608cb7476b948b23b5f4cda082c303e45bfffc"
+    "binding_log": "/home/msastudio/.hermes/cache/scratch/mod14-final-integrity-5c6ea67.log",
+    "validation_run_head": "5c6ea677fa7d7da36b86076cefefebd39ddf38b1"
   },
   "test_inventory": {
     "owner_inventory_before": 1284,
@@ -631,7 +634,7 @@
     "note": "Authoritative inventory: signed owner inventory 1284 -> 1323 (+39), no tests deleted, 14 names reconciled, ignored 3 -> 5 with the two manual switches. enumerated_test_entries=1359 is the separate final integrity runner count. The authoritative final-head ignored inventory is the five names returned by `cargo test --all-targets -- --list --ignored`. No literal source-grep count is used as inventory.",
     "ignored_inventory": {
       "command": "cargo test --all-targets -- --list --ignored",
-      "validation_run_head": "e9608cb7476b948b23b5f4cda082c303e45bfffc",
+      "validation_run_head": "5c6ea677fa7d7da36b86076cefefebd39ddf38b1",
       "log": "/home/msastudio/.hermes/cache/scratch/mod14-ignored-list.log",
       "count": 5,
       "tests": [
