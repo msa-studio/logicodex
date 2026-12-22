@@ -304,6 +304,16 @@ impl Monomorphizer {
             otherwise = conditions.pop().map(|(_, body)| body);
         }
         let mut chain = otherwise.unwrap_or_default();
+        // With no test left, a `_` arm keeps the body a scope.
+        if conditions.is_empty() {
+            chain = vec![Stmt::Match {
+                value: *tmp_expr(),
+                arms: vec![ast::MatchArm {
+                    pattern: MatchPattern::Wildcard,
+                    body: chain,
+                }],
+            }];
+        }
         for (condition, body) in conditions.into_iter().rev() {
             chain = vec![Stmt::If {
                 condition,

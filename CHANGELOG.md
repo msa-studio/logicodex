@@ -7,6 +7,8 @@
 
 ### Fixed
 
+- LEX-HF-5 (`OD-LEX-00-01` section 2, `OD-LEX-HF5-STORAGE-01` section 3), compatibility delta, not equivalence. DF-11: a matched expression is now evaluated exactly once, before any arm, including when the only arm is `_`, so its side effects and runtime traps occur once. DF-12: a `_`-only `match` now runs every statement of its body. Every `match` arm is now a scope: a program that used a name declared in an arm after the `match` (a `_`-only arm, or the only arm of a single-variant generic enum) is now rejected with `UnknownName`. No HIR shape change and no new diagnostic.
+
 - LEX-HF-6 (`OD-LEX-HF5-STORAGE-01`, `OD-LEX-HF6-NR2-01`), compatibility delta, not equivalence. DF-13: `let` storage inside loops and the `recv` result slot are now reserved in the function entry block, so long loops no longer grow the stack. Very long `SPAWN` loops remain unqualified: the `__ctx_` context is still allocated on every turn. The successor MOD-BC baseline changes four `ir` records and no `run`, `check`, `ast`, `hir` or `tokens` record. The obsolete NR-2 site `"alloc recv out"` is removed (530 to 529 sites).
 
 - LEX-HF-4 (`OD-LEX-HF4-01`), compatibility delta, not equivalence. `print` now rejects `F32`, `F64`, structs, arrays, generic enums, generic-layout `Option`/`Result` and `Unit`, and `==`/`!=` reject the same types except floats (`UnsupportedConstruct`, `semantic_gate.print_type_unsupported`, `semantic_gate.equality_type_unsupported`). These printed or compared addresses or raw bits. Programs using them may have been accepted before.

@@ -240,10 +240,10 @@ fn break_and_continue_inside_arms() {
 #[test]
 fn moves_before_a_leaving_arm_stay_accepted() {
     let source = main_of(
-        "function eat(SINK s: STR[8]) begin\n    print 1;\nend\nfunction g(SINK s: STR[8], k: I64) -> I64 begin\n    while k > 0 begin\n        eat(s);\n        match k begin\n            _ => begin return 2; end\n        end\n    end\n    return 3;\nend\n",
-        "    let t: STR[8] = \"a\";\n    let k: I64 = 1;\n    loop begin\n        eat(t);\n        match k begin\n            _ => begin break; end\n        end\n    end\n    let u: STR[8] = \"a\";\n    print g(u, 1);\n",
+        "function eat(SINK s: STR[8]) begin\n    print 1;\nend\nfunction g(SINK s: STR[8], k: I64) -> I64 begin\n    while k > 0 begin\n        eat(s);\n        match k begin\n            _ => begin print 6; return 2; end\n        end\n    end\n    return 3;\nend\n",
+        "    let t: STR[8] = \"a\";\n    let k: I64 = 1;\n    loop begin\n        eat(t);\n        match k begin\n            _ => begin print 5; break; end\n        end\n    end\n    let u: STR[8] = \"a\";\n    print g(u, 1);\n",
     );
-    assert_output("leaving", &source, &[1, 1, 2]);
+    assert_output("leaving", &source, &[1, 5, 1, 6, 2]);
 }
 
 #[test]

@@ -2,6 +2,7 @@
 use super::expressions::lower_expr_ast;
 use super::statements::{lower_spanned_stmt, lower_stmt_ast, unlowered_form};
 use crate::ast;
+use crate::hir::builtins::MATCH_TEMP_PREFIX;
 use crate::hir::model::*;
 use crate::span::{Span, Spanned};
 
@@ -17,6 +18,9 @@ use crate::span::{Span, Spanned};
 /// as the payload binding. This is not the final ADT layout; it is a compiler
 /// foundation step that preserves Ok/Err meaning instead of silently dropping
 /// arms.
+///
+/// The value is evaluated once, before any arm is tested, and every arm is a
+/// scope.
 pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     fn int_lit(value: i64) -> ExprAst {
         ExprAst::Literal(LiteralAst::Integer(value))
@@ -47,6 +51,21 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
 
     fn result_payload(value: ExprAst) -> ExprAst {
         bin(result_abi_value(value), BinaryOpAst::ShiftRight, int_lit(1))
+    }
+
+    /// Splits off the part of the value that must run first. Variables, literals
+    /// and their fields are re-read without effect, and binding a field would
+    /// move an owned value out of its struct.
+    fn split_root(value: ExprAst, temp: &str) -> (Option<ExprAst>, ExprAst) {
+        match value {
+            ExprAst::Variable(_) | ExprAst::Literal(_) => (None, value),
+            ExprAst::Field { base, field } => {
+                let (root, base) = split_root(*base, temp);
+                let base = Box::new(base);
+                (root, ExprAst::Field { base, field })
+            }
+            other => (Some(other), ExprAst::Variable(temp.to_string())),
+        }
     }
 
     fn mk_body_block(body: Vec<ast::Stmt>) -> BlockAst {
@@ -88,7 +107,8 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         BlockAst { statements }
     }
 
-    let value_ast = lower_expr_ast(value);
+    let temp = format!("{MATCH_TEMP_PREFIX}value");
+    let (root, value_ast) = split_root(lower_expr_ast(value), &temp);
     let mut else_branch: Option<BlockAst> = None;
     let mut conditional: Vec<(ExprAst, BlockAst)> = Vec::new();
     let mut has_wildcard = false;
@@ -160,6 +180,7 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         HirControlOrigin::Plain
     };
 
+    let tested = !conditional.is_empty();
     let mut acc: Option<BlockAst> = else_branch;
     for (condition, body) in conditional.into_iter().rev() {
         let if_stmt = StmtAst::If {
@@ -177,14 +198,46 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         });
     }
 
-    match acc {
-        Some(mut block) => {
-            if block.statements.len() == 1 {
-                block.statements.pop().unwrap().node
-            } else {
-                StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit))
+    let mut statements = Vec::new();
+    if let Some(root) = root {
+        // With no arm to test, run it unbound: a Unit call has no value to bind.
+        // An array literal is only accepted as an initializer.
+        let node = if tested || matches!(root, ExprAst::ArrayLiteral { .. }) {
+            StmtAst::Let {
+                name: temp,
+                ty: None,
+                value: Some(root),
+                initializer_span: Span::unknown(),
             }
+        } else {
+            StmtAst::Expr(root)
+        };
+        statements.push(Spanned {
+            node,
+            span: Span::unknown(),
+        });
+    }
+    statements.extend(acc.into_iter().flat_map(|block| block.statements));
+
+    // A lone statement that declares no name needs no scope of its own.
+    match statements.as_slice() {
+        [] => StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit)),
+        [only]
+            if !matches!(
+                only.node,
+                StmtAst::Let { .. } | StmtAst::HardwareDecl { .. }
+            ) =>
+        {
+            statements.remove(0).node
         }
-        None => StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit)),
+        // HIR has no plain block: `semantic_gate` and codegen read a literal-true
+        // exhaustive `if` without `else` as one.
+        _ => StmtAst::If {
+            condition: ExprAst::Literal(LiteralAst::Boolean(true)),
+            condition_span: Span::unknown(),
+            then_branch: BlockAst { statements },
+            else_branch: None,
+            control_origin: HirControlOrigin::LoweredExhaustiveMatch,
+        },
     }
 }
