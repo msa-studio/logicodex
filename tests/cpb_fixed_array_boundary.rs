@@ -113,8 +113,8 @@ end
 }
 
 #[test]
-fn cpb_slice_parameter_syntax_is_not_a_full_slice_api_claim() {
-    assert_check_ok(
+fn cpb_slice_parameter_is_rejected_as_unsupported() {
+    let (ok, output) = run_check(
         "slice_param_syntax_probe",
         r#"
 function first(xs: []I64) -> I64 begin
@@ -126,4 +126,7 @@ function main() -> I64 begin
 end
 "#,
     );
+
+    assert!(!ok, "expected check failure, got success\n{output}");
+    assert!(output.contains("code: UnsupportedConstruct"), "{output}");
 }

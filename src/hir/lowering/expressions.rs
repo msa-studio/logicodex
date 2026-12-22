@@ -1,5 +1,6 @@
 //! Expression lowering: AST expressions become typed HIR expressions. Reports lowering diagnostics only; meaning checks belong to semantic_gate. New expression forms are added here.
 use super::module::lower_type_ast;
+use super::statements::unlowered_form;
 use crate::ast;
 use crate::hir::model::*;
 use crate::hir::{LoweringContext, SymbolId};
@@ -870,16 +871,24 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             let mapped = match op.as_str() {
                 "-" => UnaryOpAst::Negate,
                 "!" => UnaryOpAst::LogicalNot,
-                // Unknown unary operator: preserve old behaviour (Unit) rather
-                // than guess. Parser only ever emits "-" or "!" today.
-                _ => return ExprAst::Literal(LiteralAst::Unit),
+                _ => unlowered_form("unknown unary operator"),
             };
             ExprAst::Unary {
                 op: mapped,
                 expr: Box::new(lower_expr_ast(*operand)),
             }
         }
-        _ => ExprAst::Literal(LiteralAst::Unit),
+        // Plain-enum payloads are rejected before lowering. Open: a generic
+        // enum value in an imported module still reaches the `Unit` arm.
+        ast::Expr::EnumConstruct {
+            enum_name,
+            variant,
+            args,
+            ..
+        } if args.is_empty() => ExprAst::EnumVariant { enum_name, variant },
+        ast::Expr::EnumConstruct { .. } => ExprAst::Literal(LiteralAst::Unit),
+        // The parser never builds a method call.
+        ast::Expr::MethodCall { .. } => unlowered_form("method call"),
     }
 }
 

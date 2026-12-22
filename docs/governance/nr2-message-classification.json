@@ -70,13 +70,13 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 523,
-  "U": 99,
-  "I": 424,
+  "total": 530,
+  "U": 105,
+  "I": 425,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
-    "U": 35,
+    "U": 36,
     "I": 2
    },
    "src/hir.rs": {
@@ -6074,7 +6074,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 267,
+   "line": 275,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
@@ -6087,7 +6087,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 386,
+   "line": 398,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_program_with_metadata",
@@ -6100,7 +6100,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 640,
+   "line": 652,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6113,7 +6113,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 670,
+   "line": 682,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6126,7 +6126,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 119,
+   "line": 121,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_channel_annotation",
@@ -6136,6 +6136,85 @@
    "text": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
    "class": "U",
    "key": "hir.channel_message_type_unsupported"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 209,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "unlowered_form",
+    "key": "cli.internal_compiler_error",
+    "ordinal": 1
+   },
+   "text": "Internal compiler error: this is a defect in the Logicodex compiler, not in your program. Please report it and include the detail line below.",
+   "class": "U",
+   "key": "cli.internal_compiler_error"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 322,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_type",
+    "key": "hir.unsupported_type",
+    "ordinal": 1
+   },
+   "text": "Error: Type `{type}` is not supported yet",
+   "class": "U",
+   "key": "hir.unsupported_type"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 382,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "hir.construct_not_supported_in_block",
+    "ordinal": 1
+   },
+   "text": "Error: `{construct}` is not supported inside a block; move it to the top level of the file",
+   "class": "U",
+   "key": "hir.construct_not_supported_in_block"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 213,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "unlowered_form",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "panic!(\"{ms}\\n{en}\\ndetail (developer, E"
+   },
+   "text": "panic!(\"{ms}\\n{en}\\ndetail (developer, English): {form} reached lowering\")",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 273,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_payload",
+    "key": "hir.generic_variant_payload_arity",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
+   "class": "U",
+   "key": "hir.generic_variant_payload_arity"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 278,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_payload",
+    "key": "hir.enum_variant_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Enum variant `{enum_name}::{variant}` was not found",
+   "class": "U",
+   "key": "hir.enum_variant_not_found"
   },
   {
    "file": "src/hir/lowering/callables.rs",
@@ -6152,7 +6231,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 101,
+   "line": 102,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_variable_expr",
@@ -6165,7 +6244,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 180,
+   "line": 181,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_call_expr",
@@ -6178,7 +6257,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 188,
+   "line": 189,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_call_expr",
@@ -6191,7 +6270,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 230,
+   "line": 231,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_qualified_call_expr",
@@ -6204,7 +6283,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 246,
+   "line": 247,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_qualified_call_expr",
@@ -6217,7 +6296,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 343,
+   "line": 344,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_enum_variant_expr",
@@ -6230,7 +6309,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 450,
+   "line": 451,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_spawn_expr",
@@ -6243,7 +6322,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 809,
+   "line": 821,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6819,7 +6898,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 598,
+   "line": 603,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6832,7 +6911,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 610,
+   "line": 615,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6845,7 +6924,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 633,
+   "line": 646,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -6858,7 +6937,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 768,
+   "line": 781,
    "anchor": {
     "file": "src/driver.rs",
     "function": "write_security_attestation_plan",
@@ -6871,7 +6950,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 830,
+   "line": 843,
    "anchor": {
     "file": "src/driver.rs",
     "function": "write_freestanding_plan",
@@ -6884,7 +6963,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 884,
+   "line": 897,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_capabilities",
@@ -6897,7 +6976,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 894,
+   "line": 907,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_capabilities",
@@ -6910,7 +6989,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 907,
+   "line": 920,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_capabilities",
@@ -6923,36 +7002,10 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 938,
+   "line": 951,
    "anchor": {
     "file": "src/driver.rs",
     "function": "validate_file",
-    "key": "cli.read_source_failed",
-    "ordinal": 1
-   },
-   "text": "failed to read Logicodex source file {path}",
-   "class": "U",
-   "key": "cli.read_source_failed"
-  },
-  {
-   "file": "src/driver.rs",
-   "line": 1004,
-   "anchor": {
-    "file": "src/driver.rs",
-    "function": "run_native_tests",
-    "key": "cli.test_requires_hosted_linux",
-    "ordinal": 1
-   },
-   "text": "`logicodex test` runs tests natively and is supported only on hosted Linux x86_64 with the native target",
-   "class": "U",
-   "key": "cli.test_requires_hosted_linux"
-  },
-  {
-   "file": "src/driver.rs",
-   "line": 1008,
-   "anchor": {
-    "file": "src/driver.rs",
-    "function": "run_native_tests",
     "key": "cli.read_source_failed",
     "ordinal": 1
    },
@@ -6966,6 +7019,32 @@
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
+    "key": "cli.test_requires_hosted_linux",
+    "ordinal": 1
+   },
+   "text": "`logicodex test` runs tests natively and is supported only on hosted Linux x86_64 with the native target",
+   "class": "U",
+   "key": "cli.test_requires_hosted_linux"
+  },
+  {
+   "file": "src/driver.rs",
+   "line": 1021,
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "run_native_tests",
+    "key": "cli.read_source_failed",
+    "ordinal": 1
+   },
+   "text": "failed to read Logicodex source file {path}",
+   "class": "U",
+   "key": "cli.read_source_failed"
+  },
+  {
+   "file": "src/driver.rs",
+   "line": 1030,
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "run_native_tests",
     "key": "cli.test_root_defines_main",
     "ordinal": 1
    },
@@ -6975,7 +7054,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1027,
+   "line": 1040,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -6988,7 +7067,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1041,
+   "line": 1054,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -7001,7 +7080,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1055,
+   "line": 1068,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_native_tests",
@@ -7014,7 +7093,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1088,
+   "line": 1101,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_test_entries",
@@ -7027,7 +7106,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1108,
+   "line": 1121,
    "anchor": {
     "file": "src/driver.rs",
     "function": "run_test_entries",
@@ -7040,7 +7119,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1221,
+   "line": 1234,
    "anchor": {
     "file": "src/driver.rs",
     "function": "parse_and_analyze_for_target",
@@ -7053,7 +7132,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1234,
+   "line": 1247,
    "anchor": {
     "file": "src/driver.rs",
     "function": "print_tokens",
@@ -7066,7 +7145,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1249,
+   "line": 1262,
    "anchor": {
     "file": "src/driver.rs",
     "function": "load_lexicon",
@@ -7079,7 +7158,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1258,
+   "line": 1271,
    "anchor": {
     "file": "src/driver.rs",
     "function": "ensure_ldx_source",
@@ -7092,7 +7171,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1353,
+   "line": 1366,
    "anchor": {
     "file": "src/driver.rs",
     "function": "link_executable",
@@ -7105,7 +7184,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 1358,
+   "line": 1371,
    "anchor": {
     "file": "src/driver.rs",
     "function": "link_executable",
@@ -7386,7 +7465,7 @@
   },
   {
    "file": "src/driver.rs",
-   "line": 674,
+   "line": 687,
    "anchor": {
     "file": "src/driver.rs",
     "function": "compile_pipeline",
@@ -7396,6 +7475,19 @@
    "text": "this file has no `main` function and no top-level statements; it compiles only with `--object-only`.",
    "class": "U",
    "key": "cli.compile_no_entry_point"
+  },
+  {
+   "file": "src/driver.rs",
+   "line": 624,
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile_pipeline",
+    "key": "cli.service_runtime_unavailable",
+    "ordinal": 1
+   },
+   "text": "service runtime not available yet: service `{service}` is checked but cannot be compiled. See docs/runtime/PROFILES.md (service profile: runtime-pending).",
+   "class": "U",
+   "key": "cli.service_runtime_unavailable"
   }
  ],
  "m3": {

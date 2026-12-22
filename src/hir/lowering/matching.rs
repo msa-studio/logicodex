@@ -1,6 +1,6 @@
 //! Match lowering: rewrites match onto if chains over tag and payload fields. Syntactic rewrite only; exhaustiveness and meaning checks belong to semantic_gate. Add new patterns here.
 use super::expressions::lower_expr_ast;
-use super::statements::{lower_spanned_stmt, lower_stmt_ast};
+use super::statements::{lower_spanned_stmt, lower_stmt_ast, unlowered_form};
 use crate::ast;
 use crate::hir::model::*;
 use crate::span::{Span, Spanned};
@@ -149,7 +149,8 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
                 let pat = ExprAst::EnumVariant { enum_name, variant };
                 conditional.push((eq(value_ast.clone(), pat), mk_body_block(arm.body)));
             }
-            ast::MatchPattern::Tuple(_) | ast::MatchPattern::Variant { .. } => {}
+            ast::MatchPattern::Tuple(_) => unlowered_form("tuple match pattern"),
+            ast::MatchPattern::Variant { .. } => {}
         }
     }
 
