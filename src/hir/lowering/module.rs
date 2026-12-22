@@ -36,7 +36,7 @@ impl<'a> LoweringContext<'a> {
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = unsupported_form_diagnostics(&program.statements);
+        let unsupported = unsupported_form_diagnostics(&program.statements, false);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
@@ -347,7 +347,7 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = unsupported_form_diagnostics(&program.statements);
+        let unsupported = unsupported_form_diagnostics(&program.statements, true);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }

@@ -189,9 +189,12 @@ fn collect_channel_message_diagnostics(
 
 /// OD-LEX-HF3-FORMS-01: forms with no lowering are rejected on the AST, before
 /// lowering and monomorphization. This decides no type rule.
-pub(in crate::hir) fn unsupported_form_diagnostics(stmts: &[ast::Stmt]) -> Vec<Diagnostic> {
+pub(in crate::hir) fn unsupported_form_diagnostics(
+    stmts: &[ast::Stmt],
+    imported: bool,
+) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    let enums = Enums::of(stmts);
+    let enums = Enums::of(stmts, imported);
     for stmt in stmts {
         check_stmt(stmt, &enums, Span::unknown(), false, &mut out);
     }
@@ -217,9 +220,14 @@ struct Enums {
 }
 
 impl Enums {
-    fn of(stmts: &[ast::Stmt]) -> Self {
+    fn of(stmts: &[ast::Stmt], imported: bool) -> Self {
         let mut plain = HashMap::new();
-        let mut generic: HashSet<String> = builtin_generic_enums().into_keys().collect();
+        // Imported modules are not monomorphized, so lowering cannot find builtin generics.
+        let mut generic: HashSet<String> = if imported {
+            HashSet::new()
+        } else {
+            builtin_generic_enums().into_keys().collect()
+        };
         for stmt in stmts {
             match stmt {
                 ast::Stmt::EnumDecl { name, variants } => {

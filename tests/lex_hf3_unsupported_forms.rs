@@ -908,6 +908,12 @@ fn generic_payload_and_match_binding_still_run() {
 }
 
 #[test]
+fn root_option_some_still_runs() {
+    let source = "function main() -> I64 begin\n    let o: Option<U64> = Option::Some(5u64);\n    match o begin\n        Some(x) => begin if x == 5u64 begin return 42; end end,\n        None => begin return 1; end\n    end\n    return 0;\nend\n";
+    assert_eq!(exit_code("root_option_some", source), Some(42));
+}
+
+#[test]
 fn builtin_unused_generic_and_imported_enum_payloads_are_rejected() {
     let io_error = [
         ("enum_name", "IoError"),
