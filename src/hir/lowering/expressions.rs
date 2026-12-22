@@ -878,8 +878,14 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
                 expr: Box::new(lower_expr_ast(*operand)),
             }
         }
-        // Open (OD-LEX-HF3-FORMS-01 section 4): valid syntax reaches this, e.g.
-        // `Colour::Red(5)`, and no approved diagnostic exists yet.
+        // Plain-enum payloads are rejected before lowering. Open: a generic
+        // enum value in an imported module still reaches the `Unit` arm.
+        ast::Expr::EnumConstruct {
+            enum_name,
+            variant,
+            args,
+            ..
+        } if args.is_empty() => ExprAst::EnumVariant { enum_name, variant },
         ast::Expr::EnumConstruct { .. } => ExprAst::Literal(LiteralAst::Unit),
         // The parser never builds a method call.
         ast::Expr::MethodCall { .. } => unlowered_form("method call"),

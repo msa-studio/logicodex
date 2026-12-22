@@ -70,8 +70,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 528,
-  "U": 103,
+  "total": 530,
+  "U": 105,
   "I": 425,
   "R": 0,
   "per_file": {
@@ -6126,7 +6126,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 119,
+   "line": 121,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_channel_annotation",
@@ -6139,7 +6139,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 203,
+   "line": 206,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "unlowered_form",
@@ -6152,7 +6152,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 247,
+   "line": 314,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_type",
@@ -6165,7 +6165,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 301,
+   "line": 374,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_stmt",
@@ -6178,7 +6178,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 207,
+   "line": 210,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "unlowered_form",
@@ -6189,6 +6189,32 @@
    "text": "panic!(\"{ms}\\n{en}\\ndetail (developer, English): {form} reached lowering\")",
    "class": "I",
    "key": "ice"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 265,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_payload",
+    "key": "hir.generic_variant_payload_arity",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
+   "class": "U",
+   "key": "hir.generic_variant_payload_arity"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 270,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_payload",
+    "key": "hir.enum_variant_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Enum variant `{enum_name}::{variant}` was not found",
+   "class": "U",
+   "key": "hir.enum_variant_not_found"
   },
   {
    "file": "src/hir/lowering/callables.rs",

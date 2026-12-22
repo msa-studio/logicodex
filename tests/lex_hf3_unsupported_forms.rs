@@ -905,3 +905,78 @@ fn generic_payload_and_match_binding_still_run() {
     let source = "enum M<T> begin J(T); N; end\nfunction main() -> I64 begin\n    let m: M<I64> = M::J(42);\n    match m begin\n        M::J(x) => begin return x; end,\n        M::N => begin return 1; end\n    end\n    return 0;\nend\n";
     assert_eq!(exit_code("generic_match", source), Some(42));
 }
+
+#[test]
+fn builtin_unused_generic_and_imported_enum_payloads_are_rejected() {
+    let io_error = [
+        ("enum_name", "IoError"),
+        ("variant", "NotFound"),
+        ("expected", "0"),
+        ("found", "1"),
+    ];
+    let nope = [("enum_name", "Nope"), ("variant", "X")];
+    let arity_code = DiagnosticCode::TypeMismatch;
+    let missing = DiagnosticCode::UnknownEnumVariant;
+    let in_fn = |body: &str| format!("function f() -> I64 begin\n    {body}\n    return 1;\nend\n");
+    let mut wrong = Vec::new();
+    for (name, source, module, code, key, fields) in [
+        (
+            "builtin",
+            "print 1;\nprint IoError::NotFound(5);\n".to_string(),
+            None,
+            arity_code,
+            ARITY_KEY,
+            &io_error[..],
+        ),
+        (
+            "unused_generic",
+            format!("{COLOUR}function f<T>(a: T) -> I64 begin\n    print Colour::Red(5);\n    return 1;\nend\n"),
+            None,
+            arity_code,
+            ARITY_KEY,
+            &arity("1")[..],
+        ),
+        (
+            "imported_builtin",
+            in_fn("print IoError::NotFound(5);"),
+            Some("lib"),
+            arity_code,
+            ARITY_KEY,
+            &io_error[..],
+        ),
+        (
+            "imported_unknown",
+            in_fn("print Nope::X(5);"),
+            Some("lib"),
+            missing,
+            NOT_FOUND_KEY,
+            &nope[..],
+        ),
+        (
+            "imported_unknown_empty_parentheses",
+            in_fn("print Nope::X();"),
+            Some("lib"),
+            missing,
+            NOT_FOUND_KEY,
+            &nope[..],
+        ),
+        (
+            "unknown_enum_binding",
+            "function main() -> I64 begin\n    match 1 begin\n        Nope::X(a) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n".to_string(),
+            None,
+            missing,
+            NOT_FOUND_KEY,
+            &nope[..],
+        ),
+    ] {
+        let found = lowering_diagnostics(&source, module);
+        let fields: Vec<(&'static str, String)> =
+            fields.iter().map(|&(k, v)| (k, v.to_string())).collect();
+        if !found.iter().any(|d| {
+            d.code == code && d.template() == key && d.fields() == fields && is_real(d.primary_span)
+        }) {
+            wrong.push(format!("{name}: got {:?}", summary(&found)));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

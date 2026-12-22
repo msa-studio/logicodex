@@ -4,9 +4,11 @@ use super::generics::catalog_diagnostic;
 use super::matching::lower_match_to_if;
 use super::module::lower_type_ast;
 use crate::ast;
+use crate::hir::builtins::{builtin_generic_enums, IO_ERROR, IO_ERROR_VARIANTS};
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
+use std::collections::{HashMap, HashSet};
 
 impl<'a> LoweringContext<'a> {
     fn lower_statement(&mut self, stmt: Spanned<StmtAst>) -> Option<Spanned<HirStmt>> {
@@ -189,8 +191,9 @@ fn collect_channel_message_diagnostics(
 /// lowering and monomorphization. This decides no type rule.
 pub(in crate::hir) fn unsupported_form_diagnostics(stmts: &[ast::Stmt]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
+    let enums = Enums::of(stmts);
     for stmt in stmts {
-        check_stmt(stmt, Span::unknown(), false, &mut out);
+        check_stmt(stmt, &enums, Span::unknown(), false, &mut out);
     }
     out
 }
@@ -205,6 +208,70 @@ pub(in crate::hir) fn unlowered_form(form: &str) -> ! {
     );
     let (ms, en) = (header.message_ms(), header.message_en());
     panic!("{ms}\n{en}\ndetail (developer, English): {form} reached lowering")
+}
+
+/// The enum names lowering will know: the same sources as the variant registry.
+struct Enums {
+    plain: HashMap<String, Vec<String>>,
+    generic: HashSet<String>,
+}
+
+impl Enums {
+    fn of(stmts: &[ast::Stmt]) -> Self {
+        let mut plain = HashMap::new();
+        let mut generic: HashSet<String> = builtin_generic_enums().into_keys().collect();
+        for stmt in stmts {
+            match stmt {
+                ast::Stmt::EnumDecl { name, variants } => {
+                    plain.insert(name.clone(), variants.clone());
+                }
+                ast::Stmt::GenericEnumDecl { name, .. } => {
+                    generic.insert(name.clone());
+                }
+                _ => {}
+            }
+        }
+        let io_error = IO_ERROR_VARIANTS.iter().map(|v| v.to_string()).collect();
+        plain.insert(IO_ERROR.to_string(), io_error);
+        Enums { plain, generic }
+    }
+
+    /// OD-LEX-HF3-SPAN-ENUM-01 section 2: a plain enum variant holds no values.
+    /// Generic enums are checked by monomorphization.
+    fn check_payload(
+        &self,
+        enum_name: &str,
+        variant: &str,
+        found: usize,
+        span: Span,
+        out: &mut Vec<Diagnostic>,
+    ) {
+        if found == 0 || self.generic.contains(enum_name) {
+            return;
+        }
+        let mut fields = vec![
+            ("enum_name", enum_name.to_string()),
+            ("variant", variant.to_string()),
+        ];
+        let exists = self
+            .plain
+            .get(enum_name)
+            .is_some_and(|variants| variants.iter().any(|v| v == variant));
+        let (code, key) = if exists {
+            fields.push(("expected", "0".to_string()));
+            fields.push(("found", found.to_string()));
+            (
+                DiagnosticCode::TypeMismatch,
+                "hir.generic_variant_payload_arity",
+            )
+        } else {
+            (
+                DiagnosticCode::UnknownEnumVariant,
+                "hir.enum_variant_not_found",
+            )
+        };
+        out.push(catalog_diagnostic(code, span, key, &fields));
+    }
 }
 
 fn unsupported_type(ty: &ast::Type) -> Option<String> {
@@ -251,7 +318,13 @@ fn check_type(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
 }
 
 /// `span` is the statement's own span, else the nearest enclosing one.
-fn check_stmt(stmt: &ast::Stmt, enclosing: Span, in_block: bool, out: &mut Vec<Diagnostic>) {
+fn check_stmt(
+    stmt: &ast::Stmt,
+    enums: &Enums,
+    enclosing: Span,
+    in_block: bool,
+    out: &mut Vec<Diagnostic>,
+) {
     use ast::Stmt;
     let span = match stmt {
         Stmt::Function { span, .. }
@@ -305,10 +378,10 @@ fn check_stmt(stmt: &ast::Stmt, enclosing: Span, in_block: bool, out: &mut Vec<D
 
     let block = |body: &[Stmt], out: &mut Vec<Diagnostic>| {
         for stmt in body {
-            check_stmt(stmt, span, true, out);
+            check_stmt(stmt, enums, span, true, out);
         }
     };
-    let expr = |value: &ast::Expr, out: &mut Vec<Diagnostic>| check_expr(value, span, out);
+    let expr = |value: &ast::Expr, out: &mut Vec<Diagnostic>| check_expr(value, enums, span, out);
 
     match stmt {
         Stmt::Function {
@@ -403,7 +476,7 @@ fn check_stmt(stmt: &ast::Stmt, enclosing: Span, in_block: bool, out: &mut Vec<D
         Stmt::Match { value, arms } => {
             expr(value, out);
             for arm in arms {
-                check_pattern(&arm.pattern, span, out);
+                check_pattern(&arm.pattern, enums, span, out);
                 block(&arm.body, out);
             }
         }
@@ -420,12 +493,22 @@ fn check_stmt(stmt: &ast::Stmt, enclosing: Span, in_block: bool, out: &mut Vec<D
     }
 }
 
-fn check_pattern(pattern: &ast::MatchPattern, span: Span, out: &mut Vec<Diagnostic>) {
+fn check_pattern(
+    pattern: &ast::MatchPattern,
+    enums: &Enums,
+    span: Span,
+    out: &mut Vec<Diagnostic>,
+) {
     match pattern {
-        ast::MatchPattern::Literal(value) => check_expr(value, span, out),
+        ast::MatchPattern::Literal(value) => check_expr(value, enums, span, out),
+        ast::MatchPattern::Variant {
+            enum_name,
+            variant,
+            binding: Some(_),
+        } => enums.check_payload(enum_name, variant, 1, span, out),
         ast::MatchPattern::Tuple(items) => {
             for item in items {
-                check_pattern(item, span, out);
+                check_pattern(item, enums, span, out);
             }
         }
         _ => {}
@@ -433,35 +516,45 @@ fn check_pattern(pattern: &ast::MatchPattern, span: Span, out: &mut Vec<Diagnost
 }
 
 /// Only casts carry a written type inside an expression.
-fn check_expr(expr: &ast::Expr, span: Span, out: &mut Vec<Diagnostic>) {
+fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnostic>) {
     use ast::Expr;
     match expr {
         Expr::Cast { expr, target } => {
             check_type(target, span, out);
-            check_expr(expr, span, out);
+            check_expr(expr, enums, span, out);
         }
         Expr::Call { callee, args, .. } => {
-            check_expr(callee, span, out);
+            check_expr(callee, enums, span, out);
             for arg in args {
-                check_expr(arg, span, out);
+                check_expr(arg, enums, span, out);
+            }
+        }
+        Expr::EnumConstruct {
+            enum_name,
+            variant,
+            args,
+            span: own,
+        } => {
+            enums.check_payload(enum_name, variant, args.len(), *own, out);
+            for arg in args {
+                check_expr(arg, enums, span, out);
             }
         }
         Expr::QualifiedCall { args, .. }
         | Expr::MethodCall { args, .. }
-        | Expr::EnumConstruct { args, .. }
         | Expr::Spawn { args, .. }
         | Expr::ArrayLiteral { elements: args, .. } => {
             for arg in args {
-                check_expr(arg, span, out);
+                check_expr(arg, enums, span, out);
             }
         }
         Expr::Binary { left, right, .. } => {
-            check_expr(left, span, out);
-            check_expr(right, span, out);
+            check_expr(left, enums, span, out);
+            check_expr(right, enums, span, out);
         }
         Expr::Index { base, index } => {
-            check_expr(base, span, out);
-            check_expr(index, span, out);
+            check_expr(base, enums, span, out);
+            check_expr(index, enums, span, out);
         }
         Expr::Unary { operand: inner, .. }
         | Expr::Ok { value: inner }
@@ -475,7 +568,7 @@ fn check_expr(expr: &ast::Expr, span: Span, out: &mut Vec<Diagnostic>) {
         | Expr::TimeoutRecv {
             timeout_ms: inner, ..
         }
-        | Expr::Grouped(inner) => check_expr(inner, span, out),
+        | Expr::Grouped(inner) => check_expr(inner, enums, span, out),
         Expr::Integer(_)
         | Expr::TypedInteger { .. }
         | Expr::Float { .. }
