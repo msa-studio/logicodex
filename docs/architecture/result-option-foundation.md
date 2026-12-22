@@ -40,9 +40,15 @@ tagged-union layout. This is a documented compiler-foundation step, not final
 
 Honest limitations of this encoding:
 
-- The payload is effectively 63-bit because of the shift; a payload that uses
-  the top bit will not round-trip. Wider payloads wait for the real tagged
-  layout.
+- **DF-9, known defect.** The payload is effectively 63-bit because of the
+  shift. Values from -2^62 to 2^62 - 1 round-trip. Values outside that range,
+  for example 2^62, `I64` `MAX` and `I64` `MIN`, come back changed, with no
+  diagnostic. This affects `Option<I64>` and `Result<I64, I64>` only.
+- `Option<I64>` and `Result<I64, I64>` are also accepted where `I64` is
+  expected, and the reverse, without a diagnostic.
+- The fix is planned for LEX-BC after module completeness (FUT-26 with FUT-27,
+  `OD-LEX-BC-02` section 5). Until then, do not publish a library function
+  that returns a full-range `I64` in these types.
 - `match` is currently lowered to an if-chain, so there is no exhaustiveness
   checking yet.
 - The semantic type identity (`TypeKind::Result { ok, err }` /
