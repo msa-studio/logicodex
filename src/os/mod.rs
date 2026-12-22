@@ -39,5 +39,5 @@ pub use windows::runtime_assembly;
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub fn runtime_assembly() -> &'static str {
-    ".global logicodex_print_i64\nlogicodex_print_i64:\n    ret\n"
+    ".global logicodex_print_i64\nlogicodex_print_i64:\n    ret\n.global logicodex_print_u64\nlogicodex_print_u64:\n    ret\n"
 }

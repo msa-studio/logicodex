@@ -61,5 +61,17 @@ logicodex_print_i64:
     addq $96, %rsp
     popq %rbp
     ret
+
+    .globl logicodex_print_u64
+    .def logicodex_print_u64; .scl 2; .type 32; .endef
+logicodex_print_u64:
+    pushq %rbp
+    movq %rsp, %rbp
+    subq $96, %rsp
+    leaq -40(%rbp), %rdx
+    movb $10, 31(%rdx)
+    movq %rcx, %rax
+    movq $0, %r11
+    jmp .Lwin_digits
 "#
 }

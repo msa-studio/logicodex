@@ -55,6 +55,19 @@ logicodex_print_i64:
     leave
     ret
 
+    .global logicodex_print_u64
+    .type logicodex_print_u64, @function
+logicodex_print_u64:
+    push %rbp
+    mov %rsp, %rbp
+    sub $64, %rsp
+    mov %rdi, %rax
+    lea -2(%rbp), %rsi
+    movb $10, (%rsi)
+    mov $1, %rcx
+    mov $0, %r8
+    jmp .Ldigits
+
     # ---------------------------------------------------------------------
     # logicodex_yield() -> i64
     # Cooperative yield via the sched_yield(2) syscall (x86_64 nr = 24).
