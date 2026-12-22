@@ -33,7 +33,7 @@ collapse to `i64` in codegen (F-REP-001).
 | NU-1 | F-REP-001 fixed first: integer types lower to their real LLVM widths (`I8..I64`, `U8..U64`) consistently with `LayoutEngine` |
 | NU-2 | Typed integer literals by suffix: `10i32`, `255u8`; unsuffixed literals default to `I64`; out-of-range literal → compile error |
 | NU-3 | Explicit cast `expr as Type` (Malay `SEBAGAI` in dictionary): integer→integer wraps/truncates two's-complement (defined); float→integer saturates, NaN→0; integer→float rounds to nearest. No implicit numeric conversions anywhere |
-| NU-4 | Integer arithmetic overflow in safe code: wraps (defined, documented) in Stage B; checked arithmetic deferred. Division by zero keeps existing behaviour (`DivisionByZero` for constants; document runtime behaviour) |
+| NU-4 | Integer arithmetic overflow in safe code: wraps (defined, documented) in Stage B; checked arithmetic deferred. Division by zero keeps existing behaviour (`DivisionByZero` for constants; document runtime behaviour). See [the expression semantics amendment](#amendment-expression-semantics-od-lex-bc-02) |
 | NU-5 | F32/F64 implemented per the approved `rfc-f64-typed-input-foundation.md`; implementation authorization granted by PR-01 |
 | D12 | As recorded in plan section 3.2: text operations, value semantics, in place. See TX decisions in plan section 4.1; memory-relevant rules: no borrowed views; results written into an `UBAH dst: STR[N]`; every capacity overflow → 1002; every range or boundary violation → 1003/1004 |
 
@@ -200,3 +200,36 @@ The implementing agent stops and reports when:
 | F64 design and stages | [`rfc-f64-typed-input-foundation.md`](rfc-f64-typed-input-foundation.md) |
 | Standing rules and stop conditions | plan section 9 |
 | Deferred items | plan section 10 (FUT-19) |
+
+## Amendment: expression semantics (OD-LEX-BC-02)
+
+Authority: [`OD-LEX-BC-02`](../governance/lex-bc-owner-directive-02.md) section 3, recorded here under `OD-LEX-HF2-ENTRY-01` section 2.
+
+| ID | Rule |
+|---|---|
+| S-1 | `a && b` evaluates `b` only if `a` is true. `a \|\| b` evaluates `b` only if `a` is false. A move in `b` still counts as moved afterwards. |
+| S-2 | Integer `/` or `%` by zero at runtime fails with ID 1006, for all widths. A literal zero divisor stays a compile error (`DivisionByZero`). |
+| S-3 | Signed `MIN / -1` wraps to `MIN`, and `MIN % -1` is `0`, for all widths. |
+| S-4 | An invalid literal shift count is a compile error. A runtime count at or above the width gives the mathematical result. A negative runtime count fails with ID 1007. |
+| S-5 | Failure action for 1006 and 1007: hosted Linux x86_64 writes `logicodex-rt:<id>` and exits 70. Freestanding, wasm and other hosts trap. IDs 1001 to 1005 keep their policy. |
+| S-6 | Evaluation order is left to right for operands, call arguments, constructors and array literals. In `xs[i] = v`, `v` is evaluated before `i`. |
+
+### Shift counts
+
+`w` is the width of the left operand type. Only a literal, or a negated literal, counts as a literal; the check applies to concrete types, per generic instance.
+
+| Count `n` | Result |
+|---|---|
+| Literal, `0` to `w-1` | Normal shift, no guard |
+| Literal, negative or at least `w`, that fits the type | Compile error `LiteralOutOfRange` (`semantic_gate.shift_count_out_of_range`) |
+| Literal that does not fit the type | Existing `literal_out_of_range` error, once |
+| Runtime, `0` to `w-1` | Normal shift |
+| Runtime, at least `w` | `<<` gives `0`; unsigned `>>` gives `0`; signed `>>` gives `0` or `-1` (sign fill) |
+| Runtime, negative | Runtime failure, ID 1007 |
+
+### Runtime IDs
+
+| ID | `DiagnosticCode` |
+|---|---|
+| 1006 | `IntegerDivideByZero` |
+| 1007 | `ShiftCountNegative` |

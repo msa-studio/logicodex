@@ -7,6 +7,8 @@
 
 ### Fixed
 
+- LEX-HF-2 (`OD-LEX-BC-02` sections 2.3 and 3, `OD-LEX-HF2-KEY-01`), compatibility delta, not equivalence. DF-3: `&&` and `||` now evaluate the right operand only when needed. DF-2: runtime integer `/` and `%` by zero fail with runtime ID 1006 (previously a signal or an undefined result); signed `MIN / -1` wraps to `MIN` and `MIN % -1` is `0`; a negative runtime shift count fails with ID 1007; a runtime count at or above the width gives the mathematical result. A literal shift count that is negative or at least the width is now a compile error (`LiteralOutOfRange`, `semantic_gate.shift_count_out_of_range`): such programs were accepted before. Hosted Linux x86_64 exits 70 with `logicodex-rt:<id>`; freestanding, wasm and other hosts trap. Adds `DiagnosticCode::IntegerDivideByZero` and `ShiftCountNegative`.
+
 - LEX-HF-1 (`OD-LEX-BC-02` section 2.2), compatibility delta, not equivalence. DF-8: `Unit` values are now stored and loaded at their one-byte slot width. DF-1: comparisons, `/`, `%` and `>>` on unsigned operands now use unsigned instructions, and `print` of a `U64` calls the new runtime symbol `logicodex_print_u64`. This amends OUT-1 ("existing integer printing unchanged") for `U64` values at or above 2^63 only.
 
 - LEX-HF-1R (`OD-LEX-HF2-ENTRY-01`), compatibility delta, not equivalence. The successor MOD-BC baseline records exactly one `ir` change in `tests/fixtures/v2/bitwise.ldx`: `U32` right shift changed from `ashr` to `lshr` under DF-1. No run/check result changed; the baseline harness remains pinned.
