@@ -1,0 +1,61 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-HF-6",
+  "owner_decision": "OD-LEX-HF6-NR2-01",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "e7cea2f7969c915c465bc0270b660200466a20cd",
+  "hotfix_candidate_commit": "62f588b5731b5b74a7507c7173b95bcfc970bf3e",
+  "hotfix_merge_commit": null,
+  "unchanged_members_read_from_commit": "e7cea2f7969c915c465bc0270b660200466a20cd",
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "changed_record_count": 4,
+  "changed_records": [
+    {
+      "lane": "ir",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "target": "freestanding",
+      "old_line_sha256": "02518eb898d6719c3e79c877c044d71adb276653fcb3f93e0599151ca88c603d",
+      "new_line_sha256": "57256ae4d3c3ef4b0793862a0cdff8d8b353fffe689329ae6f197956bc9bd11d"
+    },
+    {
+      "lane": "ir",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "ffa2e16b2e45d37b416d141e1512d3a25d4089da2a9bb762ac876437bbd129c8",
+      "new_line_sha256": "6be04c0c154576b182986a023dfd20cdc5675ba97d10b3acdb34b931081c1849"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "dc901f99e7d960b35cf35787de68add532e3db145878a3f341aceeffd9fb8fdf",
+      "new_line_sha256": "f7e6a41ac7c7d52aac446fb2618d63d9bb9d4f67ea1fe6e1abc7370b6550ac8b"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p07_std_path_text.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "6eed4c7b5feaf6d943ff9bc6f3aea47a925da8cb49458e891cf4c22c3c4767a0",
+      "new_line_sha256": "bc940d865a4c10f6b8ae90937f91750e75677d93f36af088c2548cfd8ec5c405"
+    }
+  ],
+  "cause": "DF-13: loop let slots and recv_out are reserved in the entry block",
+  "unchanged_record_classes": [
+    "run",
+    "check",
+    "ast",
+    "hir",
+    "tokens"
+  ],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "db623b9eb28b4759d1f08f9ec266d32c0eac370a8436b2b2266693433efeceef"
+}
