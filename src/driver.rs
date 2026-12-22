@@ -566,6 +566,11 @@ fn compile_pipeline(
     let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
     let program = parser.parse()?;
     // HIR lowering + semantic_gate perform validation (the legacy Analyzer was retired).
+    // Lowering drops `service`, so its name is read before the AST is consumed.
+    let service = program.statements.iter().find_map(|stmt| match stmt {
+        ast::Stmt::Service { name, .. } => Some(name.clone()),
+        _ => None,
+    });
 
     // Step 2: Set up TypeRegistry with Raylib struct types
     let mut types = types::TypeRegistry::new();
@@ -611,6 +616,14 @@ fn compile_pipeline(
                 &[("op", op.to_string())],
             ));
         }
+    }
+
+    // OD-LEX-HF3-FORMS-01 2.1: no service runtime in any output form.
+    if let Some(service) = service {
+        return Err(catalog_error(
+            "cli.service_runtime_unavailable",
+            &[("service", service)],
+        ));
     }
 
     // Step 4: Set up CallableRegistry with Raylib functions

@@ -3,6 +3,7 @@ use super::expressions::{i64_ref, retype_block_returns, unit_ref};
 use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic};
 use super::statements::{
     ast_stmt_span, channel_message_type_diagnostics, lower_spanned_stmt, lower_stmt_ast,
+    unlowered_form, unsupported_form_diagnostics,
 };
 use crate::abi::SafetyContext;
 use crate::ast;
@@ -35,6 +36,10 @@ impl<'a> LoweringContext<'a> {
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
+        let unsupported = unsupported_form_diagnostics(&program.statements);
+        if !unsupported.is_empty() {
+            return Err(unsupported);
+        }
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
         let program = monomorphize(program)?;
         self.diagnostics
@@ -180,6 +185,9 @@ impl<'a> LoweringContext<'a> {
                     });
                 }
                 Stmt::Use { .. } => {}
+                // OD-LEX-HF3-FORMS-01 2.1: a top-level service has no lowering;
+                // `check` accepts it and the driver rejects `compile`.
+                Stmt::Service { .. } => {}
                 other => {
                     let span = ast_stmt_span(&other);
                     top_level_stmts.push(Spanned {
@@ -339,6 +347,10 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
+        let unsupported = unsupported_form_diagnostics(&program.statements);
+        if !unsupported.is_empty() {
+            return Err(unsupported);
+        }
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
         let mut errors: Vec<Diagnostic> = channel_message_type_diagnostics(&program.statements);
@@ -921,7 +933,9 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         // Monomorphization replaces every generic application; one that
         // survives names no declared generic, so it stays an unknown type.
         generic @ ast::Type::Generic { .. } => TypeAst::Named(generic.to_string()),
-        _ => TypeAst::Unit,
+        ast::Type::Slice { .. } | ast::Type::Buffer { .. } | ast::Type::Opaque { .. } => {
+            unlowered_form("unsupported type")
+        }
     }
 }
 

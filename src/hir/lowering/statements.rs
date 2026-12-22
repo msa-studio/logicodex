@@ -185,6 +185,313 @@ fn collect_channel_message_diagnostics(
     }
 }
 
+/// OD-LEX-HF3-FORMS-01: forms with no lowering are rejected on the AST, before
+/// lowering and monomorphization. This decides no type rule.
+pub(in crate::hir) fn unsupported_form_diagnostics(stmts: &[ast::Stmt]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for stmt in stmts {
+        check_stmt(stmt, Span::unknown(), false, &mut out);
+    }
+    out
+}
+
+/// A form the check above rejects, or the parser cannot build, reached lowering.
+pub(in crate::hir) fn unlowered_form(form: &str) -> ! {
+    let header = catalog_diagnostic(
+        DiagnosticCode::UnsupportedConstruct,
+        Span::unknown(),
+        "cli.internal_compiler_error",
+        &[],
+    );
+    let (ms, en) = (header.message_ms(), header.message_en());
+    panic!("{ms}\n{en}\ndetail (developer, English): {form} reached lowering")
+}
+
+fn unsupported_type(ty: &ast::Type) -> Option<String> {
+    use ast::Type;
+    match ty {
+        Type::Slice { .. } | Type::Buffer { .. } | Type::Opaque { .. } => Some(ty.to_string()),
+        Type::Pointer(inner) => unsupported_type(inner),
+        Type::Array { element, .. } => unsupported_type(element),
+        Type::Option { some } => unsupported_type(some),
+        Type::Result { ok, err } => unsupported_type(ok).or_else(|| unsupported_type(err)),
+        Type::Generic { args, .. } => args.iter().find_map(unsupported_type),
+        // The message type is kept as source text, so match the keyword spellings.
+        Type::Channel { message_type, .. } => matches!(
+            message_type.as_str(),
+            "FileHandle" | "FILE_HANDLE" | "file_handle"
+        )
+        .then(|| "FileHandle".to_string()),
+        Type::I8
+        | Type::I16
+        | Type::I32
+        | Type::I64
+        | Type::U8
+        | Type::U16
+        | Type::U32
+        | Type::U64
+        | Type::F32
+        | Type::F64
+        | Type::Bool
+        | Type::String
+        | Type::OwnedText { .. }
+        | Type::Named(_) => None,
+    }
+}
+
+fn check_type(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
+    if let Some(name) = unsupported_type(ty) {
+        out.push(catalog_diagnostic(
+            DiagnosticCode::UnsupportedConstruct,
+            span,
+            "hir.unsupported_type",
+            &[("type", name)],
+        ));
+    }
+}
+
+/// `span` is the statement's own span, else the nearest enclosing one.
+fn check_stmt(stmt: &ast::Stmt, enclosing: Span, in_block: bool, out: &mut Vec<Diagnostic>) {
+    use ast::Stmt;
+    let span = match stmt {
+        Stmt::Function { span, .. }
+        | Stmt::TestFunction { span, .. }
+        | Stmt::GenericFunction { span, .. }
+        | Stmt::GenericEnumDecl { span, .. }
+        | Stmt::StructDecl { span, .. }
+        | Stmt::ExternBlock { span, .. }
+        | Stmt::Actor { span, .. }
+        | Stmt::Let { span, .. }
+        | Stmt::Assign { span, .. }
+        | Stmt::Return { span, .. }
+        | Stmt::Print { span, .. }
+        | Stmt::Break { span }
+        | Stmt::Continue { span } => *span,
+        Stmt::If { condition_span, .. } => *condition_span,
+        Stmt::Use { .. }
+        | Stmt::HardwareDecl { .. }
+        | Stmt::HardwareZone { .. }
+        | Stmt::ExprStmt { .. }
+        | Stmt::While { .. }
+        | Stmt::Loop { .. }
+        | Stmt::For { .. }
+        | Stmt::Block(_)
+        | Stmt::EnumDecl { .. }
+        | Stmt::UnsafeBlock { .. }
+        | Stmt::Match { .. }
+        | Stmt::IndexAssign { .. }
+        | Stmt::Service { .. } => enclosing,
+    };
+
+    let nested_construct = match stmt {
+        Stmt::Function { .. } | Stmt::GenericFunction { .. } => Some("function"),
+        Stmt::TestFunction { .. } => Some("test function"),
+        Stmt::StructDecl { .. } => Some("struct"),
+        Stmt::EnumDecl { .. } | Stmt::GenericEnumDecl { .. } => Some("enum"),
+        Stmt::Actor { .. } => Some("actor"),
+        Stmt::ExternBlock { .. } => Some("extern"),
+        Stmt::Use { .. } => Some("use"),
+        Stmt::Service { .. } => Some("service"),
+        _ => None,
+    };
+    if let (true, Some(construct)) = (in_block, nested_construct) {
+        out.push(catalog_diagnostic(
+            DiagnosticCode::UnsupportedConstruct,
+            span,
+            "hir.construct_not_supported_in_block",
+            &[("construct", construct.to_string())],
+        ));
+    }
+
+    let block = |body: &[Stmt], out: &mut Vec<Diagnostic>| {
+        for stmt in body {
+            check_stmt(stmt, span, true, out);
+        }
+    };
+    let expr = |value: &ast::Expr, out: &mut Vec<Diagnostic>| check_expr(value, span, out);
+
+    match stmt {
+        Stmt::Function {
+            params,
+            return_type,
+            body,
+            ..
+        }
+        | Stmt::GenericFunction {
+            params,
+            return_type,
+            body,
+            ..
+        } => {
+            for param in params {
+                check_type(&param.ty, span, out);
+            }
+            if let Some(ty) = return_type {
+                check_type(ty, span, out);
+            }
+            block(body, out);
+        }
+        Stmt::Actor { params, body, .. } => {
+            for param in params {
+                check_type(&param.ty, span, out);
+            }
+            block(body, out);
+        }
+        Stmt::StructDecl { fields, .. } => {
+            for field in fields {
+                check_type(&field.ty, span, out);
+            }
+        }
+        Stmt::GenericEnumDecl { variants, .. } => {
+            for ty in variants.iter().filter_map(|v| v.payload.as_ref()) {
+                check_type(ty, span, out);
+            }
+        }
+        Stmt::ExternBlock { functions, .. } => {
+            for function in functions {
+                for param in &function.params {
+                    check_type(&param.ty, span, out);
+                }
+                if let Some(ty) = &function.return_type {
+                    check_type(ty, span, out);
+                }
+            }
+        }
+        Stmt::Let {
+            declared_type,
+            value,
+            ..
+        } => {
+            if let Some(ty) = declared_type {
+                check_type(ty, span, out);
+            }
+            expr(value, out);
+        }
+        Stmt::HardwareDecl { ty, address, .. } => {
+            check_type(ty, span, out);
+            expr(address, out);
+        }
+        Stmt::Print { value, .. } | Stmt::Return { value, .. } | Stmt::ExprStmt { value } => {
+            expr(value, out)
+        }
+        Stmt::Assign { target, value, .. } => {
+            expr(target, out);
+            expr(value, out);
+        }
+        Stmt::IndexAssign { index, value, .. } => {
+            expr(index, out);
+            expr(value, out);
+        }
+        Stmt::If {
+            condition,
+            then_branch,
+            else_branch,
+            ..
+        } => {
+            expr(condition, out);
+            block(then_branch, out);
+            block(else_branch, out);
+        }
+        Stmt::While { condition, body } => {
+            expr(condition, out);
+            block(body, out);
+        }
+        Stmt::For { iterable, body, .. } => {
+            expr(iterable, out);
+            block(body, out);
+        }
+        Stmt::Match { value, arms } => {
+            expr(value, out);
+            for arm in arms {
+                check_pattern(&arm.pattern, span, out);
+                block(&arm.body, out);
+            }
+        }
+        Stmt::TestFunction { body, .. }
+        | Stmt::Loop { body }
+        | Stmt::UnsafeBlock { body }
+        | Stmt::HardwareZone { body }
+        | Stmt::Block(body) => block(body, out),
+        Stmt::Use { .. }
+        | Stmt::EnumDecl { .. }
+        | Stmt::Service { .. }
+        | Stmt::Break { .. }
+        | Stmt::Continue { .. } => {}
+    }
+}
+
+fn check_pattern(pattern: &ast::MatchPattern, span: Span, out: &mut Vec<Diagnostic>) {
+    match pattern {
+        ast::MatchPattern::Literal(value) => check_expr(value, span, out),
+        ast::MatchPattern::Tuple(items) => {
+            for item in items {
+                check_pattern(item, span, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Only casts carry a written type inside an expression.
+fn check_expr(expr: &ast::Expr, span: Span, out: &mut Vec<Diagnostic>) {
+    use ast::Expr;
+    match expr {
+        Expr::Cast { expr, target } => {
+            check_type(target, span, out);
+            check_expr(expr, span, out);
+        }
+        Expr::Call { callee, args, .. } => {
+            check_expr(callee, span, out);
+            for arg in args {
+                check_expr(arg, span, out);
+            }
+        }
+        Expr::QualifiedCall { args, .. }
+        | Expr::MethodCall { args, .. }
+        | Expr::EnumConstruct { args, .. }
+        | Expr::Spawn { args, .. }
+        | Expr::ArrayLiteral { elements: args, .. } => {
+            for arg in args {
+                check_expr(arg, span, out);
+            }
+        }
+        Expr::Binary { left, right, .. } => {
+            check_expr(left, span, out);
+            check_expr(right, span, out);
+        }
+        Expr::Index { base, index } => {
+            check_expr(base, span, out);
+            check_expr(index, span, out);
+        }
+        Expr::Unary { operand: inner, .. }
+        | Expr::Ok { value: inner }
+        | Expr::Err { value: inner }
+        | Expr::Some { value: inner }
+        | Expr::FieldAccess { base: inner, .. }
+        | Expr::ChannelCreate { capacity: inner }
+        | Expr::Send { value: inner, .. }
+        | Expr::TrySend { value: inner, .. }
+        | Expr::Sleep { duration_ms: inner }
+        | Expr::TimeoutRecv {
+            timeout_ms: inner, ..
+        }
+        | Expr::Grouped(inner) => check_expr(inner, span, out),
+        Expr::Integer(_)
+        | Expr::TypedInteger { .. }
+        | Expr::Float { .. }
+        | Expr::Boolean(_)
+        | Expr::StringLiteral(_)
+        | Expr::Variable(_)
+        | Expr::AddressOfLiteral(_)
+        | Expr::None
+        | Expr::EnumVariant { .. }
+        | Expr::Recv { .. }
+        | Expr::Join { .. }
+        | Expr::TryRecv { .. }
+        | Expr::Yield => {}
+    }
+}
+
 pub(in crate::hir) fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
     match stmt {
         ast::Stmt::Function { span, .. }
@@ -285,24 +592,23 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             ty: Some(lower_type_ast(ty)),
             address: match address {
                 ast::Expr::AddressOfLiteral(v) => v,
-                _ => 0,
+                _ => unlowered_form("non-literal hardware address"),
             },
         },
-        Stmt::Use { .. } => {
-            // Use imports are not yet HIR-lowered.
-            StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit))
-        }
-        Stmt::Function { .. }
+        Stmt::Use { .. }
+        | Stmt::Function { .. }
         | Stmt::TestFunction { .. }
         | Stmt::StructDecl { .. }
         | Stmt::EnumDecl { .. }
         | Stmt::GenericFunction { .. }
         | Stmt::GenericEnumDecl { .. }
-        | Stmt::ExternBlock { .. } => {
-            // These should have been extracted at the item level, not statements
-            StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit))
-        }
+        | Stmt::ExternBlock { .. }
+        | Stmt::Actor { .. }
+        | Stmt::Service { .. } => unlowered_form("item in statement position"),
         Stmt::Match { value, arms } => lower_match_to_if(value, arms),
-        _ => StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit)),
+        // The parser builds none of these.
+        Stmt::For { .. } | Stmt::Block(_) | Stmt::IndexAssign { .. } => {
+            unlowered_form("unparsed statement form")
+        }
     }
 }

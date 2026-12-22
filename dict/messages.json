@@ -787,6 +787,20 @@
       ],
       "class": "U"
     },
+    "hir.unsupported_type": {
+      "en": "Error: Type `{type}` is not supported yet",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "hir.construct_not_supported_in_block": {
+      "en": "Error: `{construct}` is not supported inside a block; move it to the top level of the file",
+      "params": [
+        "construct"
+      ],
+      "class": "U"
+    },
     "hir.channel_message_type_unsupported": {
       "en": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
       "params": [
@@ -1126,6 +1140,13 @@
       "en": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
       "params": [
         "op"
+      ],
+      "class": "U"
+    },
+    "cli.service_runtime_unavailable": {
+      "en": "service runtime not available yet: service `{service}` is checked but cannot be compiled. See docs/runtime/PROFILES.md (service profile: runtime-pending).",
+      "params": [
+        "service"
       ],
       "class": "U"
     },
