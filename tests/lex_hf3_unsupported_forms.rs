@@ -10,6 +10,7 @@ use logicodex::ast::{MatchPattern, Program, Stmt};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::messages::{render, ICE_HEADER_ID};
+use logicodex::module_loader::load_graph;
 use logicodex::parser::{CompilerPipeline, Parser};
 use logicodex::span::{Diagnostic, DiagnosticCode, Span};
 use logicodex::types::TypeRegistry;
@@ -979,4 +980,109 @@ fn builtin_unused_generic_and_imported_enum_payloads_are_rejected() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+// Generic enums in imported modules (OD-LEX-HF3-IMPORTED-ENUM-01) ------------------
+
+/// Loads `import lib;` for real and lowers in the driver's order on shared tables.
+fn imported_diagnostics(name: &str, root: &str, library: &str) -> Vec<Diagnostic> {
+    let dir = project(name, &[("main.ldx", root), ("lib.ldx", library)]);
+    let graph = load_graph(&dir.join("main.ldx"), &|source, _| Ok(parse(source)))
+        .expect("load module graph");
+    let _ = fs::remove_dir_all(&dir);
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let mut context = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    for module in graph.modules {
+        let lowered = if module.name.is_empty() {
+            context.lower_program_with_metadata(module.program)
+        } else {
+            context.lower_module_program_with_metadata(&module.name, module.program)
+        };
+        if let Err(found) = lowered {
+            return found;
+        }
+    }
+    Vec::new()
+}
+
+const IMPORT_ROOT: &str = "import lib;\nfunction main() -> I64 begin\n    return 0;\nend\n";
+const IMPORT_ROOT_RES: &str =
+    "import lib;\nenum Res<T> begin Good(T); Bad; end\nfunction main() -> I64 begin\n    return 0;\nend\n";
+
+fn assert_imported_variant_not_found(
+    name: &str,
+    root: &str,
+    library: &str,
+    enum_name: &str,
+    variant: &str,
+    line: u32,
+) {
+    let found = imported_diagnostics(name, root, library);
+    assert!(
+        has_enum_diagnostic(
+            &found,
+            DiagnosticCode::UnknownEnumVariant,
+            NOT_FOUND_KEY,
+            &[("enum_name", enum_name), ("variant", variant)],
+            line,
+        ),
+        "{name}: got {:?}",
+        summary(&found)
+    );
+}
+
+#[test]
+fn imported_option_some_construction_is_rejected() {
+    assert_imported_variant_not_found(
+        "imported_some",
+        IMPORT_ROOT,
+        "public function f() -> I64 begin\n    print Option::Some(5);\n    return 1;\nend\n",
+        "Option",
+        "Some",
+        2,
+    );
+}
+
+/// `match` has no span, so the enclosing function's (line 1) is the one to use.
+#[test]
+fn imported_option_some_binding_is_rejected() {
+    assert_imported_variant_not_found(
+        "imported_some_binding",
+        IMPORT_ROOT,
+        "public function f(o: Option<I64>) -> I64 begin\n    match o begin\n        Option::Some(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n",
+        "Option",
+        "Some",
+        1,
+    );
+}
+
+#[test]
+fn imported_root_generic_enum_construction_is_rejected() {
+    assert_imported_variant_not_found(
+        "imported_res",
+        IMPORT_ROOT_RES,
+        "public function f() -> I64 begin\n    print Res::Good(5);\n    return 1;\nend\n",
+        "Res",
+        "Good",
+        2,
+    );
+}
+
+#[test]
+fn imported_root_generic_enum_binding_is_rejected() {
+    assert_imported_variant_not_found(
+        "imported_res_binding",
+        IMPORT_ROOT_RES,
+        "public function f() -> I64 begin\n    match 1 begin\n        Res::Good(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n",
+        "Res",
+        "Good",
+        1,
+    );
 }
