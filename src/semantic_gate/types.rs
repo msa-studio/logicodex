@@ -1,7 +1,7 @@
 //! Type checks: value types, integer ranges, casts, field access, struct declarations and assignment targets. Sealed child of semantic_gate. Add type rules here.
 use super::context::SemanticContext;
 use super::{lpe_trace_active, record_lpe_type};
-use crate::hir::{HirExpr, HirExprKind, LiteralAst};
+use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};
 use crate::span::{DiagnosticCode, Span};
 
 impl SemanticContext {
@@ -408,6 +408,67 @@ impl SemanticContext {
             self.types.resolve(id),
             crate::types::TypeKind::Primitive(crate::types::PrimitiveType::Unit)
         )
+    }
+
+    /// LEX-HF-4 (`OD-LEX-HF4-01`): the types `print` and `==`/`!=` accept. A new
+    /// type is rejected until listed here. Floats compare but do not print.
+    fn is_printable_type(&self, id: crate::types::TypeId) -> bool {
+        use crate::types::{PrimitiveType, TypeKind};
+        match self.types.resolve(id) {
+            TypeKind::Primitive(PrimitiveType::String)
+            | TypeKind::Primitive(PrimitiveType::Bool)
+            | TypeKind::Enum(_)
+            | TypeKind::OwnedText { .. } => true,
+            // Outside the directive's table: behaviour deliberately unchanged.
+            TypeKind::Pointer { .. }
+            | TypeKind::Function(_)
+            | TypeKind::Never
+            | TypeKind::Unknown => true,
+            _ => self.is_integer_type(id) || self.is_option_result_i64_scalar_abi(id),
+        }
+    }
+
+    pub(super) fn check_print_argument_types(&mut self, args: &[HirExpr]) {
+        for arg in args {
+            let ty = self.expression_effective_type(arg);
+            if !self.is_printable_type(ty) {
+                self.push_error(
+                    DiagnosticCode::UnsupportedConstruct,
+                    arg.span,
+                    "semantic_gate.print_type_unsupported",
+                    &[("type", self.type_label(ty))],
+                );
+            }
+        }
+    }
+
+    pub(super) fn check_equality_operand_types(
+        &mut self,
+        op: &BinaryOpAst,
+        left: &HirExpr,
+        right: &HirExpr,
+        span: Span,
+    ) {
+        let operator = match op {
+            BinaryOpAst::Eq => "==",
+            BinaryOpAst::NotEq => "!=",
+            _ => return,
+        };
+        let unsupported = [left, right]
+            .map(|operand| self.expression_effective_type(operand))
+            .into_iter()
+            .find(|&ty| !(self.is_printable_type(ty) || self.is_float_type(ty)));
+        if let Some(ty) = unsupported {
+            self.push_error(
+                DiagnosticCode::UnsupportedConstruct,
+                span,
+                "semantic_gate.equality_type_unsupported",
+                &[
+                    ("operator", operator.to_string()),
+                    ("type", self.type_label(ty)),
+                ],
+            );
+        }
     }
 
     pub(super) fn type_label(&self, id: crate::types::TypeId) -> String {

@@ -108,6 +108,8 @@
     "hir.callable_prepass_identity_missing": "Ralat: fungsi `{name}` tiada identiti callable pra-laluan",
     "hir.unsupported_type": "Ralat: Jenis `{type}` belum disokong",
     "hir.construct_not_supported_in_block": "Ralat: `{construct}` tidak disokong di dalam blok; alihkannya ke aras atas fail",
+    "semantic_gate.print_type_unsupported": "Ralat: `print` belum menyokong jenis {type}",
+    "semantic_gate.equality_type_unsupported": "Ralat: `{operator}` belum menyokong jenis {type}; bandingkan medan atau elemennya",
     "hir.channel_message_type_unsupported": "Ralat: jenis mesej saluran {type} tidak disokong dalam Stage B; saluran hanya membawa mesej I64",
     "hir.cross_actor_channel_capture": "Ralat: penangkapan saluran rentas-pelakon belum disokong. Saluran '{name}' tidak wujud dalam skop ini (mungkin diisytihar di luar pelakon). Guna saluran skop-sama sahaja, atau tunggu B.1b (actor capture).",
     "hir.name_not_found": "Ralat: Nama '{name}' tidak ditemui",
