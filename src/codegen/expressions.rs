@@ -133,6 +133,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 _ => Ok(eq),
             };
         }
+        if matches!(op, BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr) {
+            return self.emit_short_circuit(*op == BinaryOpAst::LogicalAnd, left, right, func);
+        }
         let l = self.emit_hir_expr(left, func)?;
         let r = self.emit_hir_expr(right, func)?;
         if let Some(prim) = self.float_primitive(left.ty) {
@@ -152,22 +155,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             BinaryOpAst::Add => self.builder.build_int_add(l, r, "addtmp").context("add"),
             BinaryOpAst::Sub => self.builder.build_int_sub(l, r, "subtmp").context("sub"),
             BinaryOpAst::Mul => self.builder.build_int_mul(l, r, "multmp").context("mul"),
-            BinaryOpAst::Div if unsigned => self
-                .builder
-                .build_int_unsigned_div(l, r, "divtmp")
-                .context("div"),
-            BinaryOpAst::Div => self
-                .builder
-                .build_int_signed_div(l, r, "divtmp")
-                .context("div"),
-            BinaryOpAst::Mod if unsigned => self
-                .builder
-                .build_int_unsigned_rem(l, r, "modtmp")
-                .context("mod"),
-            BinaryOpAst::Mod => self
-                .builder
-                .build_int_signed_rem(l, r, "modtmp")
-                .context("mod"),
+            BinaryOpAst::Div => self.emit_int_div_rem(false, unsigned, l, r, right, func),
+            BinaryOpAst::Mod => self.emit_int_div_rem(true, unsigned, l, r, right, func),
             BinaryOpAst::Eq => self.compare_to_i64(IntPredicate::EQ, l, r, "eqtmp"),
             BinaryOpAst::NotEq => self.compare_to_i64(IntPredicate::NE, l, r, "netmp"),
             BinaryOpAst::Lt => {
@@ -186,28 +175,60 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let predicate = ordering(IntPredicate::SGE, IntPredicate::UGE);
                 self.compare_to_i64(predicate, l, r, "getmp")
             }
-            BinaryOpAst::LogicalAnd => {
-                let lb = self.i64_to_bool(l, "andlhs")?;
-                let rb = self.i64_to_bool(r, "andrhs")?;
-                let v = self.builder.build_and(lb, rb, "andtmp").context("and")?;
-                Ok(self.bool_to_i64(v))
-            }
-            BinaryOpAst::LogicalOr => {
-                let lb = self.i64_to_bool(l, "orlhs")?;
-                let rb = self.i64_to_bool(r, "orrhs")?;
-                let v = self.builder.build_or(lb, rb, "ortmp").context("or")?;
-                Ok(self.bool_to_i64(v))
+            BinaryOpAst::LogicalAnd | BinaryOpAst::LogicalOr => {
+                unreachable!("short-circuit operators return above")
             }
             BinaryOpAst::BitAnd => self.builder.build_and(l, r, "bitandtmp").context("bitand"),
             BinaryOpAst::BitOr => self.builder.build_or(l, r, "bitortmp").context("bitor"),
             BinaryOpAst::BitXor => self.builder.build_xor(l, r, "xortmp").context("xor"),
-            BinaryOpAst::ShiftLeft => self.builder.build_left_shift(l, r, "shltmp").context("shl"),
-            BinaryOpAst::ShiftRight => self
-                .builder
-                .build_right_shift(l, r, !unsigned, "shrtmp")
-                .context("shr"),
+            BinaryOpAst::ShiftLeft => self.emit_int_shift(true, l, r, left.ty, right, func),
+            BinaryOpAst::ShiftRight => self.emit_int_shift(false, l, r, left.ty, right, func),
         })?;
         self.wrap_to_width(result, expr.ty)
+    }
+
+    /// S-1: evaluate `right` only when `left` does not decide the result.
+    fn emit_short_circuit(
+        &mut self,
+        is_and: bool,
+        left: &crate::hir::HirExpr,
+        right: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let l = self.emit_hir_expr(left, func)?;
+        let lhs = self.i64_to_bool(l, "sc_lhs")?;
+        let lhs_end = self
+            .builder
+            .get_insert_block()
+            .context("short circuit outside a block")?;
+        let rhs_bb = self.context.append_basic_block(func, "sc_rhs");
+        let end_bb = self.context.append_basic_block(func, "sc_end");
+        let (on_true, on_false) = if is_and {
+            (rhs_bb, end_bb)
+        } else {
+            (end_bb, rhs_bb)
+        };
+        self.builder
+            .build_conditional_branch(lhs, on_true, on_false)
+            .context("short circuit branch")?;
+        self.builder.position_at_end(rhs_bb);
+        let r = self.emit_hir_expr(right, func)?;
+        let rhs = self.i64_to_bool(r, "sc_rhs_bool")?;
+        let rhs_end = self
+            .builder
+            .get_insert_block()
+            .context("short circuit outside a block")?;
+        self.builder
+            .build_unconditional_branch(end_bb)
+            .context("short circuit join")?;
+        self.builder.position_at_end(end_bb);
+        let decided = self.bool_type.const_int(u64::from(!is_and), false);
+        let phi = self
+            .builder
+            .build_phi(self.bool_type, "sc_value")
+            .context("short circuit phi")?;
+        phi.add_incoming(&[(&decided, lhs_end), (&rhs, rhs_end)]);
+        Ok(self.bool_to_i64(phi.as_basic_value().into_int_value()))
     }
 
     fn emit_hir_unary(

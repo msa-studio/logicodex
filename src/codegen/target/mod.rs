@@ -70,9 +70,10 @@ impl TargetPolicy {
         match self {
             TargetPolicy::Freestanding => freestanding::emit_failure_body(c),
             TargetPolicy::LinuxX86_64 => linux_x86_64::emit_failure_body(c, failure),
-            // Unreachable: `runtime_failure_action` already returned `Err` for these targets.
+            // Only the integer failures get here (S-5); the others were already
+            // rejected by `runtime_failure_action`.
             TargetPolicy::Wasm | TargetPolicy::UnsupportedHosted => {
-                linux_x86_64::emit_failure_body(c, failure)
+                freestanding::emit_failure_body(c)
             }
         }
     }
@@ -136,10 +137,19 @@ pub(in crate::codegen) fn runtime_failure_action(
     failure: RuntimeFailure,
 ) -> Result<IndexFailureAction> {
     let (what, feature) = failure.unsupported_subject();
+    let hosted_linux = TargetPolicy::select(target, native_triple) == TargetPolicy::LinuxX86_64;
+    let integer = matches!(
+        failure,
+        RuntimeFailure::IntegerDivideByZero | RuntimeFailure::ShiftCountNegative
+    );
+    // S-5: programs that divide or shift stay accepted everywhere, so these trap.
+    if integer && !hosted_linux {
+        return Ok(IndexFailureAction::Trap);
+    }
     match target {
         CompilationTarget::Freestanding { .. } => Ok(IndexFailureAction::Trap),
         CompilationTarget::Native => {
-            if TargetPolicy::select(target, native_triple) == TargetPolicy::LinuxX86_64 {
+            if hosted_linux {
                 Ok(IndexFailureAction::LinuxX86_64Syscall)
             } else {
                 // Class I (PR-26b-2a): `semantic_gate` rejects every source form

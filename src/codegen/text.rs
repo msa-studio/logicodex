@@ -498,31 +498,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
-    /// Continue in a new block only when `ok` holds; otherwise call the
-    /// noreturn D1 failure function for `failure`.
-    fn emit_text_guard(
-        &mut self,
-        ok: IntValue<'ctx>,
-        failure: RuntimeFailure,
-        func: FunctionValue<'ctx>,
-    ) -> Result<()> {
-        let failure_fn = self.text_failure_fn(failure)?;
-        let ok_bb = self.context.append_basic_block(func, "text_guard_ok");
-        let fail_bb = self.context.append_basic_block(func, "text_guard_fail");
-        self.builder
-            .build_conditional_branch(ok, ok_bb, fail_bb)
-            .context("text guard branch")?;
-        self.builder.position_at_end(fail_bb);
-        self.builder
-            .build_call(failure_fn, &[], "")
-            .context("text guard failure call")?;
-        self.builder
-            .build_unreachable()
-            .context("text guard failure unreachable")?;
-        self.builder.position_at_end(ok_bb);
-        Ok(())
-    }
-
     pub(super) fn text_value(
         &mut self,
         name: &str,
@@ -549,7 +524,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .builder
             .build_int_compare(IntPredicate::ULT, index, len, "text_index_ok")
             .context("text index compare")?;
-        self.emit_text_guard(ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
+        self.emit_runtime_guard(ok, RuntimeFailure::TextRangeOutOfBounds, func, "text_guard")?;
         let bytes = self.text_bytes_ptr(text, capacity)?;
         let byte = self
             .builder
@@ -583,7 +558,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "text_byte_ascii",
             )
             .context("text byte ascii compare")?;
-        self.emit_text_guard(ascii, RuntimeFailure::TextInvalidByte, func)?;
+        self.emit_runtime_guard(ascii, RuntimeFailure::TextInvalidByte, func, "text_guard")?;
         let len = self.load_text_len(dst, capacity)?;
         let room = self
             .builder
@@ -594,7 +569,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "text_push_room",
             )
             .context("text push capacity compare")?;
-        self.emit_text_guard(room, RuntimeFailure::TextCapacityExceeded, func)?;
+        self.emit_runtime_guard(
+            room,
+            RuntimeFailure::TextCapacityExceeded,
+            func,
+            "text_guard",
+        )?;
         let byte = self
             .builder
             .build_int_truncate(value, self.context.i8_type(), "text_push_byte8")
@@ -733,7 +713,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .builder
             .build_and(start_ok, end_ok, "text_range_ok")
             .context("text slice range")?;
-        self.emit_text_guard(range_ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
+        self.emit_runtime_guard(
+            range_ok,
+            RuntimeFailure::TextRangeOutOfBounds,
+            func,
+            "text_guard",
+        )?;
         // Both ends must sit on a scalar boundary: offset == len, or the byte
         // there is not a continuation byte. The load index is clamped so it
         // stays inside the storage when `offset == len`.
@@ -771,7 +756,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
             });
         }
         let boundary_ok = boundary_ok.expect("two offsets checked");
-        self.emit_text_guard(boundary_ok, RuntimeFailure::TextScalarBoundary, func)?;
+        self.emit_runtime_guard(
+            boundary_ok,
+            RuntimeFailure::TextScalarBoundary,
+            func,
+            "text_guard",
+        )?;
         let new_len = self
             .builder
             .build_int_sub(end, start, "text_slice_len")
@@ -785,7 +775,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "text_slice_fits",
             )
             .context("text slice capacity compare")?;
-        self.emit_text_guard(fits, RuntimeFailure::TextCapacityExceeded, func)?;
+        self.emit_runtime_guard(
+            fits,
+            RuntimeFailure::TextCapacityExceeded,
+            func,
+            "text_guard",
+        )?;
         let dst_bytes = self.text_bytes_ptr(dst, dst_cap)?;
         let from = self.byte_at(src_bytes, start)?;
         self.emit_byte_copy(dst_bytes, self.i64_type.const_zero(), from, new_len, func)?;
@@ -915,7 +910,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "i64_fits",
             )
             .context("i64 capacity compare")?;
-        self.emit_text_guard(fits, RuntimeFailure::TextCapacityExceeded, func)?;
+        self.emit_runtime_guard(
+            fits,
+            RuntimeFailure::TextCapacityExceeded,
+            func,
+            "text_guard",
+        )?;
         let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
         let first = self
             .builder

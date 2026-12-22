@@ -274,3 +274,160 @@ fn invalid_literal_shift_count_is_rejected_with_its_own_key() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+#[test]
+fn literal_shift_diagnostic_carries_count_type_max_and_a_real_span() {
+    let source = "function main() -> I64 begin\n    let a: I8 = 1i8;\n    let r: I8 = a << -1;\n    return 0;\nend\n";
+    let found = gate_diagnostics(source);
+    let [d] = found.as_slice() else {
+        panic!("{found:?}");
+    };
+    assert_eq!(d.field("count"), Some("-1"));
+    assert_eq!(d.field("max"), Some("7"));
+    assert!(d.field("type").is_some());
+    assert_eq!(d.primary_span.start_line, 3, "{:?}", d.primary_span);
+    assert_eq!(
+        d.message_en(),
+        format!(
+            "Error: Shift count -1 is out of range for type {}; the allowed range is 0 to 7",
+            d.field("type").unwrap()
+        )
+    );
+    assert!(d
+        .message_ms()
+        .starts_with("Ralat: Bilangan anjakan -1 di luar julat jenis "));
+}
+
+#[test]
+fn literal_count_outside_the_type_is_reported_once() {
+    for source in [
+        "function main() -> I64 begin\n    let a: I8 = 1i8;\n    let r: I8 = a << 300;\n    return 0;\nend\n",
+        "function main() -> I64 begin\n    let a: U8 = 1u8;\n    let r: U8 = a >> -1;\n    return 0;\nend\n",
+    ] {
+        let found = gate_diagnostics(source);
+        let keys: Vec<&str> = found.iter().map(|d| d.template()).collect();
+        assert_eq!(keys, ["semantic_gate.literal_out_of_range"], "{source}");
+    }
+    let mistyped =
+        "function main() -> I64 begin\n    let a: I8 = 1i8;\n    let r: I8 = a << 9u8;\n    return 0;\nend\n";
+    let found = gate_diagnostics(mistyped);
+    assert!(
+        matches!(found.as_slice(), [d] if d.code == DiagnosticCode::TypeMismatch),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn literal_shift_count_uses_the_concrete_type() {
+    let rejected = |source: &str| {
+        let found = gate_diagnostics(source);
+        let keys: Vec<&str> = found.iter().map(|d| d.template()).collect();
+        assert_eq!(keys, [SHIFT_COUNT_KEY], "{source}");
+    };
+    rejected("function main() -> I64 begin\n    return 1 << 64;\nend\n");
+    rejected("function main() -> I64 begin\n    let r: U8 = 1 << 8;\n    return 0;\nend\n");
+    let generic = |ty: &str| {
+        format!(
+            "function f<T>(a: T) -> T begin\n    return a << 8;\nend\nfunction main() -> I64 begin\n    let r: {ty} = f(1{});\n    return 0;\nend\n",
+            ty.to_lowercase()
+        )
+    };
+    rejected(&generic("I8"));
+    let found = gate_diagnostics(&generic("I32"));
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn a_move_in_the_right_operand_still_counts_as_moved() {
+    const EAT: &str = "function eat(SINK s: STR[8]) -> Bool begin\n    return true;\nend\n";
+    for body in [
+        "    let k: Bool = false && eat(s);\n",
+        "    if false || eat(s) begin\n    end\n",
+        "    let n: I64 = 0;\n    while n > 0 && eat(s) begin\n    end\n",
+        "    let k: Bool = true || (false && eat(s));\n",
+    ] {
+        let source = format!(
+            "{EAT}function main() -> I64 begin\n    let s: STR[8] = \"ab\";\n{body}    return text_len(s);\nend\n"
+        );
+        let found = gate_diagnostics(&source);
+        assert!(
+            found.iter().any(|d| matches!(
+                d.code,
+                DiagnosticCode::UseAfterMove | DiagnosticCode::MoveFromMaybeMovedValue
+            )),
+            "{source}: {found:?}"
+        );
+    }
+}
+
+#[test]
+fn a_ubah_write_in_the_right_operand_happens_only_when_evaluated() {
+    let source = "function bump(UBAH n: I64) -> Bool begin\n    n = n + 1;\n    return true;\nend\nfunction main() -> I64 begin\n    let x: I64 = 0;\n    let a: Bool = false && bump(x);\n    let b: Bool = true || bump(x);\n    if false && bump(x) begin\n    end\n    while x > 100 && bump(x) begin\n    end\n    let k: Bool = true && (false || (false && bump(x)));\n    let d: Bool = true && bump(x);\n    let e: Bool = false || bump(x);\n    if true && (true && bump(x)) begin\n    end\n    while x < 5 && bump(x) begin\n    end\n    return x;\nend\n";
+    let run = run_native("ubah", source);
+    assert_eq!(run.code, Some(5), "{run:?}");
+}
+
+/// Compile `source` with `--emit-ir`; returns (IR, undefined symbols of the object).
+fn compile_object(name: &str, target: &str, source: &str) -> (String, String) {
+    let dir = std::env::temp_dir().join(format!("logicodex_lexhf2_{name}_{}", std::process::id()));
+    fs::create_dir_all(&dir).expect("create scratch dir");
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write source");
+    let object = dir.join("main.o");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .args([
+            "compile",
+            "--emit-ir",
+            "--object-only",
+            "--target",
+            target,
+            "-o",
+        ])
+        .arg(&object)
+        .arg(&path)
+        .output()
+        .expect("run logicodex");
+    assert!(
+        output.status.success(),
+        "{name}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(object.exists(), "{name}: no object");
+    let ir = fs::read_to_string(dir.join("main.ll")).expect("read IR");
+    let undefined = if target == "wasm" {
+        String::new()
+    } else {
+        let nm = Command::new("nm")
+            .arg("-u")
+            .arg(&object)
+            .output()
+            .expect("run nm");
+        assert!(nm.status.success(), "{name}: nm");
+        String::from_utf8_lossy(&nm.stdout).trim().to_string()
+    };
+    let _ = fs::remove_dir_all(&dir);
+    (ir, undefined)
+}
+
+const RUNTIME_GUARDED: &str = "function d(a: I64, b: I64) -> I64 begin\n    return a / b + a % b;\nend\nfunction u(a: U32, b: U32) -> U32 begin\n    return a / b + a % b;\nend\nfunction s(a: I64, n: I64) -> I64 begin\n    return (a << n) + (a >> n);\nend\nfunction main() -> I64 begin\n    return d(7, 2) + s(1, 2);\nend\n";
+
+#[test]
+fn freestanding_and_wasm_trap_and_add_no_undefined_symbol() {
+    for target in ["freestanding", "wasm"] {
+        let (ir, undefined) = compile_object(&format!("trap_{target}"), target, RUNTIME_GUARDED);
+        assert!(ir.contains("llvm.trap"), "{target}: {ir}");
+        assert!(!ir.contains("syscall"), "{target}: {ir}");
+        assert_eq!(undefined, "", "{target}");
+    }
+}
+
+#[test]
+fn literal_divisors_and_shift_counts_have_no_guard() {
+    let source = "function f(a: I64, b: U8) -> I64 begin\n    let q: I64 = a / 3 + a % 3 + a / -1 + a % -1;\n    let s: I64 = (a << 0) + (a >> 63);\n    let t: U8 = (b / 2u8) + (b << 7) + (b >> 1);\n    return q + s;\nend\nfunction main() -> I64 begin\n    return f(1, 1u8);\nend\n";
+    let (ir, _) = compile_object("noguard", "freestanding", source);
+    assert!(!ir.contains("br i1") && !ir.contains("select "), "{ir}");
+    assert!(!ir.contains("llvm.trap"), "{ir}");
+    let min_by_literal = "function f(a: I64) -> I64 begin\n    if a % -1 != 0 begin\n        return 1;\n    end\n    if a / -1 != a begin\n        return 2;\n    end\n    return 0;\nend\nfunction main() -> I64 begin\n    return f((0 - 9223372036854775807) - 1);\nend\n";
+    let run = run_native("min_literal", min_by_literal);
+    assert_eq!(run.code, Some(0), "{run:?}");
+}

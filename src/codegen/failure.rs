@@ -2,7 +2,8 @@
 use super::*;
 
 /// Runtime failures that share the D1 failure action (hosted exit 70 plus an
-/// emergency record, freestanding `llvm.trap`).
+/// emergency record, freestanding `llvm.trap`). The integer failures also trap
+/// on targets without a runtime record (`OD-LEX-BC-02` S-5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum RuntimeFailure {
     IndexOutOfBounds,
@@ -10,6 +11,8 @@ pub(super) enum RuntimeFailure {
     TextRangeOutOfBounds,
     TextScalarBoundary,
     TextInvalidByte,
+    IntegerDivideByZero,
+    ShiftCountNegative,
 }
 
 impl RuntimeFailure {
@@ -20,6 +23,8 @@ impl RuntimeFailure {
             Self::TextRangeOutOfBounds => crate::span::DiagnosticCode::TextRangeOutOfBounds,
             Self::TextScalarBoundary => crate::span::DiagnosticCode::TextScalarBoundary,
             Self::TextInvalidByte => crate::span::DiagnosticCode::TextInvalidByte,
+            Self::IntegerDivideByZero => crate::span::DiagnosticCode::IntegerDivideByZero,
+            Self::ShiftCountNegative => crate::span::DiagnosticCode::ShiftCountNegative,
         }
     }
 
@@ -30,6 +35,8 @@ impl RuntimeFailure {
             Self::TextRangeOutOfBounds => "__logicodex_text_range",
             Self::TextScalarBoundary => "__logicodex_text_scalar_boundary",
             Self::TextInvalidByte => "__logicodex_text_invalid_byte",
+            Self::IntegerDivideByZero => "__logicodex_integer_divide_by_zero",
+            Self::ShiftCountNegative => "__logicodex_shift_count_negative",
         }
     }
 
@@ -40,6 +47,8 @@ impl RuntimeFailure {
             Self::TextRangeOutOfBounds => "ldx_text_range_record",
             Self::TextScalarBoundary => "ldx_text_scalar_boundary_record",
             Self::TextInvalidByte => "ldx_text_invalid_byte_record",
+            Self::IntegerDivideByZero => "ldx_integer_divide_by_zero_record",
+            Self::ShiftCountNegative => "ldx_shift_count_negative_record",
         }
     }
 
@@ -51,6 +60,8 @@ impl RuntimeFailure {
             Self::TextRangeOutOfBounds => ("text range", "text_slice"),
             Self::TextScalarBoundary => ("text scalar boundary", "text_slice"),
             Self::TextInvalidByte => ("text byte", "text_push_byte"),
+            Self::IntegerDivideByZero => ("integer division", "integer `/` or `%`"),
+            Self::ShiftCountNegative => ("shift count", "integer shift"),
         }
     }
 }
@@ -62,7 +73,7 @@ pub fn index_oob_emergency_record() -> String {
     runtime_emergency_record(crate::span::DiagnosticCode::IndexOutOfBounds)
 }
 
-/// D1 minimum emergency record for a runtime failure code (`1001`..`1005`).
+/// D1 minimum emergency record for a runtime failure code (`1001`..`1007`).
 pub fn runtime_emergency_record(code: crate::span::DiagnosticCode) -> String {
     format!(
         "logicodex-rt:{}\n",
@@ -91,10 +102,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     pub(super) fn text_capacity_failure_fn(&mut self) -> Result<FunctionValue<'ctx>> {
-        self.text_failure_fn(RuntimeFailure::TextCapacityExceeded)
+        self.host_failure_fn(RuntimeFailure::TextCapacityExceeded)
     }
 
-    pub(super) fn text_failure_fn(
+    /// The failure function for `failure` on the compiler's own target triple.
+    pub(super) fn host_failure_fn(
         &mut self,
         failure: RuntimeFailure,
     ) -> Result<FunctionValue<'ctx>> {
@@ -103,7 +115,36 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.runtime_failure_fn_for(failure, &triple)
     }
 
-    fn runtime_failure_fn_for(
+    /// Continue only when `ok`; otherwise take the runtime failure action.
+    pub(super) fn emit_runtime_guard(
+        &mut self,
+        ok: IntValue<'ctx>,
+        failure: RuntimeFailure,
+        func: FunctionValue<'ctx>,
+        label: &str,
+    ) -> Result<()> {
+        let failure_fn = self.host_failure_fn(failure)?;
+        let ok_bb = self
+            .context
+            .append_basic_block(func, &format!("{label}_ok"));
+        let fail_bb = self
+            .context
+            .append_basic_block(func, &format!("{label}_fail"));
+        self.builder
+            .build_conditional_branch(ok, ok_bb, fail_bb)
+            .context("runtime guard branch")?;
+        self.builder.position_at_end(fail_bb);
+        self.builder
+            .build_call(failure_fn, &[], "")
+            .context("runtime guard failure call")?;
+        self.builder
+            .build_unreachable()
+            .context("runtime guard failure unreachable")?;
+        self.builder.position_at_end(ok_bb);
+        Ok(())
+    }
+
+    pub(super) fn runtime_failure_fn_for(
         &mut self,
         failure: RuntimeFailure,
         native_triple: &str,
