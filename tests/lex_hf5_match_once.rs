@@ -471,3 +471,114 @@ fn malay_twin_of_the_element_field() {
     let source = "BENTUK P MULA\n    t: STR[8];\n    n: I64;\nTAMAT\nFUNGSI main() -> I64 MULA\n    BINA a: [P; 1] = [P(\"a\", 4)];\n    match a[0].n MULA\n        4 => MULA PAPAR 1; TAMAT,\n        _ => MULA PAPAR 2; TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
     assert_output("malay_element", source, &[1]);
 }
+
+// `OD-LEX-HF5-CHECK-01` section 1: a `_`-only value is checked like any other expression.
+
+const ONLY: &str = "begin\n        _ => begin print 1; end\n    end\n";
+
+#[test]
+fn a_wildcard_only_value_is_checked() {
+    let decls = format!("{P}function eat(SINK p: P) begin\n    print 7;\nend\n");
+    for (name, prefix, value, code) in [
+        ("element_field", "", "a[0].zz", "TypeMismatch"),
+        ("struct_field", "", "P(\"a\", 4).zz", "TypeMismatch"),
+        ("bounds", "", "a[5].n", "IndexOutOfBounds"),
+        ("index_name", "", "a[zz].n", "UnknownName"),
+        ("index_type", "", "a[true].n", "TypeMismatch"),
+        ("moved_array", "let b = a;", "a[0].n", "UseAfterMove"),
+        ("moved_struct", "eat(p);", "eat(p)", "UseAfterMove"),
+        ("function", "", "nope()", "UnknownFunction"),
+        ("operand_name", "", "zz + 1", "UnknownName"),
+        ("operand_type", "", "1 + \"a\"", "TypeMismatch"),
+    ] {
+        let source = main_of(
+            &decls,
+            &format!("{ONE}    let p: P = P(\"a\", 4);\n    {prefix}\n    match {value} {ONLY}"),
+        );
+        assert_rejected(name, &source, code);
+    }
+}
+
+#[test]
+fn a_wildcard_only_bounds_check_is_rejected_on_wasm() {
+    let dir = scratch("only_wasm");
+    let path = dir.join("main.ldx");
+    let source = main_of(
+        P,
+        &format!("{ONE}    let k: I64 = 0;\n    match a[k].n {ONLY}"),
+    );
+    fs::write(&path, source).expect("write source");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .args(["compile", "--target", "wasm", "--emit-ir", "-o"])
+        .arg(dir.join("main"))
+        .arg(&path)
+        .output()
+        .expect("run logicodex");
+    let _ = fs::remove_dir_all(&dir);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "compiled");
+    assert!(
+        stderr.contains("RuntimeFailureUnavailableOnTarget"),
+        "{stderr}"
+    );
+}
+
+// `OD-LEX-HF5-CHECK-01` section 2: a constant index stays unbound, one test per row.
+
+fn element_match(index: &str) -> String {
+    main_of(
+        P,
+        &format!("{TWO}    let k: I64 = 0;\n    match a[{index}].n begin\n        4 => begin print 1; end,\n        _ => begin print 2; end\n    end\n"),
+    )
+}
+
+#[test]
+fn a_negative_constant_index_is_a_compile_error() {
+    assert_rejected("negative", &element_match("-1"), "IndexOutOfBounds");
+}
+
+#[test]
+fn a_summed_constant_index_is_a_compile_error() {
+    assert_rejected("sum", &element_match("1 + 5"), "IndexOutOfBounds");
+}
+
+#[test]
+fn a_subtracted_constant_index_selects_its_element() {
+    assert_output("difference", &element_match("1 - 1"), &[1]);
+}
+
+#[test]
+fn a_negated_zero_index_selects_its_element() {
+    assert_output("negated_zero", &element_match("-0"), &[1]);
+}
+
+#[test]
+fn a_multiplied_constant_index_selects_its_element() {
+    assert_output("product", &element_match("0 * 7"), &[1]);
+}
+
+#[test]
+fn a_divided_index_selects_its_element() {
+    assert_output("quotient", &element_match("0 / 7"), &[1]);
+}
+
+#[test]
+fn a_variable_sum_index_selects_its_element() {
+    assert_output("variable_sum", &element_match("k + 0"), &[1]);
+}
+
+#[test]
+fn an_overflowing_constant_index_traps_at_runtime() {
+    if !supported() {
+        return;
+    }
+    let dir = scratch("overflow");
+    let output = compile(&dir, &element_match("9223372036854775807 + 1"));
+    assert!(output.status.success(), "compile failed: {output:?}");
+    let run = Command::new(dir.join("main"))
+        .output()
+        .expect("run program");
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(run.status.code(), Some(70), "{:?}", run.status);
+    assert_eq!(String::from_utf8_lossy(&run.stderr), "logicodex-rt:1001\n");
+}
