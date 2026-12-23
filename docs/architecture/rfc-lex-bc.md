@@ -1,6 +1,6 @@
 # RFC: LEX-BC — Language Expressiveness
 
-Status: **PROPOSED — NOT APPROVED. Implementation is NOT AUTHORIZED.**
+Status: **APPROVED, STAGED — Stage 1 only.** RFC approval: `OD-LEX-BC-RFC-APPROVAL-01` (2026-12-23). Stage 1 is authorized only after PR #236 merges and the performance base is merged; Stages 2 and 3, P0-5, and all LEX-BC implementation beyond Stage 1 remain NOT AUTHORIZED.
 Base: `main` at `82c64bc8b900b621b12cee5b0144d3bc77f1583b` (LEX-HF-7, PR #237), hosted Linux x86_64.
 Authority: `OD-LEX-BC-01`, `OD-LEX-BC-02`, `OD-LEX-00-01` (wins where records differ),
 `OD-LEX-BC-03`, `OD-LEX-HF5-STORAGE-01`, `OD-LEX-HF5-CHECK-01`, `OD-LEX-HF7-01`.
@@ -1025,38 +1025,43 @@ swaps DF-2 and DF-3; its correction belongs to the separate docs-only PR of
 
 ### 8.2 Order
 
-Proposed. It amends the signed order of `OD-LEX-00-01` section 4, which puts
-P0-8, P0-7 and DF-7 before P0-2; the signed order stands until the owner accepts
-(section 14).
+**Approved staged order.** `OD-LEX-BC-RFC-APPROVAL-01` accepts the proposed order
+and amends `OD-LEX-00-01` section 4. Stage 1 is gated by the merged RFC PR and
+the merged performance-base PR; no Stage 1 code starts before both are merged.
 
 ```text
-performance base measured (LEX-HF-7 is merged)
-  -> LEX-D8 change
+LEX-D8 change
   -> P0-2
   -> DF-9
   -> P0-8, P0-7, DF-7
   -> P0-3 and P0-6 (may interleave)
   -> P0-4
-  -> P0-5
+  -> P0-5 (separate owner yes required)
   -> workloads and closure
 ```
+
+| Stage | Work | Opens when |
+|---|---|---|
+| 1 | LEX-D8 change; P0-2; DF-9 | PR #236 merges and the performance base merges |
+| 2 | P0-8, P0-7, DF-7; D7 enforcement; P0-3 and P0-6 | owner accepts the Stage 1 report and glossary |
+| 3 | P0-4; then an owner decision on P0-5; workloads and closure | owner accepts the Stage 2 report |
 
 | Step | Waits for | Why |
 |---|---|---|
 | LEX-D8 change | performance base | the one breaking API change; later cards only add variants |
-| P0-2 | LEX-D8 | needs `is_public`; module completeness is the base for typed library APIs |
-| DF-9 | P0-2 | `lib/core/{option,result}.ldx` need monomorphization across modules |
-| P0-8, P0-7, DF-7 | DF-9 | dictionary, surface and diagnostics then work on the settled module and `Option`/`Result` behaviour |
-| P0-3 | the step above | uses the Malay `match` words (P0-8) and DF-7 wording; replaces the layout DF-9 uses (P0-1) |
-| P0-6 | the step above | uses `UBAH`/`AMBIL` modes and exported functions; independent of P0-3 |
-| P0-4 | P0-3 and P0-6 | containers of Affine `T` use `Option<T>` in the tagged layout; comparators use `FN` |
-| P0-5 | P0-4 | `replace` and `swap` through a `UBAH` view need element places |
-| Workloads, closure | P0-5 | section 5.5 |
+| P0-2 | LEX-D8 | module completeness is the base for typed library APIs and duplicate-name rejection |
+| DF-9 | P0-2 | `lib/core/{option,result}.ldx` need monomorphization across modules; it closes the wrong-number defect before P0-3 |
+| P0-8, P0-7, DF-7 | DF-9 | dictionary, surface and diagnostics then work on settled module and scalar-ABI behavior |
+| P0-3 | the step above | uses Malay `match` words and DF-7 wording; it owns tagged layout and exhaustiveness |
+| P0-6 | the step above | uses `UBAH`/`AMBIL` modes and exported functions; it may interleave with P0-3 |
+| P0-4 | P0-3 and P0-6 | containers of Affine `T` use tagged layout; comparators use `FN`; `[v; N]` is included |
+| P0-5 | P0-4 and a separate owner yes | `replace` and `swap` through a `UBAH` view need element places; views reach caller storage |
+| Workloads, closure | P0-5 or the owner's explicit deferral decision | section 5.5 and the Stage 3 report |
 
-The glossary (section 4.1) needs owner approval earlier than in the signed
-order: `TETAP` before the P0-2 card, which introduces `const` and its Malay twin,
-and the rest before the P0-8 card. P0-8 also now follows the first export of
-library names, so any name it changes is checked against P0-2 exports.
+The glossary needs owner approval before the card that introduces each spelling:
+`TETAP` is approved now for P0-2; the remaining Malay glossary is a separate
+approval before P0-8. The performance base is a prerequisite, not a new
+capability or gate.
 
 ### 8.3 Cards (ESTIMATE, not a commitment)
 
@@ -1305,24 +1310,28 @@ principle; after DF-9, `Option<I64>`/`Result<I64, I64>` as `SPAWN` arguments are
 rejected with the diagnostic `Option<U64>` gets today; the card estimate is
 accepted as an estimate (now 28 to 44 with array fill).
 
-**Decisions needed**
+**Decisions recorded by `OD-LEX-BC-RFC-APPROVAL-01`**
 
-1. Approve or amend this RFC, including the eight capabilities and the
-   D7/D12/AR-1 amendment.
-2. Expression positions (section 6.5): confirm the stated limit.
-3. Card order (section 8.2): accept the proposed order, which amends
-   `OD-LEX-00-01` section 4, or keep the signed one. In both, DF-9 precedes P0-3
-   and the records listed in P0-1 change twice.
-4. Assigning a default parameter, or passing it to `INOUT` (section 7.2).
-   Recommendation: reject both.
-5. Duplicate parameter names and duplicate plain-enum variants are accepted on the
-   base (section 6.1). Recommendation: reject, in a separate small fix.
-6. Glossary (section 4.1), separately: `TETAP` before the P0-2 card under the
-   proposed order, the rest before the P0-8 card.
+1. RFC design: **approved**, staged; only Stage 1 is authorized.
+2. Expression positions (section 6.5): the stated limit is accepted.
+3. Card order (section 8.2): the proposed order is accepted and amends
+   `OD-LEX-00-01` section 4.
+4. Assigning a default parameter, or passing it to `INOUT` (section 7.2):
+   enforce D7 and reject all four forms. The diagnostic tells the user to copy
+   the parameter into a `let` first. This is a separate Stage 2 PR before P0-3.
+5. Duplicate parameter names and duplicate plain-enum variants (section 6.1):
+   reject in P0-2; struct fields are already rejected today.
+6. Glossary (section 4.1): `TETAP` for `const` is approved now for P0-2; the
+   remaining glossary is a separate owner decision before P0-8.
 
-Approval block (left empty until the owner decides):
+Stage 1 is: LEX-D8 change, P0-2 and DF-9, and opens only after PR #236 and the
+performance-base PR merge. Stage 2 and Stage 3, including P0-5, remain
+unauthorized until their stated reports and owner decisions.
+
+Approval block:
 
 | Item | Owner entry |
 |---|---|
-| RFC LEX-BC | — |
-| Signed for / date | — |
+| RFC LEX-BC | **APPROVED, STAGED — Stage 1 only** |
+| Decision | `OD-LEX-BC-RFC-APPROVAL-01` |
+| Signed for / date | Mohamad Supardi Abdul / 2026-12-23 |
