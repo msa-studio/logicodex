@@ -2,6 +2,7 @@
   "schema_version": 1,
   "language": "ms",
   "messages": {
+    "hir.duplicate_definition": "Ralat: Nama '{name}' ditakrif lebih daripada sekali",
     "hir.generic_capacity_parameter": "Ralat: Kapasiti teks `STR[...]` dalam pengisytiharan generik `{generic}` mestilah literal; parameter kapasiti tidak disokong",
     "hir.generic_instance_limit": "Ralat: Instans generik `{instance}` melebihi had {limit} instans berbeza bagi satu program",
     "hir.generic_not_generic": "Ralat: `{name}` bukan enum generik",

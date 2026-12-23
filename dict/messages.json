@@ -1,6 +1,13 @@
 {
   "schema_version": 2,
   "messages": {
+    "hir.duplicate_definition": {
+      "en": "Error: Name '{name}' is defined more than once",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
     "hir.generic_capacity_parameter": {
       "en": "Error: Text capacity `STR[...]` in generic declaration `{generic}` must be a literal; capacity parameters are not supported",
       "params": [
