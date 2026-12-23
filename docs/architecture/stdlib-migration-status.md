@@ -198,6 +198,7 @@ These legacy modules can currently be imported by a minimal smoke program, but
 they are not contract-verified and are not trusted by default:
 
 - `core.gate`
+- `core.io_error` (comment-only documentation stub; `IoError` is a compiler built-in)
 - `core.thread`
 
 Policy:
@@ -213,7 +214,6 @@ not functioning for stdlib trust purposes:
 
 - `core.capability`
 - `core.file`
-- `core.io_error`
 - `core.memori`
 - `core.ring_buffer`
 - `core.scheduler`
@@ -242,12 +242,12 @@ Observed static states:
 - `LegacyNoFunctions`
   - `core.capability`
   - `core.gate`
+  - `core.io_error`
   - `core.ring_buffer`
   - `core.shard_manifest`
   - `core.thread`
 - `LegacyPrivateOnly`
   - `core.file`
-  - `core.io_error`
   - `core.memori`
   - `core.scheduler`
   - `core.sync`
@@ -292,9 +292,9 @@ Evidence:
 - Buffer declaration / index assignment probe failed:
   - `let buf: Buffer<I64, 3>;`
   - failure: current `let` syntax expects `=` initializer.
-- Slice parameter syntax compiles:
+- Slice parameter syntax is rejected (LEX-HF-3; this replaces the earlier probe result that it compiled):
   - `public function first_i64(xs: []I64) -> I64 begin return xs[0]; end`
-  - but there is no proven construction / call / round-trip path for passing a slice value.
+  - fails with `UnsupportedConstruct`: type `[]I64` is not supported yet.
 
 Decision:
 
@@ -318,7 +318,7 @@ Evidence:
 - `PAPAR` works as a statement.
 - `PAPAR` is not callable as an expression/function:
   - `let x: I64 = PAPAR(2);` fails with unexpected token `PAPAR`.
-- `core.file` and `core.io_error` fail normal import parsing.
+- `core.file` fails normal import parsing. `core.io_error` imports, but the file declares nothing; `IoError` is a compiler built-in.
 - Current proven Result scope is only `Result<I64, I64>`, not `Result<T, IoError>`.
 
 Decision:
@@ -337,7 +337,6 @@ High-level IO requires a generic capability/runtime-profile design first:
 
 These modules failed normal import and must not be treated as implemented:
 
-- `core.io_error` — `LegacyNotFunctioning`
 - `core.file` — `LegacyNotFunctioning`
 - `core.ring_buffer` — `LegacyNotFunctioning`
 - `core.memori` — `LegacyNotFunctioning`
@@ -350,6 +349,7 @@ These modules are import-loadable but not contract/callable-proven:
 
 - `core.thread` — `CompilerProvenNoContract` / import-load only
 - `core.gate` — `CompilerProvenNoContract` / import-load only
+- `core.io_error` — comment-only documentation stub / import-load only
 
 Import-load only does not prove public API behaviour. These modules must not be used as CPB dependencies until converted to the contract-backed pattern.
 

@@ -2,11 +2,15 @@
 
 Ringkasan pustaka standard Logicodex yang tersedia untuk semua program.
 
+> **Pembetulan status:** bukan semua modul di bawah berfungsi. Lihat nota status pada setiap bahagian.
+
 ---
 
 ## Modul `core` — Primitif Asas {#core}
 
 ### Memori
+
+> **Status:** `lib/core/memori.ldx` tidak berfungsi: `import` gagal semasa penghuraian. Sumber sejarah sahaja; senarai di bawah bukan API yang disokong.
 
 ```logicodex
 -- lib/core/memori.ldx
@@ -35,6 +39,8 @@ FUNGSI Buffer::sebagai_slice(&self) -> Slice<T>
 
 ### Sinkronisasi
 
+> **Status:** `lib/core/sync.ldx` tidak berfungsi: `import` gagal semasa penghuraian. Sumber sejarah sahaja; senarai di bawah bukan API yang disokong.
+
 ```logicodex
 -- lib/core/sync.ldx
 
@@ -47,6 +53,8 @@ FUNGSI atomic_banding_tukar(ptr: &mut I32, ekspek: I32, baru: I32) -> Result<I32
 ```
 
 ### Ring Buffer (SPSC)
+
+> **Status:** `lib/core/ring_buffer.ldx` tidak berfungsi: `import` gagal semasa penghuraian. Sumber sejarah sahaja; senarai di bawah bukan API yang disokong.
 
 ```logicodex
 -- lib/core/ring_buffer.ldx
@@ -69,6 +77,8 @@ FUNGSI RingBuffer::penuh(&self) -> Bool
 
 ### Penjadualan
 
+> **Status:** `lib/core/scheduler.ldx` tidak berfungsi: `import` gagal semasa penghuraian. Sumber sejarah sahaja; senarai di bawah bukan API yang disokong.
+
 ```logicodex
 -- lib/core/scheduler.ldx
 
@@ -90,6 +100,8 @@ FUNGSI tetap_affinity(core: I32) -> Void   -- Tetapkan CPU affinity
 
 ### Audio
 
+> **Status:** `lib/std/audio.ldx` tidak wujud dalam repositori. Senarai di bawah bukan modul yang boleh di-`import`.
+
 ```logicodex
 -- lib/std/audio.ldx
 
@@ -108,6 +120,8 @@ FUNGSI StrictAudioContext::semak(fungsi: &HIRFunction) -> Result<Void, Vec<Audio
 ```
 
 ### Fail
+
+> **Status:** `lib/core/file.ldx` tidak berfungsi: `import` gagal semasa penghuraian. Sumber sejarah sahaja; senarai di bawah bukan API yang disokong.
 
 ```logicodex
 -- lib/core/file.ldx

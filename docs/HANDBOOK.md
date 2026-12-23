@@ -504,20 +504,20 @@ qemu-system-x86_64 -kernel kernel.img
 
 | File | Provides |
 |---|---|
-| `thread.ldx` | Actor, Channel, spawn, send, recv, join |
-| `sync.ldx` | sleep_ms, sleep_us, yield_thread, atomic operations |
-| `ring_buffer.ldx` | SPSC ring buffer (send, recv, try_send, try_recv, timeout_recv) |
-| `scheduler.ldx` | Backpressure policy, get_core_count, set_affinity |
-| `memori.ldx` | Slice<T>, Buffer<T>, memory operations |
-| `result.ldx` | Result<T,E>, Option<T> |
-| `file.ldx` | open_file, read_file, write_file, close_file |
-| `capability.ldx` | Gate declarations, topology verify |
+| `thread.ldx` | Comments only; declares nothing |
+| `sync.ldx` | Historical source; does not work (import fails to parse) |
+| `ring_buffer.ldx` | Historical source; does not work (import fails to parse) |
+| `scheduler.ldx` | Historical source; does not work (import fails to parse) |
+| `memori.ldx` | Historical source; does not work (import fails to parse) |
+| `result.ldx` | `Result<I64, I64>` helpers only |
+| `file.ldx` | Historical source; does not work (import fails to parse) |
+| `capability.ldx` | Historical source; does not work (import fails to parse) |
 
 ### Audio Module (`lib/std/`)
 
 | File | Provides |
 |---|---|
-| `audio.ldx` | StrictAudioContext, audio types |
+| `audio.ldx` | Not present in the repository |
 
 ### FFI Module (`src/ffi/`)
 

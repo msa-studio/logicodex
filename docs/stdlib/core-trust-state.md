@@ -58,16 +58,11 @@ The compiler has proven the first fixed-array subset:
 - HIR lowering for fixed arrays
 - LLVM local array storage as `[N x i64]`
 
-This does not make `core.array`, `core.slice`, `Vec`, `List`, heap collections,
-or dynamic buffers production-ready.
-
-Next required compiler proofs:
-
-- array or slice parameter passing
-- array/slice ABI policy
-- bounds-check policy
-- array/slice type checking
-- non-local array semantics
+`core.array` is `ContractVerified` for a narrow surface only: it exports
+`index_in_bounds_i64`, and its contract documents the fixed-array bounds rule.
+This does not make `core.slice`, `Vec`, `List`, heap collections, or dynamic
+buffers production-ready. Slice types such as `[]I64` are rejected
+(`UnsupportedConstruct`).
 
 ## LegacySourceOnly
 
@@ -98,15 +93,10 @@ stdlib APIs unless migrated to the contract-backed pattern.
 
 ## Current CPB blockers
 
-### `core.array` / `core.slice`
+### `core.slice`
 
-Not blocked primarily by heap allocation or generics. The first blockers are:
-
-- array/slice passing ABI
-- bounds policy
-- type checking
-- non-local array semantics
-- contract-backed fixed-array helper surface
+`core.slice` remains unclaimed: slice types are rejected. `core.array` is no
+longer blocked; see the fixed-array entry above.
 
 ### `core.string`
 
@@ -147,18 +137,16 @@ Blocked by ABI completeness:
 
 ### P1-B3a fixed-array boundary
 
-The compiler-proven fixed-array subset is tracked as a CPB boundary, not as a
-stable public stdlib module. `core.array` and `core.slice` remain unclaimed until
-they are implemented through the contract-backed `.ldx + .std.toml + tests`
-path.
+Historical boundary record. `core.array` has since been implemented through the
+contract-backed `.ldx + .std.toml + tests` path; `core.slice` remains unclaimed.
 
 See `docs/architecture/p1b3-fixed-array-cpb-boundary.md`.
 
 ### P1-B3b array ABI blocker
 
-`core.array` and `core.slice` remain unclaimed because array parameters and
-array return values are still codegen barriers. The proven subset is local
-fixed-array use only.
+Historical blocker, resolved (LG-001): fixed-array parameters and return values
+now compile with a callee-copy ABI (`tests/lg001_array_by_value.rs`). Arrays of
+`STR[N]` are still rejected.
 
 See `docs/architecture/p1b3-array-codegen-barrier.md`.
 
