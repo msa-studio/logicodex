@@ -6451,7 +6451,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 404,
+   "line": 414,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_expr",
@@ -6465,7 +6465,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 574,
+   "line": 584,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_builtin_constructor",
