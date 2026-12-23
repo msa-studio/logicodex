@@ -5975,7 +5975,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 398,
+   "line": 400,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_program_with_metadata",
@@ -5988,7 +5988,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 652,
+   "line": 654,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6001,7 +6001,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 682,
+   "line": 684,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6040,7 +6040,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 322,
+   "line": 325,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_type",
@@ -6053,7 +6053,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 382,
+   "line": 385,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_stmt",
@@ -6080,7 +6080,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 273,
+   "line": 276,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_payload",
@@ -6093,7 +6093,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 278,
+   "line": 281,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_payload",
@@ -6210,7 +6210,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 821,
+   "line": 823,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6223,7 +6223,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 771,
+   "line": 774,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "reserved_prefix_diagnostic",
@@ -6301,7 +6301,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 248,
+   "line": 251,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6314,7 +6314,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 278,
+   "line": 281,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6327,7 +6327,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 302,
+   "line": 305,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6340,7 +6340,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 328,
+   "line": 331,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6353,7 +6353,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 446,
+   "line": 452,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_expr",
@@ -6367,7 +6367,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 616,
+   "line": 622,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_builtin_constructor",
@@ -6380,7 +6380,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 587,
+   "line": 590,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
@@ -6393,7 +6393,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 605,
+   "line": 608,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
@@ -6406,7 +6406,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 638,
+   "line": 641,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6419,7 +6419,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 650,
+   "line": 653,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6432,7 +6432,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 699,
+   "line": 702,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6445,7 +6445,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 717,
+   "line": 720,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6458,7 +6458,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 743,
+   "line": 746,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
