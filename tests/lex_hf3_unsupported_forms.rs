@@ -486,7 +486,7 @@ fn items_with_statement_spans_report_real_positions() {
 
 /// The item's own span is used directly inside a function.
 #[test]
-fn items_without_a_span_inside_a_function_report_the_function() {
+fn items_inside_a_function_report_their_own_line() {
     let mut wrong = Vec::new();
     for (construct, decl) in [
         ("use", "use nosuchmodule;"),

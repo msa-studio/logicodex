@@ -36,7 +36,7 @@ impl<'a> LoweringContext<'a> {
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = unsupported_form_diagnostics(&program.statements, false);
+        let unsupported = pre_lowering_diagnostics(&program.statements, false);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
@@ -121,12 +121,7 @@ impl<'a> LoweringContext<'a> {
                 } => {
                     functions.push(Spanned {
                         node: ItemAst::ExternBlock(ExternBlockAst {
-                            abi: match abi.as_str() {
-                                "stdcall" | "StdCall" => crate::abi::CallingConvention::StdCall,
-                                "syscall" | "SysCall" => crate::abi::CallingConvention::SysCall,
-                                "fastcall" | "FastCall" => crate::abi::CallingConvention::FastCall,
-                                _ => crate::abi::CallingConvention::C,
-                            },
+                            abi: calling_convention(&abi),
                             functions: decls
                                 .into_iter()
                                 .map(|f| ExternFnAst {
@@ -349,7 +344,7 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = unsupported_form_diagnostics(&program.statements, true);
+        let unsupported = pre_lowering_diagnostics(&program.statements, true);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
@@ -974,4 +969,163 @@ fn test_entry_main(callable: &str) -> ast::Stmt {
         span,
         is_public: false,
     }
+}
+
+fn calling_convention(abi: &str) -> crate::abi::CallingConvention {
+    use crate::abi::CallingConvention;
+    match abi {
+        "stdcall" | "StdCall" => CallingConvention::StdCall,
+        "syscall" | "SysCall" => CallingConvention::SysCall,
+        "fastcall" | "FastCall" => CallingConvention::FastCall,
+        _ => CallingConvention::C,
+    }
+}
+
+/// Source checks on one module's AST, run before monomorphization.
+fn pre_lowering_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagnostic> {
+    let unsupported = unsupported_form_diagnostics(statements, imported);
+    if !unsupported.is_empty() {
+        return unsupported;
+    }
+    duplicate_diagnostics(statements, imported)
+}
+
+#[derive(Clone, Copy)]
+enum CallableDecl<'a> {
+    Function,
+    Generic,
+    /// A struct name is also its constructor.
+    Struct,
+    Extern(&'a str, &'a ast::ExternFnDecl),
+}
+
+/// OD-LEX-BC-P02-01 section 5: every second declaration of a name in one module.
+fn duplicate_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagnostic> {
+    use ast::Stmt;
+    let mut found = Vec::new();
+    let mut types = std::collections::HashSet::new();
+    let mut callables = std::collections::HashMap::new();
+    for stmt in statements {
+        match stmt {
+            Stmt::Function {
+                name, params, span, ..
+            } => {
+                repeated_params(params, &mut found);
+                let decl = CallableDecl::Function;
+                repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
+            }
+            Stmt::GenericFunction {
+                name,
+                type_params,
+                params,
+                span,
+                ..
+            } => {
+                repeated(type_params.iter().map(|p| (&p.name, p.span)), &mut found);
+                repeated_params(params, &mut found);
+                let decl = CallableDecl::Generic;
+                repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
+            }
+            Stmt::Actor { params, .. } => repeated_params(params, &mut found),
+            Stmt::ExternBlock {
+                abi,
+                functions,
+                span,
+            } => {
+                for function in functions {
+                    repeated_params(&function.params, &mut found);
+                    let decl = CallableDecl::Extern(abi, function);
+                    let name = &function.name;
+                    repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
+                }
+            }
+            Stmt::StructDecl { name, span, .. } => {
+                if !types.insert(name) {
+                    found.push(duplicate_diagnostic(name, *span));
+                } else {
+                    let decl = CallableDecl::Struct;
+                    repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
+                }
+            }
+            Stmt::EnumDecl {
+                name,
+                variants,
+                span,
+                ..
+            } => {
+                if !types.insert(name) {
+                    found.push(duplicate_diagnostic(name, *span));
+                }
+                repeated(variants.iter().map(|v| (&v.name, v.span)), &mut found);
+            }
+            Stmt::GenericEnumDecl {
+                name,
+                type_params,
+                variants,
+                span,
+                ..
+            } => {
+                if !types.insert(name) {
+                    found.push(duplicate_diagnostic(name, *span));
+                }
+                repeated(type_params.iter().map(|p| (&p.name, p.span)), &mut found);
+                repeated(variants.iter().map(|v| (&v.name, v.span)), &mut found);
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+fn repeated_params(params: &[ast::Param], found: &mut Vec<Diagnostic>) {
+    repeated(params.iter().map(|p| (&p.name, p.span)), found);
+}
+
+fn repeated<'a>(names: impl Iterator<Item = (&'a String, Span)>, found: &mut Vec<Diagnostic>) {
+    let mut seen = std::collections::HashSet::new();
+    for (name, span) in names {
+        if !seen.insert(name) {
+            found.push(duplicate_diagnostic(name, span));
+        }
+    }
+}
+
+fn repeated_callable<'a>(
+    seen: &mut std::collections::HashMap<&'a str, CallableDecl<'a>>,
+    name: &'a str,
+    decl: CallableDecl<'a>,
+    span: Span,
+    imported: bool,
+    found: &mut Vec<Diagnostic>,
+) {
+    use CallableDecl::{Extern, Function};
+    let Some(first) = seen.get(name) else {
+        seen.insert(name, decl);
+        return;
+    };
+    let accepted = match (*first, decl) {
+        // In the root module `semantic_gate` already rejects this pair.
+        (Function, Function) => !imported,
+        (Extern(abi, a), Extern(other_abi, b)) => {
+            calling_convention(abi) == calling_convention(other_abi)
+                && a.return_type == b.return_type
+                && a.params
+                    .iter()
+                    .map(|p| (&p.ty, p.mode))
+                    .eq(b.params.iter().map(|p| (&p.ty, p.mode)))
+        }
+        _ => false,
+    };
+    if !accepted {
+        found.push(duplicate_diagnostic(name, span));
+    }
+}
+
+fn duplicate_diagnostic(name: &str, span: Span) -> Diagnostic {
+    catalog_diagnostic(
+        DiagnosticCode::DuplicateDefinition,
+        span,
+        "hir.duplicate_definition",
+        &[("name", name.to_string())],
+    )
 }

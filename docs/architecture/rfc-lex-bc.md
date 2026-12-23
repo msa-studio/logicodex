@@ -152,9 +152,16 @@ let p: geometry.Point = geometry.Point(1, 2);
 
 **AST.** `Stmt::Const { name, ty, value, is_public, span }` (additive).
 `is_public` on `StructDecl`, `EnumDecl`, `GenericEnumDecl` and `GenericFunction`
-(LEX-D8). Qualified names: `Type::Qualified { module, name }`,
-`Expr::QualifiedEnumConstruct` (additive); qualified calls and constructors
-reuse `Expr::QualifiedCall`. HIR: `ItemAst::Const` (additive).
+(LEX-D8). Qualified names, all additive variants with a separate `module` field
+holding the full dotted path (`OD-LEX-BC-P02-01` section 3):
+`Type::Qualified { module, name }`,
+`Type::QualifiedGeneric { module, name, args }`,
+`MatchPattern::QualifiedVariant { module, enum_name, variant, bindings }` and
+`Expr::QualifiedEnumConstruct`, also for a variant without payload. No dotted
+name is stored in an existing `name` or `enum_name` field, and existing variants
+gain no fields. Type identity is the defining module plus the name. Qualified
+calls and constructors reuse `Expr::QualifiedCall`. HIR: `ItemAst::Const`
+(additive).
 
 **Typing and ownership.** A type keeps one identity across the module graph.
 Monomorphization runs once over the graph; an instance's name depends only on
@@ -915,7 +922,7 @@ PR #237) is merged and DF-14 is fixed:
 | Capability | Delta |
 |---|---|
 | P0-1 | `Option<I64>`/`Result<I64, I64>` ↔ `I64` rejected; layout and IR change |
-| P0-2 | none for single-file programs; module lowering records may change |
+| P0-2 | duplicate parameters, type parameters, enum variants, types and callables in one module rejected, including in single-file programs; a module may name another module's item only if it imports that module directly; module lowering records may change (`OD-LEX-BC-P02-01`) |
 | P0-3 | non-exhaustive, unreachable and repeated arms rejected; undefined value in `_`-only `match` rejected |
 | P0-4, P0-5, P0-6 | accept more; no accepted program changes meaning |
 | P0-7 | accepts more; some rejected files fail at a later position |

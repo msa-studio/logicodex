@@ -5962,7 +5962,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 277,
+   "line": 272,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
@@ -5975,7 +5975,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 400,
+   "line": 395,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_program_with_metadata",
@@ -5988,7 +5988,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 654,
+   "line": 649,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6001,7 +6001,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 684,
+   "line": 679,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6210,7 +6210,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 823,
+   "line": 818,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6220,6 +6220,19 @@
    "text": "Error: Type `{name}` was not found",
    "class": "U",
    "key": "hir.type_not_found"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "line": 1128,
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "duplicate_diagnostic",
+    "key": "hir.duplicate_definition",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' is defined more than once",
+   "class": "U",
+   "key": "hir.duplicate_definition"
   },
   {
    "file": "src/hir/lowering/generics.rs",

@@ -7,6 +7,7 @@
 
 ### Breaking changes
 
+- LEX-BC P0-2 compatibility delta (`OD-LEX-BC-P02-01`, PR 1): within one module, a second declaration of the same name is now rejected with `DuplicateDefinition` for parameter names (function, generic function, actor, `extern`), type parameters, plain and generic enum variants, types (structs, plain and generic enums together) and callables (generic with generic, generic with plain, plain or generic with `extern`, differing `extern` signatures), and for a struct that shares a name with a callable (the struct name is its constructor). Still accepted: the same name in different modules; an actor sharing a name with a function or struct; a repeated identical `extern` declaration. Struct-field behaviour is unchanged, and constants are deferred to the `const` PR. This entry does not cover exports or module linking.
 - MOD-LV2 (`OD-MOD-BC-LV2-RETIREMENT-01`) removes the remaining release-tagged CLI spellings; the compiler has one engine. Removed `--pipeline` argument of `compile` and `check` (values `v1.30`, `v1.21`, `V130`, `V121`, `130`, `121`): drop the flag; there is no replacement. Removed `impl FromStr for CompilerPipeline` (`"v1.30".parse::<CompilerPipeline>()`): use `CompilerPipeline::Hir` or `CompilerPipeline::default()`. Hidden command `v130-check` renamed to `self-check`. Catalog key `parser.unrecognized_pipeline` is retired (class `retired`, kept in the frozen catalog).
 
 ### Fixed
