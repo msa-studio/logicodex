@@ -59,8 +59,26 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         ExprAst::Variable(name)
     }
 
+    /// The same set as `fold_constant_index` in `semantic_gate/arrays.rs`, so a
+    /// constant out-of-range index stays a compile error. Keep the two equal.
+    fn is_constant_index(index: &ExprAst) -> bool {
+        match index {
+            ExprAst::Literal(LiteralAst::Integer(_)) => true,
+            ExprAst::Unary {
+                op: UnaryOpAst::Negate,
+                expr,
+            } => is_constant_index(expr),
+            ExprAst::Binary {
+                left,
+                op: BinaryOpAst::Add | BinaryOpAst::Sub | BinaryOpAst::Mul,
+                right,
+            } => is_constant_index(left) && is_constant_index(right),
+            _ => false,
+        }
+    }
+
     /// Keeps field and index accesses a place, so nothing is moved out of its
-    /// owner, and binds what must run first, in source order. Every non-literal
+    /// owner, and binds what must run first, in source order. Every non-constant
     /// index is bound: a later index may change a variable through `INOUT`.
     fn split_place(value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
         match value {
@@ -72,7 +90,7 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
             ExprAst::Index { base, index } => {
                 let base = Box::new(split_place(*base, binds));
                 let index = Box::new(match *index {
-                    literal @ ExprAst::Literal(_) => literal,
+                    constant if is_constant_index(&constant) => constant,
                     other => bind(&format!("index{}", binds.len()), other, binds),
                 });
                 ExprAst::Index { base, index }
