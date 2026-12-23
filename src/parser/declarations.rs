@@ -107,7 +107,7 @@ impl Parser {
         let name = name_token.lexeme.clone();
         let type_params = self.type_parameter_list()?;
         if !type_params.is_empty() {
-            return self.generic_enum_body(name, type_params, &start);
+            return self.generic_enum_body(name, type_params, &start, &name_token);
         }
         self.consume(TokenKind::Start, "block start MULA or {")?;
         self.consume_newlines();
@@ -139,6 +139,7 @@ impl Parser {
         name: String,
         type_params: Vec<GenericParam>,
         start: &Token,
+        name_token: &Token,
     ) -> Result<Stmt, ParseError> {
         self.consume(TokenKind::Start, "block start MULA or {")?;
         self.consume_newlines();
@@ -168,7 +169,7 @@ impl Parser {
             name,
             type_params,
             variants,
-            span: Self::span_between(start, &self.previous().clone()),
+            span: Self::span_between(start, name_token),
             is_public: false,
         })
     }
@@ -342,14 +343,21 @@ impl Parser {
         if !self.check(TokenKind::RightParen) {
             loop {
                 // Passing mode (M13 D7) is valid only on function parameters.
-                let mode = if self.matches(TokenKind::Inout) {
-                    ParamMode::Inout
-                } else if self.matches(TokenKind::Sink) {
-                    ParamMode::Sink
+                let mode_start = if self.check(TokenKind::Inout) || self.check(TokenKind::Sink) {
+                    Some(self.peek().clone())
+                } else {
+                    None
+                };
+                let mode = if mode_start.is_some() {
+                    if self.matches(TokenKind::Inout) {
+                        ParamMode::Inout
+                    } else {
+                        self.consume(TokenKind::Sink, "parameter mode")?;
+                        ParamMode::Sink
+                    }
                 } else {
                     ParamMode::Let
                 };
-                let param_start = self.previous().clone();
                 let param_token = self
                     .consume(TokenKind::Identifier, "parameter name")?
                     .clone();
@@ -361,7 +369,10 @@ impl Parser {
                     name: param_name,
                     ty,
                     mode,
-                    span: Self::span_between(&param_start, &param_end),
+                    span: Self::span_between(
+                        mode_start.as_ref().unwrap_or(&param_token),
+                        &param_end,
+                    ),
                 });
                 if !self.matches(TokenKind::Comma) {
                     break;

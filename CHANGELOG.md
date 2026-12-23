@@ -11,6 +11,18 @@
 
 ### Fixed
 
+- LEX-D8 owner-review repairs: generic parameters now carry the exact
+  `GenericParamKind`/`Span` record shape; ordinary and generic function
+  parameter diagnostics now begin at the parameter name (or mode), with the
+  corrected API positions `1:12`/`1:20` for `f(a: I64, bb: I64)` and
+  `12:15` for the generic `a` parameter. Unsupported-form diagnostics now use
+  statement spans: the affected top-level hardware case is `2:1-2:39`, and
+  nested `use` cases now report `3:5-3:22` (or `3:16-3:33` in `match`);
+  in-function declarations report line `4` instead of the enclosing function,
+  and plain-enum/imported generic match diagnostics report lines `4`/`2`.
+  Generic enum spans retain the
+  historical enum-name range. No P0-2/P0-3/P0-4 behavior or HIR fields changed.
+
 - LEX-HF-7 (`OD-LEX-HF7-01`), compatibility delta, not equivalence. DF-14: every struct and enum-instance place (local, `let`/`SINK` parameter, struct field, enum payload, array element) now owns its bytes, and `let`, assignment, parameter passing, construction, array literals, `return` and `match` bindings copy them. Before, these shared an address, so a program could print a value written later, or one left on the stack of a function that had returned. Assignment through `INOUT` writes the caller's storage. A struct or array operand keeps its value when a later operand of the same call, constructor or indexed store makes a call. A user program that relied on two names sharing one struct now prints different output. No call signature, diagnostic or runtime ID changes. Copies add run time and binary size; not measured here.
 
 - LEX-HF-5 (`OD-LEX-00-01` section 2, `OD-LEX-HF5-STORAGE-01` section 3), compatibility delta, not equivalence. DF-11: a matched expression is now evaluated exactly once, before any arm, including when the only arm is `_`, so its side effects and runtime traps occur once. DF-12: a `_`-only `match` now runs every statement of its body. Every `match` arm is now a scope: a program that used a name declared in an arm after the `match` (a `_`-only arm, or the only arm of a single-variant generic enum) is now rejected with `UnknownName`. No HIR shape change and no new diagnostic. `OD-LEX-HF5-PLACE-01`: a field or index of a matched array element stays a place, so reading it moves nothing, and each non-constant index runs once (a constant index is a literal, a negated constant index, or `+`, `-`, `*` of two constant indexes, so a constant out-of-range index stays a compile error). Accepted delta: `match a[k].n` with only a `_` arm now checks bounds, so an invalid `k` stops with runtime ID 1001; before, the value was never read and the program continued. `OD-LEX-HF5-CHECK-01`: a value matched with only a `_` arm is now evaluated and checked like any other expression, including for `wasm`, so a program with an error in that value (for example an unknown name, a type mismatch, a use after move, or `match a[k].n` compiled for `wasm`, `RuntimeFailureUnavailableOnTarget`) is now rejected. A variable or a field of a variable is still not evaluated.

@@ -328,11 +328,12 @@ fn check_type(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
     }
 }
 
-/// `span` is the statement's own span, else the nearest enclosing one.
+/// `span` is the statement's own span; the caller's enclosing span is retained
+/// for recursive context but is not used for these owner-approved variants.
 fn check_stmt(
     stmt: &ast::Stmt,
     enums: &Enums,
-    enclosing: Span,
+    _enclosing: Span,
     in_block: bool,
     out: &mut Vec<Diagnostic>,
 ) {
@@ -350,21 +351,21 @@ fn check_stmt(
         | Stmt::Return { span, .. }
         | Stmt::Print { span, .. }
         | Stmt::Break { span }
-        | Stmt::Continue { span } => *span,
+        | Stmt::Continue { span }
+        | Stmt::Use { span, .. }
+        | Stmt::HardwareDecl { span, .. }
+        | Stmt::HardwareZone { span, .. }
+        | Stmt::ExprStmt { span, .. }
+        | Stmt::While { span, .. }
+        | Stmt::Loop { span, .. }
+        | Stmt::For { span, .. }
+        | Stmt::Block { span, .. }
+        | Stmt::EnumDecl { span, .. }
+        | Stmt::UnsafeBlock { span, .. }
+        | Stmt::Match { span, .. }
+        | Stmt::IndexAssign { span, .. }
+        | Stmt::Service { span, .. } => *span,
         Stmt::If { condition_span, .. } => *condition_span,
-        Stmt::Use { .. }
-        | Stmt::HardwareDecl { .. }
-        | Stmt::HardwareZone { .. }
-        | Stmt::ExprStmt { .. }
-        | Stmt::While { .. }
-        | Stmt::Loop { .. }
-        | Stmt::For { .. }
-        | Stmt::Block { .. }
-        | Stmt::EnumDecl { .. }
-        | Stmt::UnsafeBlock { .. }
-        | Stmt::Match { .. }
-        | Stmt::IndexAssign { .. }
-        | Stmt::Service { .. } => enclosing,
     };
 
     let nested_construct = match stmt {

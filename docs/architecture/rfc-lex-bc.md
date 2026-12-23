@@ -792,7 +792,7 @@ reachable from them: `ast::MatchPattern`, `hir::ItemAst`.
 | `Stmt::EnumDecl.variants` | `Vec<String>` → `Vec<GenericVariant>` | P0-3 |
 | `ast::GenericVariant.payload` | `Option<Type>` → `Vec<Type>` | P0-3 |
 | `ast::MatchPattern::Variant.binding` | `Option<String>` → `bindings: Vec<String>` | P0-3 |
-| `Stmt::GenericFunction.type_params`, `GenericEnumDecl.type_params` | `Vec<String>` → `Vec<GenericParam>` | P0-4 |
+| `Stmt::GenericFunction.type_params`, `GenericEnumDecl.type_params` | `Vec<String>` → `Vec<GenericParam>`; `GenericParam` is exactly `{ name: String, kind: GenericParamKind, span: Span }`, with `#[non_exhaustive] pub enum GenericParamKind { Type }` | P0-4 |
 | `ast::MatchArm` | add `span: Span` | P0-3 |
 | `ast::GenericVariant` | add `span: Span` | P0-3 |
 | `ast::Param` (parameters, struct fields, `extern` parameters) | add `span: Span` | P0-1, P0-5, P0-6 |

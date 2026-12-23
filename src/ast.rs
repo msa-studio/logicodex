@@ -20,8 +20,16 @@ impl Program {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GenericParamKind {
+    Type,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GenericParam {
     pub name: String,
+    pub kind: GenericParamKind,
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,7 +1,8 @@
 //! LEX-D8 (RFC LEX-BC section 6.1): the one breaking AST/HIR API change.
 
 use logicodex::ast::{
-    BinaryOp, Expr, GenericVariant, MatchArm, MatchPattern, Param, ParamMode, Program, Stmt, Type,
+    BinaryOp, Expr, GenericParamKind, GenericVariant, MatchArm, MatchPattern, Param, ParamMode,
+    Program, Stmt, Type,
 };
 use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::parser::Parser;
@@ -78,13 +79,22 @@ fn declarations_carry_visibility_variants_and_spans() {
     assert_eq!(fields[0].span, at(10, 5, 10, 11));
     let Stmt::GenericFunction {
         params,
+        type_params,
         is_public: false,
         ..
     } = function
     else {
         panic!("generic function: {function:?}");
     };
-    assert_eq!(params[0].span, at(12, 14, 12, 19));
+    assert_eq!(
+        type_params,
+        &vec![logicodex::ast::GenericParam {
+            name: "T".into(),
+            kind: GenericParamKind::Type,
+            span: at(12, 12, 12, 13),
+        }]
+    );
+    assert_eq!(params[0].span, at(12, 15, 12, 19));
 }
 
 #[test]
@@ -103,6 +113,16 @@ fn parameter_spans_cover_extern_actor_and_mode_parameters() {
     assert_eq!(actor[0].span, at(2, 9, 2, 15));
     // The mode is part of the parameter.
     assert_eq!(params[0].span, at(4, 12, 4, 24));
+}
+
+#[test]
+fn ordinary_function_parameter_spans_start_at_each_name() {
+    let program = parse("function f(a: I64, bb: I64) -> I64 begin return a; end\n");
+    let Stmt::Function { params, .. } = &program.statements[0] else {
+        panic!("{program:?}");
+    };
+    assert_eq!(params[0].span, at(1, 12, 1, 18));
+    assert_eq!(params[1].span, at(1, 20, 1, 27));
 }
 
 #[test]
@@ -745,15 +765,39 @@ fn frozen_variants_still_exist() {
             "src/hir/model.rs" => include_str!("../src/hir/model.rs"),
             _ => unreachable!(),
         };
-        let body = source
-            .split_once(&format!("pub enum {enum_name} {{"))
-            .and_then(|(_, rest)| rest.split_once("\n}"))
-            .map(|(body, _)| body)
-            .expect("frozen enum body");
-        for variant in variants {
-            assert!(body.contains(variant), "{path}::{enum_name} lost {variant}");
-        }
+        assert_eq!(
+            frozen_variant_names(source, enum_name),
+            variants
+                .iter()
+                .map(|name| (*name).to_string())
+                .collect::<Vec<_>>(),
+            "{path}::{enum_name} frozen inventory drifted"
+        );
     }
+}
+
+fn frozen_variant_names(source: &str, enum_name: &str) -> Vec<String> {
+    let body = source
+        .split_once(&format!("pub enum {enum_name} {{"))
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map(|(body, _)| body)
+        .expect("frozen enum body");
+    body.lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            let name = line.split(['{', '(', ',', ';']).next()?.trim();
+            (!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+                .then(|| name.to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn frozen_inventory_probe_rejects_a_removed_variant() {
+    let source = include_str!("../src/ast.rs");
+    let removed = source.replacen("    QualifiedCall {", "    // removed QualifiedCall\n", 1);
+    let expected = frozen_variant_names(source, "Expr");
+    assert_ne!(frozen_variant_names(&removed, "Expr"), expected);
 }
 
 #[test]

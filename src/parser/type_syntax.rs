@@ -13,11 +13,13 @@ impl Parser {
             return Ok(params);
         }
         loop {
+            let name_token = self
+                .consume(TokenKind::Identifier, "type parameter name")?
+                .clone();
             params.push(crate::ast::GenericParam {
-                name: self
-                    .consume(TokenKind::Identifier, "type parameter name")?
-                    .lexeme
-                    .clone(),
+                name: name_token.lexeme.clone(),
+                kind: crate::ast::GenericParamKind::Type,
+                span: Self::span_between(&name_token, &name_token),
             });
             if !self.matches(TokenKind::Comma) {
                 break;
