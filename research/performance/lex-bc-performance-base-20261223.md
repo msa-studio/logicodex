@@ -87,13 +87,13 @@ Release compiler: 109,679,584 bytes. `rt_hf2` is measured only for the HF-2 comp
 
 | Workload | `472125c` median s | N | `82c64bc` median s | N | Time delta | File bytes | `.text` bytes |
 |---|---|---|---|---|---|---|---|
-| `compile_generics` | 0.7982 | 11.8% | 0.8136 | 9.5% | +1.9% | 35,176 to 39,272 (+4,096) | 19,376 to 22,576 (+3,200) |
-| `compile_modules` | 0.9662 | 10.9% | 0.9672 | 12.6% | +0.1% | 69,504 to 69,504 (+0) | 44,234 to 44,234 (+0) |
-| `compile_matching` | 0.9469 | 13.6% | 0.9764 | 9.2% | +3.1% | 29,616 to 29,616 (+0) | 15,969 to 15,969 (+0) |
-| `rt_division` | 0.6071 | 1.5% | 0.6076 | 2.4% | +0.1% | 16,000 to 16,000 (+0) | 1,863 to 1,863 (+0) |
-| `rt_shift` | 0.6357 | 1.5% | 0.6382 | 1.3% | +0.4% | 15,992 to 15,992 (+0) | 1,759 to 1,759 (+0) |
-| `rt_elements` | 0.7717 | 3.0% | 0.7740 | 4.9% | +0.3% | 15,984 to 15,984 (+0) | 2,449 to 2,449 (+0) |
-| `rt_struct_copy` | 0.4832 | 8.2% | 1.3624 | 2.1% | +182.0% | 16,016 to 16,016 (+0) | 2,423 to 3,236 (+813) |
+| `compile_generics` | 0.7982 | 11.8% | 0.8136 | 9.5% | `+1.9%` | 35,176 to 39,272 (+4,096) | 19,376 to 22,576 (+3,200) |
+| `compile_modules` | 0.9662 | 10.9% | 0.9672 | 12.6% | `+0.1%` | 69,504 to 69,504 (+0) | 44,234 to 44,234 (+0) |
+| `compile_matching` | 0.9469 | 13.6% | 0.9764 | 9.2% | `+3.1%` | 29,616 to 29,616 (+0) | 15,969 to 15,969 (+0) |
+| `rt_division` | 0.6071 | 1.5% | 0.6076 | 2.4% | `+0.1%` | 16,000 to 16,000 (+0) | 1,863 to 1,863 (+0) |
+| `rt_shift` | 0.6357 | 1.5% | 0.6382 | 1.3% | `+0.4%` | 15,992 to 15,992 (+0) | 1,759 to 1,759 (+0) |
+| `rt_elements` | 0.7717 | 3.0% | 0.7740 | 4.9% | `+0.3%` | 15,984 to 15,984 (+0) | 2,449 to 2,449 (+0) |
+| `rt_struct_copy` | 0.4832 | 8.2% | 1.3624 | 2.1% | `+182.0%` | 16,016 to 16,016 (+0) | 2,423 to 3,236 (+813) |
 
 Both revisions print the same value for every workload. Executable file sizes are page-rounded, so `.text` (GNU `size`) is also given.
 The compiler itself grows by 3,920 bytes.
@@ -102,7 +102,7 @@ The compiler itself grows by 3,920 bytes.
 
 | Workload | `e7cea2f-parent` median s | N | `e7cea2f` median s | N | Time delta | File bytes | `.text` bytes |
 |---|---|---|---|---|---|---|---|
-| `rt_hf2` | 0.4718 | 1.8% | 0.6458 | 2.6% | +36.9% | 15,936 to 16,056 (+120) | 1,672 to 2,022 (+350) |
+| `rt_hf2` | 0.4718 | 1.8% | 0.6458 | 2.6% | `+36.9%` | 15,936 to 16,056 (+120) | 1,672 to 2,022 (+350) |
 
 The compiler itself grows by 8,128 bytes.
 
