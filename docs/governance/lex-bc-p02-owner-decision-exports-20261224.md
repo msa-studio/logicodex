@@ -12,13 +12,17 @@
 
 | Item | Owner entry |
 |---|---|
-| Section 2: private types in public signatures (question 1) | `ACCEPT / CHANGE: ________` |
-| Section 3: qualified generic types and patterns (question 2) | `ACCEPT / CHANGE: ________` |
-| Section 4: direct import required (question 3) | `ACCEPT / CHANGE: ________` |
-| Section 5: duplicate declarations (questions 4 and 5) | `ACCEPT / CHANGE: ________` |
-| Section 6: generated-name collisions (question 6) | `ACCEPT / CHANGE: ________` |
-| Section 7: performance evidence | `ACCEPT / CHANGE: ________` |
-| Section 8: PR split and RFC update | `ACCEPT / CHANGE: ________` |
+| Section 2: private types in public signatures (question 1) | **ACCEPT** |
+| Section 3: qualified generic types and patterns (question 2) | **ACCEPT** |
+| Section 4: direct import required (question 3) | **ACCEPT** |
+| Section 5: duplicate declarations (questions 4 and 5) | **ACCEPT** |
+| Section 6: generated-name collisions (question 6) | **ACCEPT** |
+| Section 7: performance evidence | **ACCEPT** |
+| Section 8: PR split and RFC update | **ACCEPT** |
+| Status | **APPROVED AND SIGNED**, in force |
+| Signed for | Mohamad Supardi Abdul, GitHub account `msa-studio` (Owner) |
+| Signature applied | 2026-12-24, 05:07 MYT (UTC+08:00), by the drafting assistant, on the Owner's explicit written instruction to approve |
+| Scope of signature | This decision only. It does not merge any PR or authorize Stage 2, Stage 3 or P0-5. |
 
 ---
 

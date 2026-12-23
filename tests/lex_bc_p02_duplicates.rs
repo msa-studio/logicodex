@@ -172,3 +172,15 @@ fn owner_stated_exceptions_stay_accepted() {
         );
     }
 }
+
+#[test]
+fn malay_syntax_duplicates_are_rejected() {
+    assert_duplicates(&[
+        (
+            "FUNGSI f(a: I64, a: I64) -> I64 MULA\n    PULANG a;\nTAMAT\n",
+            "a",
+            1,
+        ),
+        ("ENUM E MULA\n    A;\n    A;\nTAMAT\n", "A", 3),
+    ]);
+}
