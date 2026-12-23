@@ -582,3 +582,18 @@ fn an_overflowing_constant_index_traps_at_runtime() {
     assert_eq!(run.status.code(), Some(70), "{:?}", run.status);
     assert_eq!(String::from_utf8_lossy(&run.stderr), "logicodex-rt:1001\n");
 }
+
+#[test]
+fn a_suffixed_literal_index_needs_no_guard_on_wasm() {
+    let dir = scratch("suffixed_wasm");
+    let path = dir.join("main.ldx");
+    fs::write(&path, element_match("1u8")).expect("write source");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .args(["compile", "--target", "wasm", "--emit-ir", "-o"])
+        .arg(dir.join("main"))
+        .arg(&path)
+        .output()
+        .expect("run logicodex");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(output.status.success(), "{output:?}");
+}

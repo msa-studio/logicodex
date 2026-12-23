@@ -63,7 +63,8 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
     /// constant out-of-range index stays a compile error. Keep the two equal.
     fn is_constant_index(index: &ExprAst) -> bool {
         match index {
-            ExprAst::Literal(LiteralAst::Integer(_)) => true,
+            // Any literal: a suffixed one is not folded but needs no runtime guard.
+            ExprAst::Literal(_) => true,
             ExprAst::Unary {
                 op: UnaryOpAst::Negate,
                 expr,
