@@ -490,10 +490,16 @@ fn a_wildcard_only_value_is_checked() {
         ("function", "", "nope()", "UnknownFunction"),
         ("operand_name", "", "zz + 1", "UnknownName"),
         ("operand_type", "", "1 + \"a\"", "TypeMismatch"),
+        // `OD-LEX-HF5-CHECK-01` section 3: each also fails in an ordinary `let`.
+        ("zero_divisor", "", "k / 0", "DivisionByZero"),
+        ("shift_count", "", "k << 70", "LiteralOutOfRange"),
+        ("negated_suffixed", "", "w[-1u8]", "LiteralOutOfRange"),
+        ("bool_index", "", "w[true]", "TypeMismatch"),
+        ("text_index", "", "w[\"a\"]", "TypeMismatch"),
     ] {
         let source = main_of(
             &decls,
-            &format!("{ONE}    let p: P = P(\"a\", 4);\n    {prefix}\n    match {value} {ONLY}"),
+            &format!("{ONE}    let p: P = P(\"a\", 4);\n    let k: I64 = 1;\n    let w: [I64; 3] = [5, 6, 7];\n    {prefix}\n    match {value} {ONLY}"),
         );
         assert_rejected(name, &source, code);
     }
