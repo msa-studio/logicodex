@@ -12,9 +12,9 @@ AUTHORITY = Path("docs/architecture/current-authority.md")
 AUTHORITY_REF = AUTHORITY.as_posix()
 SEQUENCE_HEADING = "## Active owner-locked sequence"
 SEQUENCE_ITEMS = (
-    "`CPB-2 Callable and Function Type Closure`",
-    "`CPB-2 Assignment and Return Compatibility`",
-    "`CPB-2 Diagnostic End-to-End`",
+    "`LEX-BC Stage 1 — LEX-D8 change`",
+    "`LEX-BC Stage 1 — P0-2`",
+    "`LEX-BC Stage 1 — DF-9`",
 )
 POINTERS = {
     Path("AGENTS.md"): AUTHORITY_REF,

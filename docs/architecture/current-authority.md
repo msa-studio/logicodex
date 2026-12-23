@@ -2,9 +2,11 @@
 
 MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 hosted-core/freestanding boundary. HambaAdy D19 recorded TA-01 through TA-06 SATISFIED, MEM-B/CPB-3/Stage B Technical PASS and zero open technical findings. Owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01` accepted the audit and authorized formal closure. Canonical records: `docs/governance/stage-b-memory-track-closure.json`, `docs/governance/stage-b-pr30-evidence-package-20261214.json`, and `docs/governance/stage-b-d19-final-audit-20261216/`. PR-29 precedes PR-30; MOD-BC is the next milestone after post-merge verification.
 
-**LEX-BC placement status (2026-12-17):** LEX-BC and NCL-BC are placed in `master-roadmap.md` after MOD-BC and before Stage C, but are not authorized. MOD-BC remains the active milestone. This note does not change the active owner-locked sequence below.
+**LEX-BC placement status (2026-12-17):** LEX-BC and NCL-BC are placed in `master-roadmap.md` after MOD-BC and before Stage C.
 
-**MOD-BC closed (2026-12-22):** MOD-BC is closed by `docs/governance/stage-bc-modularization-closure.json`. LEX-BC starts only when this file names it as active and its RFC is approved; LEX-BC is not active.
+**MOD-BC closed (2026-12-22):** MOD-BC is closed by `docs/governance/stage-bc-modularization-closure.json`.
+
+**LEX-BC active status (2026-12-23):** The LEX-BC RFC is approved and staged under `OD-LEX-BC-RFC-APPROVAL-01`. **Stage 1 only is active.** Stage 1 is `LEX-D8 change; P0-2; DF-9`; Stage 2 and Stage 3, including P0-5, remain not authorized. The prerequisite implementation/performance/test PR is merged in PR #240 (`d49771c8d07e370924e8a1dc25898631602bc4ac`), and Stage 1 code must not begin until the current-authority update and PR #240 are both on `main`. This note changes authority status only; it does not authorize Stage 2, Stage 3, P0-5, merge, release or publication.
 
 # Logicodex Current Authority
 
@@ -90,13 +92,14 @@ single sequence below.
 
 ## Active owner-locked sequence
 
-1. `CPB-2 Callable and Function Type Closure`
-2. `CPB-2 Assignment and Return Compatibility`
-3. `CPB-2 Diagnostic End-to-End`
+1. `LEX-BC Stage 1 — LEX-D8 change`
+2. `LEX-BC Stage 1 — P0-2`
+3. `LEX-BC Stage 1 — DF-9`
 
-These three items are CPB-2S (Semantic Closure) in Stage A of
-[`master-roadmap.md`](master-roadmap.md). The runway's bootstrap stdlib slice is
-CPB-2L (Stage B) and is not part of this sequence.
+The LEX-BC RFC's Stage 1 is the active sequence. Stage 2 and Stage 3 are not
+active, and P0-5 requires a separate owner decision after P0-4. The merged
+PR #240 is a prerequisite checkpoint; no Stage 1 source implementation starts
+until the current-authority update and PR #240 are both present on `main`.
 
 Do not replace this sequence with audit-backlog priority, old sprint order,
 issue numbering, or broad type-checker/diagnostics cleanup. A sequence change

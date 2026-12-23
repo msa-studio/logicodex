@@ -32,9 +32,9 @@ Status: Active
 - `phase-1`
 ## SSM-D4 transition gate
 ## Active owner-locked sequence
-1. `CPB-2 Callable and Function Type Closure`
-2. `CPB-2 Assignment and Return Compatibility`
-3. `CPB-2 Diagnostic End-to-End`
+1. `LEX-BC Stage 1 — LEX-D8 change`
+2. `LEX-BC Stage 1 — P0-2`
+3. `LEX-BC Stage 1 — DF-9`
 ## Residual debt disposition
 ## Subordinate evidence records
 ## Update rule
@@ -123,10 +123,10 @@ def main() -> int:
         authority = root / ACTIVE
         authority.write_text(
             authority.read_text().replace(
-                "1. `CPB-2 Callable and Function Type Closure`\n"
-                "2. `CPB-2 Assignment and Return Compatibility`",
-                "1. `CPB-2 Assignment and Return Compatibility`\n"
-                "2. `CPB-2 Callable and Function Type Closure`",
+                "1. `LEX-BC Stage 1 — LEX-D8 change`\n"
+                "2. `LEX-BC Stage 1 — P0-2`",
+                "1. `LEX-BC Stage 1 — P0-2`\n"
+                "2. `LEX-BC Stage 1 — LEX-D8 change`",
             )
         )
         fails("reordered_sequence", root, "exact three-item list")
