@@ -170,13 +170,13 @@ fn collect_channel_message_diagnostics(
                 collect_channel_message_diagnostics(else_branch, enclosing, out);
             }
             Stmt::While { body, .. }
-            | Stmt::Loop { body }
+            | Stmt::Loop { body, .. }
             | Stmt::For { body, .. }
-            | Stmt::UnsafeBlock { body }
-            | Stmt::HardwareZone { body } => {
+            | Stmt::UnsafeBlock { body, .. }
+            | Stmt::HardwareZone { body, .. } => {
                 collect_channel_message_diagnostics(body, enclosing, out)
             }
-            Stmt::Block(body) => collect_channel_message_diagnostics(body, enclosing, out),
+            Stmt::Block { body, .. } => collect_channel_message_diagnostics(body, enclosing, out),
             Stmt::Match { arms, .. } => {
                 for arm in arms {
                     collect_channel_message_diagnostics(&arm.body, enclosing, out);
@@ -230,8 +230,11 @@ impl Enums {
         };
         for stmt in stmts {
             match stmt {
-                ast::Stmt::EnumDecl { name, variants } => {
-                    plain.insert(name.clone(), variants.clone());
+                ast::Stmt::EnumDecl { name, variants, .. } => {
+                    plain.insert(
+                        name.clone(),
+                        variants.iter().map(|v| v.name.clone()).collect(),
+                    );
                 }
                 ast::Stmt::GenericEnumDecl { name, .. } => {
                     generic.insert(name.clone());
@@ -325,11 +328,12 @@ fn check_type(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
     }
 }
 
-/// `span` is the statement's own span, else the nearest enclosing one.
+/// `span` is the statement's own span; the caller's enclosing span is retained
+/// for recursive context but is not used for these owner-approved variants.
 fn check_stmt(
     stmt: &ast::Stmt,
     enums: &Enums,
-    enclosing: Span,
+    _enclosing: Span,
     in_block: bool,
     out: &mut Vec<Diagnostic>,
 ) {
@@ -347,21 +351,21 @@ fn check_stmt(
         | Stmt::Return { span, .. }
         | Stmt::Print { span, .. }
         | Stmt::Break { span }
-        | Stmt::Continue { span } => *span,
+        | Stmt::Continue { span }
+        | Stmt::Use { span, .. }
+        | Stmt::HardwareDecl { span, .. }
+        | Stmt::HardwareZone { span, .. }
+        | Stmt::ExprStmt { span, .. }
+        | Stmt::While { span, .. }
+        | Stmt::Loop { span, .. }
+        | Stmt::For { span, .. }
+        | Stmt::Block { span, .. }
+        | Stmt::EnumDecl { span, .. }
+        | Stmt::UnsafeBlock { span, .. }
+        | Stmt::Match { span, .. }
+        | Stmt::IndexAssign { span, .. }
+        | Stmt::Service { span, .. } => *span,
         Stmt::If { condition_span, .. } => *condition_span,
-        Stmt::Use { .. }
-        | Stmt::HardwareDecl { .. }
-        | Stmt::HardwareZone { .. }
-        | Stmt::ExprStmt { .. }
-        | Stmt::While { .. }
-        | Stmt::Loop { .. }
-        | Stmt::For { .. }
-        | Stmt::Block(_)
-        | Stmt::EnumDecl { .. }
-        | Stmt::UnsafeBlock { .. }
-        | Stmt::Match { .. }
-        | Stmt::IndexAssign { .. }
-        | Stmt::Service { .. } => enclosing,
     };
 
     let nested_construct = match stmt {
@@ -424,7 +428,7 @@ fn check_stmt(
             }
         }
         Stmt::GenericEnumDecl { variants, .. } => {
-            for ty in variants.iter().filter_map(|v| v.payload.as_ref()) {
+            for ty in variants.iter().flat_map(|v| v.payload.iter()) {
                 check_type(ty, span, out);
             }
         }
@@ -452,7 +456,7 @@ fn check_stmt(
             check_type(ty, span, out);
             expr(address, out);
         }
-        Stmt::Print { value, .. } | Stmt::Return { value, .. } | Stmt::ExprStmt { value } => {
+        Stmt::Print { value, .. } | Stmt::Return { value, .. } | Stmt::ExprStmt { value, .. } => {
             expr(value, out)
         }
         Stmt::Assign { target, value, .. } => {
@@ -473,7 +477,9 @@ fn check_stmt(
             block(then_branch, out);
             block(else_branch, out);
         }
-        Stmt::While { condition, body } => {
+        Stmt::While {
+            condition, body, ..
+        } => {
             expr(condition, out);
             block(body, out);
         }
@@ -481,7 +487,7 @@ fn check_stmt(
             expr(iterable, out);
             block(body, out);
         }
-        Stmt::Match { value, arms } => {
+        Stmt::Match { value, arms, .. } => {
             expr(value, out);
             for arm in arms {
                 check_pattern(&arm.pattern, enums, span, out);
@@ -489,10 +495,10 @@ fn check_stmt(
             }
         }
         Stmt::TestFunction { body, .. }
-        | Stmt::Loop { body }
-        | Stmt::UnsafeBlock { body }
-        | Stmt::HardwareZone { body }
-        | Stmt::Block(body) => block(body, out),
+        | Stmt::Loop { body, .. }
+        | Stmt::UnsafeBlock { body, .. }
+        | Stmt::HardwareZone { body, .. }
+        | Stmt::Block { body, .. } => block(body, out),
         Stmt::Use { .. }
         | Stmt::EnumDecl { .. }
         | Stmt::Service { .. }
@@ -512,8 +518,10 @@ fn check_pattern(
         ast::MatchPattern::Variant {
             enum_name,
             variant,
-            binding: Some(_),
-        } => enums.check_payload(enum_name, variant, 1, span, out),
+            bindings,
+        } if !bindings.is_empty() => {
+            enums.check_payload(enum_name, variant, bindings.len(), span, out)
+        }
         ast::MatchPattern::Tuple(items) => {
             for item in items {
                 check_pattern(item, enums, span, out);
@@ -636,7 +644,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             arg_spans: vec![span],
         }),
         Stmt::Return { value, .. } => StmtAst::Return(Some(lower_expr_ast(value))),
-        Stmt::ExprStmt { value } => StmtAst::Expr(lower_expr_ast(value)),
+        Stmt::ExprStmt { value, .. } => StmtAst::Expr(lower_expr_ast(value)),
         Stmt::Assign {
             target,
             value,
@@ -665,30 +673,34 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
                 statements: else_branch.into_iter().map(lower_spanned_stmt).collect(),
             }),
         },
-        Stmt::While { condition, body } => StmtAst::While {
+        Stmt::While {
+            condition, body, ..
+        } => StmtAst::While {
             condition: lower_expr_ast(condition),
             body: BlockAst {
                 statements: body.into_iter().map(lower_spanned_stmt).collect(),
             },
         },
-        Stmt::Loop { body } => StmtAst::Loop {
+        Stmt::Loop { body, .. } => StmtAst::Loop {
             body: BlockAst {
                 statements: body.into_iter().map(lower_spanned_stmt).collect(),
             },
         },
         Stmt::Break { .. } => StmtAst::Break,
         Stmt::Continue { .. } => StmtAst::Continue,
-        Stmt::UnsafeBlock { body } => StmtAst::UnsafeBlock(BlockAst {
+        Stmt::UnsafeBlock { body, .. } => StmtAst::UnsafeBlock(BlockAst {
             statements: body.into_iter().map(lower_spanned_stmt).collect(),
         }),
         // hardware zone preserved; codegen emits its memory ops as
         // volatile MMIO (see emit_hardware_zone). Body is lowered like a block.
-        Stmt::HardwareZone { body } => StmtAst::HardwareZone(BlockAst {
+        Stmt::HardwareZone { body, .. } => StmtAst::HardwareZone(BlockAst {
             statements: body.into_iter().map(lower_spanned_stmt).collect(),
         }),
         // hardware register decl binds `name` to a fixed
         // MMIO address; codegen resolves it via inttoptr (not an alloca).
-        Stmt::HardwareDecl { name, ty, address } => StmtAst::HardwareDecl {
+        Stmt::HardwareDecl {
+            name, ty, address, ..
+        } => StmtAst::HardwareDecl {
             name,
             ty: Some(lower_type_ast(ty)),
             address: match address {
@@ -706,9 +718,9 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::ExternBlock { .. }
         | Stmt::Actor { .. }
         | Stmt::Service { .. } => unlowered_form("item in statement position"),
-        Stmt::Match { value, arms } => lower_match_to_if(value, arms),
+        Stmt::Match { value, arms, .. } => lower_match_to_if(value, arms),
         // The parser builds none of these.
-        Stmt::For { .. } | Stmt::Block(_) | Stmt::IndexAssign { .. } => {
+        Stmt::For { .. } | Stmt::Block { .. } | Stmt::IndexAssign { .. } => {
             unlowered_form("unparsed statement form")
         }
     }

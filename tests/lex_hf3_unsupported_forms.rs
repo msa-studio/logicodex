@@ -82,6 +82,16 @@ fn is_real(span: Span) -> bool {
     span.start_line > 0 && span.start_col > 0
 }
 
+fn at(start_line: u32, start_col: u32, end_line: u32, end_col: u32) -> Span {
+    Span::new(
+        logicodex::span::FileId(0),
+        start_line,
+        start_col,
+        end_line,
+        end_col,
+    )
+}
+
 // Types ---------------------------------------------------------------------------
 
 /// (name, source, `{type}`, line of the declaration or statement that carries it)
@@ -410,10 +420,10 @@ fn every_kind_of_block_is_checked() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// OD-LEX-HF3-SPAN-ENUM-01 section 1: neither the item nor anything around it
-/// has a span. Tighten these once the AST carries statement spans (LEX-D8).
+/// OD-LEX-HF3-SPAN-ENUM-01 section 1: statement spans are now used when the
+/// AST carries them; only genuinely synthetic/enclosing cases remain unknown.
 #[test]
-fn items_with_no_span_anywhere_report_unknown() {
+fn items_with_statement_spans_report_real_positions() {
     let cases = [
         (
             "hardware_declaration",
@@ -421,6 +431,7 @@ fn items_with_no_span_anywhere_report_unknown() {
             TYPE_KEY,
             "type",
             "FileHandle",
+            Some(at(2, 1, 2, 39)),
         ),
         (
             "script_unsafe",
@@ -428,6 +439,7 @@ fn items_with_no_span_anywhere_report_unknown() {
             BLOCK_KEY,
             "construct",
             "use",
+            Some(at(3, 5, 3, 22)),
         ),
         (
             "script_hw_unsafe",
@@ -435,6 +447,7 @@ fn items_with_no_span_anywhere_report_unknown() {
             BLOCK_KEY,
             "construct",
             "use",
+            Some(at(3, 5, 3, 22)),
         ),
         (
             "script_while",
@@ -442,6 +455,7 @@ fn items_with_no_span_anywhere_report_unknown() {
             BLOCK_KEY,
             "construct",
             "use",
+            Some(at(3, 5, 3, 22)),
         ),
         (
             "script_loop",
@@ -449,6 +463,7 @@ fn items_with_no_span_anywhere_report_unknown() {
             BLOCK_KEY,
             "construct",
             "use",
+            Some(at(3, 5, 3, 22)),
         ),
         (
             "script_match",
@@ -456,19 +471,20 @@ fn items_with_no_span_anywhere_report_unknown() {
             BLOCK_KEY,
             "construct",
             "use",
+            Some(at(3, 16, 3, 33)),
         ),
     ];
     let mut wrong = Vec::new();
-    for (name, source, key, field, value) in cases {
+    for (name, source, key, field, value, expected_span) in cases {
         let found = lowering_diagnostics(source, None);
-        if !find(&found, key, field, value).is_some_and(|d| d.primary_span == Span::unknown()) {
+        if !find(&found, key, field, value).is_some_and(|d| Some(d.primary_span) == expected_span) {
             wrong.push(format!("{name}: got {:?}", summary(&found)));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// The item has no span, so the enclosing function's (line 2) is the one to use.
+/// The item's own span is used directly inside a function.
 #[test]
 fn items_without_a_span_inside_a_function_report_the_function() {
     let mut wrong = Vec::new();
@@ -481,7 +497,7 @@ fn items_without_a_span_inside_a_function_report_the_function() {
         );
         let found = lowering_diagnostics(&source, None);
         if !find(&found, BLOCK_KEY, "construct", construct)
-            .is_some_and(|d| is_real(d.primary_span) && d.primary_span.start_line == 2)
+            .is_some_and(|d| is_real(d.primary_span) && d.primary_span.start_line == 4)
         {
             wrong.push(format!("{construct}: got {:?}", summary(&found)));
         }
@@ -822,7 +838,7 @@ fn unknown_enum_or_variant_with_arguments_is_rejected() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// `match` has no span, so the enclosing function's (line 2) is the one to use.
+/// `match` diagnostics use the statement span.
 const BINDING_ON_PLAIN_ENUM: &str = "enum Colour begin Red; Blue; end\nfunction main() -> I64 begin\n    let k = Colour::Red;\n    match k begin\n        Colour::Red(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n";
 
 #[test]
@@ -834,7 +850,7 @@ fn payload_binding_on_a_plain_enum_is_rejected() {
             DiagnosticCode::TypeMismatch,
             ARITY_KEY,
             &arity("1"),
-            2,
+            4,
         ),
         "got {:?}",
         summary(&found)
@@ -1056,7 +1072,7 @@ fn imported_option_some_construction_is_rejected() {
     );
 }
 
-/// `match` has no span, so the enclosing function's (line 1) is the one to use.
+/// `match` diagnostics use the containing function's real statement span.
 #[test]
 fn imported_option_some_binding_is_rejected() {
     assert_imported_variant_not_found(
@@ -1065,7 +1081,7 @@ fn imported_option_some_binding_is_rejected() {
         "public function f(o: Option<I64>) -> I64 begin\n    match o begin\n        Option::Some(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n",
         "Option",
         "Some",
-        1,
+        2,
     );
 }
 
@@ -1089,6 +1105,6 @@ fn imported_root_generic_enum_binding_is_rejected() {
         "public function f() -> I64 begin\n    match 1 begin\n        Res::Good(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n",
         "Res",
         "Good",
-        1,
+        2,
     );
 }

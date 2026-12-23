@@ -5,17 +5,22 @@ impl Parser {
     /// Optional type-parameter list `<T, U>` after a function or enum name
     /// (GN-2). Empty when absent. Bounds, defaults and capacities are not part
     /// of the grammar, so `<T: Copy>` stops at `:` with a parse error.
-    pub(super) fn type_parameter_list(&mut self) -> Result<Vec<String>, ParseError> {
+    pub(super) fn type_parameter_list(
+        &mut self,
+    ) -> Result<Vec<crate::ast::GenericParam>, ParseError> {
         let mut params = Vec::new();
         if !self.matches(TokenKind::Less) {
             return Ok(params);
         }
         loop {
-            params.push(
-                self.consume(TokenKind::Identifier, "type parameter name")?
-                    .lexeme
-                    .clone(),
-            );
+            let name_token = self
+                .consume(TokenKind::Identifier, "type parameter name")?
+                .clone();
+            params.push(crate::ast::GenericParam {
+                name: name_token.lexeme.clone(),
+                kind: crate::ast::GenericParamKind::Type,
+                span: Self::span_between(&name_token, &name_token),
+            });
             if !self.matches(TokenKind::Comma) {
                 break;
             }

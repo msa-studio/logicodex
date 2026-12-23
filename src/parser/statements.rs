@@ -4,8 +4,13 @@ use super::*;
 impl Parser {
     pub(super) fn unsafe_block(&mut self) -> Result<Stmt, ParseError> {
         self.advance(); // consume 'unsafe'
+        let start = self.previous().clone();
         let body = self.block()?;
-        Ok(Stmt::UnsafeBlock { body })
+        let end = self.previous().clone();
+        Ok(Stmt::UnsafeBlock {
+            body,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     /// BUGFIX #2: Peek ahead to detect `buf[index] = value` assignment pattern
@@ -32,16 +37,18 @@ impl Parser {
         if self.matches(TokenKind::LeftParen) {
             if !self.check(TokenKind::RightParen) {
                 loop {
-                    let param_name = self
+                    let param_start = self
                         .consume(TokenKind::Identifier, "parameter name")?
-                        .lexeme
                         .clone();
+                    let param_name = param_start.lexeme.clone();
                     self.consume(TokenKind::Colon, ": after parameter name")?;
                     let ty = self.parse_type()?;
+                    let param_end = self.previous().clone();
                     params.push(Param {
                         name: param_name,
                         ty,
                         mode: ParamMode::Let,
+                        span: Self::span_between(&param_start, &param_end),
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;
@@ -62,6 +69,7 @@ impl Parser {
 
     // Service manifest — deterministic network reactor
     fn service_statement(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         let name = self
             .consume(TokenKind::Identifier, "Service name after 'service'")?
             .lexeme
@@ -117,13 +125,16 @@ impl Parser {
             }
         }
 
-        self.consume(TokenKind::End, "block end TAMAT or }")?;
+        let end = self
+            .consume(TokenKind::End, "block end TAMAT or }")?
+            .clone();
         Ok(Stmt::Service {
             name,
             port,
             requires,
             handler,
             policy,
+            span: Self::span_between(&start, &end),
         })
     }
 
@@ -254,7 +265,11 @@ impl Parser {
                 }
             } else {
                 self.consume_statement_terminator("; after expression", false)?;
-                Stmt::ExprStmt { value: expr }
+                let end = self.previous_statement_end();
+                Stmt::ExprStmt {
+                    value: expr,
+                    span: Self::span_between(&start, &end),
+                }
             }
         };
         self.consume_layout_separators();
@@ -263,6 +278,7 @@ impl Parser {
 
     /// Ketuk 2: Parse `match expr { Ok(v) => body, Err(e) => body }`
     fn match_statement(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         let value = self.expression()?;
         self.consume(TokenKind::Start, "'{' after match expression")?;
         self.consume_newlines();
@@ -279,10 +295,16 @@ impl Parser {
         }
         self.consume_newlines();
         self.consume(TokenKind::End, "'}' after match arms")?;
-        Ok(Stmt::Match { value, arms })
+        let end = self.previous().clone();
+        Ok(Stmt::Match {
+            value,
+            arms,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn match_arm(&mut self) -> Result<MatchArm, ParseError> {
+        let start = self.peek().clone();
         let pattern = if self.matches(TokenKind::Ok) {
             self.consume(TokenKind::LeftParen, "'(' after 'Ok'")?;
             let binding = self
@@ -310,20 +332,19 @@ impl Parser {
                 .consume(TokenKind::Identifier, "variant name after '::'")?
                 .lexeme
                 .clone();
-            let binding = if self.matches(TokenKind::LeftParen) {
-                let name = self
-                    .consume(TokenKind::Identifier, "binding name in variant pattern")?
-                    .lexeme
-                    .clone();
+            let mut bindings = Vec::new();
+            if self.matches(TokenKind::LeftParen) {
+                bindings.push(
+                    self.consume(TokenKind::Identifier, "binding name in variant pattern")?
+                        .lexeme
+                        .clone(),
+                );
                 self.consume(TokenKind::RightParen, "')' after variant binding")?;
-                Some(name)
-            } else {
-                None
-            };
+            }
             MatchPattern::Variant {
                 enum_name,
                 variant,
-                binding,
+                bindings,
             }
         } else if self.check(TokenKind::Identifier) && self.peek().lexeme == "Some" {
             self.advance();
@@ -369,10 +390,20 @@ impl Parser {
             let stmts = self.block()?;
             stmts
         } else {
+            let expr_start = self.peek().clone();
             let expr = self.expression()?;
-            vec![Stmt::ExprStmt { value: expr }]
+            let end = self.previous().clone();
+            vec![Stmt::ExprStmt {
+                value: expr,
+                span: Self::span_between(&expr_start, &end),
+            }]
         };
-        Ok(MatchArm { pattern, body })
+        let end = self.previous().clone();
+        Ok(MatchArm {
+            pattern,
+            body,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
@@ -443,16 +474,27 @@ impl Parser {
     }
 
     fn while_statement(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         let condition = self.expression()?;
         self.consume_newlines();
         let body = self.block()?;
-        Ok(Stmt::While { condition, body })
+        let end = self.previous().clone();
+        Ok(Stmt::While {
+            condition,
+            body,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn loop_statement(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         self.consume_newlines();
         let body = self.block()?;
-        Ok(Stmt::Loop { body })
+        let end = self.previous().clone();
+        Ok(Stmt::Loop {
+            body,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     pub(super) fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {

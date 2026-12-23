@@ -22,9 +22,8 @@ impl Parser {
     }
 
     pub(super) fn declaration_or_statement(&mut self) -> Result<Stmt, ParseError> {
-        // `public` marks the following item as exported. Stage 0 supports
-        // `public function` (public struct/enum come next). The flag travels
-        // into the item itself; visibility is decided at the module boundary.
+        // `public` marks the following function as exported. Struct and enum
+        // declarations remain private-only syntax at this stage.
         if self.matches(TokenKind::Public) {
             if self.matches(TokenKind::Fn) {
                 return self.function_definition(true);
@@ -77,16 +76,16 @@ impl Parser {
         self.consume_newlines();
         let mut fields = Vec::new();
         while !self.check(TokenKind::End) && !self.is_at_end() {
-            let field_name = self
-                .consume(TokenKind::Identifier, "field name")?
-                .lexeme
-                .clone();
+            let field_start = self.consume(TokenKind::Identifier, "field name")?.clone();
+            let field_name = field_start.lexeme.clone();
             self.consume(TokenKind::Colon, ": after field name")?;
             let ty = self.parse_type()?;
+            let field_end = self.previous().clone();
             fields.push(Param {
                 name: field_name,
                 ty,
                 mode: ParamMode::Let,
+                span: Self::span_between(&field_start, &field_end),
             });
             self.consume_statement_terminator("; after field declaration", false)?;
             self.consume_newlines();
@@ -98,6 +97,7 @@ impl Parser {
             name,
             fields,
             span: Self::span_between(&start, &end),
+            is_public: false,
         })
     }
 
@@ -113,23 +113,31 @@ impl Parser {
         self.consume_newlines();
         let mut variants = Vec::new();
         while !self.check(TokenKind::End) && !self.is_at_end() {
-            let variant = self
-                .consume(TokenKind::Identifier, "variant name")?
-                .lexeme
-                .clone();
-            variants.push(variant);
+            let variant_start = self.consume(TokenKind::Identifier, "variant name")?.clone();
             self.consume_statement_terminator("; after variant", false)?;
+            variants.push(GenericVariant {
+                name: variant_start.lexeme.clone(),
+                payload: vec![],
+                span: Self::span_between(&variant_start, &variant_start),
+            });
             self.consume_newlines();
         }
-        self.consume(TokenKind::End, "block end TAMAT or }")?;
-        Ok(Stmt::EnumDecl { name, variants })
+        let end = self
+            .consume(TokenKind::End, "block end TAMAT or }")?
+            .clone();
+        Ok(Stmt::EnumDecl {
+            name,
+            variants,
+            is_public: false,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     /// Body of `enum Name<T> begin Variant(T); Other; end` (GN-1, GN-2).
     fn generic_enum_body(
         &mut self,
         name: String,
-        type_params: Vec<String>,
+        type_params: Vec<GenericParam>,
         start: &Token,
         name_token: &Token,
     ) -> Result<Stmt, ParseError> {
@@ -137,20 +145,19 @@ impl Parser {
         self.consume_newlines();
         let mut variants = Vec::new();
         while !self.check(TokenKind::End) && !self.is_at_end() {
-            let variant = self
-                .consume(TokenKind::Identifier, "variant name")?
-                .lexeme
-                .clone();
+            let variant_start = self.consume(TokenKind::Identifier, "variant name")?.clone();
             let payload = if self.matches(TokenKind::LeftParen) {
-                let ty = self.parse_type()?;
+                let payload = vec![self.parse_type()?];
                 self.consume(TokenKind::RightParen, ") after variant payload type")?;
-                Some(ty)
+                payload
             } else {
-                None
+                vec![]
             };
+            let variant_end = self.previous().clone();
             variants.push(GenericVariant {
-                name: variant,
+                name: variant_start.lexeme.clone(),
                 payload,
+                span: Self::span_between(&variant_start, &variant_end),
             });
             if !self.matches(TokenKind::Comma) && !self.check(TokenKind::End) {
                 self.consume_statement_terminator("; after variant", false)?;
@@ -163,6 +170,7 @@ impl Parser {
             type_params,
             variants,
             span: Self::span_between(start, name_token),
+            is_public: false,
         })
     }
 
@@ -185,16 +193,18 @@ impl Parser {
             let mut params = Vec::new();
             if !self.check(TokenKind::RightParen) {
                 loop {
-                    let param_name = self
+                    let param_start = self
                         .consume(TokenKind::Identifier, "parameter name")?
-                        .lexeme
                         .clone();
+                    let param_name = param_start.lexeme.clone();
                     self.consume(TokenKind::Colon, ": after parameter name")?;
                     let ty = self.parse_type()?;
+                    let param_end = self.previous().clone();
                     params.push(Param {
                         name: param_name,
                         ty,
                         mode: ParamMode::Let,
+                        span: Self::span_between(&param_start, &param_end),
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;
@@ -227,6 +237,7 @@ impl Parser {
     }
 
     fn use_declaration(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         let mut module = self
             .consume(TokenKind::Identifier, "module name after use")?
             .lexeme
@@ -252,17 +263,28 @@ impl Parser {
             module.push_str(&seg);
         }
         self.consume(TokenKind::Semicolon, "; after use declaration")?;
-        Ok(Stmt::Use { module })
+        let end = self.previous().clone();
+        Ok(Stmt::Use {
+            module,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn hardware_zone_block(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         self.critical_depth += 1;
         let body = self.block();
         self.critical_depth -= 1;
-        Ok(Stmt::HardwareZone { body: body? })
+        let body = body?;
+        let end = self.previous().clone();
+        Ok(Stmt::HardwareZone {
+            body,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn hardware_declaration(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
         let name = self
             .consume(TokenKind::Identifier, "hardware region identifier")?
             .lexeme
@@ -274,7 +296,13 @@ impl Parser {
         let address =
             Expr::AddressOfLiteral(self.consume_integer_literal("literal hardware address")?);
         self.consume(TokenKind::Semicolon, "; after hardware declaration")?;
-        Ok(Stmt::HardwareDecl { name, ty, address })
+        let end = self.previous().clone();
+        Ok(Stmt::HardwareDecl {
+            name,
+            ty,
+            address,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     /// PR-23 TF-1: `test function <name>() -> I64 begin ... end`. The signature
@@ -315,23 +343,36 @@ impl Parser {
         if !self.check(TokenKind::RightParen) {
             loop {
                 // Passing mode (M13 D7) is valid only on function parameters.
-                let mode = if self.matches(TokenKind::Inout) {
-                    ParamMode::Inout
-                } else if self.matches(TokenKind::Sink) {
-                    ParamMode::Sink
+                let mode_start = if self.check(TokenKind::Inout) || self.check(TokenKind::Sink) {
+                    Some(self.peek().clone())
+                } else {
+                    None
+                };
+                let mode = if mode_start.is_some() {
+                    if self.matches(TokenKind::Inout) {
+                        ParamMode::Inout
+                    } else {
+                        self.consume(TokenKind::Sink, "parameter mode")?;
+                        ParamMode::Sink
+                    }
                 } else {
                     ParamMode::Let
                 };
-                let param_name = self
+                let param_token = self
                     .consume(TokenKind::Identifier, "parameter name")?
-                    .lexeme
                     .clone();
+                let param_name = param_token.lexeme.clone();
                 self.consume(TokenKind::Colon, ": after parameter name")?;
                 let ty = self.parse_type()?;
+                let param_end = self.previous().clone();
                 params.push(Param {
                     name: param_name,
                     ty,
                     mode,
+                    span: Self::span_between(
+                        mode_start.as_ref().unwrap_or(&param_token),
+                        &param_end,
+                    ),
                 });
                 if !self.matches(TokenKind::Comma) {
                     break;
@@ -355,6 +396,7 @@ impl Parser {
                 return_type,
                 body,
                 span: Self::span_between(&start, &end),
+                is_public,
             });
         }
         Ok(Stmt::Function {

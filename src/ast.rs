@@ -20,17 +20,34 @@ impl Program {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GenericParamKind {
+    Type,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GenericParam {
+    pub name: String,
+    pub kind: GenericParamKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Stmt {
     Use {
         module: String,
+        span: Span,
     },
     HardwareDecl {
         name: String,
         ty: Type,
         address: Expr,
+        span: Span,
     },
     HardwareZone {
         body: Vec<Stmt>,
+        span: Span,
     },
     Function {
         name: String,
@@ -70,6 +87,7 @@ pub enum Stmt {
     },
     ExprStmt {
         value: Expr,
+        span: Span,
     },
     If {
         condition: Expr,
@@ -82,15 +100,18 @@ pub enum Stmt {
     While {
         condition: Expr,
         body: Vec<Stmt>,
+        span: Span,
     },
     Loop {
         body: Vec<Stmt>,
+        span: Span,
     },
     /// For loop: `for variable in iterable { body }`
     For {
         variable: String,
         iterable: Expr,
         body: Vec<Stmt>,
+        span: Span,
     },
     Break {
         span: Span,
@@ -99,38 +120,47 @@ pub enum Stmt {
         span: Span,
     },
     /// Block statement: `{ statements }`
-    Block(Vec<Stmt>),
+    Block {
+        body: Vec<Stmt>,
+        span: Span,
+    },
     StructDecl {
         name: String,
         fields: Vec<Param>,
         /// Source span of the complete declaration.
         span: Span,
+        is_public: bool,
     },
     EnumDecl {
         name: String,
-        variants: Vec<String>,
+        variants: Vec<GenericVariant>,
+        is_public: bool,
+        span: Span,
     },
     /// Stage B GN-1/GN-2: `function name<T, ...>(...)`. Expanded into concrete
     /// `Function` items by HIR monomorphization; never reaches lowering as-is.
     GenericFunction {
         name: String,
-        type_params: Vec<String>,
+        type_params: Vec<GenericParam>,
         params: Vec<Param>,
         return_type: Option<Type>,
         body: Vec<Stmt>,
         /// Source span of the complete function declaration.
         span: Span,
+        is_public: bool,
     },
     /// Stage B GN-1/GN-2: `enum name<T, ...> begin Variant(T); Other; end`.
     GenericEnumDecl {
         name: String,
-        type_params: Vec<String>,
+        type_params: Vec<GenericParam>,
         variants: Vec<GenericVariant>,
         /// Source span of the `enum` keyword and name.
         span: Span,
+        is_public: bool,
     },
     UnsafeBlock {
         body: Vec<Stmt>,
+        span: Span,
     },
     ExternBlock {
         abi: String,
@@ -143,6 +173,7 @@ pub enum Stmt {
     Match {
         value: Expr,
         arms: Vec<MatchArm>,
+        span: Span,
     },
     /// Actor declaration — concurrency unit (1 OS Thread).
     /// Syntax: `actor SensorSuhu { let pintu: Pintu<...> = ...; ... }`
@@ -170,6 +201,7 @@ pub enum Stmt {
         target: String,
         index: Expr,
         value: Expr,
+        span: Span,
     },
     /// Service manifest — deterministic network reactor.
     /// Syntax: `service WebServer { port: 443, requires: Net.Admin, handler: WebHandler, policy: Block }`
@@ -179,14 +211,16 @@ pub enum Stmt {
         requires: Option<String>,
         handler: String,
         policy: String,
+        span: Span,
     },
 }
 
-/// One variant of a generic enum; a variant carries at most one payload type.
+/// One variant of an enum; a variant may carry multiple payload types.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GenericVariant {
     pub name: String,
-    pub payload: Option<Type>,
+    pub payload: Vec<Type>,
+    pub span: Span,
 }
 
 /// Match arm: pattern => body
@@ -194,10 +228,12 @@ pub struct GenericVariant {
 pub struct MatchArm {
     pub pattern: MatchPattern,
     pub body: Vec<Stmt>,
+    pub span: Span,
 }
 
 /// Match pattern
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MatchPattern {
     /// Matches Ok variant: Ok(name)
     Ok { binding: String },
@@ -219,7 +255,7 @@ pub enum MatchPattern {
     Variant {
         enum_name: String,
         variant: String,
-        binding: Option<String>,
+        bindings: Vec<String>,
     },
 }
 
@@ -248,9 +284,11 @@ pub struct Param {
     pub name: String,
     pub ty: Type,
     pub mode: ParamMode,
+    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Expr {
     Integer(i64),
     /// Integer literal with a type suffix (`10i32`); `ty` is the suffix type and
@@ -413,6 +451,7 @@ pub enum Expr {
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BinaryOp {
     Add,
     Subtract,
@@ -435,6 +474,7 @@ pub enum BinaryOp {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Type {
     I32,
     I64,

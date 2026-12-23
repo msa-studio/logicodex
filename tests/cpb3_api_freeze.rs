@@ -32,11 +32,13 @@ fn cpb3_documented_public_surface_is_available() {
     let _token = Token::new(TokenKind::Start, "begin", 1, 1);
     let _ast_stmt = Stmt::ExprStmt {
         value: Expr::Integer(0),
+        span: Span::unknown(),
     };
     let _ast_param = Param {
         name: "x".into(),
         ty: Type::I64,
         mode: ParamMode::Let,
+        span: Span::unknown(),
     };
     let _ = program;
 

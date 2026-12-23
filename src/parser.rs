@@ -7,8 +7,8 @@
 // =========================================================================
 //! Parser coordinator: Parser, ParseError, CompilerPipeline and nesting limit; grammar lives in sealed children. Never import children from outside parser; new grammar goes in the matching child.
 use crate::ast::{
-    BinaryOp, Expr, ExternFnDecl, GenericVariant, MatchArm, MatchPattern, Param, ParamMode,
-    Program, Stmt, Type,
+    BinaryOp, Expr, ExternFnDecl, GenericParam, GenericVariant, MatchArm, MatchPattern, Param,
+    ParamMode, Program, Stmt, Type,
 };
 use crate::lexer::{Token, TokenKind};
 use crate::span::Span;

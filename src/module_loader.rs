@@ -209,7 +209,7 @@ pub fn imports_of(program: &Program) -> Vec<String> {
         .statements
         .iter()
         .filter_map(|stmt| match stmt {
-            Stmt::Use { module } => Some(module.clone()),
+            Stmt::Use { module, .. } => Some(module.clone()),
             _ => None,
         })
         .collect()
@@ -323,6 +323,7 @@ mod tests {
     fn use_stmt(module: &str) -> Stmt {
         Stmt::Use {
             module: module.to_string(),
+            span: crate::span::Span::unknown(),
         }
     }
 
