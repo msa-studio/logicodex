@@ -368,3 +368,106 @@ fn unit_call_and_array_literal_stay_accepted() {
     );
     assert_output("unit_array", &source, &[902, 1, 900, 2]);
 }
+
+// `OD-LEX-HF5-PLACE-01` section 3: a field of an element stays a place.
+
+const P: &str = "struct P begin\n    t: STR[8];\n    n: I64;\nend\n";
+const ONE: &str = "    let a: [P; 1] = [P(\"a\", 4)];\n";
+const TWO: &str = "    let a: [P; 2] = [P(\"a\", 4), P(\"b\", 5)];\n";
+
+/// `i` prints 900 on every call and returns 1.
+fn i() -> String {
+    format!(
+        "{P}function i() -> I64 begin\n    print 900;\n    return 1;\nend\nfunction mk() -> P begin\n    print 901;\n    return P(\"b\", 5);\nend\n"
+    )
+}
+
+#[test]
+fn a_field_of_an_element_is_not_a_move() {
+    let source = main_of(
+        P,
+        &format!("{ONE}    match a[0].n begin\n        4 => begin print 1; end,\n        _ => begin print 2; end\n    end\n"),
+    );
+    assert_output("element_field", &source, &[1]);
+}
+
+#[test]
+fn a_text_field_of_an_element_stays_readable() {
+    let source = main_of(
+        P,
+        &format!("{TWO}    match a[1].t begin\n        \"a\" => begin print 1; end,\n        \"b\" => begin print 2; end,\n        _ => begin print 3; end\n    end\n    print text_len(a[1].t);\n"),
+    );
+    assert_output("element_text", &source, &[2, 1]);
+}
+
+#[test]
+fn a_computed_index_runs_once() {
+    let source = main_of(
+        &i(),
+        &format!("{TWO}    match a[i()].n begin\n        4 => begin print 1; end,\n        5 => begin print 2; end\n    end\n    match a[i()].t begin\n        \"a\" => begin print 3; end,\n        \"b\" => begin print 4; end\n    end\n"),
+    );
+    assert_output("computed_index", &source, &[900, 2, 900, 4]);
+}
+
+#[test]
+fn a_wildcard_only_computed_index_runs_once() {
+    let source = main_of(
+        &i(),
+        &format!("{TWO}    match a[i()].n begin\n        _ => begin print 1; end\n    end\n    match a[i()].t begin\n        _ => begin print 2; end\n    end\n    print text_len(a[1].t);\n"),
+    );
+    assert_output("only_computed_index", &source, &[900, 1, 900, 2, 1]);
+}
+
+#[test]
+fn an_inout_index_selects_one_element() {
+    let source = main_of(
+        &format!("{P}function nx(INOUT k: I64) -> I64 begin\n    k = k + 1;\n    return k;\nend\n"),
+        &format!("{TWO}    let k: I64 = 0;\n    match a[nx(k)].n begin\n        4 => begin print 1; end,\n        5 => begin print 2; end\n    end\n    print k;\n"),
+    );
+    assert_output("inout_index", &source, &[2, 1]);
+}
+
+#[test]
+fn a_field_of_a_returned_struct_runs_the_call_once() {
+    let source = main_of(
+        &i(),
+        "    match mk().t begin\n        \"a\" => begin print 1; end,\n        \"b\" => begin print 2; end\n    end\n    match mk().n begin\n        4 => begin print 3; end,\n        5 => begin print 4; end\n    end\n    match mk().n begin\n        _ => begin print 5; end\n    end\n",
+    );
+    assert_output("returned_field", &source, &[901, 2, 901, 4, 901, 5]);
+}
+
+#[test]
+fn a_wildcard_only_match_checks_bounds() {
+    if !supported() {
+        return;
+    }
+    let dir = scratch("only_bounds");
+    let source = main_of(
+        P,
+        &format!("{TWO}    let k: I64 = 2;\n    print 1;\n    match a[k].n begin\n        _ => begin print 2; end\n    end\n"),
+    );
+    let output = compile(&dir, &source);
+    assert!(output.status.success(), "compile failed: {output:?}");
+    let run = Command::new(dir.join("main"))
+        .output()
+        .expect("run program");
+    let _ = fs::remove_dir_all(&dir);
+    assert_eq!(run.status.code(), Some(70), "{:?}", run.status);
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "1");
+    assert_eq!(String::from_utf8_lossy(&run.stderr), "logicodex-rt:1001\n");
+}
+
+#[test]
+fn three_million_turns_of_an_element_field_match() {
+    let source = main_of(
+        P,
+        &format!("{TWO}    let x: I64 = 0;\n    let y: I64 = 0;\n    let i: I64 = 0;\n    while i < 3000000 begin\n        match a[i % 2].n begin\n            4 => begin x = x + 1; end,\n            _ => begin y = y + 1; end\n        end\n        i = i + 1;\n    end\n    print x;\n    print y;\n"),
+    );
+    assert_output("element_turns", &source, &[1_500_000, 1_500_000]);
+}
+
+#[test]
+fn malay_twin_of_the_element_field() {
+    let source = "BENTUK P MULA\n    t: STR[8];\n    n: I64;\nTAMAT\nFUNGSI main() -> I64 MULA\n    BINA a: [P; 1] = [P(\"a\", 4)];\n    match a[0].n MULA\n        4 => MULA PAPAR 1; TAMAT,\n        _ => MULA PAPAR 2; TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
+    assert_output("malay_element", source, &[1]);
+}
