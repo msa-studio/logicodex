@@ -147,16 +147,16 @@ logicodex/
 │       └── target.rs         # Target triple management
 ├── lib/                      # Library Logicodex (.ldx files)
 │   ├── core/                 # Core library
-│   │   ├── thread.ldx        # Actor/channel primitives
-│   │   ├── sync.ldx          # Synchronization
-│   │   ├── ring_buffer.ldx   # SPSC ring buffer
-│   │   ├── scheduler.ldx     # Backpressure + scheduling
-│   │   ├── memori.ldx        # Memory (Slice, Buffer)
-│   │   ├── result.ldx        # Result<T,E>
-│   │   ├── file.ldx          # File operations
-│   │   └── capability.ldx    # Capability declarations
+│   │   ├── thread.ldx        # Komen sahaja (tiada deklarasi)
+│   │   ├── sync.ldx          # Sejarah: tidak berfungsi
+│   │   ├── ring_buffer.ldx   # Sejarah: tidak berfungsi
+│   │   ├── scheduler.ldx     # Sejarah: tidak berfungsi
+│   │   ├── memori.ldx        # Sejarah: tidak berfungsi
+│   │   ├── result.ldx        # Pembantu Result<I64, I64> sahaja
+│   │   ├── file.ldx          # Sejarah: tidak berfungsi
+│   │   └── capability.ldx    # Sejarah: tidak berfungsi
 │   ├── std/                  # Standard library
-│   │   └── audio.ldx         # Audio types
+│   │   └── audio.ldx         # Fail ini tidak wujud
 │   └── startup/              # Startup code
 │       └── multiboot_header.rs # Multiboot header
 ├── dict/

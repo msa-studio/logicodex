@@ -251,8 +251,8 @@ logicodex/
 │   ├── net/                # Network reactor (epoll, connection, taint)
 │   └── os/                 # OS primitives (syscall, startup, allocator, UART, IDT)
 ├── lib/                    # Logicodex standard library (~2,000 LOC)
-│   ├── core/               # Thread, sync, ring_buffer, scheduler, memori, result, file
-│   ├── std/                # Audio types
+│   ├── core/               # result works (Result<I64, I64> only); thread is comments only; sync, ring_buffer, scheduler, memori, file do not work (historical)
+│   ├── std/                # path, net (comments only); no audio module
 │   └── startup/            # Multiboot header, linker scripts
 ├── dict/core_map.json      # Alias-to-canonical mapping
 ├── tests/                  # Unit tests (~9,230 LOC, 400+ assertions)
