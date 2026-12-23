@@ -53,18 +53,47 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         bin(result_abi_value(value), BinaryOpAst::ShiftRight, int_lit(1))
     }
 
-    /// Splits off the part of the value that must run first. Variables, literals
-    /// and their fields are re-read without effect, and binding a field would
-    /// move an owned value out of its struct.
-    fn split_root(value: ExprAst, temp: &str) -> (Option<ExprAst>, ExprAst) {
+    fn bind(name: &str, value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
+        let name = format!("{MATCH_TEMP_PREFIX}{name}");
+        binds.push((name.clone(), value));
+        ExprAst::Variable(name)
+    }
+
+    /// Keeps field and index accesses a place, so nothing is moved out of its
+    /// owner, and binds what must run first, in source order. Every non-literal
+    /// index is bound: a later index may change a variable through `INOUT`.
+    fn split_place(value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
         match value {
-            ExprAst::Variable(_) | ExprAst::Literal(_) => (None, value),
+            ExprAst::Variable(_) | ExprAst::Literal(_) => value,
             ExprAst::Field { base, field } => {
-                let (root, base) = split_root(*base, temp);
-                let base = Box::new(base);
-                (root, ExprAst::Field { base, field })
+                let base = Box::new(split_place(*base, binds));
+                ExprAst::Field { base, field }
             }
-            other => (Some(other), ExprAst::Variable(temp.to_string())),
+            ExprAst::Index { base, index } => {
+                let base = Box::new(split_place(*base, binds));
+                let index = Box::new(match *index {
+                    literal @ ExprAst::Literal(_) => literal,
+                    other => bind(&format!("index{}", binds.len()), other, binds),
+                });
+                ExprAst::Index { base, index }
+            }
+            root => bind("value", root, binds),
+        }
+    }
+
+    fn root_of(place: &mut ExprAst) -> &mut ExprAst {
+        match place {
+            ExprAst::Field { base, .. } | ExprAst::Index { base, .. } => root_of(base),
+            root => root,
+        }
+    }
+
+    /// Whether evaluating the place can do anything: run code or trap.
+    fn has_effect(place: &ExprAst) -> bool {
+        match place {
+            ExprAst::Variable(_) | ExprAst::Literal(_) => false,
+            ExprAst::Field { base, .. } => has_effect(base),
+            _ => true,
         }
     }
 
@@ -107,8 +136,22 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         BlockAst { statements }
     }
 
-    let temp = format!("{MATCH_TEMP_PREFIX}value");
-    let (root, value_ast) = split_root(lower_expr_ast(value), &temp);
+    // With no arm to test, the place runs once, unbound: a Unit call has no
+    // value to bind. An array literal is only accepted as an initializer.
+    let tested = arms
+        .iter()
+        .any(|arm| !matches!(arm.pattern, ast::MatchPattern::Wildcard));
+    let mut binds = Vec::new();
+    let mut value_ast = lower_expr_ast(value);
+    if tested {
+        value_ast = split_place(value_ast, &mut binds);
+    } else {
+        let root = root_of(&mut value_ast);
+        if matches!(root, ExprAst::ArrayLiteral { .. }) {
+            let literal = std::mem::replace(root, ExprAst::Literal(LiteralAst::Unit));
+            *root = bind("value", literal, &mut binds);
+        }
+    }
     let mut else_branch: Option<BlockAst> = None;
     let mut conditional: Vec<(ExprAst, BlockAst)> = Vec::new();
     let mut has_wildcard = false;
@@ -180,7 +223,6 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         HirControlOrigin::Plain
     };
 
-    let tested = !conditional.is_empty();
     let mut acc: Option<BlockAst> = else_branch;
     for (condition, body) in conditional.into_iter().rev() {
         let if_stmt = StmtAst::If {
@@ -198,24 +240,23 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         });
     }
 
-    let mut statements = Vec::new();
-    if let Some(root) = root {
-        // With no arm to test, run it unbound: a Unit call has no value to bind.
-        // An array literal is only accepted as an initializer.
-        let node = if tested || matches!(root, ExprAst::ArrayLiteral { .. }) {
-            StmtAst::Let {
-                name: temp,
+    let spanned = |node| Spanned {
+        node,
+        span: Span::unknown(),
+    };
+    let mut statements: Vec<_> = binds
+        .into_iter()
+        .map(|(name, value)| {
+            spanned(StmtAst::Let {
+                name,
                 ty: None,
-                value: Some(root),
+                value: Some(value),
                 initializer_span: Span::unknown(),
-            }
-        } else {
-            StmtAst::Expr(root)
-        };
-        statements.push(Spanned {
-            node,
-            span: Span::unknown(),
-        });
+            })
+        })
+        .collect();
+    if !tested && has_effect(&value_ast) {
+        statements.push(spanned(StmtAst::Expr(value_ast)));
     }
     statements.extend(acc.into_iter().flat_map(|block| block.statements));
 
