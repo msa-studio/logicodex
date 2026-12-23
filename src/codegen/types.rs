@@ -171,7 +171,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         "array of owned text (STR[N]) reached LLVM lowering; the semantic gate rejects it"
                     ));
                 }
-                let element_ty = self.hir_type_to_llvm(crate::types::TypeRef { id: *element })?;
+                let element_ty =
+                    self.aggregate_field_llvm(crate::types::TypeRef { id: *element })?;
                 Ok(element_ty.array_type(*len as u32).into())
             }
             TypeKind::Primitive(PrimitiveType::Unit) => Ok(self.context.i8_type().into()),
@@ -183,18 +184,37 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
-    /// LLVM type of one aggregate field. Owned text (`STR[N]`) is stored inline
-    /// as `{ i32 len, [N x i8] }` (A12-2.2), matching `LayoutEngine`; every other
-    /// field keeps its `hir_type_to_llvm` storage type. Plain locals, parameters
-    /// and returns keep the "text value = storage address" model.
+    /// LLVM type of one aggregate field or array element. Owned text (`STR[N]`)
+    /// is stored inline as `{ i32 len, [N x i8] }` (A12-2.2) and a struct or enum
+    /// instance as the struct itself (OD-LEX-HF7-01), matching `LayoutEngine`;
+    /// every other type keeps its `hir_type_to_llvm` storage type. Plain locals,
+    /// parameters and returns keep the "value = storage address" model.
     pub(super) fn aggregate_field_llvm(
         &self,
         type_ref: crate::types::TypeRef,
     ) -> Result<BasicTypeEnum<'ctx>> {
         match self.text_capacity_of(type_ref.id) {
             Some(capacity) => Ok(self.text_struct_type(capacity).into()),
-            None => self.hir_type_to_llvm(type_ref),
+            None => match self.resolve_struct_llvm(type_ref)? {
+                Some(struct_ty) => Ok(struct_ty.into()),
+                None => self.hir_type_to_llvm(type_ref),
+            },
         }
+    }
+
+    /// LLVM type of a value that is held as bytes and copied: a struct, an enum
+    /// instance or a fixed array. `None` for scalars and owned text.
+    pub(super) fn aggregate_llvm_type(
+        &self,
+        ty: crate::types::TypeRef,
+    ) -> Result<Option<BasicTypeEnum<'ctx>>> {
+        if self.text_capacity_of(ty.id).is_some() {
+            return Ok(None);
+        }
+        if let Some(struct_ty) = self.resolve_struct_llvm(ty)? {
+            return Ok(Some(struct_ty.into()));
+        }
+        Ok(self.array_llvm_type(ty)?.map(Into::into))
     }
 
     pub(super) fn unit_type_id(&self) -> TypeId {

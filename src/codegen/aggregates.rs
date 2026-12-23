@@ -26,7 +26,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 match types.resolve(ty.id) {
                     TypeKind::Array { element, len } => {
                         let element_ref = crate::types::TypeRef { id: *element };
-                        let element_ty = self.hir_type_to_llvm(element_ref)?;
+                        let element_ty = self.aggregate_field_llvm(element_ref)?;
                         let array_ty = element_ty.array_type(*len as u32);
                         Ok((array_ty, element_ty, element_ref, ptr))
                     }
@@ -69,7 +69,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             ));
         }
 
-        let element_ty = self.hir_type_to_llvm(element_ref)?;
+        let element_ty = self.aggregate_field_llvm(element_ref)?;
         let array_ty = element_ty.array_type(len as u32);
         let zero = self.i64_type.const_int(0, false);
 
@@ -86,10 +86,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 continue;
             }
             let value = self.emit_hir_expr(element, func)?;
-            if let Some(inner) = self.array_llvm_type(element_ref)? {
-                // LG-001: a nested array element is copied from its source array.
-                let src = self.int_to_array_ptr(value, inner)?;
-                self.emit_array_copy(slot, src, inner, func)?;
+            if let Some(inner) = self.aggregate_llvm_type(element_ref)? {
+                // A struct or nested array element is copied from its source.
+                self.emit_copy_from(slot, value, inner, func)?;
                 continue;
             }
             let value = self.wrap_to_width(value, element_ref)?;
@@ -117,8 +116,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_index_slot")
                 .context("array index gep")?
         };
-        if element_ty.is_array_type() {
-            // LG-001: a nested array element is the address of its slot.
+        if element_ty.is_array_type() || element_ty.is_struct_type() {
+            // An aggregate element is the address of its slot.
             return self
                 .builder
                 .build_ptr_to_int(slot, self.i64_type, "array_element_addr")
@@ -131,7 +130,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.widen_from_storage(loaded.into_int_value(), element_ref)
     }
 
-    /// Address of `base[index]` after the bounds guard (array-valued elements).
+    /// Address of `base[index]` after the bounds guard (aggregate elements).
     pub(super) fn emit_hir_index_slot(
         &mut self,
         base: &crate::hir::HirExpr,
@@ -225,21 +224,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_in_bounds_gep(array_ty, src, &[zero, index_val], "acopy_src")
                 .context("array copy src gep")?
         };
-        match array_ty.get_element_type() {
-            BasicTypeEnum::ArrayType(inner) => {
-                self.emit_array_copy(dst_slot, src_slot, inner, func)?;
-            }
-            element => {
-                let bits = self.bits_storage_type(element);
-                let value = self
-                    .builder
-                    .build_load(bits, src_slot, "acopy_v")
-                    .context("array copy load")?;
-                self.builder
-                    .build_store(dst_slot, value)
-                    .context("array copy store")?;
-            }
-        }
+        self.emit_copy(
+            dst_slot,
+            src_slot,
+            array_ty.get_element_type(),
+            "acopy_v",
+            func,
+        )?;
         let next = self
             .builder
             .build_int_add(index_val, self.i64_type.const_int(1, false), "acopy_next")
@@ -254,6 +245,88 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index.add_incoming(&[(&next, tail)]);
         self.builder.position_at_end(exit_bb);
         Ok(())
+    }
+
+    /// Copy one stored value of LLVM type `ty`: structs field by field, arrays
+    /// element by element, scalars by one load and store. Same restrictions as
+    /// `emit_array_copy`.
+    fn emit_copy(
+        &mut self,
+        dst: PointerValue<'ctx>,
+        src: PointerValue<'ctx>,
+        ty: BasicTypeEnum<'ctx>,
+        name: &str,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        match ty {
+            BasicTypeEnum::ArrayType(array_ty) => self.emit_array_copy(dst, src, array_ty, func),
+            BasicTypeEnum::StructType(struct_ty) => {
+                for (i, field) in struct_ty.get_field_types().into_iter().enumerate() {
+                    let src_field =
+                        self.builder
+                            .build_struct_gep(struct_ty, src, i as u32, "scopy_src")?;
+                    let dst_field =
+                        self.builder
+                            .build_struct_gep(struct_ty, dst, i as u32, "scopy_dst")?;
+                    self.emit_copy(dst_field, src_field, field, "scopy_v", func)?;
+                }
+                Ok(())
+            }
+            scalar => {
+                let value = self
+                    .builder
+                    .build_load(self.bits_storage_type(scalar), src, name)
+                    .context("array copy load")?;
+                self.builder
+                    .build_store(dst, value)
+                    .context("array copy store")?;
+                Ok(())
+            }
+        }
+    }
+
+    /// Copy the aggregate at address `address` into `dst`.
+    pub(super) fn emit_copy_from(
+        &mut self,
+        dst: PointerValue<'ctx>,
+        address: IntValue<'ctx>,
+        ty: BasicTypeEnum<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let src = self.builder.build_int_to_ptr(
+            address,
+            self.i64_type.ptr_type(AddressSpace::default()),
+            "copy_src",
+        )?;
+        self.emit_copy(dst, src, ty, "copy_v", func)
+    }
+
+    /// OD-LEX-HF7-01 3.2: an aggregate operand that is an existing place keeps
+    /// its value when a later operand of the same operation makes a call.
+    pub(super) fn hold_operand(
+        &mut self,
+        operand: &crate::hir::HirExpr,
+        address: IntValue<'ctx>,
+        ty: crate::types::TypeRef,
+        call_follows: bool,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        use crate::hir::HirExprKind;
+        let is_place = matches!(
+            operand.kind,
+            HirExprKind::Local(_) | HirExprKind::Field { .. } | HirExprKind::Index { .. }
+        );
+        if !call_follows || !is_place {
+            return Ok(address);
+        }
+        let Some(aggregate) = self.aggregate_llvm_type(ty)? else {
+            return Ok(address);
+        };
+        let held = self.create_entry_alloca_typed(func, "held_operand", aggregate);
+        self.emit_copy_from(held, address, aggregate, func)?;
+        Ok(self
+            .builder
+            .build_ptr_to_int(held, self.i64_type, "held_addr")?)
     }
 
     pub(super) fn emit_hir_index_store(
@@ -573,5 +646,35 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(ptr_as_int)
             }
         }
+    }
+}
+
+/// Whether evaluating `expr` makes a call.
+pub(super) fn contains_call(expr: &crate::hir::HirExpr) -> bool {
+    use crate::hir::HirExprKind as K;
+    match &expr.kind {
+        K::Call { .. } => true,
+        K::Literal(_)
+        | K::Local(_)
+        | K::Global(_)
+        | K::OptionNone
+        | K::Join { .. }
+        | K::ChannelTryRecv { .. }
+        | K::Yield => false,
+        K::Binary { left, right, .. } => contains_call(left) || contains_call(right),
+        K::Unary { expr, .. } | K::Cast { expr, .. } => contains_call(expr),
+        K::ResultOk { value }
+        | K::ResultErr { value }
+        | K::OptionSome { value }
+        | K::ChannelTrySend { value, .. } => contains_call(value),
+        K::Field { base, .. } => contains_call(base),
+        K::Index { base, index } => contains_call(base) || contains_call(index),
+        K::Spawn { args, .. } => args.iter().any(contains_call),
+        K::ArrayLiteral { elements } => elements.iter().any(contains_call),
+        K::ChannelCreate { capacity } => contains_call(capacity),
+        K::ChannelSend { channel, value } => contains_call(channel) || contains_call(value),
+        K::ChannelRecv { channel } => contains_call(channel),
+        K::Sleep { duration_ms } => contains_call(duration_ms),
+        K::ChannelTimeoutRecv { timeout_ms, .. } => contains_call(timeout_ms),
     }
 }

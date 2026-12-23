@@ -1,4 +1,5 @@
 //! Lowers HIR blocks and statements, dispatching to expression and control-flow emitters. Extension point: emit_hir_stmt for new statement kinds.
+use super::aggregates::contains_call;
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {
@@ -48,6 +49,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     self.builder
                         .build_store(alloca, address)
                         .context("failed to store text local address")?;
+                } else if let Some(struct_ty) = self.resolve_struct_llvm(*ty)? {
+                    // OD-LEX-HF7-01: the local owns its bytes; the slot keeps their address.
+                    let storage = self.create_entry_alloca_typed(
+                        func,
+                        &format!("struct_{}", local.0),
+                        struct_ty.into(),
+                    );
+                    if let Some(val_expr) = value {
+                        let address = self.emit_hir_expr(val_expr, func)?;
+                        self.emit_copy_from(storage, address, struct_ty.into(), func)?;
+                    }
+                    let address =
+                        self.builder
+                            .build_ptr_to_int(storage, self.i64_type, "struct_addr")?;
+                    self.builder.build_store(alloca, address)?;
                 } else if let Some(val_expr) = value {
                     if let crate::hir::HirExprKind::ArrayLiteral { elements } = &val_expr.kind {
                         self.emit_hir_array_literal_init(*ty, alloca, elements, func)?;
@@ -71,14 +87,38 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(())
             }
             HirStmt::Assign { target, value } => {
-                if let Some(array_ty) = self.array_llvm_type(target.ty)? {
-                    // LG-001: whole-array assignment copies the source into the place.
+                let mmio = matches!(&target.kind, crate::hir::HirExprKind::Local(local_id)
+                    if self.hw_decl_addrs.contains_key(&local_id.0));
+                if let Some(aggregate) = self.aggregate_llvm_type(target.ty)?.filter(|_| !mmio) {
+                    // LG-001 / OD-LEX-HF7-01: copy the source bytes into the place.
                     let address = self.emit_hir_expr(value, func)?;
-                    let src = self.int_to_array_ptr(address, array_ty)?;
+                    let address =
+                        self.hold_operand(value, address, target.ty, contains_call(target), func)?;
                     let dst = match &target.kind {
-                        crate::hir::HirExprKind::Local(local_id) => self.local_ptr(local_id.0)?,
+                        crate::hir::HirExprKind::Local(local_id) => {
+                            let slot = self.local_ptr(local_id.0)?;
+                            if aggregate.is_struct_type() {
+                                // Never rebound: an `inout` slot holds the caller's address.
+                                let held = self
+                                    .builder
+                                    .build_load(self.i64_type, slot, "struct_dst_addr")?
+                                    .into_int_value();
+                                self.builder.build_int_to_ptr(
+                                    held,
+                                    self.i64_type.ptr_type(AddressSpace::default()),
+                                    "struct_dst",
+                                )?
+                            } else {
+                                slot
+                            }
+                        }
                         crate::hir::HirExprKind::Index { base, index } => {
                             self.emit_hir_index_slot(base, index, func)?
+                        }
+                        crate::hir::HirExprKind::Field {
+                            base, field_index, ..
+                        } if aggregate.is_struct_type() => {
+                            self.struct_field_ptr(base, *field_index, func)?
                         }
                         _ => {
                             return Err(anyhow!(
@@ -86,7 +126,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                             ))
                         }
                     };
-                    self.emit_array_copy(dst, src, array_ty, func)?;
+                    self.emit_copy_from(dst, address, aggregate, func)?;
                     return Ok(());
                 }
                 if let (Some(capacity), crate::hir::HirExprKind::Local(local_id)) =
@@ -275,43 +315,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 if let Some(val_expr) = expr {
                     let val = self.emit_hir_expr(val_expr, func)?;
                     if let Some((sret_ptr, struct_ty)) = self.current_sret {
-                        let src = self
-                            .builder
-                            .build_int_to_ptr(
-                                val,
-                                struct_ty.ptr_type(AddressSpace::default()),
-                                "ret_src",
-                            )
-                            .context("sret src int->ptr")?;
-                        let n = struct_ty.count_fields();
-                        for i in 0..n {
-                            let sf = unsafe {
-                                self.builder
-                                    .build_struct_gep(struct_ty, src, i, "ret_sf")
-                                    .context("sret src gep")?
-                            };
-                            let df = unsafe {
-                                self.builder
-                                    .build_struct_gep(struct_ty, sret_ptr, i, "ret_df")
-                                    .context("sret dst gep")?
-                            };
-                            let fty = struct_ty
-                                .get_field_type_at_index(i)
-                                .ok_or_else(|| anyhow!("sret field type"))?;
-                            if let BasicTypeEnum::StructType(text_ty) = fty {
-                                // Inline text field (the only struct-typed
-                                // aggregate field): copy len and bytes.
-                                self.emit_inline_text_copy(df, sf, text_ty, func)?;
-                                continue;
-                            }
-                            let v = self
-                                .builder
-                                .build_load(fty, sf, "ret_fv")
-                                .context("sret field load")?;
-                            self.builder
-                                .build_store(df, v)
-                                .context("sret field store")?;
-                        }
+                        self.emit_copy_from(sret_ptr, val, struct_ty.into(), func)?;
                         let ret = self
                             .builder
                             .build_ptr_to_int(sret_ptr, self.i64_type, "sret_ret")

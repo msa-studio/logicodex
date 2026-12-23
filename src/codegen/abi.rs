@@ -157,14 +157,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 }
 
-pub(super) trait FieldValueAsWorking<'ctx> {
-    fn field_value_as_working(
-        &mut self,
-        loaded: BasicValueEnum<'ctx>,
-        field_ptr: PointerValue<'ctx>,
-        field_ref: crate::types::TypeRef,
-    ) -> Result<IntValue<'ctx>>;
-
+pub(super) trait StructFields<'ctx> {
     fn type_ref(&self, id: TypeId) -> crate::types::TypeRef;
 
     fn store_struct_field(
@@ -176,24 +169,7 @@ pub(super) trait FieldValueAsWorking<'ctx> {
     ) -> Result<()>;
 }
 
-impl<'ctx> FieldValueAsWorking<'ctx> for LlvmCompiler<'ctx> {
-    fn field_value_as_working(
-        &mut self,
-        loaded: BasicValueEnum<'ctx>,
-        field_ptr: PointerValue<'ctx>,
-        field_ref: crate::types::TypeRef,
-    ) -> Result<IntValue<'ctx>> {
-        if self.array_llvm_type(field_ref)?.is_some() {
-            // LG-001: array-valued field expressions use the address of their
-            // inline storage, matching array locals and by-value parameters.
-            return self
-                .builder
-                .build_ptr_to_int(field_ptr, self.i64_type, "array_field_addr")
-                .map_err(anyhow::Error::new);
-        }
-        self.widen_from_storage(loaded.into_int_value(), field_ref)
-    }
-
+impl<'ctx> StructFields<'ctx> for LlvmCompiler<'ctx> {
     fn type_ref(&self, id: TypeId) -> crate::types::TypeRef {
         crate::types::TypeRef { id }
     }
@@ -206,9 +182,8 @@ impl<'ctx> FieldValueAsWorking<'ctx> for LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<()> {
         if let Some(field_ref) = field_ref {
-            if let Some(array_ty) = self.array_llvm_type(field_ref)? {
-                let src = self.int_to_array_ptr(val, array_ty)?;
-                return self.emit_array_copy(field_ptr, src, array_ty, func);
+            if let Some(aggregate) = self.aggregate_llvm_type(field_ref)? {
+                return self.emit_copy_from(field_ptr, val, aggregate, func);
             }
         }
         self.builder

@@ -31,30 +31,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .ptr_type(inkwell::AddressSpace::default())
     }
 
-    /// Copy one inline text field `{ i32 len, [N x i8] }` with the explicit
-    /// byte loop (never `llvm.memcpy`).
-    pub(super) fn emit_inline_text_copy(
-        &self,
-        dst: PointerValue<'ctx>,
-        src: PointerValue<'ctx>,
-        text_ty: inkwell::types::StructType<'ctx>,
-        func: FunctionValue<'ctx>,
-    ) -> Result<()> {
-        let capacity = match text_ty.get_field_type_at_index(1) {
-            Some(BasicTypeEnum::ArrayType(bytes)) => bytes.len(),
-            _ => {
-                return Err(anyhow!(
-                    "aggregate struct field is not an inline text layout"
-                ))
-            }
-        };
-        let len = self.load_text_len(src, capacity)?;
-        let src_bytes = self.text_bytes_ptr(src, capacity)?;
-        let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
-        self.emit_byte_copy(dst_bytes, self.i64_type.const_zero(), src_bytes, len, func)?;
-        self.store_text_len(dst, capacity, len)
-    }
-
     /// Address of field `field_index` of the struct value `base` (an i64 address).
     pub(super) fn struct_field_ptr(
         &mut self,
