@@ -2,7 +2,6 @@
 use super::{LexError, Lexicon, Token, TokenKind};
 
 pub struct Lexer<'a> {
-    pub(super) source: &'a str,
     pub(super) chars: Vec<char>,
     pub(super) index: usize,
     pub(super) line: usize,
@@ -13,7 +12,6 @@ pub struct Lexer<'a> {
 impl<'a> Lexer<'a> {
     pub fn new(source: &'a str, lexicon: &'a Lexicon) -> Self {
         Self {
-            source,
             chars: source.chars().collect(),
             index: 0,
             line: 1,
@@ -131,7 +129,11 @@ impl<'a> Lexer<'a> {
 
     fn symbolic(&mut self) -> Option<Token> {
         for symbol in &self.lexicon.symbolic_lexemes {
-            if self.source[self.byte_offset()..].starts_with(symbol) {
+            if symbol
+                .chars()
+                .enumerate()
+                .all(|(offset, expected)| self.chars.get(self.index + offset) == Some(&expected))
+            {
                 let line = self.line;
                 let column = self.column;
                 for _ in symbol.chars() {
@@ -145,10 +147,6 @@ impl<'a> Lexer<'a> {
             }
         }
         None
-    }
-
-    fn byte_offset(&self) -> usize {
-        self.chars[..self.index].iter().map(|c| c.len_utf8()).sum()
     }
 }
 

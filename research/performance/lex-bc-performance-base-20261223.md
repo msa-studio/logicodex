@@ -151,3 +151,15 @@ build_touch_lib_rs 82c64bc: 39.3987, 38.9570, 40.2883, 39.3967, 39.3612
 
   Doubling the count costs about 3.3 to 4.1 times as long. The cause was not investigated.
 - A function whose body is only an exhaustive enum `match` with a `return` in every arm is rejected for lack of a guaranteed return path (`TypeMismatch`). `compile_matching` adds a trailing `return`.
+
+## Post-fix compile remeasurement: lexer linearization
+
+The lexer fix was measured at candidate HEAD `64e00614dc4fedb18f23359eb748fc68f8f53372` before source changes were committed. Runtime results above were not remeasured or changed. Each workload has 10 post-fix samples; the input size was increased until every compile median exceeded 0.5 seconds.
+
+| Workload | Shape | Source bytes | SHA-256 | Median s | Min | Max | N |
+|---|---|---:|---|---:|---:|---:|---:|
+| `compile_generics_400` | 400 generic-using functions | 105,808 | `fad318aff3f36512d294376926f86802b7188a73ea80ad8c2d3cd7f60fdc8460` | 0.6297 | 0.6232 | 0.6341 | 1.72% |
+| `compile_modules_15x80` | 15 modules × 80 public functions | 232,054 | `e5dfd15b18171af0d034b3328055aa7136df153acf61da3871771396ca29985a` | 1.0547 | 1.0414 | 1.0784 | 3.51% |
+| `compile_matching_250` | 250 functions × 12-arm enum match | 162,955 | `e2afa2fccd13db7bd0ea1460c9b15b205953339402bb56c54283bc0b3e9b9c22` | 0.5622 | 0.5541 | 0.5960 | 7.45% |
+
+Exact post-fix command used the existing workload generators with parameters `(400)`, `(15, 80)` and `(250, 12)`, `cargo build --locked --release --bin logicodex`, then `logicodex compile --profile std` for each input, with the same pinned LLVM environment. Raw JSON is outside the repository at `/home/msastudio/perf-scratch-lex-linear-20261223-large/compile-results.json`, SHA-256 `418bef5d80d0b1ecf9fd6449f0b95374b29d4de4728d663c700dda4bd818b011`.

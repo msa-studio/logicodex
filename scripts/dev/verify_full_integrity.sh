@@ -125,7 +125,7 @@ run_gate \
 
 run_gate \
   semantic_authority \
-  bash -c 'grep -Fq "test result: ok. 75 passed; 0 failed" "$1/full_cargo_test.log"' _ "$LOG_DIR"
+  bash -c 'grep -Fq "test result: ok. 76 passed; 0 failed" "$1/full_cargo_test.log"' _ "$LOG_DIR"
 
 run_gate \
   contract_metadata \

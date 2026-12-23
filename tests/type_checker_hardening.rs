@@ -704,6 +704,29 @@ end
 }
 
 #[test]
+fn exhaustive_plain_enum_match_function_with_returns_passes() {
+    check_ok(
+        r#"
+enum Status begin
+    Ready;
+    Done;
+end
+
+function status(s: Status) -> I64 begin
+    match s begin
+        Status::Ready => begin return 1; end,
+        Status::Done => begin return 2; end
+    end
+end
+
+function main() -> I64 begin
+    return status(Status::Ready);
+end
+"#,
+    );
+}
+
+#[test]
 fn enum_annotation_with_qualified_variant_still_passes() {
     check_ok(
         r#"

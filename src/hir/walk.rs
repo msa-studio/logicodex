@@ -185,6 +185,38 @@ impl Monomorphizer {
                 };
             }
         }
+        // A plain enum match has already been checked against the declared
+        // variant set here. Replacing its final covered arm with `_` preserves
+        // the arm order and makes the lowered chain carry the same guaranteed
+        // return information as Option/Result matches.
+        if let Some(ast::Type::Named(enum_name)) = scrutinee.as_ref() {
+            if let Some(variants) = self.plain_enums.get(enum_name) {
+                let covered: std::collections::HashSet<&str> = arms
+                    .iter()
+                    .filter_map(|arm| match &arm.pattern {
+                        MatchPattern::Variant {
+                            enum_name: arm_enum,
+                            variant,
+                            binding: None,
+                        } if arm_enum == enum_name => Some(variant.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                if covered.len() == variants.len()
+                    && variants
+                        .iter()
+                        .all(|variant| covered.contains(variant.as_str()))
+                    && arms.iter().all(|arm| {
+                        matches!(arm.pattern, MatchPattern::Variant { binding: None, .. })
+                    })
+                {
+                    if let Some(last) = arms.last_mut() {
+                        last.pattern = MatchPattern::Wildcard;
+                    }
+                }
+            }
+        }
+
         // Variant patterns of non-generic enums keep their existing lowering.
         let variant_enum = arms.iter().find_map(|arm| match &arm.pattern {
             MatchPattern::Variant { enum_name, .. } if self.enums.contains_key(enum_name) => {
