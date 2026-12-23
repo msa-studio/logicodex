@@ -28,6 +28,7 @@ mod walk;
 pub(crate) use builtins::IO_RESULT_INSTANCE;
 pub(crate) use builtins::MATCH_PAYLOAD_PREFIX;
 pub use context::LoweringContext;
+pub use lowering::graph::GraphLoweringError;
 pub use model::{
     AttributeAst, BinaryOpAst, BlockAst, EnumDeclAst, EnumPayloadAst, EnumVariantAst, ExprAst,
     ExternBlockAst, ExternFnAst, FieldAst, FunctionAst, HirBlock, HirCallableKind,

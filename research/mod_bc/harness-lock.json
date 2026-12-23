@@ -8,7 +8,7 @@
     "scripts/dev/install_llvm_pinned.sh": "00581fe81e2c3fae551ffaf4abb7f99064268304634c35c8d43a06066a617368",
     "scripts/dev/mod_bc_baseline.sh": "80b9ef9414023cec6df96ae922d36639567e1abf134eb3577959daf793687478",
     "tests/mod_bc_equivalence.rs": "802436fa3d8635a7b4e0a715f7927c257b445f47aea0999b91f3c7d65b84fe02",
-    "tests/support/mod_bc_capture.inc": "fcf7cd8079633ca434e1f9b495ccf87117072cde5ceb03f3e1915f9da8782574",
+    "tests/support/mod_bc_capture.inc": "377a82248b5dd1a17537cb372a5665a517309ba0eb522e065c48c8063b2e8d42",
     "toolchain/llvm.lock.json": "9b6080ab40f1ce195265c1835788e7f1d9566282e95278bfe50ff17632a83906"
   },
   "updates": [
@@ -35,6 +35,14 @@
       "reason": "MOD-02b (OD-MOD-BC-02B-REPOINTS-01 section 3, rule 2.3 of OD-MOD-BC-MOD-01B-01): re-point cli_wiring_proof to src/cli/mod.rs (Check arm) and src/driver.rs (validate_file); gate_check retains the pre-existing explicit SemanticContext initialization so this harness change remains mechanical and records.jsonl stays unchanged",
       "files": [
         "tests/mod_bc_equivalence.rs",
+        "tests/support/mod_bc_capture.inc"
+      ]
+    },
+    {
+      "pr": 0,
+      "commit": "pending",
+      "reason": "LEX-BC P0-2 PR 2a-graph (OD-LEX-BC-P02-02 section 4, rule 2.3 of OD-MOD-BC-MOD-01B-01): replace the copied module-merge loop in the capture harness with LoweringContext::lower_module_graph; corpus spec and records unchanged",
+      "files": [
         "tests/support/mod_bc_capture.inc"
       ]
     }
