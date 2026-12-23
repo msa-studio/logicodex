@@ -1,0 +1,406 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-D8",
+  "owner_decision": "OD-LEX-BC-RFC-APPROVAL-01",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "8de6d8f",
+  "predecessor_successor_commit": "c668d2f",
+  "hotfix_candidate_commit": "8de6d8f",
+  "hotfix_merge_commit": null,
+  "unchanged_members_read_from_commit": "c668d2f",
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "changed_record_count": 47,
+  "changed_records": [
+    {
+      "lane": "ast",
+      "path": "examples/02b_while_loop.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "85da59db15616bc4220c1036c0c4575f4ffc9ee9f8c9ab1435a465925f0df6dc",
+      "new_line_sha256": "0d889edfe2c23ad8331e85a46c60b8fcbc4b531fbaa07a5cda7ac9ca58195175"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/02c_loop_break_continue.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "dde0408f24d0d4c7b54797c5f8e32e8e5418cd1c25e753b0d209e006a6aa1f57",
+      "new_line_sha256": "9050fc3e6d350438505ae8f17a2f71b4fdf3fcea08bca01265eb911d098a403b"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/03a_functions.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "f9a9ff7a0d0cc093f0dba3d6acf25c98806934ca214548a3d67db79668ec79b8",
+      "new_line_sha256": "07373753c3af7198922d7d23cc9ee49c20cf0b0d60a286e4762f3f7f14ddbeb7"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/03b_recursion.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "52a7257604651b1acd9c7afa468c11b35ea268e985bc9f816d91709eded48482",
+      "new_line_sha256": "b50d637137ff3d1c6e65731efda5544aad2c8aec82ca802673d64ac825455d19"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/04a_struct.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "2c460a33062fe8b94f0a3c6acdd67d3573561abdd7d97a42263a50f4505670f5",
+      "new_line_sha256": "d00d04e48cfdfe9a2dabab6d0b5609c87f35c186048e0bd116c31cf738d03cf3"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/04c_enum.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "34dd4d4bb5195b2f664c18e552ea35f45997bfc81f43686f2ab12be59d2d8099",
+      "new_line_sha256": "2e673f118112912091c16a32766ee3a8815db609d39b17f3e7745860b79bc423"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/05_comprehensive.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "497d722fb45f47192587678cd3aa2c5383770b03895a9eaafa169b45722c7588",
+      "new_line_sha256": "0c01ec9c43a8457ebc220891af4477f9cbaff435dc067808e9e1a20d4b9845a8"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "c5e606a6965d21921898d57b9dcb7bd87b176ab4dc3d1357586523d57168e08c",
+      "new_line_sha256": "3805d2509ced617ff63212454ab0329cc048e6df69f90e7046ecc2b68184b668"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "385ce56c7d577914dd6d32b20ba94677821aed79ea13d20f4a0b40bc6f1936a0",
+      "new_line_sha256": "7dfc64e0cdc21e109aae454c29b1dc10d2a2b0fbd3365e1e725c8928d75948bc"
+    },
+    {
+      "lane": "ast",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "e7476f41e83cb5c2f8cdb4d73227374d9b3e6a6240cec396a6e8b9369ac7a2ed",
+      "new_line_sha256": "cac59068c8f3693e5190e6d2bcc507868014432d5e93262e8e62c90d66fb5bdc"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/array.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "a2678fde83e1fd8df1168df2040c8d0df1fa1aec46433949cee361292c4b05cd",
+      "new_line_sha256": "f97ff2526429c4926d77376aa8fd1146dff18df2b027944a7c51fffccbe31130"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/assert.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "b5316b497511f1cfd81212decbe726ecea9acd6ab8ac89e8f7bb0f4b0e22959d",
+      "new_line_sha256": "13ec126f09c2b919e4dcaf5faccb256dab36a2c776300bdb7c3bf79d96edde6e"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/bits.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "55ad17ffe42f19582c3369c309772859dacc4eb4915339667861b484f4fcf640",
+      "new_line_sha256": "30f62ae4b1356e7e23752b39542f163214cc1807566fc9f6e5500fea0b21cfd1"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/bool.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "da3a9a651618f44b4c0b2f089135afd32f18f98a54c22d3a66824abc349b2423",
+      "new_line_sha256": "39b6b1520090bd1d6c81aad41e11d895f23c10069d38852f04de4b864d4c590f"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/compare.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "7b2cdb2f07acf7b4f4060c2d8d71dd8be11b5299933148736fb50759c86b4003",
+      "new_line_sha256": "69847fb1e15cd922812716cd657617ee6e6766f6cefd2b84c33dc53aea4a3370"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/math.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "a5ebc1acbf98a45161ebf29f05d61148e24fe03dcba5cb8ca5d2302c9b8077c4",
+      "new_line_sha256": "c3b379104df88a1d3968386cd52a518ae10b511fe4db6ac93625d21668196908"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/option.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "012e8cffd9bc46608793628aea0a58616479c514e4249b14da6b16fc02ec2617",
+      "new_line_sha256": "8fcef7bf8c3feb707943ed48287e243164943ec4d09039bd593a8e65178e7336"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/prelude.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "b0f5bc06558354603a8418a265afb82760d393328b69624f340ef5c075c1d6b1",
+      "new_line_sha256": "0d91b5d6c80e9126d37891e0bad772fdbefca9d398a9866f32f734b8808422e2"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/range.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "309d874f7b24296e8b275b92ea48a057760324a2679efa18d87872c656330374",
+      "new_line_sha256": "965181a5364a89aff3bddcd7d14df31ca161fc3067ea2a52aefd0046e33081e7"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/result.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "6d259112cad2780e1d13a26d39c86328d5af870cfeae83d5b6d799a7bac6361f",
+      "new_line_sha256": "7fc8ccd0c4fbc0041f3e3080e11762eb16ac0b5046f14e53494def14cc78ba65"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/text.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "6db0e1484e362679e23c98a98897eaf6ccf5e8a58248def65893f1db80ae9985",
+      "new_line_sha256": "53040eda96f448d184c9701b4b6f7e0e7d9f977634c24446a3d87dbf1fd20ec2"
+    },
+    {
+      "lane": "ast",
+      "path": "lib/std/path.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "84973300ef4d64a992deb85aa21ee2e45a61a3d30df4fe00c410ad1f58712ab2",
+      "new_line_sha256": "b72cafa9863a1c0c145169e3c0322aadf3608add0a59371323d4de1bac23ad98"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "e09fd7104fd73634e55448464073ab08d9754eac891170c4fa40c9829c66e9bd",
+      "new_line_sha256": "2855a9a93af74c3b12bdb8a9c93ef164f2b5880617a21763e82804fe3ea082a8"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "7c22a29f3453bb4028797090094584b9184c2078dbc4bc47d074479f2139f6aa",
+      "new_line_sha256": "c39adc2fb633c888c00bc09518e961aadfbac33cc8aa29dda0ba985813c05b0d"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "fa6c1c5a319c05834c538e9c636f0b9368a543cd641853de3f540dad4224daf1",
+      "new_line_sha256": "c85b56c7940c53b68cc966bebc643d3e02fe1732b3dd16254976c1e3c6ae8c22"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "f1a65a59b7917f17fd58184726a5071c9a5a6f4231a1a379bf50eb48d50c192f",
+      "new_line_sha256": "dd0e5b32ba2ac0ec9cbeadf21175f362472fca1e35abe42f59f58d86216b4e2b"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/ffi_arity.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "59e8c5cc201725d8e56326d173e24e1db4efb87b61b30cb9dac4b25185174e4a",
+      "new_line_sha256": "519097ff2d25a161b5315616b96508e0ec58be921240ff221c39b26eee18e10c"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "a8edf03467370b2b82a22c4733c428872e78c1b35e35d57eb6272cbdb13d7878",
+      "new_line_sha256": "b5b95e55560cd49b8e3ec008cb1779cae0e5b2319432490ff8edf5f0854b2215"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/ffi_unsafe.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "ccf66a3ea67b339e18d39e8cb8461a348e818e8f40f041f7c5e1d14201de3d2f",
+      "new_line_sha256": "e8ee6dab6bf2f35eaf695d08f05289c675d94e950bffe4c1942b2a46d811b22c"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "d88a242ba1dbad6c9dd01fa1253ae742f7d85ef8a234e45dc803bd4c9bd7846a",
+      "new_line_sha256": "c3cec3c063deb7e8d5ef672023f2191b769ddc5aacfd5211ff3de2d58e122908"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "99d853f33a7748d26b408720e3d50a0dc3bc411264c15b49bb101a8a6e03b169",
+      "new_line_sha256": "fe4c5306af15230d8a4bcf9ab6711fcd8055066b71460b078d1ae96f68d0b552"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "641745d9e163ca0b71abf0d16b8192eb718f472583d62b125324c28495b2d5f3",
+      "new_line_sha256": "69996710caafa72b89afa8c8aae50adfd84838b49f0623ad8a0c19d4a808cb1d"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p03_struct_str_numeric_ms.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "d54f4ff322b2137be6d57d23f12a2f2cb03c75938270f86143f7a530583178a8",
+      "new_line_sha256": "5372cfe4105782c68a1edcb8cbbc51ac88fa1ffdce50bcd6099d95b9cd0277b9"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p04_actor_channel_option.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "d1a23e864409c68c0cfee8d8ba97ab9da4f53c3a9112729cabe412df14b480f7",
+      "new_line_sha256": "7707bc711e8823bb028f75ca627641300e2bae3b080bc973ca8ccb04dc22f65a"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p05_file_read_at_errors.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "cc83a3e1dfab145ad725ac670d8c01a7bbac3595f8caf9deef118bd13a5ba41d",
+      "new_line_sha256": "e40c7a44c9e641a23c673c96b3d2c82fb1a6dc55bd75c390528220a939067bbd"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "25232d171f5cd0bad8b3075f0e4e8865f87d901c8e05ea047d225ae6a290add8",
+      "new_line_sha256": "38c7201dbf5ae761bbfe9143a74e4d815a37a52a295ac72fd75aa751de578ef0"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p07_std_path_text.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "047a7edb571b44ffaac7ca9b19268ca807e994ed6175bde542b98261ba76f7e9",
+      "new_line_sha256": "c99c967ee3a265d1f8b4447becb3c114bf66d051acafc14cbce57c33711acf42"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p08_runtime_failure_d1_struct_ms.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "7cff0414eabe4a36a2e6b9a6be9186ea8b3e435c80768e83de8adb920c7c02ad",
+      "new_line_sha256": "e5861b553fe0a3b3b1e7440b473597e82f5059db2563610eefbd6db890127f0d"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p09_test_function_option_result.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "657eb8fbfeadabf11b8f5776260e2e36f9d46a827ed492309a38b4e455c68889",
+      "new_line_sha256": "b9de14b78eeaf92daae8177df05b46bed975e5a6da93f8c8b9e990867e2e30d3"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "07c1ecc012f51230977a5ffe145ee2ffd3cfd84247ab86c9685df7e5d8bb211c",
+      "new_line_sha256": "7f1a25a81d4c7338c4cee0d22ac41c393a6d1abc02aec2e3be48e64943301d75"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "15aefff1ef3f8b74dc3de04259e77215d03cf8c04a2cff817d5d6d10e8de072b",
+      "new_line_sha256": "464de59c6e90b09d22c43717e69268ceae63e5167dd930c273dd9c67824b3807"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stage_b_integration/p12_actor_channel_numeric_ms.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "effcd59797366fb1b7082c80e71bca6ec679a840c061d0bb3538b02dd894b23c",
+      "new_line_sha256": "2a19b8ba174ad3d9685f049406e64a0c997c7e0301c2581ec25117ea137b12d6"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/stdlib_contracts/negative/forbidden_import_test.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "9405430ac5b40130e764854b9f1762f4bc2bcc6b5a42f71c9f3f1ce26819e3f8",
+      "new_line_sha256": "ec241e5779aa9d4d189fbe9d5f2296cd5a805d0baa0f544a051b61e54f696a1c"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/v2/control_flow.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "5f786978c72efa597c73fa6941f6707f47fe9635f2e76ef04e7b75a4cffa82a5",
+      "new_line_sha256": "36afa59f43df281877dff136bac6402862c172304ae513ee6a219d72bbc0558f"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/v2/functions.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "e1922a70b171ed53efe5e34dbeb25df671c968a15fb1df4d10a205ccafe4d474",
+      "new_line_sha256": "9bc997da5211705d0c9bc93e9606cd72f37385e5d996c77e1eaf0196a9a96854"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/v2/struct_enum.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "92a375e0249681e657857e86591aa131dee56f6ef32ed77252ca27cbb48245da",
+      "new_line_sha256": "d3c24a9196bd158fa75fec129b29a7d9a9f04142884bb1bb95c2126cdee5dca9"
+    },
+    {
+      "lane": "ast",
+      "path": "tests/fixtures/v2/text_builtins.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "b5bce5aead54be0b4030f4e11152f44b6c29225aa1a2fce2aadded149401f728",
+      "new_line_sha256": "43ad698499cafb3b1f7cfe98e4232c9b32e869d6cea0ef05e522dccc8f35ae77"
+    }
+  ],
+  "cause": "LEX-D8 AST API migration: statement spans and frozen AST record shapes; no language/output/IR/HIR behavior change",
+  "unchanged_record_classes": [
+    "run",
+    "check",
+    "ir",
+    "hir",
+    "tokens",
+    "nm"
+  ],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "2f0ea016da1f251083486a4ff69442012bd5862dd2832d9a0253fb4df585286e"
+}
