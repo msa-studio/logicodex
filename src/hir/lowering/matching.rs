@@ -2,6 +2,7 @@
 use super::expressions::lower_expr_ast;
 use super::statements::{lower_spanned_stmt, lower_stmt_ast, unlowered_form};
 use crate::ast;
+use crate::hir::builtins::MATCH_TEMP_PREFIX;
 use crate::hir::model::*;
 use crate::span::{Span, Spanned};
 
@@ -17,6 +18,9 @@ use crate::span::{Span, Spanned};
 /// as the payload binding. This is not the final ADT layout; it is a compiler
 /// foundation step that preserves Ok/Err meaning instead of silently dropping
 /// arms.
+///
+/// The value is evaluated once, before any arm is tested, and every arm is a
+/// scope.
 pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     fn int_lit(value: i64) -> ExprAst {
         ExprAst::Literal(LiteralAst::Integer(value))
@@ -47,6 +51,69 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
 
     fn result_payload(value: ExprAst) -> ExprAst {
         bin(result_abi_value(value), BinaryOpAst::ShiftRight, int_lit(1))
+    }
+
+    fn bind(name: &str, value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
+        let name = format!("{MATCH_TEMP_PREFIX}{name}");
+        binds.push((name.clone(), value));
+        ExprAst::Variable(name)
+    }
+
+    /// The same set as `fold_constant_index` in `semantic_gate/arrays.rs`, so a
+    /// constant out-of-range index stays a compile error. Keep the two equal.
+    fn is_constant_index(index: &ExprAst) -> bool {
+        match index {
+            // Any literal: a suffixed one is not folded but needs no runtime guard.
+            ExprAst::Literal(_) => true,
+            ExprAst::Unary {
+                op: UnaryOpAst::Negate,
+                expr,
+            } => is_constant_index(expr),
+            ExprAst::Binary {
+                left,
+                op: BinaryOpAst::Add | BinaryOpAst::Sub | BinaryOpAst::Mul,
+                right,
+            } => is_constant_index(left) && is_constant_index(right),
+            _ => false,
+        }
+    }
+
+    /// Keeps field and index accesses a place, so nothing is moved out of its
+    /// owner, and binds what must run first, in source order. Every non-constant
+    /// index is bound: a later index may change a variable through `INOUT`.
+    fn split_place(value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
+        match value {
+            ExprAst::Variable(_) | ExprAst::Literal(_) => value,
+            ExprAst::Field { base, field } => {
+                let base = Box::new(split_place(*base, binds));
+                ExprAst::Field { base, field }
+            }
+            ExprAst::Index { base, index } => {
+                let base = Box::new(split_place(*base, binds));
+                let index = Box::new(match *index {
+                    constant if is_constant_index(&constant) => constant,
+                    other => bind(&format!("index{}", binds.len()), other, binds),
+                });
+                ExprAst::Index { base, index }
+            }
+            root => bind("value", root, binds),
+        }
+    }
+
+    fn root_of(place: &mut ExprAst) -> &mut ExprAst {
+        match place {
+            ExprAst::Field { base, .. } | ExprAst::Index { base, .. } => root_of(base),
+            root => root,
+        }
+    }
+
+    /// Whether evaluating the place can do anything: run code or trap.
+    fn has_effect(place: &ExprAst) -> bool {
+        match place {
+            ExprAst::Variable(_) | ExprAst::Literal(_) => false,
+            ExprAst::Field { base, .. } => has_effect(base),
+            _ => true,
+        }
     }
 
     fn mk_body_block(body: Vec<ast::Stmt>) -> BlockAst {
@@ -88,7 +155,22 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         BlockAst { statements }
     }
 
-    let value_ast = lower_expr_ast(value);
+    // With no arm to test, the place runs once, unbound: a Unit call has no
+    // value to bind. An array literal is only accepted as an initializer.
+    let tested = arms
+        .iter()
+        .any(|arm| !matches!(arm.pattern, ast::MatchPattern::Wildcard));
+    let mut binds = Vec::new();
+    let mut value_ast = lower_expr_ast(value);
+    if tested {
+        value_ast = split_place(value_ast, &mut binds);
+    } else {
+        let root = root_of(&mut value_ast);
+        if matches!(root, ExprAst::ArrayLiteral { .. }) {
+            let literal = std::mem::replace(root, ExprAst::Literal(LiteralAst::Unit));
+            *root = bind("value", literal, &mut binds);
+        }
+    }
     let mut else_branch: Option<BlockAst> = None;
     let mut conditional: Vec<(ExprAst, BlockAst)> = Vec::new();
     let mut has_wildcard = false;
@@ -177,14 +259,45 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         });
     }
 
-    match acc {
-        Some(mut block) => {
-            if block.statements.len() == 1 {
-                block.statements.pop().unwrap().node
-            } else {
-                StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit))
-            }
+    let spanned = |node| Spanned {
+        node,
+        span: Span::unknown(),
+    };
+    let mut statements: Vec<_> = binds
+        .into_iter()
+        .map(|(name, value)| {
+            spanned(StmtAst::Let {
+                name,
+                ty: None,
+                value: Some(value),
+                initializer_span: Span::unknown(),
+            })
+        })
+        .collect();
+    if !tested && has_effect(&value_ast) {
+        statements.push(spanned(StmtAst::Expr(value_ast)));
+    }
+    statements.extend(acc.into_iter().flat_map(|block| block.statements));
+
+    // A lone statement that declares no name needs no scope of its own.
+    match statements.as_slice() {
+        [] => StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit)),
+        [only]
+            if !matches!(
+                only.node,
+                StmtAst::Let { .. } | StmtAst::HardwareDecl { .. }
+            ) =>
+        {
+            statements.remove(0).node
         }
-        None => StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit)),
+        // HIR has no plain block: `semantic_gate` and codegen read a literal-true
+        // exhaustive `if` without `else` as one.
+        _ => StmtAst::If {
+            condition: ExprAst::Literal(LiteralAst::Boolean(true)),
+            condition_span: Span::unknown(),
+            then_branch: BlockAst { statements },
+            else_branch: None,
+            control_origin: HirControlOrigin::LoweredExhaustiveMatch,
+        },
     }
 }

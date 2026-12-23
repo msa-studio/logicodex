@@ -224,7 +224,7 @@ impl SemanticContext {
                 condition,
                 then_branch,
                 else_branch,
-                ..
+                control_origin,
             } => {
                 self.check_expression(condition, signatures);
                 self.check_condition_type(condition, condition.span, "if");
@@ -233,6 +233,15 @@ impl SemanticContext {
                 let after_then = std::mem::replace(&mut self.affine_states, before.clone());
                 // Missing else: the else path is the pre-branch state.
                 let mut else_flow = AffineFlow::default();
+                // A lowered `match` scope (`if true`) has no else path at all.
+                if *control_origin == crate::hir::HirControlOrigin::LoweredExhaustiveMatch
+                    && matches!(
+                        condition.kind,
+                        HirExprKind::Literal(LiteralAst::Boolean(true))
+                    )
+                {
+                    else_flow = AffineFlow::terminated();
+                }
                 if let Some(else_branch) = else_branch {
                     else_flow = self.check_block(else_branch, signatures);
                 }
