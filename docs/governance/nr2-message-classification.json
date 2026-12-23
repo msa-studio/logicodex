@@ -5962,7 +5962,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 275,
+   "line": 277,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
