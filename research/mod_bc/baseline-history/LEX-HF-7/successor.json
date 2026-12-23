@@ -1,0 +1,93 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-HF-7",
+  "owner_decision": "OD-LEX-HF7-01",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "95b5c8193e66fbfb8472a3e8e795385b414d5f39",
+  "hotfix_candidate_commit": "358cd4bf60ef17d4eb9bdf0c88255355806698b3",
+  "hotfix_merge_commit": null,
+  "unchanged_members_read_from_commit": "95b5c8193e66fbfb8472a3e8e795385b414d5f39",
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "changed_record_count": 8,
+  "changed_records": [
+    {
+      "lane": "ir",
+      "path": "examples/04a_struct.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "19e56a998fa64d505fb213db291605a80fbdba3aa849c88ed5a31befe5608682",
+      "new_line_sha256": "8819c98315b0d14460cc263f1b0503298f3e36bd19a2003b4eccc864bec50390"
+    },
+    {
+      "lane": "ir",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "target": "freestanding",
+      "old_line_sha256": "57256ae4d3c3ef4b0793862a0cdff8d8b353fffe689329ae6f197956bc9bd11d",
+      "new_line_sha256": "940be0bc6cec1eaeec80618cd3aaf1c8462af2435dd10caa2616a6ae5964bdb1"
+    },
+    {
+      "lane": "ir",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "6be04c0c154576b182986a023dfd20cdc5675ba97d10b3acdb34b931081c1849",
+      "new_line_sha256": "12b5845fbdcf30b551aca481c54b2be5f42fee51fa29cc8c5faeff5b24292a1e"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "f7e6a41ac7c7d52aac446fb2618d63d9bb9d4f67ea1fe6e1abc7370b6550ac8b",
+      "new_line_sha256": "1172f1ea01c3d0e2ff0d465a33647a6b874ab7ea6cb324a9a8b37d24679ff8c4"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p03_struct_str_numeric_ms.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "a7a304d1461810f3339fed8139d9aa2d3844df8ea13fa4fb65467b8dd7af3a11",
+      "new_line_sha256": "80d3b285e687ec77ff683f816f91e3b7987a8728496619099c0fe70125cf3c00"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "5ab3f460f3b2d7fd5e12e282e9b777d9888a87bcc4ce06ff4ad731bec749193f",
+      "new_line_sha256": "6db02f1f81b76f58891c3c01436b28c04796ab52962c4030ef362d838faabaa9"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p08_runtime_failure_d1_struct_ms.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "4a1596c1e4422d36f3dcfbcee31e8550c73869bc147a33b71f61cc3462feabf7",
+      "new_line_sha256": "fd629887f79876ad1a20741319d8745476ff1394c7698c43adbaa1d54c406927"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/v2/struct_enum.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "0d91771bcc68f95f80361146f26a8bd06043cc69a9abddb5d4d5968913e5facd",
+      "new_line_sha256": "390ef690e4570186931bcc5d0290d39375fac808fe91aa958aa2db8f0f5c8d94"
+    }
+  ],
+  "cause": "DF-14: struct and enum-instance places own inline storage and are copied field by field",
+  "unchanged_record_classes": [
+    "run",
+    "check",
+    "ast",
+    "hir",
+    "tokens"
+  ],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "25bc72fb111ae1df89243aa9b481233289526f881f7d59a5b8670fe468b955bc"
+}

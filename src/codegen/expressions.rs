@@ -366,11 +366,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_ptr_to_int(field_ptr, self.i64_type, "text_field_addr")
                 .context("text field address");
         }
+        if field_ty.is_struct_type() || field_ty.is_array_type() {
+            // An inline struct or array: the value is the field's address.
+            return self
+                .builder
+                .build_ptr_to_int(field_ptr, self.i64_type, "aggregate_field_addr")
+                .map_err(anyhow::Error::new);
+        }
         let loaded = self
             .builder
             .build_load(self.bits_storage_type(field_ty), field_ptr, "field_val")
             .context("field load")?;
-        self.field_value_as_working(loaded, field_ptr, field_ref)
+        self.widen_from_storage(loaded.into_int_value(), field_ref)
     }
 
     fn emit_hir_cast(

@@ -165,6 +165,25 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 self.hir_local_allocs.insert(local.0, copy);
                 continue;
             }
+            if let Some(struct_ty) = self.resolve_struct_llvm(*ty)? {
+                // OD-LEX-HF7-01 callee copy; an owned text parameter is a copy already.
+                if self.text_capacity_of(ty.id).is_none() {
+                    let copy = self.create_entry_alloca_typed(
+                        func,
+                        &format!("param_{}_copy", idx),
+                        struct_ty.into(),
+                    );
+                    self.emit_copy_from(copy, param_val.into_int_value(), struct_ty.into(), func)?;
+                    let address =
+                        self.builder
+                            .build_ptr_to_int(copy, self.i64_type, "param_struct_addr")?;
+                    let slot = self.create_entry_alloca(func, &format!("param_{}", idx));
+                    self.builder.build_store(slot, address)?;
+                    self.hir_local_types.insert(local.0, *ty);
+                    self.hir_local_allocs.insert(local.0, slot);
+                    continue;
+                }
+            }
             // Float parameters arrive as native floats and are kept as their bit pattern.
             let param_val = match param_val {
                 BasicValueEnum::FloatValue(fv) => {

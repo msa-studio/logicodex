@@ -40,7 +40,7 @@ mod target;
 mod text;
 mod types;
 
-use abi::FieldValueAsWorking;
+use abi::StructFields;
 pub use context::LlvmCompiler;
 use failure::RuntimeFailure;
 pub use failure::{index_oob_emergency_record, runtime_emergency_record};

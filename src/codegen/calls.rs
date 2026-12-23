@@ -1,4 +1,5 @@
 //! Lowers HIR call expressions to LLVM calls. Boundary: callee resolution only; declarations live in abi and functions.
+use super::aggregates::contains_call;
 use super::*;
 
 impl<'ctx> LlvmCompiler<'ctx> {
@@ -160,6 +161,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 llvm_args.push(self.local_ptr(local.0)?.into());
                 continue;
             }
+            let call_follows = args[idx + 1..].iter().any(contains_call);
             if let Some(array_ty) = signature
                 .params
                 .get(idx)
@@ -170,6 +172,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
             {
                 // LG-001: pass a pointer to the caller's own storage; the callee copies.
                 let address = self.emit_hir_expr(arg, func)?;
+                let param = crate::types::TypeRef {
+                    id: signature.params[idx],
+                };
+                let address = self.hold_operand(arg, address, param, call_follows, func)?;
                 llvm_args.push(self.int_to_array_ptr(address, array_ty)?.into());
                 continue;
             }
@@ -180,7 +186,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .and_then(|param| self.text_capacity_of(*param))
             {
                 Some(capacity) => self.emit_text_temp(capacity, arg, func)?,
-                None => self.emit_hir_expr(arg, func)?,
+                None => {
+                    let value = self.emit_hir_expr(arg, func)?;
+                    match signature.params.get(idx) {
+                        Some(&id) => self.hold_operand(
+                            arg,
+                            value,
+                            crate::types::TypeRef { id },
+                            call_follows,
+                            func,
+                        )?,
+                        None => value,
+                    }
+                }
             };
             // Narrow the i64 working value to the callee's real parameter width.
             let val = match (
