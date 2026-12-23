@@ -6053,7 +6053,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 385,
+   "line": 386,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_stmt",
