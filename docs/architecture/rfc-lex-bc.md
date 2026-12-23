@@ -1,9 +1,10 @@
 # RFC: LEX-BC — Language Expressiveness
 
 Status: **PROPOSED — NOT APPROVED. Implementation is NOT AUTHORIZED.**
-Base: `main` at `472125c72688c4ef64c2a1d78c5f753a20b6f724` (LEX-HF-5, PR #235), hosted Linux x86_64.
+Base: `main` at `82c64bc8b900b621b12cee5b0144d3bc77f1583b` (LEX-HF-7, PR #237), hosted Linux x86_64.
 Authority: `OD-LEX-BC-01`, `OD-LEX-BC-02`, `OD-LEX-00-01` (wins where records differ),
-`OD-LEX-BC-03`, `OD-LEX-HF5-STORAGE-01`, `OD-LEX-HF5-CHECK-01`.
+`OD-LEX-BC-03`, `OD-LEX-HF5-STORAGE-01`, `OD-LEX-HF5-CHECK-01`, `OD-LEX-HF7-01`.
+Owner review: [`OD-LEX-BC-RFC-R1`](../governance/lex-bc-rfc-owner-review-01-20261223.md) (changes requested; this revision answers it).
 Inventory: [`lex-00-report-20261222.md`](../governance/lex-00-report-20261222.md).
 
 Forms marked **illustrative** do not compile today. Forms marked **compiles** were
@@ -31,8 +32,8 @@ Rules that bind every capability (`OD-LEX-BC-03` section 4):
    glossary entry. Synonyms are added only when an existing program or document
    uses them, or the owner asks.
 5. A diagnostic uses the user's own words, says what was expected and points to
-   the right line. For an unknown word at the start of a statement it suggests
-   the nearest reserved word when the match is clear.
+   the right line (precision: section 6.5). For an unknown word at the start of a
+   statement it suggests the nearest reserved word when the match is clear.
 
 Progressive disclosure: function signatures keep types (a signature is a
 contract), local types stay inferred, and there is no general type inference.
@@ -89,9 +90,29 @@ before `i`; a matched expression runs once, before its arms.
 **Syntax and AST.** No new source form and no new AST node.
 
 **Meaning.** `Option<I64>` and `Result<I64, I64>` use the generic tagged
-representation of P0-3's layout: the payload keeps all 64 bits. Neither converts
-to or from `I64`, implicitly or with `as`. The scalar forms
-`(payload << 1) | tag` are removed. FUT-26 is closed by this.
+representation that exists today for types such as `Option<U64>`, so the payload
+keeps all 64 bits. Neither converts to or from `I64`, implicitly or with `as`.
+The scalar forms `(payload << 1) | tag` are removed. FUT-26 is closed by this.
+
+**Layout and order.** Today's representation is a struct with an `I64` tag and
+one field per payload variant, stored inline (`OD-LEX-HF7-01`). P0-3 replaces it
+with a tag plus the largest payload, so it changes again: `Result<I64, I64>`
+goes from 24 to 16 bytes. `Option<I64>` stays 16 bytes, but its IR may still
+change with the new field access. With DF-9 before P0-3 (the signed order, and
+the proposed order of section 8.2) these records change twice:
+
+| Record | Lane | Because of |
+|---|---|---|
+| `stage_b_integration/p01_option_result_numeric_f64` | `ir` native | `Result<I64, I64>`, `Option<I64>` |
+| `stage_b_integration/p11_wasm_result_generics` | `ir` native, wasm | `Result<I64, I64>` |
+| `stage_b_integration/p10_freestanding_option_numeric` | `ir` freestanding, native | `Option<I64>`, only if single-payload IR changes |
+| `tests/generic_option_result.rs` representation pins | test | both types |
+
+**Accepted cost.** Section 8.2 keeps DF-9 before P0-3, so the 63-bit truncation
+is closed early and does not wait for the union layout. Each record above changes
+once in the DF-9 card and again in P0-3, and each card declares it. Moving DF-9
+after P0-3 would avoid the second change but leave the defect open longer; it is
+not proposed.
 
 Diagnostics (DF-7) must not show internal names (`StructLayoutId(0)`,
 `Primitive(F64)`, `__ldx_mod_…`), debug dumps or a `0:0` position. A raw line
@@ -100,8 +121,10 @@ break is never printed as the found token.
 **Malay/English twin.** Every new or changed message has both catalog entries.
 **Failures.** `TypeMismatch` for any `Option`/`Result` ↔ `I64` use.
 **Stays rejected.** Every conversion above.
-**Order.** DF-9 lands after P0-2, because imported modules do not take part in
-monomorphization today. DF-7 lands first.
+**Order (section 8.2).** DF-9 lands after P0-2, because imported modules do not
+take part in monomorphization today, and before P0-3, on today's representation.
+DF-7 lands after DF-9, beside P0-7 and P0-8; until then the DF-9 `TypeMismatch`
+text can still show internal type names.
 
 | Question | Answer |
 |---|---|
@@ -188,13 +211,32 @@ HIR nodes, not a second representation.
 
 **Layout.** `LayoutEngine` gives a tag plus the largest payload, with the
 alignment of the most aligned member (LEX-D6). Codegen computes no offset of its
-own.
+own. Payloads are stored inline, as LEX-HF-7 stores struct fields, enum payloads
+and array elements: every place owns its bytes, and a copy or move copies them.
+The HF-7 copy walks struct fields, so P0-3 must define the copy of a union: the
+tag, then the active payload only.
+
+**HIR pre-pass sizes.** `src/hir/lowering/module.rs` records every user-struct
+field as 8 bytes and the total as fields × 8. Inline storage makes these wrong.
+P0-3 corrects them from `LayoutEngine`; until then no size or limit may use them
+(`OD-LEX-HF7-01` section 4).
 
 **Typing and ownership.** Payloads may be any sized type, including user structs
 and enums (DF-4), except views and the enclosing type itself. An enum is Affine
 if any payload is Affine (D5, per instance). Only the active payload is
 initialized, copied or counted as moved. Moving and borrowing of a matched value
 keep the current Stage B rules; non-consuming match stays FUT-28.
+
+**Where `match` is checked.** Today `src/hir/lowering/matching.rs` rewrites
+`match` into an `if` chain before the gate, so `semantic_gate` never sees the
+arms. P0-3 adds `StmtAst::Match` and its HIR node `HirStmt::Match` (additive;
+each arm keeps its pattern, body and span) for the existing `ast::Stmt::Match`.
+Lowering keeps the node. `semantic_gate` checks the matched value, missing,
+repeated and unreachable arms, and ownership per arm, on that node. The branch
+form is produced only after the gate passes, from the validated node, so no
+meaning is decided in lowering. LEX-HF-5 behaviour (value evaluated once, place
+kept, arm scopes) is unchanged. `hir` records of programs with `match` change;
+`ir` may change and is listed; a changed `run` record is a stop.
 
 **Exhaustiveness (DF-6, `OD-LEX-00-01` section 3.3).** Plain and generic enums,
 `Option`, `Result`: every variant, or `_`. Integers, `Bool`, text: `_` is
@@ -258,6 +300,38 @@ assigned. `replace(place, v)` stores `v` and returns the old value;
 so partial moves stay rejected (D16). Each index runs once, left to right.
 `swap` of one place with itself does nothing.
 
+**Array fill `[v; N]`** (`OD-LEX-BC-RFC-R1` section 3). Today every element must
+be written and `[0; 4]` is rejected, so no `FixedVec<T, N>` can be created for
+any `N`. Illustrative:
+
+```text
+let items: [Option<T>; N] = [None; N]
+```
+
+- `N` is a bounded constant expression or an integer parameter, within the
+  existing array-length limits.
+- `v` is evaluated once, then copied into each element.
+- `v` must be Copy, or the literal `None`, whose type comes from the expected
+  type. Any other Affine value is a compile error, because one owned value
+  cannot fill two places.
+- The syntax is the same in Malay and English. AST: additive
+  `Expr::ArrayFill { value, len, span }`; HIR: an additive node. No new runtime
+  ID.
+- As with today's array literal, it initializes a typed local; bind it first,
+  then pass it to a constructor.
+
+A container of an Affine `T` therefore stores `Option<T>`, or is given a full
+array by its caller.
+
+**Element storage.** Elements are stored inline (LEX-HF-7). An element place is
+the slot itself; `replace` and `swap` copy bytes through a temporary.
+
+**Containers of text.** An array of `STR[N]` is rejected (FUT-29, deferred P1),
+so `FixedVec<STR[8], N>` cannot be instantiated. The diagnostic is
+`UnsupportedConstruct`, key `semantic_gate.text_array_element_unsupported`:
+"Arrays of owned text (STR[N]) are not supported in Stage B". Hold the text in a
+struct (`struct Name begin text: STR[8]; end`); arrays of that struct work today.
+
 **Failures.** Index out of range: existing runtime ID 1001 or compile error.
 **Stays rejected.** Traits and bounds, specialization, default parameters,
 non-integer const parameters, arithmetic on parameters inside a type, `INOUT`
@@ -299,6 +373,12 @@ the run-time length. A read view (`let` mode) cannot be written. `UBAH` grants
 exclusive write access for the call; a `UBAH STR[]` destination keeps the
 caller's capacity, and overflow is runtime ID 1002. A view may be passed on to
 another view parameter.
+
+**Elements through a view.** Elements are stored inline, so a view is the address
+of the first element and a length. Reading a Copy element copies it. An Affine
+element follows the Stage B rule: its fields are read in place, and taking it by
+value is rejected (`PartialMoveNotSupported`). `replace` and `swap` work through
+a `UBAH` view only; through a read view they are compile errors.
 
 **Cannot** be stored in a local, field, element or payload; returned; sent or
 captured; used as a generic argument; or declared by an `extern` function.
@@ -398,6 +478,9 @@ and callbacks, comparison and printing, sending on a channel.
 - A line ending may end a `let`, assignment (including compound), call, `print`,
   `return`, `break` or `continue`, in either language.
 - `;` stays valid everywhere. Existing programs do not change.
+- The word that closes a block (`end`, `TAMAT` or `}`) also ends the statement
+  before it, so `begin digits += 1 end` is valid. `PAPAR 1 TAMAT` compiles
+  today; `print 1 end` does not.
 - Hardware, raw-address and other critical blocks still require `;`.
 - A line that ends inside `(` or `[` continues on the next line.
 - Outside brackets a statement never continues: `x = a` followed by a line
@@ -674,6 +757,13 @@ Explicit: every width and cast, byte order, the length check, the error type.
 | Fixed-capacity vector and map with owned text | P0-1, P0-2, P0-3, P0-4 |
 | Binary record decoder on in-memory data | P0-3, P0-5, P0-7 |
 
+**Limit of the vector and map workload.** It cannot use `FixedVec<STR[8], N>`
+(P0-4, "Containers of text"). The text is held in a struct, and the diagnostic for
+the direct form is `semantic_gate.text_array_element_unsupported`. An array of
+such a struct is Affine: it moves, its elements are not taken by value, and it is
+passed to a function by `UBAH` or a view. A generic container of it is filled
+with `[None; N]` and takes an element out with `replace`.
+
 Each has negative cases and a Malay twin, is built through the normal module
 path, and uses the bilingual, negative and regression tests of its cards. There
 is no second test set.
@@ -703,6 +793,21 @@ reachable from them: `ast::MatchPattern`, `hir::ItemAst`.
 | `ast::GenericVariant.payload` | `Option<Type>` → `Vec<Type>` | P0-3 |
 | `ast::MatchPattern::Variant.binding` | `Option<String>` → `bindings: Vec<String>` | P0-3 |
 | `Stmt::GenericFunction.type_params`, `GenericEnumDecl.type_params` | `Vec<String>` → `Vec<GenericParam>` | P0-4 |
+| `ast::MatchArm` | add `span: Span` | P0-3 |
+| `ast::GenericVariant` | add `span: Span` | P0-3 |
+| `ast::Param` (parameters, struct fields, `extern` parameters) | add `span: Span` | P0-1, P0-5, P0-6 |
+
+**Span check of the other three structs.**
+
+- `MatchArm` holds only `pattern` and `body`; a repeated or unreachable arm needs
+  its own position. **Added.** `MatchPattern` needs none: the arm span covers it.
+- `GenericVariant`: a variant error (view or enclosing-type payload, duplicate)
+  needs the variant's line. On the base `enum E begin A; A; end` is accepted.
+  **Added.**
+- `Param`: errors about one parameter or field need its line. On the base
+  `function f(a: I64, a: I64)` is accepted and `f(1, 2)` returns `2`. **Added.**
+  The two acceptances are reported to the owner (section 14); this RFC does not
+  change them.
 
 No HIR field changes. The card ships a migration note, the two tightened
 `Span::unknown()` assertions, a successor baseline that changes `ast` records
@@ -710,7 +815,11 @@ only (any changed `ir`, `run` or `check` record is a stop), and a test that
 fails if a frozen variant disappears. The current `cpb3_api_freeze` test would
 not catch that.
 
-### 6.2 Frozen-variant inventory at `472125c`
+### 6.2 Frozen-variant inventory at `82c64bc`
+
+LEX-HF-7 changed only codegen under `src/`, so the inventory is the one counted
+at `472125c`.
+
 
 | Enum | N | Variants that must remain |
 |---|---|---|
@@ -741,20 +850,65 @@ once. `+ - *` keep wrapping. Nothing is reopened.
   provisionally: non-exhaustive match, unreachable or repeated arm, view in a
   forbidden position, invalid `?`, private or unknown export, invalid constant.
   Each is added with the identity registry and freeze test in its card.
-  **Approval of this RFC is requested to cover additive codes only.**
+  Accepted in principle (`OD-LEX-BC-RFC-R1` section 4); it takes effect with RFC
+  approval and covers additive codes only.
 - No new runtime ID. Views and `replace`/`swap` reuse 1001 to 1004.
 
-### 6.5 Ownership and memory constraints
+### 6.5 Positions of expression errors
+
+**Method: a stated limit. No AST or HIR change for expressions.** Positions that
+exist today: statements; call and constructor arguments; array-literal elements;
+condition, initializer, target and value parts; unknown names. An expression error
+points to the smallest of these that holds it. If that part itself covers several
+lines, the error points to its first line.
+
+**Cost and baseline effect:** no card, no API change, no changed record.
+**Not chosen:** spans on the 30 `Expr` variants that have none (gate errors would
+also need them in HIR, against "no HIR field changes"; about 290 `Expr::` and 90
+`ExprAst::` uses in `src/`), and a located-expression wrapper (every matcher must
+unwrap it, and a missed one silently stops matching). After LEX-D8 the first can
+no longer be added, so this choice is for the owner to confirm.
+
+An error on the third line of a call (illustrative: a call cannot be split today;
+the P0-7 card pins this output). The position is the argument's, so line 5 is
+reported, not line 3:
+
+```text
+function g(a: I64, b: I64) -> I64 begin return a; end
+function main() -> I64 begin
+    let r: I64 = g(
+        1,
+        true)
+    return r
+end
+```
+
+```text
+code: TypeMismatch
+span: file 0:5:9-5:13
+Error: Function `g` argument 2 type mismatch: expected Primitive(I64), got Primitive(Bool)
+```
+
+The internal type names in the message are DF-7 and are removed by P0-1.
+
+### 6.6 Ownership and memory constraints
 
 M13 core with M00 fixed-capacity inline storage is unchanged: no heap, regions,
 reference counting, handles, references or lifetimes. D5 (Copy and Affine), D13
 (per instance), D14 (no Affine across actors) and D16 (no partial moves) hold.
 
-**DF-14 (struct and enum copies share storage)** is treated by this RFC as fixed
-and resolved, as `OD-LEX-HF5-STORAGE-01` section 5 directs, because P0-3, P0-4
-and P0-5 depend on real copies. **It is not fixed on this base:**
-`let q: P = p; q.x = 5; print p.x;` still prints `5`. LEX-HF-7 has its own owner
-decision, and LEX-BC implementation cannot start before it merges.
+**Struct storage (base for P0-3, P0-4 and P0-5).** LEX-HF-7 (`OD-LEX-HF7-01`,
+PR #237) is merged and DF-14 is fixed:
+
+- every struct and enum place owns its bytes; fields, enum payloads and array
+  elements hold the value inline;
+- `let`, assignment, stores, constructor arguments, parameter entry, `return` and
+  payload binding copy those bytes; a move copies them too, and `semantic_gate`
+  still marks the source moved;
+- assignment through `INOUT` writes the caller's storage;
+- an earlier struct or array operand is snapshotted when a later operand of the
+  same call, constructor, literal or indexed store contains a call;
+- copy shapes come from the LLVM type, never from the HIR pre-pass sizes.
 
 ## 7. Compatibility
 
@@ -777,7 +931,8 @@ coverage and every `Option`/`Result` ↔ `I64` acceptance in `semantic_gate`,
 during `cargo test` and a `compile` of all 106 `.ldx` files. Log hits were then
 read by hand, because match lowering and `None` typing also use the scalar ABI
 internally. Programs that no test or corpus run reaches are not covered; each
-card repeats the check.
+card repeats the check. It was run at `472125c`; the tests LEX-HF-7 added since
+use exhaustive matches.
 
 **DF-6, newly rejected:** no `lib/`, `examples/` or fixture program. Only test
 programs with integer or text arms and no `_`, all in
@@ -795,7 +950,7 @@ repeated arm was found.
 |---|---|---|
 | `tests/generic_option_result.rs`, `scalar_forms_coerce_but_other_instances_do_not` | `let n: I64 = o` | becomes `TypeMismatch`; test flips |
 | same file, `pin_scalar_abi_signatures_and_encoding_are_unchanged` | scalar IR and encoding | pin replaced |
-| `tests/actor_boundary.rs`, `Spawn` acceptance cases | `Option<I64>`/`Result<I64, I64>` as an actor argument, allowed only as scalars | **owner decision 5**; recommendation: reject, like other enums |
+| `tests/actor_boundary.rs`, `Spawn` acceptance cases | `Option<I64>`/`Result<I64, I64>` as an actor argument, allowed only as scalars | rejected, with the actor-boundary diagnostic `Option<U64>` gets today (`OD-LEX-BC-RFC-R1` section 4) |
 | `tests/compiler_result_option_foundation.rs`, `option_return_none` | `print` of `Option<I64>` | rejected (`OD-LEX-HF4-01` kept it only until DF-9) |
 | `tests/lex_hf4_print_equality.rs`, `scalar_abi` case | `print` of `Option`/`Result` | rejected |
 
@@ -804,11 +959,50 @@ should not change, but they need P0-2 monomorphization to keep working. Fixtures
 `p01`, `p04`, `p09`, `p10` and `p11` under `tests/fixtures/stage_b_integration/`
 use these types through `match`: accepted, with changed IR.
 
+### 7.2 Owner decision: assigning a default parameter inside the callee
+
+D7 (`stage-b-memory-owner-decisions-d5-d9.json`) says a default parameter is
+"Read-only; cannot be assigned or moved out". The compiler rejects reassigning a
+whole Affine one, but accepts `n = 9` on a Copy parameter and `q.x = 9` or
+`a[0] = 7` on a struct or array parameter. The write stays in the callee's copy;
+the caller's value does not change. LEX-HF-7 left this as is
+(`OD-LEX-HF7-01` section 4).
+
+A default Copy parameter can also be passed to an `INOUT` parameter, which
+changes the callee's copy, although D7's `inout` rule asks for an `Owned` local.
+
+**Recommendation: enforce D7.** Reject all four forms (whole, field, element and
+`INOUT` forwarding) with the existing keys `semantic_gate.borrowed_param_reassigned`
+and `semantic_gate.borrowed_param_mutated`, or a catalog message for field and
+element. A write through a raw pointer parameter is not a write to the callee's
+copy and is outside this rule. The change is outside the eight capabilities, so it
+needs its own scoped authorization, preferably before P0-5, where a read view
+cannot be written either.
+**Not recommended:** keep the local write and amend D7.
+
+**Affected programs.** A throwaway copy of `82c64bc` logged every assignment and
+`INOUT` argument rooted at a default parameter; a probe with all four forms
+confirmed the log. It ran during `cargo test` (1,540 passed, 0 failed, 5
+ignored) and a `check` of all 106 `.ldx` files.
+
+- **`.ldx` files: none affected.** 74 files reach `semantic_gate` with a function
+  body and none logs a hit. 6 pass `check` with no function body. 26 stop before
+  the gate; a text scan of them finds writes rooted at a parameter only in
+  `lib/core/{memori,ring_buffer,scheduler,sync}.ldx`, all through `*mut`
+  pointers. Those four do not compile today.
+- **Tests that would have to expect the rejection**, all in
+  `tests/lex_hf7_struct_copies.rs`, by scratch name: `array_param`, `large`,
+  `default_param`, `text_array_parameter`, `nested_parameter`, `text_parameter`,
+  `with_array_parameter`, `option_option_parameter`.
+- **Already rejected:** the `semantic_gate` unit test
+  `affine_let_parameter_cannot_move_out_or_be_reassigned`.
+- **`INOUT` forwarding:** no program or test uses it.
+
 ## 8. Defects, dependencies and cards
 
 ### 8.1 DF-1 to DF-14
 
-| ID | Defect | Status at `472125c` |
+| ID | Defect | Status at `82c64bc` |
 |---|---|---|
 | DF-1 | unsigned operations signed | Fixed (LEX-HF-1, #229) |
 | DF-2 | `&&`, `\|\|` evaluate both sides | Fixed (LEX-HF-2, #231) |
@@ -823,7 +1017,7 @@ use these types through `match`: accepted, with changed IR.
 | DF-11 | matched expression evaluated more than once | Fixed (LEX-HF-5, #235) |
 | DF-12 | `_`-only `match` loses statements | Fixed (LEX-HF-5, #235) |
 | DF-13 | loops grow the stack | Fixed (LEX-HF-6, #234) |
-| DF-14 | struct and enum copies share storage | Treated as resolved for design; **live on this base**, LEX-HF-7 gates implementation (section 6.5) |
+| DF-14 | struct and enum copies share storage | Fixed (LEX-HF-7, #237) |
 
 Numbering follows `OD-LEX-BC-01` section 3.3. The `CHANGELOG.md` HF-2 entry
 swaps DF-2 and DF-3; its correction belongs to the separate docs-only PR of
@@ -831,35 +1025,59 @@ swaps DF-2 and DF-3; its correction belongs to the separate docs-only PR of
 
 ### 8.2 Order
 
+Proposed. It amends the signed order of `OD-LEX-00-01` section 4, which puts
+P0-8, P0-7 and DF-7 before P0-2; the signed order stands until the owner accepts
+(section 14).
+
 ```text
-LEX-HF-7 merged, performance base measured
-  -> LEX-D8 enum change
+performance base measured (LEX-HF-7 is merged)
+  -> LEX-D8 change
+  -> P0-2
+  -> DF-9
   -> P0-8, P0-7, DF-7
-  -> P0-2, then DF-9
   -> P0-3 and P0-6 (may interleave)
-  -> P0-4, then P0-5
+  -> P0-4
+  -> P0-5
   -> workloads and closure
 ```
 
+| Step | Waits for | Why |
+|---|---|---|
+| LEX-D8 change | performance base | the one breaking API change; later cards only add variants |
+| P0-2 | LEX-D8 | needs `is_public`; module completeness is the base for typed library APIs |
+| DF-9 | P0-2 | `lib/core/{option,result}.ldx` need monomorphization across modules |
+| P0-8, P0-7, DF-7 | DF-9 | dictionary, surface and diagnostics then work on the settled module and `Option`/`Result` behaviour |
+| P0-3 | the step above | uses the Malay `match` words (P0-8) and DF-7 wording; replaces the layout DF-9 uses (P0-1) |
+| P0-6 | the step above | uses `UBAH`/`AMBIL` modes and exported functions; independent of P0-3 |
+| P0-4 | P0-3 and P0-6 | containers of Affine `T` use `Option<T>` in the tagged layout; comparators use `FN` |
+| P0-5 | P0-4 | `replace` and `swap` through a `UBAH` view need element places |
+| Workloads, closure | P0-5 | section 5.5 |
+
+The glossary (section 4.1) needs owner approval earlier than in the signed
+order: `TETAP` before the P0-2 card, which introduces `const` and its Malay twin,
+and the rest before the P0-8 card. P0-8 also now follows the first export of
+library names, so any name it changes is checked against P0-2 exports.
+
 ### 8.3 Cards (ESTIMATE, not a commitment)
 
-Capability cards total **24 to 38**, the per-row figures of LEX-00 section 3.
+Capability cards total **25 to 39**: the per-row figures of LEX-00 section 3
+(24 to 38) plus about one card inside P0-4 for array fill.
 `OD-LEX-BC-03` adds about one card inside P0-7. The LEX-D8 card and one to three
 workload and closure cards are outside those rows, so the realistic range is
-about **27 to 43**. Size: S ≤ 200 changed lines, M ≤ 600, L > 600
+about **28 to 44**. Size: S ≤ 200 changed lines, M ≤ 600, L > 600
 (`size-exception`; split where possible).
 
 | Cards | Size | Files (likely) | Frozen items | Tests | Baseline effect |
 |---|---|---|---|---|---|
 | D8 (1) | L | `ast.rs`, `hir/model.rs`, parser, lowering | the seven enums | variant inventory, `cpb3_api_freeze` | `ast` only |
+| P0-2 (4–6) | M–L | `module_loader.rs`, `hir/lowering/{module,generics}.rs`, `parser/declarations.rs` | `Stmt`, `Type`, `ItemAst`, loader types | `module_system_stage0`, `module_dotted_paths` | `ast`, `hir`, `ir` |
+| P0-1 DF-9 (1) | M | `hir/lowering/{matching,generics}.rs`, `semantic_gate/types.rs`, codegen, `lib/core/{option,result}.ldx` | `TypeAst` | 64-bit boundary probes | `ir`, `run`, `check` |
 | P0-8 (2–3) | M | `dict/`, `lexer/lexicon.rs` | `Lexicon`, `TokenKind` | `v2_dictionary_identity`, `nr3_language_catalog` | `tokens`, `check` |
 | P0-7 (3–5) | S–M | lexer, parser, lowering | `Stmt`, `Expr`, `TokenKind` | parser tests, twins, once-only evaluation | `tokens`, `ast`, `check` |
 | P0-1 DF-7 (1–2) | M | `semantic_gate/`, `span.rs`, `dict/` | `DiagnosticCode` | `diag_*` | `check` |
-| P0-2 (4–6) | M–L | `module_loader.rs`, `hir/lowering/{module,generics}.rs`, `parser/declarations.rs` | `Stmt`, `Type`, `ItemAst`, loader types | `module_system_stage0`, `module_dotted_paths` | `ast`, `hir`, `ir` |
-| P0-1 DF-9 (1) | M | `hir/lowering/{matching,generics}.rs`, `semantic_gate/types.rs`, codegen, `lib/core/{option,result}.ldx` | `TypeAst` | 64-bit boundary probes | `ir`, `run`, `check` |
 | P0-3 (4–6) | L | parser, `hir/lowering/{matching,expressions}.rs`, `semantic_gate`, `layout.rs`, `codegen/aggregates.rs` | `Stmt`, `Expr`, `ExprAst`, `StmtAst` | `generic_option_result`, ownership per state | `hir`, `ir`, `check` |
 | P0-6 (2–4) | M | `hir/lowering/callables.rs`, `semantic_gate/callables.rs`, `codegen/calls.rs` | `Type`, `TypeAst`, `ExprAst` | `cpb2_callable_*` | new members only |
-| P0-4 (4–6) | M–L | parser, `generics.rs`, `semantic_gate/{arrays,ownership}.rs`, `layout.rs`, codegen | `Stmt`, `Type` | `generics_core`, `core_array_stage1` | new members only |
+| P0-4 (5–7) | M–L | parser, `generics.rs`, `semantic_gate/{arrays,ownership}.rs`, `layout.rs`, codegen | `Stmt`, `Type` | `generics_core`, `core_array_stage1` | new members only |
 | P0-5 (4–6) | M–L | `parser/type_syntax.rs`, `semantic_gate/{ownership,callables}.rs`, `codegen/abi.rs` | `Type`, `TypeAst` | `m13_*`, `lg001_array_by_value`, one negative per forbidden position | new members only |
 | Workloads, closure (1–3) | M | `tests/`, `examples/`, docs | — | section 5.5 | new members |
 
@@ -881,7 +1099,9 @@ this RFC.
 5. A miss is listed for the owner under `OD-MOD-BC-PERF-PRACTICAL-01`; it is not
    an automatic stop.
 
-The base is measured after LEX-HF-7 merges and before the first LEX-BC card.
+The base is measured on or after `82c64bc` and before the first LEX-BC card. It
+is not measured yet, and neither is the HF-7 copy cost that `OD-LEX-HF7-01`
+section 6 asks for.
 No committed HF-2 performance result was found (PR #231 body included); the
 2026-12-22 review's prototype loops are not a substitute. `e7cea2f` against its
 parent is still to be measured.
@@ -895,6 +1115,55 @@ Accepted by `OD-LEX-00-01` section 3.9; reasons are in LEX-00 section 8.
 | Target workload (rewrite) | `core/ring_buffer` |
 | Archive candidate (owner decides later) | `core/memori`, `core/shard_manifest`, `core/thread`, `core/gate` |
 | Out of scope | `core/file` (FUT-17), `core/sync` (FUT-11), `core/scheduler`, `core/capability`, `core/io_error` (until P0-2/P0-3 exist), `std/net` |
+
+### 8.6 Open defects: card and closing test
+
+A defect is closed when the named test passes on the card's merged head. Test
+cases are new; the files and tools exist.
+
+| Open defect | Card | Closing test |
+|---|---|---|
+| DF-4 generic enums over user types | P0-3 | `tests/generics_core.rs`: `Option` and `Result` over a user struct and a user enum compile, run and return the stored payload |
+| DF-6 non-exhaustive `match` accepted | P0-3 | `tests/lex_hf5_match_once.rs`: a missing variant, an integer match without `_`, an arm after `_` and a repeated arm are each rejected |
+| `match zz` wildcard-only accepts an undefined `zz` | P0-3 | same file: `match zz begin _ => ... end` is rejected; a defined value is still evaluated once |
+| HIR pre-pass sizes of 8 bytes per field (`OD-LEX-HF7-01` section 4) | P0-3 | `tests/lex_hf7_struct_copies.rs`: sizes of nested and array fields equal `LayoutEngine` |
+| DF-7 internal names and `0:0` in diagnostics | P0-1 (DF-7) | `tests/diag_span_coverage.rs`: no `StructLayoutId(`, `Primitive(`, `__ldx_mod_`, debug dump, `0:0` or raw line break, in both languages |
+| DF-9 63-bit `Option`/`Result` payload | P0-1 (DF-9) | `tests/generic_option_result.rs`: the `I64` minimum and maximum and `2^62` round-trip through `Some`, `Ok` and `Err`; `let n: I64 = o` is rejected |
+| Default parameter can be assigned (section 7.2) | none; owner decision | if rejected: negative cases in `tests/m13_pass_modes.rs` for whole, field, element and `INOUT` forwarding |
+| Duplicate parameter names and plain-enum variants accepted (section 6.1) | none; owner decision | if rejected: one negative case each in `tests/diag_span_coverage.rs` |
+
+The last two rows belong to no capability and close only with their own scoped
+authorization.
+
+### 8.7 Card acceptance
+
+Added to the acceptance of each applicable card. It uses `cargo test` and the
+existing compile-and-run test helpers; it adds no tool, dependency, phase or gate.
+
+- **Model:** expected results come from a small independent model written in the
+  Rust test, not from compiler output, and the compiled program must match it.
+- **Boundaries:** the test generates the values: minimum, maximum, zero, one, and
+  one below, at and above each limit of the feature.
+- **Twins:** the English and Malay programs give equal output and exit status,
+  and identical canonical HIR.
+
+| Card | Model | Generated boundaries | Twins |
+|---|---|---|---|
+| LEX-D8 | — | — | — (`ast` records only) |
+| P0-2 | constant expressions | `I64` limits, overflow, zero divisor | yes |
+| DF-9 | payload round trip | full 64-bit `I64` | yes |
+| P0-8 | — | — | yes |
+| P0-7 | compound assignment, `for` | operand limits, empty and reversed ranges | yes |
+| DF-7 | — | — | yes, the same diagnostic identity and span |
+| P0-3 | variant selection and payload | payload limits, every variant | yes |
+| P0-6 | call through a reference equals a direct call | argument limits | yes |
+| P0-4 | container operations, `[v; N]` | index and length limits | yes |
+| P0-5 | sums and scans over views | empty, full and out-of-range sub-ranges | yes |
+| Workloads | each exit workload | its input limits | yes |
+
+"—" means the card changes no run-time result to compare. Comparing optimized
+with unoptimized output is **not available**: `logicodex compile` has no option
+that selects the optimization level. None is proposed.
 
 ## 9. Risks and acceptance
 
@@ -929,6 +1198,16 @@ language adapters are out of scope.
 **Deferred P1:** nested patterns, `match`/`if` expressions, `for x in view`,
 arrays of text (FUT-29), compile-time assertion, static traits.
 
+**Deferred, not a capability:** `SPAWN` in very long loops. The actor context
+(`__ctx_`) is still reserved on the stack on every turn, so such a loop is
+unqualified (`CHANGELOG.md`, LEX-HF-6; `OD-LEX-HF6-NR2-01`). It does not enter
+the eight.
+
+- **Owner:** the repository owner, `adyabd79`.
+- **Trigger:** an exit workload or an accepted program needs `SPAWN` in a loop
+  whose turn count is large or known only at run time, or such a loop is
+  reproduced failing. The owner then decides on a separate scoped fix.
+
 **NOT AUTHORIZED** by this RFC in its proposed state, and by `OD-LEX-BC-02`
 section 7 and `OD-LEX-00-01` section 5: any LEX-BC feature, including small
 syntax; the LEX-D8 enum change; changes to `master-roadmap.md` or `dict/`; moving
@@ -937,7 +1216,7 @@ changes no source, test, dictionary, library, Cargo or workflow file.
 
 **Stop condition.** Work stops after this RFC is submitted. Implementation
 starts only when the owner approves the RFC **and** `current-authority.md` names
-LEX-BC, **and** LEX-HF-7 has merged.
+LEX-BC. The LEX-HF-7 condition is met (`82c64bc`).
 
 ## 11. Crosswalk to D2–D4 and FUT items
 
@@ -1019,17 +1298,27 @@ compile time and code size.
 
 **Deferred or rejected:** section 10.
 
+**Already answered** (`OD-LEX-BC-RFC-R1` section 4): the LEX-D8 list, including
+`MatchPattern` and `ItemAst`, is accepted, with the span check and the expression
+position outcome added here; additive `DiagnosticCode` variants are accepted in
+principle; after DF-9, `Option<I64>`/`Result<I64, I64>` as `SPAWN` arguments are
+rejected with the diagnostic `Option<U64>` gets today; the card estimate is
+accepted as an estimate (now 28 to 44 with array fill).
+
 **Decisions needed**
 
 1. Approve or amend this RFC, including the eight capabilities and the
    D7/D12/AR-1 amendment.
-2. Confirm the LEX-D8 change list (section 6.1), including
-   `#[non_exhaustive]` on `MatchPattern` and `ItemAst` and the field changes.
-3. Approve additive `DiagnosticCode` variants (section 6.4).
-4. Glossary (section 4.1), separately.
-5. `Option<I64>`/`Result<I64, I64>` as `SPAWN` arguments once the scalar ABI is
-   gone (section 7.1). Recommendation: reject with `TypeMismatch`.
-6. Confirm the card estimate reading (24–38 capability cards, about 27–43 total).
+2. Expression positions (section 6.5): confirm the stated limit.
+3. Card order (section 8.2): accept the proposed order, which amends
+   `OD-LEX-00-01` section 4, or keep the signed one. In both, DF-9 precedes P0-3
+   and the records listed in P0-1 change twice.
+4. Assigning a default parameter, or passing it to `INOUT` (section 7.2).
+   Recommendation: reject both.
+5. Duplicate parameter names and duplicate plain-enum variants are accepted on the
+   base (section 6.1). Recommendation: reject, in a separate small fix.
+6. Glossary (section 4.1), separately: `TETAP` before the P0-2 card under the
+   proposed order, the rest before the P0-8 card.
 
 Approval block (left empty until the owner decides):
 
