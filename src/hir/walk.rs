@@ -72,7 +72,7 @@ impl Monomorphizer {
                 self.reject_reserved_name(&name);
                 self.define(&name, expected.or(inferred));
             }
-            Stmt::Print { value, .. } | Stmt::ExprStmt { value } => {
+            Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
                 self.walk_expr(value, None);
             }
             Stmt::Return { value, span } => {
@@ -90,18 +90,21 @@ impl Monomorphizer {
                 self.walk_block(then_branch);
                 self.walk_block(else_branch);
             }
-            Stmt::While { condition, body } => {
+            Stmt::While {
+                condition, body, ..
+            } => {
                 self.walk_expr(condition, None);
                 self.walk_block(body);
             }
-            Stmt::Loop { body } | Stmt::UnsafeBlock { body } | Stmt::HardwareZone { body } => {
-                self.walk_block(body)
-            }
-            Stmt::Block(body) => self.walk_block(body),
+            Stmt::Loop { body, .. }
+            | Stmt::UnsafeBlock { body, .. }
+            | Stmt::HardwareZone { body, .. } => self.walk_block(body),
+            Stmt::Block { body, .. } => self.walk_block(body),
             Stmt::For {
                 variable,
                 iterable,
                 body,
+                ..
             } => {
                 self.walk_expr(iterable, None);
                 self.scopes.push(HashMap::new());
@@ -146,7 +149,7 @@ impl Monomorphizer {
                 self.walk_expr(index, None);
                 self.walk_expr(value, None);
             }
-            Stmt::Match { value, arms } => return self.walk_match(value, arms),
+            Stmt::Match { value, arms, .. } => return self.walk_match(value, arms),
             Stmt::Use { .. }
             | Stmt::HardwareDecl { .. }
             | Stmt::Break { .. }
@@ -181,7 +184,7 @@ impl Monomorphizer {
                 arm.pattern = MatchPattern::Variant {
                     enum_name: enum_name.to_string(),
                     variant: variant.to_string(),
-                    binding,
+                    bindings: binding.into_iter().collect(),
                 };
             }
         }
@@ -197,8 +200,8 @@ impl Monomorphizer {
                         MatchPattern::Variant {
                             enum_name: arm_enum,
                             variant,
-                            binding: None,
-                        } if arm_enum == enum_name => Some(variant.as_str()),
+                            bindings,
+                        } if arm_enum == enum_name && bindings.is_empty() => Some(variant.as_str()),
                         _ => None,
                     })
                     .collect();
@@ -207,7 +210,7 @@ impl Monomorphizer {
                         .iter()
                         .all(|variant| covered.contains(variant.as_str()))
                     && arms.iter().all(|arm| {
-                        matches!(arm.pattern, MatchPattern::Variant { binding: None, .. })
+                        matches!(&arm.pattern, MatchPattern::Variant { bindings, .. } if bindings.is_empty())
                     })
                 {
                     if let Some(last) = arms.last_mut() {
@@ -270,7 +273,7 @@ impl Monomorphizer {
                 MatchPattern::Variant {
                     enum_name,
                     variant,
-                    binding,
+                    bindings,
                 } if enum_name == info.generic => {
                     let Some(index) = variants.iter().position(|v| v.name == variant) else {
                         self.error(
@@ -283,7 +286,7 @@ impl Monomorphizer {
                     covered.insert(index);
                     self.scopes.push(HashMap::new());
                     let mut bound = Vec::new();
-                    match (&binding, &info.payloads[index]) {
+                    match (bindings.first(), &info.payloads[index]) {
                         (Some(name), Some(ty)) => {
                             self.reject_reserved_name(name);
                             self.define(name, Some(ty.clone()));
@@ -343,7 +346,9 @@ impl Monomorphizer {
                 arms: vec![ast::MatchArm {
                     pattern: MatchPattern::Wildcard,
                     body: chain,
+                    span: Span::unknown(),
                 }],
+                span: Span::unknown(),
             }];
         }
         for (condition, body) in conditions.into_iter().rev() {
@@ -443,6 +448,7 @@ impl Monomorphizer {
                     Expr::EnumVariant { enum_name, variant } => {
                         (enum_name, variant, Vec::new(), self.span)
                     }
+
                     _ => unreachable!("matched above"),
                 };
                 if !self.enums.contains_key(&enum_name) {
@@ -700,12 +706,13 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                 return_type,
                 body,
                 span,
+                ..
             } => {
                 mono.reject_builtin_redeclaration(&name, span);
                 mono.fns.insert(
                     name,
                     GenericFnDef {
-                        type_params,
+                        type_params: type_params.into_iter().map(|p| p.name).collect(),
                         params,
                         return_type,
                         body,
@@ -718,6 +725,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                 type_params,
                 variants,
                 span,
+                ..
             } => {
                 if mono.reject_builtin_redeclaration(&name, span) {
                     continue;
@@ -725,7 +733,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                 mono.enums.insert(
                     name,
                     GenericEnumDef {
-                        type_params,
+                        type_params: type_params.into_iter().map(|p| p.name).collect(),
                         variants,
                     },
                 );
@@ -759,9 +767,12 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
                                 .collect(),
                         );
                     }
-                    Stmt::EnumDecl { name, variants } => {
+                    Stmt::EnumDecl { name, variants, .. } => {
                         mono.reject_builtin_redeclaration(name, Span::unknown());
-                        mono.plain_enums.insert(name.clone(), variants.clone());
+                        mono.plain_enums.insert(
+                            name.clone(),
+                            variants.iter().map(|v| v.name.clone()).collect(),
+                        );
                     }
                     _ => {}
                 }
@@ -781,7 +792,16 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
     if mono.io_error_used {
         statements.push(ast::Stmt::EnumDecl {
             name: IO_ERROR.to_string(),
-            variants: IO_ERROR_VARIANTS.iter().map(|v| v.to_string()).collect(),
+            variants: IO_ERROR_VARIANTS
+                .iter()
+                .map(|v| ast::GenericVariant {
+                    name: v.to_string(),
+                    payload: vec![],
+                    span: Span::unknown(),
+                })
+                .collect(),
+            is_public: false,
+            span: Span::unknown(),
         });
     }
     statements.extend(mono.enum_items);

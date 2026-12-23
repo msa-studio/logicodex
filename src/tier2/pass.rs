@@ -357,7 +357,7 @@ fn infer_stmt_gates(stmt: &Stmt, contract: &mut GateContract) {
         Stmt::Print { .. } => {
             contract.require(GateDomain::ui_display());
         }
-        Stmt::ExprStmt { value }
+        Stmt::ExprStmt { value, .. }
         | Stmt::Let { value, .. }
         | Stmt::Return { value, .. }
         | Stmt::Assign { value, .. } => {
@@ -377,7 +377,9 @@ fn infer_stmt_gates(stmt: &Stmt, contract: &mut GateContract) {
                 infer_stmt_gates(s, contract);
             }
         }
-        Stmt::While { condition, body } => {
+        Stmt::While {
+            condition, body, ..
+        } => {
             infer_expr_gates(condition, contract);
             for s in body {
                 infer_stmt_gates(s, contract);
@@ -389,18 +391,20 @@ fn infer_stmt_gates(stmt: &Stmt, contract: &mut GateContract) {
                 infer_stmt_gates(s, contract);
             }
         }
-        Stmt::Loop { body } => {
+        Stmt::Loop { body, .. } => {
             for s in body {
                 infer_stmt_gates(s, contract);
             }
         }
-        Stmt::Block(body) | Stmt::UnsafeBlock { body } | Stmt::HardwareZone { body } => {
+        Stmt::Block { body, .. }
+        | Stmt::UnsafeBlock { body, .. }
+        | Stmt::HardwareZone { body, .. } => {
             contract.require(GateDomain::hw_gpio());
             for s in body {
                 infer_stmt_gates(s, contract);
             }
         }
-        Stmt::Match { value, arms } => {
+        Stmt::Match { value, arms, .. } => {
             infer_expr_gates(value, contract);
             for arm in arms {
                 for s in &arm.body {
@@ -513,7 +517,7 @@ fn collect_callee_names(body: &[Stmt]) -> Vec<String> {
 
 fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
     match stmt {
-        Stmt::ExprStmt { value } | Stmt::Print { value, .. } => {
+        Stmt::ExprStmt { value, .. } | Stmt::Print { value, .. } => {
             collect_callees_in_expr(value, out);
         }
         Stmt::Let { value, .. } => {
@@ -536,7 +540,9 @@ fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
                 collect_callees_in_stmt(s, out);
             }
         }
-        Stmt::While { condition, body } => {
+        Stmt::While {
+            condition, body, ..
+        } => {
             collect_callees_in_expr(condition, out);
             for s in body {
                 collect_callees_in_stmt(s, out);
@@ -548,10 +554,10 @@ fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
                 collect_callees_in_stmt(s, out);
             }
         }
-        Stmt::Loop { body }
-        | Stmt::Block(body)
-        | Stmt::UnsafeBlock { body }
-        | Stmt::HardwareZone { body } => {
+        Stmt::Loop { body, .. }
+        | Stmt::Block { body, .. }
+        | Stmt::UnsafeBlock { body, .. }
+        | Stmt::HardwareZone { body, .. } => {
             for s in body {
                 collect_callees_in_stmt(s, out);
             }
@@ -559,7 +565,7 @@ fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
         Stmt::Assign { value, .. } | Stmt::IndexAssign { value, .. } => {
             collect_callees_in_expr(value, out);
         }
-        Stmt::Match { value, arms } => {
+        Stmt::Match { value, arms, .. } => {
             collect_callees_in_expr(value, out);
             for arm in arms {
                 for s in &arm.body {
@@ -615,7 +621,7 @@ fn collect_callees_in_expr(expr: &Expr, out: &mut Vec<String>) {
 /// Check if a statement contains a call to a specific function name.
 fn stmt_calls_name(stmt: &Stmt, name: &str) -> bool {
     match stmt {
-        Stmt::ExprStmt { value } | Stmt::Print { value, .. } => expr_calls_name(value, name),
+        Stmt::ExprStmt { value, .. } | Stmt::Print { value, .. } => expr_calls_name(value, name),
         Stmt::Let { value, .. } | Stmt::Return { value, .. } | Stmt::Assign { value, .. } => {
             expr_calls_name(value, name)
         }
@@ -629,17 +635,19 @@ fn stmt_calls_name(stmt: &Stmt, name: &str) -> bool {
                 || then_branch.iter().any(|s| stmt_calls_name(s, name))
                 || else_branch.iter().any(|s| stmt_calls_name(s, name))
         }
-        Stmt::While { condition, body }
+        Stmt::While {
+            condition, body, ..
+        }
         | Stmt::For {
             iterable: condition,
             body,
             ..
         } => expr_calls_name(condition, name) || body.iter().any(|s| stmt_calls_name(s, name)),
-        Stmt::Loop { body }
-        | Stmt::Block(body)
-        | Stmt::UnsafeBlock { body }
-        | Stmt::HardwareZone { body } => body.iter().any(|s| stmt_calls_name(s, name)),
-        Stmt::Match { value, arms } => {
+        Stmt::Loop { body, .. }
+        | Stmt::Block { body, .. }
+        | Stmt::UnsafeBlock { body, .. }
+        | Stmt::HardwareZone { body, .. } => body.iter().any(|s| stmt_calls_name(s, name)),
+        Stmt::Match { value, arms, .. } => {
             expr_calls_name(value, name)
                 || arms
                     .iter()
@@ -706,7 +714,7 @@ fn infer_stmt_capabilities(stmt: &Stmt, caps: &mut Capability) {
     match stmt {
         Stmt::Print { .. } => caps.insert(Capability::IO),
         Stmt::HardwareZone { .. } | Stmt::HardwareDecl { .. } => caps.insert(Capability::HARDWARE),
-        Stmt::ExprStmt { value }
+        Stmt::ExprStmt { value, .. }
         | Stmt::Let { value, .. }
         | Stmt::Return { value, .. }
         | Stmt::Assign { value, .. } => {
@@ -726,7 +734,9 @@ fn infer_stmt_capabilities(stmt: &Stmt, caps: &mut Capability) {
                 infer_stmt_capabilities(s, caps);
             }
         }
-        Stmt::While { condition, body }
+        Stmt::While {
+            condition, body, ..
+        }
         | Stmt::For {
             iterable: condition,
             body,
@@ -738,13 +748,13 @@ fn infer_stmt_capabilities(stmt: &Stmt, caps: &mut Capability) {
                 infer_stmt_capabilities(s, caps);
             }
         }
-        Stmt::Loop { body } | Stmt::Block(body) | Stmt::UnsafeBlock { body } => {
+        Stmt::Loop { body, .. } | Stmt::Block { body, .. } | Stmt::UnsafeBlock { body, .. } => {
             caps.insert(Capability::DIVERGING);
             for s in body {
                 infer_stmt_capabilities(s, caps);
             }
         }
-        Stmt::Match { value, arms } => {
+        Stmt::Match { value, arms, .. } => {
             infer_expr_capabilities(value, caps);
             for arm in arms {
                 for s in &arm.body {

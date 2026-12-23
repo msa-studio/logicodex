@@ -79,7 +79,9 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
-                Stmt::StructDecl { name, fields, span } => {
+                Stmt::StructDecl {
+                    name, fields, span, ..
+                } => {
                     functions.push(Spanned {
                         node: ItemAst::Struct(StructDeclAst {
                             name,
@@ -96,14 +98,14 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
-                Stmt::EnumDecl { name, variants } => {
+                Stmt::EnumDecl { name, variants, .. } => {
                     functions.push(Spanned {
                         node: ItemAst::Enum(EnumDeclAst {
                             name: name.clone(),
                             variants: variants
                                 .into_iter()
                                 .map(|v| EnumVariantAst {
-                                    name: v,
+                                    name: v.name,
                                     payload: EnumPayloadAst::Unit,
                                 })
                                 .collect(),

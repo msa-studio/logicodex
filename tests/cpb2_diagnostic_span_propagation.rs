@@ -105,6 +105,7 @@ fn synthetic_hir_control_flow_preserves_unknown_span() {
             name: "value".to_string(),
             ty: Type::I64,
             mode: logicodex::ast::ParamMode::Let,
+            span: Span::unknown(),
         }],
         return_type: None,
         body: vec![Stmt::Break {

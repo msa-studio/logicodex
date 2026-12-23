@@ -208,7 +208,7 @@ impl Monomorphizer {
             let in_payload = def
                 .variants
                 .iter()
-                .any(|v| v.payload.as_ref().is_some_and(has_bad_capacity));
+                .any(|v| v.payload.iter().any(has_bad_capacity));
             if in_payload {
                 bad.push((Span::unknown(), name.clone()));
             }
@@ -488,12 +488,13 @@ impl Monomorphizer {
         );
         let payloads: Vec<Option<ast::Type>> = variants
             .iter()
-            .map(|v| v.payload.as_ref().map(|t| self.resolve_with(t, &bindings)))
+            .map(|v| v.payload.first().map(|t| self.resolve_with(t, &bindings)))
             .collect();
         let mut fields = vec![ast::Param {
             name: "tag".to_string(),
             ty: ast::Type::I64,
             mode: ast::ParamMode::Let,
+            span: Span::unknown(),
         }];
         for (index, payload) in payloads.iter().enumerate() {
             if let Some(ty) = payload {
@@ -501,6 +502,7 @@ impl Monomorphizer {
                     name: payload_field(index),
                     ty: ty.clone(),
                     mode: ast::ParamMode::Let,
+                    span: Span::unknown(),
                 });
             }
         }
@@ -512,6 +514,7 @@ impl Monomorphizer {
             name: name.clone(),
             fields,
             span: Span::unknown(),
+            is_public: false,
         });
         Some(name)
     }
@@ -644,14 +647,14 @@ impl Monomorphizer {
             return None;
         };
         let payload = variants[index].payload.clone();
-        if args.len() != usize::from(payload.is_some()) {
+        if args.len() != payload.len() {
             self.error(
                 DiagnosticCode::TypeMismatch,
                 "hir.generic_variant_payload_arity",
                 &[
                     ("enum_name", enum_name.to_string()),
                     ("variant", variant.to_string()),
-                    ("expected", usize::from(payload.is_some()).to_string()),
+                    ("expected", payload.len().to_string()),
                     ("found", args.len().to_string()),
                 ],
             );
@@ -668,13 +671,13 @@ impl Monomorphizer {
         // The annotation also types the payload, so `Some(None)` and
         // `Ok(Err(..))` resolve their inner constructors.
         let payload_expected = match (&payload, &annotated) {
-            (Some(pattern), Some(type_args)) => {
+            (pattern, Some(type_args)) if !pattern.is_empty() => {
                 let bindings: Bindings = type_params
                     .iter()
                     .cloned()
                     .zip(type_args.iter().cloned())
                     .collect();
-                Some(self.resolve_with(pattern, &bindings))
+                Some(self.resolve_with(&pattern[0], &bindings))
             }
             _ => None,
         };
@@ -690,7 +693,7 @@ impl Monomorphizer {
             Some(type_args) => type_args,
             None => {
                 let mut bindings = Bindings::new();
-                if let (Some(pattern), Some(Some(actual))) = (&payload, arg_types.first()) {
+                if let (Some(pattern), Some(Some(actual))) = (payload.first(), arg_types.first()) {
                     if let Err((parameter, first, second)) =
                         self.unify(pattern, actual, &type_params, &mut bindings)
                     {

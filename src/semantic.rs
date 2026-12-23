@@ -248,13 +248,15 @@ impl Analyzer {
     fn statement(&mut self, stmt: &Stmt) -> Result<(), SemanticError> {
         match stmt {
             Stmt::Use { .. } => Ok(()),
-            Stmt::HardwareZone { body } => {
+            Stmt::HardwareZone { body, .. } => {
                 self.hw_zone_depth += 1;
                 let result = self.scoped_block(body);
                 self.hw_zone_depth -= 1;
                 result
             }
-            Stmt::HardwareDecl { name, ty, address } => {
+            Stmt::HardwareDecl {
+                name, ty, address, ..
+            } => {
                 if self.hardware_regions.contains_key(name) {
                     return Err(SemanticError::DuplicateHardwareRegion(name.clone()));
                 }
@@ -395,7 +397,7 @@ impl Analyzer {
                     }
                 }
             }
-            Stmt::Print { value, .. } | Stmt::ExprStmt { value } => {
+            Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
                 self.expression(value)?;
                 Ok(())
             }
@@ -428,7 +430,9 @@ impl Analyzer {
                 self.scoped_block(then_branch)?;
                 self.scoped_block(else_branch)
             }
-            Stmt::While { condition, body } => {
+            Stmt::While {
+                condition, body, ..
+            } => {
                 let ty = self.expression(condition)?;
                 if ty != Type::Bool {
                     return Err(SemanticError::NonBooleanCondition(ty));
@@ -438,7 +442,7 @@ impl Analyzer {
                 self.loop_depth -= 1;
                 result
             }
-            Stmt::Loop { body } => {
+            Stmt::Loop { body, .. } => {
                 self.loop_depth += 1;
                 let result = self.scoped_block(body);
                 self.loop_depth -= 1;
@@ -496,6 +500,7 @@ impl Analyzer {
                 requires,
                 handler: _,
                 policy,
+                ..
             } => {
                 // Duplicate service name check
                 if self.actor_registry.contains(name) {
@@ -526,7 +531,7 @@ impl Analyzer {
                 // Handler function must exist — deferred ke Pass 2 (tier2)
                 Ok(())
             }
-            Stmt::Match { value, arms } => {
+            Stmt::Match { value, arms, .. } => {
                 let val_ty = self.expression(value)?;
                 if val_ty.is_result() {
                     // Result matching requires Ok + Err exhaustiveness.
@@ -1230,7 +1235,7 @@ impl Analyzer {
             Stmt::Print { .. } => Err(SemanticError::AudioViolationIo {
                 function: func_name.to_string(),
             }),
-            Stmt::ExprStmt { value } => self.verify_audio_expr(func_name, value),
+            Stmt::ExprStmt { value, .. } => self.verify_audio_expr(func_name, value),
             Stmt::Let { value, .. } => self.verify_audio_expr(func_name, value),
             Stmt::If {
                 condition,
@@ -1247,14 +1252,16 @@ impl Analyzer {
                 }
                 Ok(())
             }
-            Stmt::While { condition, body } => {
+            Stmt::While {
+                condition, body, ..
+            } => {
                 self.verify_audio_expr(func_name, condition)?;
                 for s in body {
                     self.verify_audio_stmt(func_name, s)?;
                 }
                 Ok(())
             }
-            Stmt::Loop { body: _ } => {
+            Stmt::Loop { body: _, .. } => {
                 // P6: Unbounded loop detected in audio callback
                 Err(SemanticError::AudioViolationUnboundedLoop)
             }
@@ -1264,19 +1271,19 @@ impl Analyzer {
                 }
                 Ok(())
             }
-            Stmt::Block(stmts) => {
+            Stmt::Block { body: stmts, .. } => {
                 for s in stmts {
                     self.verify_audio_stmt(func_name, s)?;
                 }
                 Ok(())
             }
-            Stmt::HardwareZone { body: stmts } => {
+            Stmt::HardwareZone { body: stmts, .. } => {
                 for s in stmts {
                     self.verify_audio_stmt(func_name, s)?;
                 }
                 Ok(())
             }
-            Stmt::UnsafeBlock { body } => {
+            Stmt::UnsafeBlock { body, .. } => {
                 for s in body {
                     self.verify_audio_stmt(func_name, s)?;
                 }

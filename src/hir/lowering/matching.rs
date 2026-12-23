@@ -226,8 +226,8 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
             ast::MatchPattern::Variant {
                 enum_name,
                 variant,
-                binding: None,
-            } => {
+                bindings,
+            } if bindings.is_empty() => {
                 let pat = ExprAst::EnumVariant { enum_name, variant };
                 conditional.push((eq(value_ast.clone(), pat), mk_body_block(arm.body)));
             }

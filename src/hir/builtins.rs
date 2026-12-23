@@ -26,17 +26,18 @@ pub(super) const IO_ERROR_VARIANTS: [&str; 7] = [
 
 /// A12-1.1: the compiler-provided generic enums, registered before user items.
 pub(super) fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
-    let param = || Some(ast::Type::Named("T".to_string()));
-    let variant = |name: &str, payload: Option<ast::Type>| ast::GenericVariant {
+    let param = || vec![ast::Type::Named("T".to_string())];
+    let variant = |name: &str, payload: Vec<ast::Type>| ast::GenericVariant {
         name: name.to_string(),
         payload,
+        span: Span::unknown(),
     };
     HashMap::from([
         (
             "Option".to_string(),
             GenericEnumDef {
                 type_params: vec!["T".to_string()],
-                variants: vec![variant("Some", param()), variant("None", None)],
+                variants: vec![variant("Some", param()), variant("None", vec![])],
             },
         ),
         (
@@ -45,7 +46,7 @@ pub(super) fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
                 type_params: vec!["T".to_string(), "E".to_string()],
                 variants: vec![
                     variant("Ok", param()),
-                    variant("Err", Some(ast::Type::Named("E".to_string()))),
+                    variant("Err", vec![ast::Type::Named("E".to_string())]),
                 ],
             },
         ),

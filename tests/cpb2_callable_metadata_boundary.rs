@@ -72,6 +72,7 @@ fn main_program() -> Program {
             name: "value".to_string(),
             ty: Type::I64,
             mode: logicodex::ast::ParamMode::Let,
+            span: Span::unknown(),
         }],
         return_type: Some(Type::I64),
         body: vec![Stmt::Return {
@@ -90,6 +91,7 @@ fn module_program() -> Program {
             name: "value".to_string(),
             ty: Type::I64,
             mode: logicodex::ast::ParamMode::Let,
+            span: Span::unknown(),
         }],
         return_type: Some(Type::I64),
         body: vec![Stmt::Return {
@@ -108,6 +110,7 @@ fn invalid_program() -> Program {
         return_type: None,
         body: vec![Stmt::ExprStmt {
             value: Expr::Variable("missing".to_string()),
+            span: Span::unknown(),
         }],
         span: Span::unknown(),
         is_public: false,

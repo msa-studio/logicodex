@@ -7,6 +7,7 @@ pub struct ModuleAst {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ItemAst {
     Function(FunctionAst),
     Struct(StructDeclAst),
@@ -40,6 +41,7 @@ pub struct BlockAst {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum StmtAst {
     Let {
         name: String,
@@ -81,6 +83,7 @@ pub enum StmtAst {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ExprAst {
     Literal(LiteralAst),
     Variable(String),
@@ -196,6 +199,7 @@ pub enum LiteralAst {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TypeAst {
     Named(String),
     Pointer(Box<TypeAst>),

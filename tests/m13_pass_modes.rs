@@ -265,6 +265,7 @@ fn program_with_param(mode: ParamMode) -> Program {
             name: "n".to_string(),
             ty: Type::I64,
             mode,
+            span: Span::unknown(),
         }],
         return_type: Some(Type::I64),
         body: vec![Stmt::Return {
