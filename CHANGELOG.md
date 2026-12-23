@@ -1,6 +1,10 @@
 - Stage B formal closure (2026-12-16, owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01`). Archived HambaAdy D19 final audit (`TA-01`..`TA-06` satisfied; MEM-B, CPB-3 and Stage B Technical PASS; zero open technical findings), recorded owner acceptance, closed MEM-B/PR-29 and CPB-3/PR-30 in sequence, and preserved accepted limitations/deferrals. MOD-BC is the next milestone after post-merge integrity and CI verification; no release is claimed.
 ## Unreleased
 
+### Documentation
+
+- LEX-BC RFC drafted for owner review (`docs/architecture/rfc-lex-bc.md`), with the LEX-00 inventory and `OD-LEX-BC-03` under `docs/governance/`. Proposed only: it is not approved, LEX-BC is not active and no implementation is authorized.
+
 ### Breaking changes
 
 - MOD-LV2 (`OD-MOD-BC-LV2-RETIREMENT-01`) removes the remaining release-tagged CLI spellings; the compiler has one engine. Removed `--pipeline` argument of `compile` and `check` (values `v1.30`, `v1.21`, `V130`, `V121`, `130`, `121`): drop the flag; there is no replacement. Removed `impl FromStr for CompilerPipeline` (`"v1.30".parse::<CompilerPipeline>()`): use `CompilerPipeline::Hir` or `CompilerPipeline::default()`. Hidden command `v130-check` renamed to `self-check`. Catalog key `parser.unrecognized_pipeline` is retired (class `retired`, kept in the frozen catalog).
