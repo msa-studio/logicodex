@@ -212,6 +212,21 @@ impl Parser {
         // User-defined named type (struct/enum) — any bare identifier.
         if self.check(TokenKind::Identifier) {
             let name = self.advance().lexeme.clone();
+            if self.check(TokenKind::Dot) {
+                let mut segments = vec![name];
+                while self.matches(TokenKind::Dot) {
+                    segments.push(
+                        self.consume(TokenKind::Identifier, "type name after '.'")?
+                            .lexeme
+                            .clone(),
+                    );
+                }
+                let name = segments.pop().unwrap_or_default();
+                return Ok(Type::Qualified {
+                    module: segments.join("."),
+                    name,
+                });
+            }
             if self.matches(TokenKind::Less) {
                 let mut args = vec![self.parse_type()?];
                 while self.matches(TokenKind::Comma) {

@@ -1,4 +1,5 @@
 //! Module graph lowering: lowers every loaded module on one LoweringContext and merges the artifacts. Orchestration only; per-module rules belong in module.rs.
+use super::names;
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
 use crate::module_loader::ModuleGraph;
@@ -30,7 +31,39 @@ impl<'a> LoweringContext<'a> {
         let mut callable_signatures = std::collections::HashMap::new();
         let mut builtin_provenance = std::collections::HashMap::new();
         let mut tests = Vec::new();
-        for module in graph.modules {
+        self.symbols.graph_modules = graph
+            .modules
+            .iter()
+            .filter(|m| !m.name.is_empty())
+            .map(|m| m.name.clone())
+            .collect();
+        let graph_types: names::GraphTypes = graph
+            .modules
+            .iter()
+            .filter(|m| !m.name.is_empty())
+            .map(|m| (m.name.clone(), names::declared_types(&m.program)))
+            .collect();
+        for mut module in graph.modules {
+            // A module may name another module only if it imports it itself.
+            let imports: std::collections::HashSet<String> =
+                crate::module_loader::imports_of(&module.program)
+                    .into_iter()
+                    .collect();
+            let diagnostics = names::resolve_names(
+                &module.name,
+                &mut module.program,
+                &imports,
+                &graph_types,
+                &self.symbols.graph_modules,
+            );
+            self.symbols.file_imports = Some(imports);
+            if !diagnostics.is_empty() {
+                self.symbols.file_imports = None;
+                return Err(GraphLoweringError::Diagnostics {
+                    module: module.name,
+                    diagnostics,
+                });
+            }
             let lowered = if module.name.is_empty() {
                 // Root: keep the main-wrap so top-level statements run.
                 self.lower_program_with_tests(module.program, selection)
@@ -38,9 +71,12 @@ impl<'a> LoweringContext<'a> {
                 // Imported module: function-only, mangled, no main-wrap.
                 self.lower_module_program_with_metadata(&module.name, module.program)
             }
-            .map_err(|diagnostics| GraphLoweringError::Diagnostics {
-                module: module.name.clone(),
-                diagnostics,
+            .map_err(|diagnostics| {
+                self.symbols.file_imports = None;
+                GraphLoweringError::Diagnostics {
+                    module: module.name.clone(),
+                    diagnostics,
+                }
             })?;
             merged.extend(lowered.module.items);
             // Only the root module's tests are executable (A23-2).
@@ -66,6 +102,7 @@ impl<'a> LoweringContext<'a> {
                 }
             }
         }
+        self.symbols.file_imports = None;
         Ok(LoweredModule {
             module: HirModule { items: merged },
             callable_signatures,

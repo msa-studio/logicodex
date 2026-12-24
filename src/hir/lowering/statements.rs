@@ -196,6 +196,9 @@ pub(in crate::hir) fn unsupported_form_diagnostics(
     let mut out = Vec::new();
     let enums = Enums::of(stmts, imported);
     for stmt in stmts {
+        if imported && matches!(stmt, ast::Stmt::TestFunction { .. }) {
+            continue;
+        }
         check_stmt(stmt, &enums, Span::unknown(), false, &mut out);
     }
     out
@@ -313,11 +316,42 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
         | Type::Bool
         | Type::String
         | Type::OwnedText { .. }
-        | Type::Named(_) => None,
+        | Type::Named(_)
+        | Type::Qualified { .. } => None,
     }
 }
 
+/// A `module.Name` type that no graph resolution replaced.
+fn unresolved_qualified(ty: &ast::Type) -> Option<(&str, &str)> {
+    use ast::Type;
+    match ty {
+        Type::Qualified { module, name } => Some((module, name)),
+        Type::Pointer(inner) => unresolved_qualified(inner),
+        Type::Array { element, .. } => unresolved_qualified(element),
+        Type::Option { some } => unresolved_qualified(some),
+        Type::Result { ok, err } => unresolved_qualified(ok).or_else(|| unresolved_qualified(err)),
+        Type::Generic { args, .. } => args.iter().find_map(unresolved_qualified),
+        _ => None,
+    }
+}
+
+fn qualified_not_found(module: &str, type_name: &str, span: Span, out: &mut Vec<Diagnostic>) {
+    out.push(catalog_diagnostic(
+        DiagnosticCode::UnknownType,
+        span,
+        "hir.qualified_type_not_found",
+        &[
+            ("module", module.to_string()),
+            ("type_name", type_name.to_string()),
+        ],
+    ));
+}
+
 fn check_type(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
+    if let Some((module, name)) = unresolved_qualified(ty) {
+        qualified_not_found(module, name, span, out);
+        return;
+    }
     if let Some(name) = unsupported_type(ty) {
         out.push(catalog_diagnostic(
             DiagnosticCode::UnsupportedConstruct,

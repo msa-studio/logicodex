@@ -199,23 +199,20 @@ fn ca_public_calls_private_same_module() {
     );
 }
 
-// ---- Stage 0 scope honesty: a struct in a module is rejected, not silent ----
+// ---- Stage 1 scope: a struct in an imported module is accepted ---------------
 #[test]
-fn scope_struct_in_module_rejected() {
+fn scope_struct_in_module_is_accepted() {
     let p = Project::new("struct");
-    // Non-public struct: parser accepts the decl, lowering rejects it with the
-    // Stage-0 function-only diagnostic (the public-struct case is rejected even
-    // earlier, at the parser).
     p.file(
         "shapes.ldx",
-        "struct Point begin x: I64; end\nfunction helper() -> I64 begin\n    return 1;\nend\n",
+        "struct Point begin x: I64; end\npublic function helper() -> I64 begin\n    return 1;\nend\n",
     );
     let root = p.file("main.ldx", "import shapes;\nPAPAR shapes.helper();\n");
-    let (code, out) = p.check(&root);
-    assert_ne!(code, 0, "struct in a module must fail in Stage 0");
-    assert!(
-        out.contains("Stage 0") || out.contains("not supported") || out.contains("tidak disokong"),
-        "diagnostic names the Stage 0 limitation; got:\n{out}"
+    let (_code, out) = p.compile_and_run(&root);
+    assert_eq!(
+        out.trim(),
+        "1",
+        "struct-bearing imported module remains executable"
     );
 }
 

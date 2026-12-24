@@ -22,11 +22,14 @@ impl Parser {
     }
 
     pub(super) fn declaration_or_statement(&mut self) -> Result<Stmt, ParseError> {
-        // `public` marks the following function as exported. Struct and enum
+        // `public` marks the following function or struct as exported. Enum
         // declarations remain private-only syntax at this stage.
         if self.matches(TokenKind::Public) {
             if self.matches(TokenKind::Fn) {
                 return self.function_definition(true);
+            }
+            if self.check(TokenKind::Struct) {
+                return self.struct_declaration(true);
             }
             let tok = self.peek();
             return Err(ParseError::Expected {
@@ -52,7 +55,7 @@ impl Parser {
             return self.function_definition(false);
         }
         if self.check(TokenKind::Struct) {
-            return self.struct_declaration();
+            return self.struct_declaration(false);
         }
         if self.check(TokenKind::Enum) {
             return self.enum_declaration();
@@ -66,7 +69,7 @@ impl Parser {
         self.statement()
     }
 
-    fn struct_declaration(&mut self) -> Result<Stmt, ParseError> {
+    fn struct_declaration(&mut self, is_public: bool) -> Result<Stmt, ParseError> {
         let start = self.advance().clone(); // consume 'struct'
         let name = self
             .consume(TokenKind::Identifier, "struct name")?
@@ -97,7 +100,7 @@ impl Parser {
             name,
             fields,
             span: Self::span_between(&start, &end),
-            is_public: false,
+            is_public,
         })
     }
 

@@ -23,6 +23,13 @@ pub struct SymbolTable {
     /// matching item and is cleared afterwards; it is never a standing
     /// name-based exemption.
     pub(super) generated_callables: std::collections::HashSet<String>,
+    /// Modules named by `import` in the file being lowered; `None` outside
+    /// graph lowering, where no import rule applies.
+    pub(super) file_imports: Option<std::collections::HashSet<String>>,
+    /// Every module of the loaded graph (root is not listed).
+    pub(super) graph_modules: std::collections::HashSet<String>,
+    /// Generated function name -> (module, item) that first defined it.
+    pub(super) generated_names: HashMap<String, (String, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

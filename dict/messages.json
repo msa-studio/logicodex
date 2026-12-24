@@ -8,6 +8,21 @@
       ],
       "class": "U"
     },
+    "hir.generated_name_collision": {
+      "en": "Error: `{first}` and `{second}` produce the same internal name; rename one of them",
+      "params": [
+        "first",
+        "second"
+      ],
+      "class": "U"
+    },
+    "hir.module_not_imported": {
+      "en": "Error: Module `{module}` is not imported in this file; add `import {module};`",
+      "params": [
+        "module"
+      ],
+      "class": "U"
+    },
     "hir.generic_capacity_parameter": {
       "en": "Error: Text capacity `STR[...]` in generic declaration `{generic}` must be a literal; capacity parameters are not supported",
       "params": [
@@ -767,9 +782,25 @@
       "class": "U"
     },
     "hir.module_unsupported_construct": {
-      "en": "module `{module_name}` contains a construct not supported in Stage 0 (modules currently support only `function` definitions; cross-module struct/enum/extern/actor is not built yet)",
+      "en": "module `{module_name}` contains a construct not supported yet (modules currently support only `function`, `struct` definitions; `enum`, generic, extern and actor declarations in a module are not built yet)",
       "params": [
         "module_name"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_type_private": {
+      "en": "Error: Type `{module}.{type_name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
+      "params": [
+        "module",
+        "type_name"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_type_not_found": {
+      "en": "Error: Type `{module}.{type_name}` was not found",
+      "params": [
+        "module",
+        "type_name"
       ],
       "class": "U"
     },

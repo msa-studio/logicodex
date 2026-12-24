@@ -37,7 +37,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 38] = [
+const ALL: [DiagnosticCode; 39] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -76,6 +76,7 @@ const ALL: [DiagnosticCode; 38] = [
     DiagnosticCode::RuntimeFailureUnavailableOnTarget,
     DiagnosticCode::IntegerDivideByZero,
     DiagnosticCode::ShiftCountNegative,
+    DiagnosticCode::PrivateItemAccess,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -118,7 +119,8 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::UnsupportedConstruct
         | D::RuntimeFailureUnavailableOnTarget
         | D::IntegerDivideByZero
-        | D::ShiftCountNegative => ALL.len(),
+        | D::ShiftCountNegative
+        | D::PrivateItemAccess => ALL.len(),
     }
 }
 
@@ -135,7 +137,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 38);
+    assert_eq!(exhaustive_guard(ALL[0]), 39);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -626,6 +628,26 @@ fn source_literal_out_of_range() {
     check_rejects(
         &main_fn("    let x: U8 = 256u8;\n    return 0;"),
         DiagnosticCode::LiteralOutOfRange,
+    );
+}
+
+#[test]
+fn source_private_item_access() {
+    let dir = scratch("PrivateItemAccess");
+    fs::write(
+        dir.join("a.ldx"),
+        "function f() -> I64 begin\n    return 7;\nend\n",
+    )
+    .expect("write module");
+    let path = dir.join("main.ldx");
+    fs::write(&path, "import a;\nPAPAR a.f();\n").expect("write source");
+    let text = render(&cli(&dir, &["check"], &path));
+    let _ = fs::remove_dir_all(&dir);
+    let distinct: BTreeSet<String> = codes_in(&text).into_iter().collect();
+    assert_eq!(
+        distinct,
+        BTreeSet::from(["PrivateItemAccess".to_string()]),
+        "{text}"
     );
 }
 

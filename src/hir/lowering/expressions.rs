@@ -224,7 +224,30 @@ impl<'a> LoweringContext<'a> {
         // resolve_unqualified_callable, which is for the contextual
         // same-module case plain Call uses.
         let mangled = crate::module_loader::mangle_symbol(&module, &function);
-        let callee_id = self.symbols.lookup_callable(&mangled).unwrap_or_else(|| {
+        let looked_up = self.symbols.lookup_callable(&mangled);
+        let not_imported = self
+            .symbols
+            .file_imports
+            .as_ref()
+            .is_some_and(|imports| !imports.contains(&module))
+            && (looked_up.is_some() || self.symbols.graph_modules.contains(&module));
+        if not_imported {
+            self.push_lowering_diagnostic(
+                DiagnosticCode::UnknownName,
+                span,
+                "hir.module_not_imported",
+                &[("module", module.to_string())],
+            );
+            return HirExpr {
+                kind: HirExprKind::Call {
+                    callee: CallableId(u32::MAX),
+                    args: lowered_args,
+                },
+                ty: unknown_ref(self.types),
+                span,
+            };
+        }
+        let callee_id = looked_up.unwrap_or_else(|| {
             self.push_lowering_diagnostic(
                 DiagnosticCode::UnknownFunction,
                 span,
@@ -242,7 +265,8 @@ impl<'a> LoweringContext<'a> {
         // non-public target is denied with a clear bilingual error
         // rather than silently allowed.
         if callee_id != CallableId(u32::MAX) && !self.symbols.is_public_callable(&mangled) {
-            self.push_lowering_error(
+            self.push_lowering_diagnostic(
+                DiagnosticCode::PrivateItemAccess,
                 span,
                 "hir.qualified_function_private",
                 &[

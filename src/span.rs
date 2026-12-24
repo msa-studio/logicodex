@@ -255,6 +255,9 @@ pub enum DiagnosticCode {
     IntegerDivideByZero,
     /// LEX-HF-2 S-4: runtime shift by a negative count.
     ShiftCountNegative,
+    /// LEX-BC P0-2 (`OD-LEX-BC-P02-02` section 6): an item of another module
+    /// is named from outside although it is not declared `public`.
+    PrivateItemAccess,
 }
 
 impl DiagnosticCode {
