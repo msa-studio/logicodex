@@ -990,6 +990,7 @@ pub fn run_native_tests(
             }
             ast::Stmt::Function { .. }
             | ast::Stmt::GenericFunction { .. }
+            | ast::Stmt::Const { .. }
             | ast::Stmt::TestFunction { .. }
             | ast::Stmt::Use { .. }
             | ast::Stmt::StructDecl { .. }

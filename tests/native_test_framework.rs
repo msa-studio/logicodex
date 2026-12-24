@@ -579,16 +579,11 @@ fn non_hosted_targets_are_rejected() {
 }
 
 #[test]
-fn const_is_rejected_as_a_test_file_top_level_statement() {
+fn top_level_const_is_allowed_in_a_test_file() {
     let ran = run_test_cmd(
-        "const N: I64 = 4;\n\
-         test function t() -> I64 begin return N; end\n",
+        "const N: I64 = 3;\n\
+         test function t() -> I64 begin return N - 3; end\n",
     );
-    assert_eq!(ran.code, Some(1), "{}", ran.text);
-    assert!(
-        ran.text
-            .contains("a test file may contain only declarations and `test function` items"),
-        "{}",
-        ran.text
-    );
+    assert_eq!(ran.code, Some(0), "{}", ran.text);
+    assert!(ran.stdout.contains("PASS t"), "{}", ran.text);
 }
