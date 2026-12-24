@@ -6335,7 +6335,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 957,
+   "line": 962,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
