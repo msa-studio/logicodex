@@ -43,6 +43,18 @@ impl Parser {
         Ok(())
     }
 
+    fn type_arguments(&mut self) -> Result<Option<Vec<Type>>, ParseError> {
+        if !self.matches(TokenKind::Less) {
+            return Ok(None);
+        }
+        let mut args = vec![self.parse_type()?];
+        while self.matches(TokenKind::Comma) {
+            args.push(self.parse_type()?);
+        }
+        self.consume_type_close("'>' after type arguments")?;
+        Ok(Some(args))
+    }
+
     pub(super) fn parse_type(&mut self) -> Result<Type, ParseError> {
         if self.matches(TokenKind::TypeI32) {
             return Ok(Type::I32);
@@ -222,20 +234,16 @@ impl Parser {
                     );
                 }
                 let name = segments.pop().unwrap_or_default();
-                return Ok(Type::Qualified {
-                    module: segments.join("."),
-                    name,
+                let module = segments.join(".");
+                return Ok(match self.type_arguments()? {
+                    Some(args) => Type::QualifiedGeneric { module, name, args },
+                    None => Type::Qualified { module, name },
                 });
             }
-            if self.matches(TokenKind::Less) {
-                let mut args = vec![self.parse_type()?];
-                while self.matches(TokenKind::Comma) {
-                    args.push(self.parse_type()?);
-                }
-                self.consume_type_close("'>' after type arguments")?;
-                return Ok(Type::Generic { name, args });
-            }
-            return Ok(Type::Named(name));
+            return Ok(match self.type_arguments()? {
+                Some(args) => Type::Generic { name, args },
+                None => Type::Named(name),
+            });
         }
         let t = self.peek();
         Err(ParseError::Expected {

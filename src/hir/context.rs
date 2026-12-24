@@ -24,7 +24,7 @@ impl<'a> LoweringContext<'a> {
     /// Used at definition sites and for same-module unqualified call resolution
     /// so the two always agree.
     pub(super) fn module_fn_name(&self, name: &str) -> String {
-        crate::module_loader::mangle_symbol(&self.current_module, name)
+        crate::hir::lowering::generics::defined_name(&self.current_module, name)
     }
 
     /// Resolve an unqualified call target by name. Inside a non-root module, a

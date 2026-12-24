@@ -477,6 +477,7 @@ impl Parser {
     /// Ketuk 2: `Ok(value)`, `Err(value)`, `Some(value)` and `None`.
     /// Returns `None` without consuming anything when no such token starts here.
     fn result_option_expr(&mut self) -> Option<Result<Expr, ParseError>> {
+        self.skip_result_path();
         if self.matches(TokenKind::Ok) {
             return Some(self.ok_expr());
         }

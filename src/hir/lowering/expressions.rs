@@ -902,8 +902,7 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
                 expr: Box::new(lower_expr_ast(*operand)),
             }
         }
-        // Plain-enum payloads are rejected before lowering. Open: a generic
-        // enum value in an imported module still reaches the `Unit` arm.
+        // Plain-enum payloads are rejected before lowering.
         ast::Expr::EnumConstruct {
             enum_name,
             variant,

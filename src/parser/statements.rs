@@ -305,6 +305,7 @@ impl Parser {
 
     fn match_arm(&mut self) -> Result<MatchArm, ParseError> {
         let start = self.peek().clone();
+        self.skip_result_path();
         let pattern = if self.matches(TokenKind::Ok) {
             self.consume(TokenKind::LeftParen, "'(' after 'Ok'")?;
             let binding = self

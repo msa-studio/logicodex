@@ -42,6 +42,7 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) plain_enums: HashMap<String, Vec<String>>,
     /// The built-in `IoError` is emitted only when the program names it.
     pub(in crate::hir) io_error_used: bool,
+    pub(in crate::hir) io_error_emitted: bool,
     /// Set while walking a direct argument of a module-qualified call, whose
     /// parameter types the monomorphizer cannot see: an untyped `None` then
     /// keeps its scalar-ABI form for `semantic_gate` to check, as before PR-12.
@@ -70,6 +71,21 @@ pub(in crate::hir) fn is_scalar_abi_option(some: &ast::Type) -> bool {
 
 fn is_scalar_abi_result(ok: &ast::Type, err: &ast::Type) -> bool {
     matches!((ok, err), (ast::Type::I64, ast::Type::I64))
+}
+
+/// A generic instance of an imported module: a generated name with type
+/// arguments, which source text cannot spell.
+pub(in crate::hir) fn is_instance_symbol(name: &str) -> bool {
+    crate::module_loader::is_reserved_symbol(name) && name.contains('<')
+}
+
+/// The name an item of `module` is defined under. A generic instance already
+/// carries its defining module's name.
+pub(in crate::hir) fn defined_name(module: &str, name: &str) -> String {
+    if is_instance_symbol(name) {
+        return name.to_string();
+    }
+    crate::module_loader::mangle_symbol(module, name)
 }
 
 fn instance_name(generic: &str, args: &[ast::Type]) -> String {
@@ -304,7 +320,7 @@ impl Monomorphizer {
         if name == "file_exists" {
             return Some(ast::Type::Bool);
         }
-        if self.imported || !IO_RESULT_INTRINSICS.contains(&name) {
+        if !IO_RESULT_INTRINSICS.contains(&name) {
             return None;
         }
         self.io_error_used = true;
@@ -536,6 +552,9 @@ impl Monomorphizer {
                 def.span,
             )
         };
+        // A body of an imported generic keeps that module's checks.
+        let imported = self.imported;
+        self.imported = crate::module_loader::is_reserved_symbol(generic);
         self.subst = bindings;
         self.span = span;
         let mut params = params;
@@ -551,6 +570,7 @@ impl Monomorphizer {
         self.scopes = vec![scope];
         self.return_type = return_type.clone();
         self.walk_stmts(&mut body);
+        self.imported = imported;
         self.scopes = vec![HashMap::new()];
         self.return_type = None;
         self.subst = HashMap::new();

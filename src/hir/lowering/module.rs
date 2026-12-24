@@ -1,6 +1,8 @@
 //! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
 use super::expressions::{i64_ref, retype_block_returns, unit_ref};
-use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic, Monomorphizer};
+use super::generics::{
+    catalog_diagnostic, is_instance_symbol, reserved_prefix_diagnostic, Monomorphizer,
+};
 use super::statements::{
     ast_stmt_span, channel_message_type_diagnostics, lower_spanned_stmt, lower_stmt_ast,
     unlowered_form, unsupported_form_diagnostics,
@@ -44,7 +46,8 @@ impl<'a> LoweringContext<'a> {
         mono: &mut Monomorphizer,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = pre_lowering_diagnostics(&program.statements, false, "");
+        let known = mono.enums.keys().cloned().collect();
+        let unsupported = pre_lowering_diagnostics(&program.statements, false, "", known);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
@@ -331,11 +334,16 @@ impl<'a> LoweringContext<'a> {
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
         let prefix = crate::module_loader::mangle_symbol(module_name, "");
-        let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix);
+        let known = mono
+            .as_ref()
+            .map(|mono| mono.enums.keys().cloned().collect())
+            .unwrap_or_default();
+        let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix, known);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
         if let Some(mono) = mono {
+            self.claim_generic_names(module_name, &program)?;
             program = mono.file(module_name, program)?;
         }
         self.register_builtin_callables();
@@ -444,6 +452,7 @@ impl<'a> LoweringContext<'a> {
                     // symbol in the mangling namespace, which is what keeps a
                     // user name and a mangled module name from ever colliding.
                     if crate::module_loader::is_reserved_symbol(&function.name)
+                        && !is_instance_symbol(&function.name)
                         && !self.symbols.take_generated_callable(&function.name)
                     {
                         self.diagnostics
@@ -674,6 +683,28 @@ impl<'a> LoweringContext<'a> {
             builtin_provenance,
             tests: Vec::new(),
         })
+    }
+
+    /// Generic declarations never reach the item pre-pass, so their generated
+    /// names are claimed here, before the shared monomorphizer merges them.
+    fn claim_generic_names(
+        &mut self,
+        module_name: &str,
+        program: &ast::Program,
+    ) -> Result<(), Vec<Diagnostic>> {
+        let previous = std::mem::replace(&mut self.current_module, module_name.to_string());
+        for stmt in &program.statements {
+            if let ast::Stmt::GenericFunction { name, span, .. }
+            | ast::Stmt::GenericEnumDecl { name, span, .. } = stmt
+            {
+                self.claim_type_name(name, *span);
+            }
+        }
+        self.current_module = previous;
+        match self.diagnostics.is_empty() {
+            true => Ok(()),
+            false => Err(std::mem::take(&mut self.diagnostics)),
+        }
     }
 
     /// An imported struct or enum already carries its generated name.
@@ -1011,7 +1042,9 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::Channel { .. } => TypeAst::Named("i64".to_string()),
         // Monomorphization replaces every generic application; one that
         // survives names no declared generic, so it stays an unknown type.
-        generic @ ast::Type::Generic { .. } => TypeAst::Named(generic.to_string()),
+        generic @ (ast::Type::Generic { .. } | ast::Type::QualifiedGeneric { .. }) => {
+            TypeAst::Named(generic.to_string())
+        }
         ast::Type::Slice { .. } | ast::Type::Buffer { .. } | ast::Type::Opaque { .. } => {
             unlowered_form("unsupported type")
         }
@@ -1068,8 +1101,9 @@ fn pre_lowering_diagnostics(
     statements: &[ast::Stmt],
     imported: bool,
     prefix: &str,
+    known_generics: std::collections::HashSet<String>,
 ) -> Vec<Diagnostic> {
-    let unsupported = unsupported_form_diagnostics(statements, imported);
+    let unsupported = unsupported_form_diagnostics(statements, imported, known_generics);
     if !unsupported.is_empty() {
         return unsupported;
     }
@@ -1112,6 +1146,7 @@ fn duplicate_diagnostics(
                 span,
                 ..
             } => {
+                let name = name.strip_prefix(prefix).unwrap_or(name);
                 repeated(type_params.iter().map(|p| (&p.name, p.span)), &mut found);
                 repeated_params(params, &mut found);
                 let decl = CallableDecl::Generic;
@@ -1158,7 +1193,8 @@ fn duplicate_diagnostics(
                 span,
                 ..
             } => {
-                if !types.insert(name.as_str()) {
+                let name = name.strip_prefix(prefix).unwrap_or(name);
+                if !types.insert(name) {
                     found.push(duplicate_diagnostic(name, *span));
                 }
                 repeated(type_params.iter().map(|p| (&p.name, p.span)), &mut found);

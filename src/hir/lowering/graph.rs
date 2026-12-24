@@ -1,6 +1,7 @@
 //! Module graph lowering: lowers every loaded module on one LoweringContext and merges the artifacts. Orchestration only; per-module rules belong in module.rs.
 use super::generics::Monomorphizer;
 use super::names;
+use crate::hir::builtins::IO_RESULT_INTRINSICS;
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
 use crate::module_loader::ModuleGraph;
@@ -41,7 +42,6 @@ impl<'a> LoweringContext<'a> {
         let graph_types: names::GraphTypes = graph
             .modules
             .iter()
-            .filter(|m| !m.name.is_empty())
             .map(|m| (m.name.clone(), names::declared_types(&m.program)))
             .collect();
         let mut mono = Monomorphizer::new();
@@ -87,7 +87,11 @@ impl<'a> LoweringContext<'a> {
             }
             for (callable, signature) in lowered.callable_signatures {
                 if let Some(previous) = callable_signatures.insert(callable, signature.clone()) {
-                    if previous != signature {
+                    // Snapshots are cumulative: an I/O intrinsic keeps a
+                    // placeholder until a file interns its `Result` instance.
+                    let io = signature.kind == HirCallableKind::Builtin
+                        && IO_RESULT_INTRINSICS.contains(&signature.name.as_str());
+                    if previous != signature && !io {
                         return Err(GraphLoweringError::Internal(format!(
                             "HIR lowering failed: conflicting frozen callable metadata for {callable:?}"
                         )));

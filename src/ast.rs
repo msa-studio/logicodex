@@ -559,6 +559,12 @@ pub enum Type {
         module: String,
         name: String,
     },
+    /// Generic type application of another module: `module.Name<A>`.
+    QualifiedGeneric {
+        module: String,
+        name: String,
+        args: Vec<Type>,
+    },
 }
 
 impl Type {
@@ -677,6 +683,17 @@ impl fmt::Display for BinaryOp {
     }
 }
 
+fn write_application(f: &mut fmt::Formatter<'_>, name: &str, args: &[Type]) -> fmt::Result {
+    write!(f, "{name}<")?;
+    for (index, arg) in args.iter().enumerate() {
+        if index > 0 {
+            write!(f, ",")?;
+        }
+        write!(f, "{arg}")?;
+    }
+    write!(f, ">")
+}
+
 impl fmt::Display for Type {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -702,15 +719,10 @@ impl fmt::Display for Type {
             Type::Opaque { name } => write!(f, "{name}"),
             Type::Named(name) => write!(f, "{name}"),
             Type::Qualified { module, name } => write!(f, "{module}.{name}"),
-            Type::Generic { name, args } => {
-                write!(f, "{name}<")?;
-                for (index, arg) in args.iter().enumerate() {
-                    if index > 0 {
-                        write!(f, ",")?;
-                    }
-                    write!(f, "{arg}")?;
-                }
-                write!(f, ">")
+            Type::Generic { name, args } => write_application(f, name, args),
+            Type::QualifiedGeneric { module, name, args } => {
+                write!(f, "{module}.")?;
+                write_application(f, name, args)
             }
             Type::Channel {
                 from,

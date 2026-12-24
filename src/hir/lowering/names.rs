@@ -1,24 +1,40 @@
 //! Module-graph name resolution on the AST: replaces `module.Type` forms with the defining module's generated names and checks imports, privacy and public signatures. Runs before lowering; it decides no type rule.
 use super::generics::catalog_diagnostic;
-use crate::ast::{Expr, MatchPattern, Param, Program, Stmt, Type};
+use crate::ast::{Expr, GenericParam, GenericVariant, MatchPattern, Param, Program, Stmt, Type};
 use crate::module_loader::mangle_symbol;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::{HashMap, HashSet};
 
-/// A struct or plain enum of one module. A struct has no `variants`.
+/// A struct or enum of one module. A struct has no `variants`.
 pub(in crate::hir) struct TypeDecl {
     is_public: bool,
-    variants: Option<Vec<String>>,
+    /// Each variant with its payload count; a plain enum variant holds none.
+    variants: Option<Vec<(String, usize)>>,
 }
 
-pub(in crate::hir) type ModuleTypes = HashMap<String, TypeDecl>;
+/// A function of one module.
+struct FnDecl {
+    is_public: bool,
+    generic: bool,
+}
 
-/// Every struct and plain enum of the loaded graph, by module name.
-pub(in crate::hir) type GraphTypes = HashMap<String, ModuleTypes>;
+#[derive(Default)]
+pub(in crate::hir) struct ModuleDecls {
+    types: HashMap<String, TypeDecl>,
+    fns: HashMap<String, FnDecl>,
+}
 
-/// The struct and plain enum declarations of one program.
-pub(in crate::hir) fn declared_types(program: &Program) -> ModuleTypes {
-    let mut types = ModuleTypes::new();
+/// The declarations of every file of the loaded graph; the root's name is empty.
+pub(in crate::hir) type GraphTypes = HashMap<String, ModuleDecls>;
+
+/// The type and function declarations of one program.
+pub(in crate::hir) fn declared_types(program: &Program) -> ModuleDecls {
+    let mut decls = ModuleDecls::default();
+    let variants_of = |variants: &[GenericVariant], generic: bool| {
+        let arity = |v: &GenericVariant| if generic { v.payload.len() } else { 0 };
+        let pairs = variants.iter().map(|v| (v.name.clone(), arity(v)));
+        Some(pairs.collect::<Vec<_>>())
+    };
     for stmt in &program.statements {
         let (name, is_public, variants) = match stmt {
             Stmt::StructDecl {
@@ -29,9 +45,35 @@ pub(in crate::hir) fn declared_types(program: &Program) -> ModuleTypes {
                 is_public,
                 variants,
                 ..
+            } => (name, *is_public, variants_of(variants, false)),
+            Stmt::GenericEnumDecl {
+                name,
+                is_public,
+                variants,
+                ..
+            } => (name, *is_public, variants_of(variants, true)),
+            Stmt::Function {
+                name, is_public, ..
+            }
+            | Stmt::GenericFunction {
+                name, is_public, ..
             } => {
-                let variants = variants.iter().map(|v| v.name.clone()).collect();
-                (name, *is_public, Some(variants))
+                let declaration = FnDecl {
+                    is_public: *is_public,
+                    generic: matches!(stmt, Stmt::GenericFunction { .. }),
+                };
+                decls.fns.insert(name.clone(), declaration);
+                continue;
+            }
+            Stmt::ExternBlock { functions, .. } => {
+                for function in functions {
+                    let declaration = FnDecl {
+                        is_public: false,
+                        generic: false,
+                    };
+                    decls.fns.insert(function.name.clone(), declaration);
+                }
+                continue;
             }
             _ => continue,
         };
@@ -39,9 +81,9 @@ pub(in crate::hir) fn declared_types(program: &Program) -> ModuleTypes {
             is_public,
             variants,
         };
-        types.insert(name.clone(), declaration);
+        decls.types.insert(name.clone(), declaration);
     }
-    types
+    decls
 }
 
 pub(in crate::hir) struct Resolver<'a> {
@@ -53,6 +95,10 @@ pub(in crate::hir) struct Resolver<'a> {
     local: HashSet<String>,
     /// The members of `local` that are not `public`.
     private: HashSet<String>,
+    /// Inside a generic body of an imported module, its type parameters. That
+    /// body is lowered wherever it is instantiated, so every name in it must
+    /// already be the defining module's.
+    generic_body: Option<HashSet<String>>,
     span: Span,
     out: Vec<Diagnostic>,
 }
@@ -65,16 +111,16 @@ pub(in crate::hir) fn resolve_names(
     graph: &GraphTypes,
     graph_modules: &HashSet<String>,
 ) -> Vec<Diagnostic> {
-    let local = if module.is_empty() {
-        HashSet::new()
-    } else {
-        declared_types(program).into_keys().collect()
-    };
-    let private: HashSet<String> = declared_types(program)
-        .into_iter()
-        .filter(|(name, decl)| !decl.is_public && local.contains(name))
-        .map(|(name, _)| name)
+    let mut declared = declared_types(program).types;
+    if module.is_empty() {
+        declared.clear();
+    }
+    let private = declared
+        .iter()
+        .filter(|(_, decl)| !decl.is_public)
+        .map(|(name, _)| name.clone())
         .collect();
+    let local = declared.into_keys().collect();
     let mut resolver = Resolver {
         module,
         imports,
@@ -82,6 +128,7 @@ pub(in crate::hir) fn resolve_names(
         graph_modules,
         local,
         private,
+        generic_body: None,
         span: Span::unknown(),
         out: Vec::new(),
     };
@@ -101,6 +148,88 @@ impl Resolver<'_> {
     fn rename_local(&self, name: &mut String) {
         if let Some(generated) = self.local_name(name) {
             *name = generated;
+        }
+    }
+
+    /// Whether some file declares `name`, so a generic body moved there could
+    /// reach it. Such a name becomes this module's, and stays unresolved.
+    fn leaks(&self, name: &str, found: impl Fn(&ModuleDecls, &str) -> bool) -> bool {
+        self.generic_body.is_some() && self.graph.values().any(|decls| found(decls, name))
+    }
+
+    fn rename_type(&self, name: &mut String) {
+        if let Some(params) = &self.generic_body {
+            if params.contains(name) {
+                return;
+            }
+        }
+        if self.local.contains(name) || self.leaks(name, |d, n| d.types.contains_key(n)) {
+            *name = mangle_symbol(self.module, name);
+        }
+    }
+
+    /// The callee of a plain call: a struct constructor or a function. A plain
+    /// function outside a generic body keeps its name for lowering to resolve.
+    fn rename_callee(&self, name: &mut String) {
+        if self.local.contains(name) {
+            return self.rename_local(name);
+        }
+        if self.module.is_empty() {
+            return;
+        }
+        let own = self
+            .graph
+            .get(self.module)
+            .and_then(|decls| decls.fns.get(name.as_str()));
+        let renamed = match own {
+            Some(function) => function.generic || self.generic_body.is_some(),
+            None => self.leaks(name, |d, n| {
+                d.fns.contains_key(n) || d.types.contains_key(n)
+            }),
+        };
+        if renamed {
+            *name = mangle_symbol(self.module, name);
+        }
+    }
+
+    /// Resolve the body of a generic declaration with its type parameters.
+    fn generic(&mut self, params: &[GenericParam], resolve: impl FnOnce(&mut Self)) {
+        if !self.module.is_empty() {
+            self.generic_body = Some(params.iter().map(|p| p.name.clone()).collect());
+        }
+        resolve(self);
+        self.generic_body = None;
+    }
+
+    /// `module.function` that must become a plain call of the generated name: a
+    /// generic function, or any function named inside a generic body.
+    fn qualified_call(&mut self, module: &str, function: &str) -> Option<String> {
+        let decl = self.graph.get(module)?.fns.get(function)?;
+        if !decl.generic && self.generic_body.is_none() {
+            return None;
+        }
+        let is_public = decl.is_public;
+        if !self.imports.contains(module) {
+            let fields = [("module", module.to_string())];
+            self.fail(
+                DiagnosticCode::UnknownName,
+                "hir.module_not_imported",
+                &fields,
+            );
+            None
+        } else if !is_public {
+            let fields = [
+                ("module", module.to_string()),
+                ("function", function.to_string()),
+            ];
+            self.fail(
+                DiagnosticCode::PrivateItemAccess,
+                "hir.qualified_function_private",
+                &fields,
+            );
+            None
+        } else {
+            Some(mangle_symbol(module, function))
         }
     }
 
@@ -132,7 +261,7 @@ impl Resolver<'_> {
             }
             return None;
         }
-        let declaration = self.graph.get(module).and_then(|types| types.get(name));
+        let declaration = self.graph.get(module).and_then(|d| d.types.get(name));
         match declaration.map(|decl| decl.is_public) {
             None => {
                 self.fail(
@@ -154,23 +283,24 @@ impl Resolver<'_> {
         }
     }
 
-    /// Variant and arity of a plain enum of module `module`; `false` after a diagnostic.
+    /// Variant and arity of an enum of module `module`; `false` after a diagnostic.
     fn variant(&mut self, module: &str, name: &str, variant: &str, found: usize) -> bool {
         let declared = self
             .graph
             .get(module)
-            .and_then(|types| types.get(name))
+            .and_then(|d| d.types.get(name))
             .and_then(|decl| decl.variants.as_ref())
-            .is_some_and(|variants| variants.iter().any(|v| v == variant));
-        if declared && found == 0 {
+            .and_then(|variants| variants.iter().find(|v| v.0 == variant))
+            .map(|v| v.1);
+        if declared == Some(found) {
             return true;
         }
         let mut fields = vec![
             ("enum_name", format!("{module}.{name}")),
             ("variant", variant.to_string()),
         ];
-        if declared {
-            fields.push(("expected", "0".to_string()));
+        if let Some(expected) = declared {
+            fields.push(("expected", expected.to_string()));
             fields.push(("found", found.to_string()));
             let key = "hir.generic_variant_payload_arity";
             self.fail(DiagnosticCode::TypeMismatch, key, &fields);
@@ -183,15 +313,25 @@ impl Resolver<'_> {
 
     /// The same check and rename for this file's own enum (imported modules only).
     fn local_variant(&mut self, enum_name: &mut String, variant: &str, found: usize) {
-        let is_enum = self
-            .graph
-            .get(self.module)
-            .and_then(|types| types.get(enum_name.as_str()))
-            .is_some_and(|decl| decl.variants.is_some());
-        if is_enum && self.local.contains(enum_name) {
-            let module = self.module;
-            self.variant(module, enum_name, variant, found);
-            self.rename_local(enum_name);
+        let is_enum =
+            |d: &ModuleDecls, n: &str| d.types.get(n).is_some_and(|t| t.variants.is_some());
+        if self.local.contains(enum_name) {
+            if self
+                .graph
+                .get(self.module)
+                .is_some_and(|d| is_enum(d, enum_name))
+            {
+                let module = self.module;
+                self.variant(module, enum_name, variant, found);
+                self.rename_local(enum_name);
+            }
+        } else if self.leaks(enum_name, is_enum) {
+            let fields = [
+                ("enum_name", enum_name.clone()),
+                ("variant", variant.to_string()),
+            ];
+            let code = DiagnosticCode::UnknownEnumVariant;
+            self.fail(code, "hir.enum_variant_not_found", &fields);
         }
     }
 
@@ -217,11 +357,7 @@ impl Resolver<'_> {
     /// Private types named anywhere inside `ty`, each once.
     fn private_in(&self, ty: &Type, found: &mut Vec<String>) {
         match ty {
-            Type::Named(name) => {
-                if self.private.contains(name) && !found.contains(name) {
-                    found.push(name.clone());
-                }
-            }
+            Type::Named(name) => self.private_name(name, found),
             Type::Pointer(inner)
             | Type::Slice { element: inner }
             | Type::Array { element: inner, .. }
@@ -231,14 +367,36 @@ impl Resolver<'_> {
                 self.private_in(ok, found);
                 self.private_in(err, found);
             }
-            Type::Generic { args, .. } => args.iter().for_each(|arg| self.private_in(arg, found)),
+            Type::Generic { name, args } => {
+                self.private_name(name, found);
+                args.iter().for_each(|arg| self.private_in(arg, found));
+            }
+            Type::QualifiedGeneric { args, .. } => {
+                args.iter().for_each(|arg| self.private_in(arg, found))
+            }
             _ => {}
+        }
+    }
+
+    fn private_name(&self, name: &String, found: &mut Vec<String>) {
+        let parameter = self.generic_body.as_ref().is_some_and(|p| p.contains(name));
+        if !parameter && self.private.contains(name) && !found.contains(name) {
+            found.push(name.clone());
         }
     }
 
     fn ty(&mut self, ty: &mut Type) {
         match ty {
-            Type::Named(name) => self.rename_local(name),
+            Type::Named(name) => self.rename_type(name),
+            Type::QualifiedGeneric { module, name, args } => {
+                args.iter_mut().for_each(|arg| self.ty(arg));
+                if let Some(generated) = self.qualified(module, name) {
+                    *ty = Type::Generic {
+                        name: generated,
+                        args: std::mem::take(args),
+                    };
+                }
+            }
             Type::Qualified { module, name } => {
                 if let Some(generated) = self.qualified(module, name) {
                     *ty = Type::Named(generated);
@@ -253,7 +411,10 @@ impl Resolver<'_> {
                 self.ty(ok);
                 self.ty(err);
             }
-            Type::Generic { args, .. } => args.iter_mut().for_each(|arg| self.ty(arg)),
+            Type::Generic { name, args } => {
+                self.rename_type(name);
+                args.iter_mut().for_each(|arg| self.ty(arg));
+            }
             Type::I32
             | Type::I64
             | Type::U16
@@ -326,18 +487,29 @@ impl Resolver<'_> {
                 self.block(body);
             }
             Stmt::GenericFunction {
+                name,
+                type_params,
                 params,
                 return_type,
                 body,
                 span,
-                ..
+                is_public,
             } => {
                 self.span = *span;
-                self.params(params);
-                if let Some(ty) = return_type {
-                    self.ty(ty);
+                self.generic(type_params, |this| {
+                    if *is_public {
+                        let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
+                        this.check_exposed(name, types);
+                    }
+                    this.params(params);
+                    if let Some(ty) = return_type {
+                        this.ty(ty);
+                    }
+                    this.block(body);
+                });
+                if !self.module.is_empty() {
+                    *name = mangle_symbol(self.module, name);
                 }
-                self.block(body);
             }
             Stmt::Let {
                 declared_type,
@@ -415,11 +587,23 @@ impl Resolver<'_> {
                     variant.payload.iter_mut().for_each(|ty| self.ty(ty));
                 }
             }
-            Stmt::GenericEnumDecl { variants, span, .. } => {
+            Stmt::GenericEnumDecl {
+                name,
+                type_params,
+                variants,
+                span,
+                is_public,
+            } => {
                 self.span = *span;
-                for variant in variants {
-                    variant.payload.iter_mut().for_each(|ty| self.ty(ty));
-                }
+                self.generic(type_params, |this| {
+                    if *is_public {
+                        this.check_exposed(name, variants.iter().flat_map(|v| &v.payload));
+                    }
+                    for variant in variants {
+                        variant.payload.iter_mut().for_each(|ty| this.ty(ty));
+                    }
+                });
+                self.rename_local(name);
             }
             Stmt::ExternBlock {
                 functions, span, ..
@@ -538,7 +722,7 @@ impl Resolver<'_> {
                 self.span = *span;
                 // A struct name is also its constructor.
                 if let Expr::Variable(name) = callee.as_mut() {
-                    self.rename_local(name);
+                    self.rename_callee(name);
                 } else {
                     self.expr(callee);
                 }
@@ -553,19 +737,22 @@ impl Resolver<'_> {
                 let is_struct = self
                     .graph
                     .get(module.as_str())
-                    .and_then(|types| types.get(function.as_str()))
+                    .and_then(|d| d.types.get(function.as_str()))
                     .is_some_and(|decl| decl.variants.is_none());
-                if is_struct {
-                    if let Some(generated) = self.qualified(module, function) {
-                        let args = std::mem::take(args);
-                        let arg_spans = vec![self.span; args.len()];
-                        *expr = Expr::Call {
-                            callee: Box::new(Expr::Variable(generated)),
-                            args,
-                            span: self.span,
-                            arg_spans,
-                        };
-                    }
+                let target = if is_struct {
+                    self.qualified(module, function)
+                } else {
+                    self.qualified_call(module, function)
+                };
+                if let Some(generated) = target {
+                    let args = std::mem::take(args);
+                    let arg_spans = vec![self.span; args.len()];
+                    *expr = Expr::Call {
+                        callee: Box::new(Expr::Variable(generated)),
+                        args,
+                        span: self.span,
+                        arg_spans,
+                    };
                 }
             }
             Expr::Binary { left, right, .. } => {
