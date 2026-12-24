@@ -373,3 +373,66 @@ fn qualified_type_without_any_import_is_not_found() {
         found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn qualified_struct_constructor_argument_error_uses_enclosing_statement_span() {
+    let p = Project::new("constructor_span");
+    p.file(
+        "geo.ldx",
+        "public struct Point begin\n    x: I64;\n    y: I64;\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import geo;\n\nfunction main() -> I64 begin\n    return geo.Point(true, 2 + 123456789);\nend\n",
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .arg("compile")
+        .arg(&root)
+        .output()
+        .expect("spawn compile");
+    assert!(
+        !output.status.success(),
+        "constructor type mismatch must fail"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("argument 1 type mismatch"),
+        "expected constructor argument diagnostic, got:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("span: file 0:4:5-4:43"),
+        "expected enclosing statement span, got:\n{stderr}"
+    );
+}
+
+#[test]
+fn imported_module_test_bodies_are_not_name_checked_but_root_tests_are() {
+    let p = Project::new("imported_tests");
+    p.file(
+        "geo.ldx",
+        "public struct Point begin\n    x: I64;\n    y: I64;\nend\n",
+    );
+    p.file(
+        "a.ldx",
+        "test function imported_test() -> I64 begin\n    let p: geo.Point = geo.Point(1, 2);\n    return 0;\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import geo;\nimport a;\ntest function root_test() -> I64 begin\n    let p: geo.Point = geo.Point(1, 2);\n    return 0;\nend\n",
+    );
+    assert!(
+        p.diagnostics(&root).is_empty(),
+        "imported test bodies must be ignored while root test bodies resolve"
+    );
+
+    let root_bad = p.file(
+        "main_bad.ldx",
+        "import geo;\ntest function root_test() -> I64 begin\n    let p: missing.Point = missing.Point(1, 2);\n    return 0;\nend\n",
+    );
+    assert!(
+        p.diagnostics(&root_bad)
+            .iter()
+            .any(|d| d.code == DiagnosticCode::UnknownType),
+        "root test bodies must still resolve qualified types"
+    );
+}

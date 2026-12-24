@@ -187,11 +187,15 @@ impl Resolver<'_> {
                 self.ty(ty);
                 self.expr(address);
             }
-            Stmt::HardwareZone { body, .. }
-            | Stmt::Loop { body, .. }
+            Stmt::Loop { body, .. }
             | Stmt::Block { body, .. }
             | Stmt::UnsafeBlock { body, .. }
-            | Stmt::TestFunction { body, .. } => self.block(body),
+            | Stmt::HardwareZone { body, .. } => self.block(body),
+            Stmt::TestFunction { body, .. } => {
+                if self.module.is_empty() {
+                    self.block(body);
+                }
+            }
             Stmt::Function {
                 params,
                 return_type,
@@ -385,7 +389,7 @@ impl Resolver<'_> {
                 if is_struct {
                     if let Some(generated) = self.qualified(module, function) {
                         let args = std::mem::take(args);
-                        let arg_spans = vec![Span::unknown(); args.len()];
+                        let arg_spans = vec![self.span; args.len()];
                         *expr = Expr::Call {
                             callee: Box::new(Expr::Variable(generated)),
                             args,

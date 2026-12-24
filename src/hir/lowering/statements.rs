@@ -196,6 +196,9 @@ pub(in crate::hir) fn unsupported_form_diagnostics(
     let mut out = Vec::new();
     let enums = Enums::of(stmts, imported);
     for stmt in stmts {
+        if imported && matches!(stmt, ast::Stmt::TestFunction { .. }) {
+            continue;
+        }
         check_stmt(stmt, &enums, Span::unknown(), false, &mut out);
     }
     out
