@@ -35,13 +35,20 @@ impl<'a> Lexer<'a> {
             return Ok(Token::new(TokenKind::TypedInteger, literal, line, column));
         }
         let literal: String = self.chars[start..self.index].iter().collect();
-        literal
-            .parse::<i64>()
+        let value = literal
+            .parse::<u64>()
             .map_err(|_| LexError::IntegerOverflow {
                 literal: literal.clone(),
                 line,
                 column,
             })?;
+        if value > (i64::MAX as u64) + 1 {
+            return Err(LexError::IntegerOverflow {
+                literal,
+                line,
+                column,
+            });
+        }
         Ok(Token::new(TokenKind::Integer, literal, line, column))
     }
 

@@ -68,12 +68,20 @@ impl SemanticContext {
     pub fn check_module(&mut self, module: &HirModule) -> Result<(), Vec<Diagnostic>> {
         self.reset_run_state();
         self.check_module_with_signatures(module, &HashMap::new())
+            .map(drop)
     }
 
     /// Validate the canonical lowering artifact. Callable semantics are read
     /// only from the frozen table carried by `LoweredModule`; the lowering-time
     /// `SymbolTable` and the FFI `CallableRegistry` never substitute for it.
     pub fn check_lowered_module(&mut self, lowered: &LoweredModule) -> Result<(), Vec<Diagnostic>> {
+        self.check_and_fold(lowered).map(drop)
+    }
+
+    fn check_and_fold(
+        &mut self,
+        lowered: &LoweredModule,
+    ) -> Result<Option<HirModule>, Vec<Diagnostic>> {
         self.reset_run_state();
         self.check_callable_metadata_integrity(lowered);
         if !self.diagnostics.is_empty() {
@@ -87,7 +95,10 @@ impl SemanticContext {
         mut self,
         lowered: LoweredModule,
     ) -> Result<ValidatedHir, Vec<Diagnostic>> {
-        self.check_lowered_module(&lowered)?;
+        let mut lowered = lowered;
+        if let Some(folded) = self.check_and_fold(&lowered)? {
+            lowered.module = folded;
+        }
         Ok(ValidatedHir::new(
             lowered,
             self.types,
@@ -112,7 +123,9 @@ impl SemanticContext {
         &mut self,
         module: &HirModule,
         signatures: &CallableSignatures,
-    ) -> Result<(), Vec<Diagnostic>> {
+    ) -> Result<Option<HirModule>, Vec<Diagnostic>> {
+        let folded = self.fold_constants(module)?;
+        let module = folded.as_ref().unwrap_or(module);
         // Duplicate function definitions (ported from the legacy analyzer).
         let mut seen_fns = std::collections::HashSet::new();
         for item in &module.items {
@@ -143,7 +156,7 @@ impl SemanticContext {
         self.resolve_declaration_value_names(module);
 
         if self.diagnostics.is_empty() {
-            Ok(())
+            Ok(folded)
         } else {
             Err(self.diagnostics.clone())
         }
@@ -163,6 +176,9 @@ impl SemanticContext {
                     names.insert(function.symbol.0, function.name.clone());
                 }
                 HirItem::Struct(decl) => {
+                    names.insert(decl.symbol.0, decl.name.clone());
+                }
+                HirItem::Const(decl) => {
                     names.insert(decl.symbol.0, decl.name.clone());
                 }
                 HirItem::Enum(_) | HirItem::ExternFunction(_) => {}
@@ -232,6 +248,10 @@ impl SemanticContext {
             }
             HirItem::Struct(struct_decl) => {
                 self.check_struct_declaration(struct_decl, item.span);
+            }
+            HirItem::Const(decl) => {
+                self.check_expression(&decl.value, signatures);
+                self.value_type_against(decl.ty.id, &decl.value);
             }
             HirItem::Enum(_) | HirItem::ExternFunction(_) => {}
         }

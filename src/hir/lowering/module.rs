@@ -1,5 +1,5 @@
 //! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
-use super::expressions::{i64_ref, retype_block_returns, unit_ref};
+use super::expressions::{i64_ref, lower_expr_ast, retype_block_returns, unit_ref};
 use super::generics::{
     catalog_diagnostic, is_instance_symbol, reserved_prefix_diagnostic, Monomorphizer,
 };
@@ -10,7 +10,7 @@ use super::statements::{
 use crate::abi::SafetyContext;
 use crate::ast;
 use crate::hir::model::*;
-use crate::hir::LoweringContext;
+use crate::hir::{LoweringContext, SymbolId};
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use crate::types::{
     CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,
@@ -90,6 +90,21 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
+                Stmt::Const {
+                    name,
+                    ty,
+                    value,
+                    is_public,
+                    span,
+                } => functions.push(Spanned {
+                    node: ItemAst::Const(ConstDeclAst {
+                        name,
+                        ty: lower_type_ast(ty),
+                        value: lower_expr_ast(value),
+                        is_public,
+                    }),
+                    span,
+                }),
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
@@ -338,6 +353,23 @@ impl<'a> LoweringContext<'a> {
             .as_ref()
             .map(|mono| mono.enums.keys().cloned().collect())
             .unwrap_or_default();
+        // Root constants only: an imported `const` is rejected where it is declared.
+        let constants: Vec<_> = program
+            .statements
+            .iter()
+            .filter_map(|stmt| match stmt {
+                Stmt::Const { span, .. } => Some(catalog_diagnostic(
+                    DiagnosticCode::ParserUnsupportedFeature,
+                    *span,
+                    "hir.module_unsupported_construct",
+                    &[("module_name", module_name.to_string())],
+                )),
+                _ => None,
+            })
+            .collect();
+        if !constants.is_empty() {
+            return Err(constants);
+        }
         let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix, known);
         if !unsupported.is_empty() {
             return Err(unsupported);
@@ -469,6 +501,13 @@ impl<'a> LoweringContext<'a> {
                         self.symbols.mark_public(defined.clone());
                     }
                     self.symbols.define_callable(defined);
+                }
+                // Typed in the second pre-pass.
+                ItemAst::Const(decl) => {
+                    if crate::module_loader::is_reserved_symbol(&decl.name) {
+                        self.diagnostics
+                            .push(reserved_prefix_diagnostic(&decl.name, item.span));
+                    }
                 }
                 ItemAst::Struct(decl) => {
                     self.claim_type_name(&decl.name, item.span);
@@ -624,6 +663,10 @@ impl<'a> LoweringContext<'a> {
                         }
                     }
                 }
+                ItemAst::Const(decl) => {
+                    let ty = self.lower_type(decl.ty.clone());
+                    self.symbols.define_constant(decl.name.clone(), ty);
+                }
                 ItemAst::Enum(_) => {}
             }
         }
@@ -757,6 +800,13 @@ impl<'a> LoweringContext<'a> {
                     CallableId(u32::MAX)
                 });
                 let symbol = self.symbols.define_symbol(function.name.clone());
+                // An imported generic's instance is lowered with the root but
+                // must not see root constants.
+                let imported = format!("{}mod_", crate::module_loader::RESERVED_PREFIX);
+                let hidden = function
+                    .name
+                    .starts_with(&imported)
+                    .then(|| std::mem::take(&mut self.symbols.constants));
                 self.symbols.enter_scope();
                 let return_type_ast = function.return_type.clone();
                 // Declaration-side enum annotations, read straight from the AST
@@ -789,6 +839,9 @@ impl<'a> LoweringContext<'a> {
                 let mut body = self.lower_block(function.body);
                 self.current_return_enum = previous_return_enum;
                 self.symbols.exit_scope();
+                if let Some(constants) = hidden {
+                    self.symbols.constants = constants;
+                }
                 let return_type = return_type_ast
                     .map(|ty| self.lower_type(ty))
                     .unwrap_or_else(|| unit_ref(self.types));
@@ -807,6 +860,22 @@ impl<'a> LoweringContext<'a> {
                     },
                     declaration_param_enums,
                     declaration_return_enum,
+                })
+            }
+            ItemAst::Const(decl) => {
+                let ty = self.lower_type(decl.ty);
+                let value = self.lower_expr(decl.value, span);
+                let symbol = self
+                    .symbols
+                    .constants
+                    .get(&decl.name)
+                    .map_or(SymbolId(u32::MAX), |constant| constant.0);
+                HirItem::Const(HirConst {
+                    symbol,
+                    name: decl.name,
+                    ty,
+                    value,
+                    is_public: decl.is_public,
                 })
             }
             ItemAst::Struct(decl) => {
@@ -1113,6 +1182,7 @@ fn pre_lowering_diagnostics(
 #[derive(Clone, Copy)]
 enum CallableDecl<'a> {
     Function,
+    Const,
     Generic,
     /// A struct name is also its constructor.
     Struct,
@@ -1173,6 +1243,16 @@ fn duplicate_diagnostics(
                     let decl = CallableDecl::Struct;
                     repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
                 }
+            }
+            Stmt::Const { name, span, .. } => {
+                repeated_callable(
+                    &mut callables,
+                    name,
+                    CallableDecl::Const,
+                    *span,
+                    imported,
+                    &mut found,
+                );
             }
             Stmt::EnumDecl {
                 name,

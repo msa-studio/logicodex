@@ -18,6 +18,7 @@ use std::collections::HashMap;
 
 mod arrays;
 mod callables;
+mod constants;
 mod context;
 mod control_flow;
 mod ffi;

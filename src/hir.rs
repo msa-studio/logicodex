@@ -32,10 +32,10 @@ pub use lowering::graph::GraphLoweringError;
 pub use model::{
     AttributeAst, BinaryOpAst, BlockAst, EnumDeclAst, EnumPayloadAst, EnumVariantAst, ExprAst,
     ExternBlockAst, ExternFnAst, FieldAst, FunctionAst, HirBlock, HirCallableKind,
-    HirCallableSignature, HirCallableValueUse, HirControlOrigin, HirEnumDecl, HirEnumVariant,
-    HirExpr, HirExprKind, HirExternFunction, HirField, HirFunction, HirItem, HirModule, HirParam,
-    HirStmt, HirStructDecl, HirTestRecord, ItemAst, LiteralAst, LoweredModule, ModuleAst, ParamAst,
-    StmtAst, StructDeclAst, TestSelection, TypeAst, UnaryOpAst, VisibilityAst,
+    HirCallableSignature, HirCallableValueUse, HirConst, HirControlOrigin, HirEnumDecl,
+    HirEnumVariant, HirExpr, HirExprKind, HirExternFunction, HirField, HirFunction, HirItem,
+    HirModule, HirParam, HirStmt, HirStructDecl, HirTestRecord, ItemAst, LiteralAst, LoweredModule,
+    ModuleAst, ParamAst, StmtAst, StructDeclAst, TestSelection, TypeAst, UnaryOpAst, VisibilityAst,
 };
 pub use symbols::{LocalId, SymbolId, SymbolTable};
 pub use walk::monomorphize;

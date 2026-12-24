@@ -410,6 +410,9 @@
       "params": [],
       "class": "U"
     },
+    "semantic_gate.constant_cycle": {"en": "Error: Constant definitions form a cycle", "params": [], "class": "U"},
+    "semantic_gate.constant_expression_invalid": {"en": "Error: Constant initializer must be a compile-time integer expression", "params": [], "class": "U"},
+    "semantic_gate.constant_overflow": {"en": "Error: Constant expression overflows its integer range", "params": [], "class": "U"},
     "semantic_gate.duplicate_function_definition": {
       "en": "Error: Function '{name}' is defined more than once",
       "params": [

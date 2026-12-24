@@ -126,6 +126,9 @@ impl SemanticContext {
     fn fold_constant_index(expr: &HirExpr) -> Option<i64> {
         match &expr.kind {
             HirExprKind::Literal(LiteralAst::Integer(value)) => Some(*value),
+            HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => {
+                i64::try_from(*value).ok()
+            }
             HirExprKind::Unary {
                 op: crate::hir::UnaryOpAst::Negate,
                 expr: inner,

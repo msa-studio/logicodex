@@ -75,6 +75,13 @@ pub enum Stmt {
         /// Source span of the initializer expression.
         initializer_span: Span,
     },
+    Const {
+        name: String,
+        ty: Type,
+        value: Expr,
+        is_public: bool,
+        span: Span,
+    },
     Print {
         value: Expr,
         /// Source span of the complete print statement (keyword to terminator).

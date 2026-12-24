@@ -450,6 +450,7 @@ impl Resolver<'_> {
             Stmt::Use { .. }
             | Stmt::Break { .. }
             | Stmt::Continue { .. }
+            | Stmt::Const { .. }
             | Stmt::Service { .. } => {}
             Stmt::HardwareDecl {
                 ty, address, span, ..

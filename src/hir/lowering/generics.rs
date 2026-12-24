@@ -31,6 +31,8 @@ pub(in crate::hir) struct EnumInstance {
 type Bindings = HashMap<String, ast::Type>;
 
 pub(in crate::hir) struct Monomorphizer {
+    /// Declared types of the root constants, for generic argument inference.
+    pub(in crate::hir) consts: HashMap<String, ast::Type>,
     pub(in crate::hir) fns: HashMap<String, GenericFnDef>,
     pub(in crate::hir) enums: HashMap<String, GenericEnumDef>,
     pub(in crate::hir) signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
@@ -178,6 +180,7 @@ impl Monomorphizer {
             .iter()
             .rev()
             .find_map(|scope| scope.get(name).cloned())
+            .or_else(|| self.consts.get(name).filter(|_| !self.imported).cloned())
     }
 
     /// A12-2.3: user locals, parameters and match bindings may not use the

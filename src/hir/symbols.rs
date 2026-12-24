@@ -6,6 +6,8 @@ pub struct SymbolTable {
     pub(super) next_symbol: u32,
     pub(super) next_local: u32,
     pub(super) symbols: HashMap<String, SymbolId>,
+    /// Root constants, kept apart from `symbols` so imported code cannot see them.
+    pub(super) constants: HashMap<String, (SymbolId, TypeRef)>,
     pub(super) locals: Vec<HashMap<String, LocalBinding>>,
     pub(super) callables: HashMap<String, CallableId>,
     pub(super) callable_returns: HashMap<CallableId, TypeId>,
@@ -74,6 +76,12 @@ impl SymbolTable {
         self.next_symbol += 1;
         self.symbols.insert(name, id);
         id
+    }
+
+    pub(super) fn define_constant(&mut self, name: String, ty: TypeRef) {
+        let id = SymbolId(self.next_symbol);
+        self.next_symbol += 1;
+        self.constants.insert(name, (id, ty));
     }
 
     pub fn lookup_symbol(&self, name: &str) -> Option<SymbolId> {

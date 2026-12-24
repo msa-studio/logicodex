@@ -55,6 +55,7 @@ impl Monomorphizer {
     fn walk_stmt(&mut self, stmt: &mut ast::Stmt) -> Option<Vec<ast::Stmt>> {
         use ast::Stmt;
         match stmt {
+            Stmt::Const { .. } => {}
             Stmt::Let {
                 name,
                 declared_type,
@@ -693,6 +694,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
 impl Monomorphizer {
     pub(in crate::hir) fn new() -> Self {
         Monomorphizer {
+            consts: HashMap::new(),
             fns: HashMap::new(),
             enums: builtin_generic_enums(),
             signatures: HashMap::new(),
@@ -774,6 +776,9 @@ impl Monomorphizer {
                 }
                 other => {
                     match &other {
+                        Stmt::Const { name, ty, .. } if !self.imported => {
+                            self.consts.insert(name.clone(), ty.clone());
+                        }
                         Stmt::Function {
                             name,
                             params,

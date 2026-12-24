@@ -201,7 +201,9 @@ pub fn compile_validated(
             crate::hir::HirItem::ExternFunction(extern_fn) => {
                 compiler.emit_hir_extern_function(extern_fn)?;
             }
-            crate::hir::HirItem::Struct(_) | crate::hir::HirItem::Enum(_) => {}
+            crate::hir::HirItem::Struct(_)
+            | crate::hir::HirItem::Enum(_)
+            | crate::hir::HirItem::Const(_) => {}
         }
     }
 
@@ -215,7 +217,9 @@ pub fn compile_validated(
                 eprintln!("logicodex: enum items are processed at semantic time");
             }
             // Registered in phase 1 / declared in phase 2.
-            crate::hir::HirItem::Struct(_) | crate::hir::HirItem::ExternFunction(_) => {}
+            crate::hir::HirItem::Struct(_)
+            | crate::hir::HirItem::ExternFunction(_)
+            | crate::hir::HirItem::Const(_) => {}
         }
     }
 

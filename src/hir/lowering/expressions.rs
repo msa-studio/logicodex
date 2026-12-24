@@ -89,6 +89,12 @@ impl<'a> LoweringContext<'a> {
                 ty,
                 span,
             }
+        } else if let Some(&(symbol, ty)) = self.symbols.constants.get(&name) {
+            HirExpr {
+                kind: HirExprKind::Global(symbol),
+                ty,
+                span,
+            }
         } else if let Some(symbol) = self.symbols.lookup_symbol(&name) {
             HirExpr {
                 kind: HirExprKind::Global(symbol),

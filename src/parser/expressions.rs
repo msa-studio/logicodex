@@ -153,6 +153,20 @@ impl Parser {
 
     fn unary(&mut self) -> Result<Expr, ParseError> {
         if self.check(TokenKind::Minus)
+            && self.tokens.get(self.current + 1).is_some_and(|token| {
+                token.kind == TokenKind::Integer && token.lexeme == "9223372036854775808"
+            })
+        {
+            // Keep I64::MIN representable: the magnitude is one larger than
+            // the positive i64 range, but the signed expression is valid.
+            self.advance();
+            self.advance();
+            return Ok(Expr::TypedInteger {
+                value: i64::MIN as i128,
+                ty: Type::I64,
+            });
+        }
+        if self.check(TokenKind::Minus)
             && self
                 .tokens
                 .get(self.current + 1)
