@@ -1160,6 +1160,10 @@ fn imported_modules_still_reject_qualified_builtin_variants() {
         ("b1_none", "    let o: Option<I64> = Option::None;\n"),
         ("b1_none_bool", "    let o: Option<Bool> = Option::None;\n"),
         ("b1_io", "    let e = IoError::NotFound;\n"),
+        (
+            "b1_arm_instance",
+            "    let o: Option<Bool> = Some(true);\n    match o begin\n        Some(v) => begin PAPAR v; end,\n        Option::None => begin PAPAR 0; end\n    end\n",
+        ),
     ] {
         let p = Project::new(name);
         p.file(
