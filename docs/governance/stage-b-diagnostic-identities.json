@@ -234,6 +234,12 @@
    "trigger": "source",
    "test": "source_shift_count_negative",
    "runtime_id": 1007
+  },
+  {
+   "code": "PrivateItemAccess",
+   "trigger": "source",
+   "test": "source_private_item_access",
+   "runtime_id": null
   }
  ],
  "runtime_ids": [

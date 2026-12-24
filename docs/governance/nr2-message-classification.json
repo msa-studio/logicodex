@@ -5988,7 +5988,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 649,
+   "line": 674,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6001,7 +6001,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 679,
+   "line": 704,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6158,7 +6158,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 231,
+   "line": 254,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_qualified_call_expr",
@@ -6171,7 +6171,20 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 247,
+   "line": 238,
+   "anchor": {
+    "file": "src/hir/lowering/expressions.rs",
+    "function": "lower_qualified_call_expr",
+    "key": "hir.module_not_imported",
+    "ordinal": 1
+   },
+   "text": "Error: Module `{module}` is not imported in this file; add `import {module};`",
+   "class": "U",
+   "key": "hir.module_not_imported"
+  },
+  {
+   "file": "src/hir/lowering/expressions.rs",
+   "line": 271,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_qualified_call_expr",
@@ -6184,7 +6197,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 344,
+   "line": 368,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_enum_variant_expr",
@@ -6197,7 +6210,7 @@
   },
   {
    "file": "src/hir/lowering/expressions.rs",
-   "line": 451,
+   "line": 475,
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
     "function": "lower_spawn_expr",
@@ -6210,7 +6223,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 818,
+   "line": 843,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6223,7 +6236,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 1128,
+   "line": 1153,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "duplicate_diagnostic",
@@ -6233,6 +6246,19 @@
    "text": "Error: Name '{name}' is defined more than once",
    "class": "U",
    "key": "hir.duplicate_definition"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "line": 470,
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "lower_module_with_metadata",
+    "key": "hir.generated_name_collision",
+    "ordinal": 1
+   },
+   "text": "Error: `{first}` and `{second}` produce the same internal name; rename one of them",
+   "class": "U",
+   "key": "hir.generated_name_collision"
   },
   {
    "file": "src/hir/lowering/generics.rs",
@@ -6772,7 +6798,7 @@
   },
   {
    "file": "src/hir/lowering/graph.rs",
-   "line": 53,
+   "line": 68,
    "anchor": {
     "file": "src/hir/lowering/graph.rs",
     "function": "lower_module_graph",
@@ -6787,7 +6813,7 @@
   },
   {
    "file": "src/hir/lowering/graph.rs",
-   "line": 62,
+   "line": 77,
    "anchor": {
     "file": "src/hir/lowering/graph.rs",
     "function": "lower_module_graph",

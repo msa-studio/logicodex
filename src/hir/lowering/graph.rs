@@ -30,7 +30,19 @@ impl<'a> LoweringContext<'a> {
         let mut callable_signatures = std::collections::HashMap::new();
         let mut builtin_provenance = std::collections::HashMap::new();
         let mut tests = Vec::new();
+        self.symbols.graph_modules = graph
+            .modules
+            .iter()
+            .filter(|m| !m.name.is_empty())
+            .map(|m| m.name.clone())
+            .collect();
         for module in graph.modules {
+            // A module may name another module only if it imports it itself.
+            self.symbols.file_imports = Some(
+                crate::module_loader::imports_of(&module.program)
+                    .into_iter()
+                    .collect(),
+            );
             let lowered = if module.name.is_empty() {
                 // Root: keep the main-wrap so top-level statements run.
                 self.lower_program_with_tests(module.program, selection)
@@ -38,9 +50,12 @@ impl<'a> LoweringContext<'a> {
                 // Imported module: function-only, mangled, no main-wrap.
                 self.lower_module_program_with_metadata(&module.name, module.program)
             }
-            .map_err(|diagnostics| GraphLoweringError::Diagnostics {
-                module: module.name.clone(),
-                diagnostics,
+            .map_err(|diagnostics| {
+                self.symbols.file_imports = None;
+                GraphLoweringError::Diagnostics {
+                    module: module.name.clone(),
+                    diagnostics,
+                }
             })?;
             merged.extend(lowered.module.items);
             // Only the root module's tests are executable (A23-2).
@@ -66,6 +81,7 @@ impl<'a> LoweringContext<'a> {
                 }
             }
         }
+        self.symbols.file_imports = None;
         Ok(LoweredModule {
             module: HirModule { items: merged },
             callable_signatures,

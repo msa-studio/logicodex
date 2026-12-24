@@ -453,6 +453,31 @@ impl<'a> LoweringContext<'a> {
                     // Define the function under its module-mangled name (root
                     // modules mangle to the raw name, so this is a no-op there).
                     let defined = self.module_fn_name(&function.name);
+                    let identity = (self.current_module.clone(), function.name.clone());
+                    match self.symbols.generated_names.get(&defined) {
+                        Some(first) if *first != identity => {
+                            let show = |(module, item): &(String, String)| {
+                                if module.is_empty() {
+                                    item.clone()
+                                } else {
+                                    format!("{module}.{item}")
+                                }
+                            };
+                            let fields = [("first", show(first)), ("second", show(&identity))];
+                            self.diagnostics.push(catalog_diagnostic(
+                                DiagnosticCode::DuplicateDefinition,
+                                item.span,
+                                "hir.generated_name_collision",
+                                &fields,
+                            ));
+                        }
+                        Some(_) => {}
+                        None => {
+                            self.symbols
+                                .generated_names
+                                .insert(defined.clone(), identity);
+                        }
+                    }
                     self.symbols.define_symbol(defined.clone());
                     // Record exported visibility so a qualified cross-module
                     // call can be denied when the target is not `public`.

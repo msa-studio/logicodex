@@ -429,6 +429,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::AffineAcrossActorBoundary => ElsewhereCli("tests/actor_boundary.rs"),
         D::IntegerDivideByZero | D::ShiftCountNegative => ElsewhereCli("tests/lex_hf2_defined_semantics.rs, tests/diag_identity_freeze.rs"),
         D::LiteralOutOfRange | D::InvalidCast => ElsewhereCli("tests/numeric_casts.rs, tests/diag_identity_freeze.rs"),
+        D::PrivateItemAccess => ElsewhereCli("tests/lex_bc_p02_modules.rs, tests/diag_identity_freeze.rs"),
         D::UnsupportedConstruct | D::RuntimeFailureUnavailableOnTarget => ElsewhereCli("tests/diag_identity_freeze.rs, tests/diag_span_coverage.rs"),
     }
 }
