@@ -22,6 +22,7 @@ struct FnDecl {
 pub(in crate::hir) struct ModuleDecls {
     types: HashMap<String, TypeDecl>,
     fns: HashMap<String, FnDecl>,
+    consts: HashMap<String, bool>,
 }
 
 /// The declarations of every file of the loaded graph; the root's name is empty.
@@ -83,6 +84,14 @@ pub(in crate::hir) fn declared_types(program: &Program) -> ModuleDecls {
         };
         decls.types.insert(name.clone(), declaration);
     }
+    for stmt in &program.statements {
+        if let Stmt::Const {
+            name, is_public, ..
+        } = stmt
+        {
+            decls.consts.insert(name.clone(), *is_public);
+        }
+    }
     decls
 }
 
@@ -93,6 +102,8 @@ pub(in crate::hir) struct Resolver<'a> {
     graph_modules: &'a HashSet<String>,
     /// Types of this file that get a generated name (imported modules only).
     local: HashSet<String>,
+    /// Constants of this file that get a generated name.
+    local_consts: HashSet<String>,
     /// The members of `local` that are not `public`.
     private: HashSet<String>,
     /// Inside a generic body of an imported module, its type parameters. That
@@ -121,12 +132,17 @@ pub(in crate::hir) fn resolve_names(
         .map(|(name, _)| name.clone())
         .collect();
     let local = declared.into_keys().collect();
+    let local_consts = graph
+        .get(module)
+        .map(|decls| decls.consts.keys().cloned().collect())
+        .unwrap_or_default();
     let mut resolver = Resolver {
         module,
         imports,
         graph,
         graph_modules,
         local,
+        local_consts,
         private,
         generic_body: None,
         span: Span::unknown(),
@@ -236,6 +252,45 @@ impl Resolver<'_> {
     fn fail(&mut self, code: DiagnosticCode, key: &'static str, fields: &[(&'static str, String)]) {
         self.out
             .push(catalog_diagnostic(code, self.span, key, fields));
+    }
+
+    fn qualified_constant(&mut self, module: &str, name: &str) -> Option<String> {
+        let fields = [("module", module.to_string()), ("name", name.to_string())];
+        if !self.imports.contains(module) {
+            if self.graph_modules.contains(module) {
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.module_not_imported",
+                    &[("module", module.to_string())],
+                );
+            } else {
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.qualified_constant_not_found",
+                    &fields,
+                );
+            }
+            return None;
+        }
+        match self.graph.get(module).and_then(|d| d.consts.get(name)) {
+            None => {
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.qualified_constant_not_found",
+                    &fields,
+                );
+                None
+            }
+            Some(false) => {
+                self.fail(
+                    DiagnosticCode::PrivateItemAccess,
+                    "hir.qualified_constant_private",
+                    &fields,
+                );
+                None
+            }
+            Some(true) => Some(mangle_symbol(module, name)),
+        }
     }
 
     /// `module.name` as a generated type name, or a diagnostic and `None`.
@@ -447,11 +502,24 @@ impl Resolver<'_> {
 
     fn stmt(&mut self, stmt: &mut Stmt) {
         match stmt {
-            Stmt::Use { .. }
-            | Stmt::Break { .. }
-            | Stmt::Continue { .. }
-            | Stmt::Const { .. }
-            | Stmt::Service { .. } => {}
+            Stmt::Use { .. } | Stmt::Break { .. } | Stmt::Continue { .. } | Stmt::Service { .. } => {}
+            Stmt::Const {
+                name,
+                ty,
+                value,
+                span,
+                is_public,
+            } => {
+                self.span = *span;
+                if *is_public && !self.module.is_empty() {
+                    self.check_exposed(name, std::iter::once(&*ty));
+                }
+                self.ty(ty);
+                self.expr(value);
+                if self.local_consts.contains(name) {
+                    *name = mangle_symbol(self.module, name);
+                }
+            }
             Stmt::HardwareDecl {
                 ty, address, span, ..
             } => {
@@ -693,13 +761,17 @@ impl Resolver<'_> {
             | Expr::Float { .. }
             | Expr::Boolean(_)
             | Expr::StringLiteral(_)
-            | Expr::Variable(_)
             | Expr::AddressOfLiteral(_)
             | Expr::None
             | Expr::Recv { .. }
             | Expr::Join { .. }
             | Expr::TryRecv { .. }
             | Expr::Yield => {}
+            Expr::Variable(name) => {
+                if self.local_consts.contains(name) {
+                    *name = mangle_symbol(self.module, name);
+                }
+            }
             Expr::Cast { expr, target } => {
                 self.expr(expr);
                 self.ty(target);
@@ -708,7 +780,6 @@ impl Resolver<'_> {
             | Expr::Ok { value: inner }
             | Expr::Err { value: inner }
             | Expr::Some { value: inner }
-            | Expr::FieldAccess { base: inner, .. }
             | Expr::ChannelCreate { capacity: inner }
             | Expr::Send { value: inner, .. }
             | Expr::TrySend { value: inner, .. }
@@ -717,6 +788,17 @@ impl Resolver<'_> {
                 timeout_ms: inner, ..
             }
             | Expr::Grouped(inner) => self.expr(inner),
+            Expr::FieldAccess { base, field } => {
+                if let Expr::Variable(module) = base.as_ref() {
+                    if self.graph.get(module).and_then(|d| d.consts.get(field)).is_some() {
+                        if let Some(generated) = self.qualified_constant(module, field) {
+                            *expr = Expr::Variable(generated);
+                            return;
+                        }
+                    }
+                }
+                self.expr(base);
+            }
             Expr::Call {
                 callee, args, span, ..
             } => {

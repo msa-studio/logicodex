@@ -9,8 +9,7 @@ use crate::types::TypeKind;
 use std::collections::HashMap;
 
 type Declarations<'a> = HashMap<SymbolId, (&'a HirConst, Span)>;
-/// `None` while a constant waits on its dependencies; `Some(None)` once it has failed.
-type Values = HashMap<SymbolId, Option<Option<i128>>>;
+type Values = HashMap<SymbolId, Option<LiteralAst>>;
 type Literals = HashMap<SymbolId, LiteralAst>;
 
 impl SemanticContext {
@@ -38,10 +37,9 @@ impl SemanticContext {
         let mut literals = Literals::new();
         for (decl, _) in &ordered {
             self.evaluate_constant(decl.symbol, &declarations, &mut values);
-            let value = values.get(&decl.symbol).copied().flatten().flatten();
-            if let (Some(value), TypeKind::Primitive(ty)) = (value, self.types.resolve(decl.ty.id))
-            {
-                literals.insert(decl.symbol, LiteralAst::TypedInteger { value, ty: *ty });
+            let value = values.get(&decl.symbol).cloned().flatten();
+            if let Some(value) = value {
+                literals.insert(decl.symbol, value);
             }
         }
         if !self.diagnostics.is_empty() {
@@ -78,7 +76,7 @@ impl SemanticContext {
             };
             if ready {
                 let value = self.const_value(decl, span, declarations, values);
-                values.insert(symbol, Some(value));
+                values.insert(symbol, value);
                 continue;
             }
             match values.get(&symbol) {
@@ -107,17 +105,35 @@ impl SemanticContext {
         span: Span,
         declarations: &Declarations,
         values: &Values,
-    ) -> Option<i128> {
-        let value = if self.is_integer_type(decl.ty.id) {
-            self.const_expression(&decl.value, declarations, values)
-        } else {
+    ) -> Option<LiteralAst> {
+        let value = self.const_expression(&decl.value, declarations, values, decl.ty.id);
+        let value = value.map(|literal| match literal {
+            LiteralAst::Integer(value) => match self.types.resolve(decl.ty.id) {
+                TypeKind::Primitive(ty) => LiteralAst::TypedInteger {
+                    value: i128::from(value),
+                    ty: *ty,
+                },
+                _ => LiteralAst::Integer(value),
+            },
+            other => other,
+        });
+        if let Some(literal) = &value {
+            let integer = match literal {
+                LiteralAst::Integer(value) => Some(i128::from(*value)),
+                LiteralAst::TypedInteger { value, .. } => Some(*value),
+                _ => None,
+            };
+            if let Some(integer) = integer {
+                self.check_integer_literal_fits(integer, decl.ty.id, span);
+                if !self.integer_literal_fits(integer, decl.ty.id) {
+                    return None;
+                }
+            }
+        }
+        if value.is_none() {
             self.push_invalid_constant(span);
-            None
-        };
-        value.filter(|&value| {
-            self.check_integer_literal_fits(value, decl.ty.id, span);
-            self.integer_literal_fits(value, decl.ty.id)
-        })
+        }
+        value
     }
 
     fn const_expression(
@@ -125,20 +141,34 @@ impl SemanticContext {
         expr: &HirExpr,
         declarations: &Declarations,
         values: &Values,
-    ) -> Option<i128> {
+        target: crate::types::TypeId,
+    ) -> Option<LiteralAst> {
         let value = match &expr.kind {
-            HirExprKind::Literal(LiteralAst::Integer(value)) => return Some(i128::from(*value)),
-            HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => return Some(*value),
+            HirExprKind::Literal(literal) if self.literal_matches_type(literal, target) => {
+                Some(literal.clone())
+            }
             HirExprKind::Global(symbol) if declarations.contains_key(symbol) => {
-                // Already evaluated; a cycle member has no value.
-                return values.get(symbol).copied().flatten().flatten();
+                let (decl, _) = declarations.get(symbol)?;
+                if decl.ty.id == target {
+                    values.get(symbol).cloned().flatten()
+                } else {
+                    self.push_invalid_constant(expr.span);
+                    None
+                }
             }
             HirExprKind::Unary {
                 op: UnaryOpAst::Negate,
                 expr,
-            } => self
-                .const_expression(expr, declarations, values)?
-                .checked_neg(),
+            } => {
+                let inner = self.const_expression(expr, declarations, values, target)?;
+                match inner {
+                    LiteralAst::Integer(value) => value.checked_neg().map(LiteralAst::Integer),
+                    LiteralAst::TypedInteger { value, ty } => {
+                        value.checked_neg().map(|value| LiteralAst::TypedInteger { value, ty })
+                    }
+                    _ => None,
+                }
+            }
             HirExprKind::Binary { left, op, right } => {
                 let apply: fn(i128, i128) -> Option<i128> = match op {
                     BinaryOpAst::Add => i128::checked_add,
@@ -146,14 +176,20 @@ impl SemanticContext {
                     BinaryOpAst::Mul => i128::checked_mul,
                     BinaryOpAst::Div => i128::checked_div,
                     BinaryOpAst::Mod => i128::checked_rem,
-                    _ => {
-                        self.push_invalid_constant(expr.span);
-                        return None;
-                    }
+                    _ => return None,
                 };
-                let left = self.const_expression(left, declarations, values);
-                let right = self.const_expression(right, declarations, values);
-                let (left, right) = (left?, right?);
+                let left = self.const_expression(left, declarations, values, target)?;
+                let right = self.const_expression(right, declarations, values, target)?;
+                let (left, right, ty) = match (left, right) {
+                    (LiteralAst::Integer(left), LiteralAst::Integer(right)) => {
+                        (i128::from(left), i128::from(right), None)
+                    }
+                    (
+                        LiteralAst::TypedInteger { value: left, ty },
+                        LiteralAst::TypedInteger { value: right, .. },
+                    ) => (left, right, Some(ty)),
+                    _ => return None,
+                };
                 if right == 0 && matches!(op, BinaryOpAst::Div | BinaryOpAst::Mod) {
                     self.push_error(
                         DiagnosticCode::DivisionByZero,
@@ -163,22 +199,37 @@ impl SemanticContext {
                     );
                     return None;
                 }
-                apply(left, right)
+                let result = apply(left, right)?;
+                if !self.integer_literal_fits(result, target) {
+                    self.push_error(
+                        DiagnosticCode::LiteralOutOfRange,
+                        expr.span,
+                        "semantic_gate.constant_overflow",
+                        &[],
+                    );
+                    return None;
+                }
+                if let Some(ty) = ty {
+                    Some(LiteralAst::TypedInteger { value: result, ty })
+                } else {
+                    Some(LiteralAst::Integer(i64::try_from(result).ok()?))
+                }
             }
-            _ => {
-                self.push_invalid_constant(expr.span);
-                return None;
-            }
-        };
-        if value.is_none() {
-            self.push_error(
-                DiagnosticCode::LiteralOutOfRange,
-                expr.span,
-                "semantic_gate.constant_overflow",
-                &[],
-            );
+            _ => None,
+        }?;
+        Some(value)
+    }
+
+    fn literal_matches_type(&self, literal: &LiteralAst, target: crate::types::TypeId) -> bool {
+        match (self.types.resolve(target), literal) {
+            (TypeKind::Primitive(ty), LiteralAst::Integer(_)) => ty.int_bits().is_some(),
+            (TypeKind::Primitive(ty), LiteralAst::TypedInteger { ty: lit_ty, .. }) => ty == lit_ty,
+            (TypeKind::Primitive(crate::types::PrimitiveType::Bool), LiteralAst::Boolean(_)) => true,
+            (TypeKind::Primitive(crate::types::PrimitiveType::F64), LiteralAst::Float { ty, .. }) => *ty == crate::types::PrimitiveType::F64,
+            (TypeKind::Primitive(crate::types::PrimitiveType::String), LiteralAst::String(_)) => true,
+            (TypeKind::OwnedText { .. }, LiteralAst::String(_)) => true,
+            _ => false,
         }
-        value
     }
 
     fn push_invalid_constant(&mut self, span: Span) {

@@ -411,7 +411,7 @@
       "class": "U"
     },
     "semantic_gate.constant_cycle": {"en": "Error: Constant definitions form a cycle", "params": [], "class": "U"},
-    "semantic_gate.constant_expression_invalid": {"en": "Error: Constant initializer must be a compile-time integer expression", "params": [], "class": "U"},
+    "semantic_gate.constant_expression_invalid": {"en": "Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic", "params": [], "class": "U"},
     "semantic_gate.constant_overflow": {"en": "Error: Constant expression overflows its integer range", "params": [], "class": "U"},
     "semantic_gate.duplicate_function_definition": {
       "en": "Error: Function '{name}' is defined more than once",
@@ -794,7 +794,7 @@
       "class": "U"
     },
     "hir.module_unsupported_construct": {
-      "en": "module `{module_name}` contains a construct not supported yet (imported modules currently support `function`, `struct` and `enum` definitions, generic ones included; extern and actor are not built yet)",
+      "en": "Error: Module `{module_name}` contains an unsupported top-level construct; modules support `function`, `struct`, `enum`, `const` and `import` definitions",
       "params": [
         "module_name"
       ],
@@ -905,6 +905,24 @@
       "params": [
         "module",
         "function"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_constant_not_found": {
+      "en": "Error: Constant `{module}.{name}` was not found",
+      "ms": "Ralat: Pemalar `{module}.{name}` tidak ditemui",
+      "params": [
+        "module",
+        "name"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_constant_private": {
+      "en": "Error: Constant `{module}.{name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
+      "ms": "Ralat: Pemalar `{module}.{name}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `{module}`",
+      "params": [
+        "module",
+        "name"
       ],
       "class": "U"
     },

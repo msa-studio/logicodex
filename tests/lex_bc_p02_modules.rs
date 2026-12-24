@@ -1535,3 +1535,35 @@ fn one_instance_is_shared_and_generic_bodies_keep_their_own_imports() {
     );
     p.runs(&root, &["7", "1", "7", "2"]);
 }
+
+#[test]
+fn imported_public_constants_are_module_qualified_and_same_named_root_constant_is_distinct() {
+    let p = Project::new("consts");
+    p.file(
+        "geo.ldx",
+        "public const N: I64 = 4;\npublic function get_n() -> I64 begin\n    return N;\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import geo;\nconst N: I64 = 50;\nPAPAR geo.N;\nPAPAR N;\nPAPAR geo.get_n();\n",
+    );
+    assert_eq!(
+        p.compile_and_run(&root)
+            .split_whitespace()
+            .collect::<Vec<_>>(),
+        ["4", "50", "4"]
+    );
+}
+
+#[test]
+fn imported_private_constant_is_not_accessible() {
+    let p = Project::new("const_private");
+    p.file("geo.ldx", "const N: I64 = 4;\n");
+    let root = p.file("main.ldx", "import geo;\nPAPAR geo.N;\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        found.iter().any(|d| d.code == DiagnosticCode::PrivateItemAccess),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
