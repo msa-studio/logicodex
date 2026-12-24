@@ -257,6 +257,13 @@ pub enum MatchPattern {
         variant: String,
         bindings: Vec<String>,
     },
+    /// `module.Enum::Variant` or `module.Enum::Variant(name)`.
+    QualifiedVariant {
+        module: String,
+        enum_name: String,
+        variant: String,
+        bindings: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -448,6 +455,14 @@ pub enum Expr {
         timeout_ms: Box<Expr>,
     },
     Grouped(Box<Expr>),
+    /// `module.Enum::Variant`, with or without arguments.
+    QualifiedEnumConstruct {
+        module: String,
+        enum_name: String,
+        variant: String,
+        args: Vec<Expr>,
+        span: Span,
+    },
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]

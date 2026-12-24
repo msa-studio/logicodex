@@ -5,22 +5,41 @@ use crate::module_loader::mangle_symbol;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::{HashMap, HashSet};
 
-/// Structs declared by one module: name -> is_public.
-pub(in crate::hir) type ModuleTypes = HashMap<String, bool>;
+/// A struct or plain enum of one module. A struct has no `variants`.
+pub(in crate::hir) struct TypeDecl {
+    is_public: bool,
+    variants: Option<Vec<String>>,
+}
 
-/// Every struct of the loaded graph, by module name.
+pub(in crate::hir) type ModuleTypes = HashMap<String, TypeDecl>;
+
+/// Every struct and plain enum of the loaded graph, by module name.
 pub(in crate::hir) type GraphTypes = HashMap<String, ModuleTypes>;
 
-/// The struct declarations of one program.
+/// The struct and plain enum declarations of one program.
 pub(in crate::hir) fn declared_types(program: &Program) -> ModuleTypes {
     let mut types = ModuleTypes::new();
     for stmt in &program.statements {
-        if let Stmt::StructDecl {
-            name, is_public, ..
-        } = stmt
-        {
-            types.insert(name.clone(), *is_public);
-        }
+        let (name, is_public, variants) = match stmt {
+            Stmt::StructDecl {
+                name, is_public, ..
+            } => (name, *is_public, None),
+            Stmt::EnumDecl {
+                name,
+                is_public,
+                variants,
+                ..
+            } => {
+                let variants = variants.iter().map(|v| v.name.clone()).collect();
+                (name, *is_public, Some(variants))
+            }
+            _ => continue,
+        };
+        let declaration = TypeDecl {
+            is_public,
+            variants,
+        };
+        types.insert(name.clone(), declaration);
     }
     types
 }
@@ -53,7 +72,7 @@ pub(in crate::hir) fn resolve_names(
     };
     let private: HashSet<String> = declared_types(program)
         .into_iter()
-        .filter(|(name, is_public)| !is_public && local.contains(name))
+        .filter(|(name, decl)| !decl.is_public && local.contains(name))
         .map(|(name, _)| name)
         .collect();
     let mut resolver = Resolver {
@@ -113,7 +132,8 @@ impl Resolver<'_> {
             }
             return None;
         }
-        match self.graph.get(module).and_then(|types| types.get(name)) {
+        let declaration = self.graph.get(module).and_then(|types| types.get(name));
+        match declaration.map(|decl| decl.is_public) {
             None => {
                 self.fail(
                     DiagnosticCode::UnknownType,
@@ -131,6 +151,47 @@ impl Resolver<'_> {
                 None
             }
             Some(true) => Some(mangle_symbol(module, name)),
+        }
+    }
+
+    /// Variant and arity of a plain enum of module `module`; `false` after a diagnostic.
+    fn variant(&mut self, module: &str, name: &str, variant: &str, found: usize) -> bool {
+        let declared = self
+            .graph
+            .get(module)
+            .and_then(|types| types.get(name))
+            .and_then(|decl| decl.variants.as_ref())
+            .is_some_and(|variants| variants.iter().any(|v| v == variant));
+        if declared && found == 0 {
+            return true;
+        }
+        let mut fields = vec![
+            ("enum_name", format!("{module}.{name}")),
+            ("variant", variant.to_string()),
+        ];
+        if declared {
+            fields.push(("expected", "0".to_string()));
+            fields.push(("found", found.to_string()));
+            let key = "hir.generic_variant_payload_arity";
+            self.fail(DiagnosticCode::TypeMismatch, key, &fields);
+        } else {
+            let key = "hir.enum_variant_not_found";
+            self.fail(DiagnosticCode::UnknownEnumVariant, key, &fields);
+        }
+        false
+    }
+
+    /// The same check and rename for this file's own enum (imported modules only).
+    fn local_variant(&mut self, enum_name: &mut String, variant: &str, found: usize) {
+        let is_enum = self
+            .graph
+            .get(self.module)
+            .and_then(|types| types.get(enum_name.as_str()))
+            .is_some_and(|decl| decl.variants.is_some());
+        if is_enum && self.local.contains(enum_name) {
+            let module = self.module;
+            self.variant(module, enum_name, variant, found);
+            self.rename_local(enum_name);
         }
     }
 
@@ -298,21 +359,33 @@ impl Resolver<'_> {
             }
             Stmt::If {
                 condition,
+                condition_span,
                 then_branch,
                 else_branch,
                 ..
             } => {
+                self.span = *condition_span;
                 self.expr(condition);
                 self.block(then_branch);
                 self.block(else_branch);
             }
             Stmt::While {
-                condition, body, ..
+                condition,
+                body,
+                span,
+                ..
             } => {
+                self.span = *span;
                 self.expr(condition);
                 self.block(body);
             }
-            Stmt::For { iterable, body, .. } => {
+            Stmt::For {
+                iterable,
+                body,
+                span,
+                ..
+            } => {
+                self.span = *span;
                 self.expr(iterable);
                 self.block(body);
             }
@@ -330,8 +403,14 @@ impl Resolver<'_> {
                 self.rename_local(name);
                 self.params(fields);
             }
-            Stmt::EnumDecl { variants, span, .. } => {
+            Stmt::EnumDecl {
+                name,
+                variants,
+                span,
+                ..
+            } => {
                 self.span = *span;
+                self.rename_local(name);
                 for variant in variants {
                     variant.payload.iter_mut().for_each(|ty| self.ty(ty));
                 }
@@ -393,6 +472,27 @@ impl Resolver<'_> {
         match pattern {
             MatchPattern::Literal(value) => self.expr(value),
             MatchPattern::Tuple(items) => items.iter_mut().for_each(|item| self.pattern(item)),
+            MatchPattern::Variant {
+                enum_name,
+                variant,
+                bindings,
+            } => self.local_variant(enum_name, variant, bindings.len()),
+            MatchPattern::QualifiedVariant {
+                module,
+                enum_name,
+                variant,
+                bindings,
+            } => {
+                if let Some(generated) = self.qualified(module, enum_name) {
+                    if self.variant(module, enum_name, variant, bindings.len()) {
+                        *pattern = MatchPattern::Variant {
+                            enum_name: generated,
+                            variant: std::mem::take(variant),
+                            bindings: std::mem::take(bindings),
+                        };
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -453,7 +553,8 @@ impl Resolver<'_> {
                 let is_struct = self
                     .graph
                     .get(module.as_str())
-                    .is_some_and(|types| types.contains_key(function.as_str()));
+                    .and_then(|types| types.get(function.as_str()))
+                    .is_some_and(|decl| decl.variants.is_none());
                 if is_struct {
                     if let Some(generated) = self.qualified(module, function) {
                         let args = std::mem::take(args);
@@ -477,10 +578,36 @@ impl Resolver<'_> {
             }
             Expr::ArrayLiteral { elements, .. } => self.exprs(elements),
             Expr::MethodCall { args, .. } | Expr::Spawn { args, .. } => self.exprs(args),
-            Expr::EnumVariant { .. } => {}
-            Expr::EnumConstruct { args, span, .. } => {
+            Expr::EnumVariant { enum_name, variant } => self.local_variant(enum_name, variant, 0),
+            Expr::EnumConstruct {
+                enum_name,
+                variant,
+                args,
+                span,
+            } => {
                 self.span = *span;
                 self.exprs(args);
+                self.local_variant(enum_name, variant, args.len());
+            }
+            Expr::QualifiedEnumConstruct {
+                module,
+                enum_name,
+                variant,
+                args,
+                span,
+            } => {
+                self.exprs(args);
+                self.span = *span;
+                if let Some(generated) = self.qualified(module, enum_name) {
+                    if self.variant(module, enum_name, variant, args.len()) {
+                        *expr = Expr::EnumConstruct {
+                            enum_name: generated,
+                            variant: std::mem::take(variant),
+                            args: std::mem::take(args),
+                            span: *span,
+                        };
+                    }
+                }
             }
         }
     }

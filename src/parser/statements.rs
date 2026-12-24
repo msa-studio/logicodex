@@ -322,12 +322,18 @@ impl Parser {
             self.consume(TokenKind::RightParen, "')' after Err binding")?;
             MatchPattern::Err { binding }
         } else if self.check(TokenKind::Identifier)
-            && self.tokens.get(self.current + 1).map(|t| t.kind) == Some(TokenKind::Colon)
-            && self.tokens.get(self.current + 2).map(|t| t.kind) == Some(TokenKind::Colon)
+            && (self.tokens.get(self.current + 1).map(|t| t.kind) == Some(TokenKind::Dot)
+                || self.tokens.get(self.current + 1).map(|t| t.kind) == Some(TokenKind::Colon)
+                    && self.tokens.get(self.current + 2).map(|t| t.kind) == Some(TokenKind::Colon))
         {
-            let enum_name = self.advance().lexeme.clone();
-            self.advance(); // first ':'
-            self.advance(); // second ':'
+            let mut segments = vec![self.advance().lexeme.clone()];
+            while self.matches(TokenKind::Dot) {
+                let segment = self.consume(TokenKind::Identifier, "enum name after '.'")?;
+                segments.push(segment.lexeme.clone());
+            }
+            let enum_name = segments.pop().unwrap_or_default();
+            self.consume(TokenKind::Colon, "'::' after enum name")?;
+            self.consume(TokenKind::Colon, "'::' after enum name")?;
             let variant = self
                 .consume(TokenKind::Identifier, "variant name after '::'")?
                 .lexeme
@@ -341,10 +347,19 @@ impl Parser {
                 );
                 self.consume(TokenKind::RightParen, "')' after variant binding")?;
             }
-            MatchPattern::Variant {
-                enum_name,
-                variant,
-                bindings,
+            if segments.is_empty() {
+                MatchPattern::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                }
+            } else {
+                MatchPattern::QualifiedVariant {
+                    module: segments.join("."),
+                    enum_name,
+                    variant,
+                    bindings,
+                }
             }
         } else if self.check(TokenKind::Identifier) && self.peek().lexeme == "Some" {
             self.advance();

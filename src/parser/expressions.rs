@@ -648,6 +648,7 @@ impl Parser {
     ///   a.b.c         -> nested FieldAccess chain (no '(' -> struct fields)
     /// h.read(1024), pintu.hantar(val) stay in the len-2 case.
     fn dotted_expr(&mut self, name: String) -> Result<Expr, ParseError> {
+        let start = self.previous().clone();
         let mut segments: Vec<String> = vec![name.clone()];
         while self.matches(TokenKind::Dot) {
             let seg = self.consume_member_name("field or method name after '.'")?;
@@ -655,6 +656,26 @@ impl Parser {
             if !self.check(TokenKind::Dot) {
                 break;
             }
+        }
+        if self.check(TokenKind::Colon)
+            && self
+                .tokens
+                .get(self.current + 1)
+                .is_some_and(|t| t.kind == TokenKind::Colon)
+        {
+            let enum_name = segments.pop().unwrap_or_default();
+            let (variant, args) = match self.enum_path_expr(enum_name.clone())? {
+                Expr::EnumConstruct { variant, args, .. } => (variant, args),
+                Expr::EnumVariant { variant, .. } => (variant, Vec::new()),
+                _ => unreachable!("enum_path_expr builds only the two enum forms"),
+            };
+            return Ok(Expr::QualifiedEnumConstruct {
+                module: segments.join("."),
+                enum_name,
+                variant,
+                args,
+                span: Self::span_between(&start, self.previous()),
+            });
         }
         // No call follows -> field-access chain (preserves `obj.field`).
         if !self.check(TokenKind::LeftParen) {
