@@ -577,6 +577,7 @@ fn frozen_variants_still_exist() {
                 "Function",
                 "TestFunction",
                 "Let",
+                "Const",
                 "Print",
                 "Return",
                 "ExprStmt",
@@ -714,7 +715,7 @@ fn frozen_variants_still_exist() {
         (
             "src/hir/model.rs",
             "ItemAst",
-            &["Function", "Struct", "Enum", "ExternBlock"],
+            &["Function", "Struct", "Enum", "ExternBlock", "Const"],
         ),
         (
             "src/hir/model.rs",
