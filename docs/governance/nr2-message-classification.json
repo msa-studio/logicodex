@@ -71,8 +71,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 527,
-  "U": 110,
+  "total": 528,
+  "U": 111,
   "I": 417,
   "R": 0,
   "per_file": {
@@ -167,7 +167,7 @@
     "I": 11
    },
    "src/hir/lowering/names.rs": {
-    "U": 4
+    "U": 5
    },
    "src/hir/lowering/statements.rs": {
     "U": 1
@@ -5995,7 +5995,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 661,
+   "line": 650,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6008,7 +6008,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 691,
+   "line": 706,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6230,7 +6230,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 830,
+   "line": 845,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6243,7 +6243,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 1161,
+   "line": 1176,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "duplicate_diagnostic",
@@ -6256,10 +6256,10 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 457,
+   "line": 689,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
-    "function": "lower_module_with_metadata",
+    "function": "claim_generated_name",
     "key": "hir.generated_name_collision",
     "ordinal": 1
    },
@@ -7441,7 +7441,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 96,
+   "line": 104,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7454,7 +7454,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 102,
+   "line": 110,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7467,7 +7467,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 112,
+   "line": 120,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7480,7 +7480,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 120,
+   "line": 128,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7490,6 +7490,19 @@
    "text": "Error: Type `{module}.{type_name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
    "class": "U",
    "key": "hir.qualified_type_private"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 150,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "check_exposed",
+    "key": "hir.private_type_in_public_item",
+    "ordinal": 1
+   },
+   "text": "Error: Public item `{module}.{item}` exposes private type `{type_name}`; declare `{type_name}` as `public`",
+   "class": "U",
+   "key": "hir.private_type_in_public_item"
   },
   {
    "file": "src/hir/lowering/statements.rs",

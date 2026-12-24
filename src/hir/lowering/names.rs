@@ -32,6 +32,8 @@ pub(in crate::hir) struct Resolver<'a> {
     graph_modules: &'a HashSet<String>,
     /// Types of this file that get a generated name (imported modules only).
     local: HashSet<String>,
+    /// The members of `local` that are not `public`.
+    private: HashSet<String>,
     span: Span,
     out: Vec<Diagnostic>,
 }
@@ -49,12 +51,18 @@ pub(in crate::hir) fn resolve_names(
     } else {
         declared_types(program).into_keys().collect()
     };
+    let private: HashSet<String> = declared_types(program)
+        .into_iter()
+        .filter(|(name, is_public)| !is_public && local.contains(name))
+        .map(|(name, _)| name)
+        .collect();
     let mut resolver = Resolver {
         module,
         imports,
         graph,
         graph_modules,
         local,
+        private,
         span: Span::unknown(),
         out: Vec::new(),
     };
@@ -123,6 +131,47 @@ impl Resolver<'_> {
                 None
             }
             Some(true) => Some(mangle_symbol(module, name)),
+        }
+    }
+
+    /// OD-LEX-BC-P02-01 section 2: a public item of an imported module must not
+    /// expose a private type. `private` is empty for the root, which is exempt.
+    fn check_exposed<'t>(&mut self, item: &str, types: impl Iterator<Item = &'t Type>) {
+        let mut found = Vec::new();
+        types.for_each(|ty| self.private_in(ty, &mut found));
+        for type_name in found {
+            let fields = [
+                ("module", self.module.to_string()),
+                ("item", item.to_string()),
+                ("type_name", type_name),
+            ];
+            self.fail(
+                DiagnosticCode::PrivateItemAccess,
+                "hir.private_type_in_public_item",
+                &fields,
+            );
+        }
+    }
+
+    /// Private types named anywhere inside `ty`, each once.
+    fn private_in(&self, ty: &Type, found: &mut Vec<String>) {
+        match ty {
+            Type::Named(name) => {
+                if self.private.contains(name) && !found.contains(name) {
+                    found.push(name.clone());
+                }
+            }
+            Type::Pointer(inner)
+            | Type::Slice { element: inner }
+            | Type::Array { element: inner, .. }
+            | Type::Buffer { element: inner }
+            | Type::Option { some: inner } => self.private_in(inner, found),
+            Type::Result { ok, err } => {
+                self.private_in(ok, found);
+                self.private_in(err, found);
+            }
+            Type::Generic { args, .. } => args.iter().for_each(|arg| self.private_in(arg, found)),
+            _ => {}
         }
     }
 
@@ -197,13 +246,25 @@ impl Resolver<'_> {
                 }
             }
             Stmt::Function {
+                name,
                 params,
                 return_type,
                 body,
                 span,
-                ..
+                is_public,
+            } => {
+                self.span = *span;
+                if *is_public {
+                    let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
+                    self.check_exposed(name, types);
+                }
+                self.params(params);
+                if let Some(ty) = return_type {
+                    self.ty(ty);
+                }
+                self.block(body);
             }
-            | Stmt::GenericFunction {
+            Stmt::GenericFunction {
                 params,
                 return_type,
                 body,
@@ -256,9 +317,16 @@ impl Resolver<'_> {
                 self.block(body);
             }
             Stmt::StructDecl {
-                name, fields, span, ..
+                name,
+                fields,
+                span,
+                is_public,
+                ..
             } => {
                 self.span = *span;
+                if *is_public {
+                    self.check_exposed(name, fields.iter().map(|p| &p.ty));
+                }
                 self.rename_local(name);
                 self.params(fields);
             }

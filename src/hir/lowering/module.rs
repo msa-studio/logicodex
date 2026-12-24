@@ -440,31 +440,7 @@ impl<'a> LoweringContext<'a> {
                     // Define the function under its module-mangled name (root
                     // modules mangle to the raw name, so this is a no-op there).
                     let defined = self.module_fn_name(&function.name);
-                    let identity = (self.current_module.clone(), function.name.clone());
-                    match self.symbols.generated_names.get(&defined) {
-                        Some(first) if *first != identity => {
-                            let show = |(module, item): &(String, String)| {
-                                if module.is_empty() {
-                                    item.clone()
-                                } else {
-                                    format!("{module}.{item}")
-                                }
-                            };
-                            let fields = [("first", show(first)), ("second", show(&identity))];
-                            self.diagnostics.push(catalog_diagnostic(
-                                DiagnosticCode::DuplicateDefinition,
-                                item.span,
-                                "hir.generated_name_collision",
-                                &fields,
-                            ));
-                        }
-                        Some(_) => {}
-                        None => {
-                            self.symbols
-                                .generated_names
-                                .insert(defined.clone(), identity);
-                        }
-                    }
+                    self.claim_generated_name(&defined, &function.name, item.span);
                     self.symbols.define_symbol(defined.clone());
                     // Record exported visibility so a qualified cross-module
                     // call can be denied when the target is not `public`.
@@ -474,6 +450,10 @@ impl<'a> LoweringContext<'a> {
                     self.symbols.define_callable(defined);
                 }
                 ItemAst::Struct(decl) => {
+                    // An imported struct already carries its generated name.
+                    let prefix = crate::module_loader::mangle_symbol(&self.current_module, "");
+                    let source = decl.name.strip_prefix(&prefix).unwrap_or(&decl.name);
+                    self.claim_generated_name(&decl.name, source, item.span);
                     self.symbols.define_symbol(decl.name.clone());
                     self.symbols.define_callable(decl.name.clone());
                     // Intern a struct layout so the name resolves as a type and
@@ -512,6 +492,15 @@ impl<'a> LoweringContext<'a> {
                     }
                 }
             }
+        }
+
+        // Two items under one name would corrupt the metadata built below.
+        if self
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::DuplicateDefinition)
+        {
+            return Err(std::mem::take(&mut self.diagnostics));
         }
 
         // Second pre-pass: all types interned + callables defined; resolve each
@@ -675,6 +664,32 @@ impl<'a> LoweringContext<'a> {
             builtin_provenance,
             tests: Vec::new(),
         })
+    }
+
+    /// OD-LEX-BC-P02-01 section 6: one generated name, one source item.
+    fn claim_generated_name(&mut self, defined: &str, item: &str, span: Span) {
+        let identity = (self.current_module.clone(), item.to_string());
+        let first = self
+            .symbols
+            .generated_names
+            .entry(defined.to_string())
+            .or_insert_with(|| identity.clone());
+        if *first != identity {
+            let show = |(module, item): &(String, String)| {
+                if module.is_empty() {
+                    item.clone()
+                } else {
+                    format!("{module}.{item}")
+                }
+            };
+            let fields = [("first", show(first)), ("second", show(&identity))];
+            self.diagnostics.push(catalog_diagnostic(
+                DiagnosticCode::DuplicateDefinition,
+                span,
+                "hir.generated_name_collision",
+                &fields,
+            ));
+        }
     }
 
     fn lower_item(&mut self, item: Spanned<ItemAst>) -> Option<Spanned<HirItem>> {

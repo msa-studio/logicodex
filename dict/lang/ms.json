@@ -3,6 +3,7 @@
   "language": "ms",
   "messages": {
     "hir.duplicate_definition": "Ralat: Nama '{name}' ditakrif lebih daripada sekali",
+    "hir.private_type_in_public_item": "Ralat: Item awam `{module}.{item}` mendedahkan jenis persendirian `{type_name}`; isytiharkan `{type_name}` sebagai `public`",
     "hir.generated_name_collision": "Ralat: `{first}` dan `{second}` menghasilkan nama dalaman yang sama; namakan semula salah satu",
     "hir.module_not_imported": "Ralat: Modul `{module}` tidak diimport dalam fail ini; tambah `import {module};`",
     "hir.generic_capacity_parameter": "Ralat: Kapasiti teks `STR[...]` dalam pengisytiharan generik `{generic}` mestilah literal; parameter kapasiti tidak disokong",

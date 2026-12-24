@@ -568,7 +568,7 @@ fn private_type_in_public_function_parameter_or_return_is_rejected() {
 fn private_type_in_public_struct_field_is_rejected() {
     for (name, ty) in [
         ("field_plain", "Hidden"),
-        ("field_nested", "Option<PTR<Hidden>>"),
+        ("field_nested", "Option<PTR<Hidden> >"),
     ] {
         exposes(
             name,
