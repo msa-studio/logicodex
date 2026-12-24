@@ -900,8 +900,6 @@
       ],
       "class": "U"
     },
-    "hir.qualified_const_not_found": {"en": "Error: Constant `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)", "params": ["module", "function"], "class": "U"},
-    "hir.qualified_const_private": {"en": "Error: Constant `{module}.{function}` is private (not declared `public`); it cannot be accessed from outside module `{module}`", "params": ["module", "function"], "class": "U"},
     "hir.qualified_function_private": {
       "en": "Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`",
       "params": [

@@ -165,9 +165,6 @@ impl SemanticContext {
 
     fn expression_effective_type_untraced(&self, expr: &HirExpr) -> crate::types::TypeId {
         match &expr.kind {
-            HirExprKind::Global(symbol) if self.constant_types.contains_key(symbol) => {
-                *self.constant_types.get(symbol).unwrap()
-            }
             HirExprKind::Unary {
                 op: crate::hir::UnaryOpAst::Negate,
                 expr: inner,

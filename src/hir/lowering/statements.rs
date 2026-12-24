@@ -410,6 +410,7 @@ fn check_stmt(
         Stmt::ExternBlock { .. } => Some("extern"),
         Stmt::Use { .. } => Some("use"),
         Stmt::Service { .. } => Some("service"),
+        Stmt::Const { .. } => Some("const"),
         _ => None,
     };
     if let (true, Some(construct)) = (in_block, nested_construct) {

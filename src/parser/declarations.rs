@@ -22,7 +22,7 @@ impl Parser {
     }
 
     pub(super) fn declaration_or_statement(&mut self) -> Result<Stmt, ParseError> {
-        // `public` marks the following function, struct or enum as exported.
+        // `public` marks the following function, struct, enum or constant as exported.
         if self.matches(TokenKind::Public) {
             if self.matches(TokenKind::Fn) {
                 return self.function_definition(true);

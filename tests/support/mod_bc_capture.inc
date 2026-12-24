@@ -748,8 +748,6 @@ pub fn gate_check(file: &Path, target: &str, grant: &[String]) -> Gate {
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
         io_gate,
-        constant_values: Default::default(),
-        constant_types: Default::default(),
     };
     match semantic.check_lowered_module(&module) {
         Ok(_) => Gate::Success,

@@ -1,181 +1,395 @@
-//! RED probes for the bounded LEX-BC Stage 1 P0-2 `const` / `TETAP` card.
+//! LEX-BC Stage 1 P0-2 `const` / `TETAP`, root-constant phase.
 
-use std::process::Command;
+use std::path::PathBuf;
+use std::process::{Command, Output};
 
-fn compile_and_run(source: &str, name: &str) -> (bool, String, String) {
+fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ldx_p02_const_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create temp project");
-    let root = dir.join("main.ldx");
-    std::fs::write(&root, source).expect("write source");
-    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
-        .arg("compile")
-        .arg(&root)
-        .output()
-        .expect("spawn compiler");
-    if !output.status.success() {
-        return (
-            false,
-            String::new(),
-            String::from_utf8_lossy(&output.stderr).into_owned(),
-        );
+    for (file, source) in files {
+        std::fs::write(dir.join(file), source).expect("write source");
     }
-    let run = Command::new(root.with_extension(""))
+    dir.join("main.ldx")
+}
+
+fn compiler(command: &str, root: &PathBuf) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .arg(command)
+        .arg(root)
+        .args(["--lang", "en"])
+        .output()
+        .expect("spawn compiler")
+}
+
+/// (exit code, stdout) of the compiled program.
+fn run(source: &str, name: &str) -> (Option<i32>, String) {
+    let root = project(name, &[("main.ldx", source)]);
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{name}: {source}\n{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
         .output()
         .expect("spawn executable");
     (
-        run.status.success(),
-        String::from_utf8_lossy(&run.stdout).into_owned(),
-        String::from_utf8_lossy(&run.stderr).into_owned(),
+        ran.status.code(),
+        String::from_utf8_lossy(&ran.stdout).into_owned(),
     )
 }
 
-fn compile_module_and_run(
-    main: &str,
-    module: &str,
-    module_source: &str,
-    name: &str,
-) -> (bool, String, String) {
-    let dir = std::env::temp_dir().join(format!("ldx_p02_const_{name}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("create temp project");
-    let root = dir.join("main.ldx");
-    std::fs::write(&root, main).expect("write root source");
-    std::fs::write(dir.join(module), module_source).expect("write module source");
-    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
-        .arg("compile")
-        .arg(&root)
-        .output()
-        .expect("spawn compiler");
-    if !output.status.success() {
-        return (
-            false,
-            String::new(),
-            String::from_utf8_lossy(&output.stderr).into_owned(),
-        );
+fn same_as_literal(name: &str, with_const: &str, with_literal: &str) {
+    let expected = run(with_literal, &format!("{name}_literal"));
+    assert_eq!(run(with_const, name), expected, "{with_const}");
+}
+
+fn stderr_of(files: &[(&str, &str)], name: &str) -> String {
+    let output = compiler("check", &project(name, files));
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(!output.status.success(), "{name} was accepted: {files:?}");
+    for crash in ["Internal compiler error", "panicked"] {
+        assert!(!stderr.contains(crash), "{name}: {stderr}");
     }
-    let run = Command::new(root.with_extension(""))
-        .output()
-        .expect("spawn executable");
-    (
-        run.status.success(),
-        String::from_utf8_lossy(&run.stdout).into_owned(),
-        String::from_utf8_lossy(&run.stderr).into_owned(),
-    )
+    stderr
+}
+
+/// The English catalog text of `key`, up to its first parameter.
+fn text_of(key: &str) -> String {
+    let catalog: serde_json::Value =
+        serde_json::from_str(include_str!("../dict/messages.json")).expect("catalog");
+    fn find<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a str> {
+        let object = value.as_object()?;
+        match object.get(key) {
+            Some(entry) => entry["en"].as_str(),
+            None => object.values().find_map(|child| find(child, key)),
+        }
+    }
+    let text = find(&catalog, key).unwrap_or_else(|| panic!("unknown key {key}"));
+    text.split(['{', '`']).next().unwrap().to_string()
+}
+
+fn rejected(source: &str, name: &str, key: &str, line: usize) {
+    let stderr = stderr_of(&[("main.ldx", source)], name);
+    assert!(stderr.contains(&text_of(key)), "{name} {key}: {stderr}");
+    assert!(
+        stderr.contains(&format!("span: file 0:{line}:")),
+        "{name} line {line}: {stderr}"
+    );
 }
 
 #[test]
-fn const_arithmetic_and_tetap_work_but_lowercase_tetap_is_ordinary() {
-    let (ok, stdout, stderr) =
-        compile_and_run("const ANSWER: I64 = 6 * 7;\nPAPAR ANSWER;\n", "english");
-    assert!(ok, "const program failed: {stderr:?}");
-    assert_eq!(stdout.trim(), "42");
-    let (ok, stdout, stderr) = compile_and_run(
-        "TETAP JAWAPAN: I64 = 6 * 7;\nlet tetap: I64 = JAWAPAN / 7;\nPAPAR tetap;\n",
+fn arithmetic_tetap_forward_references_and_i64_minimum() {
+    same_as_literal(
+        "english",
+        "const ANSWER: I64 = 6 * 7;\nPAPAR ANSWER;\n",
+        "PAPAR 42;\n",
+    );
+    same_as_literal(
         "malay",
+        "TETAP JAWAPAN: I64 = 6 * 7;\nlet tetap: I64 = JAWAPAN / 7;\nPAPAR tetap;\n",
+        "PAPAR 6;\n",
     );
-    assert!(ok, "TETAP/lowercase tetap failed: {stderr:?}");
-    assert_eq!(stdout.trim(), "6");
+    same_as_literal(
+        "forward",
+        "const K1: I64 = N + 1;\nconst N: I64 = -(SIX * 7) + 84 / 2;\nconst SIX: I64 = 6;\nPAPAR K1;\n",
+        "PAPAR 1;\n",
+    );
+    same_as_literal(
+        "minimum",
+        "const MINIMUM: I64 = -9223372036854775808;\nPAPAR MINIMUM;\nPAPAR -9223372036854775808;\n",
+        "let m: I64 = -9223372036854775807 - 1;\nPAPAR m;\nPAPAR m;\n",
+    );
 }
 
 #[test]
-fn const_references_use_before_declaration_and_unary_minus_are_folded() {
-    let (ok, stdout, stderr) = compile_and_run(
-        "const ANSWER: I64 = -(SIX * 7) + 84 / 2;\nconst SIX: I64 = 6;\nPAPAR ANSWER;\n",
-        "references",
+fn constants_behave_like_literals_in_every_position() {
+    let program = |n: &str, m: &str| {
+        format!(
+            "function id<T>(x: T) -> T begin return x; end\n\
+             function inner<T>(x: T) -> I64 begin return {n}; end\n\
+             function main() -> I64 begin\n\
+             let a: [I64; 4] = [1, 2, 3, 4];\n\
+             let b: [I64; 2] = [{n}, 8];\n\
+             let o: Option<I64> = Some({n});\n\
+             let s: I8 = {m};\n\
+             let i: I64 = 0;\n\
+             a[{n}] = {n};\n\
+             while i < {n} begin i = i + 1; end\n\
+             if i == {n} begin PAPAR a[{n}]; end else begin PAPAR {n}; end\n\
+             match o begin Some(v) => begin PAPAR v + {n}; end, None => begin PAPAR {n}; end end\n\
+             match {n} begin 2 => begin PAPAR b[0]; end, _ => begin PAPAR {n}; end end\n\
+             PAPAR id({n});\n\
+             PAPAR inner(true);\n\
+             PAPAR s;\n\
+             PAPAR -{n};\n\
+             PAPAR {n} as I32;\n\
+             return b[1] + {n};\n\
+             end\n"
+        )
+    };
+    let constants = "const N: I64 = 2;\nconst M: I8 = 3;\n";
+    same_as_literal(
+        "positions",
+        &format!("{constants}{}", program("N", "M")),
+        &program("2", "3"),
     );
-    assert!(ok, "constant reference program failed: {stderr:?}");
-    assert_eq!(stdout.trim(), "0");
 }
 
 #[test]
-fn const_cycle_range_overflow_and_zero_divisor_are_rejected_with_spans() {
-    for (source, name, needle) in [
+fn locals_and_parameters_shadow_constants() {
+    same_as_literal(
+        "shadow",
+        "const N: I64 = 2;\nfunction f(N: I64) -> I64 begin return N; end\n\
+         function main() -> I64 begin let N: I64 = 9; PAPAR N; PAPAR f(7); return 0; end\n",
+        "function f(x: I64) -> I64 begin return x; end\n\
+         function main() -> I64 begin PAPAR 9; PAPAR f(7); return 0; end\n",
+    );
+}
+
+#[test]
+fn invalid_constants_are_rejected_with_key_and_position() {
+    let cycle = "semantic_gate.constant_cycle";
+    let invalid = "semantic_gate.constant_expression_invalid";
+    let range = "semantic_gate.literal_out_of_range";
+    let zero = "semantic_gate.division_by_zero";
+    for (name, source, key, line) in [
         (
+            "cycle",
             "const A: I64 = B + 1;\nconst B: I64 = A + 1;\nPAPAR A;\n",
-            "cycle",
-            "cycle",
+            cycle,
+            1,
         ),
-        ("const TOO_BIG: I8 = 128;\n", "range", "span: file 0:1:"),
+        ("range", "const TOO_BIG: I8 = 128;\n", range, 1),
         (
-            "const BAD: I64 = 9223372036854775807 + 1;\n",
             "overflow",
-            "span: file 0:1:",
+            "const BAD: I64 = 9223372036854775807 + 1;\n",
+            range,
+            1,
+        ),
+        ("divide", "const BAD: I64 = 1 / 0;\n", zero, 1),
+        ("modulo", "const BAD: I64 = 1 % 0;\n", zero, 1),
+        ("bool_type", "const B: Bool = 4;\n", invalid, 1),
+        ("bool_value", "const B: I64 = true;\n", invalid, 1),
+        ("float", "const F: F64 = 1.5;\n", invalid, 1),
+        ("text", "const S: I64 = \"x\";\n", invalid, 1),
+        (
+            "compare",
+            "const A: I64 = 1;\nconst B: I64 = A > 2;\n",
+            invalid,
+            2,
+        ),
+        ("shift", "const S: I64 = 1 << 3;\n", invalid, 1),
+        (
+            "call",
+            "function v() -> I64 begin return 1; end\nconst BAD: I64 = v();\n",
+            invalid,
+            2,
         ),
         (
-            "const BAD: I64 = 1 / 0;\n",
-            "zero_divisor",
-            "span: file 0:1:",
+            "narrowing",
+            "const W: I64 = 1;\nconst N: I8 = W;\n",
+            "semantic_gate.implicit_integer_conversion",
+            2,
         ),
         (
-            "const BAD: I64 = 1 % 0;\n",
-            "zero_modulo",
-            "span: file 0:1:",
+            "typed_use",
+            "const W: I64 = 1;\nlet n: I8 = W;\n",
+            "semantic_gate.implicit_integer_conversion",
+            2,
+        ),
+        (
+            "assignment",
+            "const A: I64 = 42;\nA = 7;\n",
+            "semantic_gate.assignment_target_not_writable",
+            2,
+        ),
+        (
+            "in_function",
+            "function f() -> I64 begin\nconst N: I64 = 1;\nreturn 0;\nend\n",
+            "hir.construct_not_supported_in_block",
+            2,
+        ),
+        (
+            "in_if",
+            "if true begin\nconst N: I64 = 1;\nend\n",
+            "hir.construct_not_supported_in_block",
+            2,
         ),
     ] {
-        let (ok, _, stderr) = compile_and_run(source, name);
-        assert!(!ok, "invalid const unexpectedly compiled: {source:?}");
-        assert!(stderr.to_lowercase().contains(needle), "{stderr:?}");
+        rejected(source, name, key, line);
     }
 }
 
 #[test]
-fn i64_minimum_is_accepted() {
-    let (ok, stdout, stderr) = compile_and_run(
-        "const MINIMUM: I64 = -9223372036854775808;\nPAPAR MINIMUM;\n",
-        "i64_minimum",
-    );
-    assert!(ok, "I64 minimum failed: {stderr:?}");
-    assert_eq!(stdout.trim(), "-9223372036854775808");
+fn zero_divisor_and_index_errors_match_the_literal_ones() {
+    let zero = |z: &str| format!("const Z: I64 = 0;\nlet a: I64 = 4;\nPAPAR a / {z};\n");
+    let index = |i: &str| format!("const I: I64 = 5;\nlet a: [I64; 2] = [1, 2];\nPAPAR a[{i}];\n");
+    for (name, with_const, with_literal) in [
+        ("zero", zero("Z"), zero("0")),
+        ("index", index("I"), index("5")),
+    ] {
+        let expected = stderr_of(&[("main.ldx", &with_literal)], &format!("{name}_lit"));
+        let actual = stderr_of(&[("main.ldx", &with_const)], name);
+        let strip = |text: &str| {
+            text.lines()
+                .filter(|line| !line.starts_with("span:"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        assert_eq!(strip(&actual), strip(&expected));
+    }
 }
 
 #[test]
-fn reserved_duplicate_collision_calls_and_assignment_are_rejected() {
-    for (source, name) in [
-        ("const const: I64 = 1;\n", "reserved"),
-        ("const N: I64 = 1;\nconst N: I64 = 2;\n", "duplicate"),
+fn diagnostics_follow_source_order_every_time() {
+    let source = "const A: I8 = 200;\nconst B: I64 = 1 / 0;\nconst D: I64 = 1 << 1;\n";
+    let first = stderr_of(&[("main.ldx", source)], "order");
+    let positions: Vec<_> = [1, 2, 3]
+        .iter()
+        .map(|line| first.find(&format!("span: file 0:{line}:")).expect(&first))
+        .collect();
+    assert!(
+        positions.windows(2).all(|pair| pair[0] < pair[1]),
+        "{first}"
+    );
+    for _ in 0..8 {
+        assert_eq!(stderr_of(&[("main.ldx", source)], "order"), first);
+    }
+}
+
+#[test]
+fn array_length_constant_stays_out_of_scope() {
+    stderr_of(
+        &[("main.ldx", "const N: I64 = 2;\nlet a: [I64; N] = [1, 2];\n")],
+        "array_length",
+    );
+}
+
+#[test]
+fn unsigned_i64_minimum_magnitude_needs_a_unary_minus() {
+    for (name, source) in [
+        ("bare", "PAPAR 9223372036854775808;\n"),
         (
+            "binary",
+            "let a: I64 = 1;\nPAPAR a - 9223372036854775808;\n",
+        ),
+        ("length", "let a: [I64; 9223372036854775808] = [1];\n"),
+        ("grouped", "PAPAR -(9223372036854775808);\n"),
+    ] {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert!(stderr.contains("does not fit in i64"), "{name}: {stderr}");
+    }
+}
+
+#[test]
+fn const_is_a_reserved_word_and_names_do_not_collide() {
+    for (name, source) in [
+        ("reserved", "const const: I64 = 1;\n"),
+        ("as_name", "let const: I64 = 1;\n"),
+        ("duplicate", "const N: I64 = 1;\nconst N: I64 = 2;\n"),
+        (
+            "callable",
             "function N() -> I64 begin return 1; end\nconst N: I64 = 1;\n",
-            "callable_collision",
         ),
         (
+            "type",
             "struct N begin value: I64; end\nconst N: I64 = 1;\n",
-            "type_collision",
         ),
-        (
-            "function value() -> I64 begin return 1; end\nconst BAD: I64 = value();\n",
-            "call_rejected",
-        ),
-        ("const ANSWER: I64 = 42;\nANSWER = 7;\n", "assignment"),
     ] {
-        let (ok, _, stderr) = compile_and_run(source, name);
-        assert!(!ok, "invalid const unexpectedly compiled: {source:?}");
-        assert!(!stderr.contains("Internal compiler error"), "{stderr:?}");
+        stderr_of(&[("main.ldx", source)], name);
     }
 }
 
 #[test]
-fn public_imported_const_is_qualified_and_private_const_is_not() {
-    let (ok, stdout, stderr) = compile_module_and_run(
-        "import math;\nPAPAR math.ANSWER;\n",
-        "math.ldx",
-        "public const ANSWER: I64 = 42;\n",
-        "import_public",
-    );
-    assert!(ok, "public imported const failed: {stderr:?}");
-    assert_eq!(stdout.trim(), "42");
-    let (ok, _, stderr) = compile_module_and_run(
-        "import math;\nPAPAR math.SECRET;\n",
-        "math.ldx",
-        "const SECRET: I64 = 42;\n",
-        "import_private",
-    );
+fn imported_constants_are_rejected_and_never_resolve_to_a_root_constant() {
+    let root = "import geo;\nconst N: I64 = 1;\nPAPAR geo.N;\n";
+    let unsupported = text_of("hir.module_unsupported_construct");
+    for (name, module) in [
+        ("public", "public const N: I64 = 42;\n"),
+        ("private", "const N: I64 = 42;\n"),
+    ] {
+        let stderr = stderr_of(&[("main.ldx", root), ("geo.ldx", module)], name);
+        assert!(stderr.contains(&unsupported), "{name}: {stderr}");
+        assert!(stderr.contains("start_line: 1,"), "{name}: {stderr}");
+    }
+    // A module without that name, and a module body naming a root constant.
+    let empty = "public function f() -> I64 begin return 0; end\n";
+    stderr_of(&[("main.ldx", root), ("geo.ldx", empty)], "absent");
+    for (name, main, module) in [
+        (
+            "leak",
+            "import geo;\nconst N: I64 = 1;\nPAPAR geo.f();\n",
+            "public function f() -> I64 begin return N; end\n",
+        ),
+        (
+            "generic_leak",
+            "import geo;\nconst N: I64 = 1;\nPAPAR geo.f(2);\n",
+            "public function f<T>(x: T) -> I64 begin return N; end\n",
+        ),
+    ] {
+        let stderr = stderr_of(&[("main.ldx", main), ("geo.ldx", module)], name);
+        assert!(
+            stderr.contains(&text_of("hir.name_not_found")),
+            "{name}: {stderr}"
+        );
+    }
+}
+
+#[test]
+fn deep_dependency_chains_do_not_exhaust_the_stack() {
+    const LINKS: usize = 20_000;
+    let mut source: String = (0..LINKS)
+        .map(|i| format!("const C{i}: I64 = C{} + 1;\n", i + 1))
+        .collect();
+    source.push_str(&format!("const C{LINKS}: I64 = 0;\nPAPAR C0;\n"));
+    let output = compiler("check", &project("deep", &[("main.ldx", &source)]));
     assert!(
-        !ok,
-        "private imported const unexpectedly compiled: {stderr:?}"
+        output.status.success(),
+        "{:?}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
     );
-    assert!(
-        stderr.contains("private") || stderr.contains("rahsia"),
-        "{stderr:?}"
+}
+
+#[test]
+fn dependency_errors_are_reported_in_declaration_order_once() {
+    let stderr = stderr_of(
+        &[(
+            "main.ldx",
+            "const A: I8 = B + 200;\nconst B: I64 = 1 / 0;\nconst D: I8 = 300;\n",
+        )],
+        "dependency_order",
     );
+    let line = |n: usize| stderr.find(&format!("span: file 0:{n}:")).expect(&stderr);
+    assert!(line(2) < line(3), "{stderr}");
+    let stderr = stderr_of(
+        &[(
+            "main.ldx",
+            "const A: I8 = 100 + B * 100;\nconst B: I64 = 2;\nconst X: I64 = Y;\nconst Y: I64 = 1 / 0;\nconst Z: I8 = 300;\n",
+        )],
+        "dependency_order_later",
+    );
+    let positions: Vec<_> = [1, 4, 5]
+        .iter()
+        .map(|n| stderr.find(&format!("span: file 0:{n}:")).expect(&stderr))
+        .collect();
+    assert!(positions.windows(2).all(|p| p[0] < p[1]), "{stderr}");
+    let stderr = stderr_of(&[("main.ldx", "const A: I64 = A + A;\n")], "self_cycle");
+    let cycle = text_of("semantic_gate.constant_cycle");
+    assert_eq!(stderr.matches(&cycle).count(), 1, "{stderr}");
+}
+
+#[test]
+fn constants_may_not_use_the_reserved_prefix() {
+    for (name, source) in [
+        ("prefix", "const __ldx_x: I64 = 1;\n"),
+        (
+            "prefix_with_test",
+            "const __ldx_x: I64 = 1;\ntest function t() -> I64 begin return 0; end\n",
+        ),
+    ] {
+        rejected(source, name, "hir.reserved_prefix", 1);
+    }
 }

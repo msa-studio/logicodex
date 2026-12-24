@@ -111,8 +111,6 @@ pub fn check(src: &str) -> Result<(), String> {
         extern_symbols: std::collections::HashSet::new(),
         affine_states: Default::default(),
         io_gate,
-        constant_values: Default::default(),
-        constant_types: Default::default(),
     };
     semantic
         .check_lowered_module(&lowered)

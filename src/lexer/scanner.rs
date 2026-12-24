@@ -72,6 +72,7 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
+        reject_unsigned_i64_min(&tokens)?;
         tokens.push(Token::new(TokenKind::Eof, "", self.line, self.column));
         Ok(tokens)
     }
@@ -156,4 +157,31 @@ fn is_ident_start(ch: char) -> bool {
 
 fn is_ident_continue(ch: char) -> bool {
     ch.is_ascii_alphanumeric() || ch == '_'
+}
+
+/// 2^63 is a literal only as the operand of a unary minus (`I64::MIN`).
+fn reject_unsigned_i64_min(tokens: &[Token]) -> Result<(), LexError> {
+    use TokenKind::{Identifier, Integer, Minus, RightBracket, RightParen, TypedInteger};
+    let ends_operand = |token: &Token| {
+        matches!(
+            token.kind,
+            Identifier | Integer | TypedInteger | RightParen | RightBracket
+        )
+    };
+    for (index, token) in tokens.iter().enumerate() {
+        if token.kind != Integer || token.lexeme.parse() != Ok(1u64 << 63) {
+            continue;
+        }
+        let negated = index > 0
+            && tokens[index - 1].kind == Minus
+            && !(index > 1 && ends_operand(&tokens[index - 2]));
+        if !negated {
+            return Err(LexError::IntegerOverflow {
+                literal: token.lexeme.clone(),
+                line: token.line,
+                column: token.column,
+            });
+        }
+    }
+    Ok(())
 }

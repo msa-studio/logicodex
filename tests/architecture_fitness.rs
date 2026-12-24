@@ -1364,7 +1364,7 @@ const WASM_HEADER: [&str; 4] = [
     "//! `runtime_failure_action`, so there is nothing to emit here.",
 ];
 
-const HEADER_FILES: [&str; 70] = [
+const HEADER_FILES: [&str; 71] = [
     "src/abi.rs",
     "src/cli/mod.rs",
     "src/codegen.rs",
@@ -1421,6 +1421,7 @@ const HEADER_FILES: [&str; 70] = [
     "src/semantic_gate.rs",
     "src/semantic_gate/arrays.rs",
     "src/semantic_gate/callables.rs",
+    "src/semantic_gate/constants.rs",
     "src/semantic_gate/context.rs",
     "src/semantic_gate/control_flow.rs",
     "src/semantic_gate/ffi.rs",

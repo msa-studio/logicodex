@@ -119,8 +119,6 @@ fn base_context() -> SemanticContext {
         extern_symbols: std::collections::HashSet::new(),
         affine_states: HashMap::new(),
         io_gate: IoGate::deny_all(),
-        constant_values: HashMap::new(),
-        constant_types: HashMap::new(),
     }
 }
 

@@ -125,8 +125,6 @@
     "hir.function_not_found": "Ralat: Fungsi '{name}' tidak ditemui",
     "hir.dynamic_callee_unsupported": "Ralat: Ekspresi callee dinamik belum disokong",
     "hir.qualified_function_not_found": "Ralat: Fungsi `{module}.{function}` tidak ditemui (mungkin tidak diisytiharkan `public`, atau modul tidak diimport)",
-    "hir.qualified_const_not_found": "Ralat: Pemalar `{module}.{function}` tidak ditemui (mungkin tidak diisytiharkan `public`, atau modul tidak diimport)",
-    "hir.qualified_const_private": "Ralat: Pemalar `{module}.{function}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh diakses dari luar modul `{module}`",
     "hir.qualified_function_private": "Ralat: Fungsi `{module}.{function}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh dipanggil dari luar modul `{module}`",
     "hir.enum_variant_not_found": "Ralat: Varian enum `{enum_name}::{variant}` tidak ditemui",
     "hir.actor_not_defined": "Ralat: Actor `{actor_name}` tidak ditakrifkan",
