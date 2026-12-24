@@ -1155,29 +1155,383 @@ end
 }
 
 #[test]
-fn imported_modules_still_reject_qualified_builtin_variants() {
-    for (name, body) in [
-        ("b1_none", "    let o: Option<I64> = Option::None;\n"),
-        ("b1_none_bool", "    let o: Option<Bool> = Option::None;\n"),
-        ("b1_io", "    let e = IoError::NotFound;\n"),
-        (
-            "b1_arm_instance",
-            "    let o: Option<Bool> = Some(true);\n    match o begin\n        Some(v) => begin PAPAR v; end,\n        Option::None => begin PAPAR 0; end\n    end\n",
+fn imported_module_without_io_still_rejects_a_bare_io_error_variant() {
+    let p = Project::new("b1_io");
+    p.file(
+        "a.ldx",
+        "public function f() -> I64 begin\n    let e = IoError::NotFound;\n    return 0;\nend\n",
+    );
+    let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        found
+            .iter()
+            .any(|d| d.code == DiagnosticCode::UnknownEnumVariant),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+// PR 2b-ii: generics, built-in forms and I/O matches in imported modules.
+
+const GENERICS: &str = "public enum Maybe<T> begin
+    Just(T);
+    Nothing;
+end
+public function pick<T>(x: T, y: T, first: Bool) -> T begin
+    if first == true begin
+        return x;
+    end
+    return y;
+end
+public function get(m: Maybe<I64>) -> I64 begin
+    match m begin
+        Maybe::Just(v) => begin return v; end,
+        Maybe::Nothing => begin return 0; end
+    end
+end
+public function own() -> I64 begin
+    return get(Maybe::Just(pick(3, 4, false)));
+end
+";
+
+#[test]
+fn imported_generic_function_and_enum_run_like_one_file() {
+    let main = "function main() -> I64 begin
+    let m: @Maybe<I64> = @Maybe::Just(@pick(5, 6, true));
+    match m begin
+        @Maybe::Just(v) => begin PAPAR v; end,
+        @Maybe::Nothing => begin PAPAR 0; end
+    end
+    let n: @Maybe<I64> = @Maybe::Nothing;
+    PAPAR @get(n);
+    PAPAR @own();
+    return 0;
+end
+";
+    matches_single_file(
+        "b2_generic",
+        GENERICS,
+        &format!("import a;\n{}", main.replace('@', "a.")),
+        &format!(
+            "{}{}",
+            GENERICS.replace("public ", ""),
+            main.replace('@', "")
         ),
+        &["5", "0", "4"],
+    );
+}
+
+#[test]
+fn generic_body_resolves_names_in_its_defining_module() {
+    let module = "struct S begin
+    v: I64;
+end
+function helper(x: I64) -> I64 begin
+    return x + 100;
+end
+public function f<T>(x: T) -> I64 begin
+    let s: S = S(helper(1));
+    return s.v;
+end
+";
+    let root = "import a;
+struct S begin
+    w: I64;
+    u: I64;
+end
+function helper(x: I64) -> I64 begin
+    return x + 200;
+end
+PAPAR a.f(true);
+let s: S = S(helper(1), 2);
+PAPAR s.w;
+";
+    let single = "struct ModS begin
+    v: I64;
+end
+function ahelper(x: I64) -> I64 begin
+    return x + 100;
+end
+function f<T>(x: T) -> I64 begin
+    let s: ModS = ModS(ahelper(1));
+    return s.v;
+end
+struct S begin
+    w: I64;
+    u: I64;
+end
+function helper(x: I64) -> I64 begin
+    return x + 200;
+end
+PAPAR f(true);
+let s: S = S(helper(1), 2);
+PAPAR s.w;
+";
+    matches_single_file("b2_defining", module, root, single, &["101", "201"]);
+}
+
+#[test]
+fn generic_body_cannot_reach_a_name_of_the_caller() {
+    for (name, body) in [
+        ("b2_leak_fn", "    return rootfn();\n"),
+        ("b2_leak_type", "    let p: P = P(1);\n    return p.x;\n"),
     ] {
         let p = Project::new(name);
         p.file(
             "a.ldx",
-            &format!("public function f() -> I64 begin\n{body}    return 0;\nend\n"),
+            &format!("public function f<T>(x: T) -> I64 begin\n{body}end\n"),
         );
-        let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+        let root = p.file(
+            "main.ldx",
+            "import a;\nstruct P begin\n    x: I64;\nend\n\
+function rootfn() -> I64 begin\n    return 1;\nend\nPAPAR a.f(1);\n",
+        );
         let found = p.diagnostics(&root);
         assert!(
             found
                 .iter()
-                .any(|d| d.code == DiagnosticCode::UnknownEnumVariant),
+                .all(|d| d.code != DiagnosticCode::ParserUnsupportedFeature)
+                && !found.is_empty(),
             "{name}: {:?}",
             found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
         );
     }
+}
+
+#[test]
+fn generic_instances_of_same_named_types_and_generics_stay_distinct() {
+    let p = Project::new("b2_distinct");
+    p.file(
+        "a.ldx",
+        "public struct Point begin\n    x: I64;\nend\n\
+public enum Box<T> begin\n    Full(T);\n    Empty;\nend\n\
+public function tag<T>(x: T) -> I64 begin\n    return 1;\nend\n",
+    );
+    p.file(
+        "b.ldx",
+        "public struct Point begin\n    x: I64;\n    y: I64;\nend\n\
+public enum Box<T> begin\n    Empty;\n    Full(T);\nend\n\
+public function tag<T>(x: T) -> I64 begin\n    return 2;\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import a;\nimport b;\nfunction main() -> I64 begin\n\
+    let x: a.Box<a.Point> = a.Box::Full(a.Point(3));\n\
+    let y: a.Box<b.Point> = a.Box::Full(b.Point(4, 5));\n\
+    let z: b.Box<a.Point> = b.Box::Full(a.Point(6));\n\
+    match x begin\n        a.Box::Full(v) => begin PAPAR v.x; end,\n        a.Box::Empty => begin PAPAR 0; end\n    end\n\
+    match y begin\n        a.Box::Full(v) => begin PAPAR v.y; end,\n        a.Box::Empty => begin PAPAR 0; end\n    end\n\
+    match z begin\n        b.Box::Full(v) => begin PAPAR v.x; end,\n        b.Box::Empty => begin PAPAR 0; end\n    end\n\
+    PAPAR a.tag(1);\n    PAPAR b.tag(1);\n    return 0;\nend\n",
+    );
+    p.runs(&root, &["3", "5", "6", "1", "2"]);
+}
+
+#[test]
+fn private_generics_are_denied_with_private_item_access() {
+    let p = Project::new("b2_private");
+    p.file(
+        "a.ldx",
+        "enum H<T> begin\n    V(T);\nend\nfunction h<T>(x: T) -> T begin\n    return x;\nend\n",
+    );
+    let root = p.file("main.ldx", "import a;\nPAPAR a.h(1);\n");
+    expect_one(
+        &p.diagnostics(&root),
+        DiagnosticCode::PrivateItemAccess,
+        "Error: Function `a.h` is private (not declared `public`); it cannot be called from outside module `a`",
+        "Ralat: Fungsi `a.h` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh dipanggil dari luar modul `a`",
+    );
+    let root = p.file("main.ldx", "import a;\nlet v: a.H<I64> = 1;\n");
+    expect_one(
+        &p.diagnostics(&root),
+        DiagnosticCode::PrivateItemAccess,
+        "Error: Type `a.H` is private (not declared `public`); it cannot be used from outside module `a`",
+        "Ralat: Jenis `a.H` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `a`",
+    );
+}
+
+#[test]
+fn private_type_in_public_generic_signature_is_rejected() {
+    exposes(
+        "b2_sig_fn",
+        "g",
+        "public function g<T>(h: Hidden, x: T) -> T begin\n    return x;\nend\n",
+    );
+    exposes(
+        "b2_sig_enum",
+        "E",
+        "public enum E<T> begin\n    V(Hidden);\n    W(T);\nend\n",
+    );
+}
+
+#[test]
+fn generated_name_collision_between_generics_is_rejected() {
+    let p = Project::new("b2_collide");
+    std::fs::create_dir_all(p.dir.join("a")).expect("create a/");
+    let generic = "public function f<T>(x: T) -> T begin\n    return x;\nend\n";
+    p.file("a/b.ldx", generic);
+    p.file("a_b.ldx", generic);
+    let root = p.file("main.ldx", "import a.b;\nimport a_b;\nPAPAR 1;\n");
+    expect_one(
+        &p.diagnostics(&root),
+        DiagnosticCode::DuplicateDefinition,
+        "Error: `a.b.f` and `a_b.f` produce the same internal name; rename one of them",
+        "Ralat: `a.b.f` dan `a_b.f` menghasilkan nama dalaman yang sama; namakan semula salah satu",
+    );
+}
+
+const BUILTINS: &str = "public function show() -> I64 begin
+    let s = Option::Some(5);
+    match s begin
+        Option::Some(v) => begin PAPAR v; end,
+        Option::None => begin PAPAR 0; end
+    end
+    let n: Option<Bool> = Option::None;
+    match n begin
+        Option::Some(v) => begin PAPAR v; end,
+        Option::None => begin PAPAR 9; end
+    end
+    match Option::Some(6) begin
+        Option::Some(v) => begin PAPAR v; end,
+        Option::None => begin PAPAR 0; end
+    end
+    let good: Result<I64, Bool> = Ok(7);
+    match good begin
+        Ok(v) => begin PAPAR v; end,
+        Err(e) => begin PAPAR e; end
+    end
+    let bad: Result<I64, I64> = Err(8);
+    match bad begin
+        Ok(v) => begin PAPAR v; end,
+        Err(e) => begin PAPAR e; end
+    end
+    return 0;
+end
+";
+
+#[test]
+fn builtin_forms_in_an_imported_module_run_like_one_file() {
+    let call = "let z: I64 = @show();\n";
+    matches_single_file(
+        "b2_builtin",
+        BUILTINS,
+        &format!("import a;\n{}", call.replace('@', "a.")),
+        &format!(
+            "{}{}",
+            BUILTINS.replace("public ", ""),
+            call.replace('@', "")
+        ),
+        &["5", "9", "6", "7", "8"],
+    );
+}
+
+const RESULTS: &str = "public function make(flag: Bool) -> Result<I64, I64> begin
+    if flag == true begin
+        return Result::Ok(5);
+    end
+    return Result::Err(3);
+end
+public function show(r: Result<I64, I64>) -> I64 begin
+    match r begin
+        Result::Ok(v) => begin PAPAR v; end,
+        Result::Err(e) => begin PAPAR e; end
+    end
+    let u = Result::Ok(4);
+    match u begin
+        Result::Ok(v) => begin PAPAR v; end,
+        Result::Err(e) => begin PAPAR e; end
+    end
+    match stdout_write(\"hey\") begin
+        Result::Ok(v) => begin PAPAR v; end,
+        Result::Err(e) => begin PAPAR 0; end
+    end
+    return 0;
+end
+";
+
+#[test]
+fn result_path_forms_run_in_module_and_root() {
+    let main = "function main() -> I64 begin
+    let a: I64 = @show(@make(true));
+    let b: I64 = @show(Result::Err(6));
+    match @make(false) begin
+        Result::Ok(v) => begin PAPAR v; end,
+        Result::Err(e) => begin PAPAR e; end
+    end
+    return 0;
+end
+";
+    matches_single_file(
+        "b2_result_path",
+        RESULTS,
+        &format!("import a;\n{}", main.replace('@', "a.")),
+        &format!(
+            "{}{}",
+            RESULTS.replace("public ", ""),
+            main.replace('@', "")
+        ),
+        &["5", "4", "hey3", "6", "4", "hey3", "3"],
+    );
+}
+
+const WRITE: &str = "public function w() -> I64 begin
+    match stdout_write(\"hey\") begin
+        Ok(v) => begin PAPAR v; end,
+        Err(e) => begin
+            match e begin
+                IoError::NotFound => begin PAPAR 1; end,
+                _ => begin PAPAR 2; end
+            end
+        end
+    end
+    return 0;
+end
+";
+
+#[test]
+fn imported_io_intrinsic_match_runs_like_one_file() {
+    let root_io = "match stdout_write(\"yo\") begin
+    Ok(v) => begin PAPAR v; end,
+    Err(e) => begin PAPAR 0; end
+end
+";
+    let call = "let z: I64 = @w();\n";
+    let quiet = "public function w() -> I64 begin\n    return 0;\nend\n";
+    for (name, module, root_body, expected) in [
+        ("b2_io_root", quiet, root_io, &["yo2"][..]),
+        ("b2_io_both", WRITE, root_io, &["hey3", "yo2"][..]),
+        ("b2_io_module", WRITE, "", &["hey3"][..]),
+    ] {
+        matches_single_file(
+            name,
+            module,
+            &format!("import a;\n{}{root_body}", call.replace('@', "a.")),
+            &format!(
+                "{}{}{root_body}",
+                module.replace("public ", ""),
+                call.replace('@', "")
+            ),
+            expected,
+        );
+    }
+}
+
+#[test]
+fn one_instance_is_shared_and_generic_bodies_keep_their_own_imports() {
+    let p = Project::new("b2_chain");
+    p.file("b.ldx", F);
+    p.file(
+        "a.ldx",
+        "import b;\npublic function f<T>(x: T) -> T begin\n    PAPAR b.f();\n    return x;\nend\n",
+    );
+    p.file(
+        "mid.ldx",
+        "import a;\npublic function g() -> I64 begin\n    return a.f(1);\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import a;\nimport mid;\nPAPAR mid.g();\nPAPAR a.f(2);\n",
+    );
+    p.runs(&root, &["7", "1", "7", "2"]);
 }

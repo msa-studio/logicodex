@@ -586,8 +586,8 @@
     {
       "path": "tests/fixtures/nr3_m2/render_pins.json",
       "category": "support",
-      "bytes": 10485,
-      "sha256": "533d3b5f3c008c8f0b3f6bc78df826af2f13b28eb7fe13a82c6ca048ae32746a"
+      "bytes": 10473,
+      "sha256": "4423be131951e3934250d6ec4b2dc3bb2ed9cbdc8fa8370f6d4b630d174eea3e"
     },
     {
       "path": "tests/fixtures/nr3_m2/reserved.expected",

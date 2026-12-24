@@ -4,7 +4,7 @@ use super::generics::catalog_diagnostic;
 use super::matching::lower_match_to_if;
 use super::module::lower_type_ast;
 use crate::ast;
-use crate::hir::builtins::{builtin_generic_enums, IO_ERROR, IO_ERROR_VARIANTS};
+use crate::hir::builtins::{IO_ERROR, IO_ERROR_VARIANTS};
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
@@ -192,9 +192,10 @@ fn collect_channel_message_diagnostics(
 pub(in crate::hir) fn unsupported_form_diagnostics(
     stmts: &[ast::Stmt],
     imported: bool,
+    known_generics: HashSet<String>,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    let enums = Enums::of(stmts, imported);
+    let enums = Enums::of(stmts, known_generics);
     for stmt in stmts {
         if imported && matches!(stmt, ast::Stmt::TestFunction { .. }) {
             continue;
@@ -223,14 +224,8 @@ struct Enums {
 }
 
 impl Enums {
-    fn of(stmts: &[ast::Stmt], imported: bool) -> Self {
+    fn of(stmts: &[ast::Stmt], mut generic: HashSet<String>) -> Self {
         let mut plain = HashMap::new();
-        // Imported modules are not monomorphized, so lowering cannot find builtin generics.
-        let mut generic: HashSet<String> = if imported {
-            HashSet::new()
-        } else {
-            builtin_generic_enums().into_keys().collect()
-        };
         for stmt in stmts {
             match stmt {
                 ast::Stmt::EnumDecl { name, variants, .. } => {
@@ -317,7 +312,8 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
         | Type::String
         | Type::OwnedText { .. }
         | Type::Named(_)
-        | Type::Qualified { .. } => None,
+        | Type::Qualified { .. }
+        | Type::QualifiedGeneric { .. } => None,
     }
 }
 
@@ -325,7 +321,9 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
 fn unresolved_qualified(ty: &ast::Type) -> Option<(&str, &str)> {
     use ast::Type;
     match ty {
-        Type::Qualified { module, name } => Some((module, name)),
+        Type::Qualified { module, name } | Type::QualifiedGeneric { module, name, .. } => {
+            Some((module, name))
+        }
         Type::Pointer(inner) => unresolved_qualified(inner),
         Type::Array { element, .. } => unresolved_qualified(element),
         Type::Option { some } => unresolved_qualified(some),

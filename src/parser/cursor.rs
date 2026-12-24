@@ -141,6 +141,18 @@ impl Parser {
         self.peek().kind == kind
     }
 
+    /// `Result::Ok` and `Result::Err` are the bare forms: skip the `Result::` prefix.
+    pub(super) fn skip_result_path(&mut self) {
+        let kind = |i: usize| self.tokens.get(self.current + i).map(|t| t.kind);
+        if kind(0) == Some(TokenKind::Result)
+            && kind(1) == Some(TokenKind::Colon)
+            && kind(2) == Some(TokenKind::Colon)
+            && matches!(kind(3), Some(TokenKind::Ok | TokenKind::Err))
+        {
+            self.current += 3;
+        }
+    }
+
     /// Consume a member/field name after `.`. Field names can collide with
     /// keywords (e.g. gate refs `Net.Send`, `Storage.Baca`); accept any
     /// word-like token (identifier or keyword) but reject punctuation and

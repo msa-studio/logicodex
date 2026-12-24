@@ -692,6 +692,7 @@ fn frozen_variants_still_exist() {
                 "Opaque",
                 "Channel",
                 "Qualified",
+                "QualifiedGeneric",
             ],
         ),
         (

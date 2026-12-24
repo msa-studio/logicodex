@@ -171,11 +171,6 @@ impl Monomorphizer {
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None);
-        // `Option::..` arms in imported modules are PR 2b-ii: lowering rejects them.
-        let qualified = |arm: &ast::MatchArm| matches!(&arm.pattern, MatchPattern::Variant { enum_name, .. } if is_builtin_name(enum_name));
-        if self.imported && arms.iter().any(qualified) {
-            return None;
-        }
         // On an enum instance the built-in patterns are ordinary variants.
         if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             for arm in arms.iter_mut() {
@@ -456,8 +451,9 @@ impl Monomorphizer {
 
                     _ => unreachable!("matched above"),
                 };
-                if self.imported || !self.enums.contains_key(&enum_name) {
-                    if enum_name == IO_ERROR {
+                if !self.enums.contains_key(&enum_name) {
+                    // An imported module gets `IoError` only through an I/O call.
+                    if enum_name == IO_ERROR && !self.imported {
                         self.io_error_used = true;
                     }
                     *expr = if args.is_empty() {
@@ -704,6 +700,7 @@ impl Monomorphizer {
             struct_fields: HashMap::new(),
             plain_enums: HashMap::new(),
             io_error_used: false,
+            io_error_emitted: false,
             scalar_fallback: false,
             instances: Default::default(),
             enum_instances: HashMap::new(),
@@ -730,19 +727,10 @@ impl Monomorphizer {
     ) -> Result<ast::Program, Vec<Diagnostic>> {
         use ast::Stmt;
         self.imported = !module.is_empty();
-        // Keep only the `module.function` signatures of earlier files.
-        self.signatures.retain(|name, _| name.contains('.'));
+        // Keep what later files can name: `module.function` and generated names.
+        self.signatures
+            .retain(|name, _| name.contains('.') || crate::module_loader::is_reserved_symbol(name));
         let mut kept = Vec::new();
-        // Generic declarations in imported modules are still rejected by lowering.
-        let generic = |s: &Stmt| {
-            matches!(
-                s,
-                Stmt::GenericFunction { .. } | Stmt::GenericEnumDecl { .. }
-            )
-        };
-        if self.imported && program.statements.iter().any(generic) {
-            return Ok(program);
-        }
         for stmt in program.statements {
             match stmt {
                 Stmt::GenericFunction {
@@ -794,13 +782,14 @@ impl Monomorphizer {
                             ..
                         } => {
                             self.reject_builtin_redeclaration(name, *span);
-                            self.signatures.insert(
-                                name.clone(),
-                                (
-                                    params.iter().map(|p| p.ty.clone()).collect(),
-                                    return_type.clone(),
-                                ),
-                            );
+                            let params = params.iter().map(|p| p.ty.clone()).collect();
+                            let signature: (Vec<ast::Type>, _) = (params, return_type.clone());
+                            // A generic body names its module's functions in full.
+                            if self.imported {
+                                let full = crate::module_loader::mangle_symbol(module, name);
+                                self.signatures.insert(full, signature.clone());
+                            }
+                            self.signatures.insert(name.clone(), signature);
                         }
                         Stmt::StructDecl { name, fields, .. } => {
                             self.reject_builtin_redeclaration(name, Span::unknown());
@@ -835,13 +824,10 @@ impl Monomorphizer {
             return Err(std::mem::take(&mut self.diagnostics));
         }
         let instances = std::mem::take(&mut self.enum_items);
-        if self.imported {
-            self.export(module, &kept);
-            place_instances(&mut kept, instances);
-            return Ok(ast::Program::new(kept));
-        }
         let mut statements = Vec::new();
-        if self.io_error_used {
+        // Once per program, in the first file that needs it.
+        if self.io_error_used && !self.io_error_emitted {
+            self.io_error_emitted = true;
             statements.push(ast::Stmt::EnumDecl {
                 name: IO_ERROR.to_string(),
                 variants: IO_ERROR_VARIANTS
@@ -856,8 +842,14 @@ impl Monomorphizer {
                 span: Span::unknown(),
             });
         }
-        statements.extend(instances);
-        statements.extend(kept);
+        if self.imported {
+            self.export(module, &kept);
+            place_instances(&mut kept, instances);
+            statements.extend(kept);
+        } else {
+            statements.extend(instances);
+            statements.extend(kept);
+        }
         statements.extend(std::mem::take(&mut self.fn_items));
         Ok(ast::Program::new(statements))
     }
