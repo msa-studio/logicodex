@@ -171,9 +171,13 @@ impl Monomorphizer {
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None);
+        // `Option::..` arms in imported modules are PR 2b-ii: lowering rejects them.
+        let qualified = |arm: &ast::MatchArm| matches!(&arm.pattern, MatchPattern::Variant { enum_name, .. } if is_builtin_name(enum_name));
+        if self.imported && arms.iter().any(qualified) {
+            return None;
+        }
         // On an enum instance the built-in patterns are ordinary variants.
-        let instance_match = self.builtin_generic_of(scrutinee.as_ref()).is_some();
-        if instance_match {
+        if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             for arm in arms.iter_mut() {
                 let (enum_name, variant, binding) = match &arm.pattern {
                     MatchPattern::Some { binding } => ("Option", "Some", Some(binding.clone())),
@@ -228,7 +232,7 @@ impl Monomorphizer {
             }
             _ => None,
         });
-        let Some(enum_name) = variant_enum.filter(|_| instance_match || !self.imported) else {
+        let Some(enum_name) = variant_enum else {
             for arm in arms.iter_mut() {
                 self.scopes.push(HashMap::new());
                 if let MatchPattern::Ok { binding }
