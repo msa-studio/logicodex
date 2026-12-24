@@ -56,6 +56,8 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) return_type: Option<ast::Type>,
     pub(in crate::hir) span: Span,
     pub(in crate::hir) temp_counter: usize,
+    /// Walking an imported module, which keeps the checks it has today.
+    pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
 }
@@ -94,7 +96,7 @@ impl Monomorphizer {
     /// A12-1.1/A12-1.3: `Option`, `Result` and `IoError` belong to the
     /// compiler. `true` when `name` is one of them (and an error was raised).
     pub(in crate::hir) fn reject_builtin_redeclaration(&mut self, name: &str, span: Span) -> bool {
-        if !is_builtin_name(name) {
+        if self.imported || !is_builtin_name(name) {
             return false;
         }
         self.span = span;
@@ -165,7 +167,7 @@ impl Monomorphizer {
     /// A12-2.3: user locals, parameters and match bindings may not use the
     /// reserved `__ldx_` prefix (generated temporaries are never walked here).
     pub(in crate::hir) fn reject_reserved_name(&mut self, name: &str) {
-        if crate::module_loader::is_reserved_symbol(name) {
+        if !self.imported && crate::module_loader::is_reserved_symbol(name) {
             self.diagnostics
                 .push(reserved_prefix_diagnostic(name, self.span));
         }
@@ -302,7 +304,7 @@ impl Monomorphizer {
         if name == "file_exists" {
             return Some(ast::Type::Bool);
         }
-        if !IO_RESULT_INTRINSICS.contains(&name) {
+        if self.imported || !IO_RESULT_INTRINSICS.contains(&name) {
             return None;
         }
         self.io_error_used = true;

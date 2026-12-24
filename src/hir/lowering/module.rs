@@ -1,6 +1,6 @@
 //! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
 use super::expressions::{i64_ref, retype_block_returns, unit_ref};
-use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic};
+use super::generics::{catalog_diagnostic, reserved_prefix_diagnostic, Monomorphizer};
 use super::statements::{
     ast_stmt_span, channel_message_type_diagnostics, lower_spanned_stmt, lower_stmt_ast,
     unlowered_form, unsupported_form_diagnostics,
@@ -8,7 +8,6 @@ use super::statements::{
 use crate::abi::SafetyContext;
 use crate::ast;
 use crate::hir::model::*;
-use crate::hir::walk::monomorphize;
 use crate::hir::LoweringContext;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use crate::types::{
@@ -35,13 +34,22 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        self.lower_root(program, selection, &mut Monomorphizer::new())
+    }
+
+    pub(in crate::hir) fn lower_root(
+        &mut self,
+        program: ast::Program,
+        selection: TestSelection,
+        mono: &mut Monomorphizer,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
         let unsupported = pre_lowering_diagnostics(&program.statements, false, "");
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
-        let program = monomorphize(program)?;
+        let program = mono.file("", program)?;
         self.diagnostics
             .extend(channel_message_type_diagnostics(&program.statements));
         self.register_builtin_callables();
@@ -311,11 +319,24 @@ impl<'a> LoweringContext<'a> {
         module_name: &str,
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        self.lower_imported(module_name, program, None)
+    }
+
+    /// `mono` is the graph's monomorphizer; a lone module has none.
+    pub(in crate::hir) fn lower_imported(
+        &mut self,
+        module_name: &str,
+        mut program: ast::Program,
+        mono: Option<&mut Monomorphizer>,
+    ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
         let prefix = crate::module_loader::mangle_symbol(module_name, "");
         let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix);
         if !unsupported.is_empty() {
             return Err(unsupported);
+        }
+        if let Some(mono) = mono {
+            program = mono.file(module_name, program)?;
         }
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
