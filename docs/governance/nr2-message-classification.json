@@ -71,8 +71,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 528,
-  "U": 111,
+  "total": 530,
+  "U": 113,
   "I": 417,
   "R": 0,
   "per_file": {
@@ -167,7 +167,7 @@
     "I": 11
    },
    "src/hir/lowering/names.rs": {
-    "U": 5
+    "U": 7
    },
    "src/hir/lowering/statements.rs": {
     "U": 1
@@ -5969,7 +5969,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 256,
+   "line": 243,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
@@ -5982,7 +5982,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 382,
+   "line": 373,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_program_with_metadata",
@@ -5995,7 +5995,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 650,
+   "line": 639,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6008,7 +6008,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 706,
+   "line": 702,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6018,6 +6018,32 @@
    "text": "Error: function `{name}` has no pre-pass callable identity",
    "class": "U",
    "key": "hir.callable_prepass_identity_missing"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 175,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "variant",
+    "key": "hir.generic_variant_payload_arity",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
+   "class": "U",
+   "key": "hir.generic_variant_payload_arity"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 178,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "variant",
+    "key": "hir.enum_variant_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Enum variant `{enum_name}::{variant}` was not found",
+   "class": "U",
+   "key": "hir.enum_variant_not_found"
   },
   {
    "file": "src/hir/lowering/statements.rs",
@@ -6230,7 +6256,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 845,
+   "line": 841,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6243,7 +6269,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 1176,
+   "line": 1200,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "duplicate_diagnostic",
@@ -6256,7 +6282,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 689,
+   "line": 685,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "claim_generated_name",
@@ -6413,7 +6439,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 622,
+   "line": 623,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_builtin_constructor",
@@ -7441,7 +7467,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 104,
+   "line": 123,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7454,7 +7480,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 110,
+   "line": 129,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7467,7 +7493,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 120,
+   "line": 140,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7480,7 +7506,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 128,
+   "line": 148,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7493,7 +7519,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 150,
+   "line": 211,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "check_exposed",
