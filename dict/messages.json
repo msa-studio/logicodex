@@ -782,9 +782,25 @@
       "class": "U"
     },
     "hir.module_unsupported_construct": {
-      "en": "module `{module_name}` contains a construct not supported in Stage 0 (modules currently support only `function` definitions; cross-module struct/enum/extern/actor is not built yet)",
+      "en": "module `{module_name}` contains a construct not supported yet (modules currently support only `function`, `struct` definitions; `enum`, generic, extern and actor declarations in a module are not built yet)",
       "params": [
         "module_name"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_type_private": {
+      "en": "Error: Type `{module}.{type_name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
+      "params": [
+        "module",
+        "type_name"
+      ],
+      "class": "U"
+    },
+    "hir.qualified_type_not_found": {
+      "en": "Error: Type `{module}.{type_name}` was not found",
+      "params": [
+        "module",
+        "type_name"
       ],
       "class": "U"
     },

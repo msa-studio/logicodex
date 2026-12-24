@@ -5,4 +5,5 @@ pub(super) mod generics;
 pub(super) mod graph;
 pub(super) mod matching;
 pub(super) mod module;
+pub(super) mod names;
 pub(super) mod statements;

@@ -81,23 +81,7 @@ impl<'a> LoweringContext<'a> {
                 }
                 Stmt::StructDecl {
                     name, fields, span, ..
-                } => {
-                    functions.push(Spanned {
-                        node: ItemAst::Struct(StructDeclAst {
-                            name,
-                            fields: fields
-                                .into_iter()
-                                .map(|p| FieldAst {
-                                    name: p.name,
-                                    ty: lower_type_ast(p.ty),
-                                    visibility: VisibilityAst::Private,
-                                })
-                                .collect(),
-                            attributes: Vec::new(),
-                        }),
-                        span,
-                    });
-                }
+                } => functions.push(struct_item(name, fields, span)),
                 Stmt::EnumDecl { name, variants, .. } => {
                     functions.push(Spanned {
                         node: ItemAst::Enum(EnumDeclAst {
@@ -382,6 +366,9 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
+                Stmt::StructDecl {
+                    name, fields, span, ..
+                } => functions.push(struct_item(name, fields, span)),
                 // The loader already walked the import graph; a nested import in
                 // a library module is just a no-op at lowering time.
                 Stmt::Use { .. } => {}
@@ -917,6 +904,24 @@ fn named_type_id(registry: &mut TypeRegistry, name: &str) -> TypeId {
     }
 }
 
+fn struct_item(name: String, fields: Vec<ast::Param>, span: Span) -> Spanned<ItemAst> {
+    Spanned {
+        node: ItemAst::Struct(StructDeclAst {
+            name,
+            fields: fields
+                .into_iter()
+                .map(|p| FieldAst {
+                    name: p.name,
+                    ty: lower_type_ast(p.ty),
+                    visibility: VisibilityAst::Private,
+                })
+                .collect(),
+            attributes: Vec::new(),
+        }),
+        span,
+    }
+}
+
 pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
     match ty {
         ast::Type::I32 => TypeAst::Named("i32".to_string()),
@@ -933,6 +938,9 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::Pointer(inner) => TypeAst::Pointer(Box::new(lower_type_ast(*inner))),
         ast::Type::String => TypeAst::Named("String".to_string()),
         ast::Type::Named(n) => TypeAst::Named(n),
+        // Resolved to the defining module's name before lowering; one that
+        // survives names no loaded module, so it stays an unknown type.
+        qualified @ ast::Type::Qualified { .. } => TypeAst::Named(qualified.to_string()),
         // Preserve semantic Result identity for diagnostics and future
         // match destructuring. Codegen currently maps this to scalar i64 ABI.
         ast::Type::OwnedText { capacity } => TypeAst::OwnedText { capacity },

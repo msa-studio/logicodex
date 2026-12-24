@@ -16,6 +16,7 @@
   "src/hir/lowering/generics.rs",
   "src/hir/lowering/matching.rs",
   "src/hir/lowering/mod.rs",
+  "src/hir/lowering/names.rs",
   "src/hir/lowering/module.rs",
   "src/hir/lowering/statements.rs",
   "src/hir/model.rs",
@@ -70,8 +71,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 522,
-  "U": 105,
+  "total": 527,
+  "U": 110,
   "I": 417,
   "R": 0,
   "per_file": {
@@ -164,6 +165,12 @@
    },
    "src/codegen/target/linux_x86_64.rs": {
     "I": 11
+   },
+   "src/hir/lowering/names.rs": {
+    "U": 4
+   },
+   "src/hir/lowering/statements.rs": {
+    "U": 1
    }
   }
  },
@@ -5962,7 +5969,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 272,
+   "line": 256,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
@@ -5975,7 +5982,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 395,
+   "line": 382,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_program_with_metadata",
@@ -5988,7 +5995,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 674,
+   "line": 661,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6001,7 +6008,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 704,
+   "line": 691,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6040,7 +6047,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 325,
+   "line": 356,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_type",
@@ -6053,7 +6060,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 386,
+   "line": 417,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_stmt",
@@ -6223,7 +6230,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 843,
+   "line": 830,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6236,7 +6243,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 1153,
+   "line": 1161,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "duplicate_diagnostic",
@@ -6249,7 +6256,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 470,
+   "line": 457,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6798,7 +6805,7 @@
   },
   {
    "file": "src/hir/lowering/graph.rs",
-   "line": 68,
+   "line": 89,
    "anchor": {
     "file": "src/hir/lowering/graph.rs",
     "function": "lower_module_graph",
@@ -6813,7 +6820,7 @@
   },
   {
    "file": "src/hir/lowering/graph.rs",
-   "line": 77,
+   "line": 98,
    "anchor": {
     "file": "src/hir/lowering/graph.rs",
     "function": "lower_module_graph",
@@ -7431,6 +7438,71 @@
    "text": "service runtime not available yet: service `{service}` is checked but cannot be compiled. See docs/runtime/PROFILES.md (service profile: runtime-pending).",
    "class": "U",
    "key": "cli.service_runtime_unavailable"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 96,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified",
+    "key": "hir.module_not_imported",
+    "ordinal": 1
+   },
+   "text": "Error: Module `{module}` is not imported in this file; add `import {module};`",
+   "class": "U",
+   "key": "hir.module_not_imported"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 102,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified",
+    "key": "hir.qualified_type_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Type `{module}.{type_name}` was not found",
+   "class": "U",
+   "key": "hir.qualified_type_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 112,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified",
+    "key": "hir.qualified_type_not_found",
+    "ordinal": 2
+   },
+   "text": "Error: Type `{module}.{type_name}` was not found",
+   "class": "U",
+   "key": "hir.qualified_type_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 120,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified",
+    "key": "hir.qualified_type_private",
+    "ordinal": 1
+   },
+   "text": "Error: Type `{module}.{type_name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
+   "class": "U",
+   "key": "hir.qualified_type_private"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 339,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "qualified_not_found",
+    "key": "hir.qualified_type_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Type `{module}.{type_name}` was not found",
+   "class": "U",
+   "key": "hir.qualified_type_not_found"
   }
  ],
  "m3": {

@@ -538,6 +538,12 @@ pub enum Type {
         to: String,
         message_type: String,
     },
+    /// Type of another module: `module.Name`. `module` is the full dotted path;
+    /// identity is the defining module plus the name, never the written text.
+    Qualified {
+        module: String,
+        name: String,
+    },
 }
 
 impl Type {
@@ -680,6 +686,7 @@ impl fmt::Display for Type {
             Type::Option { some } => write!(f, "Option<{some}>"),
             Type::Opaque { name } => write!(f, "{name}"),
             Type::Named(name) => write!(f, "{name}"),
+            Type::Qualified { module, name } => write!(f, "{module}.{name}"),
             Type::Generic { name, args } => {
                 write!(f, "{name}<")?;
                 for (index, arg) in args.iter().enumerate() {

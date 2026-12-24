@@ -1,6 +1,7 @@
-//! LEX-BC P0-2 PR 2a, slice 1 (`OD-LEX-BC-P02-01` sections 4 and 6,
-//! `OD-LEX-BC-P02-02` section 6): direct imports for functions, the
-//! `PrivateItemAccess` code, and generated-name collisions for functions.
+//! LEX-BC P0-2 PR 2a, slices 1 and 2a (`OD-LEX-BC-P02-01` sections 2, 4 and 6,
+//! `OD-LEX-BC-P02-02` sections 2 and 6): direct imports, the
+//! `PrivateItemAccess` code, generated-name collisions, and exported structs
+//! with qualified types and constructors.
 //! Negative cases check code and both message languages through
 //! `lower_module_graph`; positive cases compile and run through the binary.
 
@@ -216,5 +217,159 @@ fn dotted_and_underscored_module_names_still_run() {
             .split_whitespace()
             .collect::<Vec<_>>(),
         ["7", "2"]
+    );
+}
+
+const POINT: &str = "public struct Point begin\n    x: I64;\n    y: I64;\nend\n\
+struct Hidden begin\n    z: I64;\nend\n\
+public function mk(n: I64) -> Point begin\n    return Point(n, n + 1);\nend\n\
+public function sum(p: Point) -> I64 begin\n    return p.x + p.y;\nend\n";
+
+#[test]
+fn exported_struct_runs_with_qualified_names_and_a_root_type_of_the_same_name() {
+    let p = Project::new("types_run");
+    p.file("a.ldx", POINT);
+    let root = p.file(
+        "main.ldx",
+        "import a;\nstruct Point begin\n    q: I64;\nend\n\
+function main() -> I64 begin\n\
+    let p: a.Point = a.Point(3, 4);\n    let r: Point = Point(9);\n\
+    PAPAR a.sum(p);\n    PAPAR r.q;\n    PAPAR p.y;\n\
+    return 0;\nend\n",
+    );
+    assert_eq!(
+        p.compile_and_run(&root)
+            .split_whitespace()
+            .collect::<Vec<_>>(),
+        ["7", "9", "4"]
+    );
+}
+
+#[test]
+fn same_type_name_in_two_modules_stays_two_types() {
+    let p = Project::new("types_two");
+    p.file(
+        "a.ldx",
+        "public struct T begin\n    x: I64;\nend\npublic function mk() -> T begin\n    return T(1);\nend\n",
+    );
+    p.file(
+        "b.ldx",
+        "public struct T begin\n    x: I64;\n    y: I64;\nend\npublic function mk() -> T begin\n    return T(2, 3);\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import a;\nimport b;\nlet u: a.T = a.mk();\nlet v: b.T = b.mk();\nPAPAR u.x;\nPAPAR v.y;\n",
+    );
+    assert_eq!(
+        p.compile_and_run(&root)
+            .split_whitespace()
+            .collect::<Vec<_>>(),
+        ["1", "3"]
+    );
+}
+
+#[test]
+fn private_type_is_denied_with_private_item_access() {
+    let p = Project::new("types_private");
+    p.file("a.ldx", POINT);
+    let root = p.file("main.ldx", "import a;\nlet h: a.Hidden = a.Hidden(1);\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        found.len() == 2
+            && found.iter().all(|d| d.code == DiagnosticCode::PrivateItemAccess
+                && d.message_en()
+                    == "Error: Type `a.Hidden` is private (not declared `public`); it cannot be used from outside module `a`"
+                && d.message_ms()
+                    == "Ralat: Jenis `a.Hidden` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `a`"),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn missing_type_keeps_its_own_code() {
+    let p = Project::new("types_missing");
+    p.file("a.ldx", POINT);
+    let root = p.file("main.ldx", "import a;\nlet h: a.Nope = a.Nope(1);\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        !found.is_empty()
+            && found.iter().all(|d| d.code == DiagnosticCode::UnknownType
+                && d.message_en() == "Error: Type `a.Nope` was not found"
+                && d.message_ms() == "Ralat: Jenis `a.Nope` tidak ditemui"),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn type_of_a_module_that_is_only_reached_transitively_is_not_imported() {
+    let p = Project::new("types_transitive");
+    p.file("b.ldx", POINT);
+    p.file(
+        "a.ldx",
+        "import b;\npublic function g() -> I64 begin\n    return b.sum(b.mk(1));\nend\n",
+    );
+    let root = p.file("main.ldx", "import a;\nlet q: b.Point = b.Point(1, 2);\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        !found.is_empty()
+            && found.iter().all(|d| d.code == DiagnosticCode::UnknownName
+                && d.message_en()
+                    == "Error: Module `b` is not imported in this file; add `import b;`"),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn imported_module_must_import_the_module_of_a_type_it_names() {
+    let p = Project::new("types_module_import");
+    p.file("b.ldx", POINT);
+    p.file(
+        "a.ldx",
+        "public function g() -> I64 begin\n    let q: b.Point = b.Point(1, 2);\n    return 0;\nend\n",
+    );
+    let root = p.file("main.ldx", "import b;\nimport a;\nPAPAR a.g();\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        !found.is_empty()
+            && found.iter().all(|d| d.code == DiagnosticCode::UnknownName
+                && d.message_en()
+                    == "Error: Module `b` is not imported in this file; add `import b;`"),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn qualified_type_without_any_import_is_not_found() {
+    let p = Project::new("types_no_import");
+    let root = p.file("main.ldx", "let q: a.Point = a.Point(1, 2);\n");
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = Lexicon::from_path(&manifest.join("dict/core_map.json")).expect("lexicon");
+    let source = std::fs::read_to_string(&root).expect("read");
+    let tokens = Lexer::new(&source, &lexicon).tokenize().expect("lex");
+    let program = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::Hir)
+        .parse()
+        .expect("parse");
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let mut context = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    let found = context
+        .lower_program_with_metadata(program)
+        .expect_err("rejected");
+    assert!(
+        found.iter().any(|d| d.code == DiagnosticCode::UnknownType
+            && d.message_en() == "Error: Type `a.Point` was not found"),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
     );
 }

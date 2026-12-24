@@ -25,6 +25,7 @@ const PR19_FILES: &[&str] = &[
     "src/hir/lowering/matching.rs",
     "src/hir/lowering/mod.rs",
     "src/hir/lowering/module.rs",
+    "src/hir/lowering/names.rs",
     "src/hir/lowering/statements.rs",
     "src/hir/model.rs",
     "src/hir/symbols.rs",

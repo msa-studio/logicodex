@@ -677,6 +677,7 @@ fn frozen_variants_still_exist() {
                 "Option",
                 "Opaque",
                 "Channel",
+                "Qualified",
             ],
         ),
         (

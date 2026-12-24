@@ -1,0 +1,415 @@
+//! Module-graph name resolution on the AST: replaces `module.Type` forms with the defining module's generated names and checks imports, privacy and public signatures. Runs before lowering; it decides no type rule.
+use super::generics::catalog_diagnostic;
+use crate::ast::{Expr, MatchPattern, Param, Program, Stmt, Type};
+use crate::module_loader::mangle_symbol;
+use crate::span::{Diagnostic, DiagnosticCode, Span};
+use std::collections::{HashMap, HashSet};
+
+/// Structs declared by one module: name -> is_public.
+pub(in crate::hir) type ModuleTypes = HashMap<String, bool>;
+
+/// Every struct of the loaded graph, by module name.
+pub(in crate::hir) type GraphTypes = HashMap<String, ModuleTypes>;
+
+/// The struct declarations of one program.
+pub(in crate::hir) fn declared_types(program: &Program) -> ModuleTypes {
+    let mut types = ModuleTypes::new();
+    for stmt in &program.statements {
+        if let Stmt::StructDecl {
+            name, is_public, ..
+        } = stmt
+        {
+            types.insert(name.clone(), *is_public);
+        }
+    }
+    types
+}
+
+pub(in crate::hir) struct Resolver<'a> {
+    module: &'a str,
+    imports: &'a HashSet<String>,
+    graph: &'a GraphTypes,
+    graph_modules: &'a HashSet<String>,
+    /// Types of this file that get a generated name (imported modules only).
+    local: HashSet<String>,
+    span: Span,
+    out: Vec<Diagnostic>,
+}
+
+/// Resolve one file in place. `module` is empty for the root.
+pub(in crate::hir) fn resolve_names(
+    module: &str,
+    program: &mut Program,
+    imports: &HashSet<String>,
+    graph: &GraphTypes,
+    graph_modules: &HashSet<String>,
+) -> Vec<Diagnostic> {
+    let local = if module.is_empty() {
+        HashSet::new()
+    } else {
+        declared_types(program).into_keys().collect()
+    };
+    let mut resolver = Resolver {
+        module,
+        imports,
+        graph,
+        graph_modules,
+        local,
+        span: Span::unknown(),
+        out: Vec::new(),
+    };
+    for stmt in &mut program.statements {
+        resolver.stmt(stmt);
+    }
+    resolver.out
+}
+
+impl Resolver<'_> {
+    fn local_name(&self, name: &str) -> Option<String> {
+        self.local
+            .contains(name)
+            .then(|| mangle_symbol(self.module, name))
+    }
+
+    fn rename_local(&self, name: &mut String) {
+        if let Some(generated) = self.local_name(name) {
+            *name = generated;
+        }
+    }
+
+    fn fail(&mut self, code: DiagnosticCode, key: &'static str, fields: &[(&'static str, String)]) {
+        self.out
+            .push(catalog_diagnostic(code, self.span, key, fields));
+    }
+
+    /// `module.name` as a generated type name, or a diagnostic and `None`.
+    fn qualified(&mut self, module: &str, name: &str) -> Option<String> {
+        let type_fields = [
+            ("module", module.to_string()),
+            ("type_name", name.to_string()),
+        ];
+        if !self.imports.contains(module) {
+            if self.graph_modules.contains(module) {
+                let fields = [("module", module.to_string())];
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.module_not_imported",
+                    &fields,
+                );
+            } else {
+                self.fail(
+                    DiagnosticCode::UnknownType,
+                    "hir.qualified_type_not_found",
+                    &type_fields,
+                );
+            }
+            return None;
+        }
+        match self.graph.get(module).and_then(|types| types.get(name)) {
+            None => {
+                self.fail(
+                    DiagnosticCode::UnknownType,
+                    "hir.qualified_type_not_found",
+                    &type_fields,
+                );
+                None
+            }
+            Some(false) => {
+                self.fail(
+                    DiagnosticCode::PrivateItemAccess,
+                    "hir.qualified_type_private",
+                    &type_fields,
+                );
+                None
+            }
+            Some(true) => Some(mangle_symbol(module, name)),
+        }
+    }
+
+    fn ty(&mut self, ty: &mut Type) {
+        match ty {
+            Type::Named(name) => self.rename_local(name),
+            Type::Qualified { module, name } => {
+                if let Some(generated) = self.qualified(module, name) {
+                    *ty = Type::Named(generated);
+                }
+            }
+            Type::Pointer(inner) => self.ty(inner),
+            Type::Slice { element } | Type::Array { element, .. } | Type::Buffer { element } => {
+                self.ty(element)
+            }
+            Type::Option { some } => self.ty(some),
+            Type::Result { ok, err } => {
+                self.ty(ok);
+                self.ty(err);
+            }
+            Type::Generic { args, .. } => args.iter_mut().for_each(|arg| self.ty(arg)),
+            Type::I32
+            | Type::I64
+            | Type::U16
+            | Type::U32
+            | Type::I8
+            | Type::I16
+            | Type::U8
+            | Type::U64
+            | Type::F32
+            | Type::F64
+            | Type::Bool
+            | Type::String
+            | Type::OwnedText { .. }
+            | Type::Opaque { .. }
+            | Type::Channel { .. } => {}
+        }
+    }
+
+    fn params(&mut self, params: &mut [Param]) {
+        for param in params {
+            self.ty(&mut param.ty);
+        }
+    }
+
+    fn block(&mut self, body: &mut [Stmt]) {
+        for stmt in body {
+            self.stmt(stmt);
+        }
+    }
+
+    fn stmt(&mut self, stmt: &mut Stmt) {
+        match stmt {
+            Stmt::Use { .. }
+            | Stmt::Break { .. }
+            | Stmt::Continue { .. }
+            | Stmt::Service { .. } => {}
+            Stmt::HardwareDecl {
+                ty, address, span, ..
+            } => {
+                self.span = *span;
+                self.ty(ty);
+                self.expr(address);
+            }
+            Stmt::HardwareZone { body, .. }
+            | Stmt::Loop { body, .. }
+            | Stmt::Block { body, .. }
+            | Stmt::UnsafeBlock { body, .. }
+            | Stmt::TestFunction { body, .. } => self.block(body),
+            Stmt::Function {
+                params,
+                return_type,
+                body,
+                span,
+                ..
+            }
+            | Stmt::GenericFunction {
+                params,
+                return_type,
+                body,
+                span,
+                ..
+            } => {
+                self.span = *span;
+                self.params(params);
+                if let Some(ty) = return_type {
+                    self.ty(ty);
+                }
+                self.block(body);
+            }
+            Stmt::Let {
+                declared_type,
+                value,
+                span,
+                ..
+            } => {
+                self.span = *span;
+                if let Some(ty) = declared_type {
+                    self.ty(ty);
+                }
+                self.expr(value);
+            }
+            Stmt::Print { value, span }
+            | Stmt::Return { value, span }
+            | Stmt::ExprStmt { value, span } => {
+                self.span = *span;
+                self.expr(value);
+            }
+            Stmt::If {
+                condition,
+                then_branch,
+                else_branch,
+                ..
+            } => {
+                self.expr(condition);
+                self.block(then_branch);
+                self.block(else_branch);
+            }
+            Stmt::While {
+                condition, body, ..
+            } => {
+                self.expr(condition);
+                self.block(body);
+            }
+            Stmt::For { iterable, body, .. } => {
+                self.expr(iterable);
+                self.block(body);
+            }
+            Stmt::StructDecl {
+                name, fields, span, ..
+            } => {
+                self.span = *span;
+                self.rename_local(name);
+                self.params(fields);
+            }
+            Stmt::EnumDecl { variants, span, .. } => {
+                self.span = *span;
+                for variant in variants {
+                    variant.payload.iter_mut().for_each(|ty| self.ty(ty));
+                }
+            }
+            Stmt::GenericEnumDecl { variants, span, .. } => {
+                self.span = *span;
+                for variant in variants {
+                    variant.payload.iter_mut().for_each(|ty| self.ty(ty));
+                }
+            }
+            Stmt::ExternBlock {
+                functions, span, ..
+            } => {
+                self.span = *span;
+                for function in functions {
+                    self.params(&mut function.params);
+                    if let Some(ty) = &mut function.return_type {
+                        self.ty(ty);
+                    }
+                }
+            }
+            Stmt::Match { value, arms, span } => {
+                self.span = *span;
+                self.expr(value);
+                for arm in arms {
+                    self.span = arm.span;
+                    self.pattern(&mut arm.pattern);
+                    self.block(&mut arm.body);
+                }
+            }
+            Stmt::Actor {
+                params, body, span, ..
+            } => {
+                self.span = *span;
+                self.params(params);
+                self.block(body);
+            }
+            Stmt::Assign {
+                target,
+                value,
+                span,
+                ..
+            } => {
+                self.span = *span;
+                self.expr(target);
+                self.expr(value);
+            }
+            Stmt::IndexAssign {
+                index, value, span, ..
+            } => {
+                self.span = *span;
+                self.expr(index);
+                self.expr(value);
+            }
+        }
+    }
+
+    fn pattern(&mut self, pattern: &mut MatchPattern) {
+        match pattern {
+            MatchPattern::Literal(value) => self.expr(value),
+            MatchPattern::Tuple(items) => items.iter_mut().for_each(|item| self.pattern(item)),
+            _ => {}
+        }
+    }
+
+    fn exprs(&mut self, exprs: &mut [Expr]) {
+        exprs.iter_mut().for_each(|expr| self.expr(expr));
+    }
+
+    fn expr(&mut self, expr: &mut Expr) {
+        match expr {
+            Expr::Integer(_)
+            | Expr::TypedInteger { .. }
+            | Expr::Float { .. }
+            | Expr::Boolean(_)
+            | Expr::StringLiteral(_)
+            | Expr::Variable(_)
+            | Expr::AddressOfLiteral(_)
+            | Expr::None
+            | Expr::Recv { .. }
+            | Expr::Join { .. }
+            | Expr::TryRecv { .. }
+            | Expr::Yield => {}
+            Expr::Cast { expr, target } => {
+                self.expr(expr);
+                self.ty(target);
+            }
+            Expr::Unary { operand: inner, .. }
+            | Expr::Ok { value: inner }
+            | Expr::Err { value: inner }
+            | Expr::Some { value: inner }
+            | Expr::FieldAccess { base: inner, .. }
+            | Expr::ChannelCreate { capacity: inner }
+            | Expr::Send { value: inner, .. }
+            | Expr::TrySend { value: inner, .. }
+            | Expr::Sleep { duration_ms: inner }
+            | Expr::TimeoutRecv {
+                timeout_ms: inner, ..
+            }
+            | Expr::Grouped(inner) => self.expr(inner),
+            Expr::Call {
+                callee, args, span, ..
+            } => {
+                self.span = *span;
+                // A struct name is also its constructor.
+                if let Expr::Variable(name) = callee.as_mut() {
+                    self.rename_local(name);
+                } else {
+                    self.expr(callee);
+                }
+                self.exprs(args);
+            }
+            Expr::QualifiedCall {
+                module,
+                function,
+                args,
+            } => {
+                self.exprs(args);
+                let is_struct = self
+                    .graph
+                    .get(module.as_str())
+                    .is_some_and(|types| types.contains_key(function.as_str()));
+                if is_struct {
+                    if let Some(generated) = self.qualified(module, function) {
+                        let args = std::mem::take(args);
+                        let arg_spans = vec![Span::unknown(); args.len()];
+                        *expr = Expr::Call {
+                            callee: Box::new(Expr::Variable(generated)),
+                            args,
+                            span: self.span,
+                            arg_spans,
+                        };
+                    }
+                }
+            }
+            Expr::Binary { left, right, .. } => {
+                self.expr(left);
+                self.expr(right);
+            }
+            Expr::Index { base, index } => {
+                self.expr(base);
+                self.expr(index);
+            }
+            Expr::ArrayLiteral { elements, .. } => self.exprs(elements),
+            Expr::MethodCall { args, .. } | Expr::Spawn { args, .. } => self.exprs(args),
+            Expr::EnumVariant { .. } => {}
+            Expr::EnumConstruct { args, span, .. } => {
+                self.span = *span;
+                self.exprs(args);
+            }
+        }
+    }
+}
