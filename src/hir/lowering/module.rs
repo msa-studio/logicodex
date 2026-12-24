@@ -805,13 +805,6 @@ impl<'a> LoweringContext<'a> {
                     CallableId(u32::MAX)
                 });
                 let symbol = self.symbols.define_symbol(function.name.clone());
-                // An imported generic's instance is lowered with the root but
-                // must not see root constants.
-                let imported = format!("{}mod_", crate::module_loader::RESERVED_PREFIX);
-                let hidden = function
-                    .name
-                    .starts_with(&imported)
-                    .then(|| std::mem::take(&mut self.symbols.constants));
                 self.symbols.enter_scope();
                 let return_type_ast = function.return_type.clone();
                 // Declaration-side enum annotations, read straight from the AST
@@ -844,9 +837,6 @@ impl<'a> LoweringContext<'a> {
                 let mut body = self.lower_block(function.body);
                 self.current_return_enum = previous_return_enum;
                 self.symbols.exit_scope();
-                if let Some(constants) = hidden {
-                    self.symbols.constants = constants;
-                }
                 let return_type = return_type_ast
                     .map(|ty| self.lower_type(ty))
                     .unwrap_or_else(|| unit_ref(self.types));

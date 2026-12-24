@@ -776,7 +776,7 @@ impl Monomorphizer {
                 }
                 other => {
                     match &other {
-                        Stmt::Const { name, ty, .. } if !self.imported => {
+                        Stmt::Const { name, ty, .. } => {
                             self.consts.insert(name.clone(), ty.clone());
                         }
                         Stmt::Function {

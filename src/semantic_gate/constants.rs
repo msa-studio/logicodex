@@ -9,7 +9,8 @@ use crate::types::TypeKind;
 use std::collections::HashMap;
 
 type Declarations<'a> = HashMap<SymbolId, (&'a HirConst, Span)>;
-type Values = HashMap<SymbolId, Option<LiteralAst>>;
+/// `None` while a constant waits on its dependencies; `Some(None)` once it has failed.
+type Values = HashMap<SymbolId, Option<Option<LiteralAst>>>;
 type Literals = HashMap<SymbolId, LiteralAst>;
 
 impl SemanticContext {
@@ -37,7 +38,7 @@ impl SemanticContext {
         let mut literals = Literals::new();
         for (decl, _) in &ordered {
             self.evaluate_constant(decl.symbol, &declarations, &mut values);
-            let value = values.get(&decl.symbol).cloned().flatten();
+            let value = values.get(&decl.symbol).cloned().flatten().flatten();
             if let Some(value) = value {
                 literals.insert(decl.symbol, value);
             }
@@ -76,7 +77,7 @@ impl SemanticContext {
             };
             if ready {
                 let value = self.const_value(decl, span, declarations, values);
-                values.insert(symbol, value);
+                values.insert(symbol, Some(value));
                 continue;
             }
             match values.get(&symbol) {
@@ -150,7 +151,7 @@ impl SemanticContext {
             HirExprKind::Global(symbol) if declarations.contains_key(symbol) => {
                 let (decl, _) = declarations.get(symbol)?;
                 if decl.ty.id == target {
-                    values.get(symbol).cloned().flatten()
+                    values.get(symbol).cloned().flatten().flatten()
                 } else {
                     self.push_invalid_constant(expr.span);
                     None
@@ -188,6 +189,12 @@ impl SemanticContext {
                         LiteralAst::TypedInteger { value: left, ty },
                         LiteralAst::TypedInteger { value: right, .. },
                     ) => (left, right, Some(ty)),
+                    (LiteralAst::Integer(left), LiteralAst::TypedInteger { value: right, ty }) => {
+                        (i128::from(left), right, Some(ty))
+                    }
+                    (LiteralAst::TypedInteger { value: left, ty }, LiteralAst::Integer(right)) => {
+                        (left, i128::from(right), Some(ty))
+                    }
                     _ => return None,
                 };
                 if right == 0 && matches!(op, BinaryOpAst::Div | BinaryOpAst::Mod) {

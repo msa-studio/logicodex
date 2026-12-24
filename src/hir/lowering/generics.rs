@@ -180,7 +180,12 @@ impl Monomorphizer {
             .iter()
             .rev()
             .find_map(|scope| scope.get(name).cloned())
-            .or_else(|| self.consts.get(name).filter(|_| !self.imported).cloned())
+            .or_else(|| {
+                self.consts
+                    .get(name)
+                    .filter(|_| !self.imported || crate::module_loader::is_reserved_symbol(name))
+                    .cloned()
+            })
     }
 
     /// A12-2.3: user locals, parameters and match bindings may not use the

@@ -110,6 +110,8 @@ pub(in crate::hir) struct Resolver<'a> {
     /// body is lowered wherever it is instantiated, so every name in it must
     /// already be the defining module's.
     generic_body: Option<HashSet<String>>,
+    /// Local parameters, bindings and lets that shadow an imported module name.
+    bound_names: HashSet<String>,
     span: Span,
     out: Vec<Diagnostic>,
 }
@@ -145,6 +147,7 @@ pub(in crate::hir) fn resolve_names(
         local_consts,
         private,
         generic_body: None,
+        bound_names: HashSet::new(),
         span: Span::unknown(),
         out: Vec::new(),
     };
@@ -545,6 +548,8 @@ impl Resolver<'_> {
                 is_public,
             } => {
                 self.span = *span;
+                self.bound_names.clear();
+                self.bound_names.extend(params.iter().map(|param| param.name.clone()));
                 if *is_public {
                     let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
                     self.check_exposed(name, types);
@@ -565,6 +570,8 @@ impl Resolver<'_> {
                 is_public,
             } => {
                 self.span = *span;
+                self.bound_names.clear();
+                self.bound_names.extend(params.iter().map(|param| param.name.clone()));
                 self.generic(type_params, |this| {
                     if *is_public {
                         let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
@@ -581,6 +588,7 @@ impl Resolver<'_> {
                 }
             }
             Stmt::Let {
+                name,
                 declared_type,
                 value,
                 span,
@@ -591,6 +599,7 @@ impl Resolver<'_> {
                     self.ty(ty);
                 }
                 self.expr(value);
+                self.bound_names.insert(name.clone());
             }
             Stmt::Print { value, span }
             | Stmt::Return { value, span }
@@ -691,6 +700,7 @@ impl Resolver<'_> {
                 for arm in arms {
                     self.span = arm.span;
                     self.pattern(&mut arm.pattern);
+                    self.pattern_bindings(&arm.pattern);
                     self.block(&mut arm.body);
                 }
             }
@@ -750,6 +760,23 @@ impl Resolver<'_> {
         }
     }
 
+    fn pattern_bindings(&mut self, pattern: &MatchPattern) {
+        match pattern {
+            MatchPattern::Ok { binding }
+            | MatchPattern::Err { binding }
+            | MatchPattern::Some { binding }
+            | MatchPattern::Identifier(binding) => {
+                self.bound_names.insert(binding.clone());
+            }
+            MatchPattern::Tuple(items) => items.iter().for_each(|item| self.pattern_bindings(item)),
+            MatchPattern::Variant { bindings, .. }
+            | MatchPattern::QualifiedVariant { bindings, .. } => {
+                self.bound_names.extend(bindings.iter().cloned());
+            }
+            MatchPattern::None | MatchPattern::Wildcard | MatchPattern::Literal(_) => {}
+        }
+    }
+
     fn exprs(&mut self, exprs: &mut [Expr]) {
         exprs.iter_mut().for_each(|expr| self.expr(expr));
     }
@@ -768,7 +795,16 @@ impl Resolver<'_> {
             | Expr::TryRecv { .. }
             | Expr::Yield => {}
             Expr::Variable(name) => {
-                if self.local_consts.contains(name) {
+                if self.generic_body.is_some()
+                    && !self.local_consts.contains(name)
+                    && self.leaks(name, |decls, candidate| decls.consts.contains_key(candidate))
+                {
+                    self.fail(
+                        DiagnosticCode::UnknownName,
+                        "hir.name_not_found",
+                        &[("name", name.clone())],
+                    );
+                } else if self.local_consts.contains(name) {
                     *name = mangle_symbol(self.module, name);
                 }
             }
@@ -790,7 +826,8 @@ impl Resolver<'_> {
             | Expr::Grouped(inner) => self.expr(inner),
             Expr::FieldAccess { base, field } => {
                 if let Expr::Variable(module) = base.as_ref() {
-                    if self.graph.get(module).and_then(|d| d.consts.get(field)).is_some() {
+                    if !self.bound_names.contains(module)
+                        && self.graph.get(module).and_then(|d| d.consts.get(field)).is_some() {
                         if let Some(generated) = self.qualified_constant(module, field) {
                             *expr = Expr::Variable(generated);
                             return;
