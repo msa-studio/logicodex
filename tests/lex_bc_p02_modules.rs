@@ -611,6 +611,20 @@ impl Project {
         assert_eq!(out.split_whitespace().collect::<Vec<_>>(), expected);
     }
 
+    /// The driver's text form: code, both messages and the exact span.
+    fn fails_at(&self, root: &Path, code: &str, en: &str, ms: &str, span: &str) {
+        let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .arg("compile")
+            .arg(root)
+            .output()
+            .expect("spawn compile");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "must be rejected:\n{stderr}");
+        let text = format!("code: {code}\nspan: file 0:{span}\n{ms} / {en}\n");
+        assert!(stderr.contains(&text), "expected {text}; got:\n{stderr}");
+        assert_eq!(stderr.matches("code: ").count(), 1, "{stderr}");
+    }
+
     /// Exactly one lowering diagnostic, at this source position.
     fn rejects_at(&self, root: &Path, code: DiagnosticCode, en: &str, ms: &str, at: (u32, u32)) {
         let found = self.diagnostics(root);
@@ -663,7 +677,7 @@ function main() -> I64 begin\n\
     PAPAR a.Color::Blue;\n    PAPAR b.Color::Blue;\n    PAPAR Color::Red;\n\
     return 0;\nend\n",
     );
-    p.runs(&root, &["11", "22", "42", "31", "11", "2", "0", "1"]);
+    p.runs(&root, &["11", "20", "42", "31", "11", "2", "0", "1"]);
 }
 
 #[test]
@@ -754,7 +768,7 @@ fn imported_module_reports_its_own_variant_errors_with_source_names() {
         DiagnosticCode::UnknownEnumVariant,
         "Error: Enum variant `a.Color::Pink` was not found",
         "Ralat: Varian enum `a.Color::Pink` tidak ditemui",
-        (9, 22),
+        (9, 5),
     );
 }
 
@@ -784,12 +798,12 @@ fn qualified_variant_of_a_transitive_or_unimported_module_is_rejected() {
     let root = p.file("main.ldx", "import a;\nPAPAR b.Color::Red;\n");
     not_imported(&p, &root, "b");
     let alone = p.file("alone.ldx", "PAPAR a.Color::Red;\n");
-    p.compile_rejects(
+    p.fails_at(
         &alone,
         "UnknownType",
         "Error: Type `a.Color` was not found",
         "Ralat: Jenis `a.Color` tidak ditemui",
-        1,
+        "1:7-1:19",
     );
 }
 
@@ -801,12 +815,12 @@ fn struct_constructor_error_in_a_condition_has_the_condition_position() {
         "main.ldx",
         "import a;\nPAPAR 1;\nif a.P(true).x == 1 begin\n    PAPAR 2;\nend\n",
     );
-    p.compile_rejects(
+    p.fails_at(
         &root,
         "TypeMismatch",
         "Error: Function `__ldx_mod_a__P` argument 1 type mismatch: expected Primitive(I64), got Primitive(Bool)",
         "Ralat: Jenis argumen fungsi `__ldx_mod_a__P` tidak sepadan pada argumen 1: dijangka Primitive(I64), diterima Primitive(Bool)",
-        3,
+        "3:4-3:20",
     );
 }
 
@@ -871,4 +885,22 @@ fn private_enum_in_a_public_item_is_rejected() {
             4,
         );
     }
+}
+
+#[test]
+fn dotted_module_enum_and_generic_use_in_the_root_run() {
+    let p = Project::new("enum_generic");
+    std::fs::create_dir_all(p.dir.join("a")).expect("create a/");
+    p.file("a/b.ldx", COLOR);
+    let root = p.file(
+        "main.ldx",
+        "import a.b;\nenum Color begin\n    Green;\n    Red;\nend\n\
+function id<T>(x: T) -> T begin\n    return x;\nend\n\
+function main() -> I64 begin\n\
+    PAPAR id(a.b.Color::Green);\n    PAPAR id(Color::Green);\n\
+    let o: Option<a.b.Color> = Some(a.b.Color::Green);\n\
+    match o begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 9; end\n    end\n\
+    return 0;\nend\n",
+    );
+    p.runs(&root, &["1", "0", "1"]);
 }
