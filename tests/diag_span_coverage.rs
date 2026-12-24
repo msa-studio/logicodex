@@ -523,6 +523,7 @@ fn a26b2_2_span_repair_changes_only_struct_and_extern_spans() {
                 assert_eq!(f.body.statements.len(), 1);
                 seen.push("main");
             }
+            HirItem::Const(_) => {}
         }
     }
     assert_eq!(seen, ["struct", "enum", "main", "f1", "f2"]);

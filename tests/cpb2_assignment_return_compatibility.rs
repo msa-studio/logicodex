@@ -201,6 +201,8 @@ fn gate(lowered: &LoweredModule, types: &TypeRegistry) -> Result<(), Vec<Diagnos
         extern_symbols: HashSet::new(),
         affine_states: Default::default(),
         io_gate: IoGate::deny_all(),
+        constant_values: Default::default(),
+        constant_types: Default::default(),
     };
     ctx.check_lowered_module(lowered)
 }
