@@ -7581,6 +7581,128 @@
    "text": "Error: Type `{module}.{type_name}` was not found",
    "class": "U",
    "key": "hir.qualified_type_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 261,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_const",
+    "key": "hir.module_not_imported",
+    "ordinal": 1
+   },
+   "text": "Error: Module `{module}` is not imported in this file; add `import {module};`",
+   "class": "U",
+   "key": "hir.module_not_imported"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 267,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_const",
+    "key": "hir.qualified_const_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Constant `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)",
+   "class": "U",
+   "key": "hir.qualified_const_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 277,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_const",
+    "key": "hir.qualified_const_not_found",
+    "ordinal": 2
+   },
+   "text": "Error: Constant `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)",
+   "class": "U",
+   "key": "hir.qualified_const_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 285,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_const",
+    "key": "hir.qualified_const_private",
+    "ordinal": 1
+   },
+   "text": "Error: Constant `{module}.{function}` is private (not declared `public`); it cannot be accessed from outside module `{module}`",
+   "class": "U",
+   "key": "hir.qualified_const_private"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 135,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "check_module_with_signatures", "key": "semantic_gate.duplicate_function_definition", "ordinal": 1},
+   "text": "Error: Function '{name}' is defined more than once",
+   "class": "U",
+   "key": "semantic_gate.duplicate_function_definition"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 183,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "collect_constants", "key": "semantic_gate.literal_out_of_range", "ordinal": 1},
+   "text": "Error: Integer literal {value} is out of range for type {type}",
+   "class": "U",
+   "key": "semantic_gate.literal_out_of_range"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 204,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "resolve_declaration_value_names", "key": "semantic_gate.declaration_used_as_value", "ordinal": 1},
+   "text": "Error: `{name}` names a declaration, not a value, and cannot be used as a value in Stage B",
+   "class": "U",
+   "key": "semantic_gate.declaration_used_as_value"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 323,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "check_const_expression", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
+   "text": "Error: Constant initializer must be a compile-time integer expression",
+   "class": "U",
+   "key": "semantic_gate.constant_expression_invalid"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 352,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "eval_const_dependency", "key": "semantic_gate.constant_cycle", "ordinal": 1},
+   "text": "Error: Constant definitions form a cycle",
+   "class": "U",
+   "key": "semantic_gate.constant_cycle"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 398,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "eval_const_expr", "key": "semantic_gate.division_by_zero", "ordinal": 1},
+   "text": "Error: Division by zero",
+   "class": "U",
+   "key": "semantic_gate.division_by_zero"
+  },
+  {
+   "file": "src/semantic_gate/context.rs",
+   "line": 415,
+   "anchor": {"file": "src/semantic_gate/context.rs", "function": "eval_const_expr", "key": "semantic_gate.constant_overflow", "ordinal": 1},
+   "text": "Error: Constant expression overflows its integer range",
+   "class": "U",
+   "key": "semantic_gate.constant_overflow"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "line": 675,
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "lower_stmt_ast",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "top-level const declarations are items"
+   },
+   "text": "top-level const declarations are items",
+   "class": "I",
+   "key": "ice"
   }
  ],
  "m3": {
