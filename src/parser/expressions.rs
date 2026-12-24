@@ -667,7 +667,7 @@ impl Parser {
             let (variant, args) = match self.enum_path_expr(enum_name.clone())? {
                 Expr::EnumConstruct { variant, args, .. } => (variant, args),
                 Expr::EnumVariant { variant, .. } => (variant, Vec::new()),
-                _ => unreachable!(),
+                other => return Ok(other),
             };
             return Ok(Expr::QualifiedEnumConstruct {
                 module: segments.join("."),
