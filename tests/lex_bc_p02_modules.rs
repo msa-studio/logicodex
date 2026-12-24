@@ -436,3 +436,471 @@ fn imported_module_test_bodies_are_not_name_checked_but_root_tests_are() {
         "root test bodies must still resolve qualified types"
     );
 }
+
+impl Project {
+    /// Compile `root` with the binary and require exactly one diagnostic with
+    /// this code, both messages and this source line.
+    fn compile_rejects(&self, root: &Path, code: &str, en: &str, ms: &str, line: usize) {
+        let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .arg("compile")
+            .arg(root)
+            .output()
+            .expect("spawn compile");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "must be rejected:\n{stderr}");
+        // The driver prints the list once per language.
+        let ok = stderr.matches("Diagnostic {").count() == 2
+            && stderr.contains(&format!("code: {code},"))
+            && stderr.contains(&format!("message_en: \"{en}\""))
+            && stderr.contains(&format!("message_ms: \"{ms}\""))
+            && stderr.contains(&format!("start_line: {line},"))
+            && !stderr.contains("__ldx")
+            && !stderr.contains("panicked");
+        assert!(ok, "expected {code} {en:?} at line {line}; got:\n{stderr}");
+    }
+}
+
+/// Modules `a` and `a__b` declaring `b__K` and `K`, which share one generated
+/// name. Each order of the two imports must name the first one first.
+fn collides(name: &str, in_a: &str, in_a_b: &str) {
+    for (order, imports, first, second) in [
+        ("ab", "import a;\nimport a__b;\n", "a.b__K", "a__b.K"),
+        ("ba", "import a__b;\nimport a;\n", "a__b.K", "a.b__K"),
+    ] {
+        let p = Project::new(&format!("{name}_{order}"));
+        p.file("a.ldx", in_a);
+        p.file("a__b.ldx", in_a_b);
+        let root = p.file("main.ldx", &format!("{imports}PAPAR 1;\n"));
+        p.compile_rejects(
+            &root,
+            "DuplicateDefinition",
+            &format!(
+                "Error: `{first}` and `{second}` produce the same internal name; rename one of them"
+            ),
+            &format!(
+                "Ralat: `{first}` dan `{second}` menghasilkan nama dalaman yang sama; namakan semula salah satu"
+            ),
+            1,
+        );
+    }
+}
+
+const BK_ONE: &str = "public struct b__K begin\n    x: I64;\nend\n";
+const K_ONE: &str = "public struct K begin\n    x: I64;\nend\n";
+const K_TWO: &str = "public struct K begin\n    y: I64;\n    z: I64;\nend\n";
+const BK_FN: &str = "public function b__K(x: I64) -> I64 begin\n    return x;\nend\n";
+const K_FN: &str = "public function K(x: I64) -> I64 begin\n    return x;\nend\n";
+
+#[test]
+fn generated_name_collision_between_structs_with_equal_fields_is_rejected() {
+    collides("ss_same", BK_ONE, K_ONE);
+}
+
+#[test]
+fn generated_name_collision_between_structs_with_different_fields_is_rejected() {
+    collides("ss_diff", BK_ONE, K_TWO);
+}
+
+#[test]
+fn generated_name_collision_between_struct_and_function_is_rejected() {
+    collides("sf_same", BK_ONE, K_FN);
+    collides(
+        "sf_diff",
+        "public struct b__K begin\n    x: Bool;\n    y: I64;\nend\n",
+        K_FN,
+    );
+}
+
+#[test]
+fn generated_name_collision_between_function_and_struct_is_rejected() {
+    collides("fs_same", BK_FN, K_ONE);
+    collides("fs_diff", BK_FN, K_TWO);
+}
+
+/// `item` is declared on line 4 of module `a`, after a private `Hidden`.
+fn exposes(name: &str, item: &str, declaration: &str) {
+    let p = Project::new(name);
+    p.file(
+        "a.ldx",
+        &format!("struct Hidden begin\n    z: I64;\nend\n{declaration}"),
+    );
+    // The importer never uses the item.
+    let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+    p.compile_rejects(
+        &root,
+        "PrivateItemAccess",
+        &format!(
+            "Error: Public item `a.{item}` exposes private type `Hidden`; declare `Hidden` as `public`"
+        ),
+        &format!(
+            "Ralat: Item awam `a.{item}` mendedahkan jenis persendirian `Hidden`; isytiharkan `Hidden` sebagai `public`"
+        ),
+        4,
+    );
+}
+
+#[test]
+fn private_type_in_public_function_parameter_or_return_is_rejected() {
+    let body = "begin\n    return 0;\nend\n";
+    for (name, params, ret) in [
+        ("sig_param", "h: Hidden", "I64"),
+        ("sig_return", "n: I64", "Hidden"),
+        ("sig_twice", "h: Hidden, i: Hidden", "Hidden"),
+        ("sig_pointer", "h: PTR<Hidden>", "I64"),
+        ("sig_array", "h: [Hidden; 2]", "I64"),
+        ("sig_slice", "h: []Hidden", "I64"),
+        ("sig_buffer", "h: Buffer<Hidden>", "I64"),
+        ("sig_option", "n: I64", "Option<Hidden>"),
+        ("sig_ok", "n: I64", "Result<Hidden, I64>"),
+        ("sig_err", "n: I64", "Result<I64, Hidden>"),
+        ("sig_nested", "n: I64", "Option<[Hidden; 2]>"),
+        ("sig_generic", "h: Box<Hidden>", "I64"),
+    ] {
+        exposes(
+            name,
+            "f",
+            &format!("public function f({params}) -> {ret} {body}"),
+        );
+    }
+}
+
+#[test]
+fn private_type_in_public_struct_field_is_rejected() {
+    for (name, ty) in [
+        ("field_plain", "Hidden"),
+        ("field_nested", "Option<PTR<Hidden> >"),
+    ] {
+        exposes(
+            name,
+            "Wrap",
+            &format!("public struct Wrap begin\n    h: {ty};\nend\n"),
+        );
+    }
+}
+
+#[test]
+fn private_type_in_private_items_of_an_imported_module_runs() {
+    let p = Project::new("sig_private");
+    p.file(
+        "a.ldx",
+        "struct Hidden begin\n    z: I64;\nend\n\
+struct Wrap begin\n    h: Hidden;\nend\n\
+function mk(n: I64) -> Hidden begin\n    return Hidden(n);\nend\n\
+function get(w: Wrap) -> I64 begin\n    let h: Hidden = w.h;\n    return h.z;\nend\n\
+public function f() -> I64 begin\n    return get(Wrap(mk(6)));\nend\n",
+    );
+    let root = p.file("main.ldx", "import a;\nPAPAR a.f();\n");
+    assert_eq!(p.compile_and_run(&root).trim(), "6");
+}
+
+#[test]
+fn root_public_signature_with_a_private_type_still_runs() {
+    let p = Project::new("sig_root");
+    let root = p.file(
+        "main.ldx",
+        "struct Kx begin a: I64; end\n\
+public function mk() -> Kx begin return Kx(5); end\n\
+function main() -> I64 begin\n    let k: Kx = mk();\n    PAPAR k.a;\n    return 0;\nend\n",
+    );
+    assert_eq!(p.compile_and_run(&root).trim(), "5");
+}
+
+impl Project {
+    fn runs(&self, root: &Path, expected: &[&str]) {
+        let out = self.compile_and_run(root);
+        assert_eq!(out.split_whitespace().collect::<Vec<_>>(), expected);
+    }
+
+    /// The driver's text form: code, both messages and the exact span.
+    fn fails_at(&self, root: &Path, code: &str, en: &str, ms: &str, span: &str) {
+        let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .arg("compile")
+            .arg(root)
+            .output()
+            .expect("spawn compile");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "must be rejected:\n{stderr}");
+        let text = format!("code: {code}\nspan: file 0:{span}\n{ms} / {en}\n");
+        assert!(stderr.contains(&text), "expected {text}; got:\n{stderr}");
+        assert_eq!(stderr.matches("code: ").count(), 1, "{stderr}");
+    }
+
+    /// Exactly one lowering diagnostic, at this source position.
+    fn rejects_at(&self, root: &Path, code: DiagnosticCode, en: &str, ms: &str, at: (u32, u32)) {
+        let found = self.diagnostics(root);
+        expect_one(&found, code, en, ms);
+        assert_eq!(
+            (
+                found[0].primary_span.start_line,
+                found[0].primary_span.start_col
+            ),
+            at
+        );
+    }
+}
+
+#[test]
+fn imported_enums_never_match_by_short_name() {
+    let p = Project::new("enum_identity");
+    let code = |base: u8, order: &str| {
+        format!(
+            "public enum Color begin\n{order}end\n\
+public function code(col: Color) -> I64 begin\n    match col begin\n\
+        Color::Red => begin return {base}0; end,\n\
+        Color::Green => begin return {base}1; end,\n\
+        Color::Blue => begin return {base}2; end\n    end\n    return 0;\nend\n"
+        )
+    };
+    let a = code(1, "    Red;\n    Green;\n    Blue;\n");
+    p.file(
+        "a.ldx",
+        &format!(
+            "{a}public function pick() -> Color begin\n    return Color::Blue;\nend\n\
+public struct Tag begin\n    col: Color;\nend\n"
+        ),
+    );
+    p.file("b.ldx", &code(2, "    Blue;\n    Green;\n    Red;\n"));
+    let root = p.file(
+        "main.ldx",
+        "import a;\nimport b;\nenum Color begin\n    Green;\n    Red;\n    Blue;\nend\n\
+function main() -> I64 begin\n\
+    PAPAR a.code(a.Color::Green);\n    PAPAR b.code(b.Color::Red);\n\
+    let x: a.Color = a.pick();\n\
+    match x begin\n        a.Color::Red => begin PAPAR 40; end,\n\
+        a.Color::Green => begin PAPAR 41; end,\n\
+        a.Color::Blue => begin PAPAR 42; end\n    end\n\
+    let r: Color = Color::Red;\n\
+    match r begin\n        Color::Green => begin PAPAR 30; end,\n\
+        Color::Red => begin PAPAR 31; end,\n\
+        Color::Blue => begin PAPAR 32; end\n    end\n\
+    let t: a.Tag = a.Tag(a.Color::Green);\n    PAPAR a.code(t.col);\n\
+    PAPAR a.Color::Blue;\n    PAPAR b.Color::Blue;\n    PAPAR Color::Red;\n\
+    return 0;\nend\n",
+    );
+    p.runs(&root, &["11", "20", "42", "31", "11", "2", "0", "1"]);
+}
+
+#[test]
+fn imported_enum_runs_with_malay_keywords() {
+    let p = Project::new("enum_malay");
+    p.file(
+        "a.ldx",
+        "public PILIHAN Warna MULA\n    Merah;\n    Biru;\nTAMAT\n\
+public FUNGSI kod(w: Warna) -> I64 MULA\n    match w MULA\n\
+        Warna::Biru => MULA PULANG 7; TAMAT,\n        _ => MULA PULANG 8; TAMAT\n\
+    TAMAT\n    PULANG 0;\nTAMAT\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import a;\nBINA w: a.Warna = a.Warna::Biru;\nPAPAR a.kod(w);\nPAPAR a.kod(a.Warna::Merah);\n",
+    );
+    p.runs(&root, &["7", "8"]);
+}
+
+const COLOR: &str = "public enum Color begin\n    Red;\n    Green;\nend\n\
+enum Secret begin\n    X;\nend\n";
+
+fn enum_rejects(name: &str, main: &str, code: DiagnosticCode, en: &str, ms: &str, at: (u32, u32)) {
+    let p = Project::new(name);
+    p.file("a.ldx", COLOR);
+    let root = p.file("main.ldx", &format!("import a;\n{main}"));
+    p.rejects_at(&root, code, en, ms, at);
+}
+
+#[test]
+fn private_and_missing_enums_keep_their_codes_at_the_source_position() {
+    enum_rejects(
+        "enum_private",
+        "PAPAR 1;\nPAPAR a.Secret::X;\n",
+        DiagnosticCode::PrivateItemAccess,
+        "Error: Type `a.Secret` is private (not declared `public`); it cannot be used from outside module `a`",
+        "Ralat: Jenis `a.Secret` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `a`",
+        (3, 7),
+    );
+    enum_rejects(
+        "enum_missing",
+        "PAPAR a.Nope::X;\n",
+        DiagnosticCode::UnknownType,
+        "Error: Type `a.Nope` was not found",
+        "Ralat: Jenis `a.Nope` tidak ditemui",
+        (2, 7),
+    );
+}
+
+#[test]
+fn qualified_variant_errors_have_the_construct_or_arm_position() {
+    enum_rejects(
+        "enum_variant",
+        "let col: a.Color = a.Color::Pink;\n",
+        DiagnosticCode::UnknownEnumVariant,
+        "Error: Enum variant `a.Color::Pink` was not found",
+        "Ralat: Varian enum `a.Color::Pink` tidak ditemui",
+        (2, 20),
+    );
+    enum_rejects(
+        "enum_arity",
+        "let col: a.Color = a.Color::Red(1);\n",
+        DiagnosticCode::TypeMismatch,
+        "Error: Variant `a.Color::Red` takes 0 values but 1 were given",
+        "Ralat: Varian `a.Color::Red` menerima 0 nilai tetapi 1 diberikan",
+        (2, 20),
+    );
+    enum_rejects(
+        "enum_arm",
+        "let col: a.Color = a.Color::Red;\nmatch col begin\n    a.Color::Red(v) => begin PAPAR 1; end\nend\n",
+        DiagnosticCode::TypeMismatch,
+        "Error: Variant `a.Color::Red` takes 0 values but 1 were given",
+        "Ralat: Varian `a.Color::Red` menerima 0 nilai tetapi 1 diberikan",
+        (4, 5),
+    );
+}
+
+#[test]
+fn imported_module_reports_its_own_variant_errors_with_source_names() {
+    let p = Project::new("enum_local_variant");
+    p.file(
+        "a.ldx",
+        &format!("{COLOR}public function f() -> I64 begin\n    let col: Color = Color::Pink;\n    return 0;\nend\n"),
+    );
+    let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+    p.rejects_at(
+        &root,
+        DiagnosticCode::UnknownEnumVariant,
+        "Error: Enum variant `a.Color::Pink` was not found",
+        "Ralat: Varian enum `a.Color::Pink` tidak ditemui",
+        (9, 5),
+    );
+}
+
+#[test]
+fn imported_variant_does_not_match_a_root_enum_annotation() {
+    let p = Project::new("enum_annotation");
+    p.file("a.ldx", COLOR);
+    let root = p.file(
+        "main.ldx",
+        "import a;\nenum Color begin\n    Red;\nend\nlet col: Color = a.Color::Red;\n",
+    );
+    // The generated name is an existing message's; listed for DF-7.
+    p.rejects_at(
+        &root,
+        DiagnosticCode::EnumTypeMismatch,
+        "Error: Enum variant `__ldx_mod_a__Color::Red` does not match expected enum `Color` in binding",
+        "Ralat: Varian enum `__ldx_mod_a__Color::Red` tidak sepadan dengan enum dijangka `Color` dalam binding",
+        (5, 1),
+    );
+}
+
+#[test]
+fn qualified_variant_of_a_transitive_or_unimported_module_is_rejected() {
+    let p = Project::new("enum_transitive");
+    p.file("b.ldx", COLOR);
+    p.file("a.ldx", "import b;\n");
+    let root = p.file("main.ldx", "import a;\nPAPAR b.Color::Red;\n");
+    not_imported(&p, &root, "b");
+    let alone = p.file("alone.ldx", "PAPAR a.Color::Red;\n");
+    p.fails_at(
+        &alone,
+        "UnknownType",
+        "Error: Type `a.Color` was not found",
+        "Ralat: Jenis `a.Color` tidak ditemui",
+        "1:7-1:19",
+    );
+}
+
+#[test]
+fn struct_constructor_error_in_a_condition_has_the_condition_position() {
+    let p = Project::new("cond_span");
+    p.file("a.ldx", "public struct P begin\n    x: I64;\nend\n");
+    let root = p.file(
+        "main.ldx",
+        "import a;\nPAPAR 1;\nif a.P(true).x == 1 begin\n    PAPAR 2;\nend\n",
+    );
+    p.fails_at(
+        &root,
+        "TypeMismatch",
+        "Error: Function `__ldx_mod_a__P` argument 1 type mismatch: expected Primitive(I64), got Primitive(Bool)",
+        "Ralat: Jenis argumen fungsi `__ldx_mod_a__P` tidak sepadan pada argumen 1: dijangka Primitive(I64), diterima Primitive(Bool)",
+        "3:4-3:20",
+    );
+}
+
+const BK_ENUM: &str = "public enum b__K begin\n    X;\nend\n";
+const K_ENUM: &str = "public enum K begin\n    Y;\n    Z;\nend\n";
+
+#[test]
+fn generated_name_collision_with_enums_is_rejected() {
+    collides("ee", BK_ENUM, K_ENUM);
+    collides("es", BK_ENUM, K_ONE);
+    collides("se", BK_ONE, K_ENUM);
+    collides("ef", BK_ENUM, K_FN);
+    collides("fe", BK_FN, K_ENUM);
+}
+
+#[test]
+fn same_module_type_clash_in_an_imported_module_names_the_source_item() {
+    for (name, module) in [
+        ("dup_sf", format!("{K_ONE}{K_FN}")),
+        ("dup_se", format!("{K_ONE}{K_ENUM}")),
+    ] {
+        let p = Project::new(name);
+        p.file("a.ldx", &module);
+        let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+        p.compile_rejects(
+            &root,
+            "DuplicateDefinition",
+            "Error: Name 'K' is defined more than once",
+            "Ralat: Nama 'K' ditakrif lebih daripada sekali",
+            4,
+        );
+    }
+}
+
+#[test]
+fn private_enum_in_a_public_item_is_rejected() {
+    for (name, item, decl) in [
+        (
+            "enum_sig_param",
+            "f",
+            "public function f(h: Hidden) -> I64 begin\n    return 0;\nend\n",
+        ),
+        (
+            "enum_sig_return",
+            "f",
+            "public function f() -> Option<Hidden> begin\n    return 0;\nend\n",
+        ),
+        (
+            "enum_sig_field",
+            "Wrap",
+            "public struct Wrap begin\n    h: Hidden;\nend\n",
+        ),
+    ] {
+        let p = Project::new(name);
+        p.file("a.ldx", &format!("enum Hidden begin\n    Z;\nend\n{decl}"));
+        let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+        p.compile_rejects(
+            &root,
+            "PrivateItemAccess",
+            &format!("Error: Public item `a.{item}` exposes private type `Hidden`; declare `Hidden` as `public`"),
+            &format!("Ralat: Item awam `a.{item}` mendedahkan jenis persendirian `Hidden`; isytiharkan `Hidden` sebagai `public`"),
+            4,
+        );
+    }
+}
+
+#[test]
+fn dotted_module_enum_and_generic_use_in_the_root_run() {
+    let p = Project::new("enum_generic");
+    std::fs::create_dir_all(p.dir.join("a")).expect("create a/");
+    p.file("a/b.ldx", COLOR);
+    let root = p.file(
+        "main.ldx",
+        "import a.b;\nenum Color begin\n    Green;\n    Red;\nend\n\
+function id<T>(x: T) -> T begin\n    return x;\nend\n\
+function main() -> I64 begin\n\
+    PAPAR id(a.b.Color::Green);\n    PAPAR id(Color::Green);\n\
+    let o: Option<a.b.Color> = Some(a.b.Color::Green);\n\
+    match o begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 9; end\n    end\n\
+    return 0;\nend\n",
+    );
+    p.runs(&root, &["1", "0", "1"]);
+}

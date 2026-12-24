@@ -911,6 +911,9 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             ..
         } if args.is_empty() => ExprAst::EnumVariant { enum_name, variant },
         ast::Expr::EnumConstruct { .. } => ExprAst::Literal(LiteralAst::Unit),
+        ast::Expr::QualifiedEnumConstruct { .. } => {
+            unlowered_form("unresolved qualified enum value")
+        }
         // The parser never builds a method call.
         ast::Expr::MethodCall { .. } => unlowered_form("method call"),
     }

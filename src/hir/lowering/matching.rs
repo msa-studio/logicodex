@@ -232,6 +232,9 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
                 conditional.push((eq(value_ast.clone(), pat), mk_body_block(arm.body)));
             }
             ast::MatchPattern::Tuple(_) => unlowered_form("tuple match pattern"),
+            ast::MatchPattern::QualifiedVariant { .. } => {
+                unlowered_form("unresolved qualified pattern")
+            }
             ast::MatchPattern::Variant { .. } => {}
         }
     }

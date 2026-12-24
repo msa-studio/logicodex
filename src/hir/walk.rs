@@ -520,7 +520,8 @@ impl Monomorphizer {
             }
             Expr::ArrayLiteral { elements: args, .. }
             | Expr::MethodCall { args, .. }
-            | Expr::Spawn { args, .. } => {
+            | Expr::Spawn { args, .. }
+            | Expr::QualifiedEnumConstruct { args, .. } => {
                 self.walk_exprs(args);
                 None
             }

@@ -22,14 +22,22 @@ impl Parser {
     }
 
     pub(super) fn declaration_or_statement(&mut self) -> Result<Stmt, ParseError> {
-        // `public` marks the following function or struct as exported. Enum
-        // declarations remain private-only syntax at this stage.
+        // `public` marks the following function, struct or enum as exported.
         if self.matches(TokenKind::Public) {
             if self.matches(TokenKind::Fn) {
                 return self.function_definition(true);
             }
             if self.check(TokenKind::Struct) {
                 return self.struct_declaration(true);
+            }
+            if self.check(TokenKind::Enum) {
+                let mut declaration = self.enum_declaration()?;
+                if let Stmt::EnumDecl { is_public, .. } | Stmt::GenericEnumDecl { is_public, .. } =
+                    &mut declaration
+                {
+                    *is_public = true;
+                }
+                return Ok(declaration);
             }
             let tok = self.peek();
             return Err(ParseError::Expected {

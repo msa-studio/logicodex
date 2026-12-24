@@ -8,6 +8,15 @@
       ],
       "class": "U"
     },
+    "hir.private_type_in_public_item": {
+      "en": "Error: Public item `{module}.{item}` exposes private type `{type_name}`; declare `{type_name}` as `public`",
+      "params": [
+        "module",
+        "item",
+        "type_name"
+      ],
+      "class": "U"
+    },
     "hir.generated_name_collision": {
       "en": "Error: `{first}` and `{second}` produce the same internal name; rename one of them",
       "params": [
@@ -782,7 +791,7 @@
       "class": "U"
     },
     "hir.module_unsupported_construct": {
-      "en": "module `{module_name}` contains a construct not supported yet (modules currently support only `function`, `struct` definitions; `enum`, generic, extern and actor declarations in a module are not built yet)",
+      "en": "module `{module_name}` contains a construct not supported yet (imported modules currently support `function`, `struct` and plain `enum` definitions; generic declarations, extern and actor are not built yet)",
       "params": [
         "module_name"
       ],

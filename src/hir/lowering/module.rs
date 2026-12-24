@@ -36,7 +36,7 @@ impl<'a> LoweringContext<'a> {
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = pre_lowering_diagnostics(&program.statements, false);
+        let unsupported = pre_lowering_diagnostics(&program.statements, false, "");
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
@@ -83,20 +83,7 @@ impl<'a> LoweringContext<'a> {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
                 Stmt::EnumDecl { name, variants, .. } => {
-                    functions.push(Spanned {
-                        node: ItemAst::Enum(EnumDeclAst {
-                            name: name.clone(),
-                            variants: variants
-                                .into_iter()
-                                .map(|v| EnumVariantAst {
-                                    name: v.name,
-                                    payload: EnumPayloadAst::Unit,
-                                })
-                                .collect(),
-                            repr: None,
-                        }),
-                        span: Span::unknown(),
-                    });
+                    functions.push(enum_item(name, variants, Span::unknown()))
                 }
                 Stmt::ExternBlock {
                     abi,
@@ -306,13 +293,10 @@ impl<'a> LoweringContext<'a> {
     /// function definitions, not an entry point, and only the root program may
     /// own `main`.
     ///
-    /// Stage 0 is FUNCTION-ONLY across module boundaries: an imported module may
-    /// contain `function` definitions and `import` statements (the latter are a
-    /// no-op here -- the loader already resolved the graph). Any other top-level
-    /// construct (struct, enum, extern block, actor, or a loose executable
-    /// statement) is rejected with a clear bilingual diagnostic, because
-    /// cross-module structs/enums/externs are deliberately deferred past Stage 0
-    /// and a loose statement in a library module has no `main` to live in.
+    /// An imported module may contain `function`, `struct` and plain `enum`
+    /// definitions and `import` statements (the latter are a no-op here -- the
+    /// loader already resolved the graph). Any other top-level construct is
+    /// rejected with a bilingual diagnostic.
     pub fn lower_module_program(
         &mut self,
         module_name: &str,
@@ -328,7 +312,8 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
-        let unsupported = pre_lowering_diagnostics(&program.statements, true);
+        let prefix = crate::module_loader::mangle_symbol(module_name, "");
+        let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
@@ -369,6 +354,12 @@ impl<'a> LoweringContext<'a> {
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
+                Stmt::EnumDecl {
+                    name,
+                    variants,
+                    span,
+                    ..
+                } => functions.push(enum_item(name, variants, span)),
                 // The loader already walked the import graph; a nested import in
                 // a library module is just a no-op at lowering time.
                 Stmt::Use { .. } => {}
@@ -440,31 +431,7 @@ impl<'a> LoweringContext<'a> {
                     // Define the function under its module-mangled name (root
                     // modules mangle to the raw name, so this is a no-op there).
                     let defined = self.module_fn_name(&function.name);
-                    let identity = (self.current_module.clone(), function.name.clone());
-                    match self.symbols.generated_names.get(&defined) {
-                        Some(first) if *first != identity => {
-                            let show = |(module, item): &(String, String)| {
-                                if module.is_empty() {
-                                    item.clone()
-                                } else {
-                                    format!("{module}.{item}")
-                                }
-                            };
-                            let fields = [("first", show(first)), ("second", show(&identity))];
-                            self.diagnostics.push(catalog_diagnostic(
-                                DiagnosticCode::DuplicateDefinition,
-                                item.span,
-                                "hir.generated_name_collision",
-                                &fields,
-                            ));
-                        }
-                        Some(_) => {}
-                        None => {
-                            self.symbols
-                                .generated_names
-                                .insert(defined.clone(), identity);
-                        }
-                    }
+                    self.claim_generated_name(&defined, &function.name, item.span);
                     self.symbols.define_symbol(defined.clone());
                     // Record exported visibility so a qualified cross-module
                     // call can be denied when the target is not `public`.
@@ -474,6 +441,7 @@ impl<'a> LoweringContext<'a> {
                     self.symbols.define_callable(defined);
                 }
                 ItemAst::Struct(decl) => {
+                    self.claim_type_name(&decl.name, item.span);
                     self.symbols.define_symbol(decl.name.clone());
                     self.symbols.define_callable(decl.name.clone());
                     // Intern a struct layout so the name resolves as a type and
@@ -501,6 +469,7 @@ impl<'a> LoweringContext<'a> {
                     }
                 }
                 ItemAst::Enum(decl) => {
+                    self.claim_type_name(&decl.name, item.span);
                     self.symbols.define_symbol(decl.name.clone());
                     let variant_names: Vec<String> =
                         decl.variants.iter().map(|v| v.name.clone()).collect();
@@ -512,6 +481,15 @@ impl<'a> LoweringContext<'a> {
                     }
                 }
             }
+        }
+
+        // Two items under one name would corrupt the metadata built below.
+        if self
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::DuplicateDefinition)
+        {
+            return Err(std::mem::take(&mut self.diagnostics));
         }
 
         // Second pre-pass: all types interned + callables defined; resolve each
@@ -675,6 +653,39 @@ impl<'a> LoweringContext<'a> {
             builtin_provenance,
             tests: Vec::new(),
         })
+    }
+
+    /// An imported struct or enum already carries its generated name.
+    fn claim_type_name(&mut self, name: &str, span: Span) {
+        let prefix = crate::module_loader::mangle_symbol(&self.current_module, "");
+        let source = name.strip_prefix(&prefix).unwrap_or(name);
+        self.claim_generated_name(name, source, span);
+    }
+
+    /// OD-LEX-BC-P02-01 section 6: one generated name, one source item.
+    fn claim_generated_name(&mut self, defined: &str, item: &str, span: Span) {
+        let identity = (self.current_module.clone(), item.to_string());
+        let first = self
+            .symbols
+            .generated_names
+            .entry(defined.to_string())
+            .or_insert_with(|| identity.clone());
+        if *first != identity {
+            let show = |(module, item): &(String, String)| {
+                if module.is_empty() {
+                    item.clone()
+                } else {
+                    format!("{module}.{item}")
+                }
+            };
+            let fields = [("first", show(first)), ("second", show(&identity))];
+            self.diagnostics.push(catalog_diagnostic(
+                DiagnosticCode::DuplicateDefinition,
+                span,
+                "hir.generated_name_collision",
+                &fields,
+            ));
+        }
     }
 
     fn lower_item(&mut self, item: Spanned<ItemAst>) -> Option<Spanned<HirItem>> {
@@ -922,6 +933,23 @@ fn struct_item(name: String, fields: Vec<ast::Param>, span: Span) -> Spanned<Ite
     }
 }
 
+fn enum_item(name: String, variants: Vec<ast::GenericVariant>, span: Span) -> Spanned<ItemAst> {
+    Spanned {
+        node: ItemAst::Enum(EnumDeclAst {
+            name,
+            variants: variants
+                .into_iter()
+                .map(|v| EnumVariantAst {
+                    name: v.name,
+                    payload: EnumPayloadAst::Unit,
+                })
+                .collect(),
+            repr: None,
+        }),
+        span,
+    }
+}
+
 pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
     match ty {
         ast::Type::I32 => TypeAst::Named("i32".to_string()),
@@ -1015,12 +1043,16 @@ fn calling_convention(abi: &str) -> crate::abi::CallingConvention {
 }
 
 /// Source checks on one module's AST, run before monomorphization.
-fn pre_lowering_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagnostic> {
+fn pre_lowering_diagnostics(
+    statements: &[ast::Stmt],
+    imported: bool,
+    prefix: &str,
+) -> Vec<Diagnostic> {
     let unsupported = unsupported_form_diagnostics(statements, imported);
     if !unsupported.is_empty() {
         return unsupported;
     }
-    duplicate_diagnostics(statements, imported)
+    duplicate_diagnostics(statements, imported, prefix)
 }
 
 #[derive(Clone, Copy)]
@@ -1033,7 +1065,12 @@ enum CallableDecl<'a> {
 }
 
 /// OD-LEX-BC-P02-01 section 5: every second declaration of a name in one module.
-fn duplicate_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagnostic> {
+/// `prefix` is what graph name resolution put on an imported module's types.
+fn duplicate_diagnostics(
+    statements: &[ast::Stmt],
+    imported: bool,
+    prefix: &str,
+) -> Vec<Diagnostic> {
     use ast::Stmt;
     let mut found = Vec::new();
     let mut types = std::collections::HashSet::new();
@@ -1073,6 +1110,7 @@ fn duplicate_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagno
                 }
             }
             Stmt::StructDecl { name, span, .. } => {
+                let name = name.strip_prefix(prefix).unwrap_or(name);
                 if !types.insert(name) {
                     found.push(duplicate_diagnostic(name, *span));
                 } else {
@@ -1086,6 +1124,7 @@ fn duplicate_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagno
                 span,
                 ..
             } => {
+                let name = name.strip_prefix(prefix).unwrap_or(name);
                 if !types.insert(name) {
                     found.push(duplicate_diagnostic(name, *span));
                 }
@@ -1098,7 +1137,7 @@ fn duplicate_diagnostics(statements: &[ast::Stmt], imported: bool) -> Vec<Diagno
                 span,
                 ..
             } => {
-                if !types.insert(name) {
+                if !types.insert(name.as_str()) {
                     found.push(duplicate_diagnostic(name, *span));
                 }
                 repeated(type_params.iter().map(|p| (&p.name, p.span)), &mut found);

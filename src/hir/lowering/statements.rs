@@ -556,6 +556,9 @@ fn check_pattern(
         } if !bindings.is_empty() => {
             enums.check_payload(enum_name, variant, bindings.len(), span, out)
         }
+        ast::MatchPattern::QualifiedVariant {
+            module, enum_name, ..
+        } => qualified_not_found(module, enum_name, span, out),
         ast::MatchPattern::Tuple(items) => {
             for item in items {
                 check_pattern(item, enums, span, out);
@@ -590,6 +593,13 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
                 check_expr(arg, enums, span, out);
             }
         }
+        // Graph name resolution replaces this form; one left names no loaded module.
+        Expr::QualifiedEnumConstruct {
+            module,
+            enum_name,
+            span: own,
+            ..
+        } => qualified_not_found(module, enum_name, *own, out),
         Expr::QualifiedCall { args, .. }
         | Expr::MethodCall { args, .. }
         | Expr::Spawn { args, .. }

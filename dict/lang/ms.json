@@ -3,6 +3,7 @@
   "language": "ms",
   "messages": {
     "hir.duplicate_definition": "Ralat: Nama '{name}' ditakrif lebih daripada sekali",
+    "hir.private_type_in_public_item": "Ralat: Item awam `{module}.{item}` mendedahkan jenis persendirian `{type_name}`; isytiharkan `{type_name}` sebagai `public`",
     "hir.generated_name_collision": "Ralat: `{first}` dan `{second}` menghasilkan nama dalaman yang sama; namakan semula salah satu",
     "hir.module_not_imported": "Ralat: Modul `{module}` tidak diimport dalam fail ini; tambah `import {module};`",
     "hir.generic_capacity_parameter": "Ralat: Kapasiti teks `STR[...]` dalam pengisytiharan generik `{generic}` mestilah literal; parameter kapasiti tidak disokong",
@@ -106,7 +107,7 @@
     "semantic_gate.unit_function_returns_value": "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis {type}",
     "hir.enum_variant_mismatch": "Ralat: Varian enum `{enum_name}::{variant}` tidak sepadan dengan enum dijangka `{expected}` dalam {context}",
     "hir.call_returns_wrong_enum": "Ralat: Panggilan memulangkan enum `{actual}` tetapi enum `{expected}` dijangka dalam {context}",
-    "hir.module_unsupported_construct": "modul `{module_name}` mengandungi pembinaan yang belum disokong (modul setakat ini menyokong takrifan `function` dan `struct` sahaja; pengisytiharan `enum`, generik, extern dan aktor dalam modul belum dibina)",
+    "hir.module_unsupported_construct": "modul `{module_name}` mengandungi pembinaan yang belum disokong (modul yang diimport setakat ini menyokong takrifan `function`, `struct` dan `enum` biasa; pengisytiharan generik, extern dan aktor belum dibina)",
     "hir.qualified_type_private": "Ralat: Jenis `{module}.{type_name}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `{module}`",
     "hir.qualified_type_not_found": "Ralat: Jenis `{module}.{type_name}` tidak ditemui",
     "hir.callable_metadata_incomplete": "metadata callable dalaman tidak lengkap: {details}",
