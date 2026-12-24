@@ -6048,7 +6048,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 792,
+   "line": 797,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
