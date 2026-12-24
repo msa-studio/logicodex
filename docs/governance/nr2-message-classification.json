@@ -182,15 +182,15 @@
  "sites": [
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 73,
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_value", "key": "semantic_gate.constant_cycle", "ordinal": 1},
+   "line": 90,
+   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "evaluate_constant", "key": "semantic_gate.constant_cycle", "ordinal": 1},
    "text": "semantic_gate.constant_cycle",
    "class": "U",
    "key": "semantic_gate.constant_cycle"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 132,
+   "line": 161,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_expression", "key": "semantic_gate.division_by_zero", "ordinal": 1},
    "text": "semantic_gate.division_by_zero",
    "class": "U",
@@ -198,7 +198,7 @@
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 148,
+   "line": 177,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_expression", "key": "semantic_gate.constant_overflow", "ordinal": 1},
    "text": "semantic_gate.constant_overflow",
    "class": "U",
@@ -206,7 +206,7 @@
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 159,
+   "line": 188,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "push_invalid_constant", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
    "text": "semantic_gate.constant_expression_invalid",
    "class": "U",
@@ -6035,7 +6035,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 707,
+   "line": 712,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
