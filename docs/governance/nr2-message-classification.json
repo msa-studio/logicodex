@@ -6074,6 +6074,58 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
+   "line": 266,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_constant",
+    "key": "hir.module_not_imported",
+    "ordinal": 1
+   },
+   "text": "Error: Module `{module}` is not imported in this file; add `import {module};`",
+   "class": "U",
+   "key": "hir.module_not_imported"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 272,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_constant",
+    "key": "hir.qualified_constant_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Constant `{module}.{name}` was not found",
+   "class": "U",
+   "key": "hir.qualified_constant_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 282,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_constant",
+    "key": "hir.qualified_constant_not_found",
+    "ordinal": 2
+   },
+   "text": "Error: Constant `{module}.{name}` was not found",
+   "class": "U",
+   "key": "hir.qualified_constant_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 290,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_constant",
+    "key": "hir.qualified_constant_private",
+    "ordinal": 1
+   },
+   "text": "Error: Constant `{module}.{name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
+   "class": "U",
+   "key": "hir.qualified_constant_private"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
    "line": 392,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
@@ -6110,6 +6162,19 @@
    "text": "Error: Enum variant `{enum_name}::{variant}` was not found",
    "class": "U",
    "key": "hir.enum_variant_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "line": 811,
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "expr",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
   },
   {
    "file": "src/hir/lowering/statements.rs",

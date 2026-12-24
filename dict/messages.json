@@ -910,7 +910,6 @@
     },
     "hir.qualified_constant_not_found": {
       "en": "Error: Constant `{module}.{name}` was not found",
-      "ms": "Ralat: Pemalar `{module}.{name}` tidak ditemui",
       "params": [
         "module",
         "name"
@@ -919,7 +918,6 @@
     },
     "hir.qualified_constant_private": {
       "en": "Error: Constant `{module}.{name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
-      "ms": "Ralat: Pemalar `{module}.{name}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `{module}`",
       "params": [
         "module",
         "name"

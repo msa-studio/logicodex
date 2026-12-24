@@ -27,8 +27,8 @@
       "fields": {
         "module_name": "<module_name>"
       },
-      "ms": "modul `<module_name>` mengandungi pembinaan yang belum disokong (modul yang diimport setakat ini menyokong takrifan `function`, `struct` dan `enum`, termasuk yang generik; extern dan aktor belum dibina)",
-      "en": "module `<module_name>` contains a construct not supported yet (imported modules currently support `function`, `struct` and `enum` definitions, generic ones included; extern and actor are not built yet)"
+      "ms": "Ralat: Modul `<module_name>` mengandungi pembinaan peringkat atas yang tidak disokong; modul menyokong takrifan `function`, `struct`, `enum`, `const` dan `import`",
+      "en": "Error: Module `<module_name>` contains an unsupported top-level construct; modules support `function`, `struct`, `enum`, `const` and `import` definitions"
     },
     {
       "key": "hir.callable_metadata_incomplete",
