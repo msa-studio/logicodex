@@ -164,9 +164,9 @@ impl SemanticContext {
                 let inner = self.const_expression(expr, declarations, values, target)?;
                 match inner {
                     LiteralAst::Integer(value) => value.checked_neg().map(LiteralAst::Integer),
-                    LiteralAst::TypedInteger { value, ty } => {
-                        value.checked_neg().map(|value| LiteralAst::TypedInteger { value, ty })
-                    }
+                    LiteralAst::TypedInteger { value, ty } => value
+                        .checked_neg()
+                        .map(|value| LiteralAst::TypedInteger { value, ty }),
                     _ => None,
                 }
             }
@@ -231,9 +231,16 @@ impl SemanticContext {
         match (self.types.resolve(target), literal) {
             (TypeKind::Primitive(ty), LiteralAst::Integer(_)) => ty.int_bits().is_some(),
             (TypeKind::Primitive(ty), LiteralAst::TypedInteger { ty: lit_ty, .. }) => ty == lit_ty,
-            (TypeKind::Primitive(crate::types::PrimitiveType::Bool), LiteralAst::Boolean(_)) => true,
-            (TypeKind::Primitive(crate::types::PrimitiveType::F64), LiteralAst::Float { ty, .. }) => *ty == crate::types::PrimitiveType::F64,
-            (TypeKind::Primitive(crate::types::PrimitiveType::String), LiteralAst::String(_)) => true,
+            (TypeKind::Primitive(crate::types::PrimitiveType::Bool), LiteralAst::Boolean(_)) => {
+                true
+            }
+            (
+                TypeKind::Primitive(crate::types::PrimitiveType::F64),
+                LiteralAst::Float { ty, .. },
+            ) => *ty == crate::types::PrimitiveType::F64,
+            (TypeKind::Primitive(crate::types::PrimitiveType::String), LiteralAst::String(_)) => {
+                true
+            }
             (TypeKind::OwnedText { .. }, LiteralAst::String(_)) => true,
             _ => false,
         }

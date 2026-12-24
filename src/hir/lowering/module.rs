@@ -510,7 +510,10 @@ impl<'a> LoweringContext<'a> {
                     }
                     let source = decl
                         .name
-                        .strip_prefix(&crate::module_loader::mangle_symbol(&self.current_module, ""))
+                        .strip_prefix(&crate::module_loader::mangle_symbol(
+                            &self.current_module,
+                            "",
+                        ))
                         .unwrap_or(&decl.name);
                     self.claim_generated_name(&decl.name, source, item.span);
                 }

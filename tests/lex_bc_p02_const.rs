@@ -323,9 +323,18 @@ fn non_integer_constants_accept_same_typed_literals_and_references_only() {
         String::from_utf8_lossy(&output.stderr)
     );
     for (name, bad) in [
-        ("bool_arithmetic", "const B: Bool = true;\nconst X: Bool = B + true;\n"),
-        ("float_arithmetic", "const F: F64 = 1.5;\nconst X: F64 = F + 1.0;\n"),
-        ("text_arithmetic", "const S: STR[4] = \"ok\";\nconst X: STR[4] = S + S;\n"),
+        (
+            "bool_arithmetic",
+            "const B: Bool = true;\nconst X: Bool = B + true;\n",
+        ),
+        (
+            "float_arithmetic",
+            "const F: F64 = 1.5;\nconst X: F64 = F + 1.0;\n",
+        ),
+        (
+            "text_arithmetic",
+            "const S: STR[4] = \"ok\";\nconst X: STR[4] = S + S;\n",
+        ),
     ] {
         rejected(bad, name, "semantic_gate.constant_expression_invalid", 2);
     }

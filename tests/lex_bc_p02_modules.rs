@@ -1562,12 +1562,13 @@ fn imported_private_constant_is_not_accessible() {
     let root = p.file("main.ldx", "import geo;\nPAPAR geo.N;\n");
     let found = p.diagnostics(&root);
     assert!(
-        found.iter().any(|d| d.code == DiagnosticCode::PrivateItemAccess),
+        found
+            .iter()
+            .any(|d| d.code == DiagnosticCode::PrivateItemAccess),
         "{:?}",
         found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
     );
 }
-
 
 #[test]
 fn generic_module_body_uses_its_own_constant() {

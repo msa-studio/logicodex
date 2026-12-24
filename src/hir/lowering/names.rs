@@ -505,7 +505,10 @@ impl Resolver<'_> {
 
     fn stmt(&mut self, stmt: &mut Stmt) {
         match stmt {
-            Stmt::Use { .. } | Stmt::Break { .. } | Stmt::Continue { .. } | Stmt::Service { .. } => {}
+            Stmt::Use { .. }
+            | Stmt::Break { .. }
+            | Stmt::Continue { .. }
+            | Stmt::Service { .. } => {}
             Stmt::Const {
                 name,
                 ty,
@@ -549,7 +552,8 @@ impl Resolver<'_> {
             } => {
                 self.span = *span;
                 self.bound_names.clear();
-                self.bound_names.extend(params.iter().map(|param| param.name.clone()));
+                self.bound_names
+                    .extend(params.iter().map(|param| param.name.clone()));
                 if *is_public {
                     let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
                     self.check_exposed(name, types);
@@ -571,7 +575,8 @@ impl Resolver<'_> {
             } => {
                 self.span = *span;
                 self.bound_names.clear();
-                self.bound_names.extend(params.iter().map(|param| param.name.clone()));
+                self.bound_names
+                    .extend(params.iter().map(|param| param.name.clone()));
                 self.generic(type_params, |this| {
                     if *is_public {
                         let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
@@ -797,7 +802,9 @@ impl Resolver<'_> {
             Expr::Variable(name) => {
                 if self.generic_body.is_some()
                     && !self.local_consts.contains(name)
-                    && self.leaks(name, |decls, candidate| decls.consts.contains_key(candidate))
+                    && self.leaks(name, |decls, candidate| {
+                        decls.consts.contains_key(candidate)
+                    })
                 {
                     self.fail(
                         DiagnosticCode::UnknownName,
@@ -827,7 +834,12 @@ impl Resolver<'_> {
             Expr::FieldAccess { base, field } => {
                 if let Expr::Variable(module) = base.as_ref() {
                     if !self.bound_names.contains(module)
-                        && self.graph.get(module).and_then(|d| d.consts.get(field)).is_some() {
+                        && self
+                            .graph
+                            .get(module)
+                            .and_then(|d| d.consts.get(field))
+                            .is_some()
+                    {
                         if let Some(generated) = self.qualified_constant(module, field) {
                             *expr = Expr::Variable(generated);
                             return;

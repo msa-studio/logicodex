@@ -206,7 +206,7 @@
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 246,
+   "line": 253,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "push_invalid_constant", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
    "text": "semantic_gate.constant_expression_invalid",
    "class": "U",

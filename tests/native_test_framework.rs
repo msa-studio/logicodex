@@ -578,7 +578,6 @@ fn non_hosted_targets_are_rejected() {
     }
 }
 
-
 #[test]
 fn const_is_rejected_as_a_test_file_top_level_statement() {
     let ran = run_test_cmd(
@@ -587,7 +586,8 @@ fn const_is_rejected_as_a_test_file_top_level_statement() {
     );
     assert_eq!(ran.code, Some(1), "{}", ran.text);
     assert!(
-        ran.text.contains("a test file may contain only declarations and `test function` items"),
+        ran.text
+            .contains("a test file may contain only declarations and `test function` items"),
         "{}",
         ran.text
     );
