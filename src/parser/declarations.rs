@@ -39,6 +39,9 @@ impl Parser {
                 }
                 return Ok(declaration);
             }
+            if self.matches(TokenKind::Const) {
+                return self.const_declaration(true);
+            }
             let tok = self.peek();
             return Err(ParseError::Expected {
                 expected: "`function` after `public`".to_string(),
@@ -62,6 +65,9 @@ impl Parser {
         if self.matches(TokenKind::Fn) {
             return self.function_definition(false);
         }
+        if self.matches(TokenKind::Const) {
+            return self.const_declaration(false);
+        }
         if self.check(TokenKind::Struct) {
             return self.struct_declaration(false);
         }
@@ -75,6 +81,26 @@ impl Parser {
             return self.extern_block();
         }
         self.statement()
+    }
+
+    fn const_declaration(&mut self, is_public: bool) -> Result<Stmt, ParseError> {
+        let start = self.previous().clone();
+        let name = self
+            .consume(TokenKind::Identifier, "constant name")?
+            .clone();
+        self.consume(TokenKind::Colon, "':' after constant name")?;
+        let ty = self.parse_type()?;
+        self.consume(TokenKind::Assign, "= after constant name")?;
+        let value = self.expression()?;
+        self.consume_statement_terminator("; after const declaration", false)?;
+        let end = self.previous_statement_end();
+        Ok(Stmt::Const {
+            name: name.lexeme,
+            ty,
+            value,
+            is_public,
+            span: Self::span_between(&start, &end),
+        })
     }
 
     fn struct_declaration(&mut self, is_public: bool) -> Result<Stmt, ParseError> {

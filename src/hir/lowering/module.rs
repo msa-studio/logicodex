@@ -1,5 +1,5 @@
 //! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
-use super::expressions::{i64_ref, retype_block_returns, unit_ref};
+use super::expressions::{i64_ref, lower_expr_ast, retype_block_returns, unit_ref};
 use super::generics::{
     catalog_diagnostic, is_instance_symbol, reserved_prefix_diagnostic, Monomorphizer,
 };
@@ -10,7 +10,7 @@ use super::statements::{
 use crate::abi::SafetyContext;
 use crate::ast;
 use crate::hir::model::*;
-use crate::hir::LoweringContext;
+use crate::hir::{LoweringContext, SymbolId};
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use crate::types::{
     CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,
@@ -90,6 +90,21 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
+                Stmt::Const {
+                    name,
+                    ty,
+                    value,
+                    is_public,
+                    span,
+                } => functions.push(Spanned {
+                    node: ItemAst::Const(ConstDeclAst {
+                        name,
+                        ty: lower_type_ast(ty),
+                        value: lower_expr_ast(value),
+                        is_public,
+                    }),
+                    span,
+                }),
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
@@ -394,6 +409,21 @@ impl<'a> LoweringContext<'a> {
                 Stmt::Use { .. } => {}
                 // PR-23 TF-1: tests of imported modules are not executable.
                 Stmt::TestFunction { .. } => {}
+                Stmt::Const {
+                    name,
+                    ty,
+                    value,
+                    is_public,
+                    span,
+                } => functions.push(Spanned {
+                    node: ItemAst::Const(ConstDeclAst {
+                        name,
+                        ty: lower_type_ast(ty),
+                        value: lower_expr_ast(value),
+                        is_public,
+                    }),
+                    span,
+                }),
                 // Everything else is not part of Stage 0's cross-module surface.
                 _ => {
                     errors.push(catalog_diagnostic(
@@ -469,6 +499,10 @@ impl<'a> LoweringContext<'a> {
                         self.symbols.mark_public(defined.clone());
                     }
                     self.symbols.define_callable(defined);
+                }
+                ItemAst::Const(decl) => {
+                    let defined = self.module_fn_name(&decl.name);
+                    self.symbols.define_symbol(defined);
                 }
                 ItemAst::Struct(decl) => {
                     self.claim_type_name(&decl.name, item.span);
@@ -624,7 +658,7 @@ impl<'a> LoweringContext<'a> {
                         }
                     }
                 }
-                ItemAst::Enum(_) => {}
+                ItemAst::Enum(_) | ItemAst::Const(_) => {}
             }
         }
 
@@ -807,6 +841,21 @@ impl<'a> LoweringContext<'a> {
                     },
                     declaration_param_enums,
                     declaration_return_enum,
+                })
+            }
+            ItemAst::Const(decl) => {
+                let ty = self.lower_type(decl.ty);
+                let value = self.lower_expr(decl.value, span);
+                let symbol = self
+                    .symbols
+                    .lookup_symbol(&self.module_fn_name(&decl.name))
+                    .unwrap_or(SymbolId(u32::MAX));
+                HirItem::Const(HirConst {
+                    symbol,
+                    name: decl.name,
+                    ty,
+                    value,
+                    is_public: decl.is_public,
                 })
             }
             ItemAst::Struct(decl) => {
@@ -1113,6 +1162,7 @@ fn pre_lowering_diagnostics(
 #[derive(Clone, Copy)]
 enum CallableDecl<'a> {
     Function,
+    Const,
     Generic,
     /// A struct name is also its constructor.
     Struct,
@@ -1173,6 +1223,16 @@ fn duplicate_diagnostics(
                     let decl = CallableDecl::Struct;
                     repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
                 }
+            }
+            Stmt::Const { name, span, .. } => {
+                repeated_callable(
+                    &mut callables,
+                    name,
+                    CallableDecl::Const,
+                    *span,
+                    imported,
+                    &mut found,
+                );
             }
             Stmt::EnumDecl {
                 name,

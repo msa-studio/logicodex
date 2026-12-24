@@ -398,6 +398,7 @@ fn check_stmt(
         | Stmt::IndexAssign { span, .. }
         | Stmt::Service { span, .. } => *span,
         Stmt::If { condition_span, .. } => *condition_span,
+        Stmt::Const { span, .. } => *span,
     };
 
     let nested_construct = match stmt {
@@ -473,6 +474,10 @@ fn check_stmt(
                     check_type(ty, span, out);
                 }
             }
+        }
+        Stmt::Const { ty, value, .. } => {
+            check_type(ty, span, out);
+            check_expr(value, enums, span, out);
         }
         Stmt::Let {
             declared_type,
@@ -667,6 +672,7 @@ pub(in crate::hir) fn lower_spanned_stmt(stmt: ast::Stmt) -> Spanned<StmtAst> {
 pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
     use ast::Stmt;
     match stmt {
+        Stmt::Const { .. } => unreachable!("top-level const declarations are items"),
         Stmt::Let {
             name,
             declared_type,

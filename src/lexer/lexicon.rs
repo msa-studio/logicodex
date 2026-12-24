@@ -177,6 +177,8 @@ fn default_aliases() -> &'static [(&'static str, TokenKind)] {
         ("BINA", TokenKind::Let),
         ("let", TokenKind::Let),
         ("CREATE", TokenKind::Let),
+        ("const", TokenKind::Const),
+        ("TETAP", TokenKind::Const),
         ("MUTASI", TokenKind::Mut),
         ("mut", TokenKind::Mut),
         ("MUTABLE", TokenKind::Mut),

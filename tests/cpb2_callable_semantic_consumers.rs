@@ -309,7 +309,10 @@ fn visit_callable_refs(lowered: &mut LoweredModule, visit: &mut dyn FnMut(&mut H
     for item in &mut lowered.module.items {
         match &mut item.node {
             HirItem::Function(function) => visit_block(&mut function.body, visit),
-            HirItem::Struct(_) | HirItem::Enum(_) | HirItem::ExternFunction(_) => {}
+            HirItem::Struct(_)
+            | HirItem::Enum(_)
+            | HirItem::ExternFunction(_)
+            | HirItem::Const(_) => {}
         }
     }
 }

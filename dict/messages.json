@@ -410,6 +410,9 @@
       "params": [],
       "class": "U"
     },
+    "semantic_gate.constant_cycle": {"en": "Error: Constant definitions form a cycle", "params": [], "class": "U"},
+    "semantic_gate.constant_expression_invalid": {"en": "Error: Constant initializer must be a compile-time integer expression", "params": [], "class": "U"},
+    "semantic_gate.constant_overflow": {"en": "Error: Constant expression overflows its integer range", "params": [], "class": "U"},
     "semantic_gate.duplicate_function_definition": {
       "en": "Error: Function '{name}' is defined more than once",
       "params": [
@@ -897,6 +900,8 @@
       ],
       "class": "U"
     },
+    "hir.qualified_const_not_found": {"en": "Error: Constant `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)", "params": ["module", "function"], "class": "U"},
+    "hir.qualified_const_private": {"en": "Error: Constant `{module}.{function}` is private (not declared `public`); it cannot be accessed from outside module `{module}`", "params": ["module", "function"], "class": "U"},
     "hir.qualified_function_private": {
       "en": "Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`",
       "params": [

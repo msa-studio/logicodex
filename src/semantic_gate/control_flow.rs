@@ -438,7 +438,7 @@ impl SemanticContext {
             HirExprKind::Literal(_) => {}
             HirExprKind::Global(symbol) => {
                 // `u32::MAX` is the lowering's unresolved name (`hir.name_not_found`).
-                if symbol.0 != u32::MAX {
+                if symbol.0 != u32::MAX && !self.constant_types.contains_key(symbol) {
                     self.push_error(
                         DiagnosticCode::UnsupportedConstruct,
                         expr.span,

@@ -55,6 +55,7 @@ impl Monomorphizer {
     fn walk_stmt(&mut self, stmt: &mut ast::Stmt) -> Option<Vec<ast::Stmt>> {
         use ast::Stmt;
         match stmt {
+            Stmt::Const { .. } => {}
             Stmt::Let {
                 name,
                 declared_type,

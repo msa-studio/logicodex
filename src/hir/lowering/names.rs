@@ -18,10 +18,15 @@ struct FnDecl {
     generic: bool,
 }
 
+struct ConstDecl {
+    is_public: bool,
+}
+
 #[derive(Default)]
 pub(in crate::hir) struct ModuleDecls {
     types: HashMap<String, TypeDecl>,
     fns: HashMap<String, FnDecl>,
+    consts: HashMap<String, ConstDecl>,
 }
 
 /// The declarations of every file of the loaded graph; the root's name is empty.
@@ -63,6 +68,17 @@ pub(in crate::hir) fn declared_types(program: &Program) -> ModuleDecls {
                     generic: matches!(stmt, Stmt::GenericFunction { .. }),
                 };
                 decls.fns.insert(name.clone(), declaration);
+                continue;
+            }
+            Stmt::Const {
+                name, is_public, ..
+            } => {
+                decls.consts.insert(
+                    name.clone(),
+                    ConstDecl {
+                        is_public: *is_public,
+                    },
+                );
                 continue;
             }
             Stmt::ExternBlock { functions, .. } => {
@@ -230,6 +246,48 @@ impl Resolver<'_> {
             None
         } else {
             Some(mangle_symbol(module, function))
+        }
+    }
+
+    fn qualified_const(&mut self, module: &str, name: &str) -> Option<String> {
+        let fields = [
+            ("module", module.to_string()),
+            ("function", name.to_string()),
+        ];
+        if !self.imports.contains(module) {
+            if self.graph_modules.contains(module) {
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.module_not_imported",
+                    &[("module", module.to_string())],
+                );
+            } else {
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.qualified_const_not_found",
+                    &fields,
+                );
+            }
+            return None;
+        }
+        match self.graph.get(module).and_then(|d| d.consts.get(name)) {
+            None => {
+                self.fail(
+                    DiagnosticCode::UnknownName,
+                    "hir.qualified_const_not_found",
+                    &fields,
+                );
+                None
+            }
+            Some(decl) if !decl.is_public => {
+                self.fail(
+                    DiagnosticCode::PrivateItemAccess,
+                    "hir.qualified_const_private",
+                    &fields,
+                );
+                None
+            }
+            Some(_) => Some(mangle_symbol(module, name)),
         }
     }
 
@@ -450,6 +508,7 @@ impl Resolver<'_> {
             Stmt::Use { .. }
             | Stmt::Break { .. }
             | Stmt::Continue { .. }
+            | Stmt::Const { .. }
             | Stmt::Service { .. } => {}
             Stmt::HardwareDecl {
                 ty, address, span, ..
@@ -707,7 +766,6 @@ impl Resolver<'_> {
             | Expr::Ok { value: inner }
             | Expr::Err { value: inner }
             | Expr::Some { value: inner }
-            | Expr::FieldAccess { base: inner, .. }
             | Expr::ChannelCreate { capacity: inner }
             | Expr::Send { value: inner, .. }
             | Expr::TrySend { value: inner, .. }
@@ -716,6 +774,17 @@ impl Resolver<'_> {
                 timeout_ms: inner, ..
             }
             | Expr::Grouped(inner) => self.expr(inner),
+            Expr::FieldAccess { base, field } => {
+                if let Some((module, name)) = field_path(base, field) {
+                    if self.graph.contains_key(&module) {
+                        if let Some(generated) = self.qualified_const(&module, &name) {
+                            *expr = Expr::Variable(generated);
+                            return;
+                        }
+                    }
+                }
+                self.expr(base);
+            }
             Expr::Call {
                 callee, args, span, ..
             } => {
@@ -796,6 +865,29 @@ impl Resolver<'_> {
                     }
                 }
             }
+        }
+    }
+}
+
+fn field_path(base: &Expr, field: &str) -> Option<(String, String)> {
+    let mut parts = vec![field.to_string()];
+    let mut current = base;
+    loop {
+        match current {
+            Expr::Variable(name) => {
+                parts.push(name.clone());
+                parts.reverse();
+                if parts.len() < 2 {
+                    return None;
+                }
+                let name = parts.pop().unwrap();
+                return Some((parts.join("."), name));
+            }
+            Expr::FieldAccess { base, field } => {
+                parts.push(field.clone());
+                current = base;
+            }
+            _ => return None,
         }
     }
 }

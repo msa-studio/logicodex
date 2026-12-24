@@ -13,6 +13,15 @@ pub enum ItemAst {
     Struct(StructDeclAst),
     Enum(EnumDeclAst),
     ExternBlock(ExternBlockAst),
+    Const(ConstDeclAst),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ConstDeclAst {
+    pub name: String,
+    pub ty: TypeAst,
+    pub value: ExprAst,
+    pub is_public: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -395,9 +404,19 @@ pub(super) const TEST_CALLABLE_PREFIX: &str = "__ldx_test_";
 #[derive(Debug, Clone, PartialEq)]
 pub enum HirItem {
     Function(HirFunction),
+    Const(HirConst),
     Struct(HirStructDecl),
     Enum(HirEnumDecl),
     ExternFunction(HirExternFunction),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HirConst {
+    pub symbol: SymbolId,
+    pub name: String,
+    pub ty: TypeRef,
+    pub value: HirExpr,
+    pub is_public: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

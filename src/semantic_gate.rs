@@ -89,6 +89,8 @@ pub fn validate_module(module: &HirModule, types: TypeRegistry) -> Result<(), Ve
         extern_symbols: std::collections::HashSet::new(),
         affine_states: HashMap::new(),
         io_gate: IoGate::deny_all(),
+        constant_values: HashMap::new(),
+        constant_types: HashMap::new(),
     };
     ctx.check_module(module)
 }

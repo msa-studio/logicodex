@@ -1478,3 +1478,4 @@ logicodex --pipeline v1.30 examples/raylib_spinning_box.ldx -o spinning_box
 ---
 
 *For older releases, see the Git history.*
+- LEX-BC P0-2 const/TETAP RED→GREEN slice: `const` and uppercase `TETAP` are reserved declaration spellings while lower-case `tetap` remains an ordinary identifier; additive AST/HIR constant declarations fold integer literals and references through the canonical lowering path.

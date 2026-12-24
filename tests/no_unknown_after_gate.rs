@@ -263,6 +263,7 @@ fn walk_lowered(lowered: &support::corpus::Lowered) -> Walk<'_> {
                     );
                 }
             }
+            HirItem::Const(decl) => walk.ty(types, decl.ty.id, &format!("const {}", decl.name)),
         }
     }
     walk

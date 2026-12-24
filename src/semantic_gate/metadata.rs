@@ -29,7 +29,7 @@ impl SemanticContext {
                 HirItem::ExternFunction(ext) => {
                     Some((ext.name.as_str(), HirCallableKind::UserExtern))
                 }
-                HirItem::Enum(_) => None,
+                HirItem::Enum(_) | HirItem::Const(_) => None,
             };
             if let Some((name, kind)) = declared {
                 declarations.entry(name).or_default().push(kind);
@@ -149,7 +149,7 @@ impl SemanticContext {
                     HirCallableKind::UserExtern,
                     Some(ext.callable),
                 ),
-                HirItem::Enum(_) => continue,
+                HirItem::Enum(_) | HirItem::Const(_) => continue,
             };
             let indexed = match exact_id {
                 Some(callable) => signatures.get(&callable),
@@ -223,7 +223,7 @@ impl SemanticContext {
                         );
                     }
                 }
-                HirItem::ExternFunction(_) | HirItem::Enum(_) => {}
+                HirItem::ExternFunction(_) | HirItem::Enum(_) | HirItem::Const(_) => {}
             }
             let expected_value_use = |return_type| {
                 if self.is_unit_type(return_type) {
@@ -261,7 +261,7 @@ impl SemanticContext {
                         && signature.is_variadic == ext.is_variadic
                         && signature.value_use == expected_value_use(ext.return_type)
                 }
-                HirItem::Enum(_) => true,
+                HirItem::Enum(_) | HirItem::Const(_) => true,
             };
             if !shape_matches {
                 self.push_callable_metadata_error(
