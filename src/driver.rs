@@ -490,60 +490,19 @@ fn lower_with_modules(
     let graph = module_loader::load_graph(file, &parse)
         .map_err(|e| catalog_error("cli.module_loading_failed", &[("error", e.to_string())]))?;
 
-    // The loader emits dependencies first and the root ("") last, which is the
-    // exact lowering order we want.
-    let mut merged: Vec<span::Spanned<hir::HirItem>> = Vec::new();
-    let mut callable_signatures = std::collections::HashMap::new();
-    let mut builtin_provenance = std::collections::HashMap::new();
-    let mut tests = Vec::new();
-    for module in graph.modules {
-        let lowered = if module.name.is_empty() {
-            // Root: keep the main-wrap so top-level statements run.
-            lowering
-                .lower_program_with_tests(module.program, selection)
-                .map_err(|diags| hir_lowering_error(root_source, diags, language))?
-        } else {
-            // Imported module: function-only, mangled, no main-wrap.
-            lowering
-                .lower_module_program_with_metadata(&module.name, module.program)
-                .map_err(|diags| {
-                    catalog_error(
-                        "cli.hir_lowering_failed",
-                        &[("details", format!("{diags:?}"))],
-                    )
-                })?
-        };
-        merged.extend(lowered.module.items);
-        // Only the root module's tests are executable (A23-2); the loader marks
-        // the root with the empty module name.
-        if module.name.is_empty() {
-            tests = lowered.tests;
-        }
-        for (callable, signature) in lowered.callable_signatures {
-            if let Some(previous) = callable_signatures.insert(callable, signature.clone()) {
-                if previous != signature {
-                    return Err(anyhow::anyhow!(
-                        "HIR lowering failed: conflicting frozen callable metadata for {callable:?}"
-                    ));
-                }
-            }
-        }
-        for (name, callable) in lowered.builtin_provenance {
-            if let Some(previous) = builtin_provenance.insert(name.clone(), callable) {
-                if previous != callable {
-                    return Err(anyhow::anyhow!(
-                        "HIR lowering failed: conflicting builtin provenance for `{name}`"
-                    ));
-                }
-            }
-        }
-    }
-    Ok(hir::LoweredModule {
-        module: hir::HirModule { items: merged },
-        callable_signatures,
-        builtin_provenance,
-        tests,
-    })
+    lowering
+        .lower_module_graph(graph, selection)
+        .map_err(|error| match error {
+            hir::GraphLoweringError::Diagnostics {
+                module,
+                diagnostics,
+            } if module.is_empty() => hir_lowering_error(root_source, diagnostics, language),
+            hir::GraphLoweringError::Diagnostics { diagnostics, .. } => catalog_error(
+                "cli.hir_lowering_failed",
+                &[("details", format!("{diagnostics:?}"))],
+            ),
+            hir::GraphLoweringError::Internal(message) => anyhow::anyhow!(message),
+        })
 }
 
 fn compile_pipeline(

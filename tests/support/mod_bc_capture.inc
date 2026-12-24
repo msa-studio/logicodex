@@ -643,34 +643,14 @@ pub fn lower(file: &Path, source: &str) -> Result<Lowered, Gate> {
             };
             let graph = logicodex::module_loader::load_graph(file, &parse)
                 .map_err(|e| Gate::Other(format!("module loading failed: {e}")))?;
-            let mut merged = Vec::new();
-            let mut sigs = std::collections::HashMap::new();
-            let mut prov = std::collections::HashMap::new();
-            let mut tests = Vec::new();
-            for m in graph.modules {
-                let root = m.name.is_empty();
-                let l = if root {
-                    lowering
-                        .lower_program_with_tests(m.program, hir::TestSelection::All)
-                        .map_err(Gate::Hir)?
-                } else {
-                    lowering
-                        .lower_module_program_with_metadata(&m.name, m.program)
-                        .map_err(Gate::Hir)?
-                };
-                merged.extend(l.module.items);
-                if root {
-                    tests = l.tests;
-                }
-                sigs.extend(l.callable_signatures);
-                prov.extend(l.builtin_provenance);
-            }
-            LoweredModule {
-                module: hir::HirModule { items: merged },
-                callable_signatures: sigs,
-                builtin_provenance: prov,
-                tests,
-            }
+            lowering
+                .lower_module_graph(graph, hir::TestSelection::All)
+                .map_err(|e| match e {
+                    hir::GraphLoweringError::Diagnostics { diagnostics, .. } => {
+                        Gate::Hir(diagnostics)
+                    }
+                    other => Gate::Other(format!("{other:?}")),
+                })?
         }
     };
     Ok(Lowered {
