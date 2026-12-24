@@ -5969,7 +5969,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 243,
+   "line": 251,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "prepare_tests",
@@ -5982,10 +5982,10 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 373,
+   "line": 394,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
-    "function": "lower_module_program_with_metadata",
+    "function": "lower_imported",
     "key": "hir.module_unsupported_construct",
     "ordinal": 1
    },
@@ -5995,7 +5995,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 639,
+   "line": 660,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_module_with_metadata",
@@ -6008,7 +6008,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 702,
+   "line": 723,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_item",
@@ -6256,7 +6256,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 841,
+   "line": 862,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "lower_type",
@@ -6269,7 +6269,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 1200,
+   "line": 1221,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "duplicate_diagnostic",
@@ -6282,7 +6282,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 685,
+   "line": 706,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "claim_generated_name",
@@ -6295,7 +6295,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 774,
+   "line": 776,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "reserved_prefix_diagnostic",
@@ -6308,7 +6308,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 103,
+   "line": 105,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "reject_builtin_redeclaration",
@@ -6321,7 +6321,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 221,
+   "line": 223,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "check_generic_declarations",
@@ -6334,7 +6334,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 416,
+   "line": 418,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "reserve_instance",
@@ -6347,7 +6347,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 447,
+   "line": 449,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "request_enum",
@@ -6360,7 +6360,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 458,
+   "line": 460,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "request_enum",
@@ -6373,7 +6373,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 251,
+   "line": 252,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6386,7 +6386,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 281,
+   "line": 282,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6399,7 +6399,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 305,
+   "line": 306,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6412,7 +6412,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 331,
+   "line": 332,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6425,7 +6425,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 452,
+   "line": 453,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_expr",
@@ -6439,7 +6439,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 623,
+   "line": 636,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_builtin_constructor",
@@ -6452,7 +6452,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 590,
+   "line": 592,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
@@ -6465,7 +6465,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 608,
+   "line": 610,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
@@ -6478,7 +6478,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 641,
+   "line": 643,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6491,7 +6491,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 653,
+   "line": 655,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6504,7 +6504,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 702,
+   "line": 704,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6517,7 +6517,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 720,
+   "line": 722,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6530,7 +6530,7 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
-   "line": 746,
+   "line": 748,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "construct",
@@ -6831,7 +6831,7 @@
   },
   {
    "file": "src/hir/lowering/graph.rs",
-   "line": 89,
+   "line": 91,
    "anchor": {
     "file": "src/hir/lowering/graph.rs",
     "function": "lower_module_graph",
@@ -6846,7 +6846,7 @@
   },
   {
    "file": "src/hir/lowering/graph.rs",
-   "line": 98,
+   "line": 100,
    "anchor": {
     "file": "src/hir/lowering/graph.rs",
     "function": "lower_module_graph",

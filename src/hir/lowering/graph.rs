@@ -1,4 +1,5 @@
 //! Module graph lowering: lowers every loaded module on one LoweringContext and merges the artifacts. Orchestration only; per-module rules belong in module.rs.
+use super::generics::Monomorphizer;
 use super::names;
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
@@ -43,6 +44,7 @@ impl<'a> LoweringContext<'a> {
             .filter(|m| !m.name.is_empty())
             .map(|m| (m.name.clone(), names::declared_types(&m.program)))
             .collect();
+        let mut mono = Monomorphizer::new();
         for mut module in graph.modules {
             // A module may name another module only if it imports it itself.
             let imports: std::collections::HashSet<String> =
@@ -66,10 +68,10 @@ impl<'a> LoweringContext<'a> {
             }
             let lowered = if module.name.is_empty() {
                 // Root: keep the main-wrap so top-level statements run.
-                self.lower_program_with_tests(module.program, selection)
+                self.lower_root(module.program, selection, &mut mono)
             } else {
                 // Imported module: function-only, mangled, no main-wrap.
-                self.lower_module_program_with_metadata(&module.name, module.program)
+                self.lower_imported(&module.name, module.program, Some(&mut mono))
             }
             .map_err(|diagnostics| {
                 self.symbols.file_imports = None;

@@ -172,7 +172,8 @@ impl Monomorphizer {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None);
         // On an enum instance the built-in patterns are ordinary variants.
-        if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
+        let instance_match = self.builtin_generic_of(scrutinee.as_ref()).is_some();
+        if instance_match {
             for arm in arms.iter_mut() {
                 let (enum_name, variant, binding) = match &arm.pattern {
                     MatchPattern::Some { binding } => ("Option", "Some", Some(binding.clone())),
@@ -227,7 +228,7 @@ impl Monomorphizer {
             }
             _ => None,
         });
-        let Some(enum_name) = variant_enum else {
+        let Some(enum_name) = variant_enum.filter(|_| instance_match || !self.imported) else {
             for arm in arms.iter_mut() {
                 self.scopes.push(HashMap::new());
                 if let MatchPattern::Ok { binding }
@@ -451,7 +452,7 @@ impl Monomorphizer {
 
                     _ => unreachable!("matched above"),
                 };
-                if !self.enums.contains_key(&enum_name) {
+                if self.imported || !self.enums.contains_key(&enum_name) {
                     if enum_name == IO_ERROR {
                         self.io_error_used = true;
                     }
@@ -508,15 +509,26 @@ impl Monomorphizer {
                     .find(|(name, _)| name == field)?
                     .1
                     .clone();
+                if crate::module_loader::is_reserved_symbol(&owner) {
+                    return Some(ty);
+                }
                 Some(self.resolve_type(&ty))
             }
-            Expr::QualifiedCall { args, .. } => {
-                for arg in args.iter_mut() {
-                    self.scalar_fallback = true;
-                    self.walk_expr(arg, None);
+            Expr::QualifiedCall {
+                module,
+                function,
+                args,
+            } => {
+                // Exported types are already resolved: never resolve them again.
+                let signature = self.signatures.get(&format!("{module}.{function}"));
+                let (params, ret) = signature.cloned().unzip();
+                for (index, arg) in args.iter_mut().enumerate() {
+                    let expected = params.as_ref().and_then(|p: &Vec<Type>| p.get(index));
+                    self.scalar_fallback = params.is_none();
+                    self.walk_expr(arg, expected);
                     self.scalar_fallback = false;
                 }
-                None
+                ret.flatten()
             }
             Expr::ArrayLiteral { elements: args, .. }
             | Expr::MethodCall { args, .. }
@@ -610,6 +622,7 @@ impl Monomorphizer {
                 None => None,
             };
             let missing = match (variant, &inferred) {
+                _ if self.imported => None,
                 ("None", _) if scalar_fallback => None,
                 ("None", _) => Some("T"),
                 ("Ok", Some(ty)) if !is_scalar_abi_option(ty) => Some("E"),
@@ -674,139 +687,235 @@ impl Monomorphizer {
 /// Expand every generic function and enum of `program` into concrete items.
 /// A program without generic declarations is returned unchanged.
 pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnostic>> {
-    use ast::Stmt;
-    let mut mono = Monomorphizer {
-        fns: HashMap::new(),
-        enums: builtin_generic_enums(),
-        signatures: HashMap::new(),
-        structs: Default::default(),
-        struct_fields: HashMap::new(),
-        plain_enums: HashMap::new(),
-        io_error_used: false,
-        scalar_fallback: false,
-        instances: Default::default(),
-        enum_instances: HashMap::new(),
-        enum_items: Vec::new(),
-        fn_items: Vec::new(),
-        queue: Default::default(),
-        subst: HashMap::new(),
-        scopes: vec![HashMap::new()],
-        return_type: None,
-        span: Span::unknown(),
-        temp_counter: 0,
-        limit_reported: false,
-        diagnostics: Vec::new(),
-    };
-    let mut kept = Vec::new();
-    for stmt in program.statements {
-        match stmt {
-            Stmt::GenericFunction {
-                name,
-                type_params,
-                params,
-                return_type,
-                body,
-                span,
-                ..
-            } => {
-                mono.reject_builtin_redeclaration(&name, span);
-                mono.fns.insert(
+    Monomorphizer::new().file("", program)
+}
+
+impl Monomorphizer {
+    pub(in crate::hir) fn new() -> Self {
+        Monomorphizer {
+            fns: HashMap::new(),
+            enums: builtin_generic_enums(),
+            signatures: HashMap::new(),
+            structs: Default::default(),
+            struct_fields: HashMap::new(),
+            plain_enums: HashMap::new(),
+            io_error_used: false,
+            scalar_fallback: false,
+            instances: Default::default(),
+            enum_instances: HashMap::new(),
+            enum_items: Vec::new(),
+            fn_items: Vec::new(),
+            queue: Default::default(),
+            subst: HashMap::new(),
+            scopes: vec![HashMap::new()],
+            return_type: None,
+            span: Span::unknown(),
+            temp_counter: 0,
+            imported: false,
+            limit_reported: false,
+            diagnostics: Vec::new(),
+        }
+    }
+
+    /// One file of a module graph, dependencies first and the root (`module`
+    /// empty) last. Instances and their limit are shared by the whole graph.
+    pub(in crate::hir) fn file(
+        &mut self,
+        module: &str,
+        program: ast::Program,
+    ) -> Result<ast::Program, Vec<Diagnostic>> {
+        use ast::Stmt;
+        self.imported = !module.is_empty();
+        // Keep only the `module.function` signatures of earlier files.
+        self.signatures.retain(|name, _| name.contains('.'));
+        let mut kept = Vec::new();
+        // Generic declarations in imported modules are still rejected by lowering.
+        let generic = |s: &Stmt| {
+            matches!(
+                s,
+                Stmt::GenericFunction { .. } | Stmt::GenericEnumDecl { .. }
+            )
+        };
+        if self.imported && program.statements.iter().any(generic) {
+            return Ok(program);
+        }
+        for stmt in program.statements {
+            match stmt {
+                Stmt::GenericFunction {
                     name,
-                    GenericFnDef {
-                        type_params: type_params.into_iter().map(|p| p.name).collect(),
-                        params,
-                        return_type,
-                        body,
-                        span,
-                    },
-                );
-            }
-            Stmt::GenericEnumDecl {
-                name,
-                type_params,
-                variants,
-                span,
-                ..
-            } => {
-                if mono.reject_builtin_redeclaration(&name, span) {
-                    continue;
-                }
-                mono.enums.insert(
-                    name,
-                    GenericEnumDef {
-                        type_params: type_params.into_iter().map(|p| p.name).collect(),
-                        variants,
-                    },
-                );
-            }
-            other => {
-                match &other {
-                    Stmt::Function {
+                    type_params,
+                    params,
+                    return_type,
+                    body,
+                    span,
+                    ..
+                } => {
+                    self.reject_builtin_redeclaration(&name, span);
+                    self.fns.insert(
                         name,
-                        params,
-                        return_type,
-                        span,
-                        ..
-                    } => {
-                        mono.reject_builtin_redeclaration(name, *span);
-                        mono.signatures.insert(
-                            name.clone(),
-                            (
-                                params.iter().map(|p| p.ty.clone()).collect(),
-                                return_type.clone(),
-                            ),
-                        );
-                    }
-                    Stmt::StructDecl { name, fields, .. } => {
-                        mono.reject_builtin_redeclaration(name, Span::unknown());
-                        mono.structs.insert(name.clone());
-                        mono.struct_fields.insert(
-                            name.clone(),
-                            fields
-                                .iter()
-                                .map(|f| (f.name.clone(), f.ty.clone()))
-                                .collect(),
-                        );
-                    }
-                    Stmt::EnumDecl { name, variants, .. } => {
-                        mono.reject_builtin_redeclaration(name, Span::unknown());
-                        mono.plain_enums.insert(
-                            name.clone(),
-                            variants.iter().map(|v| v.name.clone()).collect(),
-                        );
-                    }
-                    _ => {}
+                        GenericFnDef {
+                            type_params: type_params.into_iter().map(|p| p.name).collect(),
+                            params,
+                            return_type,
+                            body,
+                            span,
+                        },
+                    );
                 }
-                kept.push(other);
+                Stmt::GenericEnumDecl {
+                    name,
+                    type_params,
+                    variants,
+                    span,
+                    ..
+                } => {
+                    if self.reject_builtin_redeclaration(&name, span) {
+                        continue;
+                    }
+                    self.enums.insert(
+                        name,
+                        GenericEnumDef {
+                            type_params: type_params.into_iter().map(|p| p.name).collect(),
+                            variants,
+                        },
+                    );
+                }
+                other => {
+                    match &other {
+                        Stmt::Function {
+                            name,
+                            params,
+                            return_type,
+                            span,
+                            ..
+                        } => {
+                            self.reject_builtin_redeclaration(name, *span);
+                            self.signatures.insert(
+                                name.clone(),
+                                (
+                                    params.iter().map(|p| p.ty.clone()).collect(),
+                                    return_type.clone(),
+                                ),
+                            );
+                        }
+                        Stmt::StructDecl { name, fields, .. } => {
+                            self.reject_builtin_redeclaration(name, Span::unknown());
+                            self.structs.insert(name.clone());
+                            self.struct_fields.insert(
+                                name.clone(),
+                                fields
+                                    .iter()
+                                    .map(|f| (f.name.clone(), f.ty.clone()))
+                                    .collect(),
+                            );
+                        }
+                        Stmt::EnumDecl { name, variants, .. } => {
+                            self.reject_builtin_redeclaration(name, Span::unknown());
+                            self.plain_enums.insert(
+                                name.clone(),
+                                variants.iter().map(|v| v.name.clone()).collect(),
+                            );
+                        }
+                        _ => {}
+                    }
+                    kept.push(other);
+                }
+            }
+        }
+        self.check_generic_declarations();
+        self.walk_stmts(&mut kept);
+        while let Some((instance, generic, bindings)) = self.queue.pop_front() {
+            self.instantiate_function(instance, &generic, bindings);
+        }
+        if !self.diagnostics.is_empty() {
+            return Err(std::mem::take(&mut self.diagnostics));
+        }
+        let instances = std::mem::take(&mut self.enum_items);
+        if self.imported {
+            self.export(module, &kept);
+            place_instances(&mut kept, instances);
+            return Ok(ast::Program::new(kept));
+        }
+        let mut statements = Vec::new();
+        if self.io_error_used {
+            statements.push(ast::Stmt::EnumDecl {
+                name: IO_ERROR.to_string(),
+                variants: IO_ERROR_VARIANTS
+                    .iter()
+                    .map(|v| ast::GenericVariant {
+                        name: v.to_string(),
+                        payload: vec![],
+                        span: Span::unknown(),
+                    })
+                    .collect(),
+                is_public: false,
+                span: Span::unknown(),
+            });
+        }
+        statements.extend(instances);
+        statements.extend(kept);
+        statements.extend(std::mem::take(&mut self.fn_items));
+        Ok(ast::Program::new(statements))
+    }
+
+    /// What later files may see of an imported module, after its walk.
+    fn export(&mut self, module: &str, kept: &[ast::Stmt]) {
+        for stmt in kept {
+            match stmt {
+                ast::Stmt::Function {
+                    name,
+                    params,
+                    return_type,
+                    is_public: true,
+                    ..
+                } => {
+                    let params = params.iter().map(|p| p.ty.clone()).collect();
+                    let signature = (params, return_type.clone());
+                    self.signatures
+                        .insert(format!("{module}.{name}"), signature);
+                }
+                ast::Stmt::StructDecl { name, fields, .. } => {
+                    let fields = fields.iter().map(|f| (f.name.clone(), f.ty.clone()));
+                    self.struct_fields.insert(name.clone(), fields.collect());
+                }
+                _ => {}
             }
         }
     }
-    mono.check_generic_declarations();
-    mono.walk_stmts(&mut kept);
-    while let Some((instance, generic, bindings)) = mono.queue.pop_front() {
-        mono.instantiate_function(instance, &generic, bindings);
-    }
-    if !mono.diagnostics.is_empty() {
-        return Err(mono.diagnostics);
-    }
-    let mut statements = Vec::new();
-    if mono.io_error_used {
-        statements.push(ast::Stmt::EnumDecl {
-            name: IO_ERROR.to_string(),
-            variants: IO_ERROR_VARIANTS
-                .iter()
-                .map(|v| ast::GenericVariant {
-                    name: v.to_string(),
-                    payload: vec![],
-                    span: Span::unknown(),
-                })
-                .collect(),
-            is_public: false,
-            span: Span::unknown(),
+}
+
+/// An imported module keeps its declaration order, and lowering needs a type
+/// before its use: put each instance after the last type it names.
+fn place_instances(kept: &mut Vec<ast::Stmt>, instances: Vec<ast::Stmt>) {
+    use ast::Stmt;
+    for instance in instances {
+        let mut names = Vec::new();
+        if let Stmt::StructDecl { fields, .. } = &instance {
+            for field in fields {
+                named_types(&field.ty, &mut names);
+            }
+        }
+        let after = kept.iter().rposition(|s| {
+            matches!(s, Stmt::StructDecl { name, .. } | Stmt::EnumDecl { name, .. }
+                if names.contains(&name.as_str()))
         });
+        kept.insert(after.map_or(0, |i| i + 1), instance);
     }
-    statements.extend(mono.enum_items);
-    statements.extend(kept);
-    statements.extend(mono.fn_items);
-    Ok(ast::Program::new(statements))
+}
+
+fn named_types<'a>(ty: &'a ast::Type, found: &mut Vec<&'a str>) {
+    use ast::Type;
+    match ty {
+        Type::Named(name) => found.push(name),
+        Type::Pointer(inner)
+        | Type::Slice { element: inner }
+        | Type::Array { element: inner, .. }
+        | Type::Buffer { element: inner }
+        | Type::Option { some: inner } => named_types(inner, found),
+        Type::Result { ok, err } => {
+            named_types(ok, found);
+            named_types(err, found);
+        }
+        _ => {}
+    }
 }
