@@ -6361,7 +6361,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 775,
+   "line": 780,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "claim_generated_name",
