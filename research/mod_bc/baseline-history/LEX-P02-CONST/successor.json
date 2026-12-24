@@ -1,0 +1,60 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-P02-CONST",
+  "owner_decision": "OWNER INSTRUCTION 2026-12-24 (P0-2 const baseline successor)",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "ad09d57",
+  "predecessor_successor_commit": "current-baseline",
+  "hotfix_candidate_commit": "27d6d08",
+  "hotfix_merge_commit": null,
+  "unchanged_members_read_from_commit": "current-baseline",
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "changed_record_count": 4,
+  "changed_records": [
+    {
+      "lane": "check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "421bc9084173af59b5816a82819bac0bb1285558d4516bdd6cdac5c11ce5e650",
+      "new_line_sha256": "d39b4727f57e3b7271dff672879b8fab12d8989cafd2043bedf7f0adbd85fb1b"
+    },
+    {
+      "lane": "check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "a531e309fdfa8ced2873f872ff2a94cbb4e1c84e44994fa93d3a13e09797d812",
+      "new_line_sha256": "8dafa8d6d74bc087f8b142d27feb5ba03042c13db5071da0845f5bf549130fd6"
+    },
+    {
+      "lane": "check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_line_sha256": "4b924b00b1fdbd96ba452239a59da229502ac1b07e60d6d51f3f872b3354f99c",
+      "new_line_sha256": "1aa3fe99cad2a166ad25ee6760833d76cc7089ec11aa2709c61e3fdacd163627"
+    },
+    {
+      "lane": "tokens",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_line_sha256": "5b514cc432fc431afe4feca51a9c24a435c75de432b6034c563acf94883d7e06",
+      "new_line_sha256": "823665b512cf0298996c7fcfe5042752f8ae9d657e2de8d13b80e853c08f7881"
+    }
+  ],
+  "cause": "P0-2 const grammar is now recognized; owner-approved successor baseline keeps lib/runtime/io_syscalls.ldx rejected at 9:7. Only its three check stderr records and one tokens stdout record changed.",
+  "unchanged_record_classes": [
+    "run",
+    "ir",
+    "hir",
+    "nm"
+  ],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "b62cfd0c4222a733feff7f00e524a3c43fd4998457a26b80a17f2b1ffd240d42"
+}

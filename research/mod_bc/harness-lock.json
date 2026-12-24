@@ -45,6 +45,16 @@
       "files": [
         "tests/support/mod_bc_capture.inc"
       ]
+    },
+    {
+      "pr": 0,
+      "commit": "27d6d08",
+      "reason": "P0-2 const (owner instruction 2026-12-24): add constant_values and constant_types to the capture SemanticContext; successor baseline LEX-P02-CONST records the owner-approved io_syscalls rejection and token-output changes",
+      "files": [
+        "tests/support/mod_bc_capture.inc",
+        "research/mod_bc/baseline/records.jsonl",
+        "research/mod_bc/baseline/digest.json"
+      ]
     }
   ]
 }
