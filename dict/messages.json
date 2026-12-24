@@ -791,7 +791,7 @@
       "class": "U"
     },
     "hir.module_unsupported_construct": {
-      "en": "module `{module_name}` contains a construct not supported yet (modules currently support only `function`, `struct` definitions; `enum`, generic, extern and actor declarations in a module are not built yet)",
+      "en": "module `{module_name}` contains a construct not supported yet (imported modules currently support `function`, `struct` and plain `enum` definitions; generic declarations, extern and actor are not built yet)",
       "params": [
         "module_name"
       ],

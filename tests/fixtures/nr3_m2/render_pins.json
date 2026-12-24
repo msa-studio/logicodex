@@ -27,8 +27,8 @@
       "fields": {
         "module_name": "<module_name>"
       },
-      "ms": "modul `<module_name>` mengandungi pembinaan yang belum disokong (modul setakat ini menyokong takrifan `function` dan `struct` sahaja; pengisytiharan `enum`, generik, extern dan aktor dalam modul belum dibina)",
-      "en": "module `<module_name>` contains a construct not supported yet (modules currently support only `function`, `struct` definitions; `enum`, generic, extern and actor declarations in a module are not built yet)"
+      "ms": "modul `<module_name>` mengandungi pembinaan yang belum disokong (modul yang diimport setakat ini menyokong takrifan `function`, `struct` dan `enum` biasa; pengisytiharan generik, extern dan aktor belum dibina)",
+      "en": "module `<module_name>` contains a construct not supported yet (imported modules currently support `function`, `struct` and plain `enum` definitions; generic declarations, extern and actor are not built yet)"
     },
     {
       "key": "hir.callable_metadata_incomplete",
