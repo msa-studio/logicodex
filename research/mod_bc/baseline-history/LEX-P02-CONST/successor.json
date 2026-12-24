@@ -3,13 +3,12 @@
   "hotfix": "LEX-P02-CONST",
   "owner_decision": "OWNER INSTRUCTION 2026-12-24 (P0-2 const baseline successor)",
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
-  "harness_revision": "ad09d5765653fa3f4d9bda9f1cbc6dbed48fad63",
-  "predecessor_successor_commit": "current-baseline",
-  "hotfix_candidate_commit": "27d6d08",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "226d39d107fac7b74f9ac28e00d57d12b1e8dfa0",
+  "hotfix_candidate_commit": "34d687802c764ad5b8b3c72a0c466ca4eefe20ba",
   "hotfix_merge_commit": null,
-  "unchanged_members_read_from_commit": "current-baseline",
+  "unchanged_members_read_from_commit": "226d39d107fac7b74f9ac28e00d57d12b1e8dfa0",
   "changed_members": [
-    "env.json",
     "records.jsonl",
     "digest.json"
   ],
@@ -48,7 +47,7 @@
       "new_line_sha256": "823665b512cf0298996c7fcfe5042752f8ae9d657e2de8d13b80e853c08f7881"
     }
   ],
-  "cause": "P0-2 const grammar is now recognized; owner-approved successor baseline keeps lib/runtime/io_syscalls.ldx rejected at 9:7. Only its three check stderr records and one tokens stdout record changed.",
+  "cause": "P0-2 const root phase: owner-approved successor retains exactly the four io_syscalls records that changed when const syntax became recognized; the harness and environment remain the main baseline.",
   "unchanged_record_classes": [
     "run",
     "ir",
