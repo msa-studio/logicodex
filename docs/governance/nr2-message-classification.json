@@ -6034,7 +6034,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 209,
+   "line": 212,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "unlowered_form",
@@ -6047,7 +6047,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 356,
+   "line": 359,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_type",
@@ -6060,7 +6060,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 417,
+   "line": 420,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_stmt",
@@ -6073,7 +6073,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 213,
+   "line": 216,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "unlowered_form",
@@ -6087,7 +6087,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 276,
+   "line": 279,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_payload",
@@ -6100,7 +6100,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 281,
+   "line": 284,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_payload",
@@ -7493,7 +7493,7 @@
   },
   {
    "file": "src/hir/lowering/statements.rs",
-   "line": 339,
+   "line": 342,
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "qualified_not_found",
