@@ -473,8 +473,15 @@ fn frozen_variants_still_exist() {
             timeout_ms: e(),
         },
         Expr::Grouped(e()),
+        Expr::QualifiedEnumConstruct {
+            module: s(),
+            enum_name: s(),
+            variant: s(),
+            args: vec![],
+            span,
+        },
     ];
-    assert_eq!(exprs.len(), 33);
+    assert_eq!(exprs.len(), 34);
 
     use BinaryOp::*;
     let ops = [
@@ -550,8 +557,14 @@ fn frozen_variants_still_exist() {
             variant: s(),
             bindings: vec![],
         },
+        MatchPattern::QualifiedVariant {
+            module: s(),
+            enum_name: s(),
+            variant: s(),
+            bindings: vec![],
+        },
     ];
-    assert_eq!(patterns.len(), 9);
+    assert_eq!(patterns.len(), 10);
 
     let inventory = [
         (
@@ -624,6 +637,7 @@ fn frozen_variants_still_exist() {
                 "Sleep",
                 "TimeoutRecv",
                 "Grouped",
+                "QualifiedEnumConstruct",
             ],
         ),
         (
@@ -693,6 +707,7 @@ fn frozen_variants_still_exist() {
                 "Identifier",
                 "Tuple",
                 "Variant",
+                "QualifiedVariant",
             ],
         ),
         (
