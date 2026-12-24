@@ -904,3 +904,276 @@ function main() -> I64 begin\n\
     );
     p.runs(&root, &["1", "0", "1"]);
 }
+
+// PR 2b-i: one monomorphization over the graph.
+
+/// The graph program must print what its single-file form prints.
+fn matches_single_file(name: &str, module: &str, root: &str, single: &str, expected: &[&str]) {
+    let p = Project::new(name);
+    p.file("a.ldx", module);
+    let graph = p.file("main.ldx", root);
+    let single = p.file("single.ldx", single);
+    p.runs(&graph, expected);
+    p.runs(&single, expected);
+}
+
+const OPTIONS: &str = "public function g(x: Bool) -> Option<Bool> begin
+    if x == true begin
+        return Some(true);
+    end
+    return None;
+end
+public function h() -> Option<U8> begin
+    return Some(7 as U8);
+end
+public function take(o: Option<Bool>) -> I64 begin
+    match o begin
+        Some(v) => begin PAPAR v; end,
+        None => begin PAPAR 8; end
+    end
+    return 0;
+end
+";
+
+const USE_OPTIONS: &str = "function main() -> I64 begin
+    let x: Option<Bool> = @g(true);
+    match x begin
+        Some(v) => begin PAPAR v; end,
+        None => begin PAPAR 9; end
+    end
+    match @g(false) begin
+        Some(v) => begin PAPAR v; end,
+        None => begin PAPAR 9; end
+    end
+    match @h() begin
+        Some(v) => begin PAPAR v; end,
+        None => begin PAPAR 9; end
+    end
+    let a: I64 = @take(None);
+    let b: I64 = @take(Some(false));
+    return 0;
+end
+";
+
+#[test]
+fn imported_option_bool_and_u8_returns_run_like_one_file() {
+    matches_single_file(
+        "b1_option",
+        OPTIONS,
+        &format!("import a;\n{}", USE_OPTIONS.replace('@', "a.")),
+        &format!(
+            "{}{}",
+            OPTIONS.replace("public ", ""),
+            USE_OPTIONS.replace('@', "")
+        ),
+        &["1", "9", "7", "8", "0"],
+    );
+}
+
+#[test]
+fn root_generic_call_infers_from_a_qualified_call() {
+    let module = "public function f() -> I64 begin
+    return 7;
+end
+public function t() -> Bool begin
+    return true;
+end
+";
+    let main = "function id<T>(x: T) -> T begin
+    return x;
+end
+function main() -> I64 begin
+    PAPAR id(@f());
+    PAPAR id(@t());
+    return 0;
+end
+";
+    matches_single_file(
+        "b1_id",
+        module,
+        &format!("import a;\n{}", main.replace('@', "a.")),
+        &format!("{}{}", module.replace("public ", ""), main.replace('@', "")),
+        &["7", "1"],
+    );
+}
+
+const PICK: &str = "public enum Col begin
+    Red;
+    Green;
+end
+public function code(col: Col) -> I64 begin
+    match col begin
+        Col::Red => begin return 10; end,
+        Col::Green => begin return 11; end
+    end
+end
+public function pick() -> Col begin
+    return Col::Green;
+end
+";
+
+#[test]
+fn exhaustive_enum_matches_that_return_from_every_arm_run_like_one_file() {
+    let main = "function name(col: @Col) -> I64 begin
+    match col begin
+        @Col::Red => begin return 20; end,
+        @Col::Green => begin return 21; end
+    end
+end
+function direct() -> I64 begin
+    match @pick() begin
+        @Col::Red => begin return 30; end,
+        @Col::Green => begin return 31; end
+    end
+end
+function main() -> I64 begin
+    PAPAR @code(@Col::Red);
+    PAPAR name(@pick());
+    PAPAR direct();
+    return 0;
+end
+";
+    matches_single_file(
+        "b1_exhaustive",
+        PICK,
+        &format!("import a;\n{}", main.replace('@', "a.")),
+        &format!("{}{}", PICK.replace("public ", ""), main.replace('@', "")),
+        &["10", "21", "31"],
+    );
+}
+
+#[test]
+fn non_exhaustive_enum_return_stays_rejected_in_module_and_root() {
+    let partial = "function g(col: @Col) -> I64 begin
+    match col begin
+        @Col::Red => begin return 1; end
+    end
+end
+";
+    let en = "Error: Function returning Primitive(I64) must have a guaranteed return path";
+    let ms =
+        "Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin";
+    let color = "public enum Col begin
+    Red;
+    Green;
+end
+";
+    for (name, module, main) in [
+        (
+            "b1_partial_module",
+            format!("{color}{}", partial.replace('@', "")),
+            "import a;\nPAPAR 1;\n".to_string(),
+        ),
+        (
+            "b1_partial_root",
+            color.to_string(),
+            format!("import a;\n{}PAPAR 1;\n", partial.replace('@', "a.")),
+        ),
+    ] {
+        let p = Project::new(name);
+        p.file("a.ldx", &module);
+        let root = p.file("main.ldx", &main);
+        let found = p.diagnostics(&root);
+        // semantic_gate owns this rule, so lowering succeeds and compile fails.
+        assert!(found.is_empty(), "{found:?}");
+        let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .arg("compile")
+            .arg(&root)
+            .output()
+            .expect("spawn compile");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "must be rejected:\n{stderr}");
+        assert!(stderr.contains(&format!("{ms} / {en}")), "{stderr}");
+    }
+}
+
+#[test]
+fn generic_instance_limit_counts_the_whole_graph() {
+    let options = |range: std::ops::Range<usize>| -> String {
+        range
+            .map(|n| format!("function g{n}(o: Option<STR[{n}]>) -> I64 begin return 0; end\n"))
+            .collect()
+    };
+    let p = Project::new("b1_limit");
+    p.file("a.ldx", &options(1..201));
+    let alone = p.file("alone.ldx", &format!("{}PAPAR 1;\n", options(201..301)));
+    assert!(p.diagnostics(&alone).is_empty());
+    let root = p.file(
+        "main.ldx",
+        &format!("import a;\n{}PAPAR 1;\n", options(201..301)),
+    );
+    let found = p.diagnostics(&root);
+    assert!(
+        matches!(found.as_slice(), [d] if d.code == DiagnosticCode::GenericInstanceLimit
+            && d.message_en().contains("Option<STR[257]>")),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn imported_modules_keep_the_constructor_and_local_name_forms_they_accept_today() {
+    let p = Project::new("b1_keep");
+    p.file(
+        "a.ldx",
+        "struct T begin
+    x: I64;
+end
+struct W begin
+    o: Option<T>;
+end
+enum Col begin
+    A;
+    B;
+end
+function IoError() -> I64 begin
+    return 1;
+end
+function has(o: Option<T>) -> I64 begin
+    return 2;
+end
+public function f() -> I64 begin
+    let a = None;
+    let b = Some(true);
+    let cc = Ok(true);
+    let d = Err(true);
+    let __ldx_x = 3;
+    let w: W = W(Some(T(4)));
+    let col: Option<Col> = Some(Col::B);
+    match col begin
+        Some(v) => begin PAPAR v; end,
+        None => begin PAPAR 9; end
+    end
+    PAPAR IoError();
+    PAPAR has(w.o);
+    return __ldx_x;
+end
+",
+    );
+    let root = p.file("main.ldx", "import a;\nPAPAR a.f();\n");
+    p.runs(&root, &["1", "1", "2", "3"]);
+}
+
+#[test]
+fn imported_modules_still_reject_qualified_builtin_variants() {
+    for (name, body) in [
+        ("b1_none", "    let o: Option<I64> = Option::None;\n"),
+        ("b1_none_bool", "    let o: Option<Bool> = Option::None;\n"),
+        ("b1_io", "    let e = IoError::NotFound;\n"),
+    ] {
+        let p = Project::new(name);
+        p.file(
+            "a.ldx",
+            &format!("public function f() -> I64 begin\n{body}    return 0;\nend\n"),
+        );
+        let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+        let found = p.diagnostics(&root);
+        assert!(
+            found
+                .iter()
+                .any(|d| d.code == DiagnosticCode::UnknownEnumVariant),
+            "{name}: {:?}",
+            found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+        );
+    }
+}
