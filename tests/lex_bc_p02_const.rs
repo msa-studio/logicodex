@@ -367,6 +367,36 @@ fn imported_constants_are_rejected_and_never_resolve_to_a_root_constant() {
 }
 
 #[test]
+fn constant_cycle_through_imported_module_reports_the_module_name() {
+    let stderr = stderr_of(
+        &[
+            ("main.ldx", "import geo;\nPAPAR geo.f();\n"),
+            (
+                "geo.ldx",
+                "const A: I64 = B + 1;\nconst B: I64 = A + 1;\npublic function f() -> I64 begin\n    return A;\nend\n",
+            ),
+        ],
+        "module_cycle",
+    );
+    assert!(
+        stderr.contains(&text_of("semantic_gate.constant_cycle")),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn qualified_constant_error_names_the_imported_module() {
+    let stderr = stderr_of(
+        &[
+            ("main.ldx", "import geo;\nPAPAR geo.N;\n"),
+            ("geo.ldx", "const N: I64 = 4;\n"),
+        ],
+        "module_error",
+    );
+    assert!(stderr.contains("geo"), "{stderr}");
+}
+
+#[test]
 fn deep_dependency_chains_do_not_exhaust_the_stack() {
     const LINKS: usize = 20_000;
     let mut source: String = (0..LINKS)
