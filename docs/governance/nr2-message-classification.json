@@ -6348,7 +6348,7 @@
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "line": 1332,
+   "line": 1337,
    "anchor": {
     "file": "src/hir/lowering/module.rs",
     "function": "duplicate_diagnostic",
