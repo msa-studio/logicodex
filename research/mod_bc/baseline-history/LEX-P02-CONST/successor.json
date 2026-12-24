@@ -3,12 +3,13 @@
   "hotfix": "LEX-P02-CONST",
   "owner_decision": "OWNER INSTRUCTION 2026-12-24 (P0-2 const baseline successor)",
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
-  "harness_revision": "ad09d57",
+  "harness_revision": "ad09d5765653fa3f4d9bda9f1cbc6dbed48fad63",
   "predecessor_successor_commit": "current-baseline",
   "hotfix_candidate_commit": "27d6d08",
   "hotfix_merge_commit": null,
   "unchanged_members_read_from_commit": "current-baseline",
   "changed_members": [
+    "env.json",
     "records.jsonl",
     "digest.json"
   ],
