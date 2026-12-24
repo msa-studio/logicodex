@@ -436,3 +436,171 @@ fn imported_module_test_bodies_are_not_name_checked_but_root_tests_are() {
         "root test bodies must still resolve qualified types"
     );
 }
+
+impl Project {
+    /// Compile `root` with the binary and require exactly one diagnostic with
+    /// this code, both messages and this source line.
+    fn compile_rejects(&self, root: &Path, code: &str, en: &str, ms: &str, line: usize) {
+        let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .arg("compile")
+            .arg(root)
+            .output()
+            .expect("spawn compile");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(!output.status.success(), "must be rejected:\n{stderr}");
+        // The driver prints the list once per language.
+        let ok = stderr.matches("Diagnostic {").count() == 2
+            && stderr.contains(&format!("code: {code},"))
+            && stderr.contains(&format!("message_en: \"{en}\""))
+            && stderr.contains(&format!("message_ms: \"{ms}\""))
+            && stderr.contains(&format!("start_line: {line},"))
+            && !stderr.contains("__ldx")
+            && !stderr.contains("panicked");
+        assert!(ok, "expected {code} {en:?} at line {line}; got:\n{stderr}");
+    }
+}
+
+/// Modules `a` and `a__b` declaring `b__K` and `K`, which share one generated
+/// name. Each order of the two imports must name the first one first.
+fn collides(name: &str, in_a: &str, in_a_b: &str) {
+    for (order, imports, first, second) in [
+        ("ab", "import a;\nimport a__b;\n", "a.b__K", "a__b.K"),
+        ("ba", "import a__b;\nimport a;\n", "a__b.K", "a.b__K"),
+    ] {
+        let p = Project::new(&format!("{name}_{order}"));
+        p.file("a.ldx", in_a);
+        p.file("a__b.ldx", in_a_b);
+        let root = p.file("main.ldx", &format!("{imports}PAPAR 1;\n"));
+        p.compile_rejects(
+            &root,
+            "DuplicateDefinition",
+            &format!(
+                "Error: `{first}` and `{second}` produce the same internal name; rename one of them"
+            ),
+            &format!(
+                "Ralat: `{first}` dan `{second}` menghasilkan nama dalaman yang sama; namakan semula salah satu"
+            ),
+            1,
+        );
+    }
+}
+
+const BK_ONE: &str = "public struct b__K begin\n    x: I64;\nend\n";
+const K_ONE: &str = "public struct K begin\n    x: I64;\nend\n";
+const K_TWO: &str = "public struct K begin\n    y: I64;\n    z: I64;\nend\n";
+const BK_FN: &str = "public function b__K(x: I64) -> I64 begin\n    return x;\nend\n";
+const K_FN: &str = "public function K(x: I64) -> I64 begin\n    return x;\nend\n";
+
+#[test]
+fn generated_name_collision_between_structs_with_equal_fields_is_rejected() {
+    collides("ss_same", BK_ONE, K_ONE);
+}
+
+#[test]
+fn generated_name_collision_between_structs_with_different_fields_is_rejected() {
+    collides("ss_diff", BK_ONE, K_TWO);
+}
+
+#[test]
+fn generated_name_collision_between_struct_and_function_is_rejected() {
+    collides("sf_same", BK_ONE, K_FN);
+    collides(
+        "sf_diff",
+        "public struct b__K begin\n    x: Bool;\n    y: I64;\nend\n",
+        K_FN,
+    );
+}
+
+#[test]
+fn generated_name_collision_between_function_and_struct_is_rejected() {
+    collides("fs_same", BK_FN, K_ONE);
+    collides("fs_diff", BK_FN, K_TWO);
+}
+
+/// `item` is declared on line 4 of module `a`, after a private `Hidden`.
+fn exposes(name: &str, item: &str, declaration: &str) {
+    let p = Project::new(name);
+    p.file(
+        "a.ldx",
+        &format!("struct Hidden begin\n    z: I64;\nend\n{declaration}"),
+    );
+    // The importer never uses the item.
+    let root = p.file("main.ldx", "import a;\nPAPAR 1;\n");
+    p.compile_rejects(
+        &root,
+        "PrivateItemAccess",
+        &format!(
+            "Error: Public item `a.{item}` exposes private type `Hidden`; declare `Hidden` as `public`"
+        ),
+        &format!(
+            "Ralat: Item awam `a.{item}` mendedahkan jenis persendirian `Hidden`; isytiharkan `Hidden` sebagai `public`"
+        ),
+        4,
+    );
+}
+
+#[test]
+fn private_type_in_public_function_parameter_or_return_is_rejected() {
+    let body = "begin\n    return 0;\nend\n";
+    for (name, params, ret) in [
+        ("sig_param", "h: Hidden", "I64"),
+        ("sig_return", "n: I64", "Hidden"),
+        ("sig_twice", "h: Hidden, i: Hidden", "Hidden"),
+        ("sig_pointer", "h: PTR<Hidden>", "I64"),
+        ("sig_array", "h: [Hidden; 2]", "I64"),
+        ("sig_slice", "h: []Hidden", "I64"),
+        ("sig_buffer", "h: Buffer<Hidden>", "I64"),
+        ("sig_option", "n: I64", "Option<Hidden>"),
+        ("sig_ok", "n: I64", "Result<Hidden, I64>"),
+        ("sig_err", "n: I64", "Result<I64, Hidden>"),
+        ("sig_nested", "n: I64", "Option<[Hidden; 2]>"),
+        ("sig_generic", "h: Box<Hidden>", "I64"),
+    ] {
+        exposes(
+            name,
+            "f",
+            &format!("public function f({params}) -> {ret} {body}"),
+        );
+    }
+}
+
+#[test]
+fn private_type_in_public_struct_field_is_rejected() {
+    for (name, ty) in [
+        ("field_plain", "Hidden"),
+        ("field_nested", "Option<PTR<Hidden>>"),
+    ] {
+        exposes(
+            name,
+            "Wrap",
+            &format!("public struct Wrap begin\n    h: {ty};\nend\n"),
+        );
+    }
+}
+
+#[test]
+fn private_type_in_private_items_of_an_imported_module_runs() {
+    let p = Project::new("sig_private");
+    p.file(
+        "a.ldx",
+        "struct Hidden begin\n    z: I64;\nend\n\
+struct Wrap begin\n    h: Hidden;\nend\n\
+function mk(n: I64) -> Hidden begin\n    return Hidden(n);\nend\n\
+function get(w: Wrap) -> I64 begin\n    let h: Hidden = w.h;\n    return h.z;\nend\n\
+public function f() -> I64 begin\n    return get(Wrap(mk(6)));\nend\n",
+    );
+    let root = p.file("main.ldx", "import a;\nPAPAR a.f();\n");
+    assert_eq!(p.compile_and_run(&root).trim(), "6");
+}
+
+#[test]
+fn root_public_signature_with_a_private_type_still_runs() {
+    let p = Project::new("sig_root");
+    let root = p.file(
+        "main.ldx",
+        "struct Kx begin a: I64; end\n\
+public function mk() -> Kx begin return Kx(5); end\n\
+function main() -> I64 begin\n    let k: Kx = mk();\n    PAPAR k.a;\n    return 0;\nend\n",
+    );
+    assert_eq!(p.compile_and_run(&root).trim(), "5");
+}
