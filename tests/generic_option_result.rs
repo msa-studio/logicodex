@@ -61,6 +61,172 @@ fn assert_rejected(name: &str, source: &str, code: &str) -> String {
     out
 }
 
+fn root_diagnostics(source: &str) -> Vec<logicodex::span::Diagnostic> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = logicodex::lexer::Lexicon::from_path(&root.join("dict/core_map.json"))
+        .expect("load lexicon");
+    let tokens = logicodex::lexer::Lexer::new(source, &lexicon)
+        .tokenize()
+        .expect("tokenize");
+    let program = logicodex::parser::Parser::new(tokens)
+        .with_pipeline(logicodex::parser::CompilerPipeline::Hir)
+        .parse()
+        .expect("parse");
+    let mut symbols = logicodex::hir::SymbolTable::default();
+    let mut types = logicodex::types::TypeRegistry::new();
+    let mut lowering = logicodex::hir::LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    lowering.lower_program_with_metadata(program).unwrap_err()
+}
+
+fn module_diagnostics(module: &str, source: &str) -> Vec<logicodex::span::Diagnostic> {
+    let dir = scratch("unknown_names_module");
+    fs::write(dir.join("lib.ldx"), module).expect("write module");
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write root");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = logicodex::lexer::Lexicon::from_path(&root.join("dict/core_map.json"))
+        .expect("load lexicon");
+    let parse = |text: &str, _path: &std::path::Path| {
+        let tokens = logicodex::lexer::Lexer::new(text, &lexicon)
+            .tokenize()
+            .map_err(|e| e.to_string())?;
+        logicodex::parser::Parser::new(tokens)
+            .with_pipeline(logicodex::parser::CompilerPipeline::Hir)
+            .parse()
+            .map_err(|e| e.to_string())
+    };
+    let graph = logicodex::module_loader::load_graph(&path, &parse).expect("load graph");
+    let mut symbols = logicodex::hir::SymbolTable::default();
+    let mut types = logicodex::types::TypeRegistry::new();
+    let mut lowering = logicodex::hir::LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    let diagnostics = match lowering.lower_module_graph(graph, logicodex::hir::TestSelection::All) {
+        Ok(_) => Vec::new(),
+        Err(logicodex::hir::GraphLoweringError::Diagnostics { diagnostics, .. }) => diagnostics,
+        Err(other) => panic!("unexpected graph error: {other:?}"),
+    };
+    let _ = fs::remove_dir_all(&dir);
+    diagnostics
+}
+
+fn assert_single_unknown(
+    diagnostics: &[logicodex::span::Diagnostic],
+    code: logicodex::span::DiagnosticCode,
+    key: &str,
+    name: &str,
+    span: logicodex::span::Span,
+) {
+    assert_eq!(
+        diagnostics.len(),
+        1,
+        "expected one diagnostic: {diagnostics:?}"
+    );
+    assert_eq!(diagnostics[0].code, code);
+    assert_eq!(diagnostics[0].template(), key);
+    assert_eq!(diagnostics[0].primary_span, span);
+    let (en, ms) = match code {
+        logicodex::span::DiagnosticCode::UnknownFunction => (
+            format!("Error: Function '{name}' was not found"),
+            format!("Ralat: Fungsi '{name}' tidak ditemui"),
+        ),
+        logicodex::span::DiagnosticCode::UnknownName => (
+            format!("Error: Name '{name}' was not found"),
+            format!("Ralat: Nama '{name}' tidak ditemui"),
+        ),
+        other => panic!("unexpected unknown diagnostic code: {other:?}"),
+    };
+    assert_eq!(diagnostics[0].message_en(), en);
+    assert_eq!(diagnostics[0].message_ms(), ms);
+}
+
+#[test]
+fn df9_unknown_names_keep_main_diagnostics_in_root_and_imported_module() {
+    let cases = [
+        (
+            "match nofn(3) begin\n    Some(v) => begin PAPAR v; end,\n    None => begin PAPAR 0; end\nend\n",
+            logicodex::span::DiagnosticCode::UnknownFunction,
+            "hir.function_not_found",
+            "nofn",
+            ((1, 7, 1, 14), (2, 7, 2, 14)),
+        ),
+        (
+            "match novar begin\n    Ok(v) => begin PAPAR v; end,\n    Err(e) => begin PAPAR e; end\nend\n",
+            logicodex::span::DiagnosticCode::UnknownName,
+            "hir.name_not_found",
+            "novar",
+            ((0, 0, 0, 0), (1, 8, 1, 33)),
+        ),
+        (
+            "let o = Some(novar);\n",
+            logicodex::span::DiagnosticCode::UnknownName,
+            "hir.name_not_found",
+            "novar",
+            ((1, 1, 1, 21), (2, 1, 2, 21)),
+        ),
+        (
+            "let o = Some(nofn(2));\n",
+            logicodex::span::DiagnosticCode::UnknownFunction,
+            "hir.function_not_found",
+            "nofn",
+            ((1, 14, 1, 21), (2, 14, 2, 21)),
+        ),
+        (
+            "let o = nofn(2);\nmatch o begin\n    Some(v) => begin PAPAR v; end,\n    None => begin PAPAR 0; end\nend\n",
+            logicodex::span::DiagnosticCode::UnknownFunction,
+            "hir.function_not_found",
+            "nofn",
+            ((1, 9, 1, 16), (2, 9, 2, 16)),
+        ),
+    ];
+    for (source, code, key, name, (root_coords, module_coords)) in cases.iter() {
+        let root_diagnostics = root_diagnostics(source);
+        let (line, col, end_line, end_col) = root_coords;
+        let root_span = logicodex::span::Span::new(
+            logicodex::span::FileId(0),
+            *line,
+            *col,
+            *end_line,
+            *end_col,
+        );
+        assert_single_unknown(&root_diagnostics, *code, key, name, root_span);
+        let module = format!("public function f() -> I64 begin\n{source}    return 0;\nend\n");
+        let root = "import lib;\nPAPAR lib.f();\n";
+        let module_diagnostics = module_diagnostics(&module, root);
+        let (line, col, end_line, end_col) = module_coords;
+        let module_span = logicodex::span::Span::new(
+            logicodex::span::FileId(0),
+            *line,
+            *col,
+            *end_line,
+            *end_col,
+        );
+        assert_single_unknown(&module_diagnostics, *code, key, name, module_span);
+    }
+}
+
+#[test]
+fn df9_fixed_channel_results_infer_inside_generic_constructors() {
+    assert_ok(
+        "channel_recv_some",
+        "let ch = Channel::baru(1);\nlet o = Some(ch.recv());\n",
+    );
+    assert_ok(
+        "channel_recv_some_binding",
+        "let ch = Channel::baru(1);\nlet g1 = ch.recv();\nlet o = Some(g1);\n",
+    );
+}
+
 /// Native compile + run: (IR text, exit code).
 fn run_native(name: &str, source: &str) -> (String, i32) {
     let dir = scratch(name);
@@ -459,14 +625,6 @@ fn df9_unannotated_ok_err_and_unknown_payloads_are_not_inferred() {
         ("ok_unit", "    let r = Ok(u());"),
         ("err_unit", "    let r = Err(u());"),
         ("ok_u8", "    let x: [U8; 1] = [1];\n    let r = Ok(x[0]);"),
-        (
-            "some_recv",
-            "    let ch = Channel::baru(4);\n    let v = ch.recv();\n    let o = Some(v);",
-        ),
-        (
-            "ok_recv",
-            "    let ch = Channel::baru(4);\n    let r: Result<I64, I64> = Err(0);\n    let o = Ok(ch.recv());",
-        ),
         ("some_string", "    let o = Some(\"abc\");"),
     ] {
         let root = format!("{U}{}", main_fn(&format!("{body}\n    return 0;")));
