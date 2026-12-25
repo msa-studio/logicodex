@@ -94,6 +94,7 @@ fn embedded() -> Catalog {
 #[path = "nr3_enforcement.rs"]
 mod enforcement_support;
 use enforcement_support::nr3_scan::{production_code_source, string_literals, strip_comments};
+use enforcement_support::resolve_anchor;
 
 fn production_code(rel: &str) -> String {
     if enforcement_support::nr3_scan::is_test_only_file(rel) {
@@ -598,7 +599,7 @@ fn classification_sites_are_well_formed_and_point_at_real_lines() {
     let mut line_cache: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for site in sites {
         let file = site["file"].as_str().unwrap();
-        let line = site["line"].as_u64().unwrap() as usize;
+        let line = resolve_anchor(&site["anchor"]).unwrap_or_else(|e| panic!("{e}"));
         let class = site["class"].as_str().unwrap();
         let key = site["key"].as_str().unwrap_or("");
         assert!(
@@ -660,7 +661,7 @@ fn classification_covers_every_message_site_in_scope() {
         covered
             .entry(site["file"].as_str().unwrap().to_string())
             .or_default()
-            .insert(site["line"].as_u64().unwrap() as usize);
+            .insert(resolve_anchor(&site["anchor"]).unwrap_or_else(|e| panic!("{e}")));
     }
     let catalog = embedded();
     for rel in PR19_FILES {

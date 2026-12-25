@@ -1351,7 +1351,7 @@ fn anchor_candidates(
 }
 
 /// Resolve an `anchor` object to the line of its literal, failing closed.
-fn resolve_anchor(anchor: &serde_json::Value) -> Result<usize, String> {
+pub fn resolve_anchor(anchor: &serde_json::Value) -> Result<usize, String> {
     let field = |name: &str| {
         anchor[name]
             .as_str()
@@ -1643,16 +1643,10 @@ fn every_classification_anchor_resolves_and_is_consistent() {
                 .insert(line),
             "{list} {file}:{line}: two entries resolve to one line"
         );
-        // Top-level entries still carry the legacy line; it must agree.
-        if let Some(legacy) = site.get("line") {
-            assert_eq!(
-                legacy.as_u64(),
-                Some(line as u64),
-                "{list} {file}: legacy line vs anchor"
-            );
-        } else {
-            assert_eq!(list, "m3.sites", "only M3 entries drop the line");
-        }
+        assert!(
+            site.get("line").is_none(),
+            "{list} {file}: entries are anchored, not line-pinned"
+        );
     }
     assert_eq!(seen.len(), anchored_entries().len(), "anchored entry count");
 }

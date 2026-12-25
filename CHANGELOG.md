@@ -21,6 +21,11 @@
 
 ### Fixed
 
+- LEX-BC Stage 1 upkeep (`OD-LEX-BC-CARD-01`): after DF-9, an unknown or
+  private module function, or an unbacked channel operation, inside `match`
+  or `Some`/`Ok`/`Err` again reports its own diagnostic instead of
+  `generic_type_not_inferred`. The NR-2 message record no longer stores line
+  numbers.
 - LEX-D8 owner-review repairs: generic parameters now carry the exact
   `GenericParamKind`/`Span` record shape; ordinary and generic function
   parameter diagnostics now begin at the parameter name (or mode), with the
