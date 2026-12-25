@@ -858,6 +858,13 @@
       ],
       "class": "U"
     },
+    "semantic_gate.str_text_unavailable": {
+      "en": "Error: `{operator}` cannot inspect primitive STR text; write a fixed-size STR[N] such as STR[16] instead",
+      "params": [
+        "operator"
+      ],
+      "class": "U"
+    },
     "semantic_gate.equality_type_unsupported": {
       "en": "Error: `{operator}` does not support type {type} yet; compare the fields or elements instead",
       "params": [
