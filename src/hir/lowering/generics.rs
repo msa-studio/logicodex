@@ -3,7 +3,6 @@ use crate::ast;
 use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
 use std::collections::HashMap;
-
 /// GN-6: at most this many distinct instances per program.
 const GENERIC_INSTANCE_LIMIT: usize = 256;
 
@@ -63,9 +62,6 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
-    /// Unknown initializer expressions are remembered so a later built-in
-    /// match can report the original name/call diagnostic without adding the
-    /// generic fallback.
     pub(in crate::hir) unknown_bindings: HashMap<String, (DiagnosticCode, &'static str, String)>,
 }
 
@@ -799,4 +795,99 @@ pub(in crate::hir) fn catalog_diagnostic(
     fields: &[(&'static str, String)],
 ) -> Diagnostic {
     Diagnostic::from_catalog(code, Severity::Error, id, fields.to_vec(), span)
+}
+
+type UnknownExpr = (DiagnosticCode, &'static str, String);
+
+impl Monomorphizer {
+    pub(in crate::hir) fn unknown_payload(
+        &mut self,
+        expr: &mut ast::Expr,
+        variant: &str,
+        payload: &mut Option<ast::Expr>,
+    ) -> bool {
+        let Some(value) = payload.as_ref().and_then(|value| self.unknown_expr(value)) else {
+            return false;
+        };
+        self.error(value.0, value.1, &[("name", value.2)]);
+        *expr = match (variant, payload.take()) {
+            ("Some", Some(value)) => ast::Expr::Some {
+                value: Box::new(value),
+            },
+            ("Ok", Some(value)) => ast::Expr::Ok {
+                value: Box::new(value),
+            },
+            ("Err", Some(value)) => ast::Expr::Err {
+                value: Box::new(value),
+            },
+            _ => ast::Expr::None,
+        };
+        true
+    }
+
+    pub(in crate::hir) fn unknown_expr(&mut self, expr: &ast::Expr) -> Option<UnknownExpr> {
+        match expr {
+            ast::Expr::Variable(name) if self.lookup(name).is_none() => Some((
+                DiagnosticCode::UnknownName,
+                concat!("hir", ".name", "_not_found"),
+                name.clone(),
+            )),
+            ast::Expr::Call { callee, .. } => {
+                let ast::Expr::Variable(name) = callee.as_ref() else {
+                    return None;
+                };
+                if self.fns.contains_key(name)
+                    || self.builtin_return(name).is_some()
+                    || self.signatures.contains_key(name)
+                    || self.structs.contains(name)
+                {
+                    None
+                } else {
+                    Some((
+                        DiagnosticCode::UnknownFunction,
+                        concat!("hir", ".function", "_not_found"),
+                        name.clone(),
+                    ))
+                }
+            }
+            _ => None,
+        }
+    }
+
+    pub(in crate::hir) fn unknown_match_diagnostic(
+        &mut self,
+        value: &ast::Expr,
+        scrutinee_unknown: bool,
+    ) -> bool {
+        if !scrutinee_unknown || !self.diagnostics.is_empty() {
+            return false;
+        }
+        let unknown = match value {
+            ast::Expr::Variable(name) => self
+                .unknown_bindings
+                .get(name)
+                .cloned()
+                .or_else(|| self.unknown_expr(value)),
+            _ => self.unknown_expr(value),
+        };
+        if let Some(unknown) = unknown {
+            self.error(unknown.0, unknown.1, &[("name", unknown.2)]);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(in crate::hir) fn record_unknown_binding(
+        &mut self,
+        name: &str,
+        value: &ast::Expr,
+        inferred_unknown: bool,
+    ) {
+        if inferred_unknown {
+            if let Some(unknown) = self.unknown_expr(value) {
+                self.unknown_bindings.insert(name.to_string(), unknown);
+            }
+        }
+    }
 }

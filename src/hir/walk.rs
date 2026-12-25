@@ -4,40 +4,7 @@ use crate::ast;
 use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::HashMap;
-
-type UnknownExpr = (DiagnosticCode, &'static str, String);
-
 impl Monomorphizer {
-    fn unknown_expr(&mut self, expr: &ast::Expr) -> Option<UnknownExpr> {
-        match expr {
-            ast::Expr::Variable(name) if self.lookup(name).is_none() => Some((
-                DiagnosticCode::UnknownName,
-                "hir.name_not_found",
-                name.clone(),
-            )),
-            ast::Expr::Call { callee, .. } => {
-                let ast::Expr::Variable(name) = callee.as_ref() else {
-                    return None;
-                };
-                if self.fns.contains_key(name)
-                    || self.builtin_return(name).is_some()
-                    || self.signatures.contains_key(name)
-                    || self.structs.contains(name)
-                {
-                    None
-                } else {
-                    Some((
-                        DiagnosticCode::UnknownFunction,
-                        "hir.function_not_found",
-                        name.clone(),
-                    ))
-                }
-            }
-            _ => None,
-        }
-    }
-
-    // ----- statements ----------------------------------------------------
     fn walk_block(&mut self, stmts: &mut Vec<ast::Stmt>) {
         self.scopes.push(HashMap::new());
         self.walk_stmts(stmts);
@@ -97,15 +64,10 @@ impl Monomorphizer {
                 if expected.is_some() {
                     *declared_type = expected.clone();
                 }
-                let unknown = self.unknown_expr(value);
                 let inferred = self.walk_expr(value, expected.as_ref());
                 let name = name.clone();
                 self.reject_reserved_name(&name);
-                if inferred.is_none() {
-                    if let Some(unknown) = unknown {
-                        self.unknown_bindings.insert(name.clone(), unknown);
-                    }
-                }
+                self.record_unknown_binding(&name, value, inferred.is_none());
                 self.define(&name, expected.or(inferred));
             }
             Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
@@ -208,20 +170,7 @@ impl Monomorphizer {
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
-        if scrutinee.is_none() && self.diagnostics.is_empty() {
-            let unknown = match value {
-                ast::Expr::Variable(name) => self
-                    .unknown_bindings
-                    .get(name)
-                    .cloned()
-                    .or_else(|| self.unknown_expr(value)),
-                _ => self.unknown_expr(value),
-            };
-            if let Some(unknown) = unknown {
-                self.error(unknown.0, unknown.1, &[("name", unknown.2)]);
-                return None;
-            }
-        }
+        self.unknown_match_diagnostic(value, scrutinee.is_none());
         // On an enum instance the built-in patterns are ordinary variants.
         if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             for arm in arms.iter_mut() {
@@ -504,8 +453,7 @@ impl Monomorphizer {
                 None
             }
             Expr::EnumConstruct { .. } | Expr::EnumVariant { .. } => {
-                let (enum_name, variant, mut args, span) = match std::mem::replace(expr, Expr::None)
-                {
+                let (enum_name, variant, mut args, span) = match take_expr(expr) {
                     Expr::EnumConstruct {
                         enum_name,
                         variant,
@@ -515,7 +463,6 @@ impl Monomorphizer {
                     Expr::EnumVariant { enum_name, variant } => {
                         (enum_name, variant, Vec::new(), self.span)
                     }
-
                     _ => unreachable!("matched above"),
                 };
                 if !self.enums.contains_key(&enum_name) {
@@ -632,13 +579,9 @@ impl Monomorphizer {
             Expr::Ok { .. } | Expr::Err { .. } | Expr::Some { .. } | Expr::None => {
                 self.walk_builtin_constructor(expr, expected)
             }
-            Expr::Send { value, .. } => {
+            Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
                 self.walk_expr(value, None);
-                Some(unit_type())
-            }
-            Expr::TrySend { value, .. } => {
-                self.walk_expr(value, None);
-                Some(Type::Bool)
+                Some(channel_result(expr))
             }
             Expr::ChannelCreate { capacity } => {
                 self.walk_expr(capacity, None);
@@ -712,7 +655,6 @@ impl Monomorphizer {
             self.type_mismatch(Type::I64.to_string(), generic.to_string());
             return None;
         } else if expected.is_some() {
-            // Any other expected type: `semantic_gate` rejects the bare form.
             if let Some(value) = payload.as_mut() {
                 self.walk_expr(value, None);
             }
@@ -728,23 +670,17 @@ impl Monomorphizer {
                 ("None", _) if opaque_param || self.imported => None,
                 ("None", _) | ("Some" | "Ok", None) => Some("T"),
                 ("Err", None) => Some("E"),
-                // An imported module never needed the other side of a `Result`.
                 ("Ok" | "Err", Some(_)) if self.imported => None,
                 ("Ok", Some(ty)) if *ty != Type::I64 => Some("E"),
                 ("Err", Some(ty)) if *ty != Type::I64 => Some("T"),
                 _ => None,
             };
-            // The payload already explains why it has no type.
             if inferred.is_none() && self.diagnostics.len() > reported {
                 *expr = restore(payload);
                 return None;
             }
-            if inferred.is_none() {
-                if let Some(value) = payload.as_ref().and_then(|value| self.unknown_expr(value)) {
-                    self.error(value.0, value.1, &[("name", value.2)]);
-                    *expr = restore(payload);
-                    return None;
-                }
+            if inferred.is_none() && self.unknown_payload(expr, variant, &mut payload) {
+                return None;
             }
             if let Some(parameter) = missing {
                 self.span = span;
@@ -775,6 +711,18 @@ impl Monomorphizer {
             self.construct(generic, variant, &mut values, Some(&instance), span, walked)?;
         *expr = built;
         Some(ty)
+    }
+}
+
+fn take_expr(expr: &mut ast::Expr) -> ast::Expr {
+    std::mem::replace(expr, ast::Expr::None)
+}
+
+fn channel_result(expr: &ast::Expr) -> ast::Type {
+    if matches!(expr, ast::Expr::Send { .. }) {
+        unit_type()
+    } else {
+        ast::Type::Bool
     }
 }
 
