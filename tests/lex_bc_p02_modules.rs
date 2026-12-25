@@ -949,8 +949,8 @@ const USE_OPTIONS: &str = "function main() -> I64 begin
         Some(v) => begin PAPAR v; end,
         None => begin PAPAR 9; end
     end
-    let a: I64 = @take(None);
-    let b: I64 = @take(Some(false));
+    let p: I64 = @take(None);
+    let q: I64 = @take(Some(false));
     return 0;
 end
 ";
@@ -1453,8 +1453,8 @@ end
 #[test]
 fn result_path_forms_run_in_module_and_root() {
     let main = "function main() -> I64 begin
-    let a: I64 = @show(@make(true));
-    let b: I64 = @show(Result::Err(6));
+    let p: I64 = @show(@make(true));
+    let q: I64 = @show(Result::Err(6));
     match @make(false) begin
         Result::Ok(v) => begin PAPAR v; end,
         Result::Err(e) => begin PAPAR e; end
