@@ -474,6 +474,7 @@ impl Resolver<'_> {
             Type::Pointer(inner)
             | Type::Slice { element: inner }
             | Type::Array { element: inner, .. }
+            | Type::ArrayNamed { element: inner, .. }
             | Type::Buffer { element: inner }
             | Type::Option { some: inner } => self.private_in(inner, found),
             Type::Result { ok, err } => {
@@ -518,6 +519,33 @@ impl Resolver<'_> {
             Type::Pointer(inner) => self.ty(inner),
             Type::Slice { element } | Type::Array { element, .. } | Type::Buffer { element } => {
                 self.ty(element)
+            }
+            Type::ArrayNamed {
+                element,
+                module,
+                name,
+            } => {
+                self.ty(element);
+                let generated = match module {
+                    Some(module) => self.qualified_constant(module, name),
+                    None if self.local_consts.contains(name) => {
+                        Some(mangle_symbol(self.module, name))
+                    }
+                    None => {
+                        if self.leaks(name, |d, n| d.consts.contains_key(n)) {
+                            self.fail(
+                                DiagnosticCode::UnknownName,
+                                "hir.name_not_found",
+                                &[("name", name.clone())],
+                            );
+                        }
+                        None
+                    }
+                };
+                if let Some(generated) = generated {
+                    *name = generated;
+                    *module = None;
+                }
             }
             Type::Option { some } => self.ty(some),
             Type::Result { ok, err } => {

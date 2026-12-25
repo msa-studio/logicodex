@@ -32,6 +32,12 @@ pub struct SymbolTable {
     pub(super) graph_modules: std::collections::HashSet<String>,
     /// Generated function name -> (module, item) that first defined it.
     pub(super) generated_names: HashMap<String, (String, String)>,
+    /// Values and failures prepared by the one HIR constant evaluator for
+    /// constants already declared in the shared module graph.
+    pub(super) constant_literals: HashMap<SymbolId, LiteralAst>,
+    pub(super) constant_errors: HashMap<SymbolId, crate::hir::const_eval::ConstErrorKind>,
+    pub(super) constant_error_spans: HashMap<SymbolId, Span>,
+    pub(super) reported_array_length_errors: std::collections::HashSet<SymbolId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,10 +84,14 @@ impl SymbolTable {
         id
     }
 
-    pub(super) fn define_constant(&mut self, name: String, ty: TypeRef) {
+    pub(super) fn define_constant(&mut self, name: String, ty: TypeRef) -> SymbolId {
+        if let Some((id, _)) = self.constants.get(&name) {
+            return *id;
+        }
         let id = SymbolId(self.next_symbol);
         self.next_symbol += 1;
         self.constants.insert(name, (id, ty));
+        id
     }
 
     pub fn lookup_symbol(&self, name: &str) -> Option<SymbolId> {

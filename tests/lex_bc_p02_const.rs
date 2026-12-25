@@ -271,10 +271,44 @@ fn diagnostics_follow_source_order_every_time() {
 }
 
 #[test]
-fn array_length_constant_stays_out_of_scope() {
-    stderr_of(
-        &[("main.ldx", "const N: I64 = 2;\nlet a: [I64; N] = [1, 2];\n")],
-        "array_length",
+fn array_length_constants_match_literal_lengths() {
+    let source = "const N: I64 = 2;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1, 2];\n    return array_len(a);\nend\n";
+    let literal = "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    return array_len(a);\nend\n";
+    same_as_literal("array_length", source, literal);
+}
+
+#[test]
+fn qualified_array_length_constants_work_after_import() {
+    let source = "import geo;\nfunction main() -> I64 begin\n    let a: [I64; geo.N] = [1, 2, 3];\n    return array_len(a);\nend\n";
+    let root = project(
+        "qualified_array_length",
+        &[
+            ("main.ldx", source),
+            ("geo.ldx", "public const N: I64 = 3;\n"),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(3));
+}
+
+#[test]
+fn invalid_named_array_length_reports_once_at_the_constant() {
+    let stderr = stderr_of(
+        &[("main.ldx", "const N: I64 = -1;\nlet a: [I64; N] = [1];\n")],
+        "invalid_array_length",
+    );
+    assert_eq!(
+        stderr.matches(&text_of("hir.array_length_invalid")).count(),
+        1,
+        "{stderr}"
     );
 }
 

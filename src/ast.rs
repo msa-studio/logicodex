@@ -572,6 +572,13 @@ pub enum Type {
         name: String,
         args: Vec<Type>,
     },
+    /// Fixed array whose length is a constant name, optionally qualified by a
+    /// directly imported module: `[T; N]` or `[T; module.N]`.
+    ArrayNamed {
+        element: Box<Type>,
+        module: Option<String>,
+        name: String,
+    },
 }
 
 impl Type {
@@ -719,6 +726,17 @@ impl fmt::Display for Type {
             Type::String => write!(f, "String"),
             Type::Slice { element } => write!(f, "[]{element}"),
             Type::Array { element, len } => write!(f, "[{element}; {len}]"),
+            Type::ArrayNamed {
+                element,
+                module,
+                name,
+            } => {
+                if let Some(module) = module {
+                    write!(f, "[{element}; {module}.{name}]")
+                } else {
+                    write!(f, "[{element}; {name}]")
+                }
+            }
             Type::OwnedText { capacity } => write!(f, "STR[{capacity}]"),
             Type::Buffer { element } => write!(f, "Buffer<{element}>"),
             Type::Result { ok, err } => write!(f, "Result<{ok}, {err}>"),

@@ -288,7 +288,7 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
     match ty {
         Type::Slice { .. } | Type::Buffer { .. } | Type::Opaque { .. } => Some(ty.to_string()),
         Type::Pointer(inner) => unsupported_type(inner),
-        Type::Array { element, .. } => unsupported_type(element),
+        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => unsupported_type(element),
         Type::Option { some } => unsupported_type(some),
         Type::Result { ok, err } => unsupported_type(ok).or_else(|| unsupported_type(err)),
         Type::Generic { args, .. } => args.iter().find_map(unsupported_type),

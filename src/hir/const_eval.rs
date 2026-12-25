@@ -14,6 +14,7 @@ pub(crate) enum ConstErrorKind {
     DivisionByZero,
     Overflow,
     LiteralOutOfRange { value: i128, ty: TypeId },
+    ArrayLengthOutOfRange { value: i128 },
     Invalid,
 }
 
@@ -21,6 +22,19 @@ pub(crate) enum ConstErrorKind {
 pub(crate) struct ConstError {
     pub(crate) kind: ConstErrorKind,
     pub(crate) span: Span,
+}
+
+/// Convert an evaluated integer constant to the fixed-array length representation.
+pub(crate) fn array_length(value: &LiteralAst) -> Result<usize, ConstErrorKind> {
+    let value = match value {
+        LiteralAst::Integer(value) => i128::from(*value),
+        LiteralAst::TypedInteger { value, .. } => *value,
+        _ => return Err(ConstErrorKind::ArrayLengthOutOfRange { value: 0 }),
+    };
+    if !(0..=i128::from(u32::MAX)).contains(&value) {
+        return Err(ConstErrorKind::ArrayLengthOutOfRange { value });
+    }
+    Ok(value as usize)
 }
 
 /// Folds `ordered` (source order). Errors come back in evaluation order.

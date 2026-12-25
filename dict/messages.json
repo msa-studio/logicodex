@@ -924,6 +924,11 @@
       ],
       "class": "U"
     },
+    "hir.array_length_invalid": {
+      "en": "Error: Constant cannot be used as a fixed-array length",
+      "params": [],
+      "class": "U"
+    },
     "hir.enum_variant_not_found": {
       "en": "Error: Enum variant `{enum_name}::{variant}` was not found",
       "params": [

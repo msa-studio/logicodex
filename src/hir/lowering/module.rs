@@ -472,6 +472,7 @@ impl<'a> LoweringContext<'a> {
         &mut self,
         module: ModuleAst,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
+        self.prepare_constants(&module);
         for item in &module.items {
             match &item.node {
                 ItemAst::Function(function) => {
@@ -979,6 +980,38 @@ impl<'a> LoweringContext<'a> {
                     len,
                 })
             }
+            TypeAst::ArrayNamed { element, name, .. } => {
+                let elem = self.lower_type(*element);
+                let resolved = self.symbols.constants.get(&name).and_then(|(symbol, _)| {
+                    self.symbols
+                        .constant_literals
+                        .get(symbol)
+                        .map(|literal| (*symbol, literal))
+                });
+                let length = match resolved {
+                    Some((symbol, literal)) => {
+                        match crate::hir::const_eval::array_length(literal) {
+                            Ok(length) => length,
+                            Err(_) => {
+                                self.report_array_length_error(symbol);
+                                0
+                            }
+                        }
+                    }
+                    None => {
+                        if let Some((symbol, _)) = self.symbols.constants.get(&name) {
+                            if self.symbols.constant_errors.contains_key(symbol) {
+                                self.report_array_length_error(*symbol);
+                            }
+                        }
+                        0
+                    }
+                };
+                self.types.intern(TypeKind::Array {
+                    element: elem.id,
+                    len: length,
+                })
+            }
             TypeAst::OwnedText { capacity } => self.types.intern(TypeKind::OwnedText { capacity }),
             TypeAst::Result { ok, err } => {
                 let ok = self.lower_type(*ok);
@@ -995,6 +1028,70 @@ impl<'a> LoweringContext<'a> {
             TypeAst::Unit => self.types.primitive(PrimitiveType::Unit),
         };
         TypeRef { id }
+    }
+
+    fn report_array_length_error(&mut self, symbol: SymbolId) {
+        if !self.symbols.reported_array_length_errors.insert(symbol) {
+            return;
+        }
+        let span = self
+            .symbols
+            .constant_error_spans
+            .get(&symbol)
+            .copied()
+            .unwrap_or_else(Span::unknown);
+        self.diagnostics.push(catalog_diagnostic(
+            DiagnosticCode::LiteralOutOfRange,
+            span,
+            "hir.array_length_invalid",
+            &[],
+        ));
+    }
+
+    fn prepare_constants(&mut self, module: &ModuleAst) {
+        let mut declarations = Vec::new();
+        for item in &module.items {
+            let ItemAst::Const(decl) = &item.node else {
+                continue;
+            };
+            let ty = self.lower_type(decl.ty.clone());
+            let symbol = self.symbols.define_constant(decl.name.clone(), ty);
+            declarations.push((symbol, decl, item.span, ty));
+        }
+        let diagnostics_len = self.diagnostics.len();
+        let ordered: Vec<HirConst> = declarations
+            .iter()
+            .map(|(symbol, decl, span, ty)| HirConst {
+                symbol: *symbol,
+                name: decl.name.clone(),
+                ty: *ty,
+                value: self.lower_expr(decl.value.clone(), *span),
+                is_public: decl.is_public,
+            })
+            .collect();
+        self.diagnostics.truncate(diagnostics_len);
+        let ordered_refs: Vec<(&HirConst, Span)> = ordered
+            .iter()
+            .zip(declarations.iter().map(|(_, _, span, _)| *span))
+            .collect();
+        let (literals, errors) =
+            crate::hir::const_eval::evaluate_constants(self.types, &ordered_refs);
+        self.symbols.constant_literals.extend(literals);
+        for error in errors {
+            if let Some((symbol, _, span, _)) = declarations
+                .iter()
+                .find(|(_, _, item_span, _)| *item_span == error.span)
+            {
+                self.symbols
+                    .constant_errors
+                    .entry(*symbol)
+                    .or_insert(error.kind);
+                self.symbols
+                    .constant_error_spans
+                    .entry(*symbol)
+                    .or_insert(*span);
+            }
+        }
     }
 }
 
@@ -1095,6 +1192,15 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::Array { element, len } => TypeAst::Array {
             element: Box::new(lower_type_ast(*element)),
             len,
+        },
+        ast::Type::ArrayNamed {
+            element,
+            module,
+            name,
+        } => TypeAst::ArrayNamed {
+            element: Box::new(lower_type_ast(*element)),
+            module,
+            name,
         },
         ast::Type::Result { ok, err } => TypeAst::Result {
             ok: Box::new(lower_type_ast(*ok)),

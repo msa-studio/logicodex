@@ -5645,6 +5645,30 @@
    "key": "hir.qualified_constant_private"
   },
   {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_array_length_error",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Constant cannot be used as a fixed-array length",
+   "class": "U",
+   "key": "hir.array_length_invalid"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "ty",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
+  },
+  {
    "file": "src/hir/lowering/names.rs",
    "anchor": {
     "file": "src/hir/lowering/names.rs",

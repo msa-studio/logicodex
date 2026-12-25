@@ -73,6 +73,12 @@ impl SemanticContext {
             ConstErrorKind::LiteralOutOfRange { value, ty } => {
                 self.check_integer_literal_fits(value, ty, span)
             }
+            ConstErrorKind::ArrayLengthOutOfRange { .. } => self.push_error(
+                DiagnosticCode::LiteralOutOfRange,
+                span,
+                "hir.array_length_invalid",
+                &[],
+            ),
             ConstErrorKind::Invalid => self.push_error(
                 DiagnosticCode::UnsupportedConstruct,
                 span,
