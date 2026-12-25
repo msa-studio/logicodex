@@ -1,35 +1,82 @@
 # LEX-BC P0-2: Fixed-Array Constant Length Design Note
 
-**Status:** Owner decision required; design only. No implementation in P0-2.
+**Status:** Design only; needs owner approval. No code in P0-2.
 
-## AST change
+## Accepted forms
 
-Add an explicit constant-length node to the array type syntax rather than storing a resolved `usize` directly:
+The length in `[T; N]` is exactly one of:
+
+- an integer literal (today's form, unchanged);
+- one constant name of the same module;
+- `module.NAME`, a public constant of an imported module.
+
+No expression (`[T; N + 1]`) is accepted. A computed length is written as its own
+constant first.
+
+A named constant must have an integer type and a value of at least 1 and at most
+the current array limit. The source has no dedicated maximum length: the only
+upper bound is `usize` and the existing size-overflow check
+(`checked_array_size`, `src/types.rs`). This note adds no other maximum. A literal
+`[T; 0]` is accepted today and is not changed here.
+
+A public type may use a private constant as a length. The value is part of the
+type; the constant's name is not exposed, so the importer cannot use it.
+
+## AST and HIR: additive variants only
+
+LEX-D8 is frozen (`rfc-lex-bc.md` section 6.1), so `ast::Type::Array` and
+`hir::TypeAst::Array` keep `len: usize`. Both enums are `#[non_exhaustive]`; add
+one variant to each:
 
 ```rust
-TypeAst::Array {
-    element: Box<TypeAst>,
-    len: ArrayLengthAst,
-}
-
-enum ArrayLengthAst {
-    Literal(u64),
-    Constant(String),
+ArrayNamed {
+    element: Box<Self>,
+    module: Option<String>,
+    name: String,
 }
 ```
 
-The source spelling and span must remain available for diagnostics. `ArrayLengthAst::Constant` names a constant in the defining module; a qualified imported constant is resolved by the existing module-name resolver before HIR lowering. The AST must not evaluate the expression or silently convert an arbitrary integer expression into a length.
+It is separate from the `Type::ArrayParam` that the RFC reserves for integer
+generic parameters (P0-4).
 
-## Lowering change
+The module-name resolver (`src/hir/lowering/names.rs`, `Resolver::ty`) turns
+`name` into the defining module's generated constant name, using the same scope,
+import and privacy checks as a qualified constant in an expression, and clears
+`module`. Lowering then replaces the variant with the existing fixed-array type,
+so the type registry, semantic checks and codegen see only a `usize`.
 
-Lowering resolves `ArrayLengthAst` after declaration and module constant resolution, then creates the existing fixed-array HIR/type representation with the checked `usize` length. The lowering path must reject an unresolved name, a private imported constant, a non-integer constant, or a value outside the target platform's `usize` range. Constant cycles remain a semantic error. No new `SemanticContext` public field is needed: the resolved length travels in the existing type/HIR node.
+## One evaluator
 
-The semantic gate continues to validate array element types and array operations. It must not recompute a length from source text. Codegen receives the already-resolved fixed length through the existing type registry.
+The RFC gives constant evaluation to `semantic_gate`, but lowering needs the
+value to intern the array type. There is still one evaluator:
 
-## Where length is computed
+- **Function and module:** `SemanticContext::evaluate_constant` (with its helpers
+  `const_value` and `const_expression`) in `src/semantic_gate/constants.rs`. The
+  loop that drives it, now at the top of `fold_constants`, moves into one
+  crate-visible function in the same module that returns the folded literals.
+- **Caller for lengths:** `LoweringContext::lower_module_with_metadata` in
+  `src/hir/lowering/module.rs`, after it has lowered the `const` items and before
+  it lowers any type that names a length.
+- `fold_constants` keeps calling that same function for value substitution.
 
-The authoritative computation belongs at the AST-to-HIR type-lowering boundary, after the module graph's defining-module name resolution and before fixed-array layout interning. The type registry stores the resulting length for layout/codegen consumers; semantic checks consume that stored length.
+Lowering does not fold, negate or range-check constant expressions itself. It
+only checks that the returned literal is an integer from 1 up to the limit above.
 
-## Owner decision required
+Two consequences for the implementation card: `const` items must be lowered in a
+pre-pass ahead of struct fields and signatures, and graph lowering must keep the
+constants of earlier modules available, because a length may name one.
 
-The owner must decide whether array lengths may reference only a single constant name (`[T; N]`) or may use a restricted integer constant expression (`[T; N + 1]`). This note deliberately does not implement either choice. The owner decision is also required for whether a public imported type may expose a private length constant.
+## Failures
+
+Unknown or private constant: the existing qualified-constant diagnostics.
+Overflow, division by zero and cycles: the evaluator's existing diagnostics,
+reported once. A non-integer constant or a value below 1: one new additive
+catalog key in both languages, with an existing `DiagnosticCode`.
+
+## Baseline effect and estimate
+
+Named lengths are rejected today, so no existing corpus program uses one. No
+existing `ast`, `ir`, `run` or `check` record should change; a change to one is a
+stop. New fixtures enter through a successor baseline.
+
+Estimate: one card.
