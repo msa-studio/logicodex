@@ -3,7 +3,7 @@
   "method": "committed lex_bc_perf_base.py generators + measure_workloads; corrected runtime timing path",
   "base": "82c64bc8b900b621b12cee5b0144d3bc77f1583b",
   "pr240": "d49771c8d07e370924e8a1dc25898631602bc4ac",
-  "head": "a25cafad31506e49557278e2a1b21492f06aace",
+  "head": "a25cafad31506e49557278e2a1b21492f06aace9",
   "samples": 10,
   "host": {
     "cpu": "Intel(R) Xeon(R) CPU E5-1650 0 @ 3.20GHz",
@@ -56,7 +56,7 @@
       "compiler_bytes": 117220664
     },
     "head": {
-      "commit": "a25cafad31506e49557278e2a1b21492f06aace",
+      "commit": "a25cafad31506e49557278e2a1b21492f06aace9",
       "compiler_bytes": 117438152
     }
   },

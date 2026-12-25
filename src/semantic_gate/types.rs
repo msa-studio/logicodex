@@ -414,10 +414,58 @@ impl SemanticContext {
         }
     }
 
+    fn is_text_without_bytes(&self, e: &HirExpr, ty: crate::types::TypeId) -> bool {
+        matches!(
+            self.types.resolve(ty),
+            crate::types::TypeKind::Primitive(crate::types::PrimitiveType::String)
+        ) && !matches!(e.kind, HirExprKind::Literal(_))
+    }
+
+    /// Two `STR` operands carry lengths only; `""` is the one value a length decides.
+    fn is_text_pair_without_bytes(&self, left: &HirExpr, right: &HirExpr) -> bool {
+        [left, right].into_iter().all(|e| {
+            matches!(
+                self.types.resolve(self.expression_effective_type(e)),
+                crate::types::TypeKind::Primitive(crate::types::PrimitiveType::String)
+            ) && !matches!(&e.kind, HirExprKind::Literal(crate::hir::LiteralAst::String(t)) if t.is_empty())
+        })
+    }
+
+    /// Text patterns a lowered `match` arm compares with a value that has no text.
+    pub(super) fn text_arms_without_bytes(&self, e: &HirExpr) -> Vec<String> {
+        let HirExprKind::Binary { left, op, right } = &e.kind else {
+            return Vec::new();
+        };
+        if !matches!(op, BinaryOpAst::Eq) {
+            let mut arms = self.text_arms_without_bytes(left);
+            arms.extend(self.text_arms_without_bytes(right));
+            return arms;
+        }
+        match &right.kind {
+            HirExprKind::Literal(crate::hir::LiteralAst::String(text))
+                if self.is_text_pair_without_bytes(left, right) =>
+            {
+                vec![text.clone()]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn report_text_without_bytes(&mut self, span: Span, operator: &str) {
+        self.push_error(
+            DiagnosticCode::UnsupportedConstruct,
+            span,
+            "semantic_gate.str_text_unavailable",
+            &[("operator", operator.to_string())],
+        );
+    }
+
     pub(super) fn check_print_argument_types(&mut self, args: &[HirExpr]) {
         for arg in args {
             let ty = self.expression_effective_type(arg);
-            if !self.is_printable_type(ty) {
+            if self.is_text_without_bytes(arg, ty) {
+                self.report_text_without_bytes(arg.span, "print");
+            } else if !self.is_printable_type(ty) {
                 self.push_error(
                     DiagnosticCode::UnsupportedConstruct,
                     arg.span,
@@ -444,7 +492,9 @@ impl SemanticContext {
             .map(|operand| self.expression_effective_type(operand))
             .into_iter()
             .find(|&ty| !(self.is_printable_type(ty) || self.is_float_type(ty)));
-        if let Some(ty) = unsupported {
+        if self.is_text_pair_without_bytes(left, right) {
+            self.report_text_without_bytes(span, operator);
+        } else if let Some(ty) = unsupported {
             self.push_error(
                 DiagnosticCode::UnsupportedConstruct,
                 span,

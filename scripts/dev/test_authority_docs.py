@@ -32,9 +32,9 @@ Status: Active
 - `phase-1`
 ## SSM-D4 transition gate
 ## Active owner-locked sequence
-1. `LEX-BC Stage 1 — LEX-D8 change`
-2. `LEX-BC Stage 1 — P0-2`
-3. `LEX-BC Stage 1 — DF-9`
+1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`
+2. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`
+3. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
 ## Residual debt disposition
 ## Subordinate evidence records
 ## Update rule
@@ -123,10 +123,10 @@ def main() -> int:
         authority = root / ACTIVE
         authority.write_text(
             authority.read_text().replace(
-                "1. `LEX-BC Stage 1 — LEX-D8 change`\n"
-                "2. `LEX-BC Stage 1 — P0-2`",
-                "1. `LEX-BC Stage 1 — P0-2`\n"
-                "2. `LEX-BC Stage 1 — LEX-D8 change`",
+                "1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`\n"
+                "2. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`",
+                "1. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`\n"
+                "2. `LEX-BC Stage 2 — Card 1: activation and STR text safety`",
             )
         )
         fails("reordered_sequence", root, "exact three-item list")

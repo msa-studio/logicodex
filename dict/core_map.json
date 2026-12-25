@@ -117,7 +117,7 @@
       "aliases": [
         "PRINT"
       ],
-      "description": "Print an integer, boolean, string length, or address-shaped value.",
+      "description": "Print an integer, boolean, string literal, fixed-size STR[N] value, or address-shaped value. Unsized STR values are rejected because they carry no text bytes.",
       "beginner_line_terminated": true
     },
     "HW": {
