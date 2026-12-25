@@ -64,10 +64,14 @@ impl Monomorphizer {
                 if expected.is_some() {
                     *declared_type = expected.clone();
                 }
+                let downstream_rejected = self.rejected_downstream(value);
                 let inferred = self.walk_expr(value, expected.as_ref());
                 let name = name.clone();
                 self.reject_reserved_name(&name);
                 self.record_unknown_binding(&name, value, inferred.is_none());
+                if inferred.is_none() && downstream_rejected {
+                    self.rejected_bindings.insert(name.clone());
+                }
                 self.define(&name, expected.or(inferred));
             }
             Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
@@ -194,6 +198,12 @@ impl Monomorphizer {
             MatchPattern::Ok { .. } | MatchPattern::Err { .. } => Some("Result"),
             _ => None,
         }) {
+            if let ast::Expr::Variable(name) = value {
+                if self.binding_rejected_downstream(name) {
+                    defer_builtin_arms(arms, false);
+                    return None;
+                }
+            }
             // Built-in patterns exist only on instances: nothing converts to one.
             self.span = match_span;
             if let Some(ty) = scrutinee {
@@ -785,6 +795,7 @@ impl Monomorphizer {
             limit_reported: false,
             diagnostics: Vec::new(),
             unknown_bindings: HashMap::new(),
+            rejected_bindings: std::collections::HashSet::new(),
         }
     }
 
