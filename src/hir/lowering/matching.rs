@@ -1,6 +1,6 @@
 //! Match lowering: rewrites match onto if chains over tag and payload fields. Syntactic rewrite only; exhaustiveness and meaning checks belong to semantic_gate. Add new patterns here.
 use super::expressions::lower_expr_ast;
-use super::statements::{lower_spanned_stmt, lower_stmt_ast, unlowered_form};
+use super::statements::{lower_spanned_stmt, unlowered_form};
 use crate::ast;
 use crate::hir::builtins::MATCH_TEMP_PREFIX;
 use crate::hir::model::*;
@@ -8,16 +8,7 @@ use crate::span::{Span, Spanned};
 
 /// Lower a `MATCH value { pat => body, ... }` into a nested if/else chain.
 ///
-/// Integer/enum patterns become equality tests. Result patterns are lowered
-/// through the transitional scalar ABI:
-///
-/// - `Ok(v)`  = `(payload << 1) | 1`
-/// - `Err(e)` = `(payload << 1)`
-///
-/// Match destructuring uses `(value & 1)` as the branch tag and `(value >> 1)`
-/// as the payload binding. This is not the final ADT layout; it is a compiler
-/// foundation step that preserves Ok/Err meaning instead of silently dropping
-/// arms.
+/// `Option`/`Result` patterns never arrive: the monomorphizer rewrites them.
 ///
 /// The value is evaluated once, before any arm is tested, and every arm is a
 /// scope.
@@ -36,21 +27,6 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
 
     fn eq(left: ExprAst, right: ExprAst) -> ExprAst {
         bin(left, BinaryOpAst::Eq, right)
-    }
-
-    fn result_abi_value(value: ExprAst) -> ExprAst {
-        ExprAst::Cast {
-            expr: Box::new(value),
-            target: TypeAst::Named("i64".to_string()),
-        }
-    }
-
-    fn result_tag(value: ExprAst) -> ExprAst {
-        bin(result_abi_value(value), BinaryOpAst::BitAnd, int_lit(1))
-    }
-
-    fn result_payload(value: ExprAst) -> ExprAst {
-        bin(result_abi_value(value), BinaryOpAst::ShiftRight, int_lit(1))
     }
 
     fn bind(name: &str, value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
@@ -122,39 +98,6 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         }
     }
 
-    fn option_abi_value(value: ExprAst) -> ExprAst {
-        ExprAst::Cast {
-            expr: Box::new(value),
-            target: TypeAst::Named("i64".to_string()),
-        }
-    }
-
-    fn option_tag(value: ExprAst) -> ExprAst {
-        bin(option_abi_value(value), BinaryOpAst::BitAnd, int_lit(1))
-    }
-
-    fn option_payload(value: ExprAst) -> ExprAst {
-        bin(option_abi_value(value), BinaryOpAst::ShiftRight, int_lit(1))
-    }
-
-    fn mk_bound_block(binding: String, payload: ExprAst, body: Vec<ast::Stmt>) -> BlockAst {
-        let mut statements = Vec::with_capacity(body.len() + 1);
-        statements.push(Spanned {
-            node: StmtAst::Let {
-                name: binding,
-                ty: Some(TypeAst::Named("i64".to_string())),
-                value: Some(payload),
-                initializer_span: Span::unknown(),
-            },
-            span: Span::unknown(),
-        });
-        statements.extend(body.into_iter().map(|s| Spanned {
-            node: lower_stmt_ast(s),
-            span: Span::unknown(),
-        }));
-        BlockAst { statements }
-    }
-
     // With no arm to test, the place runs once, unbound: a Unit call has no
     // value to bind. An array literal is only accepted as an initializer.
     let tested = arms
@@ -174,10 +117,6 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
     let mut else_branch: Option<BlockAst> = None;
     let mut conditional: Vec<(ExprAst, BlockAst)> = Vec::new();
     let mut has_wildcard = false;
-    let mut has_ok = false;
-    let mut has_err = false;
-    let mut has_some = false;
-    let mut has_none = false;
 
     for arm in arms {
         match arm.pattern {
@@ -185,29 +124,10 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
                 has_wildcard = true;
                 else_branch = Some(mk_body_block(arm.body));
             }
-            ast::MatchPattern::Ok { binding } => {
-                has_ok = true;
-                let condition = eq(result_tag(value_ast.clone()), int_lit(1));
-                let body = mk_bound_block(binding, result_payload(value_ast.clone()), arm.body);
-                conditional.push((condition, body));
-            }
-            ast::MatchPattern::Err { binding } => {
-                has_err = true;
-                let condition = eq(result_tag(value_ast.clone()), int_lit(0));
-                let body = mk_bound_block(binding, result_payload(value_ast.clone()), arm.body);
-                conditional.push((condition, body));
-            }
-            ast::MatchPattern::Some { binding } => {
-                has_some = true;
-                let condition = eq(option_tag(value_ast.clone()), int_lit(1));
-                let body = mk_bound_block(binding, option_payload(value_ast.clone()), arm.body);
-                conditional.push((condition, body));
-            }
-            ast::MatchPattern::None => {
-                has_none = true;
-                let condition = eq(option_tag(value_ast.clone()), int_lit(0));
-                conditional.push((condition, mk_body_block(arm.body)));
-            }
+            ast::MatchPattern::Ok { .. }
+            | ast::MatchPattern::Err { .. }
+            | ast::MatchPattern::Some { .. }
+            | ast::MatchPattern::None => unlowered_form("built-in match pattern"),
             ast::MatchPattern::Identifier(name) => {
                 let pat = ExprAst::EnumVariant {
                     enum_name: String::new(),
@@ -239,7 +159,7 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         }
     }
 
-    let match_origin = if has_wildcard || (has_ok && has_err) || (has_some && has_none) {
+    let match_origin = if has_wildcard {
         HirControlOrigin::LoweredExhaustiveMatch
     } else {
         HirControlOrigin::Plain

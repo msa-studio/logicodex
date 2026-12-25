@@ -6,7 +6,7 @@ use crate::span::{Diagnostic, DiagnosticCode};
 impl SemanticContext {
     /// `Some`/`Ok`/`Err` payloads flow into the payload type of the expected
     /// `Option`/`Result` (NU-3). Only integer payload mismatches are added here;
-    /// the constructor's own scalar-ABI type is judged by the caller.
+    /// a bare constructor's own `i64` type is judged by the caller.
     pub(super) fn check_payload_flow(&mut self, expected: crate::types::TypeId, value: &HirExpr) {
         let (HirExprKind::OptionSome { value: payload }
         | HirExprKind::ResultOk { value: payload }

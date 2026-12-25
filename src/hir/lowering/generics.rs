@@ -3,7 +3,6 @@ use crate::ast;
 use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
 use std::collections::HashMap;
-
 /// GN-6: at most this many distinct instances per program.
 const GENERIC_INSTANCE_LIMIT: usize = 256;
 
@@ -46,9 +45,9 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) io_error_used: bool,
     pub(in crate::hir) io_error_emitted: bool,
     /// Set while walking a direct argument of a module-qualified call, whose
-    /// parameter types the monomorphizer cannot see: an untyped `None` then
-    /// keeps its scalar-ABI form for `semantic_gate` to check, as before PR-12.
-    pub(in crate::hir) scalar_fallback: bool,
+    /// parameter types the monomorphizer cannot see: an untyped `None` is then
+    /// `Option<I64>`, so the call's own diagnostic is the one reported.
+    pub(in crate::hir) opaque_param: bool,
     pub(in crate::hir) instances: std::collections::HashSet<String>,
     pub(in crate::hir) enum_instances: HashMap<String, EnumInstance>,
     pub(in crate::hir) enum_items: Vec<ast::Stmt>,
@@ -63,16 +62,7 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
-}
-
-/// Representation rule (A12-1.1): only these two forms keep the transitional
-/// 8-byte scalar ABI; every other instantiation becomes an enum instance.
-pub(in crate::hir) fn is_scalar_abi_option(some: &ast::Type) -> bool {
-    matches!(some, ast::Type::I64)
-}
-
-fn is_scalar_abi_result(ok: &ast::Type, err: &ast::Type) -> bool {
-    matches!((ok, err), (ast::Type::I64, ast::Type::I64))
+    pub(in crate::hir) unknown_bindings: HashMap<String, (DiagnosticCode, &'static str, String)>,
 }
 
 /// A generic instance of an imported module: a generated name with type
@@ -140,10 +130,6 @@ impl Monomorphizer {
             | Type::U64 => Some(ast::Expr::Integer(0)),
             Type::Bool => Some(ast::Expr::Boolean(false)),
             Type::OwnedText { .. } => Some(ast::Expr::StringLiteral(String::new())),
-            Type::Option { .. } => Some(ast::Expr::None),
-            Type::Result { .. } => Some(ast::Expr::Ok {
-                value: Box::new(ast::Expr::Integer(0)),
-            }),
             Type::Named(name) if depth < 16 => {
                 if let Some(variant) = self.plain_enums.get(name).and_then(|v| v.first()) {
                     return Some(ast::Expr::EnumVariant {
@@ -295,38 +281,31 @@ impl Monomorphizer {
             Type::Result { ok, err } => {
                 let ok = self.resolve_with(ok, bindings);
                 let err = self.resolve_with(err, bindings);
-                if is_scalar_abi_result(&ok, &err) {
-                    return Type::Result {
-                        ok: Box::new(ok),
-                        err: Box::new(err),
-                    };
-                }
                 self.builtin_instance_type("Result", vec![ok, err])
             }
             Type::Option { some } => {
                 let some = self.resolve_with(some, bindings);
-                if is_scalar_abi_option(&some) {
-                    return Type::Option {
-                        some: Box::new(some),
-                    };
-                }
                 self.builtin_instance_type("Option", vec![some])
             }
             other => other.clone(),
         }
     }
 
-    /// A17-1/AUD-1 monomorphizer extension: a call of an I/O intrinsic forces
+    /// Result type of a value builtin. A call of an I/O intrinsic also forces
     /// the built-in `Result<I64, IoError>` instance (and the `IoError` enum) so
-    /// the unannotated `match`/call forms work, without any scalar-ABI, codegen,
+    /// the unannotated `match`/call forms work, without any codegen,
     /// types or layout change. `file_exists` returns `Bool`. A user function of
     /// the same name is not an intrinsic call.
-    pub(in crate::hir) fn io_intrinsic_return(&mut self, name: &str) -> Option<ast::Type> {
+    pub(in crate::hir) fn builtin_return(&mut self, name: &str) -> Option<ast::Type> {
         if self.signatures.contains_key(name) || self.structs.contains(name) {
             return None;
         }
-        if name == "file_exists" {
-            return Some(ast::Type::Bool);
+        match name {
+            "file_exists" | "text_eq" => return Some(ast::Type::Bool),
+            "text_len" | "text_scalar_count" | "text_byte_at" | "array_len" => {
+                return Some(ast::Type::I64)
+            }
+            _ => {}
         }
         if !IO_RESULT_INTRINSICS.contains(&name) {
             return None;
@@ -415,13 +394,8 @@ impl Monomorphizer {
             (Type::Pointer(p), Type::Pointer(a))
             | (Type::Slice { element: p }, Type::Slice { element: a })
             | (Type::Array { element: p, .. }, Type::Array { element: a, .. })
-            | (Type::Buffer { element: p }, Type::Buffer { element: a })
-            | (Type::Option { some: p }, Type::Option { some: a }) => {
+            | (Type::Buffer { element: p }, Type::Buffer { element: a }) => {
                 self.unify(p, a, params, bindings)
-            }
-            (Type::Result { ok: po, err: pe }, Type::Result { ok: ao, err: ae }) => {
-                self.unify(po, ao, params, bindings)?;
-                self.unify(pe, ae, params, bindings)
             }
             _ => Ok(()),
         }
@@ -611,7 +585,11 @@ impl Monomorphizer {
         };
         let mut bindings = Bindings::new();
         for (param, actual) in params.iter().zip(arg_types) {
-            let Some(actual) = actual else { continue };
+            // A `Unit` argument cannot be a generic value.
+            let unit = ast::Type::Named("Unit".to_string());
+            let Some(actual) = actual.as_ref().filter(|ty| **ty != unit) else {
+                continue;
+            };
             if let Err((parameter, first, second)) =
                 self.unify(param, actual, &type_params, &mut bindings)
             {
@@ -647,7 +625,10 @@ impl Monomorphizer {
         }
         let instance = self.request_function(name, args);
         *callee = ast::Expr::Variable(instance);
-        return_type.map(|t| self.resolve_with(&t, &bindings))
+        Some(match return_type {
+            Some(ty) => self.resolve_with(&ty, &bindings),
+            None => ast::Type::Named("Unit".to_string()),
+        })
     }
 
     /// Build the instance-struct constructor call for `Enum::Variant(args)`.
@@ -814,4 +795,99 @@ pub(in crate::hir) fn catalog_diagnostic(
     fields: &[(&'static str, String)],
 ) -> Diagnostic {
     Diagnostic::from_catalog(code, Severity::Error, id, fields.to_vec(), span)
+}
+
+type UnknownExpr = (DiagnosticCode, &'static str, String);
+
+impl Monomorphizer {
+    pub(in crate::hir) fn unknown_payload(
+        &mut self,
+        expr: &mut ast::Expr,
+        variant: &str,
+        payload: &mut Option<ast::Expr>,
+    ) -> bool {
+        let Some(value) = payload.as_ref().and_then(|value| self.unknown_expr(value)) else {
+            return false;
+        };
+        self.error(value.0, value.1, &[("name", value.2)]);
+        *expr = match (variant, payload.take()) {
+            ("Some", Some(value)) => ast::Expr::Some {
+                value: Box::new(value),
+            },
+            ("Ok", Some(value)) => ast::Expr::Ok {
+                value: Box::new(value),
+            },
+            ("Err", Some(value)) => ast::Expr::Err {
+                value: Box::new(value),
+            },
+            _ => ast::Expr::None,
+        };
+        true
+    }
+
+    pub(in crate::hir) fn unknown_expr(&mut self, expr: &ast::Expr) -> Option<UnknownExpr> {
+        match expr {
+            ast::Expr::Variable(name) if self.lookup(name).is_none() => Some((
+                DiagnosticCode::UnknownName,
+                concat!("hir", ".name", "_not_found"),
+                name.clone(),
+            )),
+            ast::Expr::Call { callee, .. } => {
+                let ast::Expr::Variable(name) = callee.as_ref() else {
+                    return None;
+                };
+                if self.fns.contains_key(name)
+                    || self.builtin_return(name).is_some()
+                    || self.signatures.contains_key(name)
+                    || self.structs.contains(name)
+                {
+                    None
+                } else {
+                    Some((
+                        DiagnosticCode::UnknownFunction,
+                        concat!("hir", ".function", "_not_found"),
+                        name.clone(),
+                    ))
+                }
+            }
+            _ => None,
+        }
+    }
+
+    pub(in crate::hir) fn unknown_match_diagnostic(
+        &mut self,
+        value: &ast::Expr,
+        scrutinee_unknown: bool,
+    ) -> bool {
+        if !scrutinee_unknown || !self.diagnostics.is_empty() {
+            return false;
+        }
+        let unknown = match value {
+            ast::Expr::Variable(name) => self
+                .unknown_bindings
+                .get(name)
+                .cloned()
+                .or_else(|| self.unknown_expr(value)),
+            _ => self.unknown_expr(value),
+        };
+        if let Some(unknown) = unknown {
+            self.error(unknown.0, unknown.1, &[("name", unknown.2)]);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(in crate::hir) fn record_unknown_binding(
+        &mut self,
+        name: &str,
+        value: &ast::Expr,
+        inferred_unknown: bool,
+    ) {
+        if inferred_unknown {
+            if let Some(unknown) = self.unknown_expr(value) {
+                self.unknown_bindings.insert(name.to_string(), unknown);
+            }
+        }
+    }
 }

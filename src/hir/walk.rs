@@ -1,14 +1,10 @@
 //! Monomorphization walk: monomorphize() entry and traversal of AST items. Instantiation rules live in lowering/generics.rs; keep this traversal free of type decisions.
-use super::lowering::generics::{
-    is_scalar_abi_option, GenericEnumDef, GenericFnDef, Monomorphizer,
-};
+use super::lowering::generics::{GenericEnumDef, GenericFnDef, Monomorphizer};
 use crate::ast;
 use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::HashMap;
-
 impl Monomorphizer {
-    // ----- statements ----------------------------------------------------
     fn walk_block(&mut self, stmts: &mut Vec<ast::Stmt>) {
         self.scopes.push(HashMap::new());
         self.walk_stmts(stmts);
@@ -71,6 +67,7 @@ impl Monomorphizer {
                 let inferred = self.walk_expr(value, expected.as_ref());
                 let name = name.clone();
                 self.reject_reserved_name(&name);
+                self.record_unknown_binding(&name, value, inferred.is_none());
                 self.define(&name, expected.or(inferred));
             }
             Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
@@ -150,7 +147,7 @@ impl Monomorphizer {
                 self.walk_expr(index, None);
                 self.walk_expr(value, None);
             }
-            Stmt::Match { value, arms, .. } => return self.walk_match(value, arms),
+            Stmt::Match { value, arms, span } => return self.walk_match(value, arms, *span),
             Stmt::Use { .. }
             | Stmt::HardwareDecl { .. }
             | Stmt::Break { .. }
@@ -169,9 +166,11 @@ impl Monomorphizer {
         &mut self,
         value: &mut ast::Expr,
         arms: &mut Vec<ast::MatchArm>,
+        match_span: Span,
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
-        let scrutinee = self.walk_expr(value, None);
+        let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
+        self.unknown_match_diagnostic(value, scrutinee.is_none());
         // On an enum instance the built-in patterns are ordinary variants.
         if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             for arm in arms.iter_mut() {
@@ -188,6 +187,27 @@ impl Monomorphizer {
                     bindings: binding.into_iter().collect(),
                 };
             }
+        } else if let Some(generic) = arms.iter().find_map(|arm| match &arm.pattern {
+            MatchPattern::Some { .. } | MatchPattern::None => Some("Option"),
+            MatchPattern::Ok { .. } | MatchPattern::Err { .. } => Some("Result"),
+            _ => None,
+        }) {
+            // Built-in patterns exist only on instances: nothing converts to one.
+            self.span = match_span;
+            if let Some(ty) = scrutinee {
+                self.type_mismatch(generic.to_string(), ty.to_string());
+            } else if self.diagnostics.is_empty() {
+                let parameter = if generic == "Option" { "T" } else { "T, E" };
+                self.error(
+                    DiagnosticCode::GenericTypeNotInferred,
+                    "hir.generic_type_not_inferred",
+                    &[
+                        ("generic", generic.to_string()),
+                        ("parameter", parameter.to_string()),
+                    ],
+                );
+            }
+            return None;
         }
         // A plain enum match has already been checked against the declared
         // variant set here. Replacing its final covered arm with `_` preserves
@@ -230,17 +250,7 @@ impl Monomorphizer {
         });
         let Some(enum_name) = variant_enum else {
             for arm in arms.iter_mut() {
-                self.scopes.push(HashMap::new());
-                if let MatchPattern::Ok { binding }
-                | MatchPattern::Err { binding }
-                | MatchPattern::Some { binding } = &arm.pattern
-                {
-                    let binding = binding.clone();
-                    self.reject_reserved_name(&binding);
-                    self.define(&binding, Some(ast::Type::I64));
-                }
-                self.walk_stmts(&mut arm.body);
-                self.scopes.pop();
+                self.walk_block(&mut arm.body);
             }
             return None;
         };
@@ -391,6 +401,9 @@ impl Monomorphizer {
             Expr::TypedInteger { ty, .. } | Expr::Float { ty, .. } => Some(ty.clone()),
             Expr::Cast { expr, target } => {
                 self.walk_expr(expr, None);
+                if matches!(target, Type::Option { .. } | Type::Result { .. }) {
+                    *target = self.resolve_type(target);
+                }
                 Some(target.clone())
             }
             Expr::Boolean(_) => Some(Type::Bool),
@@ -411,35 +424,36 @@ impl Monomorphizer {
                         self.span = *span;
                         return self.instantiate_call(&name, &types, callee);
                     }
-                    if let Some(result) = self.io_intrinsic_return(&name) {
-                        self.scalar_fallback = false;
+                    if let Some(result) = self.builtin_return(&name) {
                         self.walk_exprs(args);
                         return Some(result);
                     }
-                    let signature = self.signatures.get(&name).cloned().or_else(|| {
-                        self.struct_fields
-                            .get(&name)
-                            .map(|fields| (fields.iter().map(|f| f.1.clone()).collect(), None))
-                    });
+                    let signature = self.signatures.get(&name).cloned();
+                    let fields: Option<Vec<Type>> = self
+                        .struct_fields
+                        .get(&name)
+                        .map(|fields| fields.iter().map(|f| f.1.clone()).collect());
+                    let params = signature.as_ref().map(|s| &s.0).or(fields.as_ref());
                     for (index, arg) in args.iter_mut().enumerate() {
-                        let expected = signature
-                            .as_ref()
-                            .and_then(|(params, _)| params.get(index).cloned())
-                            .map(|t| self.resolve_type(&t));
+                        let expected = params
+                            .and_then(|params| params.get(index))
+                            .map(|t| self.resolve_type(t));
                         self.walk_expr(arg, expected.as_ref());
                     }
                     if let Some((_, ret)) = signature {
-                        return ret.map(|t| self.resolve_type(&t));
+                        return Some(ret.map_or_else(unit_type, |t| self.resolve_type(&t)));
                     }
-                    return self.structs.contains(&name).then(|| Type::Named(name));
+                    if fields.is_some() || self.structs.contains(&name) {
+                        return Some(Type::Named(name));
+                    }
+                    return None;
                 }
                 self.walk_expr(callee, None);
                 self.walk_exprs(args);
                 None
             }
             Expr::EnumConstruct { .. } | Expr::EnumVariant { .. } => {
-                let (enum_name, variant, mut args, span) = match std::mem::replace(expr, Expr::None)
-                {
+                let (enum_name, variant, mut args, span) = match take_expr(expr) {
                     Expr::EnumConstruct {
                         enum_name,
                         variant,
@@ -449,7 +463,6 @@ impl Monomorphizer {
                     Expr::EnumVariant { enum_name, variant } => {
                         (enum_name, variant, Vec::new(), self.span)
                     }
-
                     _ => unreachable!("matched above"),
                 };
                 if !self.enums.contains_key(&enum_name) {
@@ -479,7 +492,7 @@ impl Monomorphizer {
             }
             Expr::Binary { left, op, right } => {
                 let left_ty = self.walk_expr(left, None);
-                self.walk_expr(right, left_ty.as_ref());
+                let right_ty = self.walk_expr(right, left_ty.as_ref());
                 match op {
                     BinaryOp::Greater
                     | BinaryOp::GreaterEqual
@@ -489,14 +502,24 @@ impl Monomorphizer {
                     | BinaryOp::NotEqual
                     | BinaryOp::And
                     | BinaryOp::Or => Some(Type::Bool),
+                    // An untyped literal adapts to the other operand.
+                    _ if is_untyped_literal(left) => right_ty,
                     _ => left_ty,
                 }
             }
             Expr::Unary { operand, .. } => self.walk_expr(operand, None),
             Expr::Index { base, index } => {
-                self.walk_expr(base, None);
+                let base_ty = self.walk_expr(base, None);
                 self.walk_expr(index, None);
-                None
+                match base_ty {
+                    Some(
+                        Type::Array { element, .. }
+                        | Type::Slice { element }
+                        | Type::Buffer { element }
+                        | Type::Pointer(element),
+                    ) => Some(self.resolve_type(&element)),
+                    _ => None,
+                }
             }
             Expr::FieldAccess { base, field } => {
                 let base_ty = self.walk_expr(base, None);
@@ -525,14 +548,29 @@ impl Monomorphizer {
                 let (params, ret) = signature.cloned().unzip();
                 for (index, arg) in args.iter_mut().enumerate() {
                     let expected = params.as_ref().and_then(|p: &Vec<Type>| p.get(index));
-                    self.scalar_fallback = params.is_none();
+                    self.opaque_param = params.is_none();
                     self.walk_expr(arg, expected);
-                    self.scalar_fallback = false;
+                    self.opaque_param = false;
                 }
-                ret.flatten()
+                ret.map(|ret| ret.unwrap_or_else(unit_type))
             }
-            Expr::ArrayLiteral { elements: args, .. }
-            | Expr::MethodCall { args, .. }
+            Expr::ArrayLiteral { elements, .. } => {
+                // Untyped literals adapt to the first element that has a type.
+                let (mut typed, mut literal) = (None, None);
+                for element in elements.iter_mut() {
+                    let ty = self.walk_expr(element, None);
+                    if is_untyped_literal(element) {
+                        literal = literal.or(ty);
+                    } else {
+                        typed = typed.or(ty);
+                    }
+                }
+                typed.or(literal).map(|ty| Type::Array {
+                    element: Box::new(ty),
+                    len: elements.len(),
+                })
+            }
+            Expr::MethodCall { args, .. }
             | Expr::Spawn { args, .. }
             | Expr::QualifiedEnumConstruct { args, .. } => {
                 self.walk_exprs(args);
@@ -543,11 +581,11 @@ impl Monomorphizer {
             }
             Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
                 self.walk_expr(value, None);
-                None
+                Some(channel_result(expr))
             }
             Expr::ChannelCreate { capacity } => {
                 self.walk_expr(capacity, None);
-                None
+                Some(Type::I64)
             }
             Expr::Sleep { duration_ms } => {
                 self.walk_expr(duration_ms, None);
@@ -559,16 +597,23 @@ impl Monomorphizer {
             }
             Expr::StringLiteral(_)
             | Expr::AddressOfLiteral(_)
-            | Expr::Recv { .. }
-            | Expr::Join { .. }
             | Expr::TryRecv { .. }
             | Expr::Yield => None,
+            Expr::Recv { .. } => Some(Type::I64),
+            Expr::Join { .. } => Some(unit_type()),
         }
     }
 
-    /// `Some(x)`, `None`, `Ok(x)` and `Err(e)` (A12-1.1). The expected type
-    /// picks the representation: the scalar ABI forms are left untouched,
-    /// every other instance is built through the generic enum machinery.
+    fn type_mismatch(&mut self, expected: String, actual: String) {
+        self.error(
+            DiagnosticCode::TypeMismatch,
+            "semantic_gate.binding_type_mismatch",
+            &[("expected", expected), ("actual", actual)],
+        );
+    }
+
+    /// `Some(x)`, `None`, `Ok(x)` and `Err(e)` (A12-1.1), built through the
+    /// generic enum machinery. An unannotated payload must have a known type.
     fn walk_builtin_constructor(
         &mut self,
         expr: &mut ast::Expr,
@@ -576,7 +621,7 @@ impl Monomorphizer {
     ) -> Option<ast::Type> {
         use ast::{Expr, Type};
         let span = self.span;
-        let scalar_fallback = std::mem::take(&mut self.scalar_fallback);
+        let opaque_param = std::mem::take(&mut self.opaque_param);
         let (generic, variant, payload) = match std::mem::replace(expr, Expr::None) {
             Expr::Some { value } => ("Option", "Some", Some(*value)),
             Expr::Ok { value } => ("Result", "Ok", Some(*value)),
@@ -596,20 +641,19 @@ impl Monomorphizer {
             _ => Expr::None,
         };
         let mut payload = payload;
-        let scalar_slot = Type::I64;
-
-        let instance_args = match self.builtin_generic_of(expected) {
+        let expected = expected.map(|ty| self.resolve_type(ty));
+        let instance_args = match self.builtin_generic_of(expected.as_ref()) {
             Some((found, args)) if found == generic => Some(args),
             _ => None,
         };
+        let mut walked = None;
         let type_args = if let Some(args) = instance_args {
             args
-        } else if matches!(expected, Some(Type::Option { .. } | Type::Result { .. })) {
-            if let Some(value) = payload.as_mut() {
-                self.walk_expr(value, Some(&scalar_slot));
-            }
-            *expr = restore(payload);
-            return expected.cloned();
+        } else if expected == Some(Type::I64) {
+            // HIR types a bare constructor `i64`, so the gate cannot see this.
+            self.span = span;
+            self.type_mismatch(Type::I64.to_string(), generic.to_string());
+            return None;
         } else if expected.is_some() {
             if let Some(value) = payload.as_mut() {
                 self.walk_expr(value, None);
@@ -618,18 +662,26 @@ impl Monomorphizer {
             return None;
         } else {
             self.span = span;
-            let inferred = match payload.as_mut() {
-                Some(value) => self.walk_expr(value, None),
-                None => None,
-            };
+            let reported = self.diagnostics.len();
+            let inferred = payload
+                .as_mut()
+                .and_then(|value| self.walk_expr(value, None));
             let missing = match (variant, &inferred) {
-                _ if self.imported => None,
-                ("None", _) if scalar_fallback => None,
-                ("None", _) => Some("T"),
-                ("Ok", Some(ty)) if !is_scalar_abi_option(ty) => Some("E"),
-                ("Err", Some(ty)) if !is_scalar_abi_option(ty) => Some("T"),
+                ("None", _) if opaque_param || self.imported => None,
+                ("None", _) | ("Some" | "Ok", None) => Some("T"),
+                ("Err", None) => Some("E"),
+                ("Ok" | "Err", Some(_)) if self.imported => None,
+                ("Ok", Some(ty)) if *ty != Type::I64 => Some("E"),
+                ("Err", Some(ty)) if *ty != Type::I64 => Some("T"),
                 _ => None,
             };
+            if inferred.is_none() && self.diagnostics.len() > reported {
+                *expr = restore(payload);
+                return None;
+            }
+            if inferred.is_none() && self.unknown_payload(expr, variant, &mut payload) {
+                return None;
+            }
             if let Some(parameter) = missing {
                 self.span = span;
                 self.error(
@@ -643,45 +695,51 @@ impl Monomorphizer {
                 *expr = restore(payload);
                 return None;
             }
-            match inferred {
-                // Unknown payload types and `I64` keep the scalar ABI form.
-                Some(ty) if variant == "Some" && !is_scalar_abi_option(&ty) => {
-                    let args = vec![ty.clone()];
-                    let instance = self.builtin_instance_type(generic, args);
-                    let mut values: Vec<Expr> = payload.take().into_iter().collect();
-                    let built = self.construct(
-                        generic,
-                        variant,
-                        &mut values,
-                        Some(&instance),
-                        span,
-                        Some(vec![Some(ty)]),
-                    );
-                    return match built {
-                        Some((built, ty)) => {
-                            *expr = built;
-                            Some(ty)
-                        }
-                        None => None,
-                    };
-                }
-                Some(ty) if variant == "Some" => {
-                    *expr = restore(payload);
-                    return Some(Type::Option { some: Box::new(ty) });
-                }
-                _ => {
-                    *expr = restore(payload);
-                    return None;
-                }
+            // Only an opaque or imported `None` is left without a type.
+            let ty = inferred.unwrap_or(Type::I64);
+            walked = Some(payload.iter().map(|_| Some(ty.clone())).collect());
+            match variant {
+                "Ok" => vec![ty, Type::I64],
+                "Err" => vec![Type::I64, ty],
+                _ => vec![ty],
             }
         };
 
         let instance = self.builtin_instance_type(generic, type_args);
         let mut values: Vec<Expr> = payload.into_iter().collect();
         let (built, ty) =
-            self.construct(generic, variant, &mut values, Some(&instance), span, None)?;
+            self.construct(generic, variant, &mut values, Some(&instance), span, walked)?;
         *expr = built;
         Some(ty)
+    }
+}
+
+fn take_expr(expr: &mut ast::Expr) -> ast::Expr {
+    std::mem::replace(expr, ast::Expr::None)
+}
+
+fn channel_result(expr: &ast::Expr) -> ast::Type {
+    if matches!(expr, ast::Expr::Send { .. }) {
+        unit_type()
+    } else {
+        ast::Type::Bool
+    }
+}
+
+/// The source spelling `Unit`, the type of a function without a return type.
+fn unit_type() -> ast::Type {
+    ast::Type::Named("Unit".to_string())
+}
+
+/// An integer expression with no type of its own, such as `1` or `-(2 * 3)`.
+fn is_untyped_literal(expr: &ast::Expr) -> bool {
+    use ast::Expr;
+    match expr {
+        Expr::Integer(_) => true,
+        Expr::Grouped(inner) => is_untyped_literal(inner),
+        Expr::Unary { operand, .. } => is_untyped_literal(operand),
+        Expr::Binary { left, right, .. } => is_untyped_literal(left) && is_untyped_literal(right),
+        _ => false,
     }
 }
 
@@ -703,7 +761,7 @@ impl Monomorphizer {
             plain_enums: HashMap::new(),
             io_error_used: false,
             io_error_emitted: false,
-            scalar_fallback: false,
+            opaque_param: false,
             instances: Default::default(),
             enum_instances: HashMap::new(),
             enum_items: Vec::new(),
@@ -717,6 +775,7 @@ impl Monomorphizer {
             imported: false,
             limit_reported: false,
             diagnostics: Vec::new(),
+            unknown_bindings: HashMap::new(),
         }
     }
 
@@ -776,6 +835,13 @@ impl Monomorphizer {
                 }
                 other => {
                     match &other {
+                        Stmt::ExternBlock { functions, .. } => {
+                            for f in functions {
+                                let params = f.params.iter().map(|p| p.ty.clone()).collect();
+                                let signature = (params, f.return_type.clone());
+                                self.signatures.insert(f.name.clone(), signature);
+                            }
+                        }
                         Stmt::Const { name, ty, .. } => {
                             self.consts.insert(name.clone(), ty.clone());
                         }
@@ -849,12 +915,9 @@ impl Monomorphizer {
         }
         if self.imported {
             self.export(module, &kept);
-            place_instances(&mut kept, instances);
-            statements.extend(kept);
-        } else {
-            statements.extend(instances);
-            statements.extend(kept);
         }
+        place_instances(&mut kept, instances);
+        statements.extend(kept);
         statements.extend(std::mem::take(&mut self.fn_items));
         Ok(ast::Program::new(statements))
     }
@@ -885,10 +948,12 @@ impl Monomorphizer {
     }
 }
 
-/// An imported module keeps its declaration order, and lowering needs a type
-/// before its use: put each instance after the last type it names.
+/// A file keeps its declaration order, and lowering needs a type before its
+/// use: put each instance after the last type it names.
 fn place_instances(kept: &mut Vec<ast::Stmt>, instances: Vec<ast::Stmt>) {
     use ast::Stmt;
+    // Instances that name no later type stay at the front, in request order.
+    let mut front = 0;
     for instance in instances {
         let mut names = Vec::new();
         if let Stmt::StructDecl { fields, .. } = &instance {
@@ -900,7 +965,9 @@ fn place_instances(kept: &mut Vec<ast::Stmt>, instances: Vec<ast::Stmt>) {
             matches!(s, Stmt::StructDecl { name, .. } | Stmt::EnumDecl { name, .. }
                 if names.contains(&name.as_str()))
         });
-        kept.insert(after.map_or(0, |i| i + 1), instance);
+        let at = after.map_or(front, |i| i + 1);
+        front += usize::from(at <= front);
+        kept.insert(at, instance);
     }
 }
 

@@ -196,16 +196,23 @@ fn option_i64_return_some_payload() {
 }
 
 #[test]
-fn option_i64_return_none_tag() {
-    let got = compile_and_run(
-        "option_return_none",
+fn option_i64_print_is_rejected() {
+    let proj = Tmp::new("option_print");
+    let root = proj.file(
+        "main.ldx",
         "public function maybe() -> Option<I64> begin\n\
              return None;\n\
          end\n\
          PAPAR maybe();\n",
     );
-
-    assert_eq!(got, vec!["0"]);
+    let output = Command::new(bin())
+        .arg("check")
+        .arg(&root)
+        .output()
+        .expect("spawn check");
+    let text = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "accepted:\n{text}");
+    assert!(text.contains("code: UnsupportedConstruct"), "{text}");
 }
 
 #[test]

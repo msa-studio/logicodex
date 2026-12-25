@@ -337,30 +337,27 @@ impl<'a> LoweringContext<'a> {
         module_name: &str,
         program: ast::Program,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
-        self.lower_imported(module_name, program, None)
+        // A lone module has no graph, so no other file's enum names are known.
+        let mut mono = Monomorphizer::new();
+        self.lower_imported(module_name, program, Default::default(), &mut mono)
     }
 
-    /// `mono` is the graph's monomorphizer; a lone module has none.
+    /// `mono` is the graph's monomorphizer; a lone module brings its own.
     pub(in crate::hir) fn lower_imported(
         &mut self,
         module_name: &str,
         mut program: ast::Program,
-        mono: Option<&mut Monomorphizer>,
+        known: std::collections::HashSet<String>,
+        mono: &mut Monomorphizer,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         use ast::Stmt;
         let prefix = crate::module_loader::mangle_symbol(module_name, "");
-        let known = mono
-            .as_ref()
-            .map(|mono| mono.enums.keys().cloned().collect())
-            .unwrap_or_default();
         let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix, known);
         if !unsupported.is_empty() {
             return Err(unsupported);
         }
-        if let Some(mono) = mono {
-            self.claim_generic_names(module_name, &program)?;
-            program = mono.file(module_name, program)?;
-        }
+        self.claim_generic_names(module_name, &program)?;
+        program = mono.file(module_name, program)?;
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
         let mut errors: Vec<Diagnostic> = channel_message_type_diagnostics(&program.statements);
@@ -760,6 +757,10 @@ impl<'a> LoweringContext<'a> {
 
     /// An imported struct or enum already carries its generated name.
     fn claim_type_name(&mut self, name: &str, span: Span) {
+        // An instance (source cannot spell `<`) is one item whichever file emits it.
+        if name.contains('<') {
+            return;
+        }
         let prefix = crate::module_loader::mangle_symbol(&self.current_module, "");
         let source = name.strip_prefix(&prefix).unwrap_or(name);
         self.claim_generated_name(name, source, span);

@@ -61,6 +61,172 @@ fn assert_rejected(name: &str, source: &str, code: &str) -> String {
     out
 }
 
+fn root_diagnostics(source: &str) -> Vec<logicodex::span::Diagnostic> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = logicodex::lexer::Lexicon::from_path(&root.join("dict/core_map.json"))
+        .expect("load lexicon");
+    let tokens = logicodex::lexer::Lexer::new(source, &lexicon)
+        .tokenize()
+        .expect("tokenize");
+    let program = logicodex::parser::Parser::new(tokens)
+        .with_pipeline(logicodex::parser::CompilerPipeline::Hir)
+        .parse()
+        .expect("parse");
+    let mut symbols = logicodex::hir::SymbolTable::default();
+    let mut types = logicodex::types::TypeRegistry::new();
+    let mut lowering = logicodex::hir::LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    lowering.lower_program_with_metadata(program).unwrap_err()
+}
+
+fn module_diagnostics(module: &str, source: &str) -> Vec<logicodex::span::Diagnostic> {
+    let dir = scratch("unknown_names_module");
+    fs::write(dir.join("lib.ldx"), module).expect("write module");
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write root");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let lexicon = logicodex::lexer::Lexicon::from_path(&root.join("dict/core_map.json"))
+        .expect("load lexicon");
+    let parse = |text: &str, _path: &std::path::Path| {
+        let tokens = logicodex::lexer::Lexer::new(text, &lexicon)
+            .tokenize()
+            .map_err(|e| e.to_string())?;
+        logicodex::parser::Parser::new(tokens)
+            .with_pipeline(logicodex::parser::CompilerPipeline::Hir)
+            .parse()
+            .map_err(|e| e.to_string())
+    };
+    let graph = logicodex::module_loader::load_graph(&path, &parse).expect("load graph");
+    let mut symbols = logicodex::hir::SymbolTable::default();
+    let mut types = logicodex::types::TypeRegistry::new();
+    let mut lowering = logicodex::hir::LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    };
+    let diagnostics = match lowering.lower_module_graph(graph, logicodex::hir::TestSelection::All) {
+        Ok(_) => Vec::new(),
+        Err(logicodex::hir::GraphLoweringError::Diagnostics { diagnostics, .. }) => diagnostics,
+        Err(other) => panic!("unexpected graph error: {other:?}"),
+    };
+    let _ = fs::remove_dir_all(&dir);
+    diagnostics
+}
+
+fn assert_single_unknown(
+    diagnostics: &[logicodex::span::Diagnostic],
+    code: logicodex::span::DiagnosticCode,
+    key: &str,
+    name: &str,
+    span: logicodex::span::Span,
+) {
+    assert_eq!(
+        diagnostics.len(),
+        1,
+        "expected one diagnostic: {diagnostics:?}"
+    );
+    assert_eq!(diagnostics[0].code, code);
+    assert_eq!(diagnostics[0].template(), key);
+    assert_eq!(diagnostics[0].primary_span, span);
+    let (en, ms) = match code {
+        logicodex::span::DiagnosticCode::UnknownFunction => (
+            format!("Error: Function '{name}' was not found"),
+            format!("Ralat: Fungsi '{name}' tidak ditemui"),
+        ),
+        logicodex::span::DiagnosticCode::UnknownName => (
+            format!("Error: Name '{name}' was not found"),
+            format!("Ralat: Nama '{name}' tidak ditemui"),
+        ),
+        other => panic!("unexpected unknown diagnostic code: {other:?}"),
+    };
+    assert_eq!(diagnostics[0].message_en(), en);
+    assert_eq!(diagnostics[0].message_ms(), ms);
+}
+
+#[test]
+fn df9_unknown_names_keep_main_diagnostics_in_root_and_imported_module() {
+    let cases = [
+        (
+            "match nofn(3) begin\n    Some(v) => begin PAPAR v; end,\n    None => begin PAPAR 0; end\nend\n",
+            logicodex::span::DiagnosticCode::UnknownFunction,
+            "hir.function_not_found",
+            "nofn",
+            ((1, 7, 1, 14), (2, 7, 2, 14)),
+        ),
+        (
+            "match novar begin\n    Ok(v) => begin PAPAR v; end,\n    Err(e) => begin PAPAR e; end\nend\n",
+            logicodex::span::DiagnosticCode::UnknownName,
+            "hir.name_not_found",
+            "novar",
+            ((0, 0, 0, 0), (1, 8, 1, 33)),
+        ),
+        (
+            "let o = Some(novar);\n",
+            logicodex::span::DiagnosticCode::UnknownName,
+            "hir.name_not_found",
+            "novar",
+            ((1, 1, 1, 21), (2, 1, 2, 21)),
+        ),
+        (
+            "let o = Some(nofn(2));\n",
+            logicodex::span::DiagnosticCode::UnknownFunction,
+            "hir.function_not_found",
+            "nofn",
+            ((1, 14, 1, 21), (2, 14, 2, 21)),
+        ),
+        (
+            "let o = nofn(2);\nmatch o begin\n    Some(v) => begin PAPAR v; end,\n    None => begin PAPAR 0; end\nend\n",
+            logicodex::span::DiagnosticCode::UnknownFunction,
+            "hir.function_not_found",
+            "nofn",
+            ((1, 9, 1, 16), (2, 9, 2, 16)),
+        ),
+    ];
+    for (source, code, key, name, (root_coords, module_coords)) in cases.iter() {
+        let root_diagnostics = root_diagnostics(source);
+        let (line, col, end_line, end_col) = root_coords;
+        let root_span = logicodex::span::Span::new(
+            logicodex::span::FileId(0),
+            *line,
+            *col,
+            *end_line,
+            *end_col,
+        );
+        assert_single_unknown(&root_diagnostics, *code, key, name, root_span);
+        let module = format!("public function f() -> I64 begin\n{source}    return 0;\nend\n");
+        let root = "import lib;\nPAPAR lib.f();\n";
+        let module_diagnostics = module_diagnostics(&module, root);
+        let (line, col, end_line, end_col) = module_coords;
+        let module_span = logicodex::span::Span::new(
+            logicodex::span::FileId(0),
+            *line,
+            *col,
+            *end_line,
+            *end_col,
+        );
+        assert_single_unknown(&module_diagnostics, *code, key, name, module_span);
+    }
+}
+
+#[test]
+fn df9_fixed_channel_results_infer_inside_generic_constructors() {
+    assert_ok(
+        "channel_recv_some",
+        "let ch = Channel::baru(1);\nlet o = Some(ch.recv());\n",
+    );
+    assert_ok(
+        "channel_recv_some_binding",
+        "let ch = Channel::baru(1);\nlet g1 = ch.recv();\nlet o = Some(g1);\n",
+    );
+}
+
 /// Native compile + run: (IR text, exit code).
 fn run_native(name: &str, source: &str) -> (String, i32) {
     let dir = scratch(name);
@@ -84,25 +250,412 @@ fn exit_code(name: &str, source: &str) -> i32 {
     run_native(name, source).1
 }
 
-// 0. Pins: the transitional scalar ABI must not change ---------------------------
+// 0. DF-9: `Option<I64>` / `Result<I64, I64>` are ordinary tagged instances ------
 
-const SCALAR_PIN: &str = "function f(n: I64) -> Option<I64> begin\n    return Some(n);\nend\nfunction g(n: I64) -> Result<I64, I64> begin\n    return Ok(n);\nend\nfunction main() -> I64 begin\n    let a: Option<I64> = f(4);\n    let n: I64 = a;\n    let r: Result<I64, I64> = g(5);\n    let m: I64 = r;\n    return n + m;\nend\n";
+/// Native compile + run of `dir/main.ldx`: stdout lines. Sibling modules are
+/// written first.
+fn run_lines(name: &str, modules: &[(&str, &str)], source: &str) -> Vec<String> {
+    let dir = scratch(name);
+    for (file, module) in modules {
+        fs::write(dir.join(file), module).expect("write module");
+    }
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write source");
+    let output = logicodex(&["compile"], &path);
+    assert!(
+        output.status.success(),
+        "{name}: compile failed\n{}",
+        render(&output)
+    );
+    let run = Command::new(dir.join("main"))
+        .output()
+        .expect("run program");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(run.status.success(), "{name}: {:?}", run.status);
+    String::from_utf8_lossy(&run.stdout)
+        .lines()
+        .map(|line| line.trim().to_string())
+        .collect()
+}
+
+/// (value, source expression): I64 minimum, maximum, 2^62, -2^62-1, 0, -1.
+const EDGES: [(i64, &str); 6] = [
+    (i64::MIN, "-9223372036854775807 - 1"),
+    (i64::MAX, "9223372036854775807"),
+    (1 << 62, "4611686018427387904"),
+    (-(1 << 62) - 1, "-4611686018427387905"),
+    (0, "0"),
+    (-1, "-1"),
+];
+
+/// `main` sending every edge value to `roundtrip`.
+fn edge_main(roundtrip: &str) -> String {
+    let calls: String = EDGES
+        .iter()
+        .enumerate()
+        .map(|(i, (_, expr))| {
+            format!("    let v{i}: I64 = {expr};\n    let c{i}: I64 = {roundtrip}(v{i});\n")
+        })
+        .collect();
+    main_fn(&format!("{calls}    return 0;"))
+}
+
+/// Each edge value printed once per `Some`, `Ok` and `Err`.
+fn edge_lines() -> Vec<String> {
+    EDGES
+        .iter()
+        .flat_map(|(v, _)| std::iter::repeat(v.to_string()).take(3))
+        .collect()
+}
+
+/// Matches `o`, `r` and `e`, printing each payload; wrong arms print 111.
+const PRINT_THREE: &str = "    match o begin\n        Some(a) => begin PAPAR a; end,\n        None => begin PAPAR 111; end\n    end\n    match r begin\n        Ok(b) => begin PAPAR b; end,\n        Err(x) => begin PAPAR 111; end\n    end\n    match e begin\n        Ok(b) => begin PAPAR 111; end,\n        Err(x) => begin PAPAR x; end\n    end\n    return 0;\n";
+
+const MAKERS: &str = "function mk_some(n: I64) -> Option<I64> begin\n    return Some(n);\nend\nfunction mk_ok(n: I64) -> Result<I64, I64> begin\n    return Ok(n);\nend\nfunction mk_err(n: I64) -> Result<I64, I64> begin\n    return Err(n);\nend\n";
 
 #[test]
-fn pin_scalar_abi_signatures_and_encoding_are_unchanged() {
-    let (ir, code) = run_native("pin_scalar_abi", SCALAR_PIN);
-    // Some(4) encodes as (4 << 1) | 1 = 9 and Ok(5) as 11; both travel as i64.
-    assert_eq!(code, 20);
-    assert!(ir.contains("define i64 @f(i64 %0)"), "{ir}");
-    assert!(ir.contains("define i64 @g(i64 %0)"), "{ir}");
-    assert!(
-        !ir.contains("Option<"),
-        "scalar forms create no instance\n{ir}"
+fn df9_root_functions_keep_all_64_bits() {
+    let source = format!(
+        "{MAKERS}function show(n: I64) -> I64 begin\n    let o: Option<I64> = mk_some(n);\n    let r: Result<I64, I64> = mk_ok(n);\n    let e: Result<I64, I64> = mk_err(n);\n{PRINT_THREE}end\n{}",
+        edge_main("show")
     );
-    assert!(
-        !ir.contains("Result<"),
-        "scalar forms create no instance\n{ir}"
+    assert_eq!(run_lines("df9_root", &[], &source), edge_lines());
+}
+
+#[test]
+fn df9_imported_module_keeps_all_64_bits() {
+    let lib = "public function mk_some(n: I64) -> Option<I64> begin\n    return Some(n);\nend\npublic function mk_ok(n: I64) -> Result<I64, I64> begin\n    return Ok(n);\nend\npublic function mk_err(n: I64) -> Result<I64, I64> begin\n    return Err(n);\nend\n";
+    let source = format!(
+        "import lib;\nfunction show(n: I64) -> I64 begin\n    let o: Option<I64> = lib.mk_some(n);\n    let r: Result<I64, I64> = lib.mk_ok(n);\n    let e: Result<I64, I64> = lib.mk_err(n);\n{PRINT_THREE}end\n{}",
+        edge_main("show")
     );
+    assert_eq!(
+        run_lines("df9_module", &[("lib.ldx", lib)], &source),
+        edge_lines()
+    );
+}
+
+#[test]
+fn df9_generic_functions_keep_all_64_bits() {
+    let source = format!(
+        "function mk_some<T>(n: T) -> Option<T> begin\n    return Some(n);\nend\nfunction mk_ok<T>(n: T) -> Result<T, T> begin\n    return Ok(n);\nend\nfunction mk_err<T>(n: T) -> Result<T, T> begin\n    return Err(n);\nend\nfunction show(n: I64) -> I64 begin\n    let o: Option<I64> = mk_some(n);\n    let r: Result<I64, I64> = mk_ok(n);\n    let e: Result<I64, I64> = mk_err(n);\n{PRINT_THREE}end\n{}",
+        edge_main("show")
+    );
+    assert_eq!(run_lines("df9_generic", &[], &source), edge_lines());
+}
+
+#[test]
+fn df9_struct_fields_keep_all_64_bits() {
+    let source = format!(
+        "struct Holder begin\n    o: Option<I64>;\n    r: Result<I64, I64>;\n    e: Result<I64, I64>;\nend\nfunction show(n: I64) -> I64 begin\n    let h: Holder = Holder(Some(n), Ok(n), Err(n));\n    let o: Option<I64> = h.o;\n    let r: Result<I64, I64> = h.r;\n    let e: Result<I64, I64> = h.e;\n{PRINT_THREE}end\n{}",
+        edge_main("show")
+    );
+    assert_eq!(run_lines("df9_field", &[], &source), edge_lines());
+}
+
+#[test]
+fn df9_none_is_matched_as_none() {
+    let source = format!(
+        "function none() -> Option<I64> begin\n    return None;\nend\n{}",
+        main_fn("    let o: Option<I64> = none();\n    match o begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 7; end\n    end\n    return 0;")
+    );
+    assert_eq!(run_lines("df9_none", &[], &source), ["7"]);
+}
+
+/// 10^6 iterations; per-iteration stack allocation would overflow the stack.
+#[test]
+fn df9_one_million_iteration_loop_does_not_grow_the_stack() {
+    let source = format!(
+        "{MAKERS}{}",
+        main_fn("    let base: I64 = 4611686018427387904;\n    let i: I64 = 0;\n    let good: I64 = 0;\n    while i < 1000000 begin\n        let want: I64 = base + i;\n        let o: Option<I64> = mk_some(want);\n        let r: Result<I64, I64> = mk_ok(want);\n        let e: Result<I64, I64> = mk_err(want);\n        match o begin\n            Some(a) => begin if a == want begin good = good + 1; end end,\n            None => begin good = 0; end\n        end\n        match r begin\n            Ok(b) => begin if b == want begin good = good + 1; end end,\n            Err(x) => begin good = 0; end\n        end\n        match e begin\n            Ok(b) => begin good = 0; end,\n            Err(x) => begin if x == want begin good = good + 1; end end\n        end\n        i = i + 1;\n    end\n    PAPAR good;\n    return 0;")
+    );
+    assert_eq!(run_lines("df9_loop", &[], &source), ["3000000"]);
+}
+
+/// The `define` lines of the three makers for `ty` on `target`.
+fn maker_signatures(target: &str, ty: &str) -> Vec<String> {
+    let dir = scratch(&format!("df9_abi_{target}_{ty}"));
+    let path = dir.join("main.ldx");
+    let source = format!("{}{}", MAKERS.replace("I64", ty), main_fn("    return 0;"));
+    fs::write(&path, source).expect("write source");
+    let artifact = dir.join("out.o");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .args(["compile", "--emit-ir", "--target", target, "-o"])
+        .arg(&artifact)
+        .arg(&path)
+        .output()
+        .expect("compile");
+    assert!(output.status.success(), "{}", render(&output));
+    let ir_path = artifact.with_extension("ll");
+    let ir = fs::read_to_string(ir_path).expect("read IR");
+    if target == "freestanding" {
+        let nm = Command::new("nm")
+            .arg("-u")
+            .arg(&artifact)
+            .output()
+            .expect("run nm");
+        assert!(nm.status.success());
+        assert_eq!(String::from_utf8_lossy(&nm.stdout).trim(), "");
+    }
+    let _ = fs::remove_dir_all(&dir);
+    let lines: Vec<String> = ir
+        .lines()
+        .filter(|line| {
+            ["@mk_some(", "@mk_ok(", "@mk_err("]
+                .iter()
+                .any(|f| line.starts_with("define ") && line.contains(f))
+        })
+        .map(str::to_string)
+        .collect();
+    assert_eq!(lines.len(), 3, "{ir}");
+    lines
+}
+
+#[test]
+fn df9_wasm_uses_the_generic_tagged_abi_like_u64() {
+    assert_eq!(
+        maker_signatures("wasm", "I64"),
+        maker_signatures("wasm", "U64")
+    );
+}
+
+#[test]
+fn df9_freestanding_uses_the_generic_tagged_abi_like_u64() {
+    assert_eq!(
+        maker_signatures("freestanding", "I64"),
+        maker_signatures("freestanding", "U64")
+    );
+}
+
+#[test]
+fn df9_no_conversion_between_i64_and_option_or_result() {
+    const TAKE: &str = "function take(n: I64) -> I64 begin\n    return n;\nend\n";
+    let mut failures = Vec::new();
+    for (ty, ctor) in [("Option<I64>", "Some(4)"), ("Result<I64, I64>", "Ok(4)")] {
+        let from = format!("    let w: {ty} = {ctor};\n");
+        let cases = [
+            (
+                "let_to",
+                main_fn(&format!("{from}    let n: I64 = w;\n    return n;")),
+            ),
+            (
+                "let_from",
+                main_fn(&format!(
+                    "    let n: I64 = 4;\n    let w: {ty} = n;\n    return 0;"
+                )),
+            ),
+            (
+                "assign_to",
+                main_fn(&format!(
+                    "{from}    let n: I64 = 0;\n    n = w;\n    return n;"
+                )),
+            ),
+            (
+                "assign_from",
+                main_fn(&format!("{from}    w = 4;\n    return 0;")),
+            ),
+            ("return_to", main_fn(&format!("{from}    return w;"))),
+            (
+                "return_from",
+                format!(
+                    "function f() -> {ty} begin\n    return 4;\nend\n{}",
+                    main_fn("    return 0;")
+                ),
+            ),
+            (
+                "arg_to",
+                format!("{TAKE}{}", main_fn(&format!("{from}    return take(w);"))),
+            ),
+            (
+                "arg_from",
+                format!(
+                    "function f(w: {ty}) -> I64 begin\n    return 0;\nend\n{}",
+                    main_fn("    return f(4);")
+                ),
+            ),
+            ("arithmetic", main_fn(&format!("{from}    return w + 1;"))),
+            ("as_to", main_fn(&format!("{from}    return w as I64;"))),
+            (
+                "as_from",
+                main_fn(&format!(
+                    "    let n: I64 = 4;\n    let w: {ty} = n as {ty};\n    return 0;"
+                )),
+            ),
+        ];
+        for (name, source) in cases {
+            let (ok, out) = check(&format!("df9_conv_{name}"), &source);
+            let coded = out.contains("code: TypeMismatch") && !out.contains("InvalidCast");
+            if ok || !coded {
+                failures.push(format!("{ty} {name}: success={ok}\n{out}"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// 0b. OD-LEX-BC-DF9-01: inferred payload types ------------------------------------
+
+/// (type, value, `1 + z` operand, its sum) at both limits of each type.
+const LIMITS: [(&str, &str, &str, &str); 8] = [
+    ("U8", "0", "0", "1"),
+    ("U8", "255", "254", "255"),
+    ("I8", "-128", "-128", "-127"),
+    ("I8", "127", "126", "127"),
+    ("U64", "0u64", "0u64", "1"),
+    (
+        "U64",
+        "18446744073709551615u64",
+        "18446744073709551614u64",
+        "18446744073709551615",
+    ),
+    (
+        "I64",
+        "-9223372036854775808",
+        "-9223372036854775808",
+        "-9223372036854775807",
+    ),
+    (
+        "I64",
+        "9223372036854775807",
+        "9223372036854775806",
+        "9223372036854775807",
+    ),
+];
+
+/// `function name()` printing every payload form for one limit.
+fn payload_forms(
+    name: &str,
+    ty: &str,
+    value: &str,
+    operand: &str,
+    annotated: bool,
+) -> (String, usize) {
+    // (payload type, payload expression)
+    let forms = [
+        (ty.to_string(), "x[0]"),
+        (ty.to_string(), "a[1]"),
+        (ty.to_string(), "1 + z"),
+        (ty.to_string(), "q.p.x"),
+        (format!("[{ty}; 2]"), "a"),
+        ("Pt".to_string(), "Pt(y)"),
+        ("Unit".to_string(), "u()"),
+    ];
+    let mut body = format!(
+        "    let y: {ty} = {value};\n    let z: {ty} = {operand};\n    let x: [{ty}; 1] = [y];\n    let a = [y, y];\n    let q: Q = Q(Pt(y));\n"
+    );
+    for (i, (payload, expr)) in forms.iter().enumerate() {
+        let note = if annotated {
+            format!(": Option<{payload}>")
+        } else {
+            String::new()
+        };
+        let print = match payload.as_str() {
+            "Pt" => format!("PAPAR v{i}.x;"),
+            "Unit" => "PAPAR 5;".to_string(),
+            _ if payload.starts_with('[') => format!("PAPAR v{i}[1];"),
+            _ => format!("PAPAR v{i};"),
+        };
+        body.push_str(&format!(
+            "    let o{i}{note} = Some({expr});\n    match o{i} begin\n        Some(v{i}) => begin {print} end,\n        None => begin PAPAR 111; end\n    end\n"
+        ));
+    }
+    body.push_str("    match Some(x[0]) begin\n        Some(d) => begin PAPAR d; end,\n        None => begin PAPAR 111; end\n    end\n");
+    for (ctor, result) in [
+        ("Ok", format!("Result<{ty}, I64>")),
+        ("Err", format!("Result<I64, {ty}>")),
+    ] {
+        // Unannotated `Ok`/`Err` infers the other side as `I64` only.
+        let note = if annotated || ty != "I64" {
+            format!(": {result}")
+        } else {
+            String::new()
+        };
+        body.push_str(&format!(
+            "    let r{ctor}{note} = {ctor}(x[0]);\n    match r{ctor} begin\n        Ok(k{ctor}) => begin PAPAR k{ctor}; end,\n        Err(m{ctor}) => begin PAPAR m{ctor}; end\n    end\n"
+        ));
+    }
+    let source = format!("public function {name}() -> I64 begin\n{body}    return 0;\nend\n");
+    (source, forms.len())
+}
+
+const PAYLOAD_DECLS: &str = "public struct Pt begin\n    x: TY;\nend\npublic struct Q begin\n    p: Pt;\nend\nfunction u() begin\n    let n: I64 = 0;\nend\n";
+
+#[test]
+fn df9_inferred_payloads_match_their_annotated_form_in_root_and_module() {
+    for (n, (ty, value, operand, sum)) in LIMITS.iter().enumerate() {
+        let shown = value.trim_end_matches("u64");
+        let expected = [
+            shown, shown, sum, shown, shown, shown, "5", shown, shown, shown,
+        ];
+        let decls = PAYLOAD_DECLS.replace("TY", ty);
+        for annotated in [true, false] {
+            let (show, _) = payload_forms("show", ty, value, operand, annotated);
+            let root = format!("{decls}{show}{}", main_fn("    return show();"));
+            let name = format!("df9_infer_{n}_{annotated}");
+            assert_eq!(run_lines(&name, &[], &root), expected, "{name} root");
+            let lib = format!("{decls}{show}");
+            let call = format!("import lib;\n{}", main_fn("    return lib.show();"));
+            assert_eq!(
+                run_lines(&name, &[("lib.ldx", &lib)], &call),
+                expected,
+                "{name} module"
+            );
+        }
+    }
+}
+
+#[test]
+fn df9_builtin_calls_and_generic_calls_keep_their_payload_type() {
+    let source = format!(
+        "function id<T>(v: T) -> T begin\n    return v;\nend\n{}",
+        main_fn("    let t: STR[8] = \"abc\";\n    let x: [U8; 1] = [200];\n    let a: I8 = 5;\n    match Some(text_eq(t, t)) begin\n        Some(b) => begin PAPAR b; end,\n        None => begin PAPAR 111; end\n    end\n    match Some(text_len(t)) begin\n        Some(n) => begin PAPAR n; end,\n        None => begin PAPAR 111; end\n    end\n    match Some(-1 + a) begin\n        Some(m) => begin PAPAR m; end,\n        None => begin PAPAR 111; end\n    end\n    let g: U8 = id(x[0]);\n    PAPAR g;\n    let m = [1, x[0]];\n    match Some(m[0]) begin\n        Some(e) => begin PAPAR e; end,\n        None => begin PAPAR 111; end\n    end\n    return 0;")
+    );
+    assert_eq!(
+        run_lines("df9_builtin_payload", &[], &source),
+        ["1", "3", "4", "200", "1"]
+    );
+}
+
+#[test]
+fn df9_unannotated_ok_err_and_unknown_payloads_are_not_inferred() {
+    const U: &str = "function u() begin\n    let n: I64 = 0;\nend\n";
+    let lib =
+        |body: &str| format!("{U}public function f() -> I64 begin\n{body}\n    return 0;\nend\n");
+    for (name, body) in [
+        ("ok_unit", "    let r = Ok(u());"),
+        ("err_unit", "    let r = Err(u());"),
+        ("ok_u8", "    let x: [U8; 1] = [1];\n    let r = Ok(x[0]);"),
+        ("some_string", "    let o = Some(\"abc\");"),
+    ] {
+        let root = format!("{U}{}", main_fn(&format!("{body}\n    return 0;")));
+        let out = assert_rejected(name, &root, "GenericTypeNotInferred");
+        assert!(!out.contains("TypeMismatch"), "{name}\n{out}");
+        // A module keeps today's leniency for a known `Ok`/`Err` payload.
+        if name.starts_with("ok_u") || name == "err_unit" {
+            continue;
+        }
+        let dir = scratch(&format!("df9_module_{name}"));
+        fs::write(dir.join("lib.ldx"), lib(body)).expect("write module");
+        let path = dir.join("main.ldx");
+        let source = format!("import lib;\n{}", main_fn("    return lib.f();"));
+        fs::write(&path, source).expect("write source");
+        let out = render(&logicodex(&["check"], &path));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(
+            out.contains("code: GenericTypeNotInferred"),
+            "{name} module\n{out}"
+        );
+    }
+    for (name, ty) in [("ok_unit_typed", "Unit"), ("ok_u8_typed", "U8")] {
+        let payload = if ty == "Unit" { "u()" } else { "7" };
+        let source = format!(
+            "{U}{}",
+            main_fn(&format!(
+                "    let r: Result<{ty}, I64> = Ok({payload});\n    return 0;"
+            ))
+        );
+        assert_ok(name, &source);
+    }
 }
 
 fn main_fn(body: &str) -> String {
@@ -282,14 +835,10 @@ fn builtin_enums_cannot_be_redeclared() {
     assert!(!ok, "enum Result must be rejected\n{out}");
 }
 
-// 11. Scalar ABI forms keep their coercion; other instances never coerce ------------------------------
+// 11. Other instances never coerce (`I64` forms: see the DF-9 section) ------------
 
 #[test]
-fn scalar_forms_coerce_but_other_instances_do_not() {
-    assert_ok(
-        "scalar_coerces",
-        &main_fn("    let o: Option<I64> = Some(4);\n    let n: I64 = o;\n    return n;"),
-    );
+fn bool_option_does_not_coerce() {
     assert_rejected(
         "bool_option_no_coerce",
         &main_fn("    let o: Option<Bool> = Some(true);\n    let n: I64 = o;\n    return n;"),

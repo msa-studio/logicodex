@@ -421,8 +421,8 @@ impl TypeRegistry {
                 // Sprint 2.5: Enum layout not yet implemented
                 panic!("TypeRegistry::get_size for Enum not yet implemented (Sprint 2.5)")
             }
-            TypeKind::Result { .. } => 8, // transitional scalar ABI for Result<I64, I64>
-            TypeKind::Option { .. } => 8, // transitional scalar ABI for Option<I64>
+            TypeKind::Result { .. } => 8, // placeholder: monomorphized to a struct
+            TypeKind::Option { .. } => 8, // placeholder: monomorphized to a struct
             TypeKind::Array { .. } => self.try_get_size(id).unwrap_or_else(|error| {
                 // Infallible legacy accessor; compile paths use `try_get_size`.
                 panic!("BUG: {error}; use try_get_size for fallible sizing")
@@ -481,8 +481,8 @@ impl TypeRegistry {
                 // Sprint 2.5: Enum layout not yet implemented
                 panic!("TypeRegistry::get_align for Enum not yet implemented (Sprint 2.5)")
             }
-            TypeKind::Result { .. } => 8, // transitional scalar ABI alignment
-            TypeKind::Option { .. } => 8, // transitional scalar ABI alignment
+            TypeKind::Result { .. } => 8,
+            TypeKind::Option { .. } => 8,
             TypeKind::Array { element, .. } => self.get_align(*element),
             TypeKind::OwnedText { .. } => OWNED_TEXT_ALIGN,
             TypeKind::Function(_) => 8,

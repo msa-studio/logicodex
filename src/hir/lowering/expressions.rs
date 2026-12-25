@@ -678,27 +678,6 @@ pub(in crate::hir) fn retype_to_expected(
                 expr.ty = TypeRef { id: expected };
             }
         }
-        (HirExprKind::OptionSome { value }, TypeKind::Option { some }) => {
-            let some = *some;
-            retype_to_expected(registry, value, some);
-            if value.ty.id == some {
-                expr.ty = TypeRef { id: expected };
-            }
-        }
-        (HirExprKind::ResultOk { value }, TypeKind::Result { ok, .. }) => {
-            let ok = *ok;
-            retype_to_expected(registry, value, ok);
-            if value.ty.id == ok {
-                expr.ty = TypeRef { id: expected };
-            }
-        }
-        (HirExprKind::ResultErr { value }, TypeKind::Result { err, .. }) => {
-            let err = *err;
-            retype_to_expected(registry, value, err);
-            if value.ty.id == err {
-                expr.ty = TypeRef { id: expected };
-            }
-        }
         _ => {}
     }
 }

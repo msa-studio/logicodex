@@ -205,6 +205,23 @@ impl SemanticContext {
             return;
         }
 
+        // DF-9: a conversion to or from `I64` is a type mismatch.
+        let (from, to) = (source.ty.id, target.id);
+        if (self.is_builtin_instance(from) && self.is_i64_type(to))
+            || (self.is_i64_type(from) && self.is_builtin_instance(to))
+        {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.binding_type_mismatch",
+                &[
+                    ("expected", self.type_label(to)),
+                    ("actual", self.type_label(from)),
+                ],
+            );
+            return;
+        }
+
         self.push_error(
             DiagnosticCode::InvalidCast,
             span,
@@ -222,15 +239,18 @@ impl SemanticContext {
             // NU-3: integer -> float rounds, float -> integer saturates (NaN -> 0),
             // float -> float converts between binary32 and binary64.
             || (self.is_numeric_type(source) && self.is_numeric_type(target))
-            || self.is_transitional_scalar_abi_cast(source, target)
     }
 
-    fn is_transitional_scalar_abi_cast(
-        &self,
-        source: crate::types::TypeId,
-        target: crate::types::TypeId,
-    ) -> bool {
-        self.is_option_result_i64_scalar_abi(source) && self.is_i64_type(target)
+    /// An `Option`/`Result` instance: source text cannot spell its struct name.
+    fn is_builtin_instance(&self, id: crate::types::TypeId) -> bool {
+        let crate::types::TypeKind::Struct(layout_id) = self.types.resolve(id) else {
+            return false;
+        };
+        self.types
+            .get_struct_layout(*layout_id)
+            .is_some_and(|layout| {
+                layout.name.starts_with("Option<") || layout.name.starts_with("Result<")
+            })
     }
 
     pub(super) fn check_field_access(&mut self, base: &HirExpr, field_name: &str, span: Span) {
@@ -374,26 +394,6 @@ impl SemanticContext {
         self.types.is_equivalent(expected, actual)
             || self.is_unknown_type(expected)
             || self.is_unknown_type(actual)
-            || self.is_transitional_scalar_abi_compatible(expected, actual)
-    }
-
-    fn is_transitional_scalar_abi_compatible(
-        &self,
-        expected: crate::types::TypeId,
-        actual: crate::types::TypeId,
-    ) -> bool {
-        (self.is_option_result_i64_scalar_abi(expected) && self.is_i64_type(actual))
-            || (self.is_option_result_i64_scalar_abi(actual) && self.is_i64_type(expected))
-    }
-
-    pub(super) fn is_option_result_i64_scalar_abi(&self, id: crate::types::TypeId) -> bool {
-        match self.types.resolve(id) {
-            crate::types::TypeKind::Option { some } => self.is_i64_type(*some),
-            crate::types::TypeKind::Result { ok, err } => {
-                self.is_i64_type(*ok) && self.is_i64_type(*err)
-            }
-            _ => false,
-        }
     }
 
     fn is_i64_type(&self, id: crate::types::TypeId) -> bool {
@@ -424,7 +424,7 @@ impl SemanticContext {
             | TypeKind::Function(_)
             | TypeKind::Never
             | TypeKind::Unknown => true,
-            _ => self.is_integer_type(id) || self.is_option_result_i64_scalar_abi(id),
+            _ => self.is_integer_type(id),
         }
     }
 

@@ -1,10 +1,9 @@
 # Result / Option Foundation
 
-Status: minimum foundation PROVEN. The compiler now supports the typed
-`Result<I64, I64>` and `Option<I64>` slice end to end, and `core.option` /
-`core.result` ship as Stage 1 contract-backed stdlib modules. Generic
-`Result<T, E>` / `Option<T>`, helper combinators, and the richer diagnostic
-intelligence layer remain deferred (see "Out of Scope" and the LDX-DIP note
+Status: minimum foundation PROVEN. The compiler supports generic
+`Result<T, E>` and `Option<T>`, and `core.option` / `core.result` ship as Stage 1
+contract-backed stdlib modules for the `I64` slice. Helper combinators and the
+richer diagnostic intelligence layer remain deferred (see the LDX-DIP note
 below).
 
 This document defines the compiler and stdlib foundation required before
@@ -26,35 +25,22 @@ The following is implemented and proven by live (non-ignored) e2e tests in
 - LLVM module verification passes and compiled programs run with the expected
   stdout.
 
-### Transitional scalar encoding (compiler-foundation ABI)
+### Representation
 
-The proven slice uses a single `i64` with a low-bit discriminant, NOT a final
-tagged-union layout. This is a documented compiler-foundation step, not final
-`Result<T, E>` / `Option<T>` semantics:
+Since DF-9 (`OD-LEX-BC-DF9-01`), every `Option<T>` and `Result<T, E>`,
+including `Option<I64>` and `Result<I64, I64>`, is a compiler-provided generic
+enum instance: a tag plus one payload slot per variant. There is no scalar
+encoding.
 
-- `Ok(v)` and `Some(v)` lower to `(v << 1) | 1` (low bit tag = 1).
-- `Err(e)` lowers to `e << 1` (low bit tag = 0).
-- `None` lowers to `0`.
-- `match` lowers to an if-chain (`lower_match_to_if`): tag = `value & 1`,
-  payload = `value >> 1`, and the bound payload is typed `i64`.
-
-Honest limitations of this encoding:
-
-- **DF-9, known defect.** The payload is effectively 63-bit because of the
-  shift. Values from -2^62 to 2^62 - 1 round-trip. Values outside that range,
-  for example 2^62, `I64` `MAX` and `I64` `MIN`, come back changed, with no
-  diagnostic. This affects `Option<I64>` and `Result<I64, I64>` only.
-- `Option<I64>` and `Result<I64, I64>` are also accepted where `I64` is
-  expected, and the reverse, without a diagnostic.
-- The fix is planned for LEX-BC after module completeness (FUT-26 with FUT-27,
-  `OD-LEX-BC-02` section 5). Until then, do not publish a library function
-  that returns a full-range `I64` in these types.
-- `match` is currently lowered to an if-chain, so there is no exhaustiveness
-  checking yet.
-- The semantic type identity (`TypeKind::Result { ok, err }` /
-  `TypeKind::Option { some }`) is preserved in the type registry so future
-  diagnostics and the real layout can recover the original meaning even though
-  the ABI is currently scalar.
+- The payload keeps all 64 bits.
+- Nothing converts between `Option`/`Result` and `I64`, implicitly or with
+  `as`; both are `TypeMismatch`.
+- `match` on an instance is exhaustive over its variants when every variant
+  has an arm.
+- A payload type must be known. In the root file, `Ok`/`Err` without an
+  annotation is accepted only over an `I64` payload (the other side is then
+  `I64`); an imported module infers the other side as `I64` for any payload.
+  A payload of unknown type is `hir.generic_type_not_inferred`.
 
 ## Why This Exists
 
@@ -179,11 +165,6 @@ Current compiler-foundation tests validate compile success, stderr cleanliness,
 and stdout behaviour. Process exit-code normalization is tracked separately
 because generated executables can currently emit correct output while returning
 a nonzero process status.
-
-Result<I64, I64> return payload foundation is allowed as an intermediate
-compiler step: `Ok(x)` and `Err(x)` may lower to the `i64` payload while full
-tagged layout and match destructuring remain pending. This must not be presented
-as complete `Result<T, E>` semantics.
 
 ### Debuggability and smart-compiler constraints
 

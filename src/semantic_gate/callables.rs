@@ -212,8 +212,6 @@ impl SemanticContext {
     pub(super) fn check_channel_send_value(&mut self, value: &HirExpr) {
         let expected = self.types.primitive(crate::types::PrimitiveType::I64);
         let actual = self.value_type_against(expected, value);
-        // Exactly `I64`: the transitional `Option`/`Result` scalar-ABI
-        // compatibility of ordinary bindings does not apply to a channel send.
         if !(self.types.is_equivalent(expected, actual) || self.is_unknown_type(actual)) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
@@ -240,14 +238,14 @@ impl SemanticContext {
     }
 
     /// BND-1 scalar set: integers, `Bool`, `F32`, `F64` (a channel handle is an
-    /// `I64`), `Option<I64>` and `Result<I64, I64>`.
+    /// `I64`).
     fn is_boundary_scalar(&self, id: crate::types::TypeId) -> bool {
         use crate::types::PrimitiveType as P;
         match self.types.resolve(id) {
             crate::types::TypeKind::Primitive(primitive) => {
                 !matches!(primitive, P::String | P::Unit)
             }
-            _ => self.is_option_result_i64_scalar_abi(id),
+            _ => false,
         }
     }
 

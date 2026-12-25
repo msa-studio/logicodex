@@ -960,6 +960,10 @@ repeated arm was found.
 | `tests/actor_boundary.rs`, `Spawn` acceptance cases | `Option<I64>`/`Result<I64, I64>` as an actor argument, allowed only as scalars | rejected, with the actor-boundary diagnostic `Option<U64>` gets today (`OD-LEX-BC-RFC-R1` section 4) |
 | `tests/compiler_result_option_foundation.rs`, `option_return_none` | `print` of `Option<I64>` | rejected (`OD-LEX-HF4-01` kept it only until DF-9) |
 | `tests/lex_hf4_print_equality.rs`, `scalar_abi` case | `print` of `Option`/`Result` | rejected |
+| Root `let r = Ok(u());` or `Err(u())` | payload type unknown to monomorphization | `hir.generic_type_not_inferred`; write `let r: Result<Unit, I64> = Ok(u());` (`OD-LEX-BC-DF9-01` section 3) |
+| Root `let r = Ok(x[0]);` or `Err(x[0])`, `x: [U8; 1]` | same | `hir.generic_type_not_inferred`; write `let r: Result<U8, I64> = Ok(x[0]);` |
+| `tests/lex_hf1_storage_unsigned.rs`, `unit_argument_and_enum_payload_stay_inside_their_slot` | `let r = Ok(u());` | annotated; expected result unchanged |
+| Unannotated `Some`/`Ok`/`Err` over a payload with no type, for example `Some("abc")` | scalar fallback | `hir.generic_type_not_inferred` (`OD-LEX-BC-DF9-01` section 4) |
 
 `lib/core/option.ldx` and `lib/core/result.ldx` use only `match`; their source
 should not change, but they need P0-2 monomorphization to keep working. Fixtures
@@ -1135,7 +1139,7 @@ cases are new; the files and tools exist.
 
 | Open defect | Card | Closing test |
 |---|---|---|
-| DF-4 generic enums over user types | P0-3 | `tests/generics_core.rs`: `Option` and `Result` over a user struct and a user enum compile, run and return the stored payload |
+| DF-4 generic enums over user types | P0-3 | `Option` over a user struct declared in the same file now works; remaining work is `Result`/`Option` coverage for user enums and imported or cross-module user types, plus the P0-3 tagged-layout/exhaustiveness closure test |
 | DF-6 non-exhaustive `match` accepted | P0-3 | `tests/lex_hf5_match_once.rs`: a missing variant, an integer match without `_`, an arm after `_` and a repeated arm are each rejected |
 | `match zz` wildcard-only accepts an undefined `zz` | P0-3 | same file: `match zz begin _ => ... end` is rejected; a defined value is still evaluated once |
 | HIR pre-pass sizes of 8 bytes per field (`OD-LEX-HF7-01` section 4) | P0-3 | `tests/lex_hf7_struct_copies.rs`: sizes of nested and array fields equal `LayoutEngine` |
