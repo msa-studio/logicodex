@@ -6,6 +6,7 @@ Recorded: 2026-11-27
 Amended: 2026-12-01 (Addendum 01, [`master-roadmap-addendum-01.md`](master-roadmap-addendum-01.md))
 Amended: 2026-12-17 (Addendum 02, LEX-BC placement, [`master-roadmap-addendum-02.md`](master-roadmap-addendum-02.md))
 Amended: 2026-12-19 (Addendum 03, Stage H Enterprise Engineering placement, [`master-roadmap-addendum-03.md`](master-roadmap-addendum-03.md))
+Amended: 2026-12-25 (Addendum 04, compiler queries placement, [`master-roadmap-addendum-04.md`](master-roadmap-addendum-04.md))
 Baseline: `origin/main` at `1c51c2c` (merge of PR #117, CPB-2S and Stage A closed)
 Scope: Logicodex Community compiler, standard library, tooling and runtime profiles (Stages A–G); Stage H Enterprise Engineering placement (Addendum 03)
 
@@ -70,7 +71,7 @@ section only orients readers.
   implementation are authorized only through a separate bounded PR
   (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2
   remains open until CPB-2L closes.
-- **Inter-stage placement:** MOD-BC is closed (`docs/governance/stage-bc-modularization-closure.json`). LEX-BC and NCL-BC are placed after MOD-BC and before Stage C in section 6.1; neither is authorized.
+- **Inter-stage placement:** MOD-BC is closed (`docs/governance/stage-bc-modularization-closure.json`). LEX-BC and NCL-BC are placed after MOD-BC and before Stage C in section 6.1; LEX-BC is active in stages under `current-authority.md`; NCL-BC is not authorized.
 - **Stage B design input:** `rfc-f64-typed-input-foundation.md` records an
   owner-approved F64 typed-input design contract with implementation
   authorization pending. It authorizes no implementation.
@@ -216,7 +217,7 @@ These milestones keep the Alpha 2 version convention (`0.x.y-alpha.n`). They clo
 | Order | Milestone | Status |
 |---|---|---|
 | 1 | MOD-BC: compiler modularization | Closed (`docs/governance/stage-bc-modularization-closure.json`) |
-| 2 | LEX-BC: language expressiveness | Placed (`OD-LEX-BC-01`); not authorized |
+| 2 | LEX-BC: language expressiveness | Active in stages (`OD-LEX-BC-RFC-APPROVAL-01`); see `current-authority.md` |
 | 3 | NCL-BC: native core library qualification | Placed (`OD-LEX-BC-01`); not authorized |
 
 **LEX-BC — Language Expressiveness**
@@ -242,6 +243,14 @@ These milestones keep the Alpha 2 version convention (`0.x.y-alpha.n`). They clo
 - **Entry gate:** LEX-BC closed. NCL-BC RFC approved with library inventory, API stability policy and profile availability.
 - **Exit proof:** the qualified libraries pass contract tests through the normal import path on every declared profile, with no external C implementation standing in for a library function.
 - **Non-goals:** external C ecosystem (Stage C); heap collections unless separately approved by an allocator-policy RFC.
+
+- **Priority:** small, reusable libraries chosen from real workloads (numbers, text and bytes, sort and search, bounded collections), without hidden copies or allocations. A production API is frozen only after a workload has used it.
+
+**Compiler queries (planning window, not a milestone)**
+
+- **Goal:** people and tools can ask the compiler which diagnostics, modules, functions and features it really supports.
+- **Placement:** a read-only review after LEX-BC closes, beside preparation of the NCL-BC RFC. Each slice needs its own owner approval. This work is not an entry condition for NCL-BC or Stage C.
+- **Rules:** `OD-TOOL-QUERY-01` section 3. Queries are read-only and optional, and reuse compiler facts. They add no second grammar, catalogue or Meaning Authority.
 
 ### Stage C — C Ecosystem Integration → **Beta**
 
@@ -272,6 +281,7 @@ These milestones keep the Alpha 2 version convention (`0.x.y-alpha.n`). They clo
   - **Tooling moved forward from Stage D:** LSP foundation (bilingual
     diagnostics, go-to-definition, hover types) and DWARF line-table debug
     information sufficient for source-level breakpoints in a native debugger.
+    The LSP foundation uses the compiler's own diagnostic and module facts and does not rebuild them.
   - **Community foundation:** public RFC process, `CONTRIBUTING.md`, code of
     conduct and a contributor ladder, published with the Beta.
   - **V3 policy model** for FFI policy decisions (section 7).
@@ -307,6 +317,7 @@ Sub-milestones close independently, in this order unless an RFC reorders them:
   is optional there and never a Beta gate.
 - **D6** `ldx-fmt` and LSP completion and rename (the LSP foundation moved to
   Stage C).
+- Change-impact analysis and suggested corrections may be considered with D6 if earlier compiler queries have proved useful. They are not D6 exit conditions.
 - **Cross-milestone transfer note:** selected D2 to D5 obligations may transfer to LEX-BC only through the crosswalk in the approved LEX-BC RFC. Until that RFC is approved, D1 to D6 scope is unchanged. A transferred obligation is qualified once, in its owning milestone, and recorded as satisfied by that evidence.
 - Across D: LIM-1 — formal semantics, numeric semantics, ABI and data layout
   contracts, undefined-behavior boundaries. P0 scope: generics, traits and
@@ -535,6 +546,7 @@ LEX-BC and NCL-BC deliverables are qualified at their own closure and count as a
 20. NCL-BC (native core library qualification) follows LEX-BC and precedes Stage C. Small native libraries written during LEX-BC are reference workloads, not frozen production APIs.
 21. Confirmed correctness defects in closed stages are repaired through bounded owner-authorized fixes with targeted revalidation. Stage B stays closed, and its general audit is not reopened.
 22. Stage H is repositioned as Enterprise Engineering — Backend Independence and Measurement Infrastructure (owner directive `OD-STAGE-H-ENTERPRISE-01`, 2026-12-19). It retains LIM-3, LIM-4 and LLVM as the optimized production backend, and adds the LDX Measurement & Evidence Layer (MEL), limited to measurement and evidence generation. Placement only: implementation, architecture selection, procurement and qualification remain deferred to Stage H authorization; licensing, edition and commercial model are reserved for a separate owner decision.
+23. Read-only compiler queries are placed in a planning window after LEX-BC (`OD-TOOL-QUERY-01`, 2026-12-25). Placement only: no stage, gate or implementation is authorized.
 
 ### 10.1 Considered and not adopted as stated
 
@@ -555,6 +567,8 @@ References to "section 4 layers" below mean the V1–V6 layers in section 7.1.
 | Traits as mandatory P0 | Not adopted as stated | Trigger-gated P1 |
 | Capturing closures and allocator interfaces in LEX-BC | Deferred | Escape and lifetime problems; FUT-04 |
 | Moving all Stage D features before Stage C | Not adopted | Unbounded scope; Beta delay |
+| Automatic source rewriting or repair by the compiler | Deferred | A suggestion is not proof of correctness; the user must validate the change |
+| A separate dialect, grammar or feature catalogue for tools | Not adopted | It would compete with the dictionary and `semantic_gate` |
 
 ## 11. Change control
 

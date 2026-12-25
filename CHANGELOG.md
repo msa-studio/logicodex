@@ -7,6 +7,8 @@
 
 ### Documentation
 
+- Owner decision `OD-TOOL-QUERY-01` places read-only compiler queries in a planning window after LEX-BC; no stage, gate or implementation is authorized.
+
 - LEX-BC RFC drafted for owner review (`docs/architecture/rfc-lex-bc.md`), with the LEX-00 inventory and `OD-LEX-BC-03` under `docs/governance/`. Proposed only: it is not approved, LEX-BC is not active and no implementation is authorized.
 
 ### Breaking changes
