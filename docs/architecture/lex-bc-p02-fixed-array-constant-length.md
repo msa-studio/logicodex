@@ -55,38 +55,54 @@ so the type registry, semantic checks and codegen see only a `usize`.
 
 ## One evaluator
 
-The RFC gives constant evaluation to `semantic_gate`, but lowering needs the
-value to intern the array type.
+The RFC sentence that constant lengths are “evaluated by `semantic_gate`” needs an
+owner amendment. Lowering already owns HIR construction, while `semantic_gate`
+depends on HIR; making lowering call `semantic_gate` would create a module cycle.
 
-- **Evaluator (proposed, new):** `SemanticContext::evaluate_array_length` in
-  `src/semantic_gate/constants.rs`. An associated function: it takes the type
-  registry, the lowered `const` items and the named constant's `SymbolId`, and
-  returns `Result<u32, Vec<Diagnostic>>`, including the integer-type and range
-  checks above. It does its arithmetic only through the module's existing
-  `evaluate_constant`; no constant arithmetic is written anywhere else.
-- **Caller (only one):** `LoweringContext::lower_type` in
-  `src/hir/lowering/module.rs`, in the `TypeAst::ArrayNamed` arm.
+There will still be **one evaluator**:
 
-`fold_constants` is unchanged. Lowering does not fold, negate or range-check
-anything itself. This adds the first call from `src/hir/` into `semantic_gate`;
-it goes through the public `SemanticContext` type, so the sealed child modules
-stay private.
+- **Evaluator:** `hir::const_eval::evaluate_constant` in the new
+  `src/hir/const_eval.rs`. It performs declaration ordering, dependency-cycle
+  detection, arithmetic, integer-type checks and the `1..=4294967295` range
+  check. It returns either the evaluated integer value or a typed error carrying
+  its source span; it creates no diagnostics.
+- **Ordinary-constant caller:** `src/semantic_gate/constants.rs` calls that
+  function and remains the only layer that converts typed errors into user
+  diagnostics for ordinary constant uses.
+- **Array-length caller:** `LoweringContext::lower_type` in
+  `src/hir/lowering/module.rs`, in the `TypeAst::ArrayNamed` arm, calls the same
+  `hir::const_eval::evaluate_constant` function to obtain the value for type
+  interning. It converts a typed error into the one diagnostic for a constant
+  used only as an array length; the later semantic-gate pass recognizes that
+  the length has already been evaluated and does not report it again.
 
-Two consequences for the card: `const` items must be lowered in a pre-pass ahead
-of struct fields and signatures, and graph lowering must keep the constants of
-earlier modules available, because a length may name one.
+No lowering-to-`semantic_gate` dependency is added. `fold_constants` is replaced
+or adapted to delegate to the HIR evaluator rather than becoming a second
+implementation. Lowering does not fold, negate or range-check anything itself.
+`const` items must be lowered in a pre-pass ahead of struct fields and
+signatures, and graph lowering must keep earlier modules' constants available
+when a length names one.
+
+## Known existing finding
+
+`[I64; 4294967296]` is currently accepted and codegen truncates the length to
+32 bits through `len as u32` in `src/codegen/aggregates.rs` and
+`src/codegen/types.rs`. The named-constant design must reject values above
+`u32::MAX`; correcting the existing literal/codegen defect is a separate
+follow-up and is not implemented in P0-2.
 
 ## Failures
 
 Unknown or private constant: the existing qualified-constant diagnostics.
-Overflow, division by zero and cycles: the evaluator's existing diagnostics,
-reported once. A non-integer constant or a value outside the range: one new additive
-catalog key in both languages, with an existing `DiagnosticCode`.
+Overflow, division by zero and cycles: the evaluator's typed errors are
+converted once by the owning caller. A non-integer constant or a value outside
+the range: one new additive catalog key in both languages, with an existing
+`DiagnosticCode`.
 
 ## Baseline effect and estimate
 
 Named lengths are rejected today, so no existing corpus program uses one. No
-existing `ast`, `ir`, `run` or `check` record should change; a change to one is a
-stop. New fixtures enter through a successor baseline.
+existing `ast`, `ir`, `run` or `check` record should change; a change to one is
+a stop. New fixtures enter through a successor baseline.
 
 Estimate: one card.

@@ -248,73 +248,42 @@ public function id<T>(x: T) -> T begin\n    return x;\nend\n\
 public struct S begin\n    x: I64;\nend\n\
 public enum Color begin\n    Red;\n    Green;\nend\n";
 
-/// A local first component reaches no module: each program is rejected exactly
-/// as the one whose local has a name no module has.
-#[test]
-fn a_local_first_component_never_falls_through_to_a_module() {
-    let in_main = |body: &str| format!("import geo;\nimport m.geo;\n{body}");
-    let local = "let {L}: I64 = 1;\n";
-    let mut cases = Vec::new();
-    for (name, spelled, use_it) in [
-        ("call", "geo", "PAPAR {L}.f();\n"),
-        ("dotted_call", "m", "PAPAR {L}.geo.f();\n"),
-        ("generic_call", "geo", "PAPAR {L}.id(8);\n"),
-        ("constructor", "geo", "let s: geo.S = {L}.S(1);\n"),
-        ("variant", "geo", "let col: geo.Color = {L}.Color::Red;\n"),
-        (
-            "pattern",
-            "geo",
-            "let col: geo.Color = geo.Color::Red;\nmatch col begin\n    \
-             {L}.Color::Red => begin PAPAR 1; end,\n    _ => begin PAPAR 2; end\nend\n",
-        ),
-    ] {
-        // The pattern case builds its value before the local exists.
-        let body = match use_it.split_once("match col") {
-            Some((before, after)) => format!("{before}{local}match col{after}"),
-            None => format!("{local}{use_it}"),
-        };
-        cases.push((name, spelled, in_main(&body)));
-    }
-    cases.push((
-        "parameter",
-        "geo",
-        in_main("function g({L}: I64) -> I64 begin\n    return {L}.f();\nend\nPAPAR g(1);\n"),
-    ));
+const PATH_CALLS: &str = "public struct Pt begin\n    x: I64;\n    y: I64;\nend\n\
+public function sum(p: Pt) -> I64 begin\n    return p.x + p.y;\nend\n\
+public function f() -> I64 begin\n    return 7;\nend\n";
 
-    let mut wrong = Vec::new();
-    for (name, spelled, source) in cases {
-        let stderr = |local: &str| {
-            let main = source.replace("{L}", local);
-            let root = project(
-                &format!("reach_{name}_{local}"),
-                &[
-                    ("geo.ldx", CALLEE),
-                    ("m/geo.ldx", CALLEE),
-                    ("main.ldx", &main),
-                ],
-            );
-            let output = compiler("check", &root);
-            let text = String::from_utf8_lossy(&output.stderr).into_owned();
-            (output.status.success(), text)
-        };
-        let (renamed_ok, renamed) = stderr("unique_local");
-        assert!(!renamed_ok, "{name}: the renamed program was accepted");
-        assert!(renamed.contains("was not found"), "{name}: {renamed}");
-        let (shadow_ok, shadow) = stderr(spelled);
-        let messages = |text: &str| {
-            text.lines()
-                .filter(|line| line.starts_with("Error: "))
-                .map(str::to_string)
-                .collect::<Vec<_>>()
-        };
-        let renamed = renamed.replace("unique_local", spelled);
-        if shadow_ok || messages(&shadow) != messages(&renamed) {
-            wrong.push(format!(
-                "{name}: accepted={shadow_ok}\n{shadow}\nwant {renamed}"
-            ));
-        }
-    }
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+#[test]
+fn local_name_does_not_change_module_calls_or_constructors() {
+    let root = "import geo;\nlet {L}: geo.Pt = geo.Pt(3, 4);\nPAPAR {L}.x;\nPAPAR geo.sum({L});\nPAPAR geo.f();\n";
+    check(
+        "module_calls_and_constructor",
+        "geo",
+        &[("geo.ldx", PATH_CALLS), ("main.ldx", root)],
+        "3\n7\n7\n",
+    );
+}
+
+#[test]
+fn local_parameter_does_not_change_module_type_or_calls() {
+    let root = "import geo;\nfunction g({L}: I64) -> I64 begin\n    let q: geo.Pt = geo.Pt({L}, 2);\n    return geo.sum(q);\nend\nPAPAR g(5);\n";
+    check(
+        "module_calls_with_parameter",
+        "geo",
+        &[("geo.ldx", PATH_CALLS), ("main.ldx", root)],
+        "7\n",
+    );
+}
+
+#[test]
+fn local_parameter_does_not_change_module_enum_patterns() {
+    let module = "public enum Kx begin\n    A1;\n    B1;\nend\n";
+    let root = "import geo;\nfunction g({L}: geo.Kx) -> I64 begin\n    match {L} begin\n        geo.Kx::A1 => begin return 1; end,\n        geo.Kx::B1 => begin return 2; end\n    end\n    return 0;\nend\nPAPAR g(geo.Kx::B1);\n";
+    check(
+        "module_enum_patterns_with_parameter",
+        "geo",
+        &[("geo.ldx", module), ("main.ldx", root)],
+        "2\n",
+    );
 }
 
 #[test]

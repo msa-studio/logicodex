@@ -6048,7 +6048,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 304,
+   "line": 290,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_call",
@@ -6061,7 +6061,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 315,
+   "line": 301,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_call",
@@ -6074,7 +6074,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 335,
+   "line": 321,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6087,7 +6087,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 341,
+   "line": 327,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6100,7 +6100,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 351,
+   "line": 337,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6113,7 +6113,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 359,
+   "line": 345,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6126,7 +6126,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 461,
+   "line": 447,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "local_variant",
@@ -6139,7 +6139,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 432,
+   "line": 418,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "variant",
@@ -6152,7 +6152,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 435,
+   "line": 421,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "variant",
@@ -6165,7 +6165,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 883,
+   "line": 866,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "expr",
@@ -7598,33 +7598,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 207,
-   "anchor": {
-    "file": "src/hir/lowering/names.rs",
-    "function": "shadowed_type_path",
-    "key": "hir.qualified_type_not_found",
-    "ordinal": 1
-   },
-   "text": "Error: Type `{module}.{type_name}` was not found",
-   "class": "U",
-   "key": "hir.qualified_type_not_found"
-  },
-  {
-   "file": "src/hir/lowering/names.rs",
-   "line": 927,
-   "anchor": {
-    "file": "src/hir/lowering/names.rs",
-    "function": "expr",
-    "key": "hir.qualified_function_not_found",
-    "ordinal": 1
-   },
-   "text": "Error: Function `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)",
-   "class": "U",
-   "key": "hir.qualified_function_not_found"
-  },
-  {
-   "file": "src/hir/lowering/names.rs",
-   "line": 379,
+   "line": 365,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7637,7 +7611,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 385,
+   "line": 371,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7650,7 +7624,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 396,
+   "line": 382,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7663,7 +7637,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 404,
+   "line": 390,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7676,7 +7650,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 478,
+   "line": 464,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "check_exposed",

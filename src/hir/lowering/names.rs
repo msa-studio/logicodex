@@ -194,20 +194,6 @@ impl Resolver<'_> {
         self.is_bound(path.split('.').next().unwrap_or(path))
     }
 
-    /// The diagnostic an unknown module gets, for a type path under a local.
-    fn shadowed_type_path(&mut self, module: &str, name: &str) -> bool {
-        if !self.is_shadowed(module) {
-            return false;
-        }
-        let fields = [
-            ("module", module.to_string()),
-            ("type_name", name.to_string()),
-        ];
-        let code = DiagnosticCode::UnknownType;
-        self.fail(code, "hir.qualified_type_not_found", &fields);
-        true
-    }
-
     /// The generated constant for a dotted chain such as `m.geo.N`, when its
     /// first part is no local and the rest names a loaded module. `None` leaves
     /// the chain a field access.
@@ -822,9 +808,6 @@ impl Resolver<'_> {
                 variant,
                 bindings,
             } => {
-                if self.shadowed_type_path(module, enum_name) {
-                    return;
-                }
                 if let Some(generated) = self.qualified(module, enum_name) {
                     if self.variant(module, enum_name, variant, bindings.len()) {
                         *pattern = MatchPattern::Variant {
@@ -921,12 +904,6 @@ impl Resolver<'_> {
                 args,
             } => {
                 self.exprs(args);
-                if self.is_shadowed(module) {
-                    let fields = [("module", module.clone()), ("function", function.clone())];
-                    let code = DiagnosticCode::UnknownFunction;
-                    self.fail(code, "hir.qualified_function_not_found", &fields);
-                    return;
-                }
                 let is_struct = self
                     .graph
                     .get(module.as_str())
@@ -978,9 +955,6 @@ impl Resolver<'_> {
             } => {
                 self.exprs(args);
                 self.span = *span;
-                if self.shadowed_type_path(module, enum_name) {
-                    return;
-                }
                 if let Some(generated) = self.qualified(module, enum_name) {
                     if self.variant(module, enum_name, variant, args.len()) {
                         *expr = Expr::EnumConstruct {
