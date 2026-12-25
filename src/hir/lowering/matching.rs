@@ -8,8 +8,7 @@ use crate::span::{Span, Spanned};
 
 /// Lower a `MATCH value { pat => body, ... }` into a nested if/else chain.
 ///
-/// Integer/enum patterns become equality tests. `Option`/`Result` patterns
-/// never arrive here: the monomorphizer rewrites them to instance tag tests.
+/// `Option`/`Result` patterns never arrive: the monomorphizer rewrites them.
 ///
 /// The value is evaluated once, before any arm is tested, and every arm is a
 /// scope.
