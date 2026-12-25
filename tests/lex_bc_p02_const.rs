@@ -599,7 +599,7 @@ fn card3_array_length_message_carries_the_written_value_and_code() {
     );
     assert!(stderr.contains("code: TypeMismatch"), "{stderr}");
     assert!(
-        stderr.contains("Array length `true` must be an integer"),
+        stderr.contains("Array length `N = true` must be an integer"),
         "{stderr}"
     );
 }
@@ -619,4 +619,111 @@ fn card3_generic_array_named_forms_lower() {
         "{}",
         String::from_utf8_lossy(&checked.stderr)
     );
+}
+
+#[test]
+fn constant_of_an_enum_type_still_compiles() {
+    let source = "enum Colour begin Red; Blue; end\nconst SHADE: Colour = Colour::Blue;\nconst N: I64 = 2;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1, 2];\n    return array_len(a);\nend\n";
+    let root = project("enum_constant", &[("main.ldx", source)]);
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(2));
+}
+
+#[test]
+fn imported_module_enum_constant_still_compiles() {
+    let root = project(
+        "imported_enum_constant",
+        &[
+            (
+                "main.ldx",
+                "import geo;\nfunction main() -> I64 begin\n    let a: [I64; geo.N] = [1, 2];\n    return array_len(a);\nend\n",
+            ),
+            (
+                "geo.ldx",
+                "public enum E begin A; B; end\npublic const X: E = E::A;\npublic const N: I64 = 2;\n",
+            ),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(2));
+}
+
+#[test]
+fn a_failed_length_constant_reports_why_it_failed_once() {
+    for (name, source, key) in [
+        (
+            "length_cycle",
+            "const A: I64 = B;\nconst B: I64 = A;\nfn f(a: [I64; A]) -> I64 begin return 1; end\nPAPAR 1;\n",
+            "semantic_gate.constant_cycle",
+        ),
+        (
+            "length_overflow",
+            "const A: I64 = 9223372036854775807 + 1;\nfn f(a: [I64; A]) -> I64 begin return 1; end\nPAPAR 1;\n",
+            "semantic_gate.constant_overflow",
+        ),
+        (
+            "length_division",
+            "const A: I64 = 1 / 0;\nfn f(a: [I64; A]) -> I64 begin return 1; end\nPAPAR 1;\n",
+            "semantic_gate.division_by_zero",
+        ),
+    ] {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert_eq!(stderr.matches(&text_of(key)).count(), 1, "{name}: {stderr}");
+        assert!(!stderr.contains("was not found"), "{name}: {stderr}");
+        assert!(stderr.contains("span: file 0:1:"), "{name}: {stderr}");
+    }
+}
+
+#[test]
+fn an_oversized_literal_length_is_reported_once_with_a_position() {
+    let stderr = stderr_of(
+        &[(
+            "main.ldx",
+            "fn f(a: [I64; 4294967296]) -> I64 begin return 7; end\nPAPAR 1;\n",
+        )],
+        "oversized_literal_length",
+    );
+    assert_eq!(
+        stderr.matches("code: LiteralOutOfRange").count(),
+        1,
+        "{stderr}"
+    );
+    assert!(stderr.contains("span: file 0:1:"), "{stderr}");
+}
+
+#[test]
+fn card3_array_length_message_keeps_named_source_for_range_and_float() {
+    let cases = [
+        (
+            "negative_named_length",
+            "const N: I64 = -5;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1];\n    return 1;\nend\n",
+            "N = -5",
+        ),
+        (
+            "float_named_length",
+            "const N: F64 = 1.5;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1];\n    return 1;\nend\n",
+            "N = 1.5",
+        ),
+    ];
+    for (name, source, expected) in cases {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert!(stderr.contains(expected), "{name}: {stderr}");
+        assert!(!stderr.contains("__ldx_mod_"), "{name}: {stderr}");
+    }
 }

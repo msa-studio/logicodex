@@ -474,6 +474,7 @@ impl<'a> LoweringContext<'a> {
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         self.prepare_constants(&module);
         for item in &module.items {
+            self.symbols.array_length_use_span = Some(item.span);
             match &item.node {
                 ItemAst::Function(function) => {
                     // Reserved-namespace guard: user source may not define a
@@ -570,6 +571,7 @@ impl<'a> LoweringContext<'a> {
         // Second pre-pass: all types interned + callables defined; resolve each
         // callable's return type so Call expressions can be typed precisely.
         for item in &module.items {
+            self.symbols.array_length_use_span = Some(item.span);
             match &item.node {
                 ItemAst::Function(function) => {
                     let defined = self.module_fn_name(&function.name);
@@ -994,8 +996,16 @@ impl<'a> LoweringContext<'a> {
                     len: if len > u32::MAX as usize { 0 } else { len },
                 })
             }
-            TypeAst::ArrayNamed { element, name, .. } => {
+            TypeAst::ArrayNamed {
+                element,
+                module,
+                name,
+            } => {
                 let elem = self.lower_type(*element);
+                let source_name = module
+                    .as_ref()
+                    .map(|module| format!("{module}.{name}"))
+                    .unwrap_or_else(|| name.clone());
                 let resolved = self.symbols.constants.get(&name).and_then(|(symbol, _)| {
                     self.symbols
                         .constant_literals
@@ -1014,7 +1024,7 @@ impl<'a> LoweringContext<'a> {
                                 self.report_array_length_error(
                                     symbol,
                                     DiagnosticCode::LiteralOutOfRange,
-                                    value.to_string(),
+                                    format!("{source_name} = {value}"),
                                 );
                                 0
                             }
@@ -1022,12 +1032,20 @@ impl<'a> LoweringContext<'a> {
                                 self.report_array_length_error(
                                     symbol,
                                     DiagnosticCode::TypeMismatch,
-                                    literal_length_text(literal),
+                                    format!("{source_name} = {}", literal_length_text(literal)),
                                 );
                                 0
                             }
                             Err(_) => 0,
                         }
+                    }
+                    None if self.symbols.constants.contains_key(&name) => {
+                        self.report_constant_failures();
+                        if self.diagnostics.is_empty() {
+                            // A constant of a declared type, such as an enum.
+                            self.report_array_length_use_error(DiagnosticCode::TypeMismatch, name);
+                        }
+                        0
                     }
                     None => {
                         let already_reported = self.diagnostics.iter().any(|diagnostic| {
@@ -1100,7 +1118,38 @@ impl<'a> LoweringContext<'a> {
         ));
     }
 
+    /// A failed constant is needed as a length: say why it failed, once.
+    fn report_constant_failures(&mut self) {
+        use crate::hir::const_eval::ConstErrorKind;
+        for error in std::mem::take(&mut self.symbols.constant_failures) {
+            let (code, key) = match error.kind {
+                ConstErrorKind::Cycle => {
+                    (DiagnosticCode::TypeMismatch, "semantic_gate.constant_cycle")
+                }
+                ConstErrorKind::DivisionByZero => (
+                    DiagnosticCode::DivisionByZero,
+                    "semantic_gate.division_by_zero",
+                ),
+                ConstErrorKind::Overflow => (
+                    DiagnosticCode::LiteralOutOfRange,
+                    "semantic_gate.constant_overflow",
+                ),
+                _ => (
+                    DiagnosticCode::UnsupportedConstruct,
+                    "semantic_gate.constant_expression_invalid",
+                ),
+            };
+            self.diagnostics
+                .push(catalog_diagnostic(code, error.span, key, &[]));
+        }
+    }
+
     fn report_array_length_use_error(&mut self, code: DiagnosticCode, length: String) {
+        // Signatures and struct fields are lowered in more than one pass.
+        let key = format!("{:?}::{length}", self.symbols.array_length_use_span);
+        if !self.symbols.reported_array_length_unknown.insert(key) {
+            return;
+        }
         self.diagnostics.push(catalog_diagnostic(
             code,
             self.symbols
@@ -1114,10 +1163,18 @@ impl<'a> LoweringContext<'a> {
     fn prepare_constants(&mut self, module: &ModuleAst) {
         let mut declarations = Vec::new();
         for item in &module.items {
+            self.symbols.array_length_use_span = Some(item.span);
             let ItemAst::Const(decl) = &item.node else {
                 continue;
             };
+            // A type declared later (an enum or a struct) is not known yet and is
+            // never a length; the ordinary pre-pass defines and checks it.
+            let reported = self.diagnostics.len();
             let ty = self.lower_type(decl.ty.clone());
+            if self.diagnostics.len() > reported {
+                self.diagnostics.truncate(reported);
+                continue;
+            }
             let symbol = self.symbols.define_constant(
                 if crate::module_loader::is_reserved_symbol(&decl.name) {
                     decl.name.clone()
@@ -1151,6 +1208,7 @@ impl<'a> LoweringContext<'a> {
             &self.symbols.constant_literals,
         );
         self.symbols.constant_literals.extend(literals);
+        self.symbols.constant_failures = errors.clone();
         for error in errors {
             if let Some((symbol, _, span, _)) = declarations
                 .iter()
@@ -1174,7 +1232,11 @@ fn literal_length_text(literal: &LiteralAst) -> String {
         LiteralAst::Boolean(value) => value.to_string(),
         LiteralAst::String(value) => value.clone(),
         LiteralAst::Unit => "unit".to_string(),
-        LiteralAst::Float { .. } => "float".to_string(),
+        LiteralAst::Float { bits, ty } => match ty {
+            PrimitiveType::F32 => f32::from_bits(*bits as u32).to_string(),
+            PrimitiveType::F64 => f64::from_bits(*bits).to_string(),
+            _ => "float".to_string(),
+        },
         LiteralAst::Integer(value) => value.to_string(),
         LiteralAst::TypedInteger { value, .. } => value.to_string(),
     }

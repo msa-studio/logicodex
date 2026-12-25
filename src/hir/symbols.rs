@@ -38,6 +38,9 @@ pub struct SymbolTable {
     pub(super) constant_errors: HashMap<SymbolId, crate::hir::const_eval::ConstErrorKind>,
     pub(super) constant_error_spans: HashMap<SymbolId, Span>,
     pub(super) constant_spans: HashMap<SymbolId, Span>,
+    /// Errors of the constants being prepared, reported by lowering only when a
+    /// failed constant is needed as an array length.
+    pub(super) constant_failures: Vec<crate::hir::const_eval::ConstError>,
     pub(super) reported_array_length_errors: std::collections::HashSet<SymbolId>,
     pub(super) array_length_use_span: Option<Span>,
     pub(super) reported_array_length_unknown: std::collections::HashSet<String>,

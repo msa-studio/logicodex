@@ -5648,6 +5648,54 @@
    "file": "src/hir/lowering/module.rs",
    "anchor": {
     "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.constant_cycle",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.constant_cycle",
+   "class": "U",
+   "key": "semantic_gate.constant_cycle"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.division_by_zero",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.division_by_zero",
+   "class": "U",
+   "key": "semantic_gate.division_by_zero"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.constant_overflow",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.constant_overflow",
+   "class": "U",
+   "key": "semantic_gate.constant_overflow"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.constant_expression_invalid",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.constant_expression_invalid",
+   "class": "U",
+   "key": "semantic_gate.constant_expression_invalid"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
     "function": "report_array_length_error",
     "key": "hir.array_length_invalid",
     "ordinal": 1
