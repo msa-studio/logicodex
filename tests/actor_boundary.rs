@@ -243,22 +243,13 @@ fn affine_values_are_rejected_at_every_boundary() {
 #[test]
 fn non_scalar_copy_values_are_rejected_at_every_boundary() {
     for boundary in BOUNDARIES {
-        for value in [&COPY_STRUCT, &ARRAY, &OPTION_F64] {
+        for value in [&COPY_STRUCT, &ARRAY, &OPTION_F64, &OPTION_I64, &RESULT_I64] {
             assert_rejected(boundary, value, "TypeMismatch", SCALAR_TEXT);
         }
     }
 }
 
-const SCALARS: [&Value; 8] = [
-    &I64,
-    &I32,
-    &BOOL,
-    &F32,
-    &F64,
-    &HANDLE,
-    &OPTION_I64,
-    &RESULT_I64,
-];
+const SCALARS: [&Value; 6] = [&I64, &I32, &BOOL, &F32, &F64, &HANDLE];
 
 #[test]
 fn scalar_values_are_accepted_at_the_spawn_boundary() {

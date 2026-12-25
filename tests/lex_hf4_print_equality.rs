@@ -349,20 +349,23 @@ fn text_print_and_equality_and_f64_equality_stay_accepted() {
 }
 
 #[test]
-fn option_i64_and_result_i64_print_and_equality_stay_accepted() {
-    // `print` shows the temporary DF-9 encoding, `(v << 1) | 1`.
-    assert_prints(
-        "scalar_abi",
-        "",
-        &[
-            ("let o: Option<I64> = Some(3); print o;", "7"),
-            ("print o == o;", "1"),
-            ("print o != o;", "0"),
-            ("let r: Result<I64, I64> = Ok(4); print r;", "9"),
-            ("print r == r;", "1"),
-            ("print r != r;", "0"),
-        ],
-    );
+fn option_i64_and_result_i64_print_and_equality_are_rejected() {
+    for (value, ty) in [("Some(3)", "Option<I64>"), ("Ok(4)", "Result<I64, I64>")] {
+        for (statement, key) in [
+            ("print o;", PRINT_KEY),
+            ("print o == o;", EQUALITY_KEY),
+            ("print o != o;", EQUALITY_KEY),
+        ] {
+            let source = main_with(
+                "",
+                &format!("    let o: {ty} = {value};\n    {statement}\n"),
+            );
+            let found = gate_diagnostics(&source);
+            assert_eq!(found.len(), 1, "want one {key}, got {found:?}\n{source}");
+            assert_eq!(found[0].code, DiagnosticCode::UnsupportedConstruct);
+            assert_eq!(found[0].template(), key, "{source}");
+        }
+    }
 }
 
 /// The forms the equality message points to: a field or an element.

@@ -84,25 +84,249 @@ fn exit_code(name: &str, source: &str) -> i32 {
     run_native(name, source).1
 }
 
-// 0. Pins: the transitional scalar ABI must not change ---------------------------
+// 0. DF-9: `Option<I64>` / `Result<I64, I64>` are ordinary tagged instances ------
 
-const SCALAR_PIN: &str = "function f(n: I64) -> Option<I64> begin\n    return Some(n);\nend\nfunction g(n: I64) -> Result<I64, I64> begin\n    return Ok(n);\nend\nfunction main() -> I64 begin\n    let a: Option<I64> = f(4);\n    let n: I64 = a;\n    let r: Result<I64, I64> = g(5);\n    let m: I64 = r;\n    return n + m;\nend\n";
+/// Native compile + run of `dir/main.ldx`: stdout lines. Sibling modules are
+/// written first.
+fn run_lines(name: &str, modules: &[(&str, &str)], source: &str) -> Vec<String> {
+    let dir = scratch(name);
+    for (file, module) in modules {
+        fs::write(dir.join(file), module).expect("write module");
+    }
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write source");
+    let output = logicodex(&["compile"], &path);
+    assert!(
+        output.status.success(),
+        "{name}: compile failed\n{}",
+        render(&output)
+    );
+    let run = Command::new(dir.join("main"))
+        .output()
+        .expect("run program");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(run.status.success(), "{name}: {:?}", run.status);
+    String::from_utf8_lossy(&run.stdout)
+        .lines()
+        .map(|line| line.trim().to_string())
+        .collect()
+}
+
+/// (value, source expression): I64 minimum, maximum, 2^62, -2^62-1, 0, -1.
+const EDGES: [(i64, &str); 6] = [
+    (i64::MIN, "-9223372036854775807 - 1"),
+    (i64::MAX, "9223372036854775807"),
+    (1 << 62, "4611686018427387904"),
+    (-(1 << 62) - 1, "-4611686018427387905"),
+    (0, "0"),
+    (-1, "-1"),
+];
+
+/// `main` sending every edge value to `roundtrip`.
+fn edge_main(roundtrip: &str) -> String {
+    let calls: String = EDGES
+        .iter()
+        .enumerate()
+        .map(|(i, (_, expr))| {
+            format!("    let v{i}: I64 = {expr};\n    let c{i}: I64 = {roundtrip}(v{i});\n")
+        })
+        .collect();
+    main_fn(&format!("{calls}    return 0;"))
+}
+
+/// Each edge value printed once per `Some`, `Ok` and `Err`.
+fn edge_lines() -> Vec<String> {
+    EDGES
+        .iter()
+        .flat_map(|(v, _)| std::iter::repeat(v.to_string()).take(3))
+        .collect()
+}
+
+/// Matches `o`, `r` and `e`, printing each payload; wrong arms print 111.
+const PRINT_THREE: &str = "    match o begin\n        Some(a) => begin PAPAR a; end,\n        None => begin PAPAR 111; end\n    end\n    match r begin\n        Ok(b) => begin PAPAR b; end,\n        Err(x) => begin PAPAR 111; end\n    end\n    match e begin\n        Ok(b) => begin PAPAR 111; end,\n        Err(x) => begin PAPAR x; end\n    end\n    return 0;\n";
+
+const MAKERS: &str = "function mk_some(n: I64) -> Option<I64> begin\n    return Some(n);\nend\nfunction mk_ok(n: I64) -> Result<I64, I64> begin\n    return Ok(n);\nend\nfunction mk_err(n: I64) -> Result<I64, I64> begin\n    return Err(n);\nend\n";
 
 #[test]
-fn pin_scalar_abi_signatures_and_encoding_are_unchanged() {
-    let (ir, code) = run_native("pin_scalar_abi", SCALAR_PIN);
-    // Some(4) encodes as (4 << 1) | 1 = 9 and Ok(5) as 11; both travel as i64.
-    assert_eq!(code, 20);
-    assert!(ir.contains("define i64 @f(i64 %0)"), "{ir}");
-    assert!(ir.contains("define i64 @g(i64 %0)"), "{ir}");
-    assert!(
-        !ir.contains("Option<"),
-        "scalar forms create no instance\n{ir}"
+fn df9_root_functions_keep_all_64_bits() {
+    let source = format!(
+        "{MAKERS}function show(n: I64) -> I64 begin\n    let o: Option<I64> = mk_some(n);\n    let r: Result<I64, I64> = mk_ok(n);\n    let e: Result<I64, I64> = mk_err(n);\n{PRINT_THREE}end\n{}",
+        edge_main("show")
     );
-    assert!(
-        !ir.contains("Result<"),
-        "scalar forms create no instance\n{ir}"
+    assert_eq!(run_lines("df9_root", &[], &source), edge_lines());
+}
+
+#[test]
+fn df9_imported_module_keeps_all_64_bits() {
+    let lib = "public function mk_some(n: I64) -> Option<I64> begin\n    return Some(n);\nend\npublic function mk_ok(n: I64) -> Result<I64, I64> begin\n    return Ok(n);\nend\npublic function mk_err(n: I64) -> Result<I64, I64> begin\n    return Err(n);\nend\n";
+    let source = format!(
+        "import lib;\nfunction show(n: I64) -> I64 begin\n    let o: Option<I64> = lib.mk_some(n);\n    let r: Result<I64, I64> = lib.mk_ok(n);\n    let e: Result<I64, I64> = lib.mk_err(n);\n{PRINT_THREE}end\n{}",
+        edge_main("show")
     );
+    assert_eq!(
+        run_lines("df9_module", &[("lib.ldx", lib)], &source),
+        edge_lines()
+    );
+}
+
+#[test]
+fn df9_generic_functions_keep_all_64_bits() {
+    let source = format!(
+        "function mk_some<T>(n: T) -> Option<T> begin\n    return Some(n);\nend\nfunction mk_ok<T>(n: T) -> Result<T, T> begin\n    return Ok(n);\nend\nfunction mk_err<T>(n: T) -> Result<T, T> begin\n    return Err(n);\nend\nfunction show(n: I64) -> I64 begin\n    let o: Option<I64> = mk_some(n);\n    let r: Result<I64, I64> = mk_ok(n);\n    let e: Result<I64, I64> = mk_err(n);\n{PRINT_THREE}end\n{}",
+        edge_main("show")
+    );
+    assert_eq!(run_lines("df9_generic", &[], &source), edge_lines());
+}
+
+#[test]
+fn df9_struct_fields_keep_all_64_bits() {
+    let source = format!(
+        "struct Holder begin\n    o: Option<I64>;\n    r: Result<I64, I64>;\n    e: Result<I64, I64>;\nend\nfunction show(n: I64) -> I64 begin\n    let h: Holder = Holder(Some(n), Ok(n), Err(n));\n    let o: Option<I64> = h.o;\n    let r: Result<I64, I64> = h.r;\n    let e: Result<I64, I64> = h.e;\n{PRINT_THREE}end\n{}",
+        edge_main("show")
+    );
+    assert_eq!(run_lines("df9_field", &[], &source), edge_lines());
+}
+
+#[test]
+fn df9_none_is_matched_as_none() {
+    let source = format!(
+        "function none() -> Option<I64> begin\n    return None;\nend\n{}",
+        main_fn("    let o: Option<I64> = none();\n    match o begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 7; end\n    end\n    return 0;")
+    );
+    assert_eq!(run_lines("df9_none", &[], &source), ["7"]);
+}
+
+/// 10^6 iterations; per-iteration stack allocation would overflow the stack.
+#[test]
+fn df9_one_million_iteration_loop_does_not_grow_the_stack() {
+    let source = format!(
+        "{MAKERS}{}",
+        main_fn("    let base: I64 = 4611686018427387904;\n    let i: I64 = 0;\n    let good: I64 = 0;\n    while i < 1000000 begin\n        let want: I64 = base + i;\n        let o: Option<I64> = mk_some(want);\n        let r: Result<I64, I64> = mk_ok(want);\n        let e: Result<I64, I64> = mk_err(want);\n        match o begin\n            Some(a) => begin if a == want begin good = good + 1; end end,\n            None => begin good = 0; end\n        end\n        match r begin\n            Ok(b) => begin if b == want begin good = good + 1; end end,\n            Err(x) => begin good = 0; end\n        end\n        match e begin\n            Ok(b) => begin good = 0; end,\n            Err(x) => begin if x == want begin good = good + 1; end end\n        end\n        i = i + 1;\n    end\n    PAPAR good;\n    return 0;")
+    );
+    assert_eq!(run_lines("df9_loop", &[], &source), ["3000000"]);
+}
+
+/// The `define` lines of the three makers for `ty` on `target`.
+fn maker_signatures(target: &str, ty: &str) -> Vec<String> {
+    let dir = scratch(&format!("df9_abi_{target}_{ty}"));
+    let path = dir.join("main.ldx");
+    let source = format!("{}{}", MAKERS.replace("I64", ty), main_fn("    return 0;"));
+    fs::write(&path, source).expect("write source");
+    let artifact = dir.join("out.o");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .args(["compile", "--emit-ir", "--target", target, "-o"])
+        .arg(&artifact)
+        .arg(&path)
+        .output()
+        .expect("compile");
+    assert!(output.status.success(), "{}", render(&output));
+    let ir_path = artifact.with_extension("ll");
+    let ir = fs::read_to_string(ir_path).expect("read IR");
+    if target == "freestanding" {
+        let nm = Command::new("nm")
+            .arg("-u")
+            .arg(&artifact)
+            .output()
+            .expect("run nm");
+        assert!(nm.status.success());
+        assert_eq!(String::from_utf8_lossy(&nm.stdout).trim(), "");
+    }
+    let _ = fs::remove_dir_all(&dir);
+    let lines: Vec<String> = ir
+        .lines()
+        .filter(|line| {
+            ["@mk_some(", "@mk_ok(", "@mk_err("]
+                .iter()
+                .any(|f| line.starts_with("define ") && line.contains(f))
+        })
+        .map(str::to_string)
+        .collect();
+    assert_eq!(lines.len(), 3, "{ir}");
+    lines
+}
+
+#[test]
+fn df9_wasm_uses_the_generic_tagged_abi_like_u64() {
+    assert_eq!(
+        maker_signatures("wasm", "I64"),
+        maker_signatures("wasm", "U64")
+    );
+}
+
+#[test]
+fn df9_freestanding_uses_the_generic_tagged_abi_like_u64() {
+    assert_eq!(
+        maker_signatures("freestanding", "I64"),
+        maker_signatures("freestanding", "U64")
+    );
+}
+
+#[test]
+fn df9_no_conversion_between_i64_and_option_or_result() {
+    const TAKE: &str = "function take(n: I64) -> I64 begin\n    return n;\nend\n";
+    let mut failures = Vec::new();
+    for (ty, ctor) in [("Option<I64>", "Some(4)"), ("Result<I64, I64>", "Ok(4)")] {
+        let from = format!("    let w: {ty} = {ctor};\n");
+        let cases = [
+            (
+                "let_to",
+                main_fn(&format!("{from}    let n: I64 = w;\n    return n;")),
+            ),
+            (
+                "let_from",
+                main_fn(&format!(
+                    "    let n: I64 = 4;\n    let w: {ty} = n;\n    return 0;"
+                )),
+            ),
+            (
+                "assign_to",
+                main_fn(&format!(
+                    "{from}    let n: I64 = 0;\n    n = w;\n    return n;"
+                )),
+            ),
+            (
+                "assign_from",
+                main_fn(&format!("{from}    w = 4;\n    return 0;")),
+            ),
+            ("return_to", main_fn(&format!("{from}    return w;"))),
+            (
+                "return_from",
+                format!(
+                    "function f() -> {ty} begin\n    return 4;\nend\n{}",
+                    main_fn("    return 0;")
+                ),
+            ),
+            (
+                "arg_to",
+                format!("{TAKE}{}", main_fn(&format!("{from}    return take(w);"))),
+            ),
+            (
+                "arg_from",
+                format!(
+                    "function f(w: {ty}) -> I64 begin\n    return 0;\nend\n{}",
+                    main_fn("    return f(4);")
+                ),
+            ),
+            ("arithmetic", main_fn(&format!("{from}    return w + 1;"))),
+            ("as_to", main_fn(&format!("{from}    return w as I64;"))),
+            (
+                "as_from",
+                main_fn(&format!(
+                    "    let n: I64 = 4;\n    let w: {ty} = n as {ty};\n    return 0;"
+                )),
+            ),
+        ];
+        for (name, source) in cases {
+            let (ok, out) = check(&format!("df9_conv_{name}"), &source);
+            // Explicit casts are `InvalidCast`, as for `Option<U64>` today.
+            let coded = out.contains("code: TypeMismatch")
+                || (name.starts_with("as_") && out.contains("code: InvalidCast"));
+            if ok || !coded {
+                failures.push(format!("{ty} {name}: success={ok}\n{out}"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 fn main_fn(body: &str) -> String {
@@ -282,14 +506,10 @@ fn builtin_enums_cannot_be_redeclared() {
     assert!(!ok, "enum Result must be rejected\n{out}");
 }
 
-// 11. Scalar ABI forms keep their coercion; other instances never coerce ------------------------------
+// 11. Other instances never coerce (`I64` forms: see the DF-9 section) ------------
 
 #[test]
-fn scalar_forms_coerce_but_other_instances_do_not() {
-    assert_ok(
-        "scalar_coerces",
-        &main_fn("    let o: Option<I64> = Some(4);\n    let n: I64 = o;\n    return n;"),
-    );
+fn bool_option_does_not_coerce() {
     assert_rejected(
         "bool_option_no_coerce",
         &main_fn("    let o: Option<Bool> = Some(true);\n    let n: I64 = o;\n    return n;"),
