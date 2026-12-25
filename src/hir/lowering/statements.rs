@@ -26,7 +26,9 @@ impl<'a> LoweringContext<'a> {
                 }
 
                 let mut value = value.map(|expr| self.lower_expr(expr, initializer_span));
+                self.symbols.array_length_use_span = Some(span);
                 let declared = ty.map(|ty| self.lower_type(ty));
+                self.symbols.array_length_use_span = None;
                 if let (Some(declared), Some(value)) = (declared, value.as_mut()) {
                     retype_to_expected(self.types, value, declared.id);
                 }
@@ -288,7 +290,7 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
     match ty {
         Type::Slice { .. } | Type::Buffer { .. } | Type::Opaque { .. } => Some(ty.to_string()),
         Type::Pointer(inner) => unsupported_type(inner),
-        Type::Array { element, .. } => unsupported_type(element),
+        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => unsupported_type(element),
         Type::Option { some } => unsupported_type(some),
         Type::Result { ok, err } => unsupported_type(ok).or_else(|| unsupported_type(err)),
         Type::Generic { args, .. } => args.iter().find_map(unsupported_type),
@@ -325,7 +327,9 @@ fn unresolved_qualified(ty: &ast::Type) -> Option<(&str, &str)> {
             Some((module, name))
         }
         Type::Pointer(inner) => unresolved_qualified(inner),
-        Type::Array { element, .. } => unresolved_qualified(element),
+        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => {
+            unresolved_qualified(element)
+        }
         Type::Option { some } => unresolved_qualified(some),
         Type::Result { ok, err } => unresolved_qualified(ok).or_else(|| unresolved_qualified(err)),
         Type::Generic { args, .. } => args.iter().find_map(unresolved_qualified),

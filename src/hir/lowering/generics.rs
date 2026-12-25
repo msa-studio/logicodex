@@ -63,6 +63,10 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
     pub(in crate::hir) unknown_bindings: HashMap<String, (DiagnosticCode, &'static str, String)>,
+    /// Names whose initializer is deliberately deferred to the downstream
+    /// lowering/semantic diagnostic. Do not replace that diagnostic with a
+    /// generic inference error when the name is matched later.
+    pub(in crate::hir) rejected_bindings: std::collections::HashSet<String>,
 }
 
 /// A generic instance of an imported module: a generated name with type
@@ -201,6 +205,7 @@ impl Monomorphizer {
                 Type::Pointer(t) => has_bad_capacity(t),
                 Type::Slice { element }
                 | Type::Array { element, .. }
+                | Type::ArrayNamed { element, .. }
                 | Type::Buffer { element } => has_bad_capacity(element),
                 Type::Option { some } => has_bad_capacity(some),
                 Type::Result { ok, err } => has_bad_capacity(ok) || has_bad_capacity(err),
@@ -274,6 +279,15 @@ impl Monomorphizer {
             Type::Array { element, len } => Type::Array {
                 element: inner(self, element),
                 len: *len,
+            },
+            Type::ArrayNamed {
+                element,
+                module,
+                name,
+            } => Type::ArrayNamed {
+                element: inner(self, element),
+                module: module.clone(),
+                name: name.clone(),
             },
             Type::Buffer { element } => Type::Buffer {
                 element: inner(self, element),
@@ -393,7 +407,10 @@ impl Monomorphizer {
             }
             (Type::Pointer(p), Type::Pointer(a))
             | (Type::Slice { element: p }, Type::Slice { element: a })
-            | (Type::Array { element: p, .. }, Type::Array { element: a, .. })
+            | (
+                Type::Array { element: p, .. } | Type::ArrayNamed { element: p, .. },
+                Type::Array { element: a, .. } | Type::ArrayNamed { element: a, .. },
+            )
             | (Type::Buffer { element: p }, Type::Buffer { element: a }) => {
                 self.unify(p, a, params, bindings)
             }
@@ -910,6 +927,11 @@ impl Monomorphizer {
         if !scrutinee_unknown || !self.diagnostics.is_empty() {
             return false;
         }
+        if let ast::Expr::Variable(name) = value {
+            if self.binding_rejected_downstream(name) {
+                return false;
+            }
+        }
         let unknown = match value {
             ast::Expr::Variable(name) => self
                 .unknown_bindings
@@ -933,9 +955,16 @@ impl Monomorphizer {
         inferred_unknown: bool,
     ) {
         if inferred_unknown {
+            if self.rejected_downstream(value) {
+                self.rejected_bindings.insert(name.to_string());
+            }
             if let Some(unknown) = self.unknown_expr(value) {
                 self.unknown_bindings.insert(name.to_string(), unknown);
             }
         }
+    }
+
+    pub(in crate::hir) fn binding_rejected_downstream(&self, name: &str) -> bool {
+        self.rejected_bindings.contains(name)
     }
 }

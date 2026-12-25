@@ -14,6 +14,8 @@ pub(crate) enum ConstErrorKind {
     DivisionByZero,
     Overflow,
     LiteralOutOfRange { value: i128, ty: TypeId },
+    ArrayLengthOutOfRange { value: i128 },
+    ArrayLengthNotInteger,
     Invalid,
 }
 
@@ -23,10 +25,24 @@ pub(crate) struct ConstError {
     pub(crate) span: Span,
 }
 
+/// Convert an evaluated integer constant to the fixed-array length representation.
+pub(crate) fn array_length(value: &LiteralAst) -> Result<usize, ConstErrorKind> {
+    let value = match value {
+        LiteralAst::Integer(value) => i128::from(*value),
+        LiteralAst::TypedInteger { value, .. } => *value,
+        _ => return Err(ConstErrorKind::ArrayLengthNotInteger),
+    };
+    if !(0..=i128::from(u32::MAX)).contains(&value) {
+        return Err(ConstErrorKind::ArrayLengthOutOfRange { value });
+    }
+    Ok(value as usize)
+}
+
 /// Folds `ordered` (source order). Errors come back in evaluation order.
 pub(crate) fn evaluate_constants(
     types: &TypeRegistry,
     ordered: &[(&HirConst, Span)],
+    known: &HashMap<SymbolId, LiteralAst>,
 ) -> (HashMap<SymbolId, LiteralAst>, Vec<ConstError>) {
     let mut evaluator = Evaluator {
         types,
@@ -36,6 +52,7 @@ pub(crate) fn evaluate_constants(
             .collect(),
         values: Values::new(),
         errors: Vec::new(),
+        known,
     };
     let mut literals = HashMap::new();
     for (decl, _) in ordered {
@@ -76,6 +93,7 @@ struct Evaluator<'a> {
     declarations: Declarations<'a>,
     values: Values,
     errors: Vec<ConstError>,
+    known: &'a HashMap<SymbolId, LiteralAst>,
 }
 
 impl Evaluator<'_> {
@@ -172,6 +190,11 @@ impl Evaluator<'_> {
                     None
                 }
             }
+            HirExprKind::Global(symbol) => self
+                .known
+                .get(symbol)
+                .filter(|literal| self.literal_matches_type(literal, target))
+                .cloned(),
             HirExprKind::Unary {
                 op: UnaryOpAst::Negate,
                 expr,
@@ -331,7 +354,7 @@ mod tests {
         constants: &[HirConst],
     ) -> (HashMap<SymbolId, LiteralAst>, Vec<ConstError>) {
         let ordered: Vec<_> = constants.iter().zip(1..).map(|(c, l)| (c, at(l))).collect();
-        evaluate_constants(types, &ordered)
+        evaluate_constants(types, &ordered, &HashMap::new())
     }
 
     #[test]

@@ -127,23 +127,41 @@ impl Parser {
 
             let element = self.parse_type()?;
             self.consume(TokenKind::Semicolon, "';' after fixed array element type")?;
-            let len_text = self
-                .consume(TokenKind::Integer, "fixed array length")?
-                .lexeme
-                .clone();
-            let len = len_text
-                .parse::<usize>()
-                .map_err(|_| ParseError::Expected {
-                    expected: "fixed array length".to_string(),
-                    found: len_text.clone(),
-                    line: self.previous().line,
-                    column: self.previous().column,
-                })?;
+            let length = if self.check(TokenKind::Integer) {
+                let len_text = self.advance().lexeme.clone();
+                Type::Array {
+                    element: Box::new(element),
+                    len: len_text
+                        .parse::<usize>()
+                        .map_err(|_| ParseError::Expected {
+                            expected: "fixed array length".to_string(),
+                            found: len_text,
+                            line: self.previous().line,
+                            column: self.previous().column,
+                        })?,
+                }
+            } else {
+                let first = self
+                    .consume(TokenKind::Identifier, "fixed array length")?
+                    .lexeme
+                    .clone();
+                let mut segments = vec![first];
+                while self.matches(TokenKind::Dot) {
+                    segments.push(
+                        self.consume(TokenKind::Identifier, "constant name after '.'")?
+                            .lexeme
+                            .clone(),
+                    );
+                }
+                let name = segments.pop().unwrap_or_default();
+                Type::ArrayNamed {
+                    element: Box::new(element),
+                    module: (!segments.is_empty()).then(|| segments.join(".")),
+                    name,
+                }
+            };
             self.consume(TokenKind::RightBracket, "']' after fixed array type")?;
-            return Ok(Type::Array {
-                element: Box::new(element),
-                len,
-            });
+            return Ok(length);
         }
         // Ketuk 1: Core Memory Model — Buffer syntax: Buffer<T> or Buffer<T, N>
         if self.matches(TokenKind::Buffer) {

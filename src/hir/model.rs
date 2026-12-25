@@ -231,6 +231,11 @@ pub enum TypeAst {
         some: Box<TypeAst>,
     },
     Unit,
+    ArrayNamed {
+        element: Box<TypeAst>,
+        module: Option<String>,
+        name: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

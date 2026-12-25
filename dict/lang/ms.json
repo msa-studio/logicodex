@@ -128,6 +128,7 @@
     "hir.qualified_function_private": "Ralat: Fungsi `{module}.{function}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh dipanggil dari luar modul `{module}`",
     "hir.qualified_constant_not_found": "Ralat: Pemalar `{module}.{name}` tidak ditemui",
     "hir.qualified_constant_private": "Ralat: Pemalar `{module}.{name}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh digunakan dari luar modul `{module}`",
+    "hir.array_length_invalid": "Ralat: Panjang tatasusunan `{length}` mestilah integer dari 0 hingga 4294967295",
     "hir.enum_variant_not_found": "Ralat: Varian enum `{enum_name}::{variant}` tidak ditemui",
     "hir.actor_not_defined": "Ralat: Actor `{actor_name}` tidak ditakrifkan",
     "hir.type_not_found": "Ralat: Jenis `{name}` tidak ditemui",

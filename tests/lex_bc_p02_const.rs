@@ -271,11 +271,69 @@ fn diagnostics_follow_source_order_every_time() {
 }
 
 #[test]
-fn array_length_constant_stays_out_of_scope() {
-    stderr_of(
-        &[("main.ldx", "const N: I64 = 2;\nlet a: [I64; N] = [1, 2];\n")],
-        "array_length",
+fn array_length_constants_match_literal_lengths() {
+    let source = "const N: I64 = 2;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1, 2];\n    return array_len(a);\nend\n";
+    let literal = "function main() -> I64 begin\n    let a: [I64; 2] = [1, 2];\n    return array_len(a);\nend\n";
+    same_as_literal("array_length", source, literal);
+}
+
+#[test]
+fn qualified_array_length_constants_work_after_import() {
+    let source = "import geo;\nfunction main() -> I64 begin\n    let a: [I64; geo.N] = [1, 2, 3];\n    return array_len(a);\nend\n";
+    let root = project(
+        "qualified_array_length",
+        &[
+            ("main.ldx", source),
+            ("geo.ldx", "public const N: I64 = 3;\n"),
+        ],
     );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(3));
+}
+
+#[test]
+fn qualified_array_lengths_keep_same_named_constants_separate() {
+    let source = "import geo;\nimport math;\nfunction main() -> I64 begin\n    let a: [I64; geo.N] = [1, 2];\n    let b: [I64; math.N] = [3, 4, 5];\n    return array_len(a) + array_len(b);\nend\n";
+    let root = project(
+        "qualified_array_length_same_names",
+        &[
+            ("main.ldx", source),
+            ("geo.ldx", "public const N: I64 = 2;\n"),
+            ("math.ldx", "public const N: I64 = 3;\n"),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(5));
+}
+
+#[test]
+fn invalid_named_array_length_reports_once_at_the_use() {
+    let stderr = stderr_of(
+        &[("main.ldx", "const N: I64 = -1;\nlet a: [I64; N] = [1];\n")],
+        "invalid_array_length",
+    );
+    assert_eq!(
+        stderr.matches(&text_of("hir.array_length_invalid")).count(),
+        1,
+        "{stderr}"
+    );
+    assert!(stderr.contains("span: file 0:2:"), "{stderr}");
 }
 
 #[test]
@@ -450,5 +508,222 @@ fn constants_may_not_use_the_reserved_prefix() {
         ),
     ] {
         rejected(source, name, "hir.reserved_prefix", 1);
+    }
+}
+
+#[test]
+fn card3_unknown_array_lengths_report_one_name_error_in_each_module() {
+    let root_cases = [
+        (
+            "unknown_fn_param_length",
+            "function f(n: I64, a: [I64; n]) -> I64 begin return 1; end\n",
+        ),
+        (
+            "unknown_struct_length",
+            "struct B begin v: [I64; NOPE]; end\nfunction main() -> I64 begin return 1; end\n",
+        ),
+    ];
+    for (name, source) in root_cases {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert!(stderr.contains("Name '"), "{name}: {stderr}");
+        assert!(stderr.contains("was not found"), "{name}: {stderr}");
+    }
+    let root = project(
+        "unknown_qualified_length",
+        &[
+            (
+                "main.ldx",
+                "function main() -> I64 begin let a: [I64; geo.N] = [1]; return 1; end\n",
+            ),
+            ("geo.ldx", "public const N: I64 = 1;\n"),
+        ],
+    );
+    let output = compiler("check", &root);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success(),
+        "unknown_qualified_length was accepted"
+    );
+    assert!(stderr.contains("Name '"), "{stderr}");
+    assert!(stderr.contains("was not found"), "{stderr}");
+    let stderr = stderr_of(
+        &[
+            (
+                "main.ldx",
+                "import bad;\nfunction main() -> I64 begin return 1; end\n",
+            ),
+            (
+                "bad.ldx",
+                "function f(a: [I64; NOPE]) -> I64 begin return 1; end\n",
+            ),
+        ],
+        "unknown_imported_length",
+    );
+    assert!(stderr.contains("Name '"), "{stderr}");
+    assert!(stderr.contains("was not found"), "{stderr}");
+}
+
+#[test]
+fn card3_cross_module_constant_expression_is_a_length() {
+    let root = project(
+        "cross_module_constant_expression",
+        &[
+            (
+                "main.ldx",
+                "import alt;\nfunction main() -> I64 begin\n    let a: [I64; alt.M] = [1, 2, 3, 4];\n    return array_len(a);\nend\n",
+            ),
+            ("alt.ldx", "import geo;\npublic const M: I64 = geo.N + 1;\n"),
+            ("geo.ldx", "public const N: I64 = 3;\n"),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(4));
+}
+
+#[test]
+fn card3_array_length_message_carries_the_written_value_and_code() {
+    let stderr = stderr_of(
+        &[(
+            "main.ldx",
+            "const N: Bool = true;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1];\n    return 1;\nend\n",
+        )],
+        "array_length_bool",
+    );
+    assert!(stderr.contains("code: TypeMismatch"), "{stderr}");
+    assert!(
+        stderr.contains("Array length `N = true` must be an integer"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn card3_generic_array_named_forms_lower() {
+    let root = project(
+        "generic_array_named",
+        &[(
+            "main.ldx",
+            "const N: I64 = 2;\nfunction s<T>(a: [T; N], x: T) -> T begin return x; end\nfunction main() -> I64 begin\n    let a: [I64; N] = [1, 2];\n    let o = Some(a[1]);\n    return a[1];\nend\n",
+        )],
+    );
+    let checked = compiler("check", &root);
+    assert!(
+        checked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
+}
+
+#[test]
+fn constant_of_an_enum_type_still_compiles() {
+    let source = "enum Colour begin Red; Blue; end\nconst SHADE: Colour = Colour::Blue;\nconst N: I64 = 2;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1, 2];\n    return array_len(a);\nend\n";
+    let root = project("enum_constant", &[("main.ldx", source)]);
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(2));
+}
+
+#[test]
+fn imported_module_enum_constant_still_compiles() {
+    let root = project(
+        "imported_enum_constant",
+        &[
+            (
+                "main.ldx",
+                "import geo;\nfunction main() -> I64 begin\n    let a: [I64; geo.N] = [1, 2];\n    return array_len(a);\nend\n",
+            ),
+            (
+                "geo.ldx",
+                "public enum E begin A; B; end\npublic const X: E = E::A;\npublic const N: I64 = 2;\n",
+            ),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(2));
+}
+
+#[test]
+fn a_failed_length_constant_reports_why_it_failed_once() {
+    for (name, source, key) in [
+        (
+            "length_cycle",
+            "const A: I64 = B;\nconst B: I64 = A;\nfn f(a: [I64; A]) -> I64 begin return 1; end\nPAPAR 1;\n",
+            "semantic_gate.constant_cycle",
+        ),
+        (
+            "length_overflow",
+            "const A: I64 = 9223372036854775807 + 1;\nfn f(a: [I64; A]) -> I64 begin return 1; end\nPAPAR 1;\n",
+            "semantic_gate.constant_overflow",
+        ),
+        (
+            "length_division",
+            "const A: I64 = 1 / 0;\nfn f(a: [I64; A]) -> I64 begin return 1; end\nPAPAR 1;\n",
+            "semantic_gate.division_by_zero",
+        ),
+    ] {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert_eq!(stderr.matches(&text_of(key)).count(), 1, "{name}: {stderr}");
+        assert!(!stderr.contains("was not found"), "{name}: {stderr}");
+        assert!(stderr.contains("span: file 0:1:"), "{name}: {stderr}");
+    }
+}
+
+#[test]
+fn an_oversized_literal_length_is_reported_once_with_a_position() {
+    let stderr = stderr_of(
+        &[(
+            "main.ldx",
+            "fn f(a: [I64; 4294967296]) -> I64 begin return 7; end\nPAPAR 1;\n",
+        )],
+        "oversized_literal_length",
+    );
+    assert_eq!(
+        stderr.matches("code: LiteralOutOfRange").count(),
+        1,
+        "{stderr}"
+    );
+    assert!(stderr.contains("span: file 0:1:"), "{stderr}");
+}
+
+#[test]
+fn card3_array_length_message_keeps_named_source_for_range_and_float() {
+    let cases = [
+        (
+            "negative_named_length",
+            "const N: I64 = -5;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1];\n    return 1;\nend\n",
+            "N = -5",
+        ),
+        (
+            "float_named_length",
+            "const N: F64 = 1.5;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1];\n    return 1;\nend\n",
+            "N = 1.5",
+        ),
+    ];
+    for (name, source, expected) in cases {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert!(stderr.contains(expected), "{name}: {stderr}");
+        assert!(!stderr.contains("__ldx_mod_"), "{name}: {stderr}");
     }
 }

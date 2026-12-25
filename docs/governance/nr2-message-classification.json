@@ -5645,6 +5645,102 @@
    "key": "hir.qualified_constant_private"
   },
   {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.constant_cycle",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.constant_cycle",
+   "class": "U",
+   "key": "semantic_gate.constant_cycle"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.division_by_zero",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.division_by_zero",
+   "class": "U",
+   "key": "semantic_gate.division_by_zero"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.constant_overflow",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.constant_overflow",
+   "class": "U",
+   "key": "semantic_gate.constant_overflow"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_constant_failures",
+    "key": "semantic_gate.constant_expression_invalid",
+    "ordinal": 1
+   },
+   "text": "semantic_gate.constant_expression_invalid",
+   "class": "U",
+   "key": "semantic_gate.constant_expression_invalid"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_array_length_error",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+   "class": "U",
+   "key": "hir.array_length_invalid"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_array_length_use_error",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+   "class": "U",
+   "key": "hir.array_length_invalid"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "lower_type",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "ty",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
+  },
+  {
    "file": "src/hir/lowering/names.rs",
    "anchor": {
     "file": "src/hir/lowering/names.rs",

@@ -924,6 +924,13 @@
       ],
       "class": "U"
     },
+    "hir.array_length_invalid": {
+      "en": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+      "params": [
+        "length"
+      ],
+      "class": "U"
+    },
     "hir.enum_variant_not_found": {
       "en": "Error: Enum variant `{enum_name}::{variant}` was not found",
       "params": [

@@ -694,6 +694,7 @@ fn frozen_variants_still_exist() {
                 "Channel",
                 "Qualified",
                 "QualifiedGeneric",
+                "ArrayNamed",
             ],
         ),
         (
@@ -774,6 +775,7 @@ fn frozen_variants_still_exist() {
                 "Result",
                 "Option",
                 "Unit",
+                "ArrayNamed",
             ],
         ),
     ];

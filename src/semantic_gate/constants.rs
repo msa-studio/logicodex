@@ -26,7 +26,7 @@ impl SemanticContext {
         if ordered.is_empty() {
             return Ok(None);
         }
-        let (literals, errors) = evaluate_constants(&self.types, &ordered);
+        let (literals, errors) = evaluate_constants(&self.types, &ordered, &HashMap::new());
         for error in errors {
             self.report_const_error(error);
         }
@@ -73,6 +73,18 @@ impl SemanticContext {
             ConstErrorKind::LiteralOutOfRange { value, ty } => {
                 self.check_integer_literal_fits(value, ty, span)
             }
+            ConstErrorKind::ArrayLengthOutOfRange { value } => self.push_error(
+                DiagnosticCode::LiteralOutOfRange,
+                span,
+                "hir.array_length_invalid",
+                &[("length", value.to_string())],
+            ),
+            ConstErrorKind::ArrayLengthNotInteger => self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "hir.array_length_invalid",
+                &[("length", "<non-integer>".to_string())],
+            ),
             ConstErrorKind::Invalid => self.push_error(
                 DiagnosticCode::UnsupportedConstruct,
                 span,
