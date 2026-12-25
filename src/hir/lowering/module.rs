@@ -671,7 +671,14 @@ impl<'a> LoweringContext<'a> {
                 }
                 ItemAst::Const(decl) => {
                     let ty = self.lower_type(decl.ty.clone());
-                    self.symbols.define_constant(decl.name.clone(), ty);
+                    self.symbols.define_constant(
+                        if crate::module_loader::is_reserved_symbol(&decl.name) {
+                            decl.name.clone()
+                        } else {
+                            crate::module_loader::mangle_symbol(&self.current_module, &decl.name)
+                        },
+                        ty,
+                    );
                 }
                 ItemAst::Enum(_) => {}
             }
@@ -1038,6 +1045,7 @@ impl<'a> LoweringContext<'a> {
             .symbols
             .constant_error_spans
             .get(&symbol)
+            .or_else(|| self.symbols.constant_spans.get(&symbol))
             .copied()
             .unwrap_or_else(Span::unknown);
         self.diagnostics.push(catalog_diagnostic(
@@ -1055,7 +1063,15 @@ impl<'a> LoweringContext<'a> {
                 continue;
             };
             let ty = self.lower_type(decl.ty.clone());
-            let symbol = self.symbols.define_constant(decl.name.clone(), ty);
+            let symbol = self.symbols.define_constant(
+                if crate::module_loader::is_reserved_symbol(&decl.name) {
+                    decl.name.clone()
+                } else {
+                    crate::module_loader::mangle_symbol(&self.current_module, &decl.name)
+                },
+                ty,
+            );
+            self.symbols.constant_spans.insert(symbol, item.span);
             declarations.push((symbol, decl, item.span, ty));
         }
         let diagnostics_len = self.diagnostics.len();

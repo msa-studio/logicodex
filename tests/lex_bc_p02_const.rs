@@ -300,6 +300,29 @@ fn qualified_array_length_constants_work_after_import() {
 }
 
 #[test]
+fn qualified_array_lengths_keep_same_named_constants_separate() {
+    let source = "import geo;\nimport math;\nfunction main() -> I64 begin\n    let a: [I64; geo.N] = [1, 2];\n    let b: [I64; math.N] = [3, 4, 5];\n    return array_len(a) + array_len(b);\nend\n";
+    let root = project(
+        "qualified_array_length_same_names",
+        &[
+            ("main.ldx", source),
+            ("geo.ldx", "public const N: I64 = 2;\n"),
+            ("math.ldx", "public const N: I64 = 3;\n"),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(5));
+}
+
+#[test]
 fn invalid_named_array_length_reports_once_at_the_constant() {
     let stderr = stderr_of(
         &[("main.ldx", "const N: I64 = -1;\nlet a: [I64; N] = [1];\n")],
@@ -310,6 +333,7 @@ fn invalid_named_array_length_reports_once_at_the_constant() {
         1,
         "{stderr}"
     );
+    assert!(stderr.contains("span: file 0:1:"), "{stderr}");
 }
 
 #[test]

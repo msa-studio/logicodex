@@ -37,6 +37,7 @@ pub struct SymbolTable {
     pub(super) constant_literals: HashMap<SymbolId, LiteralAst>,
     pub(super) constant_errors: HashMap<SymbolId, crate::hir::const_eval::ConstErrorKind>,
     pub(super) constant_error_spans: HashMap<SymbolId, Span>,
+    pub(super) constant_spans: HashMap<SymbolId, Span>,
     pub(super) reported_array_length_errors: std::collections::HashSet<SymbolId>,
 }
 
