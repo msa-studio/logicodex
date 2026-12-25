@@ -1145,14 +1145,11 @@ cases are new; the files and tools exist.
 | DF-6 non-exhaustive `match` accepted | P0-3 | `tests/lex_hf5_match_once.rs`: a missing variant, an integer match without `_`, an arm after `_` and a repeated arm are each rejected |
 | `match zz` wildcard-only accepts an undefined `zz` | P0-3 | same file: `match zz begin _ => ... end` is rejected; a defined value is still evaluated once |
 | HIR pre-pass sizes of 8 bytes per field (`OD-LEX-HF7-01` section 4) | P0-3 | `tests/lex_hf7_struct_copies.rs`: sizes of nested and array fields equal `LayoutEngine` |
-| DF-7 internal names and `0:0` in diagnostics | P0-1 (DF-7) | `tests/diag_span_coverage.rs`: no `StructLayoutId(`, `Primitive(`, debug dump, `0:0` or raw line break, in both languages. **Open finding retained:** array-length diagnostics can show `__ldx_mod_geo__BIG` instead of source spelling `geo.BIG`; do not repair in Stage 1. In Stage 2, `let o = geo.zz(4); let q = o; match q ...` must no longer say `Name 'o' was not found`; this remains a documented defect and is not repaired here. |
+| DF-7 internal names and `0:0` in diagnostics | P0-1 (DF-7) | `tests/diag_span_coverage.rs`: no `StructLayoutId(`, `Primitive(`, `__ldx_mod_`, debug dump, `0:0` or raw line break, in both languages. **Open finding retained beside the test:** array-length diagnostics can show `__ldx_mod_geo__BIG` instead of source spelling `geo.BIG`; do not repair in Stage 1. In Stage 2, `let o = geo.zz(4); let q = o; match q ...` must no longer say `Name 'o' was not found`; this remains a documented defect and is not repaired here. |
 | DF-9 63-bit `Option`/`Result` payload | P0-1 (DF-9) | `tests/generic_option_result.rs`: the `I64` minimum and maximum and `2^62` round-trip through `Some`, `Ok` and `Err`; `let n: I64 = o` is rejected |
-| Printing a `STR` variable, `STR` field or `STR` function result prints its length, not its text: `let x: STR = "hello"; print(x);` prints `5` | Card: owner to decide | none yet; documented finding only, behaviour unchanged |
-| Default parameter can be assigned (section 7.2) | none; owner decision | if rejected: negative cases in `tests/m13_pass_modes.rs` for whole, field, element and `INOUT` forwarding |
-| Duplicate parameter names and plain-enum variants accepted (section 6.1) | none; owner decision | if rejected: one negative case each in `tests/diag_span_coverage.rs` |
-
-The last two rows belong to no capability and close only with their own scoped
-authorization.
+| Printing a `STR` variable, `STR` field or `STR` function result prints its length, not its text: `let x: STR = "hello"; print(x);` prints `5` | Card: owner to decide | none yet; documented finding only; behaviour unchanged |
+| Default parameter can be assigned (section 7.2) | Stage 2, before P0-3; D7 enforcement | Enforce D7 in one PR; negative cases in `tests/m13_pass_modes.rs` for whole, field, element and `INOUT` forwarding |
+| Plain function after `extern "C" fn ...;` | P0-7 | A parser lane-boundary defect: a valid plain function is rejected after an extern declaration; record and repair in P0-7. |
 
 ### 8.7 Card acceptance
 
