@@ -5657,6 +5657,30 @@
    "key": "hir.array_length_invalid"
   },
   {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "report_array_length_use_error",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+   "class": "U",
+   "key": "hir.array_length_invalid"
+  },
+  {
+   "file": "src/hir/lowering/module.rs",
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "lower_type",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
+  },
+  {
    "file": "src/hir/lowering/names.rs",
    "anchor": {
     "file": "src/hir/lowering/names.rs",
