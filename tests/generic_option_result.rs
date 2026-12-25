@@ -395,6 +395,64 @@ fn df9_rejected_calls_keep_base_hir_diagnostic_as_scrutinee_and_payload() {
 }
 
 #[test]
+fn df9_binding_then_match_preserves_rejected_qualified_function() {
+    let body = "    let o = Some(geo.zz(4));\n    match o begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 0; end\n    end\n";
+    for (form, modules, source) in defer_forms("import geo;", body) {
+        let modules: Vec<_> = modules.iter().map(|(f, s)| (*f, s.as_str())).collect();
+        let diagnostics = graph_diagnostics(&modules, &source);
+        assert_eq!(diagnostics.len(), 1, "{form}: {diagnostics:?}");
+        assert_eq!(
+            diagnostics[0].template(),
+            "hir.qualified_function_not_found",
+            "{form}: {diagnostics:?}"
+        );
+        assert!(
+            diagnostics[0]
+                .message_en()
+                .contains("Function `geo.zz` was not found"),
+            "{form}: {diagnostics:?}"
+        );
+    }
+}
+
+#[test]
+fn df9_rejected_binding_variants_keep_the_downstream_function_diagnostic() {
+    let cases = [
+        (
+            "let o = Some(geo.zz(4));\n    match o begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 0; end\n    end\n",
+            "hir.qualified_function_not_found",
+            "Function `geo.zz` was not found",
+        ),
+        (
+            "let o = Ok(geo.zz(4));\n    match o begin\n        Ok(v) => begin PAPAR v; end,\n        Err(e) => begin PAPAR e; end\n    end\n",
+            "hir.qualified_function_not_found",
+            "Function `geo.zz` was not found",
+        ),
+        (
+            "let o = Err(geo.hidden(4));\n    match o begin\n        Ok(v) => begin PAPAR v; end,\n        Err(e) => begin PAPAR e; end\n    end\n",
+            "hir.qualified_function_private",
+            "Function `geo.hidden` is private",
+        ),
+    ];
+    for (body, key, message) in cases {
+        for (form, modules, source) in defer_forms("import geo;", body) {
+            let modules: Vec<_> = modules.iter().map(|(f, s)| (*f, s.as_str())).collect();
+            let diagnostics = graph_diagnostics(&modules, &source);
+            assert_eq!(diagnostics.len(), 1, "{form}: {diagnostics:?}");
+            assert_eq!(diagnostics[0].template(), key, "{form}: {diagnostics:?}");
+            assert!(
+                diagnostics[0].message_en().contains(message),
+                "{form}: {diagnostics:?}"
+            );
+            assert!(
+                diagnostics[0].primary_span.start_line > 0,
+                "{form}: {diagnostics:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn df9_deferred_match_still_checks_arm_bodies() {
     let body = "    match geo.zz(1) begin\n        Some(v) => begin let w: I64 = v + nothing; end,\n        None => begin PAPAR 0; end\n    end\n";
     for (form, modules, source) in defer_forms("import geo;", body) {
