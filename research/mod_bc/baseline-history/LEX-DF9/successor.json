@@ -1,0 +1,149 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-DF9",
+  "owner_decision": "docs/governance/lex-bc-df9-owner-decision-payload-type-20261225.md (OD-LEX-BC-DF9-01)",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "3692116b4fb2ebd916828d8e4d4fd6f3338b885e",
+  "predecessor_successor_commit": "bdda2d4edfe2d2a2927296292b4ab2677f8dbc3b",
+  "hotfix_candidate_commit": "3692116",
+  "hotfix_merge_commit": null,
+  "unchanged_members_read_from_commit": "bdda2d4edfe2d2a2927296292b4ab2677f8dbc3b",
+  "changed_members": [
+    "corpus.json",
+    "env.json",
+    "records.jsonl",
+    "digest.json"
+  ],
+  "changed_record_count": 12,
+  "changed_records": [
+    {
+      "lane": "hir",
+      "path": "lib/core/option.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "bbc9d293e54aaf9e19397da573189b0a0f0e0be0fa4b34996599bdaa514b4340",
+      "new_stdout_sha256": "630f61fb0547da1ebe685d4440e88957aecb2b893ee1abe9be134bf14b39f333",
+      "old_stdout_len": 107767,
+      "new_stdout_len": 58876
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/result.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "375cf5cee68d112a5eb8c231a26a3129cd66e48d9df6771b440c02fedeb685bd",
+      "new_stdout_sha256": "5b17ac9be5aed4ab8494a62e087a6f92ab0d6023bcf4246bc182dd44b39b879f",
+      "old_stdout_len": 184818,
+      "new_stdout_len": 97776
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "59ccbc48ba6e4bcb758e4f04d2256b1a2c7be682b49a55b5f038aaa20602481d",
+      "new_stdout_sha256": "2240f206608ebf55af2263014d839533a228ca4d13896f7fae855d7d907ed8c8",
+      "old_stdout_len": 157047,
+      "new_stdout_len": 133035
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_stdout_sha256": "1141db0f8819e97cd8785fef27afa4a15ada64c8addf0d612015634964fba613",
+      "new_stdout_sha256": "720d369c143e94823023014f390fe08d53d33a270b698e5c36d25147507ef9b8",
+      "old_stdout_len": 8265,
+      "new_stdout_len": 16353
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p04_actor_channel_option.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "51fe5f11530a111a60d58337829ef0afd129e154214f94333389115d44b88371",
+      "new_stdout_sha256": "2774d35602a4d1111ee54906d595ca2bd3f0f5191efa2e4519180b84e6b39110",
+      "old_stdout_len": 65367,
+      "new_stdout_len": 51660
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p09_test_function_option_result.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "239877ba945c209aac27d080e65c749715cac50c8eee906c60d9acb5bf1f1f87",
+      "new_stdout_sha256": "716342671aa0946beda22f3b1d471100cfb4b84bcc0be37f66cb128fe7f346c7",
+      "old_stdout_len": 149715,
+      "new_stdout_len": 125373
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "fedb092b36a9bca9df9fc341aa2f26fce8a62cdfa4050e0abd410d224d921a7b",
+      "new_stdout_sha256": "f059c86693888b8e089f086e41acb479161a6c246e14df7b272345776047bcaa",
+      "old_stdout_len": 57289,
+      "new_stdout_len": 43586
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "target": "freestanding",
+      "old_stdout_sha256": "ebd9ecf42cc4c3dabd601eba7988f66f7d37aa44f313219b4f44dc0193e1d8cb",
+      "new_stdout_sha256": "4e5184dcf8378d9be8759f536db2e5ac40d9af05eb516090d4507de9f3aff34c",
+      "old_stdout_len": 2048,
+      "new_stdout_len": 4277
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_stdout_sha256": "ebd9ecf42cc4c3dabd601eba7988f66f7d37aa44f313219b4f44dc0193e1d8cb",
+      "new_stdout_sha256": "4e5184dcf8378d9be8759f536db2e5ac40d9af05eb516090d4507de9f3aff34c",
+      "old_stdout_len": 2048,
+      "new_stdout_len": 4277
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "target": "-",
+      "old_stdout_sha256": "b61ab7d2606f56a7568608fa369c260c9cad989159eb3b7bb4a62580b6cad27c",
+      "new_stdout_sha256": "1c7e6fe396a411d3a0d7fd76c61432d4ce5b771b8722bbe68314743c07579d91",
+      "old_stdout_len": 80185,
+      "new_stdout_len": 66724
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "target": "native",
+      "old_stdout_sha256": "abf23dc74b4378c4fa2dd6af4ae6f1d63871f7811053ccd0622f5c835a303475",
+      "new_stdout_sha256": "67116686b3e740252612312d49069718234a32363d71a06cd4e0e1589dd4a2d5",
+      "old_stdout_len": 4817,
+      "new_stdout_len": 9587
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "target": "wasm",
+      "old_stdout_sha256": "49963cca72ee6eeea07d211862bd32644dedd7a7352993f476c01bd0b8fb9e54",
+      "new_stdout_sha256": "dcc6bc763a6a3df9aab7cf04172eaff8c262fc901397e51a34b2b54c2e32b410",
+      "old_stdout_len": 5044,
+      "new_stdout_len": 9812
+    }
+  ],
+  "cause": "DF-9 removes the scalar Option/Result ABI and changes only the approved Option/Result HIR, IR and support-module outputs; the two captures are identical and the performance baseline is unchanged.",
+  "unchanged_record_classes": [
+    "check",
+    "nm",
+    "run"
+  ],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "0aaabb2d63a1ba5ddc108e4ace6b924cbc2edbd7039135de81ca757ba18e0ff5"
+}
