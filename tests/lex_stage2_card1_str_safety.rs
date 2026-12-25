@@ -118,6 +118,88 @@ fn primitive_str_literal_equality_is_rejected() {
     );
 }
 
+fn assert_rejected_lang(project: &Project, root: &Path, lang: &str, expected_message: &str) {
+    let output = project.check_lang(root, lang);
+    let rendered = text(&output);
+    assert!(!output.status.success(), "expected rejection\n{rendered}");
+    assert!(
+        rendered.contains(expected_message),
+        "expected {expected_message}\n{rendered}"
+    );
+    assert!(
+        !rendered.contains("0:0"),
+        "diagnostic lost its real position\n{rendered}"
+    );
+}
+
+#[test]
+fn root_malay_str_print_equality_and_match_are_rejected() {
+    let project = Project::new("root_ms_cases");
+    let print = project.file(
+        "print.ldx",
+        "FUNGSI main() -> I64 MULA\n    BINA x: STR = \"hello\";\n    PAPAR(x);\n    PULANG 0;\nTAMAT\n",
+    );
+    assert_rejected_lang(
+        &project,
+        &print,
+        "ms",
+        "tidak boleh memeriksa teks STR primitif",
+    );
+
+    let equality = project.file(
+        "equality.ldx",
+        "FUNGSI main() -> I64 MULA\n    BINA x: STR = \"abc\";\n    PAPAR(x == \"xyz\");\n    PULANG 0;\nTAMAT\n",
+    );
+    assert_rejected_lang(
+        &project,
+        &equality,
+        "ms",
+        "tidak boleh memeriksa teks STR primitif",
+    );
+}
+
+#[test]
+fn imported_english_str_equality_and_match_are_rejected() {
+    let project = Project::new("imported_en_cases");
+    project.file(
+        "lib.ldx",
+        "public function equality() -> I64 begin\n    let x: STR = \"abc\";\n    let same: Bool = x == \"xyz\";\n    if same begin return 1; end\n    return 0;\nend\npublic function matching() -> I64 begin\n    let x: STR = \"abc\";\n    match x begin\n        \"xyz\" => begin return 1; end,\n        _ => begin return 0; end\n    end\nend\n",
+    );
+    for (name, call) in [
+        ("equality", "lib.equality()"),
+        ("matching", "lib.matching()"),
+    ] {
+        let root = project.file(
+            &format!("{name}.ldx"),
+            &format!("import lib;\nfunction main() -> I64 begin\n    return {call};\nend\n"),
+        );
+        assert_rejected(
+            &project,
+            &root,
+            "cannot inspect primitive STR text; write a fixed-size STR[N] such as STR[16] instead",
+        );
+    }
+}
+
+#[test]
+fn imported_malay_str_equality_is_rejected() {
+    let project = Project::new("imported_ms_equality");
+    project.file(
+        "lib.ldx",
+        "AWAM FUNGSI bad() -> I64 MULA\n    BINA x: STR = \"abc\";\n    BINA same: BOOL = x == \"xyz\";\n    JIKA same MULA PULANG 1; TAMAT\n    PULANG 0;\nTAMAT\n",
+    );
+    let root = project.file(
+        "main.ldx",
+        "IMPORT lib;\nFUNGSI main() -> I64 MULA\n    PULANG lib.bad();\nTAMAT\n",
+    );
+    assert_rejected_lang(
+        &project,
+        &root,
+        "ms",
+        "tidak boleh memeriksa teks STR primitif",
+    );
+}
+
 #[test]
 fn imported_module_str_print_is_rejected_in_malay_module() {
     let project = Project::new("imported_print_ms");
