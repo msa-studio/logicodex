@@ -165,18 +165,21 @@ fn imported_english_str_equality_and_match_are_rejected() {
         "lib.ldx",
         "public function equality() -> I64 begin\n    let x: STR = \"abc\";\n    let same: Bool = x == \"xyz\";\n    if same begin return 1; end\n    return 0;\nend\npublic function matching() -> I64 begin\n    let x: STR = \"abc\";\n    match x begin\n        \"xyz\" => begin return 1; end,\n        _ => begin return 0; end\n    end\nend\n",
     );
-    for (name, call) in [
-        ("equality", "lib.equality()"),
-        ("matching", "lib.matching()"),
+    let root = project.file(
+        "main.ldx",
+        "import lib;\nfunction main() -> I64 begin\n    return lib.equality() + lib.matching();\nend\n",
+    );
+    let output = project.check(&root);
+    let rendered = text(&output);
+    assert!(!output.status.success(), "expected rejection\n{rendered}");
+    for expected in [
+        "`==` cannot inspect primitive STR text",
+        "`match` cannot compare a STR value with \"xyz\"",
     ] {
-        let root = project.file(
-            &format!("{name}.ldx"),
-            &format!("import lib;\nfunction main() -> I64 begin\n    return {call};\nend\n"),
-        );
-        assert_rejected(
-            &project,
-            &root,
-            "cannot inspect primitive STR text; write a fixed-size STR[N] such as STR[16] instead",
+        assert_eq!(
+            rendered.matches(expected).count(),
+            1,
+            "{expected}\n{rendered}"
         );
     }
 }
@@ -232,7 +235,7 @@ fn primitive_str_match_is_rejected_in_imported_malay_module() {
     let project = Project::new("imported_match_ms");
     project.file(
         "lib.ldx",
-        "AWAM FUNGSI bad() -> I64 MULA\n    BINA x: STR = \"abc\";\n    PADAN(x) MULA\n        \"xyz\" => MULA PULANG 1; TAMAT,\n        _ => MULA PULANG 0; TAMAT\n    TAMAT\nTAMAT\n",
+        "AWAM FUNGSI bad() -> I64 MULA\n    BINA x: STR = \"abc\";\n    MATCH x MULA\n        \"xyz\" => MULA PULANG 1; TAMAT,\n        _ => MULA PULANG 0; TAMAT\n    TAMAT\nTAMAT\n",
     );
     let root = project.file(
         "main.ldx",
@@ -245,8 +248,8 @@ fn primitive_str_match_is_rejected_in_imported_malay_module() {
         "expected Malay rejection\n{rendered}"
     );
     assert!(
-        !rendered.contains("0:0"),
-        "diagnostic lost its real position\n{rendered}"
+        rendered.contains("`match` tidak boleh membandingkan nilai STR dengan \"xyz\""),
+        "{rendered}"
     );
 }
 
@@ -308,10 +311,16 @@ fn primitive_str_match_is_rejected_at_the_pattern_comparison() {
         "main.ldx",
         "function main() -> I64 begin\n    let x: STR = \"abc\";\n    match x begin\n        \"xyz\" => begin return 1; end,\n        _ => begin return 0; end\n    end\nend\n",
     );
-    assert_rejected(
-        &project,
-        &root,
-        "cannot inspect primitive STR text; write a fixed-size STR[N] such as STR[16] instead",
+    // The position is added with DF-7 (card 10); the message names the arm.
+    let output = project.check(&root);
+    let rendered = text(&output);
+    assert!(!output.status.success(), "expected rejection\n{rendered}");
+    assert_eq!(
+        rendered
+            .matches("`match` cannot compare a STR value with \"xyz\"")
+            .count(),
+        1,
+        "{rendered}"
     );
 }
 

@@ -13,11 +13,7 @@ use crate::span::{Span, Spanned};
 ///
 /// The value is evaluated once, before any arm is tested, and every arm is a
 /// scope.
-pub(in crate::hir) fn lower_match_to_if(
-    value: ast::Expr,
-    arms: Vec<ast::MatchArm>,
-    match_span: Span,
-) -> StmtAst {
+pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     fn int_lit(value: i64) -> ExprAst {
         ExprAst::Literal(LiteralAst::Integer(value))
     }
@@ -174,7 +170,7 @@ pub(in crate::hir) fn lower_match_to_if(
     for (condition, body) in conditional.into_iter().rev() {
         let if_stmt = StmtAst::If {
             condition,
-            condition_span: match_span,
+            condition_span: Span::unknown(),
             then_branch: body,
             else_branch: acc.take(),
             control_origin: match_origin,
@@ -222,7 +218,7 @@ pub(in crate::hir) fn lower_match_to_if(
         // exhaustive `if` without `else` as one.
         _ => StmtAst::If {
             condition: ExprAst::Literal(LiteralAst::Boolean(true)),
-            condition_span: match_span,
+            condition_span: Span::unknown(),
             then_branch: BlockAst { statements },
             else_branch: None,
             control_origin: HirControlOrigin::LoweredExhaustiveMatch,

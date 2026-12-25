@@ -865,6 +865,13 @@
       ],
       "class": "U"
     },
+    "semantic_gate.match_text_unavailable": {
+      "en": "Error: `match` cannot compare a STR value with \"{literal}\", because STR holds only the length of its text; use a fixed size such as `let x: STR[16] = \"hello\";`",
+      "params": [
+        "literal"
+      ],
+      "class": "U"
+    },
     "semantic_gate.equality_type_unsupported": {
       "en": "Error: `{operator}` does not support type {type} yet; compare the fields or elements instead",
       "params": [

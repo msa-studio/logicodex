@@ -226,7 +226,21 @@ impl SemanticContext {
                 else_branch,
                 control_origin,
             } => {
-                self.check_expression(condition, signatures);
+                // Only a lowered `match` arm has a condition without a position.
+                let arms = (condition.span == Span::unknown())
+                    .then(|| self.text_arms_without_bytes(condition))
+                    .unwrap_or_default();
+                if arms.is_empty() {
+                    self.check_expression(condition, signatures);
+                }
+                for text in arms {
+                    self.push_error(
+                        DiagnosticCode::UnsupportedConstruct,
+                        condition.span,
+                        "semantic_gate.match_text_unavailable",
+                        &[("literal", text)],
+                    );
+                }
                 self.check_condition_type(condition, condition.span, "if");
                 let before = self.affine_states.clone();
                 let mut then_flow = self.check_block(then_branch, signatures);

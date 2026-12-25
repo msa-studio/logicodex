@@ -771,7 +771,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::ExternBlock { .. }
         | Stmt::Actor { .. }
         | Stmt::Service { .. } => unlowered_form("item in statement position"),
-        Stmt::Match { value, arms, span } => lower_match_to_if(value, arms, span),
+        Stmt::Match { value, arms, .. } => lower_match_to_if(value, arms),
         // The parser builds none of these.
         Stmt::For { .. } | Stmt::Block { .. } | Stmt::IndexAssign { .. } => {
             unlowered_form("unparsed statement form")
