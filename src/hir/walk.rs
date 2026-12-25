@@ -407,7 +407,17 @@ impl Monomorphizer {
                 Some(target.clone())
             }
             Expr::Boolean(_) => Some(Type::Bool),
-            Expr::Variable(name) => self.lookup(name),
+            Expr::Variable(name) => {
+                let ty = self.lookup(name);
+                if ty.is_none() && self.diagnostics.is_empty() {
+                    self.error(
+                        DiagnosticCode::UnknownName,
+                        "hir.name_not_found",
+                        &[("name", name.clone())],
+                    );
+                }
+                ty
+            }
             Expr::Grouped(inner) => self.walk_expr(inner, expected),
             Expr::Call {
                 callee, args, span, ..
@@ -443,8 +453,17 @@ impl Monomorphizer {
                     if let Some((_, ret)) = signature {
                         return Some(ret.map_or_else(unit_type, |t| self.resolve_type(&t)));
                     }
-                    return (fields.is_some() || self.structs.contains(&name))
-                        .then(|| Type::Named(name));
+                    if fields.is_some() || self.structs.contains(&name) {
+                        return Some(Type::Named(name));
+                    }
+                    if self.diagnostics.is_empty() {
+                        self.error(
+                            DiagnosticCode::UnknownFunction,
+                            "hir.function_not_found",
+                            &[("name", name)],
+                        );
+                    }
+                    return None;
                 }
                 self.walk_expr(callee, None);
                 self.walk_exprs(args);
@@ -579,13 +598,17 @@ impl Monomorphizer {
             Expr::Ok { .. } | Expr::Err { .. } | Expr::Some { .. } | Expr::None => {
                 self.walk_builtin_constructor(expr, expected)
             }
-            Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
+            Expr::Send { value, .. } => {
                 self.walk_expr(value, None);
-                None
+                Some(unit_type())
+            }
+            Expr::TrySend { value, .. } => {
+                self.walk_expr(value, None);
+                Some(Type::Bool)
             }
             Expr::ChannelCreate { capacity } => {
                 self.walk_expr(capacity, None);
-                None
+                Some(Type::I64)
             }
             Expr::Sleep { duration_ms } => {
                 self.walk_expr(duration_ms, None);
@@ -597,10 +620,10 @@ impl Monomorphizer {
             }
             Expr::StringLiteral(_)
             | Expr::AddressOfLiteral(_)
-            | Expr::Recv { .. }
-            | Expr::Join { .. }
             | Expr::TryRecv { .. }
             | Expr::Yield => None,
+            Expr::Recv { .. } => Some(Type::I64),
+            Expr::Join { .. } => Some(unit_type()),
         }
     }
 

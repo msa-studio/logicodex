@@ -1139,7 +1139,7 @@ cases are new; the files and tools exist.
 
 | Open defect | Card | Closing test |
 |---|---|---|
-| DF-4 generic enums over user types | P0-3 | `tests/generics_core.rs`: `Option` and `Result` over a user struct and a user enum compile, run and return the stored payload |
+| DF-4 generic enums over user types | P0-3 | `Option` over a user struct declared in the same file now works; remaining work is `Result`/`Option` coverage for user enums and imported or cross-module user types, plus the P0-3 tagged-layout/exhaustiveness closure test |
 | DF-6 non-exhaustive `match` accepted | P0-3 | `tests/lex_hf5_match_once.rs`: a missing variant, an integer match without `_`, an arm after `_` and a repeated arm are each rejected |
 | `match zz` wildcard-only accepts an undefined `zz` | P0-3 | same file: `match zz begin _ => ... end` is rejected; a defined value is still evaluated once |
 | HIR pre-pass sizes of 8 bytes per field (`OD-LEX-HF7-01` section 4) | P0-3 | `tests/lex_hf7_struct_copies.rs`: sizes of nested and array fields equal `LayoutEngine` |
