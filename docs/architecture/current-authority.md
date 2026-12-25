@@ -6,7 +6,7 @@ MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 host
 
 **MOD-BC closed (2026-12-22):** MOD-BC is closed by `docs/governance/stage-bc-modularization-closure.json`.
 
-**LEX-BC active status (2026-12-23):** The LEX-BC RFC is approved and staged under `OD-LEX-BC-RFC-APPROVAL-01`. **Stage 1 only is active.** Stage 1 is `LEX-D8 change; P0-2; DF-9`; Stage 2 and Stage 3, including P0-5, remain not authorized. The prerequisite implementation/performance/test PR is merged in PR #240 (`d49771c8d07e370924e8a1dc25898631602bc4ac`), and Stage 1 code must not begin until the current-authority update and PR #240 are both on `main`. This note changes authority status only; it does not authorize Stage 2, Stage 3, P0-5, merge, release or publication.
+**LEX-BC active status (2026-12-25):** Stage 1 is accepted in PR #257 at `c6d71a0300d68ef8168a951f370346db29153f40`. Stage 2 is active under owner decision `OD-LEX-BC-STAGE2-01`, beginning with card 1. Stage 3, including P0-5, remains not authorized. This note changes authority status only; it does not authorize Stage 3, P0-4, P0-5, query work, NCL-BC or release.
 
 # Logicodex Current Authority
 
@@ -92,14 +92,16 @@ single sequence below.
 
 ## Active owner-locked sequence
 
-1. `LEX-BC Stage 1 — LEX-D8 change`
-2. `LEX-BC Stage 1 — P0-2`
-3. `LEX-BC Stage 1 — DF-9`
+1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`
+2. `LEX-BC Stage 2 — Card 2: one word list`
+3. `LEX-BC Stage 2 — Card 3: Malay glossary and ordinary words as names`
+4. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
+   `docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md`
 
-The LEX-BC RFC's Stage 1 is the active sequence. Stage 2 and Stage 3 are not
-active, and P0-5 requires a separate owner decision after P0-4. The merged
-PR #240 is a prerequisite checkpoint; no Stage 1 source implementation starts
-until the current-authority update and PR #240 are both present on `main`.
+Stage 2 is active only under `OD-LEX-BC-STAGE2-01`. Stage 3, P0-4, P0-5,
+query work, NCL-BC and release remain unauthorized. A later card may start only
+where the owner decision permits parallel work; card 16 is the Stage 2 report
+and stop point.
 
 Do not replace this sequence with audit-backlog priority, old sprint order,
 issue numbering, or broad type-checker/diagnostics cleanup. A sequence change

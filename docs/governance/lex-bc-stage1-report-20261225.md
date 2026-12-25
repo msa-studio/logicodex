@@ -67,7 +67,7 @@ Diagnostics, spans and message identities also changed where the approved cards 
 
 Raw machine-readable data is committed under `research/performance/`:
 
-- `lex-bc-stage1-final-20261225.json` — SHA-256 `de36e31c77932c5c7fcd1e5311527670404e0ee56ca21861bad5e9973f504284`
+- `lex-bc-stage1-final-20261225.json` — SHA-256 `006c2ccd62a1e663c65dd0982cafa426bd502475589323c82f58214075d7c8a2`
 - `lex-bc-llvm-o2-outside-compiler-20261224.json` — SHA-256 `67e281e520380fb69b0dd1c655a45e5061f9021e217aa27f1aeb6dbb2ed3a1d5`
 
 Final measurements used ten samples per workload, identical generated inputs, isolated build/output directories and the committed `research/performance/lex_bc_perf_base.py` measurement path. Revisions: Stage 1 base `82c64bc8b900b621b12cee5b0144d3bc77f1583b`, lexer repair #240 `d49771c8d07e370924e8a1dc25898631602bc4ac`, and final #256/main `a25cafad31506e49557278e2a1b21492f06aace9`. Machine: Intel Xeon E5-1650 @ 3.20GHz, 12 CPUs, WSL2 kernel `6.18.58.1-microsoft-standard-WSL2`, Rust/Cargo `1.100.0`, LLVM `23.1.6`, GCC `13.3.0`.
