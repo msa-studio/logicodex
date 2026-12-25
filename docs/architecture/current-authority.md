@@ -93,9 +93,8 @@ single sequence below.
 ## Active owner-locked sequence
 
 1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`
-2. `LEX-BC Stage 2 — Card 2: one word list`
-3. `LEX-BC Stage 2 — Card 3: Malay glossary and ordinary words as names`
-4. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
+2. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`
+3. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
    `docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md`
 
 Stage 2 is active only under `OD-LEX-BC-STAGE2-01`. Stage 3, P0-4, P0-5,

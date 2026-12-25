@@ -12,9 +12,9 @@ AUTHORITY = Path("docs/architecture/current-authority.md")
 AUTHORITY_REF = AUTHORITY.as_posix()
 SEQUENCE_HEADING = "## Active owner-locked sequence"
 SEQUENCE_ITEMS = (
-    "`LEX-BC Stage 1 — LEX-D8 change`",
-    "`LEX-BC Stage 1 — P0-2`",
-    "`LEX-BC Stage 1 — DF-9`",
+    "`LEX-BC Stage 2 — Card 1: activation and STR text safety`",
+    "`LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`",
+    "`LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in",
 )
 POINTERS = {
     Path("AGENTS.md"): AUTHORITY_REF,
