@@ -3,7 +3,7 @@
   "hotfix": "LEX-DF9",
   "owner_decision": "docs/governance/lex-bc-df9-owner-decision-payload-type-20261225.md (OD-LEX-BC-DF9-01)",
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
-  "harness_revision": "3692116b4fb2ebd916828d8e4d4fd6f3338b885e",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
   "predecessor_successor_commit": "bdda2d4edfe2d2a2927296292b4ab2677f8dbc3b",
   "hotfix_candidate_commit": "3692116",
   "hotfix_merge_commit": null,
