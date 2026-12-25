@@ -710,6 +710,10 @@ fn main_with(body: &str) -> String {
 
 /// Lex, parse, lower, and semantic-check `source`; returns diagnostic codes.
 fn check_source(source: &str) -> Vec<DiagnosticCode> {
+    check_diagnostics(source).iter().map(|d| d.code).collect()
+}
+
+fn check_diagnostics(source: &str) -> Vec<Diagnostic> {
     use crate::lexer::{Lexer, Lexicon};
     use crate::parser::{CompilerPipeline, Parser};
 
@@ -734,10 +738,7 @@ fn check_source(source: &str) -> Vec<DiagnosticCode> {
     let mut ctx = base_context();
     ctx.types = types;
     ctx.symbols = symbols;
-    match ctx.check_lowered_module(&lowered) {
-        Ok(()) => Vec::new(),
-        Err(diagnostics) => diagnostics.iter().map(|d| d.code).collect(),
-    }
+    ctx.check_lowered_module(&lowered).err().unwrap_or_default()
 }
 
 fn affine_ok(source: &str) {
@@ -1057,4 +1058,77 @@ fn affine_sink_parameter_is_owned_and_movable() {
     affine_ok(&format!(
         "function f(SINK p: {ARR}) -> {ARR} begin\n    let b: {ARR} = p;\n    return b;\nend\nfunction main() -> I64 begin\n    return 0;\nend\n"
     ));
+}
+
+/// `code line:col-line:col | English | Malay`, one row per diagnostic.
+fn constant_rows(source: &str) -> Vec<String> {
+    check_diagnostics(source)
+        .iter()
+        .map(|d| {
+            let s = d.primary_span;
+            format!(
+                "{:?} {}:{}-{}:{} | {} | {}",
+                d.code,
+                s.start_line,
+                s.start_col,
+                s.end_line,
+                s.end_col,
+                d.message_en(),
+                d.message_ms()
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn constant_diagnostics_are_pinned() {
+    let cases: &[&str] = &[
+        "const A: I64 = A;\n",
+        "const A: I64 = A + A;\n",
+        "const A: I64 = B + 1;\nconst B: I64 = A + 1;\n",
+        "const A: I64 = 1 / 0;\n",
+        "const A: I64 = 1 % 0;\n",
+        "const A: I64 = 9223372036854775807 + 1 - 1;\n",
+        "const M: U64 = 9223372036854775807 * 2 + 1;\nconst A: U64 = M * M;\n",
+        "const A: I8 = 128;\n",
+        "const A: I8 = -128;\nconst B: I8 = -A;\n",
+        "const W: I64 = 1;\nconst N: I8 = W;\n",
+        "const A: I64 = 1 / 0;\nconst B: I64 = A + 1;\nconst X: I64 = B;\n",
+        "const A: I64 = 1 / 0 + (1 << 1);\n",
+        "const X: I64 = B;\nconst A: I8 = 200;\nconst B: I64 = 1 << 1;\n",
+    ];
+    let actual: Vec<String> = cases
+        .iter()
+        .flat_map(|source| std::iter::once(format!("# {source:?}")).chain(constant_rows(source)))
+        .collect();
+    let expected: &[&str] = &[
+        "# \"const A: I64 = A;\\n\"",
+        "TypeMismatch 1:1-1:18 | Error: Constant definitions form a cycle | Ralat: Pengisytiharan pemalar membentuk kitaran",
+        "# \"const A: I64 = A + A;\\n\"",
+        "TypeMismatch 1:1-1:22 | Error: Constant definitions form a cycle | Ralat: Pengisytiharan pemalar membentuk kitaran",
+        "# \"const A: I64 = B + 1;\\nconst B: I64 = A + 1;\\n\"",
+        "TypeMismatch 1:1-1:22 | Error: Constant definitions form a cycle | Ralat: Pengisytiharan pemalar membentuk kitaran",
+        "# \"const A: I64 = 1 / 0;\\n\"",
+        "DivisionByZero 1:1-1:22 | Error: Division by zero | Ralat: Pembahagian dengan sifar",
+        "# \"const A: I64 = 1 % 0;\\n\"",
+        "DivisionByZero 1:1-1:22 | Error: Division by zero | Ralat: Pembahagian dengan sifar",
+        "# \"const A: I64 = 9223372036854775807 + 1 - 1;\\n\"",
+        "LiteralOutOfRange 1:1-1:44 | Error: Constant expression overflows its integer range | Ralat: Ungkapan pemalar melebihi julat integer",
+        "# \"const M: U64 = 9223372036854775807 * 2 + 1;\\nconst A: U64 = M * M;\\n\"",
+        "UnsupportedConstruct 1:1-1:44 | Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic | Ralat: Pemula pemalar mestilah literal atau rujukan kepada pemalar dengan jenis yang sama; pemalar integer boleh menggunakan aritmetik",
+        "# \"const A: I8 = 128;\\n\"",
+        "LiteralOutOfRange 1:1-1:19 | Error: Integer literal 128 is out of range for type Primitive(I8) | Ralat: Literal integer 128 di luar julat jenis Primitive(I8)",
+        "# \"const A: I8 = -128;\\nconst B: I8 = -A;\\n\"",
+        "LiteralOutOfRange 2:1-2:18 | Error: Integer literal 128 is out of range for type Primitive(I8) | Ralat: Literal integer 128 di luar julat jenis Primitive(I8)",
+        "# \"const W: I64 = 1;\\nconst N: I8 = W;\\n\"",
+        "UnsupportedConstruct 2:1-2:17 | Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic | Ralat: Pemula pemalar mestilah literal atau rujukan kepada pemalar dengan jenis yang sama; pemalar integer boleh menggunakan aritmetik",
+        "# \"const A: I64 = 1 / 0;\\nconst B: I64 = A + 1;\\nconst X: I64 = B;\\n\"",
+        "DivisionByZero 1:1-1:22 | Error: Division by zero | Ralat: Pembahagian dengan sifar",
+        "# \"const A: I64 = 1 / 0 + (1 << 1);\\n\"",
+        "DivisionByZero 1:1-1:33 | Error: Division by zero | Ralat: Pembahagian dengan sifar",
+        "# \"const X: I64 = B;\\nconst A: I8 = 200;\\nconst B: I64 = 1 << 1;\\n\"",
+        "LiteralOutOfRange 2:1-2:19 | Error: Integer literal 200 is out of range for type Primitive(I8) | Ralat: Literal integer 200 di luar julat jenis Primitive(I8)",
+        "UnsupportedConstruct 3:1-3:23 | Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic | Ralat: Pemula pemalar mestilah literal atau rujukan kepada pemalar dengan jenis yang sama; pemalar integer boleh menggunakan aritmetik",
+    ];
+    assert_eq!(actual, expected, "{}", actual.join("\n"));
 }

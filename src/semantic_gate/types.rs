@@ -37,22 +37,8 @@ impl SemanticContext {
         self.expression_effective_type(value)
     }
 
-    /// Inclusive value range of an integer type.
-    fn integer_range(&self, id: crate::types::TypeId) -> Option<(i128, i128)> {
-        let crate::types::TypeKind::Primitive(prim) = self.types.resolve(id) else {
-            return None;
-        };
-        let bits = prim.int_bits()?;
-        Some(if prim.is_unsigned_int() {
-            (0, (1i128 << bits) - 1)
-        } else {
-            (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
-        })
-    }
-
     pub(super) fn integer_literal_fits(&self, value: i128, id: crate::types::TypeId) -> bool {
-        self.integer_range(id)
-            .map_or(true, |(low, high)| (low..=high).contains(&value))
+        crate::hir::const_eval::integer_fits(&self.types, value, id)
     }
 
     pub(super) fn check_struct_declaration(

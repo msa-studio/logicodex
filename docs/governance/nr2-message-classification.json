@@ -182,28 +182,28 @@
  "sites": [
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "evaluate_constant", "key": "semantic_gate.constant_cycle", "ordinal": 1},
+   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.constant_cycle", "ordinal": 1},
    "text": "semantic_gate.constant_cycle",
    "class": "U",
    "key": "semantic_gate.constant_cycle"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_expression", "key": "semantic_gate.division_by_zero", "ordinal": 1},
+   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.division_by_zero", "ordinal": 1},
    "text": "semantic_gate.division_by_zero",
    "class": "U",
    "key": "semantic_gate.division_by_zero"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_expression", "key": "semantic_gate.constant_overflow", "ordinal": 1},
+   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.constant_overflow", "ordinal": 1},
    "text": "semantic_gate.constant_overflow",
    "class": "U",
    "key": "semantic_gate.constant_overflow"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "push_invalid_constant", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
+   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
    "text": "semantic_gate.constant_expression_invalid",
    "class": "U",
    "key": "semantic_gate.constant_expression_invalid"
