@@ -168,9 +168,11 @@ Monomorphization runs once over the graph; an instance's name depends only on
 its defining module and type arguments. Ownership class is computed per instance
 (D13). A constant has an explicit type and a **bounded constant expression**:
 literals, other constants, unary minus, `+ - * / %` on integers. It is
-evaluated by `semantic_gate`; overflow, division by zero and cycles are compile
-errors. A constant is immutable and may be used wherever a literal of its type
-may, including array lengths and integer generic arguments.
+evaluated by one evaluator in `hir`. `semantic_gate` checks every constant and
+reports its errors. Lowering reports an error only when the value is needed as
+an array length; overflow, division by zero and cycles are compile errors. A
+constant is immutable and may be used wherever a literal of its type may,
+including array lengths and integer generic arguments.
 
 **Failures.** Private access, unknown export, duplicate name, constant cycle.
 **Stays rejected.** Function calls in constants, mutable globals, `use` inside a
@@ -1143,7 +1145,7 @@ cases are new; the files and tools exist.
 | DF-6 non-exhaustive `match` accepted | P0-3 | `tests/lex_hf5_match_once.rs`: a missing variant, an integer match without `_`, an arm after `_` and a repeated arm are each rejected |
 | `match zz` wildcard-only accepts an undefined `zz` | P0-3 | same file: `match zz begin _ => ... end` is rejected; a defined value is still evaluated once |
 | HIR pre-pass sizes of 8 bytes per field (`OD-LEX-HF7-01` section 4) | P0-3 | `tests/lex_hf7_struct_copies.rs`: sizes of nested and array fields equal `LayoutEngine` |
-| DF-7 internal names and `0:0` in diagnostics | P0-1 (DF-7) | `tests/diag_span_coverage.rs`: no `StructLayoutId(`, `Primitive(`, `__ldx_mod_`, debug dump, `0:0` or raw line break, in both languages |
+| DF-7 internal names and `0:0` in diagnostics | P0-1 (DF-7) | `tests/diag_span_coverage.rs`: no `StructLayoutId(`, `Primitive(`, `__ldx_mod_`, debug dump, `0:0` or raw line break, in both languages. In Stage 2, `let o = geo.zz(4); let q = o; match q ...` must no longer say `Name 'o' was not found`; this remains a documented defect and is not repaired here. |
 | DF-9 63-bit `Option`/`Result` payload | P0-1 (DF-9) | `tests/generic_option_result.rs`: the `I64` minimum and maximum and `2^62` round-trip through `Some`, `Ok` and `Err`; `let n: I64 = o` is rejected |
 | Printing a `STR` variable, `STR` field or `STR` function result prints its length, not its text: `let x: STR = "hello"; print(x);` prints `5` | Card: owner to decide | none yet; documented finding only, behaviour unchanged |
 | Default parameter can be assigned (section 7.2) | none; owner decision | if rejected: negative cases in `tests/m13_pass_modes.rs` for whole, field, element and `INOUT` forwarding |
