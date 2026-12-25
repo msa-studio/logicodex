@@ -107,6 +107,7 @@ impl SemanticContext {
         declarations: &Declarations,
         values: &Values,
     ) -> Option<LiteralAst> {
+        let reported = self.diagnostics.len();
         let value = self.const_expression(&decl.value, declarations, values, decl.ty.id);
         let value = value.map(|literal| match literal {
             LiteralAst::Integer(value) => match self.types.resolve(decl.ty.id) {
@@ -131,8 +132,14 @@ impl SemanticContext {
                 }
             }
         }
-        if value.is_none() {
-            self.push_invalid_constant(span);
+        // One cause, one diagnostic: not when this value or a dependency already failed.
+        if value.is_none() && self.diagnostics.len() == reported {
+            let mut needed = Vec::new();
+            push_dependencies(&decl.value, declarations, &mut needed);
+            let failed = |symbol| matches!(values.get(symbol), Some(None | Some(None)));
+            if !needed.iter().any(|(symbol, _)| failed(symbol)) {
+                self.push_invalid_constant(span);
+            }
         }
         value
     }

@@ -110,8 +110,9 @@ pub(in crate::hir) struct Resolver<'a> {
     /// body is lowered wherever it is instantiated, so every name in it must
     /// already be the defining module's.
     generic_body: Option<HashSet<String>>,
-    /// Local parameters, bindings and lets that shadow an imported module name.
-    bound_names: HashSet<String>,
+    /// Local names in scope; a local wins over a constant or module name. The
+    /// first entry is the top level, which function bodies do not see.
+    scopes: Vec<HashSet<String>>,
     span: Span,
     out: Vec<Diagnostic>,
 }
@@ -147,7 +148,7 @@ pub(in crate::hir) fn resolve_names(
         local_consts,
         private,
         generic_body: None,
-        bound_names: HashSet::new(),
+        scopes: vec![HashSet::new()],
         span: Span::unknown(),
         out: Vec::new(),
     };
@@ -162,6 +163,55 @@ impl Resolver<'_> {
         self.local
             .contains(name)
             .then(|| mangle_symbol(self.module, name))
+    }
+
+    fn is_bound(&self, name: &str) -> bool {
+        self.scopes.iter().any(|scope| scope.contains(name))
+    }
+
+    fn bind(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_string());
+        }
+    }
+
+    fn scoped(&mut self, resolve: impl FnOnce(&mut Self)) {
+        self.scopes.push(HashSet::new());
+        resolve(self);
+        self.scopes.pop();
+    }
+
+    /// Resolve a body that sees its parameters and no outer local.
+    fn function_scope(&mut self, params: &[Param], resolve: impl FnOnce(&mut Self)) {
+        let names = params.iter().map(|param| param.name.clone()).collect();
+        let outer = std::mem::replace(&mut self.scopes, vec![names]);
+        resolve(self);
+        self.scopes = outer;
+    }
+
+    /// The generated constant for a dotted chain such as `m.geo.N`, when its
+    /// first part is no local and the rest names a loaded module. `None` leaves
+    /// the chain a field access.
+    fn constant_path(&mut self, base: &Expr, name: &str) -> Option<String> {
+        let mut parts = Vec::new();
+        let mut current = base;
+        while let Expr::FieldAccess { base, field } = current {
+            parts.push(field.as_str());
+            current = base;
+        }
+        let Expr::Variable(first) = current else {
+            return None;
+        };
+        if self.is_bound(first) {
+            return None;
+        }
+        parts.push(first);
+        parts.reverse();
+        let module = parts.join(".");
+        if !self.graph_modules.contains(&module) {
+            return None;
+        }
+        self.qualified_constant(&module, name)
     }
 
     fn rename_local(&self, name: &mut String) {
@@ -498,9 +548,7 @@ impl Resolver<'_> {
     }
 
     fn block(&mut self, body: &mut [Stmt]) {
-        for stmt in body {
-            self.stmt(stmt);
-        }
+        self.scoped(|this| body.iter_mut().for_each(|stmt| this.stmt(stmt)));
     }
 
     fn stmt(&mut self, stmt: &mut Stmt) {
@@ -527,11 +575,15 @@ impl Resolver<'_> {
                 }
             }
             Stmt::HardwareDecl {
-                ty, address, span, ..
+                name,
+                ty,
+                address,
+                span,
             } => {
                 self.span = *span;
                 self.ty(ty);
                 self.expr(address);
+                self.bind(name);
             }
             Stmt::Loop { body, .. }
             | Stmt::Block { body, .. }
@@ -539,7 +591,7 @@ impl Resolver<'_> {
             | Stmt::HardwareZone { body, .. } => self.block(body),
             Stmt::TestFunction { body, .. } => {
                 if self.module.is_empty() {
-                    self.block(body);
+                    self.function_scope(&[], |this| this.block(body));
                 }
             }
             Stmt::Function {
@@ -551,9 +603,6 @@ impl Resolver<'_> {
                 is_public,
             } => {
                 self.span = *span;
-                self.bound_names.clear();
-                self.bound_names
-                    .extend(params.iter().map(|param| param.name.clone()));
                 if *is_public {
                     let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
                     self.check_exposed(name, types);
@@ -562,7 +611,7 @@ impl Resolver<'_> {
                 if let Some(ty) = return_type {
                     self.ty(ty);
                 }
-                self.block(body);
+                self.function_scope(params, |this| this.block(body));
             }
             Stmt::GenericFunction {
                 name,
@@ -574,9 +623,6 @@ impl Resolver<'_> {
                 is_public,
             } => {
                 self.span = *span;
-                self.bound_names.clear();
-                self.bound_names
-                    .extend(params.iter().map(|param| param.name.clone()));
                 self.generic(type_params, |this| {
                     if *is_public {
                         let types = params.iter().map(|p| &p.ty).chain(return_type.iter());
@@ -586,7 +632,7 @@ impl Resolver<'_> {
                     if let Some(ty) = return_type {
                         this.ty(ty);
                     }
-                    this.block(body);
+                    this.function_scope(params, |this| this.block(body));
                 });
                 if !self.module.is_empty() {
                     *name = mangle_symbol(self.module, name);
@@ -604,7 +650,7 @@ impl Resolver<'_> {
                     self.ty(ty);
                 }
                 self.expr(value);
-                self.bound_names.insert(name.clone());
+                self.bind(name);
             }
             Stmt::Print { value, span }
             | Stmt::Return { value, span }
@@ -635,6 +681,7 @@ impl Resolver<'_> {
                 self.block(body);
             }
             Stmt::For {
+                variable,
                 iterable,
                 body,
                 span,
@@ -642,7 +689,10 @@ impl Resolver<'_> {
             } => {
                 self.span = *span;
                 self.expr(iterable);
-                self.block(body);
+                self.scoped(|this| {
+                    this.bind(variable);
+                    this.block(body);
+                });
             }
             Stmt::StructDecl {
                 name,
@@ -705,8 +755,10 @@ impl Resolver<'_> {
                 for arm in arms {
                     self.span = arm.span;
                     self.pattern(&mut arm.pattern);
-                    self.pattern_bindings(&arm.pattern);
-                    self.block(&mut arm.body);
+                    self.scoped(|this| {
+                        this.pattern_bindings(&arm.pattern);
+                        this.block(&mut arm.body);
+                    });
                 }
             }
             Stmt::Actor {
@@ -714,7 +766,7 @@ impl Resolver<'_> {
             } => {
                 self.span = *span;
                 self.params(params);
-                self.block(body);
+                self.function_scope(params, |this| this.block(body));
             }
             Stmt::Assign {
                 target,
@@ -765,20 +817,21 @@ impl Resolver<'_> {
         }
     }
 
+    /// An `Identifier` arm names a variant to compare with; it binds nothing.
     fn pattern_bindings(&mut self, pattern: &MatchPattern) {
         match pattern {
             MatchPattern::Ok { binding }
             | MatchPattern::Err { binding }
-            | MatchPattern::Some { binding }
-            | MatchPattern::Identifier(binding) => {
-                self.bound_names.insert(binding.clone());
-            }
+            | MatchPattern::Some { binding } => self.bind(binding),
             MatchPattern::Tuple(items) => items.iter().for_each(|item| self.pattern_bindings(item)),
             MatchPattern::Variant { bindings, .. }
             | MatchPattern::QualifiedVariant { bindings, .. } => {
-                self.bound_names.extend(bindings.iter().cloned());
+                bindings.iter().for_each(|binding| self.bind(binding));
             }
-            MatchPattern::None | MatchPattern::Wildcard | MatchPattern::Literal(_) => {}
+            MatchPattern::Identifier(_)
+            | MatchPattern::None
+            | MatchPattern::Wildcard
+            | MatchPattern::Literal(_) => {}
         }
     }
 
@@ -800,19 +853,12 @@ impl Resolver<'_> {
             | Expr::TryRecv { .. }
             | Expr::Yield => {}
             Expr::Variable(name) => {
-                if self.generic_body.is_some()
-                    && !self.local_consts.contains(name)
-                    && self.leaks(name, |decls, candidate| {
-                        decls.consts.contains_key(candidate)
-                    })
-                {
-                    self.fail(
-                        DiagnosticCode::UnknownName,
-                        "hir.name_not_found",
-                        &[("name", name.clone())],
-                    );
+                if self.is_bound(name) {
                 } else if self.local_consts.contains(name) {
                     *name = mangle_symbol(self.module, name);
+                } else if self.leaks(name, |d, n| d.consts.contains_key(n)) {
+                    let fields = [("name", name.clone())];
+                    self.fail(DiagnosticCode::UnknownName, "hir.name_not_found", &fields);
                 }
             }
             Expr::Cast { expr, target } => {
@@ -831,23 +877,10 @@ impl Resolver<'_> {
                 timeout_ms: inner, ..
             }
             | Expr::Grouped(inner) => self.expr(inner),
-            Expr::FieldAccess { base, field } => {
-                if let Expr::Variable(module) = base.as_ref() {
-                    if !self.bound_names.contains(module)
-                        && self
-                            .graph
-                            .get(module)
-                            .and_then(|d| d.consts.get(field))
-                            .is_some()
-                    {
-                        if let Some(generated) = self.qualified_constant(module, field) {
-                            *expr = Expr::Variable(generated);
-                            return;
-                        }
-                    }
-                }
-                self.expr(base);
-            }
+            Expr::FieldAccess { base, field } => match self.constant_path(base, field) {
+                Some(generated) => *expr = Expr::Variable(generated),
+                None => self.expr(base),
+            },
             Expr::Call {
                 callee, args, span, ..
             } => {

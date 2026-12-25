@@ -190,7 +190,7 @@
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 204,
+   "line": 211,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_expression", "key": "semantic_gate.division_by_zero", "ordinal": 1},
    "text": "semantic_gate.division_by_zero",
    "class": "U",
@@ -198,7 +198,7 @@
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 214,
+   "line": 221,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "const_expression", "key": "semantic_gate.constant_overflow", "ordinal": 1},
    "text": "semantic_gate.constant_overflow",
    "class": "U",
@@ -206,7 +206,7 @@
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "line": 253,
+   "line": 260,
    "anchor": {"file": "src/semantic_gate/constants.rs", "function": "push_invalid_constant", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
    "text": "semantic_gate.constant_expression_invalid",
    "class": "U",
@@ -6048,7 +6048,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 235,
+   "line": 285,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_call",
@@ -6061,7 +6061,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 246,
+   "line": 296,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_call",
@@ -6074,7 +6074,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 266,
+   "line": 316,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6087,7 +6087,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 272,
+   "line": 322,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6100,7 +6100,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 282,
+   "line": 332,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6113,7 +6113,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 290,
+   "line": 340,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
@@ -6126,7 +6126,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 392,
+   "line": 442,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "local_variant",
@@ -6139,7 +6139,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 363,
+   "line": 413,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "variant",
@@ -6152,7 +6152,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 366,
+   "line": 416,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "variant",
@@ -6165,7 +6165,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 811,
+   "line": 861,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "expr",
@@ -7598,7 +7598,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 310,
+   "line": 360,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7611,7 +7611,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 316,
+   "line": 366,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7624,7 +7624,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 327,
+   "line": 377,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7637,7 +7637,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 335,
+   "line": 385,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "qualified",
@@ -7650,7 +7650,7 @@
   },
   {
    "file": "src/hir/lowering/names.rs",
-   "line": 409,
+   "line": 459,
    "anchor": {
     "file": "src/hir/lowering/names.rs",
     "function": "check_exposed",

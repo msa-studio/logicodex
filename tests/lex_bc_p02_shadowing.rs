@@ -189,7 +189,13 @@ fn one_diagnostic(name: &str, files: &[(&str, &str)], text: &str) {
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(!output.status.success(), "{name} was accepted");
     assert!(stderr.contains(text), "{name}: {stderr}");
-    assert_eq!(stderr.matches("Error:").count(), 1, "{name}: {stderr}");
+    // The CLI adds header lines; every other `Error:` line is one diagnostic.
+    let messages = stderr
+        .lines()
+        .filter(|line| line.starts_with("Error: "))
+        .filter(|line| !line.starts_with("Error: code:") && !line.contains("HIR lowering failed"))
+        .count();
+    assert_eq!(messages, 1, "{name}: {stderr}");
 }
 
 #[test]
