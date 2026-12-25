@@ -1,6 +1,10 @@
 - Stage B formal closure (2026-12-16, owner decision `OD-STAGE-B-FINAL-ACCEPTANCE-01`). Archived HambaAdy D19 final audit (`TA-01`..`TA-06` satisfied; MEM-B, CPB-3 and Stage B Technical PASS; zero open technical findings), recorded owner acceptance, closed MEM-B/PR-29 and CPB-3/PR-30 in sequence, and preserved accepted limitations/deferrals. MOD-BC is the next milestone after post-merge integrity and CI verification; no release is claimed.
 ## Unreleased
 
+### Internal
+
+- LEX-BC Stage 1 Card 2 (`OD-LEX-BC-P02-04` section 3): constant evaluation moved from `semantic_gate` into the single crate-private evaluator `hir::const_eval`; `semantic_gate` still reports every diagnostic. No behavior change.
+
 ### Documentation
 
 - LEX-BC RFC drafted for owner review (`docs/architecture/rfc-lex-bc.md`), with the LEX-00 inventory and `OD-LEX-BC-03` under `docs/governance/`. Proposed only: it is not approved, LEX-BC is not active and no implementation is authorized.

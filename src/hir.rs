@@ -19,6 +19,7 @@ use crate::types::{
 use std::collections::HashMap;
 
 mod builtins;
+pub(crate) mod const_eval;
 mod context;
 mod lowering;
 mod model;

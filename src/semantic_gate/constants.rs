@@ -1,16 +1,12 @@
-//! Root constants: fold every `const` in source order, then substitute each use with a typed literal so the ordinary checks see literals only.
+//! Root constants: report what `hir::const_eval` rejects, else substitute each use with a typed literal so the ordinary checks see literals only.
 use super::context::SemanticContext;
+use crate::hir::const_eval::{evaluate_constants, ConstError, ConstErrorKind};
 use crate::hir::{
-    BinaryOpAst, HirBlock, HirConst, HirExpr, HirExprKind, HirItem, HirModule, HirStmt, LiteralAst,
-    SymbolId, UnaryOpAst,
+    HirBlock, HirConst, HirExpr, HirExprKind, HirItem, HirModule, HirStmt, LiteralAst, SymbolId,
 };
 use crate::span::{Diagnostic, DiagnosticCode, Span};
-use crate::types::TypeKind;
 use std::collections::HashMap;
 
-type Declarations<'a> = HashMap<SymbolId, (&'a HirConst, Span)>;
-/// `None` while a constant waits on its dependencies; `Some(None)` once it has failed.
-type Values = HashMap<SymbolId, Option<Option<LiteralAst>>>;
 type Literals = HashMap<SymbolId, LiteralAst>;
 
 impl SemanticContext {
@@ -30,18 +26,9 @@ impl SemanticContext {
         if ordered.is_empty() {
             return Ok(None);
         }
-        let declarations: Declarations = ordered
-            .iter()
-            .map(|&(decl, span)| (decl.symbol, (decl, span)))
-            .collect();
-        let mut values = Values::new();
-        let mut literals = Literals::new();
-        for (decl, _) in &ordered {
-            self.evaluate_constant(decl.symbol, &declarations, &mut values);
-            let value = values.get(&decl.symbol).cloned().flatten().flatten();
-            if let Some(value) = value {
-                literals.insert(decl.symbol, value);
-            }
+        let (literals, errors) = evaluate_constants(&self.types, &ordered);
+        for error in errors {
+            self.report_const_error(error);
         }
         if !self.diagnostics.is_empty() {
             // Dependencies are evaluated first; report in source order.
@@ -63,233 +50,35 @@ impl SemanticContext {
         Ok(Some(folded))
     }
 
-    /// Depth-first over an explicit stack, so chain length is not bounded by the call stack.
-    fn evaluate_constant(
-        &mut self,
-        root: SymbolId,
-        declarations: &Declarations,
-        values: &mut Values,
-    ) {
-        let mut pending = vec![(root, false)];
-        while let Some((symbol, ready)) = pending.pop() {
-            let Some(&(decl, span)) = declarations.get(&symbol) else {
-                continue;
-            };
-            if ready {
-                let value = self.const_value(decl, span, declarations, values);
-                values.insert(symbol, Some(value));
-                continue;
+    fn report_const_error(&mut self, ConstError { kind, span }: ConstError) {
+        match kind {
+            ConstErrorKind::Cycle => self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.constant_cycle",
+                &[],
+            ),
+            ConstErrorKind::DivisionByZero => self.push_error(
+                DiagnosticCode::DivisionByZero,
+                span,
+                "semantic_gate.division_by_zero",
+                &[],
+            ),
+            ConstErrorKind::Overflow => self.push_error(
+                DiagnosticCode::LiteralOutOfRange,
+                span,
+                "semantic_gate.constant_overflow",
+                &[],
+            ),
+            ConstErrorKind::LiteralOutOfRange { value, ty } => {
+                self.check_integer_literal_fits(value, ty, span)
             }
-            match values.get(&symbol) {
-                Some(Some(_)) => {}
-                // Still waiting, so it is an ancestor of itself.
-                Some(None) => self.push_error(
-                    DiagnosticCode::TypeMismatch,
-                    span,
-                    "semantic_gate.constant_cycle",
-                    &[],
-                ),
-                None => {
-                    values.insert(symbol, None);
-                    pending.push((symbol, true));
-                    if self.is_integer_type(decl.ty.id) {
-                        push_dependencies(&decl.value, declarations, &mut pending);
-                    }
-                }
-            }
-        }
-    }
-
-    fn const_value(
-        &mut self,
-        decl: &HirConst,
-        span: Span,
-        declarations: &Declarations,
-        values: &Values,
-    ) -> Option<LiteralAst> {
-        let reported = self.diagnostics.len();
-        let value = self.const_expression(&decl.value, declarations, values, decl.ty.id);
-        let value = value.map(|literal| match literal {
-            LiteralAst::Integer(value) => match self.types.resolve(decl.ty.id) {
-                TypeKind::Primitive(ty) => LiteralAst::TypedInteger {
-                    value: i128::from(value),
-                    ty: *ty,
-                },
-                _ => LiteralAst::Integer(value),
-            },
-            other => other,
-        });
-        if let Some(literal) = &value {
-            let integer = match literal {
-                LiteralAst::Integer(value) => Some(i128::from(*value)),
-                LiteralAst::TypedInteger { value, .. } => Some(*value),
-                _ => None,
-            };
-            if let Some(integer) = integer {
-                self.check_integer_literal_fits(integer, decl.ty.id, span);
-                if !self.integer_literal_fits(integer, decl.ty.id) {
-                    return None;
-                }
-            }
-        }
-        // One cause, one diagnostic: not when this value or a dependency already failed.
-        if value.is_none() && self.diagnostics.len() == reported {
-            let mut needed = Vec::new();
-            push_dependencies(&decl.value, declarations, &mut needed);
-            let failed = |symbol| matches!(values.get(symbol), Some(None | Some(None)));
-            if !needed.iter().any(|(symbol, _)| failed(symbol)) {
-                self.push_invalid_constant(span);
-            }
-        }
-        value
-    }
-
-    fn const_expression(
-        &mut self,
-        expr: &HirExpr,
-        declarations: &Declarations,
-        values: &Values,
-        target: crate::types::TypeId,
-    ) -> Option<LiteralAst> {
-        let value = match &expr.kind {
-            HirExprKind::Literal(literal) if self.literal_matches_type(literal, target) => {
-                Some(literal.clone())
-            }
-            HirExprKind::Global(symbol) if declarations.contains_key(symbol) => {
-                let (decl, _) = declarations.get(symbol)?;
-                if decl.ty.id == target {
-                    values.get(symbol).cloned().flatten().flatten()
-                } else {
-                    self.push_invalid_constant(expr.span);
-                    None
-                }
-            }
-            HirExprKind::Unary {
-                op: UnaryOpAst::Negate,
-                expr,
-            } => {
-                let inner = self.const_expression(expr, declarations, values, target)?;
-                match inner {
-                    LiteralAst::Integer(value) => value.checked_neg().map(LiteralAst::Integer),
-                    LiteralAst::TypedInteger { value, ty } => value
-                        .checked_neg()
-                        .map(|value| LiteralAst::TypedInteger { value, ty }),
-                    _ => None,
-                }
-            }
-            HirExprKind::Binary { left, op, right } => {
-                let apply: fn(i128, i128) -> Option<i128> = match op {
-                    BinaryOpAst::Add => i128::checked_add,
-                    BinaryOpAst::Sub => i128::checked_sub,
-                    BinaryOpAst::Mul => i128::checked_mul,
-                    BinaryOpAst::Div => i128::checked_div,
-                    BinaryOpAst::Mod => i128::checked_rem,
-                    _ => return None,
-                };
-                let left = self.const_expression(left, declarations, values, target)?;
-                let right = self.const_expression(right, declarations, values, target)?;
-                let (left, right, ty) = match (left, right) {
-                    (LiteralAst::Integer(left), LiteralAst::Integer(right)) => {
-                        (i128::from(left), i128::from(right), None)
-                    }
-                    (
-                        LiteralAst::TypedInteger { value: left, ty },
-                        LiteralAst::TypedInteger { value: right, .. },
-                    ) => (left, right, Some(ty)),
-                    (LiteralAst::Integer(left), LiteralAst::TypedInteger { value: right, ty }) => {
-                        (i128::from(left), right, Some(ty))
-                    }
-                    (LiteralAst::TypedInteger { value: left, ty }, LiteralAst::Integer(right)) => {
-                        (left, i128::from(right), Some(ty))
-                    }
-                    _ => return None,
-                };
-                if right == 0 && matches!(op, BinaryOpAst::Div | BinaryOpAst::Mod) {
-                    self.push_error(
-                        DiagnosticCode::DivisionByZero,
-                        expr.span,
-                        "semantic_gate.division_by_zero",
-                        &[],
-                    );
-                    return None;
-                }
-                let result = apply(left, right)?;
-                if !self.integer_literal_fits(result, target) {
-                    self.push_error(
-                        DiagnosticCode::LiteralOutOfRange,
-                        expr.span,
-                        "semantic_gate.constant_overflow",
-                        &[],
-                    );
-                    return None;
-                }
-                if let Some(ty) = ty {
-                    Some(LiteralAst::TypedInteger { value: result, ty })
-                } else {
-                    Some(LiteralAst::Integer(i64::try_from(result).ok()?))
-                }
-            }
-            _ => None,
-        }?;
-        Some(value)
-    }
-
-    fn literal_matches_type(&self, literal: &LiteralAst, target: crate::types::TypeId) -> bool {
-        match (self.types.resolve(target), literal) {
-            (TypeKind::Primitive(ty), LiteralAst::Integer(_)) => ty.int_bits().is_some(),
-            (TypeKind::Primitive(ty), LiteralAst::TypedInteger { ty: lit_ty, .. }) => ty == lit_ty,
-            (TypeKind::Primitive(crate::types::PrimitiveType::Bool), LiteralAst::Boolean(_)) => {
-                true
-            }
-            (
-                TypeKind::Primitive(crate::types::PrimitiveType::F64),
-                LiteralAst::Float { ty, .. },
-            ) => *ty == crate::types::PrimitiveType::F64,
-            (TypeKind::Primitive(crate::types::PrimitiveType::String), LiteralAst::String(_)) => {
-                true
-            }
-            (TypeKind::OwnedText { .. }, LiteralAst::String(_)) => true,
-            _ => false,
-        }
-    }
-
-    fn push_invalid_constant(&mut self, span: Span) {
-        self.push_error(
-            DiagnosticCode::UnsupportedConstruct,
-            span,
-            "semantic_gate.constant_expression_invalid",
-            &[],
-        );
-    }
-}
-
-/// Pushes the constants `expr` needs, last first, so they are evaluated left to right.
-fn push_dependencies(
-    expr: &HirExpr,
-    declarations: &Declarations,
-    pending: &mut Vec<(SymbolId, bool)>,
-) {
-    let mut exprs = vec![expr];
-    while let Some(expr) = exprs.pop() {
-        match &expr.kind {
-            HirExprKind::Global(symbol) if declarations.contains_key(symbol) => {
-                pending.push((*symbol, false))
-            }
-            HirExprKind::Unary {
-                op: UnaryOpAst::Negate,
-                expr,
-            } => exprs.push(expr),
-            HirExprKind::Binary {
-                left,
-                op:
-                    BinaryOpAst::Add
-                    | BinaryOpAst::Sub
-                    | BinaryOpAst::Mul
-                    | BinaryOpAst::Div
-                    | BinaryOpAst::Mod,
-                right,
-            } => exprs.extend([&**left, &**right]),
-            _ => {}
+            ConstErrorKind::Invalid => self.push_error(
+                DiagnosticCode::UnsupportedConstruct,
+                span,
+                "semantic_gate.constant_expression_invalid",
+                &[],
+            ),
         }
     }
 }
