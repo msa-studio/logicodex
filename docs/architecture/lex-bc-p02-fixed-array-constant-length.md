@@ -13,11 +13,19 @@ The length in `[T; N]` is exactly one of:
 No expression (`[T; N + 1]`) is accepted. A computed length is written as its own
 constant first.
 
-A named constant must have an integer type and a value of at least 1 and at most
-the current array limit. The source has no dedicated maximum length: the only
-upper bound is `usize` and the existing size-overflow check
-(`checked_array_size`, `src/types.rs`). This note adds no other maximum. A literal
-`[T; 0]` is accepted today and is not changed here.
+A named constant must have an integer type and a value in
+`1..=4294967295` (`u32::MAX`). This is the limit for the card. It comes from the
+current source:
+
+- the parser stores a length as `usize`, and a literal above `i64::MAX` is
+  rejected as an integer literal; there is no other check and no minimum
+  (`[I64; 0]` is accepted today);
+- codegen builds the LLVM array type with `len as u32`
+  (`src/codegen/aggregates.rs`, `src/codegen/types.rs`), so a longer length is
+  truncated. `[I64; 4294967296]` compiles today without a diagnostic.
+
+The literal form is not changed by this card. The truncation is an existing
+defect to be fixed separately.
 
 A public type may use a private constant as a length. The value is part of the
 type; the constant's name is not exposed, so the importer cannot use it.
@@ -48,29 +56,31 @@ so the type registry, semantic checks and codegen see only a `usize`.
 ## One evaluator
 
 The RFC gives constant evaluation to `semantic_gate`, but lowering needs the
-value to intern the array type. There is still one evaluator:
+value to intern the array type.
 
-- **Function and module:** `SemanticContext::evaluate_constant` (with its helpers
-  `const_value` and `const_expression`) in `src/semantic_gate/constants.rs`. The
-  loop that drives it, now at the top of `fold_constants`, moves into one
-  crate-visible function in the same module that returns the folded literals.
-- **Caller for lengths:** `LoweringContext::lower_module_with_metadata` in
-  `src/hir/lowering/module.rs`, after it has lowered the `const` items and before
-  it lowers any type that names a length.
-- `fold_constants` keeps calling that same function for value substitution.
+- **Evaluator (proposed, new):** `SemanticContext::evaluate_array_length` in
+  `src/semantic_gate/constants.rs`. An associated function: it takes the type
+  registry, the lowered `const` items and the named constant's `SymbolId`, and
+  returns `Result<u32, Vec<Diagnostic>>`, including the integer-type and range
+  checks above. It does its arithmetic only through the module's existing
+  `evaluate_constant`; no constant arithmetic is written anywhere else.
+- **Caller (only one):** `LoweringContext::lower_type` in
+  `src/hir/lowering/module.rs`, in the `TypeAst::ArrayNamed` arm.
 
-Lowering does not fold, negate or range-check constant expressions itself. It
-only checks that the returned literal is an integer from 1 up to the limit above.
+`fold_constants` is unchanged. Lowering does not fold, negate or range-check
+anything itself. This adds the first call from `src/hir/` into `semantic_gate`;
+it goes through the public `SemanticContext` type, so the sealed child modules
+stay private.
 
-Two consequences for the implementation card: `const` items must be lowered in a
-pre-pass ahead of struct fields and signatures, and graph lowering must keep the
-constants of earlier modules available, because a length may name one.
+Two consequences for the card: `const` items must be lowered in a pre-pass ahead
+of struct fields and signatures, and graph lowering must keep the constants of
+earlier modules available, because a length may name one.
 
 ## Failures
 
 Unknown or private constant: the existing qualified-constant diagnostics.
 Overflow, division by zero and cycles: the evaluator's existing diagnostics,
-reported once. A non-integer constant or a value below 1: one new additive
+reported once. A non-integer constant or a value outside the range: one new additive
 catalog key in both languages, with an existing `DiagnosticCode`.
 
 ## Baseline effect and estimate
