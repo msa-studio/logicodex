@@ -1,5 +1,5 @@
 //! Monomorphization walk: monomorphize() entry and traversal of AST items. Instantiation rules live in lowering/generics.rs; keep this traversal free of type decisions.
-use super::lowering::generics::{GenericEnumDef, GenericFnDef, Monomorphizer};
+use super::lowering::generics::{defer_builtin_arms, GenericEnumDef, GenericFnDef, Monomorphizer};
 use crate::ast;
 use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
@@ -171,8 +171,10 @@ impl Monomorphizer {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
         self.unknown_match_diagnostic(value, scrutinee.is_none());
-        // On an enum instance the built-in patterns are ordinary variants.
-        if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
+        if self.rejected_downstream(value) {
+            defer_builtin_arms(arms, scrutinee == Some(ast::Type::Bool));
+        } else if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
+            // On an enum instance the built-in patterns are ordinary variants.
             for arm in arms.iter_mut() {
                 let (enum_name, variant, binding) = match &arm.pattern {
                     MatchPattern::Some { binding } => ("Option", "Some", Some(binding.clone())),
@@ -676,6 +678,13 @@ impl Monomorphizer {
                 _ => None,
             };
             if inferred.is_none() && self.diagnostics.len() > reported {
+                *expr = restore(payload);
+                return None;
+            }
+            if payload
+                .as_ref()
+                .is_some_and(|v| self.rejected_downstream(v))
+            {
                 *expr = restore(payload);
                 return None;
             }

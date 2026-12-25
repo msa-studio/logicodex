@@ -797,9 +797,57 @@ pub(in crate::hir) fn catalog_diagnostic(
     Diagnostic::from_catalog(code, Severity::Error, id, fields.to_vec(), span)
 }
 
+/// Built-in patterns never reach match lowering. For a rejected scrutinee they
+/// become tag tests, so the arm bodies and bindings are still checked. A tag has
+/// the scrutinee's type (`try_send` is `Bool`) so it adds no error of its own.
+pub(in crate::hir) fn defer_builtin_arms(arms: &mut [ast::MatchArm], bool_scrutinee: bool) {
+    use ast::MatchPattern;
+    for arm in arms {
+        let (tag, binding) = match &arm.pattern {
+            MatchPattern::Some { binding } | MatchPattern::Ok { binding } => (1, Some(binding)),
+            MatchPattern::Err { binding } => (0, Some(binding)),
+            MatchPattern::None => (0, None),
+            _ => continue,
+        };
+        if let Some(name) = binding.cloned() {
+            let bind = ast::Stmt::Let {
+                name,
+                declared_type: Some(ast::Type::I64),
+                value: ast::Expr::Integer(0),
+                span: Span::unknown(),
+                initializer_span: Span::unknown(),
+            };
+            arm.body.insert(0, bind);
+        }
+        arm.pattern = MatchPattern::Literal(if bool_scrutinee {
+            ast::Expr::Boolean(tag == 1)
+        } else {
+            ast::Expr::Integer(tag)
+        });
+    }
+}
+
 type UnknownExpr = (DiagnosticCode, &'static str, String);
 
 impl Monomorphizer {
+    /// Lowering or `semantic_gate` is certain to reject `expr`, so no inference
+    /// error may pre-empt that diagnostic.
+    pub(in crate::hir) fn rejected_downstream(&self, expr: &ast::Expr) -> bool {
+        use ast::Expr;
+        match expr {
+            Expr::QualifiedCall {
+                module, function, ..
+            } => !self
+                .signatures
+                .contains_key(&format!("{module}.{function}")),
+            Expr::TrySend { .. } | Expr::TryRecv { .. } | Expr::TimeoutRecv { .. } => true,
+            Expr::Some { value } | Expr::Ok { value } | Expr::Err { value } => {
+                self.rejected_downstream(value)
+            }
+            _ => false,
+        }
+    }
+
     pub(in crate::hir) fn unknown_payload(
         &mut self,
         expr: &mut ast::Expr,
@@ -829,7 +877,7 @@ impl Monomorphizer {
         match expr {
             ast::Expr::Variable(name) if self.lookup(name).is_none() => Some((
                 DiagnosticCode::UnknownName,
-                concat!("hir", ".name", "_not_found"),
+                "hir.name_not_found",
                 name.clone(),
             )),
             ast::Expr::Call { callee, .. } => {
@@ -845,7 +893,7 @@ impl Monomorphizer {
                 } else {
                     Some((
                         DiagnosticCode::UnknownFunction,
-                        concat!("hir", ".function", "_not_found"),
+                        "hir.function_not_found",
                         name.clone(),
                     ))
                 }

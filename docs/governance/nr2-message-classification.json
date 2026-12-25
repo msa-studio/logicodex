@@ -6383,6 +6383,32 @@
   },
   {
    "file": "src/hir/lowering/generics.rs",
+   "line": 880,
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "unknown_expr",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
+   "line": 896,
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "unknown_expr",
+    "key": "hir.function_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Function '{name}' was not found",
+   "class": "U",
+   "key": "hir.function_not_found"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
    "line": 113,
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
@@ -6448,7 +6474,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 203,
+   "line": 205,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6461,7 +6487,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 262,
+   "line": 264,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6474,7 +6500,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 292,
+   "line": 294,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6487,7 +6513,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 316,
+   "line": 318,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6500,7 +6526,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 342,
+   "line": 344,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
@@ -6513,7 +6539,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 466,
+   "line": 468,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_expr",
@@ -6527,7 +6553,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 610,
+   "line": 612,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "type_mismatch",
@@ -6540,7 +6566,7 @@
   },
   {
    "file": "src/hir/walk.rs",
-   "line": 689,
+   "line": 698,
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_builtin_constructor",
