@@ -353,23 +353,6 @@ impl<'a> LoweringContext<'a> {
             .as_ref()
             .map(|mono| mono.enums.keys().cloned().collect())
             .unwrap_or_default();
-        // Root constants only: an imported `const` is rejected where it is declared.
-        let constants: Vec<_> = program
-            .statements
-            .iter()
-            .filter_map(|stmt| match stmt {
-                Stmt::Const { span, .. } => Some(catalog_diagnostic(
-                    DiagnosticCode::ParserUnsupportedFeature,
-                    *span,
-                    "hir.module_unsupported_construct",
-                    &[("module_name", module_name.to_string())],
-                )),
-                _ => None,
-            })
-            .collect();
-        if !constants.is_empty() {
-            return Err(constants);
-        }
         let unsupported = pre_lowering_diagnostics(&program.statements, true, &prefix, known);
         if !unsupported.is_empty() {
             return Err(unsupported);
@@ -412,6 +395,21 @@ impl<'a> LoweringContext<'a> {
                         span,
                     });
                 }
+                Stmt::Const {
+                    name,
+                    ty,
+                    value,
+                    is_public,
+                    span,
+                } => functions.push(Spanned {
+                    node: ItemAst::Const(ConstDeclAst {
+                        name,
+                        ty: lower_type_ast(ty),
+                        value: lower_expr_ast(value),
+                        is_public,
+                    }),
+                    span,
+                }),
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
@@ -504,10 +502,20 @@ impl<'a> LoweringContext<'a> {
                 }
                 // Typed in the second pre-pass.
                 ItemAst::Const(decl) => {
-                    if crate::module_loader::is_reserved_symbol(&decl.name) {
+                    if crate::module_loader::is_reserved_symbol(&decl.name)
+                        && self.current_module.is_empty()
+                    {
                         self.diagnostics
                             .push(reserved_prefix_diagnostic(&decl.name, item.span));
                     }
+                    let source = decl
+                        .name
+                        .strip_prefix(&crate::module_loader::mangle_symbol(
+                            &self.current_module,
+                            "",
+                        ))
+                        .unwrap_or(&decl.name);
+                    self.claim_generated_name(&decl.name, source, item.span);
                 }
                 ItemAst::Struct(decl) => {
                     self.claim_type_name(&decl.name, item.span);
@@ -800,13 +808,6 @@ impl<'a> LoweringContext<'a> {
                     CallableId(u32::MAX)
                 });
                 let symbol = self.symbols.define_symbol(function.name.clone());
-                // An imported generic's instance is lowered with the root but
-                // must not see root constants.
-                let imported = format!("{}mod_", crate::module_loader::RESERVED_PREFIX);
-                let hidden = function
-                    .name
-                    .starts_with(&imported)
-                    .then(|| std::mem::take(&mut self.symbols.constants));
                 self.symbols.enter_scope();
                 let return_type_ast = function.return_type.clone();
                 // Declaration-side enum annotations, read straight from the AST
@@ -839,9 +840,6 @@ impl<'a> LoweringContext<'a> {
                 let mut body = self.lower_block(function.body);
                 self.current_return_enum = previous_return_enum;
                 self.symbols.exit_scope();
-                if let Some(constants) = hidden {
-                    self.symbols.constants = constants;
-                }
                 let return_type = return_type_ast
                     .map(|ty| self.lower_type(ty))
                     .unwrap_or_else(|| unit_ref(self.types));

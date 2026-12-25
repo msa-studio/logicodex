@@ -1535,3 +1535,85 @@ fn one_instance_is_shared_and_generic_bodies_keep_their_own_imports() {
     );
     p.runs(&root, &["7", "1", "7", "2"]);
 }
+
+#[test]
+fn imported_public_constants_are_module_qualified_and_same_named_root_constant_is_distinct() {
+    let p = Project::new("consts");
+    p.file(
+        "geo.ldx",
+        "public const N: I64 = 4;\npublic function get_n() -> I64 begin\n    return N;\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import geo;\nconst N: I64 = 50;\nPAPAR geo.N;\nPAPAR N;\nPAPAR geo.get_n();\n",
+    );
+    assert_eq!(
+        p.compile_and_run(&root)
+            .split_whitespace()
+            .collect::<Vec<_>>(),
+        ["4", "50", "4"]
+    );
+}
+
+#[test]
+fn imported_private_constant_is_not_accessible() {
+    let p = Project::new("const_private");
+    p.file("geo.ldx", "const N: I64 = 4;\n");
+    let root = p.file("main.ldx", "import geo;\nPAPAR geo.N;\n");
+    let found = p.diagnostics(&root);
+    assert!(
+        found
+            .iter()
+            .any(|d| d.code == DiagnosticCode::PrivateItemAccess),
+        "{:?}",
+        found.iter().map(|d| d.message_en()).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn generic_module_body_uses_its_own_constant() {
+    let p = Project::new("const_generic_body");
+    p.file(
+        "geo.ldx",
+        "const N: I64 = 4;\npublic function f<T>(x: T) -> I64 begin\n    return N;\nend\n",
+    );
+    let root = p.file(
+        "main.ldx",
+        "import geo;\nconst N: I64 = 50;\nPAPAR geo.f(true);\n",
+    );
+    p.runs(&root, &["4"]);
+}
+
+#[test]
+fn private_constant_is_usable_inside_its_defining_module() {
+    let p = Project::new("const_private_body");
+    p.file(
+        "geo.ldx",
+        "const N: I64 = 4;\npublic function f() -> I64 begin\n    return N;\nend\n",
+    );
+    let root = p.file("main.ldx", "import geo;\nPAPAR geo.f();\n");
+    p.runs(&root, &["4"]);
+}
+
+#[test]
+fn local_bindings_named_like_a_module_shadow_qualified_constants() {
+    let p = Project::new("const_module_shadow");
+    p.file("geo.ldx", "public const N: I64 = 4;\n");
+    let root = p.file(
+        "main.ldx",
+        "import geo;\nstruct S1 begin\n    N: I64;\nend\nfunction take(geo: S1) -> I64 begin\n    return geo.N;\nend\nfunction matched() -> I64 begin\n    match Some(88) begin\n        Some(geo) => begin return geo; end,\n        None => begin return 0; end\n    end\nend\nfunction main() -> I64 begin\n    let geo: S1 = S1(88);\n    PAPAR geo.N;\n    PAPAR take(geo);\n    PAPAR matched();\n    return 0;\nend\n",
+    );
+    p.runs(&root, &["88", "88", "88"]);
+}
+
+#[test]
+fn same_named_constants_in_root_and_two_modules_remain_distinct() {
+    let p = Project::new("const_three_scopes");
+    p.file("alpha.ldx", "public const N: I64 = 11;\n");
+    p.file("beta.ldx", "public const N: I64 = 22;\n");
+    let root = p.file(
+        "main.ldx",
+        "import alpha;\nimport beta;\nconst N: I64 = 33;\nPAPAR alpha.N;\nPAPAR beta.N;\nPAPAR N;\n",
+    );
+    p.runs(&root, &["11", "22", "33"]);
+}

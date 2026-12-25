@@ -165,14 +165,25 @@ fn invalid_constants_are_rejected_with_key_and_position() {
         (
             "overflow",
             "const BAD: I64 = 9223372036854775807 + 1;\n",
-            range,
+            "semantic_gate.constant_overflow",
+            1,
+        ),
+        (
+            "intermediate_overflow",
+            "const BAD: I64 = 9223372036854775807 + 1 - 1;\n",
+            "semantic_gate.constant_overflow",
+            1,
+        ),
+        (
+            "u8_intermediate_overflow",
+            "const BAD: U8 = 200 + 100 - 100;\n",
+            "semantic_gate.constant_overflow",
             1,
         ),
         ("divide", "const BAD: I64 = 1 / 0;\n", zero, 1),
         ("modulo", "const BAD: I64 = 1 % 0;\n", zero, 1),
         ("bool_type", "const B: Bool = 4;\n", invalid, 1),
         ("bool_value", "const B: I64 = true;\n", invalid, 1),
-        ("float", "const F: F64 = 1.5;\n", invalid, 1),
         ("text", "const S: I64 = \"x\";\n", invalid, 1),
         (
             "compare",
@@ -190,7 +201,7 @@ fn invalid_constants_are_rejected_with_key_and_position() {
         (
             "narrowing",
             "const W: I64 = 1;\nconst N: I8 = W;\n",
-            "semantic_gate.implicit_integer_conversion",
+            invalid,
             2,
         ),
         (
@@ -303,17 +314,35 @@ fn const_is_a_reserved_word_and_names_do_not_collide() {
 }
 
 #[test]
+fn non_integer_constants_accept_same_typed_literals_and_references_only() {
+    let source = "const B: Bool = true;\nconst B2: Bool = B;\nconst F: F64 = 1.5;\nconst F2: F64 = F;\nconst S: STR[4] = \"ok\";\nconst S2: STR[4] = S;\n";
+    let output = compiler("check", &project("non_integer", &[("main.ldx", source)]));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for (name, bad) in [
+        (
+            "bool_arithmetic",
+            "const B: Bool = true;\nconst X: Bool = B + true;\n",
+        ),
+        (
+            "float_arithmetic",
+            "const F: F64 = 1.5;\nconst X: F64 = F + 1.0;\n",
+        ),
+        (
+            "text_arithmetic",
+            "const S: STR[4] = \"ok\";\nconst X: STR[4] = S + S;\n",
+        ),
+    ] {
+        rejected(bad, name, "semantic_gate.constant_expression_invalid", 2);
+    }
+}
+
+#[test]
 fn imported_constants_are_rejected_and_never_resolve_to_a_root_constant() {
     let root = "import geo;\nconst N: I64 = 1;\nPAPAR geo.N;\n";
-    let unsupported = text_of("hir.module_unsupported_construct");
-    for (name, module) in [
-        ("public", "public const N: I64 = 42;\n"),
-        ("private", "const N: I64 = 42;\n"),
-    ] {
-        let stderr = stderr_of(&[("main.ldx", root), ("geo.ldx", module)], name);
-        assert!(stderr.contains(&unsupported), "{name}: {stderr}");
-        assert!(stderr.contains("start_line: 1,"), "{name}: {stderr}");
-    }
     // A module without that name, and a module body naming a root constant.
     let empty = "public function f() -> I64 begin return 0; end\n";
     stderr_of(&[("main.ldx", root), ("geo.ldx", empty)], "absent");
@@ -335,6 +364,36 @@ fn imported_constants_are_rejected_and_never_resolve_to_a_root_constant() {
             "{name}: {stderr}"
         );
     }
+}
+
+#[test]
+fn constant_cycle_through_imported_module_reports_the_module_name() {
+    let stderr = stderr_of(
+        &[
+            ("main.ldx", "import geo;\nPAPAR geo.f();\n"),
+            (
+                "geo.ldx",
+                "const A: I64 = B + 1;\nconst B: I64 = A + 1;\npublic function f() -> I64 begin\n    return A;\nend\n",
+            ),
+        ],
+        "module_cycle",
+    );
+    assert!(
+        stderr.contains(&text_of("semantic_gate.constant_cycle")),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn qualified_constant_error_names_the_imported_module() {
+    let stderr = stderr_of(
+        &[
+            ("main.ldx", "import geo;\nPAPAR geo.N;\n"),
+            ("geo.ldx", "const N: I64 = 4;\n"),
+        ],
+        "module_error",
+    );
+    assert!(stderr.contains("geo"), "{stderr}");
 }
 
 #[test]

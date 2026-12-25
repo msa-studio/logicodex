@@ -577,3 +577,13 @@ fn non_hosted_targets_are_rejected() {
         assert!(!ran.text.contains("PASS "), "{target}: {}", ran.text);
     }
 }
+
+#[test]
+fn top_level_const_is_allowed_in_a_test_file() {
+    let ran = run_test_cmd(
+        "const N: I64 = 3;\n\
+         test function t() -> I64 begin return N - 3; end\n",
+    );
+    assert_eq!(ran.code, Some(0), "{}", ran.text);
+    assert!(ran.stdout.contains("PASS t"), "{}", ran.text);
+}
