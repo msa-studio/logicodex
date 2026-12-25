@@ -205,6 +205,7 @@ impl Monomorphizer {
                 Type::Pointer(t) => has_bad_capacity(t),
                 Type::Slice { element }
                 | Type::Array { element, .. }
+                | Type::ArrayNamed { element, .. }
                 | Type::Buffer { element } => has_bad_capacity(element),
                 Type::Option { some } => has_bad_capacity(some),
                 Type::Result { ok, err } => has_bad_capacity(ok) || has_bad_capacity(err),
@@ -278,6 +279,15 @@ impl Monomorphizer {
             Type::Array { element, len } => Type::Array {
                 element: inner(self, element),
                 len: *len,
+            },
+            Type::ArrayNamed {
+                element,
+                module,
+                name,
+            } => Type::ArrayNamed {
+                element: inner(self, element),
+                module: module.clone(),
+                name: name.clone(),
             },
             Type::Buffer { element } => Type::Buffer {
                 element: inner(self, element),
@@ -397,7 +407,10 @@ impl Monomorphizer {
             }
             (Type::Pointer(p), Type::Pointer(a))
             | (Type::Slice { element: p }, Type::Slice { element: a })
-            | (Type::Array { element: p, .. }, Type::Array { element: a, .. })
+            | (
+                Type::Array { element: p, .. } | Type::ArrayNamed { element: p, .. },
+                Type::Array { element: a, .. } | Type::ArrayNamed { element: a, .. },
+            )
             | (Type::Buffer { element: p }, Type::Buffer { element: a }) => {
                 self.unify(p, a, params, bindings)
             }

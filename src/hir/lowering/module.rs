@@ -802,6 +802,7 @@ impl<'a> LoweringContext<'a> {
 
     fn lower_item(&mut self, item: Spanned<ItemAst>) -> Option<Spanned<HirItem>> {
         let span = item.span;
+        self.symbols.array_length_use_span = Some(span);
         let node = match item.node {
             ItemAst::Function(function) => {
                 // Copy the exact CallableId the pre-pass assigned to this
@@ -982,9 +983,15 @@ impl<'a> LoweringContext<'a> {
             }
             TypeAst::Array { element, len } => {
                 let elem = self.lower_type(*element);
+                if len > u32::MAX as usize {
+                    self.report_array_length_use_error(
+                        DiagnosticCode::LiteralOutOfRange,
+                        len.to_string(),
+                    );
+                }
                 self.types.intern(TypeKind::Array {
                     element: elem.id,
-                    len,
+                    len: if len > u32::MAX as usize { 0 } else { len },
                 })
             }
             TypeAst::ArrayNamed { element, name, .. } => {
@@ -999,17 +1006,49 @@ impl<'a> LoweringContext<'a> {
                     Some((symbol, literal)) => {
                         match crate::hir::const_eval::array_length(literal) {
                             Ok(length) => length,
-                            Err(_) => {
-                                self.report_array_length_error(symbol);
+                            Err(
+                                crate::hir::const_eval::ConstErrorKind::ArrayLengthOutOfRange {
+                                    value,
+                                },
+                            ) => {
+                                self.report_array_length_error(
+                                    symbol,
+                                    DiagnosticCode::LiteralOutOfRange,
+                                    value.to_string(),
+                                );
                                 0
                             }
+                            Err(crate::hir::const_eval::ConstErrorKind::ArrayLengthNotInteger) => {
+                                self.report_array_length_error(
+                                    symbol,
+                                    DiagnosticCode::TypeMismatch,
+                                    literal_length_text(literal),
+                                );
+                                0
+                            }
+                            Err(_) => 0,
                         }
                     }
                     None => {
-                        if let Some((symbol, _)) = self.symbols.constants.get(&name) {
-                            if self.symbols.constant_errors.contains_key(symbol) {
-                                self.report_array_length_error(*symbol);
-                            }
+                        let already_reported = self.diagnostics.iter().any(|diagnostic| {
+                            diagnostic.code == DiagnosticCode::UnknownName
+                                && diagnostic.message_en().contains(&format!("'{name}'"))
+                        });
+                        let unknown_key = format!("{}::{name}", self.current_module);
+                        if !already_reported
+                            && self
+                                .symbols
+                                .reported_array_length_unknown
+                                .insert(unknown_key)
+                        {
+                            self.diagnostics.push(catalog_diagnostic(
+                                DiagnosticCode::UnknownName,
+                                self.symbols
+                                    .array_length_use_span
+                                    .unwrap_or_else(Span::unknown),
+                                "hir.name_not_found",
+                                &[("name", name.clone())],
+                            ));
                         }
                         0
                     }
@@ -1037,7 +1076,12 @@ impl<'a> LoweringContext<'a> {
         TypeRef { id }
     }
 
-    fn report_array_length_error(&mut self, symbol: SymbolId) {
+    fn report_array_length_error(
+        &mut self,
+        symbol: SymbolId,
+        code: DiagnosticCode,
+        length: String,
+    ) {
         if !self.symbols.reported_array_length_errors.insert(symbol) {
             return;
         }
@@ -1049,10 +1093,21 @@ impl<'a> LoweringContext<'a> {
             .copied()
             .unwrap_or_else(Span::unknown);
         self.diagnostics.push(catalog_diagnostic(
-            DiagnosticCode::LiteralOutOfRange,
-            span,
+            code,
+            self.symbols.array_length_use_span.unwrap_or(span),
             "hir.array_length_invalid",
-            &[],
+            &[("length", length)],
+        ));
+    }
+
+    fn report_array_length_use_error(&mut self, code: DiagnosticCode, length: String) {
+        self.diagnostics.push(catalog_diagnostic(
+            code,
+            self.symbols
+                .array_length_use_span
+                .unwrap_or_else(Span::unknown),
+            "hir.array_length_invalid",
+            &[("length", length)],
         ));
     }
 
@@ -1090,8 +1145,11 @@ impl<'a> LoweringContext<'a> {
             .iter()
             .zip(declarations.iter().map(|(_, _, span, _)| *span))
             .collect();
-        let (literals, errors) =
-            crate::hir::const_eval::evaluate_constants(self.types, &ordered_refs);
+        let (literals, errors) = crate::hir::const_eval::evaluate_constants(
+            self.types,
+            &ordered_refs,
+            &self.symbols.constant_literals,
+        );
         self.symbols.constant_literals.extend(literals);
         for error in errors {
             if let Some((symbol, _, span, _)) = declarations
@@ -1108,6 +1166,17 @@ impl<'a> LoweringContext<'a> {
                     .or_insert(*span);
             }
         }
+    }
+}
+
+fn literal_length_text(literal: &LiteralAst) -> String {
+    match literal {
+        LiteralAst::Boolean(value) => value.to_string(),
+        LiteralAst::String(value) => value.clone(),
+        LiteralAst::Unit => "unit".to_string(),
+        LiteralAst::Float { .. } => "float".to_string(),
+        LiteralAst::Integer(value) => value.to_string(),
+        LiteralAst::TypedInteger { value, .. } => value.to_string(),
     }
 }
 

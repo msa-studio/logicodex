@@ -526,6 +526,7 @@ impl Monomorphizer {
                 match base_ty {
                     Some(
                         Type::Array { element, .. }
+                        | Type::ArrayNamed { element, .. }
                         | Type::Slice { element }
                         | Type::Buffer { element }
                         | Type::Pointer(element),
@@ -998,6 +999,7 @@ fn named_types<'a>(ty: &'a ast::Type, found: &mut Vec<&'a str>) {
         Type::Pointer(inner)
         | Type::Slice { element: inner }
         | Type::Array { element: inner, .. }
+        | Type::ArrayNamed { element: inner, .. }
         | Type::Buffer { element: inner }
         | Type::Option { some: inner } => named_types(inner, found),
         Type::Result { ok, err } => {

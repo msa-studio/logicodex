@@ -39,6 +39,8 @@ pub struct SymbolTable {
     pub(super) constant_error_spans: HashMap<SymbolId, Span>,
     pub(super) constant_spans: HashMap<SymbolId, Span>,
     pub(super) reported_array_length_errors: std::collections::HashSet<SymbolId>,
+    pub(super) array_length_use_span: Option<Span>,
+    pub(super) reported_array_length_unknown: std::collections::HashSet<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -5652,7 +5652,7 @@
     "key": "hir.array_length_invalid",
     "ordinal": 1
    },
-   "text": "Error: Constant cannot be used as a fixed-array length",
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
    "class": "U",
    "key": "hir.array_length_invalid"
   },

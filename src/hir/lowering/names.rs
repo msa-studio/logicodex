@@ -532,13 +532,11 @@ impl Resolver<'_> {
                         Some(mangle_symbol(self.module, name))
                     }
                     None => {
-                        if self.leaks(name, |d, n| d.consts.contains_key(n)) {
-                            self.fail(
-                                DiagnosticCode::UnknownName,
-                                "hir.name_not_found",
-                                &[("name", name.clone())],
-                            );
-                        }
+                        self.fail(
+                            DiagnosticCode::UnknownName,
+                            "hir.name_not_found",
+                            &[("name", name.clone())],
+                        );
                         None
                     }
                 };

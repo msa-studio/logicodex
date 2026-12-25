@@ -600,16 +600,17 @@ impl Type {
     pub fn is_contiguous(&self) -> bool {
         matches!(
             self,
-            Type::Slice { .. } | Type::Array { .. } | Type::Buffer { .. }
+            Type::Slice { .. } | Type::Array { .. } | Type::ArrayNamed { .. } | Type::Buffer { .. }
         )
     }
 
     /// Ketuk 1: Get the element type if this is a slice or buffer.
     pub fn element_type(&self) -> Option<&Type> {
         match self {
-            Type::Slice { element } | Type::Array { element, .. } | Type::Buffer { element } => {
-                Some(element)
-            }
+            Type::Slice { element }
+            | Type::Array { element, .. }
+            | Type::ArrayNamed { element, .. }
+            | Type::Buffer { element } => Some(element),
             _ => None,
         }
     }

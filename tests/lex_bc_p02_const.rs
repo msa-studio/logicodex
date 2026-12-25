@@ -323,7 +323,7 @@ fn qualified_array_lengths_keep_same_named_constants_separate() {
 }
 
 #[test]
-fn invalid_named_array_length_reports_once_at_the_constant() {
+fn invalid_named_array_length_reports_once_at_the_use() {
     let stderr = stderr_of(
         &[("main.ldx", "const N: I64 = -1;\nlet a: [I64; N] = [1];\n")],
         "invalid_array_length",
@@ -333,7 +333,7 @@ fn invalid_named_array_length_reports_once_at_the_constant() {
         1,
         "{stderr}"
     );
-    assert!(stderr.contains("span: file 0:1:"), "{stderr}");
+    assert!(stderr.contains("span: file 0:2:"), "{stderr}");
 }
 
 #[test]
@@ -509,4 +509,114 @@ fn constants_may_not_use_the_reserved_prefix() {
     ] {
         rejected(source, name, "hir.reserved_prefix", 1);
     }
+}
+
+#[test]
+fn card3_unknown_array_lengths_report_one_name_error_in_each_module() {
+    let root_cases = [
+        (
+            "unknown_fn_param_length",
+            "function f(n: I64, a: [I64; n]) -> I64 begin return 1; end\n",
+        ),
+        (
+            "unknown_struct_length",
+            "struct B begin v: [I64; NOPE]; end\nfunction main() -> I64 begin return 1; end\n",
+        ),
+    ];
+    for (name, source) in root_cases {
+        let stderr = stderr_of(&[("main.ldx", source)], name);
+        assert!(stderr.contains("Name '"), "{name}: {stderr}");
+        assert!(stderr.contains("was not found"), "{name}: {stderr}");
+    }
+    let root = project(
+        "unknown_qualified_length",
+        &[
+            (
+                "main.ldx",
+                "function main() -> I64 begin let a: [I64; geo.N] = [1]; return 1; end\n",
+            ),
+            ("geo.ldx", "public const N: I64 = 1;\n"),
+        ],
+    );
+    let output = compiler("check", &root);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !output.status.success(),
+        "unknown_qualified_length was accepted"
+    );
+    assert!(stderr.contains("Name '"), "{stderr}");
+    assert!(stderr.contains("was not found"), "{stderr}");
+    let stderr = stderr_of(
+        &[
+            (
+                "main.ldx",
+                "import bad;\nfunction main() -> I64 begin return 1; end\n",
+            ),
+            (
+                "bad.ldx",
+                "function f(a: [I64; NOPE]) -> I64 begin return 1; end\n",
+            ),
+        ],
+        "unknown_imported_length",
+    );
+    assert!(stderr.contains("Name '"), "{stderr}");
+    assert!(stderr.contains("was not found"), "{stderr}");
+}
+
+#[test]
+fn card3_cross_module_constant_expression_is_a_length() {
+    let root = project(
+        "cross_module_constant_expression",
+        &[
+            (
+                "main.ldx",
+                "import alt;\nfunction main() -> I64 begin\n    let a: [I64; alt.M] = [1, 2, 3, 4];\n    return array_len(a);\nend\n",
+            ),
+            ("alt.ldx", "import geo;\npublic const M: I64 = geo.N + 1;\n"),
+            ("geo.ldx", "public const N: I64 = 3;\n"),
+        ],
+    );
+    let built = compiler("compile", &root);
+    assert!(
+        built.status.success(),
+        "{}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let ran = Command::new(root.with_extension(""))
+        .output()
+        .expect("run executable");
+    assert_eq!(ran.status.code(), Some(4));
+}
+
+#[test]
+fn card3_array_length_message_carries_the_written_value_and_code() {
+    let stderr = stderr_of(
+        &[(
+            "main.ldx",
+            "const N: Bool = true;\nfunction main() -> I64 begin\n    let a: [I64; N] = [1];\n    return 1;\nend\n",
+        )],
+        "array_length_bool",
+    );
+    assert!(stderr.contains("code: TypeMismatch"), "{stderr}");
+    assert!(
+        stderr.contains("Array length `true` must be an integer"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn card3_generic_array_named_forms_lower() {
+    let root = project(
+        "generic_array_named",
+        &[(
+            "main.ldx",
+            "const N: I64 = 2;\nfunction s<T>(a: [T; N], x: T) -> T begin return x; end\nfunction main() -> I64 begin\n    let a: [I64; N] = [1, 2];\n    let o = Some(a[1]);\n    return a[1];\nend\n",
+        )],
+    );
+    let checked = compiler("check", &root);
+    assert!(
+        checked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&checked.stderr)
+    );
 }
