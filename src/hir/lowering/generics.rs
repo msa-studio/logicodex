@@ -63,6 +63,10 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
+    /// Unknown initializer expressions are remembered so a later built-in
+    /// match can report the original name/call diagnostic without adding the
+    /// generic fallback.
+    pub(in crate::hir) unknown_bindings: HashMap<String, (DiagnosticCode, &'static str, String)>,
 }
 
 /// A generic instance of an imported module: a generated name with type

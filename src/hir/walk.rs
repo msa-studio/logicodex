@@ -5,7 +5,38 @@ use crate::hir::builtins::*;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::HashMap;
 
+type UnknownExpr = (DiagnosticCode, &'static str, String);
+
 impl Monomorphizer {
+    fn unknown_expr(&mut self, expr: &ast::Expr) -> Option<UnknownExpr> {
+        match expr {
+            ast::Expr::Variable(name) if self.lookup(name).is_none() => Some((
+                DiagnosticCode::UnknownName,
+                "hir.name_not_found",
+                name.clone(),
+            )),
+            ast::Expr::Call { callee, .. } => {
+                let ast::Expr::Variable(name) = callee.as_ref() else {
+                    return None;
+                };
+                if self.fns.contains_key(name)
+                    || self.builtin_return(name).is_some()
+                    || self.signatures.contains_key(name)
+                    || self.structs.contains(name)
+                {
+                    None
+                } else {
+                    Some((
+                        DiagnosticCode::UnknownFunction,
+                        "hir.function_not_found",
+                        name.clone(),
+                    ))
+                }
+            }
+            _ => None,
+        }
+    }
+
     // ----- statements ----------------------------------------------------
     fn walk_block(&mut self, stmts: &mut Vec<ast::Stmt>) {
         self.scopes.push(HashMap::new());
@@ -66,9 +97,15 @@ impl Monomorphizer {
                 if expected.is_some() {
                     *declared_type = expected.clone();
                 }
+                let unknown = self.unknown_expr(value);
                 let inferred = self.walk_expr(value, expected.as_ref());
                 let name = name.clone();
                 self.reject_reserved_name(&name);
+                if inferred.is_none() {
+                    if let Some(unknown) = unknown {
+                        self.unknown_bindings.insert(name.clone(), unknown);
+                    }
+                }
                 self.define(&name, expected.or(inferred));
             }
             Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
@@ -171,6 +208,20 @@ impl Monomorphizer {
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
+        if scrutinee.is_none() && self.diagnostics.is_empty() {
+            let unknown = match value {
+                ast::Expr::Variable(name) => self
+                    .unknown_bindings
+                    .get(name)
+                    .cloned()
+                    .or_else(|| self.unknown_expr(value)),
+                _ => self.unknown_expr(value),
+            };
+            if let Some(unknown) = unknown {
+                self.error(unknown.0, unknown.1, &[("name", unknown.2)]);
+                return None;
+            }
+        }
         // On an enum instance the built-in patterns are ordinary variants.
         if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             for arm in arms.iter_mut() {
@@ -407,17 +458,7 @@ impl Monomorphizer {
                 Some(target.clone())
             }
             Expr::Boolean(_) => Some(Type::Bool),
-            Expr::Variable(name) => {
-                let ty = self.lookup(name);
-                if ty.is_none() && self.diagnostics.is_empty() {
-                    self.error(
-                        DiagnosticCode::UnknownName,
-                        "hir.name_not_found",
-                        &[("name", name.clone())],
-                    );
-                }
-                ty
-            }
+            Expr::Variable(name) => self.lookup(name),
             Expr::Grouped(inner) => self.walk_expr(inner, expected),
             Expr::Call {
                 callee, args, span, ..
@@ -455,13 +496,6 @@ impl Monomorphizer {
                     }
                     if fields.is_some() || self.structs.contains(&name) {
                         return Some(Type::Named(name));
-                    }
-                    if self.diagnostics.is_empty() {
-                        self.error(
-                            DiagnosticCode::UnknownFunction,
-                            "hir.function_not_found",
-                            &[("name", name)],
-                        );
                     }
                     return None;
                 }
@@ -705,6 +739,13 @@ impl Monomorphizer {
                 *expr = restore(payload);
                 return None;
             }
+            if inferred.is_none() {
+                if let Some(value) = payload.as_ref().and_then(|value| self.unknown_expr(value)) {
+                    self.error(value.0, value.1, &[("name", value.2)]);
+                    *expr = restore(payload);
+                    return None;
+                }
+            }
             if let Some(parameter) = missing {
                 self.span = span;
                 self.error(
@@ -786,6 +827,7 @@ impl Monomorphizer {
             imported: false,
             limit_reported: false,
             diagnostics: Vec::new(),
+            unknown_bindings: HashMap::new(),
         }
     }
 
