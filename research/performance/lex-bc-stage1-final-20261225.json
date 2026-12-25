@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "host": {
+    "cpu": "Intel(R) Xeon(R) CPU E5-1650 0 @ 3.20GHz",
+    "cpus": 12,
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "llvm_config": "23.1.6",
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "rustflags": "-L/usr/lib/llvm-23/lib"
+  },
+  "base": "82c64bc8b900b621b12cee5b0144d3bc77f1583b",
+  "head": "a25cafad31506e49557278e2a1b21492f06aace",
+  "samples": 10,
+  "llvm_config": "23.1.6",
+  "sources": {
+    "compile_generics": {
+      "sha256": "fad318aff3f36512d294376926f86802b7188a73ea80ad8c2d3cd7f60fdc8460",
+      "bytes": 105808
+    },
+    "compile_modules": {
+      "sha256": "e5dfd15b18171af0d034b3328055aa7136df153acf61da3871771396ca29985a",
+      "bytes": 232054
+    },
+    "compile_matching": {
+      "sha256": "e2afa2fccd13db7bd0ea1460c9b15b205953339402bb56c54283bc0b3e9b9c22",
+      "bytes": 162955
+    },
+    "rt_division": {
+      "sha256": "be3baf347ef6796cf4852dea060e06f9b2d5a5d5ef1ec071a824b949668f999c",
+      "bytes": 265
+    },
+    "rt_shift": {
+      "sha256": "07c5b6fdef14189cd7c67f45c4edd4af10577b3da2baa4f13acbeae2eb508c5d",
+      "bytes": 258
+    },
+    "rt_elements": {
+      "sha256": "8ca2daaf2b24f06bd3c53ade28c1f24b74462c6f56a5efd141398dac8f97378f",
+      "bytes": 554
+    },
+    "rt_struct_copy": {
+      "sha256": "09525e35292b616209d93d2b1340db8ce3d6d8de07822801284f76893d3e7f26",
+      "bytes": 752
+    }
+  },
+  "revisions": {
+    "base": {
+      "commit": "82c64bc8b900b621b12cee5b0144d3bc77f1583b",
+      "compiler_bytes": 117217752,
+      "workloads": {
+        "compile_generics": {
+          "kind": "compile",
+          "stats": {
+            "samples": [
+              9.322099938988686,
+              9.59209395997459,
+              9.627256961015519,
+              9.723432369995862,
+              9.465184608998243,
+              8.663413352041971,
+              9.772214054013602,
+              10.274104237963911,
+              9.903234141005669,
+              9.196938220004085
+            ],
+            "median": 9.609675460495055,
+            "min": 8.663413352041971,
+            "max": 10.274104237963911,
+            "n": 0.16761137174126414
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/compile_generics\n",
+          "binary_bytes": 105320
+        },
+        "compile_modules": {
+          "kind": "compile",
+          "stats": {
+            "samples": [
+              5.475209168973379,
+              5.719111176964361,
+              5.449033878976479,
+              5.203487969993148,
+              5.370926235977095,
+              5.500749352038838,
+              5.9192840559990145,
+              5.691233211022336,
+              5.592982036003377,
+              5.400612900033593
+            ],
+            "median": 5.487979260506108,
+            "min": 5.203487969993148,
+            "max": 5.9192840559990145,
+            "n": 0.1304298088655413
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/compile_modules\n",
+          "binary_bytes": 193560
+        },
+        "compile_matching": {
+          "kind": "compile",
+          "stats": {
+            "samples": [
+              17.885911942983512,
+              18.744543767010327,
+              18.827709388977382,
+              19.800988568982575,
+              18.76870623603463,
+              19.346519618004095,
+              17.070739354006946,
+              18.288437148032244,
+              19.385865589953028,
+              18.079600244003814
+            ],
+            "median": 18.75662500152248,
+            "min": 17.070739354006946,
+            "max": 19.800988568982575,
+            "n": 0.14556185959648998
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/compile_matching\n",
+          "binary_bytes": 92712
+        },
+        "rt_division": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15740759600885212,
+              0.15841616998659447,
+              0.1576290800003335,
+              0.1578381970175542,
+              0.1577712600119412,
+              0.158186943968758,
+              0.1583837869693525,
+              0.15765853598713875,
+              0.15738125599455088,
+              0.15961444994900376
+            ],
+            "median": 0.1578047285147477,
+            "min": 0.15738125599455088,
+            "max": 0.15961444994900376,
+            "n": 0.014151628886356016
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/rt_division\n",
+          "binary_bytes": 16000,
+          "runtime_output": "54014995650\n"
+        },
+        "rt_shift": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15940272703301162,
+              0.1548062710207887,
+              0.15584230999229476,
+              0.15468332800082862,
+              0.15469532104907557,
+              0.15609414398204535,
+              0.1582463899976574,
+              0.15634163399226964,
+              0.15855978900799528,
+              0.1555003949906677
+            ],
+            "median": 0.15596822698717006,
+            "min": 0.15468332800082862,
+            "max": 0.15940272703301162,
+            "n": 0.030258720787864117
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/rt_shift\n",
+          "binary_bytes": 15992,
+          "runtime_output": "8226446137\n"
+        },
+        "rt_elements": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15802344999974594,
+              0.1584098410094157,
+              0.15819067903794348,
+              0.16007758805062622,
+              0.15930329699767753,
+              0.15948988200398162,
+              0.16028815699974075,
+              0.1613869889988564,
+              0.15735359402606264,
+              0.15894901199499145
+            ],
+            "median": 0.1591261544963345,
+            "min": 0.15735359402606264,
+            "max": 0.1613869889988564,
+            "n": 0.025347152927563947
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/rt_elements\n",
+          "binary_bytes": 15984,
+          "runtime_output": "505943\n"
+        },
+        "rt_struct_copy": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.16955283301649615,
+              0.16762947500683367,
+              0.1677059599896893,
+              0.16472918796353042,
+              0.16540555999381468,
+              0.16469689400400966,
+              0.16568421002011746,
+              0.1635209170053713,
+              0.16585030499845743,
+              0.16889355197781697
+            ],
+            "median": 0.16576725750928745,
+            "min": 0.1635209170053713,
+            "max": 0.16955283301649615,
+            "n": 0.03638786152197094
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/base/rt_struct_copy\n",
+          "binary_bytes": 16016,
+          "runtime_output": "171004\n"
+        }
+      }
+    },
+    "head": {
+      "commit": "a25cafad31506e49557278e2a1b21492f06aace",
+      "compiler_bytes": 117438152,
+      "workloads": {
+        "compile_generics": {
+          "kind": "compile",
+          "stats": {
+            "samples": [
+              0.7856678310199641,
+              0.7748251529992558,
+              0.780944179976359,
+              0.7840625519747846,
+              0.7795979910297319,
+              0.7874317230307497,
+              0.7833915310329758,
+              0.8368695619865321,
+              0.781627670978196,
+              0.7940452300244942
+            ],
+            "median": 0.7837270415038802,
+            "min": 0.7748251529992558,
+            "max": 0.8368695619865321,
+            "n": 0.07916583925472358
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/compile_generics\n",
+          "binary_bytes": 105320
+        },
+        "compile_modules": {
+          "kind": "compile",
+          "stats": {
+            "samples": [
+              1.3437814839999191,
+              1.325486400979571,
+              1.3281106399954297,
+              1.3398696910007857,
+              1.3272462019813247,
+              1.3407689300365746,
+              1.3502802579896525,
+              1.322342375991866,
+              1.3472208849852905,
+              1.3402637420222163
+            ],
+            "median": 1.340066716511501,
+            "min": 1.322342375991866,
+            "max": 1.3502802579896525,
+            "n": 0.0208481276742065
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/compile_modules\n",
+          "binary_bytes": 193560
+        },
+        "compile_matching": {
+          "kind": "compile",
+          "stats": {
+            "samples": [
+              0.7521739470539615,
+              0.7547513489844278,
+              0.7457068919902667,
+              0.7356671139714308,
+              0.7414656970067881,
+              0.7463543509948067,
+              0.7388658180134371,
+              0.7412189850001596,
+              2.986095604021102,
+              0.7624750960385427
+            ],
+            "median": 0.7460306214925367,
+            "min": 0.7356671139714308,
+            "max": 2.986095604021102,
+            "n": 3.016536352820719
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/compile_matching\n",
+          "binary_bytes": 88616
+        },
+        "rt_division": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15746473998297006,
+              0.157639506040141,
+              0.1563956500031054,
+              0.15446594601962715,
+              0.1579896060284227,
+              0.15821325103752315,
+              0.15874298103153706,
+              0.15950401197187603,
+              0.15879794000647962,
+              0.15817062504356727
+            ],
+            "median": 0.158080115535995,
+            "min": 0.15446594601962715,
+            "max": 0.15950401197187603,
+            "n": 0.03187033318622353
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/rt_division\n",
+          "binary_bytes": 16000,
+          "runtime_output": "54014995650\n"
+        },
+        "rt_shift": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15550158399855718,
+              0.15620189497713,
+              0.1569374300306663,
+              0.1551355630508624,
+              0.15515784901799634,
+              0.1553116799914278,
+              0.15533387096365914,
+              0.15622314298525453,
+              0.1559608089737594,
+              0.1554530449793674
+            ],
+            "median": 0.1554773144889623,
+            "min": 0.1551355630508624,
+            "max": 0.1569374300306663,
+            "n": 0.011589259730440024
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/rt_shift\n",
+          "binary_bytes": 15992,
+          "runtime_output": "8226446137\n"
+        },
+        "rt_elements": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15785153699107468,
+              0.15694394597085193,
+              0.15801046701380983,
+              0.15892174100736156,
+              0.15759071399224922,
+              0.15716293500736356,
+              0.1584736590157263,
+              0.1567852990119718,
+              0.15821529104141518,
+              0.15601463505299762
+            ],
+            "median": 0.15772112549166195,
+            "min": 0.15601463505299762,
+            "max": 0.15892174100736156,
+            "n": 0.018431937670376493
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/rt_elements\n",
+          "binary_bytes": 15984,
+          "runtime_output": "505943\n"
+        },
+        "rt_struct_copy": {
+          "kind": "runtime",
+          "stats": {
+            "samples": [
+              0.15918303601210937,
+              0.16376650799065828,
+              0.1648861940484494,
+              0.1627701499965042,
+              0.16178890102310106,
+              0.16184386104578152,
+              0.16382005100604147,
+              0.16279659199062735,
+              0.1634119139635004,
+              0.1620504799648188
+            ],
+            "median": 0.16278337099356577,
+            "min": 0.15918303601210937,
+            "max": 0.1648861940484494,
+            "n": 0.03503526190378164
+          },
+          "output": "Native executable written to /home/msastudio/perf-scratch-card4-20261225/bin/head/rt_struct_copy\n",
+          "binary_bytes": 16016,
+          "runtime_output": "171004\n"
+        }
+      }
+    }
+  }
+}
