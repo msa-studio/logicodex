@@ -71,7 +71,8 @@ impl<'a> LoweringContext<'a> {
                 self.lower_root(module.program, selection, &mut mono)
             } else {
                 // Imported module: function-only, mangled, no main-wrap.
-                self.lower_imported(&module.name, module.program, Some(&mut mono))
+                let known = mono.enums.keys().cloned().collect();
+                self.lower_imported(&module.name, module.program, known, &mut mono)
             }
             .map_err(|diagnostics| {
                 self.symbols.file_imports = None;

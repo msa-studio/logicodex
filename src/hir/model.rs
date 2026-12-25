@@ -140,7 +140,7 @@ pub enum ExprAst {
         enum_name: String,
         variant: String,
     },
-    /// Semantic Result constructor. Codegen currently uses scalar ABI, but the
+    /// Semantic Result constructor. Only rejected programs keep this form, but the
     /// constructor identity is preserved for diagnostics and match lowering.
     ResultOk {
         value: Box<ExprAst>,

@@ -46,9 +46,9 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) io_error_used: bool,
     pub(in crate::hir) io_error_emitted: bool,
     /// Set while walking a direct argument of a module-qualified call, whose
-    /// parameter types the monomorphizer cannot see: an untyped `None` then
-    /// keeps its scalar-ABI form for `semantic_gate` to check, as before PR-12.
-    pub(in crate::hir) scalar_fallback: bool,
+    /// parameter types the monomorphizer cannot see: an untyped `None` is then
+    /// `Option<I64>`, so the call's own diagnostic is the one reported.
+    pub(in crate::hir) opaque_param: bool,
     pub(in crate::hir) instances: std::collections::HashSet<String>,
     pub(in crate::hir) enum_instances: HashMap<String, EnumInstance>,
     pub(in crate::hir) enum_items: Vec<ast::Stmt>,
@@ -63,16 +63,6 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
-}
-
-/// Representation rule (A12-1.1): only these two forms keep the transitional
-/// 8-byte scalar ABI; every other instantiation becomes an enum instance.
-pub(in crate::hir) fn is_scalar_abi_option(some: &ast::Type) -> bool {
-    matches!(some, ast::Type::I64)
-}
-
-fn is_scalar_abi_result(ok: &ast::Type, err: &ast::Type) -> bool {
-    matches!((ok, err), (ast::Type::I64, ast::Type::I64))
 }
 
 /// A generic instance of an imported module: a generated name with type
@@ -140,10 +130,6 @@ impl Monomorphizer {
             | Type::U64 => Some(ast::Expr::Integer(0)),
             Type::Bool => Some(ast::Expr::Boolean(false)),
             Type::OwnedText { .. } => Some(ast::Expr::StringLiteral(String::new())),
-            Type::Option { .. } => Some(ast::Expr::None),
-            Type::Result { .. } => Some(ast::Expr::Ok {
-                value: Box::new(ast::Expr::Integer(0)),
-            }),
             Type::Named(name) if depth < 16 => {
                 if let Some(variant) = self.plain_enums.get(name).and_then(|v| v.first()) {
                     return Some(ast::Expr::EnumVariant {
@@ -295,38 +281,31 @@ impl Monomorphizer {
             Type::Result { ok, err } => {
                 let ok = self.resolve_with(ok, bindings);
                 let err = self.resolve_with(err, bindings);
-                if is_scalar_abi_result(&ok, &err) {
-                    return Type::Result {
-                        ok: Box::new(ok),
-                        err: Box::new(err),
-                    };
-                }
                 self.builtin_instance_type("Result", vec![ok, err])
             }
             Type::Option { some } => {
                 let some = self.resolve_with(some, bindings);
-                if is_scalar_abi_option(&some) {
-                    return Type::Option {
-                        some: Box::new(some),
-                    };
-                }
                 self.builtin_instance_type("Option", vec![some])
             }
             other => other.clone(),
         }
     }
 
-    /// A17-1/AUD-1 monomorphizer extension: a call of an I/O intrinsic forces
+    /// Result type of a value builtin. A call of an I/O intrinsic also forces
     /// the built-in `Result<I64, IoError>` instance (and the `IoError` enum) so
-    /// the unannotated `match`/call forms work, without any scalar-ABI, codegen,
+    /// the unannotated `match`/call forms work, without any codegen,
     /// types or layout change. `file_exists` returns `Bool`. A user function of
     /// the same name is not an intrinsic call.
-    pub(in crate::hir) fn io_intrinsic_return(&mut self, name: &str) -> Option<ast::Type> {
+    pub(in crate::hir) fn builtin_return(&mut self, name: &str) -> Option<ast::Type> {
         if self.signatures.contains_key(name) || self.structs.contains(name) {
             return None;
         }
-        if name == "file_exists" {
-            return Some(ast::Type::Bool);
+        match name {
+            "file_exists" | "text_eq" => return Some(ast::Type::Bool),
+            "text_len" | "text_scalar_count" | "text_byte_at" | "array_len" => {
+                return Some(ast::Type::I64)
+            }
+            _ => {}
         }
         if !IO_RESULT_INTRINSICS.contains(&name) {
             return None;
@@ -415,13 +394,8 @@ impl Monomorphizer {
             (Type::Pointer(p), Type::Pointer(a))
             | (Type::Slice { element: p }, Type::Slice { element: a })
             | (Type::Array { element: p, .. }, Type::Array { element: a, .. })
-            | (Type::Buffer { element: p }, Type::Buffer { element: a })
-            | (Type::Option { some: p }, Type::Option { some: a }) => {
+            | (Type::Buffer { element: p }, Type::Buffer { element: a }) => {
                 self.unify(p, a, params, bindings)
-            }
-            (Type::Result { ok: po, err: pe }, Type::Result { ok: ao, err: ae }) => {
-                self.unify(po, ao, params, bindings)?;
-                self.unify(pe, ae, params, bindings)
             }
             _ => Ok(()),
         }
@@ -611,7 +585,11 @@ impl Monomorphizer {
         };
         let mut bindings = Bindings::new();
         for (param, actual) in params.iter().zip(arg_types) {
-            let Some(actual) = actual else { continue };
+            // A `Unit` argument cannot be a generic value.
+            let unit = ast::Type::Named("Unit".to_string());
+            let Some(actual) = actual.as_ref().filter(|ty| **ty != unit) else {
+                continue;
+            };
             if let Err((parameter, first, second)) =
                 self.unify(param, actual, &type_params, &mut bindings)
             {
@@ -647,7 +625,10 @@ impl Monomorphizer {
         }
         let instance = self.request_function(name, args);
         *callee = ast::Expr::Variable(instance);
-        return_type.map(|t| self.resolve_with(&t, &bindings))
+        Some(match return_type {
+            Some(ty) => self.resolve_with(&ty, &bindings),
+            None => ast::Type::Named("Unit".to_string()),
+        })
     }
 
     /// Build the instance-struct constructor call for `Enum::Variant(args)`.

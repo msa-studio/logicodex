@@ -19,10 +19,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             HirExprKind::Unary { op, expr } => self.emit_hir_unary(op, expr, func),
             HirExprKind::Call { callee, args } => self.emit_hir_call(*callee, args, func),
-            HirExprKind::ResultOk { value } => self.emit_hir_result_ok(value, func),
-            HirExprKind::ResultErr { value } => self.emit_hir_result_err(value, func),
-            HirExprKind::OptionSome { value } => self.emit_hir_option_some(value, func),
-            HirExprKind::OptionNone => Ok(self.i64_type.const_int(0, false)),
+            HirExprKind::ResultOk { .. }
+            | HirExprKind::ResultErr { .. }
+            | HirExprKind::OptionSome { .. }
+            | HirExprKind::OptionNone => Err(anyhow!(
+                "bare Option/Result constructor reached LLVM lowering; the monomorphizer builds every instance"
+            )),
             HirExprKind::Field {
                 base, field_index, ..
             } => self.emit_hir_field(base, field_index, func),
@@ -262,56 +264,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.wrap_to_width(result, expr.ty)
     }
 
-    fn emit_hir_result_ok(
-        &mut self,
-        value: &crate::hir::HirExpr,
-        func: FunctionValue<'ctx>,
-    ) -> Result<IntValue<'ctx>> {
-        let payload = self.emit_hir_expr(value, func)?;
-        let one = self.i64_type.const_int(1, false);
-        let shifted = self
-            .builder
-            .build_left_shift(payload, one, "result_ok_payload")
-            .context("result ok payload shift")?;
-        let encoded = self
-            .builder
-            .build_or(shifted, one, "result_ok_tagged")
-            .context("result ok tag")?;
-        Ok(encoded)
-    }
-
-    fn emit_hir_result_err(
-        &mut self,
-        value: &crate::hir::HirExpr,
-        func: FunctionValue<'ctx>,
-    ) -> Result<IntValue<'ctx>> {
-        let payload = self.emit_hir_expr(value, func)?;
-        let one = self.i64_type.const_int(1, false);
-        let encoded = self
-            .builder
-            .build_left_shift(payload, one, "result_err_tagged")
-            .context("result err payload shift")?;
-        Ok(encoded)
-    }
-
-    fn emit_hir_option_some(
-        &mut self,
-        value: &crate::hir::HirExpr,
-        func: FunctionValue<'ctx>,
-    ) -> Result<IntValue<'ctx>> {
-        let payload = self.emit_hir_expr(value, func)?;
-        let one = self.i64_type.const_int(1, false);
-        let shifted = self
-            .builder
-            .build_left_shift(payload, one, "option_some_payload")
-            .context("option some payload shift")?;
-        let encoded = self
-            .builder
-            .build_or(shifted, one, "option_some_tagged")
-            .context("option some tag")?;
-        Ok(encoded)
-    }
-
     fn emit_hir_field(
         &mut self,
         base: &crate::hir::HirExpr,
@@ -389,7 +341,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         // NU-3: integer -> integer wraps in two's complement. The working
         // value is i64, so a narrow target truncates then re-extends
         // (sign- or zero-extend by the target's signedness). 64-bit targets
-        // and the transitional Option/Result ABI casts are bit-identical.
+        // and identity casts are bit-identical.
         let value = self.emit_hir_expr(expr, func)?;
         if self.float_primitive(expr.ty).is_some() || self.float_primitive(*target).is_some() {
             return self.emit_float_cast(value, expr.ty, *target);

@@ -308,16 +308,16 @@ fn contextual_option_result_payload_types_agree_through_the_gate() {
     let cases = [
         (
             "    let o: Option<I64> = Some(100 + 100);\n    return 0;",
-            4,
+            5,
         ),
-        ("    let o: Option<I64> = Some(-5);\n    return 0;", 3),
+        ("    let o: Option<I64> = Some(-5);\n    return 0;", 4),
         (
             "    let r: Result<I64, I64> = Ok(200 + 50);\n    return 0;",
-            4,
+            6,
         ),
         (
             "    let r: Result<I64, I64> = Err((100 + 100) / 2);\n    return 0;",
-            6,
+            8,
         ),
     ];
     for (body, count) in cases {
@@ -340,15 +340,18 @@ fn contextual_option_result_payload_types_agree_through_the_gate() {
         else {
             panic!("first statement is not a let\n{body}");
         };
+        // The instance constructor is `(tag, one slot per payload variant)`.
+        let slot_index = if body.contains("= Err(") { 2 } else { 1 };
         let (payload, slot) = match (&agg.kind, types.resolve(agg.ty.id)) {
-            (K::OptionSome { value }, TypeKind::Option { some }) => (value, *some),
-            (K::ResultOk { value }, TypeKind::Result { ok, .. }) => (value, *ok),
-            (K::ResultErr { value }, TypeKind::Result { err, .. }) => (value, *err),
+            (K::Call { args, .. }, TypeKind::Struct(layout)) => (
+                &args[slot_index],
+                types.get_struct_layout(*layout).expect("layout").fields[slot_index].ty,
+            ),
             (kind, ty) => panic!("aggregate expr type mismatch: {kind:?} vs {ty:?}\n{body}"),
         };
         let payload_nodes: Vec<_> = observed
             .iter()
-            .filter(|o| o.node == &**payload as *const HirExpr as usize)
+            .filter(|o| o.node == payload as *const HirExpr as usize)
             .collect();
         assert_eq!(payload_nodes.len(), 1, "payload observation\n{body}");
         assert_eq!(

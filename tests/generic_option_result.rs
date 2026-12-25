@@ -318,15 +318,186 @@ fn df9_no_conversion_between_i64_and_option_or_result() {
         ];
         for (name, source) in cases {
             let (ok, out) = check(&format!("df9_conv_{name}"), &source);
-            // Explicit casts are `InvalidCast`, as for `Option<U64>` today.
-            let coded = out.contains("code: TypeMismatch")
-                || (name.starts_with("as_") && out.contains("code: InvalidCast"));
+            let coded = out.contains("code: TypeMismatch") && !out.contains("InvalidCast");
             if ok || !coded {
                 failures.push(format!("{ty} {name}: success={ok}\n{out}"));
             }
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+// 0b. OD-LEX-BC-DF9-01: inferred payload types ------------------------------------
+
+/// (type, value, `1 + z` operand, its sum) at both limits of each type.
+const LIMITS: [(&str, &str, &str, &str); 8] = [
+    ("U8", "0", "0", "1"),
+    ("U8", "255", "254", "255"),
+    ("I8", "-128", "-128", "-127"),
+    ("I8", "127", "126", "127"),
+    ("U64", "0u64", "0u64", "1"),
+    (
+        "U64",
+        "18446744073709551615u64",
+        "18446744073709551614u64",
+        "18446744073709551615",
+    ),
+    (
+        "I64",
+        "-9223372036854775808",
+        "-9223372036854775808",
+        "-9223372036854775807",
+    ),
+    (
+        "I64",
+        "9223372036854775807",
+        "9223372036854775806",
+        "9223372036854775807",
+    ),
+];
+
+/// `function name()` printing every payload form for one limit.
+fn payload_forms(
+    name: &str,
+    ty: &str,
+    value: &str,
+    operand: &str,
+    annotated: bool,
+) -> (String, usize) {
+    // (payload type, payload expression)
+    let forms = [
+        (ty.to_string(), "x[0]"),
+        (ty.to_string(), "a[1]"),
+        (ty.to_string(), "1 + z"),
+        (ty.to_string(), "q.p.x"),
+        (format!("[{ty}; 2]"), "a"),
+        ("Pt".to_string(), "Pt(y)"),
+        ("Unit".to_string(), "u()"),
+    ];
+    let mut body = format!(
+        "    let y: {ty} = {value};\n    let z: {ty} = {operand};\n    let x: [{ty}; 1] = [y];\n    let a = [y, y];\n    let q: Q = Q(Pt(y));\n"
+    );
+    for (i, (payload, expr)) in forms.iter().enumerate() {
+        let note = if annotated {
+            format!(": Option<{payload}>")
+        } else {
+            String::new()
+        };
+        let print = match payload.as_str() {
+            "Pt" => format!("PAPAR v{i}.x;"),
+            "Unit" => "PAPAR 5;".to_string(),
+            _ if payload.starts_with('[') => format!("PAPAR v{i}[1];"),
+            _ => format!("PAPAR v{i};"),
+        };
+        body.push_str(&format!(
+            "    let o{i}{note} = Some({expr});\n    match o{i} begin\n        Some(v{i}) => begin {print} end,\n        None => begin PAPAR 111; end\n    end\n"
+        ));
+    }
+    body.push_str("    match Some(x[0]) begin\n        Some(d) => begin PAPAR d; end,\n        None => begin PAPAR 111; end\n    end\n");
+    for (ctor, result) in [
+        ("Ok", format!("Result<{ty}, I64>")),
+        ("Err", format!("Result<I64, {ty}>")),
+    ] {
+        // Unannotated `Ok`/`Err` infers the other side as `I64` only.
+        let note = if annotated || ty != "I64" {
+            format!(": {result}")
+        } else {
+            String::new()
+        };
+        body.push_str(&format!(
+            "    let r{ctor}{note} = {ctor}(x[0]);\n    match r{ctor} begin\n        Ok(k{ctor}) => begin PAPAR k{ctor}; end,\n        Err(m{ctor}) => begin PAPAR m{ctor}; end\n    end\n"
+        ));
+    }
+    let source = format!("public function {name}() -> I64 begin\n{body}    return 0;\nend\n");
+    (source, forms.len())
+}
+
+const PAYLOAD_DECLS: &str = "public struct Pt begin\n    x: TY;\nend\npublic struct Q begin\n    p: Pt;\nend\nfunction u() begin\n    let n: I64 = 0;\nend\n";
+
+#[test]
+fn df9_inferred_payloads_match_their_annotated_form_in_root_and_module() {
+    for (n, (ty, value, operand, sum)) in LIMITS.iter().enumerate() {
+        let shown = value.trim_end_matches("u64");
+        let expected = [
+            shown, shown, sum, shown, shown, shown, "5", shown, shown, shown,
+        ];
+        let decls = PAYLOAD_DECLS.replace("TY", ty);
+        for annotated in [true, false] {
+            let (show, _) = payload_forms("show", ty, value, operand, annotated);
+            let root = format!("{decls}{show}{}", main_fn("    return show();"));
+            let name = format!("df9_infer_{n}_{annotated}");
+            assert_eq!(run_lines(&name, &[], &root), expected, "{name} root");
+            let lib = format!("{decls}{show}");
+            let call = format!("import lib;\n{}", main_fn("    return lib.show();"));
+            assert_eq!(
+                run_lines(&name, &[("lib.ldx", &lib)], &call),
+                expected,
+                "{name} module"
+            );
+        }
+    }
+}
+
+#[test]
+fn df9_builtin_calls_and_generic_calls_keep_their_payload_type() {
+    let source = format!(
+        "function id<T>(v: T) -> T begin\n    return v;\nend\n{}",
+        main_fn("    let t: STR[8] = \"abc\";\n    let x: [U8; 1] = [200];\n    let a: I8 = 5;\n    match Some(text_eq(t, t)) begin\n        Some(b) => begin PAPAR b; end,\n        None => begin PAPAR 111; end\n    end\n    match Some(text_len(t)) begin\n        Some(n) => begin PAPAR n; end,\n        None => begin PAPAR 111; end\n    end\n    match Some(-1 + a) begin\n        Some(m) => begin PAPAR m; end,\n        None => begin PAPAR 111; end\n    end\n    let g: U8 = id(x[0]);\n    PAPAR g;\n    let m = [1, x[0]];\n    match Some(m[0]) begin\n        Some(e) => begin PAPAR e; end,\n        None => begin PAPAR 111; end\n    end\n    return 0;")
+    );
+    assert_eq!(
+        run_lines("df9_builtin_payload", &[], &source),
+        ["1", "3", "4", "200", "1"]
+    );
+}
+
+#[test]
+fn df9_unannotated_ok_err_and_unknown_payloads_are_not_inferred() {
+    const U: &str = "function u() begin\n    let n: I64 = 0;\nend\n";
+    let lib =
+        |body: &str| format!("{U}public function f() -> I64 begin\n{body}\n    return 0;\nend\n");
+    for (name, body) in [
+        ("ok_unit", "    let r = Ok(u());"),
+        ("err_unit", "    let r = Err(u());"),
+        ("ok_u8", "    let x: [U8; 1] = [1];\n    let r = Ok(x[0]);"),
+        (
+            "some_recv",
+            "    let ch = Channel::baru(4);\n    let v = ch.recv();\n    let o = Some(v);",
+        ),
+        (
+            "ok_recv",
+            "    let ch = Channel::baru(4);\n    let r: Result<I64, I64> = Err(0);\n    let o = Ok(ch.recv());",
+        ),
+        ("some_string", "    let o = Some(\"abc\");"),
+    ] {
+        let root = format!("{U}{}", main_fn(&format!("{body}\n    return 0;")));
+        let out = assert_rejected(name, &root, "GenericTypeNotInferred");
+        assert!(!out.contains("TypeMismatch"), "{name}\n{out}");
+        // A module keeps today's leniency for a known `Ok`/`Err` payload.
+        if name.starts_with("ok_u") || name == "err_unit" {
+            continue;
+        }
+        let dir = scratch(&format!("df9_module_{name}"));
+        fs::write(dir.join("lib.ldx"), lib(body)).expect("write module");
+        let path = dir.join("main.ldx");
+        let source = format!("import lib;\n{}", main_fn("    return lib.f();"));
+        fs::write(&path, source).expect("write source");
+        let out = render(&logicodex(&["check"], &path));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(
+            out.contains("code: GenericTypeNotInferred"),
+            "{name} module\n{out}"
+        );
+    }
+    for (name, ty) in [("ok_unit_typed", "Unit"), ("ok_u8_typed", "U8")] {
+        let payload = if ty == "Unit" { "u()" } else { "7" };
+        let source = format!(
+            "{U}{}",
+            main_fn(&format!(
+                "    let r: Result<{ty}, I64> = Ok({payload});\n    return 0;"
+            ))
+        );
+        assert_ok(name, &source);
+    }
 }
 
 fn main_fn(body: &str) -> String {

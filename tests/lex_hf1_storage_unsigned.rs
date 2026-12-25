@@ -161,7 +161,7 @@ fn unit_struct_field_does_not_overwrite_its_neighbour() {
 fn unit_argument_and_enum_payload_stay_inside_their_slot() {
     check_unit_program(
         "unit_arg_payload",
-        "function k(a: Unit) -> I64 begin\n    return 7;\nend\nfunction main() -> I64 begin\n    let z = Some(u());\n    let r = Ok(u());\n    return k(u());\nend\n",
+        "function k(a: Unit) -> I64 begin\n    return 7;\nend\nfunction main() -> I64 begin\n    let z = Some(u());\n    let r: Result<Unit, I64> = Ok(u());\n    return k(u());\nend\n",
         7,
     );
 }
