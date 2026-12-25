@@ -1145,6 +1145,7 @@ cases are new; the files and tools exist.
 | HIR pre-pass sizes of 8 bytes per field (`OD-LEX-HF7-01` section 4) | P0-3 | `tests/lex_hf7_struct_copies.rs`: sizes of nested and array fields equal `LayoutEngine` |
 | DF-7 internal names and `0:0` in diagnostics | P0-1 (DF-7) | `tests/diag_span_coverage.rs`: no `StructLayoutId(`, `Primitive(`, `__ldx_mod_`, debug dump, `0:0` or raw line break, in both languages |
 | DF-9 63-bit `Option`/`Result` payload | P0-1 (DF-9) | `tests/generic_option_result.rs`: the `I64` minimum and maximum and `2^62` round-trip through `Some`, `Ok` and `Err`; `let n: I64 = o` is rejected |
+| Printing a `STR` variable, `STR` field or `STR` function result prints its length, not its text: `let x: STR = "hello"; print(x);` prints `5` | Card: owner to decide | none yet; documented finding only, behaviour unchanged |
 | Default parameter can be assigned (section 7.2) | none; owner decision | if rejected: negative cases in `tests/m13_pass_modes.rs` for whole, field, element and `INOUT` forwarding |
 | Duplicate parameter names and plain-enum variants accepted (section 6.1) | none; owner decision | if rejected: one negative case each in `tests/diag_span_coverage.rs` |
 

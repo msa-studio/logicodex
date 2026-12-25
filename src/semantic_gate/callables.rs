@@ -212,6 +212,7 @@ impl SemanticContext {
     pub(super) fn check_channel_send_value(&mut self, value: &HirExpr) {
         let expected = self.types.primitive(crate::types::PrimitiveType::I64);
         let actual = self.value_type_against(expected, value);
+        // Exactly `I64`.
         if !(self.types.is_equivalent(expected, actual) || self.is_unknown_type(actual)) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,

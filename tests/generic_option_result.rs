@@ -85,8 +85,14 @@ fn root_diagnostics(source: &str) -> Vec<logicodex::span::Diagnostic> {
 }
 
 fn module_diagnostics(module: &str, source: &str) -> Vec<logicodex::span::Diagnostic> {
+    graph_diagnostics(&[("lib.ldx", module)], source)
+}
+
+fn graph_diagnostics(modules: &[(&str, &str)], source: &str) -> Vec<logicodex::span::Diagnostic> {
     let dir = scratch("unknown_names_module");
-    fs::write(dir.join("lib.ldx"), module).expect("write module");
+    for (file, module) in modules {
+        fs::write(dir.join(file), module).expect("write module");
+    }
     let path = dir.join("main.ldx");
     fs::write(&path, source).expect("write root");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -212,6 +218,238 @@ fn df9_unknown_names_keep_main_diagnostics_in_root_and_imported_module() {
             *end_col,
         );
         assert_single_unknown(&module_diagnostics, *code, key, name, module_span);
+    }
+}
+
+const DEFER_GEO: &str = "public function fine(n: I64) -> I64 begin\n    return n;\nend\nfunction hidden(n: I64) -> I64 begin\n    return n;\nend\n";
+
+const DEFER_CHANNEL: &str = "    let ch = Channel::baru(1);\n";
+
+/// `body` inside a function of the root file, then of an imported module:
+/// (form, modules, root source).
+fn defer_forms(
+    imports: &str,
+    body: &str,
+) -> [(&'static str, Vec<(&'static str, String)>, String); 2] {
+    let geo = ("geo.ldx", DEFER_GEO.to_string());
+    let lib = format!("{imports}\npublic function f() -> I64 begin\n{body}    return 0;\nend\n");
+    [
+        (
+            "root",
+            vec![geo.clone()],
+            format!("{imports}\nfunction main() -> I64 begin\n{body}    return 0;\nend\n"),
+        ),
+        (
+            "imported",
+            vec![geo, ("lib.ldx", lib)],
+            "import lib;\nfunction main() -> I64 begin\n    return lib.f();\nend\n".to_string(),
+        ),
+    ]
+}
+
+fn defer_match(value: &str) -> String {
+    format!("    match {value} begin\n        Some(v) => begin PAPAR v; end,\n        None => begin PAPAR 0; end\n    end\n")
+}
+
+type Expected = (
+    logicodex::span::DiagnosticCode,
+    &'static str,
+    String,
+    String,
+);
+
+fn not_found(module: &str, function: &str) -> Expected {
+    (
+        logicodex::span::DiagnosticCode::UnknownFunction,
+        "hir.qualified_function_not_found",
+        format!("Error: Function `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)"),
+        format!("Ralat: Fungsi `{module}.{function}` tidak ditemui (mungkin tidak diisytiharkan `public`, atau modul tidak diimport)"),
+    )
+}
+
+fn private(module: &str, function: &str) -> Expected {
+    (
+        logicodex::span::DiagnosticCode::PrivateItemAccess,
+        "hir.qualified_function_private",
+        format!("Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`"),
+        format!("Ralat: Fungsi `{module}.{function}` adalah persendirian (tidak diisytiharkan `public`); ia tidak boleh dipanggil dari luar modul `{module}`"),
+    )
+}
+
+fn timeout_recv() -> Expected {
+    (
+        logicodex::span::DiagnosticCode::UnknownFunction,
+        "hir.function_not_found",
+        "Error: Function 'logicodex_timeout_recv' was not found".to_string(),
+        "Ralat: Fungsi 'logicodex_timeout_recv' tidak ditemui".to_string(),
+    )
+}
+
+/// `span` is (line, column, end line, end column); all zero means unknown.
+fn assert_diagnostic(
+    label: &str,
+    diagnostic: &logicodex::span::Diagnostic,
+    expected: &Expected,
+    span: (u32, u32, u32, u32),
+) {
+    let (code, key, en, ms) = expected;
+    assert_eq!(diagnostic.code, *code, "{label}");
+    assert_eq!(diagnostic.template(), *key, "{label}");
+    assert_eq!(diagnostic.message_en(), *en, "{label}");
+    assert_eq!(diagnostic.message_ms(), *ms, "{label}");
+    let found = diagnostic.primary_span;
+    assert_eq!(
+        (
+            found.start_line,
+            found.start_col,
+            found.end_line,
+            found.end_col
+        ),
+        span,
+        "{label}"
+    );
+}
+
+#[test]
+fn df9_rejected_calls_keep_base_hir_diagnostic_as_scrutinee_and_payload() {
+    let none = (0, 0, 0, 0);
+    let geo = "import geo;";
+    let cases = [
+        (geo, defer_match("geo.zz(1)"), not_found("geo", "zz"), none),
+        (
+            geo,
+            "    let o = Some(geo.zz(1));\n".into(),
+            not_found("geo", "zz"),
+            (3, 13, 3, 28),
+        ),
+        (
+            geo,
+            "    let o = Some(Some(geo.zz(1)));\n".into(),
+            not_found("geo", "zz"),
+            (3, 13, 3, 34),
+        ),
+        (
+            geo,
+            defer_match("Some(geo.zz(1))"),
+            not_found("geo", "zz"),
+            none,
+        ),
+        (
+            geo,
+            defer_match("geo.hidden(1)"),
+            private("geo", "hidden"),
+            none,
+        ),
+        (
+            geo,
+            "    let o = Some(geo.hidden(1));\n".into(),
+            private("geo", "hidden"),
+            (3, 13, 3, 32),
+        ),
+        (
+            "",
+            defer_match("nomod.zz(1)"),
+            not_found("nomod", "zz"),
+            none,
+        ),
+        (
+            "",
+            format!("{DEFER_CHANNEL}{}", defer_match("ch.recv_timeout(5)")),
+            not_found("ch", "recv_timeout"),
+            none,
+        ),
+        (
+            "",
+            format!("{DEFER_CHANNEL}    let o = Some(ch.recv_timeout(5));\n"),
+            not_found("ch", "recv_timeout"),
+            (4, 13, 4, 37),
+        ),
+        (
+            "",
+            format!("{DEFER_CHANNEL}    let o = Ok(ch.recv_timeout(5));\n"),
+            not_found("ch", "recv_timeout"),
+            (4, 13, 4, 35),
+        ),
+        (
+            "",
+            format!("{DEFER_CHANNEL}{}", defer_match("ch.timeout_recv(5)")),
+            timeout_recv(),
+            none,
+        ),
+        (
+            "",
+            format!("{DEFER_CHANNEL}    let o = Some(ch.timeout_recv(5));\n"),
+            timeout_recv(),
+            none,
+        ),
+    ];
+    for (imports, body, expected, span) in &cases {
+        for (form, modules, source) in defer_forms(imports, body) {
+            let modules: Vec<_> = modules.iter().map(|(f, s)| (*f, s.as_str())).collect();
+            let diagnostics = graph_diagnostics(&modules, &source);
+            let label = format!("{form}: {body}");
+            assert_eq!(diagnostics.len(), 1, "{label}: {diagnostics:?}");
+            assert_diagnostic(&label, &diagnostics[0], expected, *span);
+        }
+    }
+}
+
+#[test]
+fn df9_deferred_match_still_checks_arm_bodies() {
+    let body = "    match geo.zz(1) begin\n        Some(v) => begin let w: I64 = v + nothing; end,\n        None => begin PAPAR 0; end\n    end\n";
+    for (form, modules, source) in defer_forms("import geo;", body) {
+        let modules: Vec<_> = modules.iter().map(|(f, s)| (*f, s.as_str())).collect();
+        let diagnostics = graph_diagnostics(&modules, &source);
+        let found: Vec<_> = diagnostics.iter().map(|d| d.template()).collect();
+        assert_eq!(
+            found,
+            ["hir.qualified_function_not_found", "hir.name_not_found"],
+            "{form}: {diagnostics:?}"
+        );
+    }
+}
+
+/// `try_send` / `try_recv` lower cleanly and are rejected by `semantic_gate`,
+/// so these run the CLI and pin its whole report.
+#[test]
+fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
+    let cases = [
+        (defer_match("ch.try_recv()"), "try_recv", "0:0:0-0:0"),
+        (
+            "    let o = Some(ch.try_recv());\n".into(),
+            "try_recv",
+            "0:4:13-4:32",
+        ),
+        (
+            "    let o = Ok(ch.try_recv());\n".into(),
+            "try_recv",
+            "0:4:13-4:30",
+        ),
+        (defer_match("ch.try_send(1)"), "try_send", "0:0:0-0:0"),
+        (
+            "    let o = Some(ch.try_send(1));\n".into(),
+            "try_send",
+            "0:4:13-4:33",
+        ),
+    ];
+    for (tail, op, span) in &cases {
+        let body = format!("{DEFER_CHANNEL}{tail}");
+        for (form, modules, source) in defer_forms("", &body) {
+            let dir = scratch("unbacked_channel_op");
+            for (file, module) in &modules {
+                fs::write(dir.join(file), module).expect("write module");
+            }
+            let path = dir.join("main.ldx");
+            fs::write(&path, &source).expect("write root");
+            let output = logicodex(&["check"], &path);
+            let _ = fs::remove_dir_all(&dir);
+            assert!(!output.status.success());
+            assert_eq!(
+                render(&output).trim_end(),
+                format!("Error: code: UnsupportedConstruct\nspan: file {span}\nRalat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat / Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"),
+                "{form}: {tail}"
+            );
+        }
     }
 }
 
