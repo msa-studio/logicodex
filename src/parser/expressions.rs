@@ -283,7 +283,7 @@ impl Parser {
     }
 
     /// Build a typed integer literal from the just-consumed `TypedInteger` token.
-    fn typed_integer(&mut self, negative: bool) -> Result<Expr, ParseError> {
+    pub(super) fn typed_integer(&mut self, negative: bool) -> Result<Expr, ParseError> {
         let token = self.previous();
         let invalid = || ParseError::InvalidInteger {
             literal: token.lexeme.clone(),

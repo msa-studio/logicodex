@@ -386,6 +386,9 @@ impl Parser {
                     column: token.column,
                 })?;
             MatchPattern::Literal(Expr::Integer(value))
+        } else if self.check(TokenKind::TypedInteger) && self.peek().lexeme.starts_with('\'') {
+            self.advance();
+            MatchPattern::Literal(self.typed_integer(false)?)
         } else if self.matches(TokenKind::StringLiteral) {
             MatchPattern::Literal(Expr::StringLiteral(self.previous().lexeme.clone()))
         } else if self.matches(TokenKind::Identifier) {
@@ -421,18 +424,22 @@ impl Parser {
         })
     }
 
-    fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
-        let name_token = self.consume(TokenKind::Identifier, "variable name")?;
-        // A use of `Some`/`None` parses as the constructor, never as a variable.
-        if matches!(name_token.lexeme.as_str(), "Some" | "None") {
+    /// A use of `Some`/`None` parses as the constructor, so neither can be declared.
+    pub(super) fn binding_name(&mut self, context: &str) -> Result<Token, ParseError> {
+        let token = self.consume(TokenKind::Identifier, context)?.clone();
+        if matches!(token.lexeme.as_str(), "Some" | "None") {
             return Err(ParseError::Expected {
-                expected: "variable name".to_string(),
-                found: name_token.lexeme.clone(),
-                line: name_token.line,
-                column: name_token.column,
+                expected: context.to_string(),
+                found: token.lexeme,
+                line: token.line,
+                column: token.column,
             });
         }
-        let name = name_token.lexeme.clone();
+        Ok(token)
+    }
+
+    fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
+        let name = self.binding_name("variable name")?.lexeme;
         let declared_type = if self.matches(TokenKind::Colon) {
             Some(self.parse_type()?)
         } else {
