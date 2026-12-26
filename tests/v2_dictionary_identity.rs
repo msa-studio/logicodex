@@ -3,6 +3,8 @@
 //! CLI pins for dictionary loading: the default dictionary is built into the
 //! compiler, and `--dict` still overrides it.
 
+use logicodex::lexer::{Lexer, Lexicon, TokenKind};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -144,6 +146,104 @@ fn embedded_dictionary_matches_shipped_file_token_for_token() {
     assert_eq!(embedded, tokens(&[Path::new("--dict"), &shipped]));
 }
 
+fn ldx_files(root: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(root).expect("read repository directory") {
+        let path = entry.expect("read directory entry").path();
+        if path.file_name().and_then(|name| name.to_str()) == Some("target") {
+            continue;
+        }
+        if path.is_dir() {
+            ldx_files(&path, out);
+        } else if path.extension().and_then(|ext| ext.to_str()) == Some("ldx") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn compatibility_aliases_are_dictionary_complete() {
+    let raw = fs::read_to_string(repo_root().join("dict/core_map.json")).expect("read dictionary");
+    let json: serde_json::Value = serde_json::from_str(&raw).expect("parse dictionary");
+    let lexicon = Lexicon::embedded().expect("embedded dictionary");
+    for (identity, aliases) in json["compatibility_aliases"]
+        .as_object()
+        .expect("compatibility_aliases object")
+    {
+        TokenKind::try_from(identity.as_str()).expect("known compatibility identity");
+        for alias in aliases.as_array().expect("compatibility alias list") {
+            let spelling = alias.as_str().expect("string compatibility alias");
+            let tokens = Lexer::new(spelling, &lexicon)
+                .tokenize()
+                .expect("compatibility spelling lexes");
+            assert_ne!(
+                tokens[0].kind,
+                TokenKind::Identifier,
+                "unregistered alias {spelling}"
+            );
+        }
+    }
+}
+
+#[test]
+fn repository_ldx_token_stream_is_identical_for_embedded_and_file_dictionary() {
+    let embedded = Lexicon::embedded().expect("embedded dictionary");
+    let file = Lexicon::from_path(&repo_root().join("dict/core_map.json"))
+        .expect("file dictionary overlay");
+    let mut files = Vec::new();
+    ldx_files(&repo_root(), &mut files);
+    files.sort();
+    assert!(
+        !files.is_empty(),
+        "repository corpus must contain .ldx files"
+    );
+    for path in files {
+        let source = fs::read_to_string(&path).expect("read corpus source");
+        let before = format!("{:?}", Lexer::new(&source, &embedded).tokenize());
+        let after = format!("{:?}", Lexer::new(&source, &file).tokenize());
+        assert_eq!(before, after, "token stream changed for {}", path.display());
+    }
+}
+
+#[test]
+fn one_token_dictionary_overlay_keeps_embedded_words_and_imports() {
+    let dir = scratch_dir("one_token_overlay");
+    let dict = dir.join("one_token.json");
+    fs::write(
+        &dict,
+        r#"{"schema_version":"2","tokens":{"LET":{"expert":"CIPTA","primary_ms":"CIPTA","aliases":[]}}}"#,
+    )
+    .expect("write one-token dictionary");
+    let src = dir.join("main.ldx");
+    fs::write(&src, "BINA x: I32 = 1;\nPAPAR x;\n").expect("write ordinary source");
+    let ordinary = check_in(&dir, &[&src, Path::new("--dict"), &dict]);
+    assert!(
+        ordinary.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ordinary.stderr)
+    );
+
+    fs::write(
+        dir.join("math.ldx"),
+        "public function add(a: I64, b: I64) -> I64 begin\nreturn a + b;\nend\n",
+    )
+    .expect("write imported module");
+    fs::write(&src, "import math;\nPAPAR math.add(2, 3);\n").expect("write importing source");
+    let imported = check_in(&dir, &[&src, Path::new("--dict"), &dict]);
+    assert!(
+        imported.status.success(),
+        "{}",
+        String::from_utf8_lossy(&imported.stderr)
+    );
+
+    fs::write(&src, "CIPTA x: I32 = 1;\nPAPAR x;\n").expect("write overlay spelling");
+    let overlay = check_in(&dir, &[&src, Path::new("--dict"), &dict]);
+    assert!(
+        overlay.status.success(),
+        "{}",
+        String::from_utf8_lossy(&overlay.stderr)
+    );
+}
+
 // ---------------------------------------------------------------------------
 // V2-1: Malay-twin identity harness.
 //
@@ -155,7 +255,6 @@ fn embedded_dictionary_matches_shipped_file_token_for_token() {
 // ---------------------------------------------------------------------------
 
 use logicodex::hir::{LoweringContext, SymbolTable};
-use logicodex::lexer::{Lexer, Lexicon, TokenKind};
 use logicodex::parser::{CompilerPipeline, Parser};
 use logicodex::types::TypeRegistry;
 use std::collections::HashMap;

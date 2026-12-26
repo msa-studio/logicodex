@@ -10,6 +10,501 @@
     "beginner_statement_policy": "BINA, PAPAR, and PULANG Malay aliases may be newline-terminated outside critical syntax; expert canonical shorthand and critical syntax remain semicolon-terminated.",
     "critical_boundary_policy": "Memory, raw address, pointer, and hardware I/O syntax require explicit block and statement boundaries."
   },
+  "compatibility_aliases": {
+    "START": [
+        "MULA",
+        "START",
+        "BEGIN",
+        "begin",
+        "{"
+      ],
+    "END": [
+        "TAMAT",
+        "END",
+        "end",
+        "}"
+      ],
+    "LET": [
+        "BINA",
+        "let",
+        "CREATE"
+      ],
+    "CONST": [
+        "const",
+        "TETAP"
+      ],
+    "MUT": [
+        "MUTASI",
+        "mut",
+        "MUTABLE"
+      ],
+    "IF": [
+        "JIKA",
+        "if",
+        "IF"
+      ],
+    "THEN": [
+        "MAKA",
+        "then",
+        "THEN"
+      ],
+    "ELSE": [
+        "MELAINKAN",
+        "JIKALAU_TIDAK",
+        "else",
+        "ELSE"
+      ],
+    "WHILE": [
+        "SELAGI",
+        "selagi",
+        "while",
+        "WHILE"
+      ],
+    "LOOP": [
+        "ULANG",
+        "ulang",
+        "loop",
+        "LOOP"
+      ],
+    "LOOP_BREAK": [
+        "HENTI",
+        "henti",
+        "break",
+        "BREAK"
+      ],
+    "LOOP_CONTINUE": [
+        "TERUS",
+        "LANGKAU",
+        "langkau",
+        "continue",
+        "CONTINUE"
+      ],
+    "PRINT": [
+        "PAPAR",
+        "print"
+      ],
+    "HW": [
+        "PERKAKASAN",
+        "KAWASAN_PERKAKAS",
+        "hw",
+        "HARDWARE"
+      ],
+    "HW_ZONE": [
+        "ZON_PERKAKASAN",
+        "hw_unsafe",
+        "HW_ZONE"
+      ],
+    "ADDR": [
+        "ALAMAT",
+        "addr",
+        "ADDRESS"
+      ],
+    "USE": [
+        "GUNA",
+        "use",
+        "import",
+        "IMPORT"
+      ],
+    "PUBLIC": [
+        "AWAM",
+        "public",
+        "PUBLIC"
+      ],
+    "FN": [
+        "FUNGSI",
+        "fn",
+        "FUNCTION",
+        "function"
+      ],
+    "TEST": [
+        "test"
+      ],
+    "RETURN": [
+        "PULANG",
+        "return",
+        "RETURN"
+      ],
+    "FFI": [
+        "PAUTAN",
+        "ffi",
+        "FOREIGN_INTERFACE"
+      ],
+    "C_INTEROP": [
+        "C_LUAR",
+        "c",
+        "C_LEGACY"
+      ],
+    "RESOURCE": [
+        "SUMBER",
+        "resource",
+        "RESOURCE"
+      ],
+    "DROP": [
+        "LEPAS",
+        "drop",
+        "DROP"
+      ],
+    "INOUT": [
+        "INOUT",
+        "UBAH"
+      ],
+    "SINK": [
+        "SINK",
+        "AMBIL",
+        "CONSUME"
+      ],
+    "AS": [
+        "AS",
+        "SEBAGAI",
+        "as"
+      ],
+    "UNSAFE": [
+        "BERISIKO",
+        "berisiko",
+        "unsafe",
+        "UNSAFE"
+      ],
+    "EXTERN": [
+        "LUAR",
+        "luar",
+        "extern",
+        "EXTERN"
+      ],
+    "STRUCT": [
+        "BENTUK",
+        "bentuk",
+        "struct",
+        "STRUCT"
+      ],
+    "ENUM": [
+        "PILIHAN",
+        "pilihan",
+        "enum",
+        "ENUM"
+      ],
+    "TRUE": [
+        "BENAR",
+        "benar",
+        "true"
+      ],
+    "FALSE": [
+        "SALAH",
+        "PALSU",
+        "palsu",
+        "false"
+      ],
+    "I32": [
+        "I32",
+        "i32",
+        "INT32"
+      ],
+    "I64": [
+        "I64"
+      ],
+    "U16": [
+        "U16",
+        "u16"
+      ],
+    "U32": [
+        "U32",
+        "u32",
+        "UINT32"
+      ],
+    "I8": [
+        "I8",
+        "i8",
+        "INT8"
+      ],
+    "I16": [
+        "I16",
+        "i16",
+        "INT16"
+      ],
+    "U8": [
+        "U8",
+        "u8",
+        "UINT8"
+      ],
+    "U64": [
+        "U64",
+        "u64",
+        "UINT64"
+      ],
+    "STR": [
+        "TEKS",
+        "str",
+        "STRING"
+      ],
+    "F32": [
+        "F32"
+      ],
+    "F64": [
+        "F64"
+      ],
+    "BOOL": [
+        "Bool",
+        "BOOL"
+      ],
+    "PTR": [
+        "PTR",
+        "ptr"
+      ],
+    "BUFFER": [
+        "BUFFER",
+        "Buffer",
+        "buffer"
+      ],
+    "RESULT": [
+        "RESULT",
+        "Result",
+        "result"
+      ],
+    "OK": [
+        "OK",
+        "Ok",
+        "ok"
+      ],
+    "ERR": [
+        "ERR",
+        "Err",
+        "err"
+      ],
+    "MATCH": [
+        "MATCH",
+        "Match",
+        "match"
+      ],
+    "UNDERSCORE": [
+        "_"
+      ],
+    "FILE_HANDLE": [
+        "FILE_HANDLE",
+        "FileHandle",
+        "file_handle"
+      ],
+    "ACTOR": [
+        "ACTOR",
+        "Actor",
+        "actor"
+      ],
+    "CHANNEL": [
+        "CHANNEL",
+        "Channel",
+        "channel"
+      ],
+    "SPAWN": [
+        "SPAWN",
+        "Spawn",
+        "spawn"
+      ],
+    "SEND": [
+        "SEND",
+        "Send",
+        "send"
+      ],
+    "RECV": [
+        "RECV",
+        "Recv",
+        "recv"
+      ],
+    "JOIN": [
+        "JOIN",
+        "Join",
+        "join"
+      ],
+    "TRY_SEND": [
+        "TRY_SEND",
+        "TrySend",
+        "try_send"
+      ],
+    "TRY_RECV": [
+        "TRY_RECV",
+        "TryRecv",
+        "try_recv"
+      ],
+    "YIELD": [
+        "YIELD",
+        "Yield",
+        "yield"
+      ],
+    "SLEEP": [
+        "SLEEP",
+        "Sleep",
+        "sleep"
+      ],
+    "SERVICE": [
+        "SERVICE",
+        "Service",
+        "service"
+      ],
+    "PORT": [
+        "PORT",
+        "Port",
+        "port"
+      ],
+    "POLICY": [
+        "POLICY",
+        "Policy",
+        "policy"
+      ],
+    "HANDLER": [
+        "HANDLER",
+        "Handler",
+        "handler"
+      ],
+    "BLOCK": [
+        "BLOCK",
+        "Block",
+        "block"
+      ],
+    "DROP_OLDEST": [
+        "DROP_OLDEST",
+        "DropOldest",
+        "drop_oldest"
+      ],
+    "OPEN": [
+        "OPEN",
+        "Open",
+        "open"
+      ],
+    "CLOSE": [
+        "CLOSE",
+        "Close",
+        "close"
+      ],
+    "READ": [
+        "READ",
+        "Read",
+        "read"
+      ],
+    "WRITE": [
+        "WRITE",
+        "Write",
+        "write"
+      ],
+    "SEEK": [
+        "SEEK",
+        "Seek",
+        "seek"
+      ],
+    "DOT": [
+        "."
+      ],
+    "ASSIGN": [
+        "="
+      ],
+    "PLUS": [
+        "+"
+      ],
+    "MINUS": [
+        "-"
+      ],
+    "STAR": [
+        "*"
+      ],
+    "SLASH": [
+        "/"
+      ],
+    "MODULO": [
+        "%"
+      ],
+    "AND": [
+        "&&",
+        "dan",
+        "DAN",
+        "AND"
+      ],
+    "OR": [
+        "||",
+        "atau",
+        "ATAU",
+        "OR"
+      ],
+    "BIT_AND": [
+        "bit_dan",
+        "DAN_BIT",
+        "&",
+        "BIT_AND"
+      ],
+    "BIT_OR": [
+        "bit_atau",
+        "ATAU_BIT",
+        "|",
+        "BIT_OR"
+      ],
+    "BIT_XOR": [
+        "bit_xor",
+        "XOR_BIT",
+        "^",
+        "BIT_XOR"
+      ],
+    "SHIFT_L": [
+        "<<",
+        "anjak_kiri",
+        "ANJAK_KIRI",
+        "SHIFT_L"
+      ],
+    "SHIFT_R": [
+        ">>",
+        "anjak_kanan",
+        "ANJAK_KANAN",
+        "SHIFT_R"
+      ],
+    "GREATER_EQUAL": [
+        ">="
+      ],
+    "GREATER": [
+        ">"
+      ],
+    "LESS_EQUAL": [
+        "<="
+      ],
+    "LESS": [
+        "<"
+      ],
+    "EQUAL_EQUAL": [
+        "=="
+      ],
+    "BANG": [
+        "!"
+      ],
+    "BANG_EQUAL": [
+        "!="
+      ],
+    "LEFT_PAREN": [
+        "("
+      ],
+    "RIGHT_PAREN": [
+        ")"
+      ],
+    "LEFT_BRACKET": [
+        "["
+      ],
+    "RIGHT_BRACKET": [
+        "]"
+      ],
+    "LEFT_BRACE": [
+        "{"
+      ],
+    "RIGHT_BRACE": [
+        "}"
+      ],
+    "COLON": [
+        ":"
+      ],
+    "SEMICOLON": [
+        ";"
+      ],
+    "COMMA": [
+        ","
+      ],
+    "ARROW": [
+        "->"
+      ],
+    "ARROW_FAT": [
+        "=>"
+      ]
+  },
   "tokens": {
     "START": {
       "expert": "{",
