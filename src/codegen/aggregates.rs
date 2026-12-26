@@ -39,6 +39,31 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
+    /// `local_array_info` for a field, element or call base, which evaluates to
+    /// the array's address. For reads only: stores stay local-only.
+    fn computed_array_info(
+        &mut self,
+        base: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(
+        inkwell::types::ArrayType<'ctx>,
+        BasicTypeEnum<'ctx>,
+        crate::types::TypeRef,
+        PointerValue<'ctx>,
+    )> {
+        let element = match self.types.as_ref().map(|types| types.resolve(base.ty.id)) {
+            Some(TypeKind::Array { element, .. }) => crate::types::TypeRef { id: *element },
+            _ => return Err(anyhow!("index base is not a fixed array")),
+        };
+        let array_ty = self
+            .array_llvm_type(base.ty)?
+            .ok_or_else(|| anyhow!("index base has no array layout"))?;
+        let element_ty = self.aggregate_field_llvm(element)?;
+        let address = self.emit_hir_expr(base, func)?;
+        let ptr = self.int_to_array_ptr(address, array_ty)?;
+        Ok((array_ty, element_ty, element, ptr))
+    }
+
     pub(super) fn emit_hir_array_literal_init(
         &mut self,
         ty: crate::types::TypeRef,
@@ -107,7 +132,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (array_ty, element_ty, element_ref, ptr) = self.local_array_info(base)?;
+        let (array_ty, element_ty, element_ref, ptr) =
+            if matches!(base.kind, crate::hir::HirExprKind::Local(_)) {
+                self.local_array_info(base)?
+            } else {
+                self.computed_array_info(base, func)?
+            };
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
         self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
