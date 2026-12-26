@@ -13,14 +13,45 @@ impl Parser {
         })
     }
 
-    /// BUGFIX #2: Peek ahead to detect `buf[index] = value` assignment pattern
+    /// BUGFIX #2: Peek ahead to detect `buf[index] = value` assignment pattern.
+    /// A longer chain (`a[i][j]`, `a[i].f`) is left to the expression parser.
     fn peek_index_assignment(&self) -> bool {
         let current = self.current;
         // Need at least: Identifier [ expr ] = expr
         if current + 4 >= self.tokens.len() {
             return false;
         }
-        self.tokens[current + 1].kind == TokenKind::LeftBracket
+        if self.tokens[current + 1].kind != TokenKind::LeftBracket {
+            return false;
+        }
+        let mut depth = 0usize;
+        for (offset, token) in self.tokens.iter().enumerate().skip(current + 1) {
+            match token.kind {
+                TokenKind::LeftBracket => depth += 1,
+                TokenKind::RightBracket => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return !matches!(
+                            self.tokens.get(offset + 1).map(|next| &next.kind),
+                            Some(TokenKind::LeftBracket | TokenKind::Dot)
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+        true
+    }
+
+    /// The error for an assignment whose target is a chain, found at the operator.
+    fn chain_write_error(&self) -> ParseError {
+        ParseError::Expected {
+            expected: "name or name[index] as the target (writing through an element chain is not yet supported)"
+                .to_string(),
+            found: self.peek().lexeme.clone(),
+            line: self.peek().line,
+            column: self.peek().column,
+        }
     }
 
     /// Parse `kotak Name { ... }`
@@ -175,10 +206,13 @@ impl Parser {
         let saved = self.current;
         let start = self.peek().clone();
         let found = match self.unary() {
-            Ok(target) if is_place(&target) => self.compound_operator().map(|op| (target, op)),
+            Ok(target) => self.compound_operator().map(|op| (target, op)),
             _ => None,
         };
-        let Some((target, op)) = found else {
+        if matches!(&found, Some((target, _)) if writes_through_chain(target)) {
+            return Err(self.chain_write_error());
+        }
+        let Some((target, op)) = found.filter(|(target, _)| is_place(target)) else {
             self.current = saved;
             return Ok(None);
         };
@@ -313,6 +347,9 @@ impl Parser {
             let start = self.peek().clone();
             let expr = self.expression()?;
             let target_end = self.previous().clone();
+            if self.check(TokenKind::Assign) && writes_through_chain(&expr) {
+                return Err(self.chain_write_error());
+            }
             if self.matches(TokenKind::Assign) {
                 let value_start = self.peek().clone();
                 let value = self.expression()?;
@@ -662,6 +699,25 @@ impl Parser {
 }
 
 /// The targets `=` accepts: a name, its fields, or one element of a name.
+/// Element chains can be read, not written. A parenthesised field of an element,
+/// `(a[i]).f`, was writable before chains existed and stays so.
+fn writes_through_chain(mut place: &Expr) -> bool {
+    while let Expr::Grouped(inner) = place {
+        place = inner;
+    }
+    let (mut field, mut grouped) = (false, false);
+    loop {
+        match place {
+            Expr::Grouped(inner) => (grouped, place) = (true, &**inner),
+            Expr::FieldAccess { base, .. } => (field, place) = (true, &**base),
+            Expr::Index { base, .. } => {
+                return !matches!(**base, Expr::Variable(_)) || (field && !grouped)
+            }
+            _ => return false,
+        }
+    }
+}
+
 fn is_place(expr: &Expr) -> bool {
     match expr {
         Expr::Variable(_) => true,

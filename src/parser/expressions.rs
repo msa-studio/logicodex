@@ -242,12 +242,23 @@ impl Parser {
         Ok(expr)
     }
 
-    /// Apply trailing postfix operators (`.field`) to an already-parsed
-    /// expression. `primary()` consumes the first postfix level on identifiers
-    /// (`a.b`, `buat()`); this loop handles subsequent levels so chains like
-    /// `a.b.c` and field access on call results (`buat().x`) parse.
+    /// Apply trailing postfix operators (`.field`, `[index]`) to an
+    /// already-parsed expression. `primary()` consumes the first postfix level on
+    /// identifiers (`a.b`, `a[i]`, `buat()`); this loop handles the levels after.
     fn parse_postfix(&mut self, mut expr: Expr) -> Result<Expr, ParseError> {
-        while self.check(TokenKind::Dot) && !self.at_range() {
+        loop {
+            if self.matches(TokenKind::LeftBracket) {
+                let index = self.expression()?;
+                self.consume(TokenKind::RightBracket, "']' after index")?;
+                expr = Expr::Index {
+                    base: Box::new(expr),
+                    index: Box::new(index),
+                };
+                continue;
+            }
+            if !self.check(TokenKind::Dot) || self.at_range() {
+                break;
+            }
             self.advance(); // consume '.'
             let member = self.consume_member_name("field name after '.'")?;
             if self.check(TokenKind::LeftParen) {

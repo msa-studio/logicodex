@@ -66,7 +66,18 @@ impl SemanticContext {
             return;
         }
 
-        if !self.is_supported_index_base(base) {
+        // Reads take any array place or call result; `array_len` stays local-only.
+        let readable = matches!(
+            base.kind,
+            HirExprKind::Local(_)
+                | HirExprKind::Field { .. }
+                | HirExprKind::Index { .. }
+                | HirExprKind::Call { .. }
+        ) && matches!(
+            self.types.resolve(base.ty.id),
+            crate::types::TypeKind::Array { .. }
+        );
+        if !readable {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
