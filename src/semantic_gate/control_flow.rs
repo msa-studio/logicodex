@@ -242,17 +242,24 @@ impl SemanticContext {
                     );
                 }
                 self.check_condition_type(condition, condition.span, "if");
+                let for_body = *control_origin == crate::hir::HirControlOrigin::LoweredForBody;
+                if let (true, Some(HirStmt::Let { local, .. })) =
+                    (for_body, then_branch.statements.first().map(|s| &s.node))
+                {
+                    self.symbols.read_only_locals.insert(*local);
+                }
                 let before = self.affine_states.clone();
                 let mut then_flow = self.check_block(then_branch, signatures);
                 let after_then = std::mem::replace(&mut self.affine_states, before.clone());
                 // Missing else: the else path is the pre-branch state.
                 let mut else_flow = AffineFlow::default();
                 // A lowered `match` scope (`if true`) has no else path at all.
-                if *control_origin == crate::hir::HirControlOrigin::LoweredExhaustiveMatch
-                    && matches!(
-                        condition.kind,
-                        HirExprKind::Literal(LiteralAst::Boolean(true))
-                    )
+                if for_body
+                    || *control_origin == crate::hir::HirControlOrigin::LoweredExhaustiveMatch
+                        && matches!(
+                            condition.kind,
+                            HirExprKind::Literal(LiteralAst::Boolean(true))
+                        )
                 {
                     else_flow = AffineFlow::terminated();
                 }

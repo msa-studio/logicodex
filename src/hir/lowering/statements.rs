@@ -1,5 +1,7 @@
 //! Statement lowering: AST statements become HIR statements, including channel annotation diagnostics. No semantic validation; semantic_gate decides meaning. New statement forms are added here.
-use super::expressions::{lower_binary_op, lower_expr_ast, retype_to_expected, unknown_ref};
+use super::expressions::{
+    lower_binary_op, lower_expr_ast, retype_lpe_operand, retype_to_expected, unknown_ref,
+};
 use super::generics::catalog_diagnostic;
 use super::matching::lower_match_to_if;
 use super::module::lower_type_ast;
@@ -44,6 +46,62 @@ impl<'a> LoweringContext<'a> {
                 }
             }
         }
+    }
+
+    /// Holds both bounds in hidden locals and returns the `while` to lower:
+    /// `while next < end { let i = next; next = next + 1; body }`. The step
+    /// runs before the body, so `continue` advances, and only while
+    /// `next < end`, so it cannot overflow.
+    fn lower_for(
+        &mut self,
+        variable: String,
+        start: ExprAst,
+        end: ExprAst,
+        body: BlockAst,
+        span: Span,
+        before: &mut Vec<Spanned<HirStmt>>,
+    ) -> Spanned<StmtAst> {
+        let mut start = self.lower_expr(start, span);
+        let mut end = self.lower_expr(end, span);
+        retype_lpe_operand(self.types, &mut start, &mut end);
+        before.push(self.hold("$for_next", &mut start, span));
+        before.push(self.hold("$for_end", &mut end, span));
+
+        let at = |node| Spanned { node, span };
+        let name = |name: &str| ExprAst::Variable(name.to_string());
+        let binary = |left, op, right| ExprAst::Binary {
+            left: Box::new(left),
+            op,
+            right: Box::new(right),
+        };
+        let one = ExprAst::Literal(LiteralAst::Integer(1));
+        let mut turn = vec![
+            at(StmtAst::Let {
+                name: variable,
+                ty: None,
+                value: Some(name("$for_next")),
+                initializer_span: span,
+            }),
+            at(StmtAst::Assign {
+                target: name("$for_next"),
+                value: binary(name("$for_next"), BinaryOpAst::Add, one),
+                target_span: span,
+                value_span: span,
+            }),
+        ];
+        turn.extend(body.statements);
+        at(StmtAst::While {
+            condition: binary(name("$for_next"), BinaryOpAst::Lt, name("$for_end")),
+            body: BlockAst {
+                statements: vec![at(StmtAst::If {
+                    condition: ExprAst::Literal(LiteralAst::Boolean(true)),
+                    condition_span: span,
+                    then_branch: BlockAst { statements: turn },
+                    else_branch: None,
+                    control_origin: HirControlOrigin::LoweredForBody,
+                })],
+            },
+        })
     }
 
     /// Replaces `expr` with a new local and returns the `let` that fills it.
@@ -166,6 +224,15 @@ impl<'a> LoweringContext<'a> {
             StmtAst::Loop { body } => HirStmt::Loop {
                 body: self.lower_block(body),
             },
+            StmtAst::For {
+                variable,
+                start,
+                end,
+                body,
+            } => {
+                let long = self.lower_for(variable, start, end, body, span, before);
+                return self.lower_statement(long, before);
+            }
             StmtAst::Break => HirStmt::Break { target_depth: 0 },
             StmtAst::Continue => HirStmt::Continue { target_depth: 0 },
             StmtAst::UnsafeBlock(block) => HirStmt::UnsafeBlock(self.lower_block(block)),
@@ -734,7 +801,11 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
                 check_expr(arg, enums, span, out);
             }
         }
-        Expr::Binary { left, right, .. } => {
+        Expr::Binary { left, right, .. }
+        | Expr::Range {
+            start: left,
+            end: right,
+        } => {
             check_expr(left, enums, span, out);
             check_expr(right, enums, span, out);
         }
@@ -781,7 +852,8 @@ pub(in crate::hir) fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
         | ast::Stmt::Return { span, .. }
         | ast::Stmt::Print { span, .. }
         | ast::Stmt::Break { span }
-        | ast::Stmt::Continue { span } => *span,
+        | ast::Stmt::Continue { span }
+        | ast::Stmt::For { span, .. } => *span,
         _ => Span::unknown(),
     }
 }
@@ -905,6 +977,19 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::Actor { .. }
         | Stmt::Service { .. } => unlowered_form("item in statement position"),
         Stmt::Match { value, arms, .. } => lower_match_to_if(value, arms),
+        Stmt::For {
+            variable,
+            iterable: ast::Expr::Range { start, end },
+            body,
+            ..
+        } => StmtAst::For {
+            variable,
+            start: lower_expr_ast(*start),
+            end: lower_expr_ast(*end),
+            body: BlockAst {
+                statements: body.into_iter().map(lower_spanned_stmt).collect(),
+            },
+        },
         // The parser builds none of these.
         Stmt::For { .. } | Stmt::Block { .. } | Stmt::IndexAssign { .. } => {
             unlowered_form("unparsed statement form")

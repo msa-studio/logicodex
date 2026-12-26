@@ -641,7 +641,7 @@ fn retype_lpe(expr: &mut HirExpr, id: TypeId) {
 
 /// Rule A item 2: an LPE operand opposite a non-LPE integer operand takes that
 /// operand's type, so the binary expression is typed the same either way round.
-fn retype_lpe_operand(registry: &TypeRegistry, left: &mut HirExpr, right: &mut HirExpr) {
+pub(super) fn retype_lpe_operand(registry: &TypeRegistry, left: &mut HirExpr, right: &mut HirExpr) {
     match (is_lpe(registry, left), is_lpe(registry, right)) {
         (true, false) if is_integer_ty(registry, right.ty.id) => retype_lpe(left, right.ty.id),
         (false, true) if is_integer_ty(registry, left.ty.id) => retype_lpe(right, left.ty.id),
@@ -802,6 +802,7 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             element_spans,
         },
         ast::Expr::Grouped(inner) => lower_expr_ast(*inner),
+        ast::Expr::Range { .. } => super::statements::unlowered_form("range outside `for`"),
         // ─── Threading (A3) — lowered to ExprAst ───
         ast::Expr::Spawn { actor_name, args } => ExprAst::Spawn {
             actor_name,

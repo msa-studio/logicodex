@@ -598,7 +598,11 @@ fn collect_callees_in_expr(expr: &Expr, out: &mut Vec<String>) {
                 collect_callees_in_expr(arg, out);
             }
         }
-        Expr::Binary { left, right, .. } => {
+        Expr::Binary { left, right, .. }
+        | Expr::Range {
+            start: left,
+            end: right,
+        } => {
             collect_callees_in_expr(left, out);
             collect_callees_in_expr(right, out);
         }
@@ -818,7 +822,11 @@ fn infer_expr_capabilities(expr: &Expr, caps: &mut Capability) {
                 infer_expr_capabilities(arg, caps);
             }
         }
-        Expr::Binary { left, right, .. } => {
+        Expr::Binary { left, right, .. }
+        | Expr::Range {
+            start: left,
+            end: right,
+        } => {
             infer_expr_capabilities(left, caps);
             infer_expr_capabilities(right, caps);
         }

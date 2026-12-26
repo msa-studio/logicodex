@@ -473,6 +473,10 @@ fn frozen_variants_still_exist() {
             timeout_ms: e(),
         },
         Expr::Grouped(e()),
+        Expr::Range {
+            start: e(),
+            end: e(),
+        },
         Expr::QualifiedEnumConstruct {
             module: s(),
             enum_name: s(),
@@ -481,7 +485,7 @@ fn frozen_variants_still_exist() {
             span,
         },
     ];
-    assert_eq!(exprs.len(), 34);
+    assert_eq!(exprs.len(), 35);
 
     use BinaryOp::*;
     let ops = [
@@ -639,6 +643,7 @@ fn frozen_variants_still_exist() {
                 "Sleep",
                 "TimeoutRecv",
                 "Grouped",
+                "Range",
                 "QualifiedEnumConstruct",
             ],
         ),
@@ -729,6 +734,7 @@ fn frozen_variants_still_exist() {
                 "If",
                 "While",
                 "Loop",
+                "For",
                 "Break",
                 "Continue",
                 "UnsafeBlock",

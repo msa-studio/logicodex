@@ -957,7 +957,11 @@ impl Resolver<'_> {
                     };
                 }
             }
-            Expr::Binary { left, right, .. } => {
+            Expr::Binary { left, right, .. }
+            | Expr::Range {
+                start: left,
+                end: right,
+            } => {
                 self.expr(left);
                 self.expr(right);
             }

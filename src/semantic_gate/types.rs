@@ -274,15 +274,22 @@ impl SemanticContext {
     }
 
     pub(super) fn check_assignment_target(&mut self, target: &HirExpr, span: Span) {
-        if self.is_assignment_target(target) {
-            return;
-        }
+        let label = match target.kind {
+            HirExprKind::Local(local) if self.symbols.read_only_locals.contains(&local) => {
+                "loop variable"
+            }
+            _ if self.is_assignment_target(target) => return,
+            _ => self.assignment_target_label(target),
+        };
+        self.push_not_writable(label, span);
+    }
 
+    pub(super) fn push_not_writable(&mut self, target: &str, span: Span) {
         self.push_error(
             DiagnosticCode::TypeMismatch,
             span,
             "semantic_gate.assignment_target_not_writable",
-            &[("target", self.assignment_target_label(target).to_string())],
+            &[("target", target.to_string())],
         );
     }
 

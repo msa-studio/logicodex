@@ -247,7 +247,7 @@ impl Parser {
     /// (`a.b`, `buat()`); this loop handles subsequent levels so chains like
     /// `a.b.c` and field access on call results (`buat().x`) parse.
     fn parse_postfix(&mut self, mut expr: Expr) -> Result<Expr, ParseError> {
-        while self.check(TokenKind::Dot) {
+        while self.check(TokenKind::Dot) && !self.at_range() {
             self.advance(); // consume '.'
             let member = self.consume_member_name("field name after '.'")?;
             if self.check(TokenKind::LeftParen) {
@@ -267,6 +267,17 @@ impl Parser {
             };
         }
         Ok(expr)
+    }
+
+    /// `..`: two adjacent dots.
+    pub(super) fn at_range(&self) -> bool {
+        let dot = |offset: usize| {
+            self.tokens
+                .get(self.current + offset)
+                .filter(|t| t.kind == TokenKind::Dot)
+        };
+        matches!((dot(0), dot(1)), (Some(a), Some(b))
+            if a.line == b.line && b.column == a.column + 1)
     }
 
     /// Lookahead for `Channel :: baru` at the current position (does not
@@ -626,7 +637,7 @@ impl Parser {
                 index: Box::new(index),
             });
         }
-        if self.check(TokenKind::Dot) {
+        if self.check(TokenKind::Dot) && !self.at_range() {
             return self.dotted_expr(name);
         }
         Ok(Expr::Variable(name))
@@ -680,7 +691,7 @@ impl Parser {
         while self.matches(TokenKind::Dot) {
             let seg = self.consume_member_name("field or method name after '.'")?;
             segments.push(seg);
-            if !self.check(TokenKind::Dot) {
+            if !self.check(TokenKind::Dot) || self.at_range() {
                 break;
             }
         }
