@@ -150,6 +150,13 @@ impl Lexicon {
     }
 
     fn merge(&mut self, overlay: Self) -> Result<(), LexError> {
+        for lexeme in overlay.lexeme_to_kind.keys() {
+            if self.identifier_aliases.contains_key(lexeme) {
+                return Err(LexError::IdentifierAliasCollision {
+                    alias: lexeme.clone(),
+                });
+            }
+        }
         for (lexeme, kind) in overlay.lexeme_to_kind {
             self.lexeme_to_kind.insert(lexeme, kind);
         }
