@@ -1,6 +1,5 @@
 // ============================================
 // POC-01: Dual-Syntax Calculator (Expert)
-// HISTORICAL: retained as provenance; its else-if chain awaits Card 4.
 // ============================================
 // This is the EXACT SAME logic as calc_malay.ldx
 // written in Expert canonical syntax.
