@@ -3,7 +3,7 @@
   "hotfix": "LEX-CARD9B",
   "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01 Card 9) and OD-LEX-BC-STAGE2-02 section 5; successor update authorized by the coordinator instruction of 2026-12-26",
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
-  "harness_revision": "5856dc045fc3c6a6bbced61aec2daad5d733a805",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
   "predecessor_successor_commit": "3fb09a68f2cd3ff120abd65780178f1827781e44",
   "hotfix_candidate_commit": "5856dc045fc3c6a6bbced61aec2daad5d733a805",
   "hotfix_merge_commit": null,
