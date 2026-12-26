@@ -85,6 +85,12 @@ pub enum StmtAst {
     Loop {
         body: BlockAst,
     },
+    For {
+        variable: String,
+        start: ExprAst,
+        end: ExprAst,
+        body: BlockAst,
+    },
     Break,
     Continue,
     UnsafeBlock(BlockAst),
@@ -514,6 +520,9 @@ pub struct HirBlock {
 pub enum HirControlOrigin {
     Plain,
     LoweredExhaustiveMatch,
+    /// The body of a lowered `for`: its first `let` is the read-only loop
+    /// variable, and there is no `else` path.
+    LoweredForBody,
 }
 
 #[derive(Debug, Clone, PartialEq)]

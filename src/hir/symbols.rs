@@ -44,6 +44,9 @@ pub struct SymbolTable {
     pub(super) reported_array_length_errors: std::collections::HashSet<SymbolId>,
     pub(super) array_length_use_span: Option<Span>,
     pub(super) reported_array_length_unknown: std::collections::HashSet<String>,
+    /// `for` variables found by `semantic_gate`. Kept here because
+    /// `SemanticContext` is built with struct literals outside the crate.
+    pub(crate) read_only_locals: std::collections::HashSet<LocalId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

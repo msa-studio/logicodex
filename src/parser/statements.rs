@@ -299,6 +299,8 @@ impl Parser {
             Stmt::Continue {
                 span: Self::span_between(&start, &end),
             }
+        } else if self.at_for_loop() {
+            self.for_statement()?
         } else if let Some(stmt) = self.compound_assignment_statement()? {
             stmt
         } else if self.check(TokenKind::Identifier) && self.peek_index_assignment() {
@@ -588,6 +590,52 @@ impl Parser {
         let body = self.block()?;
         let end = self.previous().clone();
         Ok(Stmt::Loop {
+            body,
+            span: Self::span_between(&start, &end),
+        })
+    }
+
+    /// `for x in`. The words are matched here, not lexed as keywords, so they
+    /// stay ordinary names everywhere else.
+    fn at_for_loop(&self) -> bool {
+        let word = |offset: usize, text: &str| {
+            self.tokens
+                .get(self.current + offset)
+                .is_some_and(|t| t.kind == TokenKind::Identifier && t.lexeme == text)
+        };
+        word(0, "for")
+            && self
+                .tokens
+                .get(self.current + 1)
+                .is_some_and(|t| t.kind == TokenKind::Identifier)
+            && word(2, "in")
+    }
+
+    fn for_statement(&mut self) -> Result<Stmt, ParseError> {
+        let start = self.advance().clone();
+        let variable = self.binding_name("loop variable")?.lexeme;
+        self.advance(); // `in`
+        let from = self.expression()?;
+        if !self.at_range() {
+            return Err(ParseError::Expected {
+                expected: "'..' in the loop range".to_string(),
+                found: self.peek().lexeme.clone(),
+                line: self.peek().line,
+                column: self.peek().column,
+            });
+        }
+        self.advance();
+        self.advance();
+        let to = self.expression()?;
+        self.consume_newlines();
+        let body = self.block()?;
+        let end = self.previous().clone();
+        Ok(Stmt::For {
+            variable,
+            iterable: Expr::Range {
+                start: Box::new(from),
+                end: Box::new(to),
+            },
             body,
             span: Self::span_between(&start, &end),
         })

@@ -239,6 +239,9 @@ impl SemanticContext {
                 continue;
             }
             match arg.kind {
+                HirExprKind::Local(local) if self.symbols.read_only_locals.contains(&local) => {
+                    self.push_not_writable("loop variable", arg.span);
+                }
                 HirExprKind::Local(local) => {
                     if self.affine_states.get(&local) == Some(&AffineState::Borrowed) {
                         self.push_move_out_of_borrowed(

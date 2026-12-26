@@ -73,6 +73,7 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
+        self.spell_loop_heads(&mut tokens);
         reject_unsigned_i64_min(&tokens)?;
         tokens.push(Token::new(TokenKind::Eof, "", self.line, self.column));
         Ok(tokens)
@@ -123,10 +124,30 @@ impl<'a> Lexer<'a> {
         if let Some(kind) = self.lexicon.keyword(&lexeme) {
             return Token::new(kind, lexeme, line, column);
         }
-        if let Some(canonical) = self.lexicon.identifier_alias(&lexeme) {
+        let alias = self.lexicon.identifier_alias(&lexeme);
+        // Loop words are spelled only in a loop head; see `spell_loop_heads`.
+        if let Some(canonical) = alias.filter(|word| !matches!(*word, "for" | "in")) {
             return Token::new(TokenKind::Identifier, canonical, line, column);
         }
         Token::new(TokenKind::Identifier, lexeme, line, column)
+    }
+
+    /// `for` and `in` are loop words only in the head `for x in`, so their
+    /// dictionary spellings are canonicalised there and stay names elsewhere.
+    fn spell_loop_heads(&self, tokens: &mut [Token]) {
+        let means = |token: &Token, word: &str| {
+            let alias = self.lexicon.identifier_alias(&token.lexeme);
+            token.kind == TokenKind::Identifier && alias.unwrap_or(&token.lexeme) == word
+        };
+        for at in 2..tokens.len() {
+            if means(&tokens[at - 2], "for")
+                && tokens[at - 1].kind == TokenKind::Identifier
+                && means(&tokens[at], "in")
+            {
+                tokens[at - 2].lexeme = "for".to_string();
+                tokens[at].lexeme = "in".to_string();
+            }
+        }
     }
 
     fn symbolic(&mut self) -> Option<Token> {

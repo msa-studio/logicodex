@@ -108,11 +108,11 @@ impl Monomorphizer {
                 body,
                 ..
             } => {
-                self.walk_expr(iterable, None);
+                let ty = self.walk_expr(iterable, None);
                 self.scopes.push(HashMap::new());
                 let variable = variable.clone();
                 self.reject_reserved_name(&variable);
-                self.define(&variable, Some(ast::Type::I64));
+                self.define(&variable, ty.or(Some(ast::Type::I64)));
                 self.walk_stmts(body);
                 self.scopes.pop();
             }
@@ -523,6 +523,15 @@ impl Monomorphizer {
                     // An untyped literal adapts to the other operand.
                     _ if is_untyped_literal(left) => right_ty,
                     _ => left_ty,
+                }
+            }
+            Expr::Range { start, end } => {
+                let start_ty = self.walk_expr(start, None);
+                let end_ty = self.walk_expr(end, start_ty.as_ref());
+                if is_untyped_literal(start) {
+                    end_ty
+                } else {
+                    start_ty
                 }
             }
             Expr::Unary { operand, .. } => self.walk_expr(operand, None),

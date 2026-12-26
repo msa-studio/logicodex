@@ -471,6 +471,11 @@ pub enum Expr {
         timeout_ms: Box<Expr>,
     },
     Grouped(Box<Expr>),
+    /// Half-open `start..end`, only as the iterable of `Stmt::For`.
+    Range {
+        start: Box<Expr>,
+        end: Box<Expr>,
+    },
     /// `module.Enum::Variant`, with or without arguments.
     QualifiedEnumConstruct {
         module: String,

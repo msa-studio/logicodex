@@ -104,7 +104,7 @@ if_header       ::= "JIKA" | "IF"
 else_if_clause  ::= "LAIN_JIKA" | "ELSE_IF" | "else if" expr block
 else_clause     ::= "LAIN" | "ELSE" | "else" block
 while_stmt      ::= ("SEMENTARA" | "WHILE") expr block
-for_stmt        ::= ("UNTUK" | "FOR") identifier ("DARI" | "IN") expr block
+for_stmt        ::= ("UNTUK" | "for") identifier ("DALAM" | "in") expr ".." expr block
 match_stmt      ::= ("PADAN" | "MATCH") expr "{" match_arm* "}"
 match_arm       ::= pattern "=>" (expr | block)
 return_stmt     ::= ("PULANG" | "RETURN" | "return") expr?

@@ -206,7 +206,7 @@ GUNA_JENIS Option
 -- Fungsi yang mungkin tiada nilai
 FUNGSI cari_indeks(arr: &[I32], target: I32) -> Option<I32>
 MULA
-    UNTUK i DARI 0 HINGGA arr.panjang()
+    UNTUK i DALAM 0..arr.panjang()
         JIKA arr[i] == target
             PULANG Option::Some(i SEBAGAI I32)
         TAMAT_JIKA

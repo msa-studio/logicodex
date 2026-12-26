@@ -849,6 +849,18 @@
       "aliases": [],
       "description": "The absent variant of an Option value."
     },
+    "loop_for": {
+      "canonical": "for",
+      "primary_ms": "UNTUK",
+      "aliases": [],
+      "description": "Starts a range loop; a loop word only in `for x in`."
+    },
+    "loop_in": {
+      "canonical": "in",
+      "primary_ms": "DALAM",
+      "aliases": [],
+      "description": "Precedes the range of a `for` loop; a loop word only there."
+    },
     "array_len": {
       "canonical": "array_len",
       "primary_ms": "tatasusunan_panjang",

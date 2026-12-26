@@ -128,8 +128,8 @@ TAMAT
 ### For Loop
 
 ```logicodex
--- Gaya Melayu: UNTUK ... DARI ... HINGGA
-UNTUK i DARI 0 HINGGA 10
+-- Gaya Melayu: UNTUK ... DALAM a..b (b tidak termasuk)
+UNTUK i DALAM 0..10
     PAPAR "Iterasi: " + i
 TAMAT_UNTUK
 
@@ -140,8 +140,8 @@ for i in 0..10 {
 
 -- For pada array
 BINA nombor SEBAGAI [I32; 5] = [10, 20, 30, 40, 50]
-UNTUK n DARI nombor
-    PAPAR "Nombor: " + n
+UNTUK i DALAM 0..5
+    PAPAR "Nombor: " + nombor[i]
 TAMAT_UNTUK
 ```
 
@@ -181,7 +181,7 @@ TAMAT
 
 ```logicodex
 -- Gaya Melayu: PATAH
-UNTUK i DARI 0 HINGGA 100
+UNTUK i DALAM 0..100
     JIKA i > 10
         PATAH   -- keluar dari loop
     TAMAT_JIKA
@@ -199,7 +199,7 @@ for i in 0..100 {
 
 ```logicodex
 -- Gaya Melayu: TERUS
-UNTUK i DARI 0 HINGGA 10
+UNTUK i DALAM 0..10
     JIKA i % 2 == 0
         TERUS   -- langkau iterasi ini
     TAMAT_JIKA

@@ -117,6 +117,7 @@ impl SemanticContext {
         self.safety_context = SafetyContext::Safe;
         self.current_return_type = None;
         self.affine_states.clear();
+        self.symbols.read_only_locals.clear();
     }
 
     fn check_module_with_signatures(
