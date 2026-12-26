@@ -1,5 +1,8 @@
 //! PR-21: structured `Diagnostic` fields, field accessors and `--lang`.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use logicodex::span::{Diagnostic, DiagnosticCode, DiagnosticNote, Severity, Span};
 use std::fs;
 use std::process::Command;
@@ -71,13 +74,14 @@ fn check_with_lang(lang: Option<&str>) -> String {
     let path = dir.join("main.ldx");
     fs::write(&path, "fn main() -> I64 begin\n    return missing;\nend\n").expect("write");
     let mut command = Command::new(env!("CARGO_BIN_EXE_logicodex"));
+    command.env("LOGICODEX_LANG", "both");
     if let Some(lang) = lang {
         command.arg("--lang").arg(lang);
     }
     let output = command.arg("check").arg(&path).output().expect("spawn");
     let _ = fs::remove_dir_all(&dir);
     assert!(!output.status.success());
-    String::from_utf8_lossy(&output.stderr).into_owned()
+    ldx::categories(&String::from_utf8_lossy(&output.stderr))
 }
 
 #[test]

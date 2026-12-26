@@ -3,6 +3,9 @@
 //! Every test runs through the production CLI on the canonical source ->
 //! HIR -> `semantic_gate` -> LLVM path.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -23,7 +26,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
@@ -592,7 +595,12 @@ fn permission_denied_maps_for_read_write_and_probe() {
     let _ = fs::set_permissions(&locked, fs::Permissions::from_mode(0o700));
     let _ = fs::set_permissions(locked.join("secret.txt"), fs::Permissions::from_mode(0o600));
     finish(dir);
-    assert_eq!(ran.code, 0, "{}", String::from_utf8_lossy(&ran.stderr));
+    assert_eq!(
+        ran.code,
+        0,
+        "{}",
+        ldx::categories(&String::from_utf8_lossy(&ran.stderr))
+    );
 }
 
 #[test]

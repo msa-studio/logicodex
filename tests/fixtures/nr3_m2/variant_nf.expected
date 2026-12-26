@@ -1,4 +1,4 @@
 Error: penurunan HIR gagal: / HIR lowering failed:
-code: UnknownEnumVariant
+code: LDX-0130
 span: file 0:2:5-2:40
 Ralat: Varian enum `MissingEnum::MissingVariant` tidak ditemui / Error: Enum variant `MissingEnum::MissingVariant` was not found

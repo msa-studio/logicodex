@@ -584,8 +584,39 @@ impl TypeRegistry {
         self.enum_layouts.get(id.0 as usize)
     }
 
-    /// Render a diagnostic label for a type ID, using the same Debug format as
-    /// `semantic_gate` type labels. Returns `None` for an unregistered ID.
+    /// The type as source code writes it, for diagnostic fields.
+    pub fn display_name(&self, id: TypeId) -> String {
+        let Some(kind) = self.get(id) else {
+            return "?".to_string();
+        };
+        match kind {
+            TypeKind::Primitive(primitive) => format!("{primitive:?}"),
+            TypeKind::Pointer { pointee, .. } => format!("PTR<{}>", self.display_name(*pointee)),
+            // Generic instances (`Option`, `Result` included) are stored as `N<A,B>`.
+            TypeKind::Struct(layout) => self
+                .get_struct_layout(*layout)
+                .map_or_else(|| "?".to_string(), |l| l.name.replace(',', ", ")),
+            TypeKind::Enum(layout) => self
+                .get_enum_layout(*layout)
+                .map_or_else(|| "?".to_string(), |l| l.name.replace(',', ", ")),
+            TypeKind::Result { ok, err } => format!(
+                "Result<{}, {}>",
+                self.display_name(*ok),
+                self.display_name(*err)
+            ),
+            TypeKind::Option { some } => format!("Option<{}>", self.display_name(*some)),
+            TypeKind::Array { element, len } => {
+                format!("[{}; {len}]", self.display_name(*element))
+            }
+            TypeKind::OwnedText { capacity } => format!("STR[{capacity}]"),
+            TypeKind::Function(_) => "fn".to_string(),
+            TypeKind::Never => "Never".to_string(),
+            TypeKind::Unknown => "Unknown".to_string(),
+        }
+    }
+
+    /// Internal `Debug` form of a registered type. Returns `None` for an
+    /// unregistered ID.
     pub fn type_name(&self, id: TypeId) -> Option<String> {
         self.get(id).map(|kind| format!("{kind:?}"))
     }

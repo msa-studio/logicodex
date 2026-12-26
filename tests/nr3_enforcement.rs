@@ -2458,7 +2458,7 @@ fn check_validate_capabilities(
         return Err(format!("error arm is `{}`, expected `Err(_)`", arms[1].0));
     }
     let err_body = squash(&arms[1].1);
-    let render = "errors.push(messages::render_pair(\"cli.capability_malformed\",";
+    let render = "errors.push(language.text(\"cli.capability_malformed\",";
     if !err_body.starts_with(render) || !err_body.ends_with("))") {
         return Err("Err(_) arm is not a catalog render of cli.capability_malformed".into());
     }
@@ -2685,7 +2685,7 @@ fn validate_capabilities(program: &Program) -> Result<()> {
             Ok(g) => {
                 eprintln!("{}", messages::render_pair("cli.capability_not_standard", &[]));
             }
-            Err(_) => errors.push(messages::render_pair(
+            Err(_) => errors.push(language.text(
                 "cli.capability_malformed",
                 &[("service", name.to_string())],
             )),

@@ -7,6 +7,9 @@
 //! (`fadd`/`fsub`/`fmul`/`fdiv`, `fneg`, `fcmp` predicates) and the bitcast
 //! bound without asserting NaN payloads of arithmetic results.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -35,12 +38,13 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
 fn logicodex(args: &[&str], path: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(args)
         .arg(path)
         .output()
@@ -338,8 +342,7 @@ JIKA n != n MULA\n        JIKA -2.5 < 1.0 MULA\n            PULANG 7;\n        T
 
 // 2. Rejections ----------------------------------------------------------------
 
-const MATCHING_F32_F64: &str =
-    "operand types: expected matching, got Primitive(F32) and Primitive(F64)";
+const MATCHING_F32_F64: &str = "operand types: expected matching, got F32 and F64";
 const UNSUPPORTED: &str = "Floating-point operation";
 const MALAY_UNSUPPORTED: &str = "Operasi nombor titik terapung";
 
@@ -387,13 +390,9 @@ fn integer_float_mixes_are_rejected_as_not_matching() {
         ("!=", "Bool"),
     ] {
         for (left, right, text) in [
-            ("F64=1.0", "I64=1", "got Primitive(F64) and Primitive(I64)"),
-            ("I64=1", "F64=1.0", "got Primitive(I64) and Primitive(F64)"),
-            (
-                "F32=1.0f32",
-                "I32=1",
-                "got Primitive(F32) and Primitive(I32)",
-            ),
+            ("F64=1.0", "I64=1", "got F64 and I64"),
+            ("I64=1", "F64=1.0", "got I64 and F64"),
+            ("F32=1.0f32", "I32=1", "got F32 and I32"),
         ] {
             let source = binary(left, op, right, result);
             assert_rejected(
@@ -414,14 +413,14 @@ fn float_with_a_non_numeric_operand_is_rejected_as_not_numeric() {
         assert_rejected(
             "float_bool",
             &source,
-            &["expected numeric, got Primitive(F64) and Primitive(Bool)"],
+            &["expected numeric, got F64 and Bool"],
             &[UNSUPPORTED],
         );
         let source = binary("Bool=true", op, "F32=1.0f32", result);
         assert_rejected(
             "bool_float",
             &source,
-            &["expected numeric, got Primitive(Bool) and Primitive(F32)"],
+            &["expected numeric, got Bool and F32"],
             &[UNSUPPORTED],
         );
     }
@@ -432,7 +431,7 @@ fn unary_negation_of_a_non_numeric_operand_names_numeric() {
     assert_rejected(
         "neg_bool",
         &main_returning("    let b: Bool = true;\n    let r: Bool = -b;\n    return 0;"),
-        &["expected numeric, got Primitive(Bool)"],
+        &["expected numeric, got Bool"],
         &[],
     );
 }

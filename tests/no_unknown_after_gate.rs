@@ -10,6 +10,9 @@
 #[path = "support/mod.inc"]
 mod support;
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use logicodex::hir::{HirBlock, HirExpr, HirExprKind, HirItem, HirStmt};
 use logicodex::hir::{HirCallableKind, HirCallableSignature, HirCallableValueUse};
 use logicodex::types::{CallableId, TypeId, TypeKind, TypeRegistry};
@@ -425,6 +428,7 @@ fn unknown_producing_probes_are_rejected() {
         fs::write(&path, source).expect("write probe");
         for target in TARGETS {
             let (accepted, out) = cli(&["check", "--target", target], &path, None);
+            let out = ldx::categories(&out);
             assert!(
                 !accepted,
                 "probe `{name}` was ACCEPTED on {target} (stop: A25-1 Q25-7)\n{out}"

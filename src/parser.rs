@@ -35,7 +35,7 @@ impl Default for CompilerPipeline {
 /// Maximum recursive nesting (expressions, unary operators, blocks) the parser
 /// accepts. Far above real programs; keeps the HIR and gate recursion over the
 /// same tree inside the 8 MB main-thread stack, including debug builds.
-const MAX_NESTING_DEPTH: usize = 128;
+pub(crate) const MAX_NESTING_DEPTH: usize = 128;
 
 #[derive(Debug, Error)]
 pub enum ParseError {

@@ -8,6 +8,9 @@
 //! compiler layer became real end to end; they are now live (non-ignored) and
 //! green for the proven I64 slice.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -66,7 +69,7 @@ fn compile_and_run(name: &str, src: &str) -> Vec<String> {
         compile.status.success(),
         "compile failed:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&compile.stdout),
-        String::from_utf8_lossy(&compile.stderr)
+        ldx::categories(&String::from_utf8_lossy(&compile.stderr))
     );
 
     let exe = root.with_extension("");
@@ -76,7 +79,7 @@ fn compile_and_run(name: &str, src: &str) -> Vec<String> {
         run.stderr.is_empty(),
         "run emitted stderr:\nstdout:\n{}\nstderr:\n{}\nstatus:\n{:?}",
         String::from_utf8_lossy(&run.stdout),
-        String::from_utf8_lossy(&run.stderr),
+        ldx::categories(&String::from_utf8_lossy(&run.stderr)),
         run.status
     );
 
@@ -210,7 +213,7 @@ fn option_i64_print_is_rejected() {
         .arg(&root)
         .output()
         .expect("spawn check");
-    let text = String::from_utf8_lossy(&output.stderr);
+    let text = ldx::categories(&String::from_utf8_lossy(&output.stderr));
     assert!(!output.status.success(), "accepted:\n{text}");
     assert!(text.contains("code: UnsupportedConstruct"), "{text}");
 }

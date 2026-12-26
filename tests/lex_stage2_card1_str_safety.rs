@@ -1,5 +1,8 @@
 //! Stage 2 card 1: reject operations that cannot observe primitive STR bytes.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -43,7 +46,7 @@ impl Drop for Project {
 
 fn text(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 

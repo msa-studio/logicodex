@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -24,7 +27,7 @@ fn check_fail(name: &str, source: &str) -> String {
 
     let mut rendered = String::new();
     rendered.push_str(&String::from_utf8_lossy(&output.stdout));
-    rendered.push_str(&String::from_utf8_lossy(&output.stderr));
+    rendered.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
 
     let _ = fs::remove_file(&path);
 

@@ -6,6 +6,9 @@
 //! every representable type is `Copy` (D5); they are tested in the
 //! `semantic_gate` unit tests under the test-only affine override.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -35,7 +38,7 @@ fn scratch(name: &str) -> std::path::PathBuf {
 
 fn render(output: &std::process::Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 

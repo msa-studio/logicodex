@@ -1,6 +1,9 @@
 //! LEX-HF-5 (`OD-LEX-00-01` section 2, `OD-LEX-HF5-STORAGE-01` section 3; DF-11, DF-12):
 //! a matched expression runs once, and every `match` arm is a scope.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -45,7 +48,7 @@ fn assert_output(name: &str, source: &str, expected: &[i64]) {
         output.status.success(),
         "{name}: compile failed\n{}{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     // A `match` that re-runs its value can loop forever.
     let run = Command::new("timeout")
@@ -68,7 +71,7 @@ fn assert_rejected(name: &str, source: &str, code: &str) {
     let dir = scratch(name);
     let output = compile(&dir, source);
     let _ = fs::remove_dir_all(&dir);
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
     assert!(!output.status.success(), "{name}: compiled");
     assert!(stderr.contains(code), "{name}: expected {code}\n{stderr}");
 }
@@ -454,7 +457,10 @@ fn a_wildcard_only_match_checks_bounds() {
     let _ = fs::remove_dir_all(&dir);
     assert_eq!(run.status.code(), Some(70), "{:?}", run.status);
     assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "1");
-    assert_eq!(String::from_utf8_lossy(&run.stderr), "logicodex-rt:1001\n");
+    assert_eq!(
+        ldx::categories(&String::from_utf8_lossy(&run.stderr)),
+        "logicodex-rt:1001\n"
+    );
 }
 
 #[test]
@@ -521,7 +527,7 @@ fn a_wildcard_only_bounds_check_is_rejected_on_wasm() {
         .output()
         .expect("run logicodex");
     let _ = fs::remove_dir_all(&dir);
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
     assert!(!output.status.success(), "compiled");
     assert!(
         stderr.contains("RuntimeFailureUnavailableOnTarget"),
@@ -586,7 +592,10 @@ fn an_overflowing_constant_index_traps_at_runtime() {
         .expect("run program");
     let _ = fs::remove_dir_all(&dir);
     assert_eq!(run.status.code(), Some(70), "{:?}", run.status);
-    assert_eq!(String::from_utf8_lossy(&run.stderr), "logicodex-rt:1001\n");
+    assert_eq!(
+        ldx::categories(&String::from_utf8_lossy(&run.stderr)),
+        "logicodex-rt:1001\n"
+    );
 }
 
 #[test]

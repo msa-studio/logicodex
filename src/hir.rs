@@ -38,6 +38,7 @@ pub use model::{
     HirModule, HirParam, HirStmt, HirStructDecl, HirTestRecord, ItemAst, LiteralAst, LoweredModule,
     ModuleAst, ParamAst, StmtAst, StructDeclAst, TestSelection, TypeAst, UnaryOpAst, VisibilityAst,
 };
+pub(crate) use symbols::SourceNames;
 pub use symbols::{LocalId, SymbolId, SymbolTable};
 pub use walk::monomorphize;
 

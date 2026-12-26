@@ -5,6 +5,9 @@
 //! diagnostic API item and catalog key at the freeze. Additions need a registry
 //! update in the same PR; renames and removals fail here.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
@@ -213,12 +216,13 @@ fn render(output: &Output) -> String {
     format!(
         "{}\n{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     )
 }
 
 fn cli(dir: &Path, args: &[&str], path: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .current_dir(dir)
         .env(
             "LOGICODEX_STD",
@@ -288,7 +292,7 @@ fn runs_with_runtime_id(source: &str, code: DiagnosticCode) {
     let _ = fs::remove_dir_all(&dir);
     assert_eq!(run.status.code(), Some(70), "{name}: exit code");
     assert_eq!(
-        String::from_utf8_lossy(&run.stderr),
+        ldx::categories(&String::from_utf8_lossy(&run.stderr)),
         format!("logicodex-rt:{id}\n"),
         "{name}: record"
     );

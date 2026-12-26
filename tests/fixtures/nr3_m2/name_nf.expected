@@ -1,4 +1,4 @@
 Error: penurunan HIR gagal: / HIR lowering failed:
-code: UnknownName
+code: LDX-0122
 span: file 0:2:5-2:16
 Ralat: Nama 'zzz' tidak ditemui / Error: Name 'zzz' was not found

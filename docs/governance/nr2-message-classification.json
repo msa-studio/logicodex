@@ -6527,7 +6527,7 @@
    "file": "src/driver.rs",
    "anchor": {
     "file": "src/driver.rs",
-    "function": "lower_with_modules",
+    "function": "module_loading_error",
     "key": "cli.module_loading_failed",
     "ordinal": 1
    },
@@ -6539,7 +6539,7 @@
    "file": "src/driver.rs",
    "anchor": {
     "file": "src/driver.rs",
-    "function": "lower_with_modules",
+    "function": "imported_dump_error",
     "key": "cli.hir_lowering_failed",
     "ordinal": 1
    },
@@ -7246,6 +7246,438 @@
    "text": "top-level const declarations are items",
    "class": "I",
    "key": "ice"
+  },
+  {
+   "file": "src/cli/mod.rs",
+   "anchor": {
+    "file": "src/cli/mod.rs",
+    "function": "selected_language",
+    "key": "cli.invalid_language_env",
+    "ordinal": 1
+   },
+   "text": "LOGICODEX_LANG has unknown value `{value}` (expected: ms, en, both)",
+   "class": "U",
+   "key": "cli.invalid_language_env"
+  },
+  {
+   "file": "src/cli/mod.rs",
+   "anchor": {
+    "file": "src/cli/mod.rs",
+    "function": "run",
+    "key": "cli.check_succeeded",
+    "ordinal": 1
+   },
+   "text": "{path}: semantic validation succeeded",
+   "class": "U",
+   "key": "cli.check_succeeded"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.llvm_ir_written",
+    "ordinal": 1
+   },
+   "text": "LLVM IR written to {path}",
+   "class": "U",
+   "key": "cli.llvm_ir_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.object_written",
+    "ordinal": 1
+   },
+   "text": "Object file written to {path}",
+   "class": "U",
+   "key": "cli.object_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.wasm_linkable_written",
+    "ordinal": 1
+   },
+   "text": "WASM module written to {path} (use wasm-ld to link with WASI libc)",
+   "class": "U",
+   "key": "cli.wasm_linkable_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.freestanding_object_written",
+    "ordinal": 1
+   },
+   "text": "Freestanding object written to {path}",
+   "class": "U",
+   "key": "cli.freestanding_object_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.wasm_written",
+    "ordinal": 1
+   },
+   "text": "WASM module written to {path}",
+   "class": "U",
+   "key": "cli.wasm_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.wasm_triple",
+    "ordinal": 1
+   },
+   "text": "  Triple: {triple}",
+   "class": "U",
+   "key": "cli.wasm_triple"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.wasm_usage",
+    "ordinal": 1
+   },
+   "text": "  Use: wasm-ld --no-entry -o output.wasm {path} --export-all",
+   "class": "U",
+   "key": "cli.wasm_usage"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "compile",
+    "key": "cli.executable_written",
+    "ordinal": 1
+   },
+   "text": "Native executable written to {path}",
+   "class": "U",
+   "key": "cli.executable_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "imported_dump_error",
+    "key": "cli.label_error",
+    "ordinal": 1
+   },
+   "text": "Error",
+   "class": "U",
+   "key": "cli.label_error"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "module_loading_error",
+    "key": "cli.module_read_failed",
+    "ordinal": 1
+   },
+   "text": "failed to read module {path}: {error}",
+   "class": "U",
+   "key": "cli.module_read_failed"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "module_loading_error",
+    "key": "cli.module_parse_failed",
+    "ordinal": 1
+   },
+   "text": "failed to parse module {path}: {error}",
+   "class": "U",
+   "key": "cli.module_parse_failed"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "module_loading_error",
+    "key": "cli.module_not_found",
+    "ordinal": 1
+   },
+   "text": "module `{module}` not found (searched {path})",
+   "class": "U",
+   "key": "cli.module_not_found"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "module_loading_error",
+    "key": "cli.import_cycle",
+    "ordinal": 1
+   },
+   "text": "import cycle detected: {chain}",
+   "class": "U",
+   "key": "cli.import_cycle"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "write_security_attestation_plan",
+    "key": "cli.security_plan_written",
+    "ordinal": 1
+   },
+   "text": "Security attestation plan written to {path} (module hash: {hash})",
+   "class": "U",
+   "key": "cli.security_plan_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "write_freestanding_plan",
+    "key": "cli.freestanding_plan_written",
+    "ordinal": 1
+   },
+   "text": "Freestanding target plan written to {path} (arch: {arch}, triple: {triple})",
+   "class": "U",
+   "key": "cli.freestanding_plan_written"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "run_native_tests",
+    "key": "cli.test_summary",
+    "ordinal": 1
+   },
+   "text": "{total} tests: {passed} passed, {failed} failed",
+   "class": "U",
+   "key": "cli.test_summary"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "run_test_entries",
+    "key": "cli.test_passed",
+    "ordinal": 1
+   },
+   "text": "PASS {name}",
+   "class": "U",
+   "key": "cli.test_passed"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "run_test_entries",
+    "key": "cli.test_failed",
+    "ordinal": 1
+   },
+   "text": "FAIL {name}",
+   "class": "U",
+   "key": "cli.test_failed"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
+    "function": "self_check",
+    "key": "cli.self_check_succeeded",
+    "ordinal": 1
+   },
+   "text": "{path}: single-engine semantic validation and compatibility subsystem check succeeded",
+   "class": "U",
+   "key": "cli.self_check_succeeded"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "failure",
+    "key": "cli.label_developer_detail",
+    "ordinal": 1
+   },
+   "text": "detail (developer, English)",
+   "class": "U",
+   "key": "cli.label_developer_detail"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "failure",
+    "key": "cli.label_caused_by",
+    "ordinal": 1
+   },
+   "text": "Caused by",
+   "class": "U",
+   "key": "cli.label_caused_by"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "failure",
+    "key": "cli.label_error",
+    "ordinal": 1
+   },
+   "text": "Error",
+   "class": "U",
+   "key": "cli.label_error"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.dictionary_read",
+    "ordinal": 1
+   },
+   "text": "failed to read dictionary {path}: {source}",
+   "class": "U",
+   "key": "lexer.dictionary_read"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.dictionary_parse",
+    "ordinal": 1
+   },
+   "text": "failed to parse dictionary {path}: {source}",
+   "class": "U",
+   "key": "lexer.dictionary_parse"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.unknown_identity",
+    "ordinal": 1
+   },
+   "text": "unknown dictionary token identity `{identity}`",
+   "class": "U",
+   "key": "lexer.unknown_identity"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.identifier_alias_collision",
+    "ordinal": 1
+   },
+   "text": "identifier alias `{alias}` collides with a keyword",
+   "class": "U",
+   "key": "lexer.identifier_alias_collision"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.unexpected_character",
+    "ordinal": 1
+   },
+   "text": "unexpected character `{ch}` at {line}:{column}",
+   "class": "U",
+   "key": "lexer.unexpected_character"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.integer_overflow",
+    "ordinal": 1
+   },
+   "text": "integer literal `{literal}` at {line}:{column} does not fit in i64",
+   "class": "U",
+   "key": "lexer.integer_overflow"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "lex_error",
+    "key": "lexer.unterminated_string",
+    "ordinal": 1
+   },
+   "text": "unterminated string literal at {line}:{column}",
+   "class": "U",
+   "key": "lexer.unterminated_string"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "parse_error",
+    "key": "parser.expected_token",
+    "ordinal": 1
+   },
+   "text": "expected {expected} at {line}:{column}, found `{found}`",
+   "class": "U",
+   "key": "parser.expected_token"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "parse_error",
+    "key": "parser.unexpected_token",
+    "ordinal": 1
+   },
+   "text": "unexpected token `{found}` at {line}:{column}",
+   "class": "U",
+   "key": "parser.unexpected_token"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "parse_error",
+    "key": "parser.nesting_too_deep",
+    "ordinal": 1
+   },
+   "text": "Nesting depth exceeds the limit of {limit}.",
+   "class": "U",
+   "key": "parser.nesting_too_deep"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "parse_error",
+    "key": "parser.invalid_integer",
+    "ordinal": 1
+   },
+   "text": "invalid integer literal `{literal}` at {line}:{column}",
+   "class": "U",
+   "key": "parser.invalid_integer"
+  },
+  {
+   "file": "src/driver/render.rs",
+   "anchor": {
+    "file": "src/driver/render.rs",
+    "function": "format_diagnostic",
+    "key": "cli.label_note",
+    "ordinal": 1
+   },
+   "text": "note",
+   "class": "U",
+   "key": "cli.label_note"
   }
  ],
  "m3": {

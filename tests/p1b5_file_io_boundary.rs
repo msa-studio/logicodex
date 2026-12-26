@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -27,7 +30,7 @@ fn run_logicodex(args: &[&str], path: &std::path::Path) -> (bool, String) {
 
     let mut rendered = String::new();
     rendered.push_str(&String::from_utf8_lossy(&output.stdout));
-    rendered.push_str(&String::from_utf8_lossy(&output.stderr));
+    rendered.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
 
     (output.status.success(), rendered)
 }

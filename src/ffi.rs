@@ -220,14 +220,8 @@ impl<'a> FfiGatekeeper<'a> {
                     &[
                         ("position", (index + 1).to_string()),
                         ("name", signature.name.to_string()),
-                        (
-                            "expected",
-                            self.types.type_name(*expected).unwrap_or_default(),
-                        ),
-                        (
-                            "found",
-                            self.types.type_name(actual.ty.id).unwrap_or_default(),
-                        ),
+                        ("expected", self.types.display_name(*expected)),
+                        ("found", self.types.display_name(actual.ty.id)),
                     ],
                 ));
             }

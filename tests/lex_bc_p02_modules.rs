@@ -5,6 +5,9 @@
 //! Negative cases check code and both message languages through
 //! `lower_module_graph`; positive cases compile and run through the binary.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -66,6 +69,7 @@ impl Project {
 
     fn compile_and_run(&self, root: &Path) -> String {
         let compile = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .env("LOGICODEX_LANG", "both")
             .arg("compile")
             .arg(root)
             .output()
@@ -73,7 +77,7 @@ impl Project {
         assert!(
             compile.status.success(),
             "compile failed:\n{}",
-            String::from_utf8_lossy(&compile.stderr)
+            ldx::categories(&String::from_utf8_lossy(&compile.stderr))
         );
         let run = Command::new(root.with_extension(""))
             .output()
@@ -386,6 +390,7 @@ fn qualified_struct_constructor_argument_error_uses_enclosing_statement_span() {
         "import geo;\n\nfunction main() -> I64 begin\n    return geo.Point(true, 2 + 123456789);\nend\n",
     );
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .arg("compile")
         .arg(&root)
         .output()
@@ -394,7 +399,7 @@ fn qualified_struct_constructor_argument_error_uses_enclosing_statement_span() {
         !output.status.success(),
         "constructor type mismatch must fail"
     );
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
     assert!(
         stderr.contains("argument 1 type mismatch"),
         "expected constructor argument diagnostic, got:\n{stderr}"
@@ -442,14 +447,15 @@ impl Project {
     /// this code, both messages and this source line.
     fn compile_rejects(&self, root: &Path, code: &str, en: &str, ms: &str, line: usize) {
         let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .env("LOGICODEX_LANG", "both")
             .arg("compile")
             .arg(root)
             .output()
             .expect("spawn compile");
-        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
-        // The driver prints the list once per language.
-        let ok = stderr.matches("Diagnostic {").count() == 2
+        // The imported-module dump is printed once (card 10 removes it).
+        let ok = stderr.matches("Diagnostic {").count() == 1
             && stderr.contains(&format!("code: {code},"))
             && stderr.contains(&format!("message_en: \"{en}\""))
             && stderr.contains(&format!("message_ms: \"{ms}\""))
@@ -614,11 +620,12 @@ impl Project {
     /// The driver's text form: code, both messages and the exact span.
     fn fails_at(&self, root: &Path, code: &str, en: &str, ms: &str, span: &str) {
         let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .env("LOGICODEX_LANG", "both")
             .arg("compile")
             .arg(root)
             .output()
             .expect("spawn compile");
-        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
         let text = format!("code: {code}\nspan: file 0:{span}\n{ms} / {en}\n");
         assert!(stderr.contains(&text), "expected {text}; got:\n{stderr}");
@@ -780,13 +787,12 @@ fn imported_variant_does_not_match_a_root_enum_annotation() {
         "main.ldx",
         "import a;\nenum Color begin\n    Red;\nend\nlet col: Color = a.Color::Red;\n",
     );
-    // The generated name is an existing message's; listed for DF-7.
-    p.rejects_at(
+    p.fails_at(
         &root,
-        DiagnosticCode::EnumTypeMismatch,
-        "Error: Enum variant `__ldx_mod_a__Color::Red` does not match expected enum `Color` in binding",
-        "Ralat: Varian enum `__ldx_mod_a__Color::Red` tidak sepadan dengan enum dijangka `Color` dalam binding",
-        (5, 1),
+        "EnumTypeMismatch",
+        "Error: Enum variant `a.Color::Red` does not match expected enum `Color` in binding",
+        "Ralat: Varian enum `a.Color::Red` tidak sepadan dengan enum dijangka `Color` dalam binding",
+        "5:1-5:31",
     );
 }
 
@@ -818,8 +824,8 @@ fn struct_constructor_error_in_a_condition_has_the_condition_position() {
     p.fails_at(
         &root,
         "TypeMismatch",
-        "Error: Function `__ldx_mod_a__P` argument 1 type mismatch: expected Primitive(I64), got Primitive(Bool)",
-        "Ralat: Jenis argumen fungsi `__ldx_mod_a__P` tidak sepadan pada argumen 1: dijangka Primitive(I64), diterima Primitive(Bool)",
+        "Error: Function `a.P` argument 1 type mismatch: expected I64, got Bool",
+        "Ralat: Jenis argumen fungsi `a.P` tidak sepadan pada argumen 1: dijangka I64, diterima Bool",
         "3:4-3:20",
     );
 }
@@ -1050,9 +1056,8 @@ fn non_exhaustive_enum_return_stays_rejected_in_module_and_root() {
     end
 end
 ";
-    let en = "Error: Function returning Primitive(I64) must have a guaranteed return path";
-    let ms =
-        "Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin";
+    let en = "Error: Function returning I64 must have a guaranteed return path";
+    let ms = "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin";
     let color = "public enum Col begin
     Red;
     Green;
@@ -1077,11 +1082,12 @@ end
         // semantic_gate owns this rule, so lowering succeeds and compile fails.
         assert!(found.is_empty(), "{found:?}");
         let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .env("LOGICODEX_LANG", "both")
             .arg("compile")
             .arg(&root)
             .output()
             .expect("spawn compile");
-        let stderr = String::from_utf8_lossy(&output.stderr);
+        let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
         assert!(stderr.contains(&format!("{ms} / {en}")), "{stderr}");
     }

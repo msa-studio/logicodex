@@ -1,5 +1,8 @@
 //! Diagnostic end-to-end coverage tests for semantic gate.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -47,6 +50,7 @@ fn check_fail(src: &str) -> String {
     let root = proj.file("main.ldx", src);
 
     let out = Command::new(bin())
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -60,13 +64,13 @@ fn check_fail(src: &str) -> String {
         !out.status.success(),
         "check unexpectedly succeeded\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
 
     format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     )
 }
 
@@ -74,7 +78,7 @@ fn assert_exact_code(output: &str, expected: &str) {
     let codes: Vec<&str> = output
         .lines()
         .filter_map(|line| {
-            line.strip_prefix("Error: code: ")
+            line.strip_prefix("code: ")
                 .or_else(|| line.strip_prefix("code: "))
         })
         .collect();
@@ -130,6 +134,7 @@ fn check_ok(src: &str) {
     let root = proj.file("main.ldx", src);
 
     let out = Command::new(bin())
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -143,7 +148,7 @@ fn check_ok(src: &str) {
         out.status.success(),
         "check failed\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
 }
 
@@ -204,14 +209,11 @@ fn let_mismatch_emits_coded_malay_and_english_diagnostic() {
         check_fail("function f() -> I64 begin\n    let x: I64 = true;\n    return 1;\nend\n");
     assert_exact_code(&output, "TypeMismatch");
     assert!(
-        output.contains(
-            "Ralat: Jenis ikatan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)"
-        ),
+        output.contains("Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool"),
         "{output}"
     );
     assert!(
-        output
-            .contains("Error: Binding type mismatch: expected Primitive(I64), got Primitive(Bool)"),
+        output.contains("Error: Binding type mismatch: expected I64, got Bool"),
         "{output}"
     );
     assert_nonzero_span(&output, 2);
@@ -225,6 +227,7 @@ fn assign_mismatch_fails_closed_without_backend_artifacts() {
         "function f() -> I64 begin\n    let x: I64 = 1;\n    x = true;\n    return 1;\nend\n",
     );
     let out = Command::new(bin())
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -237,7 +240,7 @@ fn assign_mismatch_fails_closed_without_backend_artifacts() {
     let output = format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
     assert_exact_code(&output, "TypeMismatch");
     assert_nonzero_span(&output, 3);
@@ -265,12 +268,11 @@ fn return_mismatch_emits_coded_malay_and_english_diagnostic() {
     let output = check_fail("function f() -> I64 begin\n    return true;\nend\n");
     assert_exact_code(&output, "TypeMismatch");
     assert!(
-        output.contains("Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)"),
+        output.contains("Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool"),
         "{output}"
     );
     assert!(
-        output
-            .contains("Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)"),
+        output.contains("Error: Return type mismatch: expected I64, got Bool"),
         "{output}"
     );
     assert_nonzero_span(&output, 2);

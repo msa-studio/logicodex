@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -73,7 +76,7 @@ fn parse_records(text: &str) -> Vec<Record> {
     let mut records = Vec::new();
     let mut i = 0;
     while i < lines.len() {
-        let (severity, code) = if let Some(code) = lines[i].strip_prefix("Error: code: ") {
+        let (severity, code) = if let Some(code) = lines[i].strip_prefix("code: ") {
             ("Error", code)
         } else if let Some(code) = lines[i].strip_prefix("code: ") {
             ("Error", code)
@@ -106,6 +109,7 @@ fn check(source: &str, expected: &[Record], must_fail: bool) {
     let (root_guard, file) = fixture(source);
     let root = &root_guard.0;
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .current_dir(root)
         .env(
             "LOGICODEX_STD",
@@ -121,12 +125,12 @@ fn check(source: &str, expected: &[Record], must_fail: bool) {
         output.status.success(),
         !must_fail,
         "unexpected exit: {}",
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     let text = format!(
         "{}\n{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     assert_eq!(parse_records(&text), expected, "raw diagnostics:\n{text}");
     assert!(
@@ -351,14 +355,10 @@ fn return_value(stmt: &mut HirStmt) -> &mut HirExpr {
     }
 }
 
-const RETURN_MISMATCH_MS: &str =
-    "Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)";
-const RETURN_MISMATCH_EN: &str =
-    "Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)";
-const ASSIGN_MISMATCH_MS: &str =
-    "Ralat: Jenis tugasan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)";
-const ASSIGN_MISMATCH_EN: &str =
-    "Error: Assignment type mismatch: expected Primitive(I64), got Primitive(Bool)";
+const RETURN_MISMATCH_MS: &str = "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool";
+const RETURN_MISMATCH_EN: &str = "Error: Return type mismatch: expected I64, got Bool";
+const ASSIGN_MISMATCH_MS: &str = "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool";
+const ASSIGN_MISMATCH_EN: &str = "Error: Assignment type mismatch: expected I64, got Bool";
 
 #[test]
 fn assignment_mismatch_preserves_exact_record() {
@@ -367,8 +367,8 @@ fn assignment_mismatch_preserves_exact_record() {
         &[mismatch(
             "TypeMismatch",
             "file 0:3:5-3:14",
-            "Ralat: Jenis tugasan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)",
-            "Error: Assignment type mismatch: expected Primitive(I64), got Primitive(Bool)",
+            "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool",
+            "Error: Assignment type mismatch: expected I64, got Bool",
         )],
         true,
     );
@@ -385,12 +385,12 @@ fn assignment_match_is_accepted() {
 
 #[test]
 fn binding_call_result_mismatch_preserves_exact_record() {
-    check("fn flag() -> Bool begin\n    return true;\nend\nfn main() -> I64 begin\n    let x: I64 = flag();\n    return 0;\nend\n", &[mismatch("TypeMismatch", "file 0:5:5-5:25", "Ralat: Jenis ikatan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)", "Error: Binding type mismatch: expected Primitive(I64), got Primitive(Bool)")], true);
+    check("fn flag() -> Bool begin\n    return true;\nend\nfn main() -> I64 begin\n    let x: I64 = flag();\n    return 0;\nend\n", &[mismatch("TypeMismatch", "file 0:5:5-5:25", "Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool", "Error: Binding type mismatch: expected I64, got Bool")], true);
 }
 
 #[test]
 fn return_mismatch_preserves_exact_record() {
-    check("fn bad() -> I64 begin\n    return true;\nend\nfn main() -> I64 begin\n    return 0;\nend\n", &[mismatch("TypeMismatch", "file 0:2:5-2:17", "Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)", "Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)")], true);
+    check("fn bad() -> I64 begin\n    return true;\nend\nfn main() -> I64 begin\n    return 0;\nend\n", &[mismatch("TypeMismatch", "file 0:2:5-2:17", "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool", "Error: Return type mismatch: expected I64, got Bool")], true);
 }
 
 #[test]
@@ -405,8 +405,8 @@ fn unit_return_value_preserves_exact_record() {
         &[mismatch(
             "TypeMismatch",
             "file 0:2:5-2:14",
-            "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis Primitive(I64)",
-            "Error: Unit function cannot return a value of type Primitive(I64)",
+            "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis I64",
+            "Error: Unit function cannot return a value of type I64",
         )],
         true,
     );
@@ -414,7 +414,7 @@ fn unit_return_value_preserves_exact_record() {
 
 #[test]
 fn call_result_used_as_value_preserves_exact_record() {
-    check("fn noop() -> Unit begin\nend\nfn main() -> I64 begin\n    return noop();\nend\n", &[mismatch("TypeMismatch", "file 0:4:5-4:19", "Ralat: Panggilan `noop` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam return", "Error: Call `noop` returns Unit and cannot be used as a value in return"), mismatch("TypeMismatch", "file 0:4:5-4:19", "Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Unit)", "Error: Return type mismatch: expected Primitive(I64), got Primitive(Unit)")], true);
+    check("fn noop() -> Unit begin\nend\nfn main() -> I64 begin\n    return noop();\nend\n", &[mismatch("TypeMismatch", "file 0:4:5-4:19", "Ralat: Panggilan `noop` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam return", "Error: Call `noop` returns Unit and cannot be used as a value in return"), mismatch("TypeMismatch", "file 0:4:5-4:19", "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Unit", "Error: Return type mismatch: expected I64, got Unit")], true);
 }
 
 #[test]
@@ -424,8 +424,8 @@ fn rejected_fixture_emits_no_backend_artifacts() {
         &[mismatch(
             "TypeMismatch",
             "file 0:3:5-3:14",
-            "Ralat: Jenis tugasan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)",
-            "Error: Assignment type mismatch: expected Primitive(I64), got Primitive(Bool)",
+            "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool",
+            "Error: Assignment type mismatch: expected I64, got Bool",
         )],
         true,
     );
@@ -560,8 +560,8 @@ fn unit_return_value_emits_one_exact_diagnostic_and_is_pre_llvm() {
         &diagnostics,
         &[(
             DiagnosticCode::TypeMismatch,
-            "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis Primitive(I64)",
-            "Error: Unit function cannot return a value of type Primitive(I64)",
+            "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis I64",
+            "Error: Unit function cannot return a value of type I64",
             span,
         )],
     );
@@ -592,8 +592,8 @@ fn missing_return_path_is_exact() {
         &diagnostics,
         &[(
             DiagnosticCode::TypeMismatch,
-            "Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin",
-            "Error: Function returning Primitive(I64) must have a guaranteed return path",
+            "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin",
+            "Error: Function returning I64 must have a guaranteed return path",
             span,
         )],
     );
@@ -647,8 +647,8 @@ fn function_return_context_is_restored() {
         &[
             (
                 DiagnosticCode::TypeMismatch,
-                "Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(Bool), diterima Primitive(I64)",
-                "Error: Return type mismatch: expected Primitive(Bool), got Primitive(I64)",
+                "Ralat: Jenis pulangan tidak sepadan: dijangka Bool, diterima I64",
+                "Error: Return type mismatch: expected Bool, got I64",
                 first,
             ),
             (

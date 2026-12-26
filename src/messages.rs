@@ -71,6 +71,8 @@ pub struct Catalog {
     languages: BTreeMap<String, Templates>,
     /// Label id to text, per language (`en` is canonical).
     labels: BTreeMap<String, Templates>,
+    /// Message key to its permanent `LDX-nnnn` code.
+    codes: BTreeMap<String, String>,
 }
 
 /// Named placeholders of `text`, or an error for an unterminated `{`.
@@ -128,6 +130,7 @@ impl Catalog {
             }
         }
         let mut entries = BTreeMap::new();
+        let mut codes = BTreeMap::new();
         for (id, entry) in messages {
             let entry = entry
                 .as_object()
@@ -179,6 +182,9 @@ impl Catalog {
                     "message `{id}`: `params` do not match the `en` placeholders"
                 ));
             }
+            if let Some(code) = entry.get("id").and_then(serde_json::Value::as_str) {
+                codes.insert(id.clone(), code.to_string());
+            }
             entries.insert(
                 id.clone(),
                 Entry {
@@ -193,6 +199,7 @@ impl Catalog {
             entries,
             languages: BTreeMap::new(),
             labels: BTreeMap::from([(LANG_EN.to_string(), en_labels)]),
+            codes,
         };
         catalog = catalog.with_language(ms)?;
         if catalog.languages.get(LANG_MS).is_none() {
@@ -295,6 +302,11 @@ impl Catalog {
 
     pub fn entry(&self, id: &str) -> Option<&Entry> {
         self.entries.get(id)
+    }
+
+    /// Permanent user-facing code of message `id`, if it is an error.
+    pub fn code(&self, id: &str) -> Option<&str> {
+        self.codes.get(id).map(String::as_str)
     }
 
     /// Template of `id` in `language` (`en` is the canonical template).
@@ -437,6 +449,11 @@ impl CatalogError {
 
     pub fn message_en(&self) -> &str {
         &self.message_en
+    }
+
+    /// Already-rendered text appended below the message.
+    pub fn detail(&self) -> Option<&str> {
+        self.detail.as_deref()
     }
 }
 

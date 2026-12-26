@@ -1239,7 +1239,7 @@ fn variadic_user_extern_type_checks_every_fixed_argument() {
         &CallableRegistry::default(),
         &["first", "second"],
     );
-    assert_exact(&diagnostics, &[(DiagnosticCode::TypeMismatch, "Error: Function `first` argument 1 type mismatch: expected Primitive(I64), got Primitive(Bool)", Span::unknown()), (DiagnosticCode::FfiBoundaryViolation, "Error: Argument 1 for function 'first' has an incompatible type (expected: Primitive(I64), got: Primitive(Bool))", Span::unknown())]);
+    assert_exact(&diagnostics, &[(DiagnosticCode::TypeMismatch, "Error: Function `first` argument 1 type mismatch: expected I64, got Bool", Span::unknown()), (DiagnosticCode::FfiBoundaryViolation, "Error: Argument 1 for function 'first' has an incompatible type (expected: I64, got: Bool)", Span::unknown())]);
 }
 
 // ---- frozen UserExtern policy is authoritative over the registry -------------
@@ -1463,7 +1463,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
                 arity,
                 (
                     DiagnosticCode::TypeMismatch,
-                    "Error: Index base must be a fixed array, got Primitive(I64)",
+                    "Error: Index base must be a fixed array, got I64",
                     Span::unknown(),
                 ),
             ],
@@ -1471,7 +1471,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
                 arity,
                 (
                     DiagnosticCode::TypeMismatch,
-                    "Error: Field access base must be a struct, got Primitive(I64)",
+                    "Error: Field access base must be a struct, got I64",
                     Span::unknown(),
                 ),
             ],

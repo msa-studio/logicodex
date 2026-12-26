@@ -5,6 +5,9 @@
 //! observe the catalog diagnostics. Float casts are covered by
 //! `tests/numeric_floats.rs` (PR-15).
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -25,7 +28,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
@@ -35,6 +38,7 @@ fn exit_code(name: &str, source: &str) -> i32 {
     let path = dir.join("main.ldx");
     fs::write(&path, source).expect("write source");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(["compile"])
         .arg(&path)
         .output()
@@ -57,6 +61,7 @@ fn check(name: &str, source: &str) -> (bool, String) {
     let path = dir.join("main.ldx");
     fs::write(&path, source).expect("write source");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .arg("check")
         .arg(&path)
         .output()

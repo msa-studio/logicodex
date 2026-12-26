@@ -1,0 +1,9 @@
+{
+  "schema": "mod-bc-env-v1",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "corpus_manifest_sha256": "8abf8cf8b84e63fc22f0ba08eef05cfe3022ef711c0b97da0fae2e9d6ee25b06",
+  "toolchain_identity": "rustc 1.100.0 (0ef1bc386 2026-11-09); cargo 1.100.0 (3acc79c0c 2026-11-05); llvm 23.1.7",
+  "target_triple": "x86_64-unknown-linux-gnu",
+  "normalization_version": "N1"
+}

@@ -305,3 +305,56 @@ pub struct SymbolId(pub u32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LocalId(pub u32);
+
+/// Module provenance of generated names, to show them as `module.item`.
+pub(crate) struct SourceNames {
+    items: HashMap<String, (String, String)>,
+    modules: Vec<String>,
+}
+
+impl SymbolTable {
+    pub(crate) fn source_names(&self) -> SourceNames {
+        let mut modules: Vec<String> = self.graph_modules.iter().cloned().collect();
+        modules.sort_by_key(|module| (std::cmp::Reverse(module.len()), module.clone()));
+        SourceNames {
+            items: self.generated_names.clone(),
+            modules,
+        }
+    }
+}
+
+impl SourceNames {
+    /// Replace every generated module name inside `text`.
+    pub(crate) fn show(&self, text: &str) -> String {
+        let prefix = format!("{}mod_", crate::module_loader::RESERVED_PREFIX);
+        let mut shown = String::new();
+        let mut rest = text;
+        while let Some(start) = rest.find(&prefix) {
+            shown.push_str(&rest[..start]);
+            rest = &rest[start..];
+            let end = rest
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(rest.len());
+            let (symbol, tail) = rest.split_at(end);
+            shown.push_str(&self.name(symbol));
+            rest = tail;
+        }
+        shown.push_str(rest);
+        shown
+    }
+
+    /// Constants are not in `items`; their module is the longest matching prefix.
+    fn name(&self, symbol: &str) -> String {
+        if let Some((module, item)) = self.items.get(symbol) {
+            return format!("{module}.{item}");
+        }
+        self.modules
+            .iter()
+            .find_map(|module| {
+                let prefix = crate::module_loader::mangle_symbol(module, "");
+                let item = symbol.strip_prefix(&prefix)?;
+                Some(format!("{module}.{item}"))
+            })
+            .unwrap_or_else(|| symbol.to_string())
+    }
+}

@@ -55,11 +55,10 @@ struct Cli {
         long,
         global = true,
         value_name = "LANG",
-        default_value = "both",
         value_parser = ["ms", "en", "both"],
-        help = "Language of compiler diagnostics: ms, en or both (default: Malay then English)"
+        help = "Language of compiler diagnostics: ms, en or both (default: English) [default: en]"
     )]
-    lang: String,
+    lang: Option<String>,
     #[command(subcommand)]
     command: Option<Commands>,
 }
@@ -70,7 +69,24 @@ fn diagnostic_language() -> DiagnosticLanguage {
     DIAGNOSTIC_LANGUAGE
         .get()
         .copied()
-        .unwrap_or(DiagnosticLanguage::Both)
+        .unwrap_or(DiagnosticLanguage::En)
+}
+
+/// `--lang`, else `LOGICODEX_LANG`, else English.
+fn selected_language(flag: Option<&str>) -> Result<DiagnosticLanguage> {
+    let value = match flag {
+        Some(value) => value.to_string(),
+        None => match std::env::var_os("LOGICODEX_LANG") {
+            None => "en".to_string(),
+            Some(value) => value.to_string_lossy().into_owned(),
+        },
+    };
+    if !["ms", "en", "both"].contains(&value.as_str()) {
+        return Err(
+            messages::CatalogError::new("cli.invalid_language_env", &[("value", value)]).into(),
+        );
+    }
+    Ok(DiagnosticLanguage::parse(&value))
 }
 
 #[derive(Debug, Subcommand)]
@@ -161,19 +177,13 @@ enum Commands {
     },
 }
 
-/// Catalog failures print as before (`Error: <chain>`); anything else is an
-/// internal compiler error under the bilingual catalog header (A19-1 2.3).
 pub(crate) fn report_failure(error: &anyhow::Error) {
-    if driver::is_catalog_failure(error) {
-        eprintln!("Error: {error:?}");
-    } else {
-        eprintln!("{}", messages::render_internal_error(error));
-    }
+    eprintln!("{}", diagnostic_language().failure(error));
 }
 
 pub(crate) fn run() -> Result<()> {
     let cli = Cli::parse();
-    let _ = DIAGNOSTIC_LANGUAGE.set(DiagnosticLanguage::parse(&cli.lang));
+    let _ = DIAGNOSTIC_LANGUAGE.set(selected_language(cli.lang.as_deref())?);
     match cli.command {
         Some(Commands::Logo) => {
             println!("{LOGICODEX_LOGO}");
@@ -221,7 +231,13 @@ pub(crate) fn run() -> Result<()> {
                     diagnostic_language(),
                 )?;
             }
-            println!("{}: semantic validation succeeded", file.display());
+            println!(
+                "{}",
+                diagnostic_language().text(
+                    "cli.check_succeeded",
+                    &[("path", file.display().to_string())]
+                )
+            );
             Ok(())
         }
         Some(Commands::Test {

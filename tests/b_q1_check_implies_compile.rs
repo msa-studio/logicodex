@@ -23,6 +23,9 @@
 //! is the closed const below, `cli.linker_failed` is never permitted, and the
 //! known gaps record must stay empty.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 #[path = "support/mod.inc"]
 mod support;
 
@@ -436,7 +439,7 @@ fn hello_native_example_is_fixed_and_runs() {
     assert!(
         compile.status.success(),
         "hello_native.ldx must compile and link:\n{}",
-        String::from_utf8_lossy(&compile.stderr)
+        ldx::categories(&String::from_utf8_lossy(&compile.stderr))
     );
     let run = std::process::Command::new(&exe)
         .output()
@@ -460,7 +463,7 @@ fn library_units_report_no_entry_point_before_linking() {
     let logicodex = || std::process::Command::new(env!("CARGO_BIN_EXE_logicodex"));
     let render = |out: &std::process::Output| {
         let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
-        text.push_str(&String::from_utf8_lossy(&out.stderr));
+        text.push_str(&ldx::categories(&String::from_utf8_lossy(&out.stderr)));
         text
     };
     let dir = scratch("fentry001");

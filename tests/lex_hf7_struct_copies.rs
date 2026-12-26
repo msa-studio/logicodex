@@ -3,6 +3,9 @@
 //! `Option`/`Result` cannot hold a user struct today (`UnknownType`), and a
 //! plain `enum` variant takes no payload. See the LEX-HF-7 design note.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -39,7 +42,7 @@ fn assert_output(name: &str, source: &str, expected: &[i64]) {
         output.status.success(),
         "{name}: compile failed\n{}{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     let run = Command::new(dir.join("main"))
         .output()
@@ -573,7 +576,7 @@ fn assert_rejected(name: &str, source: &str, needle: &str) {
     let text = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     assert!(!output.status.success(), "{name}: compiled");
     assert!(text.contains(needle), "{name}: no `{needle}`\n{text}");
@@ -642,7 +645,7 @@ fn build(name: &str, args: &[&str], file: &str) -> PathBuf {
         output.status.success(),
         "{name}: {}{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     dir.join(file)
 }
@@ -679,7 +682,7 @@ fn objects_gain_no_memory_helper_symbols() {
         assert!(
             output.status.success(),
             "{target}: {}",
-            String::from_utf8_lossy(&output.stderr)
+            ldx::categories(&String::from_utf8_lossy(&output.stderr))
         );
         let nm = Command::new("nm")
             .arg("-u")

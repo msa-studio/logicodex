@@ -1,6 +1,9 @@
 //! LEX-BC Stage 2 Card 7: element chains such as `m[1][0]`, `p.v[1]` and
 //! `f()[1]` can be read. Writing through one stays rejected.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -39,7 +42,7 @@ fn build(name: &str, files: &[(&str, String)]) -> Outcome {
             String::from_utf8_lossy(&run.stdout).into_owned(),
         )
     } else {
-        Outcome::Rejected(String::from_utf8_lossy(&compile.stderr).into_owned())
+        Outcome::Rejected(ldx::categories(&String::from_utf8_lossy(&compile.stderr)))
     };
     let _ = std::fs::remove_dir_all(&dir);
     outcome

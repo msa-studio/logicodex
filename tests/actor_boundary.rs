@@ -4,6 +4,9 @@
 //! every other non-scalar reports `TypeMismatch` with the
 //! `non_scalar_across_actor_boundary` key.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -160,6 +163,7 @@ fn check(name: &str, source: &str) -> (bool, String) {
     let path = dir.join("main.ldx");
     fs::write(&path, source).expect("write");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -174,7 +178,7 @@ fn check(name: &str, source: &str) -> (bool, String) {
         format!(
             "{}\n{}",
             String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
+            ldx::categories(&String::from_utf8_lossy(&output.stderr))
         ),
     )
 }
@@ -297,6 +301,7 @@ fn compile_and_run(name: &str, source: &str) -> String {
     fs::write(&path, source).expect("write");
     let exe = dir.join("prog");
     let built = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -309,7 +314,7 @@ fn compile_and_run(name: &str, source: &str) -> String {
     assert!(
         built.status.success(),
         "{source}\n{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let run = Command::new(&exe).output().expect("run");
     let _ = fs::remove_dir_all(&dir);
