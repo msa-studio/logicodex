@@ -142,6 +142,7 @@ impl<'a> TypeInspector<'a> {
     /// Returns a human-readable name like "I64", "Pointer<I32>", etc.
     pub fn type_name(&self, id: TypeId) -> String {
         match self.registry.resolve(id) {
+            TypeKind::Primitive(crate::types::PrimitiveType::String) => "STR".to_string(),
             TypeKind::Primitive(p) => format!("{:?}", p),
             TypeKind::Pointer {
                 pointee,

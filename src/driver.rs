@@ -18,6 +18,7 @@ pub use render::DiagnosticLanguage;
 
 pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
     messages::is_catalog_failure(error)
+        || error.downcast_ref::<SourceDiagnostic>().is_some()
         || error.chain().any(|cause| {
             cause.is::<crate::lexer::LexError>() || cause.is::<crate::parser::ParseError>()
         })
@@ -27,6 +28,8 @@ use render::{format_diagnostic, format_diagnostics};
 
 use anyhow::{Context, Result};
 
+use std::cell::RefCell;
+
 use codegen::{CodegenOptions, MemoryIntegrityPlan, PhysicalMemoryAccessPlan};
 
 use lexer::{Lexer, Lexicon};
@@ -34,6 +37,32 @@ use lexer::{Lexer, Lexicon};
 use os::target::CompilationTarget;
 
 use parser::{CompilerPipeline, Parser};
+
+/// A lexer, parser or loader diagnostic on its way to the front.
+#[derive(Debug)]
+pub(crate) struct SourceDiagnostic(span::Diagnostic);
+
+impl std::fmt::Display for SourceDiagnostic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0.template())
+    }
+}
+
+impl std::error::Error for SourceDiagnostic {}
+
+fn source_failure(diagnostic: span::Diagnostic) -> anyhow::Error {
+    anyhow::Error::new(SourceDiagnostic(diagnostic))
+}
+
+fn parse_root(source: &str, lexicon: &Lexicon) -> Result<ast::Program> {
+    let tokens = Lexer::new(source, lexicon)
+        .tokenize()
+        .map_err(|e| source_failure(e.diagnostic(span::FileId(0))))?;
+    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
+    parser
+        .parse()
+        .map_err(|e| source_failure(parser.diagnostic(&e)))
+}
 
 // Semantic lifecycle boundary:
 // - HIR lowering + semantic_gate own canonical semantic validation.
@@ -509,18 +538,28 @@ fn lower_with_modules(
     // Multi-module path. Parsing is injected into the loader as a closure so the
     // loader stays a pure graph/ordering unit; here it runs the canonical HIR
     // lexer+parser against the shared dictionary.
-    let dict_owned = dict.map(Path::to_path_buf);
-    let parse = move |source: &str, _path: &Path| -> std::result::Result<ast::Program, String> {
-        let lexicon = load_lexicon(dict_owned.as_deref()).map_err(|e| format!("{e:#}"))?;
-        let tokens = Lexer::new(source, &lexicon)
+    let lexicon = load_lexicon(dict)?;
+    // The loader carries only an opaque string; the diagnostic is kept here.
+    let failed = RefCell::new(None);
+    let parse = |source: &str, _path: &Path| -> std::result::Result<ast::Program, String> {
+        let parsed = Lexer::new(source, &lexicon)
             .tokenize()
-            .map_err(|e| language.lex_error(&e))?;
-        let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-        parser.parse().map_err(|e| language.parse_error(&e))
+            .map_err(|e| e.diagnostic(span::FileId(0)))
+            .and_then(|tokens| {
+                let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
+                parser.parse().map_err(|e| parser.diagnostic(&e))
+            });
+        parsed.map_err(|diagnostic| {
+            let key = diagnostic.template().to_string();
+            failed.replace(Some(diagnostic));
+            key
+        })
     };
 
-    let graph = module_loader::load_graph(file, &parse)
-        .map_err(|error| module_loading_error(&error, language))?;
+    let graph = module_loader::load_graph(file, &parse).map_err(|error| match failed.take() {
+        Some(diagnostic) => source_failure(diagnostic),
+        None => module_loading_error(file, error, language),
+    })?;
 
     lowering
         .lower_module_graph(graph, selection)
@@ -560,29 +599,64 @@ fn imported_dump_error(
     rendered_diagnostics(format!("{label}: {heading} {diagnostics:?}"))
 }
 
+fn import_span(import: &ast::Stmt) -> span::Span {
+    match import {
+        ast::Stmt::Use { span, .. } => *span,
+        _ => span::Span::unknown(),
+    }
+}
+
 fn module_loading_error(
-    error: &module_loader::LoadError,
+    root: &Path,
+    error: module_loader::LoadError,
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
     use module_loader::LoadError;
-    let cause = match error {
-        LoadError::Read(path, source) => language.text(
-            "cli.module_read_failed",
-            &[("path", shown(path)), ("error", source.to_string())],
-        ),
-        LoadError::Parse(path, message) => language.text(
-            "cli.module_parse_failed",
-            &[("path", shown(path)), ("error", message.clone())],
-        ),
-        LoadError::ModuleNotFound { module, searched } => language.text(
-            "cli.module_not_found",
-            &[("module", module.clone()), ("path", shown(searched))],
-        ),
-        LoadError::Cycle(chain) => {
-            language.text("cli.import_cycle", &[("chain", chain.join(" -> "))])
-        }
+    let diagnostic = |code, key, fields, span| {
+        source_failure(span::Diagnostic::from_catalog(
+            code,
+            span::Severity::Error,
+            key,
+            fields,
+            span,
+        ))
     };
-    catalog_error("cli.module_loading_failed", &[("error", cause)])
+    // The caller keeps a lexer or parser diagnostic; `Parse` here is any other failure.
+    let failed = |key, path: PathBuf, message| {
+        let cause = language.text(key, &[("path", shown(&path)), ("error", message)]);
+        catalog_error("cli.module_loading_failed", &[("error", cause)])
+    };
+    match error {
+        LoadError::Read(path, source) => failed("cli.module_read_failed", path, source),
+        LoadError::Parse(path, message) => failed("cli.module_parse_failed", path, message),
+        LoadError::ModuleNotFound {
+            module,
+            searched,
+            import,
+        } => diagnostic(
+            span::DiagnosticCode::UnknownName,
+            "cli.module_not_found",
+            vec![("module", module), ("path", shown(&searched))],
+            import_span(&import),
+        ),
+        LoadError::Cycle(chain, import) => {
+            // The root module has an empty name; show its file.
+            let root = root
+                .file_name()
+                .map(Path::new)
+                .map_or_else(String::new, shown);
+            let chain: Vec<String> = chain
+                .into_iter()
+                .map(|name| if name.is_empty() { root.clone() } else { name })
+                .collect();
+            diagnostic(
+                span::DiagnosticCode::UnsupportedConstruct,
+                "cli.import_cycle",
+                vec![("chain", chain.join(" -> "))],
+                import_span(&import),
+            )
+        }
+    }
 }
 
 fn compile_pipeline(
@@ -601,9 +675,7 @@ fn compile_pipeline(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-    let program = parser.parse()?;
+    let program = parse_root(&source, &lexicon)?;
     // HIR lowering + semantic_gate perform validation (the legacy Analyzer was retired).
     // Lowering drops `service`, so its name is read before the AST is consumed.
     let service = program.statements.iter().find_map(|stmt| match stmt {
@@ -996,9 +1068,7 @@ pub fn validate_file(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-    let program = parser.parse()?;
+    let program = parse_root(&source, &lexicon)?;
 
     // Compile-time capability check (tier2 Capability Fabric vocabulary).
     validate_capabilities(&program, language)?;
@@ -1067,10 +1137,7 @@ pub fn run_native_tests(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let program = Parser::new(tokens)
-        .with_pipeline(CompilerPipeline::Hir)
-        .parse()?;
+    let program = parse_root(&source, &lexicon)?;
     for stmt in &program.statements {
         match stmt {
             ast::Stmt::Function { name, .. } if name == "main" => {
@@ -1285,9 +1352,7 @@ fn parse_and_analyze_for_target(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let tokens = Lexer::new(&source, &lexicon).tokenize()?;
-    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-    let program = parser.parse()?;
+    let program = parse_root(&source, &lexicon)?;
     // HIR lowering + semantic_gate perform validation (legacy Analyzer retired).
     let _ = (target_name, secure);
     Ok(program)
@@ -1298,7 +1363,10 @@ pub fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    for token in Lexer::new(&source, &lexicon).tokenize()? {
+    let tokens = Lexer::new(&source, &lexicon)
+        .tokenize()
+        .map_err(|e| source_failure(e.diagnostic(span::FileId(0))))?;
+    for token in tokens {
         println!(
             "{:?}\t{}\t{}:{}",
             token.kind, token.lexeme, token.line, token.column

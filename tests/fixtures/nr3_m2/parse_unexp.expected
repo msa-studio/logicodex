@@ -1,1 +1,3 @@
+code: LDX-0157
+span: file 0:2:12-2:13
 Error: token tidak dijangka `)` pada 2:12 / unexpected token `)` at 2:12

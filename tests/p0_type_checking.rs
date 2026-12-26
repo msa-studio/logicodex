@@ -519,7 +519,7 @@ fn p0_chan_01() {
             line,
             column,
         } => {
-            assert_eq!(expected, "'>' after message type");
+            assert_eq!(expected, "expected_greater_after_message_type");
             assert_eq!(found, "[");
             assert_eq!((*line, *column), (2, 42));
             assert_eq!(

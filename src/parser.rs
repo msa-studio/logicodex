@@ -10,8 +10,8 @@ use crate::ast::{
     BinaryOp, Expr, ExternFnDecl, GenericParam, GenericVariant, MatchArm, MatchPattern, Param,
     ParamMode, Program, Stmt, Type,
 };
-use crate::lexer::{Token, TokenKind};
-use crate::span::Span;
+use crate::lexer::{LexError, Token, TokenKind};
+use crate::span::{Diagnostic, DiagnosticCode, FileId, Severity, Span};
 use thiserror::Error;
 
 mod cursor;
@@ -37,6 +37,29 @@ impl Default for CompilerPipeline {
 /// same tree inside the 8 MB main-thread stack, including debug builds.
 pub(crate) const MAX_NESTING_DEPTH: usize = 128;
 
+// Here, not in the lexer, which does not depend on `span`.
+impl LexError {
+    /// The diagnostic of this error. A dictionary error has no source
+    /// position, so its span is unknown.
+    pub fn diagnostic(&self, file: FileId) -> Diagnostic {
+        let span = self
+            .position()
+            .map_or_else(Span::unknown, |(line, column, width)| {
+                let line = line as u32;
+                Span::new(file, line, column as u32, line, (column + width) as u32)
+            });
+        let (key, fields) = self.parts();
+        Diagnostic::from_catalog(
+            DiagnosticCode::ParserUnsupportedFeature,
+            Severity::Error,
+            key,
+            fields,
+            span,
+        )
+    }
+}
+
+/// `expected` holds a catalog label id.
 #[derive(Debug, Error)]
 pub enum ParseError {
     #[error("{}", crate::messages::render_pair("parser.expected_token", &[("expected", .expected.clone()), ("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
@@ -60,6 +83,84 @@ pub enum ParseError {
         line: usize,
         column: usize,
     },
+}
+
+impl ParseError {
+    /// The diagnostic of this error. `at` is the parser's current token, the
+    /// position of an error that stores none.
+    pub fn diagnostic(&self, file: FileId, at: &Token) -> Diagnostic {
+        let number = |name, value: &usize| (name, value.to_string());
+        let (key, fields, line, column, text) = match self {
+            Self::Expected {
+                expected,
+                found,
+                line,
+                column,
+            } => (
+                "parser.expected_token",
+                vec![
+                    ("expected", expected.clone()),
+                    ("found", found.clone()),
+                    number("line", line),
+                    number("column", column),
+                ],
+                *line,
+                *column,
+                found,
+            ),
+            Self::Unexpected {
+                found,
+                line,
+                column,
+            } => (
+                "parser.unexpected_token",
+                vec![
+                    ("found", found.clone()),
+                    number("line", line),
+                    number("column", column),
+                ],
+                *line,
+                *column,
+                found,
+            ),
+            Self::NestingTooDeep => (
+                "parser.nesting_too_deep",
+                vec![("limit", MAX_NESTING_DEPTH.to_string())],
+                at.line,
+                at.column,
+                &at.lexeme,
+            ),
+            Self::InvalidInteger {
+                literal,
+                line,
+                column,
+            } => (
+                "parser.invalid_integer",
+                vec![
+                    ("literal", literal.clone()),
+                    number("line", line),
+                    number("column", column),
+                ],
+                *line,
+                *column,
+                literal,
+            ),
+        };
+        let width = text.trim_end().chars().count().max(1);
+        Diagnostic::from_catalog(
+            DiagnosticCode::ParserUnsupportedFeature,
+            Severity::Error,
+            key,
+            fields,
+            Span::new(
+                file,
+                line as u32,
+                column as u32,
+                line as u32,
+                (column + width) as u32,
+            ),
+        )
+    }
 }
 
 pub struct Parser {

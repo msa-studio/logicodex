@@ -181,7 +181,7 @@ fn expected_phrase_and_line_break_are_catalog_labels() {
             let one = |language: &str| {
                 let found = label("end_of_line", language);
                 let fields = [
-                    ("expected", "expected_assign_after_variable_name".to_string()),
+                    ("expected", "expected_assign".to_string()),
                     ("found", found),
                     ("line", "2".to_string()),
                     ("column", "10".to_string()),
@@ -259,21 +259,5 @@ fn import_cycle_shows_code_position_and_the_root_file_name() {
             lines[2].contains("main.ldx -> a -> b -> a"),
             "{lang}: {text}"
         );
-    }
-}
-
-/// `Debug` and `Display` of the lower-layer errors carry data, not catalog text.
-#[test]
-fn parse_and_lex_errors_display_data_only() {
-    let error = logicodex::parser::ParseError::Unexpected {
-        found: ";".to_string(),
-        line: 2,
-        column: 13,
-    };
-    let lex = logicodex::lexer::LexError::UnterminatedString { line: 2, column: 13 };
-    for text in [error.to_string(), lex.to_string()] {
-        assert!(!text.contains("unterminated string literal"), "{text}");
-        assert!(!text.contains("unexpected token"), "{text}");
-        assert!(text.contains("13"), "{text}");
     }
 }

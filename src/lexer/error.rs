@@ -32,3 +32,64 @@ pub enum LexError {
     #[error("{}", crate::messages::render_pair("lexer.unterminated_string", &[("line", .line.to_string()), ("column", .column.to_string())]))]
     UnterminatedString { line: usize, column: usize },
 }
+
+impl LexError {
+    /// Catalog key and named fields.
+    pub fn parts(&self) -> (&'static str, Vec<(&'static str, String)>) {
+        let at = |line: &usize, column: &usize| {
+            vec![("line", line.to_string()), ("column", column.to_string())]
+        };
+        let with = |name, value: String, line, column| {
+            let mut fields = at(line, column);
+            fields.push((name, value));
+            fields
+        };
+        match self {
+            Self::DictionaryRead { path, source } => (
+                "lexer.dictionary_read",
+                vec![("path", path.clone()), ("source", source.to_string())],
+            ),
+            Self::DictionaryParse { path, source } => (
+                "lexer.dictionary_parse",
+                vec![("path", path.clone()), ("source", source.to_string())],
+            ),
+            Self::UnknownIdentity(identity) => (
+                "lexer.unknown_identity",
+                vec![("identity", identity.clone())],
+            ),
+            Self::IdentifierAliasCollision { alias } => (
+                "lexer.identifier_alias_collision",
+                vec![("alias", alias.clone())],
+            ),
+            Self::UnexpectedCharacter { ch, line, column } => (
+                "lexer.unexpected_character",
+                with("ch", ch.to_string(), line, column),
+            ),
+            Self::IntegerOverflow {
+                literal,
+                line,
+                column,
+            } => (
+                "lexer.integer_overflow",
+                with("literal", literal.clone(), line, column),
+            ),
+            Self::UnterminatedString { line, column } => {
+                ("lexer.unterminated_string", at(line, column))
+            }
+        }
+    }
+
+    /// Line, column and width in the source; `None` for a dictionary error.
+    pub fn position(&self) -> Option<(usize, usize, usize)> {
+        match self {
+            Self::UnexpectedCharacter { line, column, .. }
+            | Self::UnterminatedString { line, column } => Some((*line, *column, 1)),
+            Self::IntegerOverflow {
+                literal,
+                line,
+                column,
+            } => Some((*line, *column, literal.chars().count())),
+            _ => None,
+        }
+    }
+}

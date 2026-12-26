@@ -367,12 +367,19 @@ fn lexer_parser_and_cli_errors_follow_the_language() {
     for (project, args) in cases {
         let en = project.stderr(args);
         let ms = project.stderr(&[args, &["--lang", "ms"]].concat());
-        assert!(en.starts_with("Error: "), "{args:?}: {en}");
+        // A source or loader error starts at `code:`; its message follows.
+        let message = |text: &str| {
+            text.lines()
+                .find(|line| !line.starts_with("code: ") && !line.starts_with("span: "))
+                .unwrap_or_default()
+                .to_string()
+        };
+        assert!(message(&en).starts_with("Error: "), "{args:?}: {en}");
         assert!(
             !en.contains(" / ") && !en.contains("Ralat"),
             "{args:?}: {en}"
         );
-        assert!(ms.starts_with("Ralat: "), "{args:?}: {ms}");
+        assert!(message(&ms).starts_with("Ralat: "), "{args:?}: {ms}");
         for english in [
             "Error",
             "failed",
@@ -470,6 +477,6 @@ fn both_mode_lexical_error_bytes_are_unchanged() {
     let project = Project::new("lex_both", &[("main.ldx", LEX_ERROR)]);
     assert_eq!(
         project.stderr(&["check", "main.ldx", "--lang", "both"]),
-        "Error: literal string tidak ditutup pada 2:13 / unterminated string literal at 2:13\n"
+        "code: LDX-0155\nspan: file 0:2:13-2:14\nError: literal string tidak ditutup pada 2:13 / unterminated string literal at 2:13\n"
     );
 }

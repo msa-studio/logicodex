@@ -182,35 +182,60 @@
  "sites": [
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.constant_cycle", "ordinal": 1},
+   "anchor": {
+    "file": "src/semantic_gate/constants.rs",
+    "function": "report_const_error",
+    "key": "semantic_gate.constant_cycle",
+    "ordinal": 1
+   },
    "text": "semantic_gate.constant_cycle",
    "class": "U",
    "key": "semantic_gate.constant_cycle"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.division_by_zero", "ordinal": 1},
+   "anchor": {
+    "file": "src/semantic_gate/constants.rs",
+    "function": "report_const_error",
+    "key": "semantic_gate.division_by_zero",
+    "ordinal": 1
+   },
    "text": "semantic_gate.division_by_zero",
    "class": "U",
    "key": "semantic_gate.division_by_zero"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.constant_overflow", "ordinal": 1},
+   "anchor": {
+    "file": "src/semantic_gate/constants.rs",
+    "function": "report_const_error",
+    "key": "semantic_gate.constant_overflow",
+    "ordinal": 1
+   },
    "text": "semantic_gate.constant_overflow",
    "class": "U",
    "key": "semantic_gate.constant_overflow"
   },
   {
    "file": "src/semantic_gate/constants.rs",
-   "anchor": {"file": "src/semantic_gate/constants.rs", "function": "report_const_error", "key": "semantic_gate.constant_expression_invalid", "ordinal": 1},
+   "anchor": {
+    "file": "src/semantic_gate/constants.rs",
+    "function": "report_const_error",
+    "key": "semantic_gate.constant_expression_invalid",
+    "ordinal": 1
+   },
    "text": "semantic_gate.constant_expression_invalid",
    "class": "U",
    "key": "semantic_gate.constant_expression_invalid"
   },
   {
    "file": "src/hir/lowering/module.rs",
-   "anchor": {"file": "src/hir/lowering/module.rs", "function": "lower_imported", "key": "hir.module_unsupported_construct", "ordinal": 1},
+   "anchor": {
+    "file": "src/hir/lowering/module.rs",
+    "function": "lower_imported",
+    "key": "hir.module_unsupported_construct",
+    "ordinal": 1
+   },
    "text": "hir.module_unsupported_construct",
    "class": "U",
    "key": "hir.module_unsupported_construct"
@@ -263,7 +288,7 @@
     "ordinal": 1,
     "text_anchor": "type_id_to_llvm: TypeRegistry not attach"
    },
-   "text": "type_id_to_llvm: TypeRegistry not attached \u2014 call with_callables()",
+   "text": "type_id_to_llvm: TypeRegistry not attached — call with_callables()",
    "class": "I",
    "key": "ice"
   },
@@ -2430,9 +2455,9 @@
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "then\u2192merge"
+    "text_anchor": "then→merge"
    },
-   "text": "then\u2192merge",
+   "text": "then→merge",
    "class": "I",
    "key": "ice"
   },
@@ -2456,9 +2481,9 @@
     "function": "emit_hir_if",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "else\u2192merge"
+    "text_anchor": "else→merge"
    },
-   "text": "else\u2192merge",
+   "text": "else→merge",
    "class": "I",
    "key": "ice"
   },
@@ -2482,9 +2507,9 @@
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "while\u2192cond"
+    "text_anchor": "while→cond"
    },
-   "text": "while\u2192cond",
+   "text": "while→cond",
    "class": "I",
    "key": "ice"
   },
@@ -2508,9 +2533,9 @@
     "function": "emit_hir_while",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "while body\u2192cond"
+    "text_anchor": "while body→cond"
    },
-   "text": "while body\u2192cond",
+   "text": "while body→cond",
    "class": "I",
    "key": "ice"
   },
@@ -2521,9 +2546,9 @@
     "function": "emit_hir_loop",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "loop\u2192body"
+    "text_anchor": "loop→body"
    },
-   "text": "loop\u2192body",
+   "text": "loop→body",
    "class": "I",
    "key": "ice"
   },
@@ -2534,9 +2559,9 @@
     "function": "emit_hir_loop",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "loop body\u2192body"
+    "text_anchor": "loop body→body"
    },
-   "text": "loop body\u2192body",
+   "text": "loop body→body",
    "class": "I",
    "key": "ice"
   },
@@ -3171,9 +3196,9 @@
     "function": "emit_hir_struct_constructor",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "Vector2 i32\u2192f32 bitcast"
+    "text_anchor": "Vector2 i32→f32 bitcast"
    },
-   "text": "Vector2 i32\u2192f32 bitcast",
+   "text": "Vector2 i32→f32 bitcast",
    "class": "I",
    "key": "ice"
   },
@@ -3223,9 +3248,9 @@
     "function": "emit_hir_struct_constructor",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "Rectangle i32\u2192f32 bitcast"
+    "text_anchor": "Rectangle i32→f32 bitcast"
    },
-   "text": "Rectangle i32\u2192f32 bitcast",
+   "text": "Rectangle i32→f32 bitcast",
    "class": "I",
    "key": "ice"
   },
@@ -6302,7 +6327,7 @@
     "key": "layout.struct_layout_not_cached",
     "ordinal": 1
    },
-   "text": "Error: StructLayoutId({id}) not found in layout cache. Register struct with intern_struct() first.",
+   "text": "Error: struct #{id} has no registered memory layout",
    "class": "U",
    "key": "layout.struct_layout_not_cached"
   },
@@ -6346,7 +6371,31 @@
    "file": "src/lexer/error.rs",
    "anchor": {
     "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.dictionary_read",
+    "ordinal": 1
+   },
+   "text": "failed to read dictionary {path}: {source}",
+   "class": "U",
+   "key": "lexer.dictionary_read"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
     "function": "<module>",
+    "key": "lexer.dictionary_parse",
+    "ordinal": 1
+   },
+   "text": "failed to parse dictionary {path}: {source}",
+   "class": "U",
+   "key": "lexer.dictionary_parse"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "parts",
     "key": "lexer.dictionary_parse",
     "ordinal": 1
    },
@@ -6370,7 +6419,31 @@
    "file": "src/lexer/error.rs",
    "anchor": {
     "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.unknown_identity",
+    "ordinal": 1
+   },
+   "text": "unknown dictionary token identity `{identity}`",
+   "class": "U",
+   "key": "lexer.unknown_identity"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
     "function": "<module>",
+    "key": "lexer.identifier_alias_collision",
+    "ordinal": 1
+   },
+   "text": "identifier alias `{alias}` collides with a keyword",
+   "class": "U",
+   "key": "lexer.identifier_alias_collision"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "parts",
     "key": "lexer.identifier_alias_collision",
     "ordinal": 1
    },
@@ -6394,6 +6467,18 @@
    "file": "src/lexer/error.rs",
    "anchor": {
     "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.unexpected_character",
+    "ordinal": 1
+   },
+   "text": "unexpected character `{ch}` at {line}:{column}",
+   "class": "U",
+   "key": "lexer.unexpected_character"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
     "function": "<module>",
     "key": "lexer.integer_overflow",
     "ordinal": 1
@@ -6406,7 +6491,31 @@
    "file": "src/lexer/error.rs",
    "anchor": {
     "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.integer_overflow",
+    "ordinal": 1
+   },
+   "text": "integer literal `{literal}` at {line}:{column} does not fit in i64",
+   "class": "U",
+   "key": "lexer.integer_overflow"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
     "function": "<module>",
+    "key": "lexer.unterminated_string",
+    "ordinal": 1
+   },
+   "text": "unterminated string literal at {line}:{column}",
+   "class": "U",
+   "key": "lexer.unterminated_string"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "parts",
     "key": "lexer.unterminated_string",
     "ordinal": 1
    },
@@ -6892,7 +7001,31 @@
    "file": "src/parser.rs",
    "anchor": {
     "file": "src/parser.rs",
+    "function": "diagnostic",
+    "key": "parser.expected_token",
+    "ordinal": 1
+   },
+   "text": "expected {expected} at {line}:{column}, found `{found}`",
+   "class": "U",
+   "key": "parser.expected_token"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
     "function": "<module>",
+    "key": "parser.unexpected_token",
+    "ordinal": 1
+   },
+   "text": "unexpected token `{found}` at {line}:{column}",
+   "class": "U",
+   "key": "parser.unexpected_token"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "diagnostic",
     "key": "parser.unexpected_token",
     "ordinal": 1
    },
@@ -6916,7 +7049,31 @@
    "file": "src/parser.rs",
    "anchor": {
     "file": "src/parser.rs",
+    "function": "diagnostic",
+    "key": "parser.nesting_too_deep",
+    "ordinal": 1
+   },
+   "text": "Nesting depth exceeds the limit of {limit}.",
+   "class": "U",
+   "key": "parser.nesting_too_deep"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
     "function": "<module>",
+    "key": "parser.invalid_integer",
+    "ordinal": 1
+   },
+   "text": "invalid integer literal `{literal}` at {line}:{column}",
+   "class": "U",
+   "key": "parser.invalid_integer"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "diagnostic",
     "key": "parser.invalid_integer",
     "ordinal": 1
    },
@@ -7222,14 +7379,24 @@
   },
   {
    "file": "src/semantic_gate/context.rs",
-   "anchor": {"file": "src/semantic_gate/context.rs", "function": "check_module_with_signatures", "key": "semantic_gate.duplicate_function_definition", "ordinal": 1},
+   "anchor": {
+    "file": "src/semantic_gate/context.rs",
+    "function": "check_module_with_signatures",
+    "key": "semantic_gate.duplicate_function_definition",
+    "ordinal": 1
+   },
    "text": "Error: Function '{name}' is defined more than once",
    "class": "U",
    "key": "semantic_gate.duplicate_function_definition"
   },
   {
    "file": "src/semantic_gate/context.rs",
-   "anchor": {"file": "src/semantic_gate/context.rs", "function": "resolve_declaration_value_names", "key": "semantic_gate.declaration_used_as_value", "ordinal": 1},
+   "anchor": {
+    "file": "src/semantic_gate/context.rs",
+    "function": "resolve_declaration_value_names",
+    "key": "semantic_gate.declaration_used_as_value",
+    "ordinal": 1
+   },
    "text": "Error: `{name}` names a declaration, not a value, and cannot be used as a value in Stage B",
    "class": "U",
    "key": "semantic_gate.declaration_used_as_value"
@@ -7527,7 +7694,7 @@
    "file": "src/driver/render.rs",
    "anchor": {
     "file": "src/driver/render.rs",
-    "function": "failure",
+    "function": "source_diagnostic",
     "key": "cli.label_error",
     "ordinal": 1
    },
@@ -7539,133 +7706,13 @@
    "file": "src/driver/render.rs",
    "anchor": {
     "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.dictionary_read",
+    "function": "failure",
+    "key": "cli.label_error",
     "ordinal": 1
    },
-   "text": "failed to read dictionary {path}: {source}",
+   "text": "Error",
    "class": "U",
-   "key": "lexer.dictionary_read"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.dictionary_parse",
-    "ordinal": 1
-   },
-   "text": "failed to parse dictionary {path}: {source}",
-   "class": "U",
-   "key": "lexer.dictionary_parse"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.unknown_identity",
-    "ordinal": 1
-   },
-   "text": "unknown dictionary token identity `{identity}`",
-   "class": "U",
-   "key": "lexer.unknown_identity"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.identifier_alias_collision",
-    "ordinal": 1
-   },
-   "text": "identifier alias `{alias}` collides with a keyword",
-   "class": "U",
-   "key": "lexer.identifier_alias_collision"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.unexpected_character",
-    "ordinal": 1
-   },
-   "text": "unexpected character `{ch}` at {line}:{column}",
-   "class": "U",
-   "key": "lexer.unexpected_character"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.integer_overflow",
-    "ordinal": 1
-   },
-   "text": "integer literal `{literal}` at {line}:{column} does not fit in i64",
-   "class": "U",
-   "key": "lexer.integer_overflow"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "lex_error",
-    "key": "lexer.unterminated_string",
-    "ordinal": 1
-   },
-   "text": "unterminated string literal at {line}:{column}",
-   "class": "U",
-   "key": "lexer.unterminated_string"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "parse_error",
-    "key": "parser.expected_token",
-    "ordinal": 1
-   },
-   "text": "expected {expected} at {line}:{column}, found `{found}`",
-   "class": "U",
-   "key": "parser.expected_token"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "parse_error",
-    "key": "parser.unexpected_token",
-    "ordinal": 1
-   },
-   "text": "unexpected token `{found}` at {line}:{column}",
-   "class": "U",
-   "key": "parser.unexpected_token"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "parse_error",
-    "key": "parser.nesting_too_deep",
-    "ordinal": 1
-   },
-   "text": "Nesting depth exceeds the limit of {limit}.",
-   "class": "U",
-   "key": "parser.nesting_too_deep"
-  },
-  {
-   "file": "src/driver/render.rs",
-   "anchor": {
-    "file": "src/driver/render.rs",
-    "function": "parse_error",
-    "key": "parser.invalid_integer",
-    "ordinal": 1
-   },
-   "text": "invalid integer literal `{literal}` at {line}:{column}",
-   "class": "U",
-   "key": "parser.invalid_integer"
+   "key": "cli.label_error"
   },
   {
    "file": "src/driver/render.rs",
@@ -8091,7 +8138,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Variable `{name}` is not a reg"
     },
-    "text": "CRITICAL: Variable `{name}` is not a registered Buffer \u2014 must be declared with `let {name}: Buffer<T>`"
+    "text": "CRITICAL: Variable `{name}` is not a registered Buffer — must be declared with `let {name}: Buffer<T>`"
    },
    {
     "class": "I",
@@ -8115,9 +8162,9 @@
      "function": "<module>",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "CRITICAL: `match` is non-exhaustive \u2014 mu"
+     "text_anchor": "CRITICAL: `match` is non-exhaustive — mu"
     },
-    "text": "CRITICAL: `match` is non-exhaustive \u2014 must handle `{missing}`"
+    "text": "CRITICAL: `match` is non-exhaustive — must handle `{missing}`"
    },
    {
     "class": "I",
@@ -8156,7 +8203,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Operation `{operation}` denied"
     },
-    "text": "CRITICAL: Operation `{operation}` denied for handle `{name}` \u2014 insufficient permission"
+    "text": "CRITICAL: Operation `{operation}` denied for handle `{name}` — insufficient permission"
    },
    {
     "class": "I",
@@ -8169,7 +8216,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Actor `{name}` does not exist "
     },
-    "text": "CRITICAL: Actor `{name}` does not exist \u2014 must be declared before use"
+    "text": "CRITICAL: Actor `{name}` does not exist — must be declared before use"
    },
    {
     "class": "I",
@@ -8195,7 +8242,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Channel from `{from}` to `{to}"
     },
-    "text": "CRITICAL: Channel from `{from}` to `{to}` is invalid \u2014 receiving mailbox does not exist"
+    "text": "CRITICAL: Channel from `{from}` to `{to}` is invalid — receiving mailbox does not exist"
    },
    {
     "class": "I",
@@ -8234,7 +8281,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Variable `{name}` has already "
     },
-    "text": "CRITICAL: Variable `{name}` has already been sent through Channel \u2014 ownership has been transferred"
+    "text": "CRITICAL: Variable `{name}` has already been sent through Channel — ownership has been transferred"
    },
    {
     "class": "I",
@@ -8245,9 +8292,9 @@
      "function": "<module>",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "CRITICAL: Channel `{name}` is full \u2014 sen"
+     "text_anchor": "CRITICAL: Channel `{name}` is full — sen"
     },
-    "text": "CRITICAL: Channel `{name}` is full \u2014 send rejected (backpressure)"
+    "text": "CRITICAL: Channel `{name}` is full — send rejected (backpressure)"
    },
    {
     "class": "I",
@@ -8273,7 +8320,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Capability Contract Violation "
     },
-    "text": "CRITICAL: Capability Contract Violation \u2014 '{symbol}' requires Gate '{gate}' but no module provides it"
+    "text": "CRITICAL: Capability Contract Violation — '{symbol}' requires Gate '{gate}' but no module provides it"
    },
    {
     "class": "I",
@@ -8286,7 +8333,7 @@
      "ordinal": 1,
      "text_anchor": "CRITICAL: Privilege Escalation Detected "
     },
-    "text": "CRITICAL: Privilege Escalation Detected \u2014 '{symbol}' now requires Gate '{gate}' (sensitive access)"
+    "text": "CRITICAL: Privilege Escalation Detected — '{symbol}' now requires Gate '{gate}' (sensitive access)"
    },
    {
     "class": "I",
@@ -8661,9 +8708,9 @@
      "function": "to_cap",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "door {} \u2192 {} {{ type: {}, capacity: {} }"
+     "text_anchor": "door {} → {} {{ type: {}, capacity: {} }"
     },
-    "text": "door {} \u2192 {} {{ type: {}, capacity: {} }}"
+    "text": "door {} → {} {{ type: {}, capacity: {} }}"
    },
    {
     "class": "I",
@@ -8713,9 +8760,9 @@
      "function": "to_wit_stub",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  // Imports \u2014 required capabilities"
+     "text_anchor": "  // Imports — required capabilities"
     },
-    "text": "  // Imports \u2014 required capabilities"
+    "text": "  // Imports — required capabilities"
    },
    {
     "class": "I",
@@ -8726,9 +8773,9 @@
      "function": "to_wit_stub",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  {}: func() \u2192 result<string, error>;"
+     "text_anchor": "  {}: func() → result<string, error>;"
     },
-    "text": "  {}: func() \u2192 result<string, error>;"
+    "text": "  {}: func() → result<string, error>;"
    },
    {
     "class": "I",
@@ -8936,7 +8983,7 @@
      "ordinal": 1,
      "text_anchor": "logicodex:host-reactor/{}-{}: func(pin: "
     },
-    "text": "logicodex:host-reactor/{}-{}: func(pin: u32, mode: string) \u2192 result<u32, error>"
+    "text": "logicodex:host-reactor/{}-{}: func(pin: u32, mode: string) → result<u32, error>"
    },
    {
     "class": "I",
@@ -8960,9 +9007,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "// Source: CapabilityGraph \u2192 WASM compon"
+     "text_anchor": "// Source: CapabilityGraph → WASM compon"
     },
-    "text": "// Source: CapabilityGraph \u2192 WASM component interfaces"
+    "text": "// Source: CapabilityGraph → WASM component interfaces"
    },
    {
     "class": "I",
@@ -8999,9 +9046,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  import {}: func() \u2192 result<string, err"
+     "text_anchor": "  import {}: func() → result<string, err"
     },
-    "text": "  import {}: func() \u2192 result<string, error>; // {}"
+    "text": "  import {}: func() → result<string, error>; // {}"
    },
    {
     "class": "I",
@@ -9012,9 +9059,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  // Host Reactor imports (HW gates \u2014 ho"
+     "text_anchor": "  // Host Reactor imports (HW gates — ho"
     },
-    "text": "  // Host Reactor imports (HW gates \u2014 host-mediated)"
+    "text": "  // Host Reactor imports (HW gates — host-mediated)"
    },
    {
     "class": "I",
@@ -9027,7 +9074,7 @@
      "ordinal": 1,
      "text_anchor": "  import host-reactor-{}: func(pin: u32,"
     },
-    "text": "  import host-reactor-{}: func(pin: u32, mode: string) \u2192 result<u32, error>; // {}"
+    "text": "  import host-reactor-{}: func(pin: u32, mode: string) → result<u32, error>; // {}"
    },
    {
     "class": "I",
@@ -9051,9 +9098,9 @@
      "function": "generate_wit",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  {}: func() \u2192 result<string, error>; //"
+     "text_anchor": "  {}: func() → result<string, error>; //"
     },
-    "text": "  {}: func() \u2192 result<string, error>; // auto-generated"
+    "text": "  {}: func() → result<string, error>; // auto-generated"
    },
    {
     "class": "I",
@@ -9064,9 +9111,9 @@
      "function": "generate_host_reactor_stub",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "// Host Reactor Stub \u2014 Auto-generated by"
+     "text_anchor": "// Host Reactor Stub — Auto-generated by"
     },
-    "text": "// Host Reactor Stub \u2014 Auto-generated by Logicodex CTL Mapper v{}"
+    "text": "// Host Reactor Stub — Auto-generated by Logicodex CTL Mapper v{}"
    },
    {
     "class": "I",
@@ -9220,9 +9267,9 @@
      "function": "summary",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "  \u26a0\ufe0f  Unknown domains: {}"
+     "text_anchor": "  ⚠️  Unknown domains: {}"
     },
-    "text": "  \u26a0\ufe0f  Unknown domains: {}"
+    "text": "  ⚠️  Unknown domains: {}"
    },
    {
     "class": "I",
@@ -9324,9 +9371,9 @@
      "function": "fmt",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "Invalid gate format '{}' \u2014 expected 'Dom"
+     "text_anchor": "Invalid gate format '{}' — expected 'Dom"
     },
-    "text": "Invalid gate format '{}' \u2014 expected 'Domain.Operation'"
+    "text": "Invalid gate format '{}' — expected 'Domain.Operation'"
    },
    {
     "class": "I",
@@ -9350,9 +9397,9 @@
      "function": "fmt",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "Unknown gate type '{}' \u2014 use DirectCall/"
+     "text_anchor": "Unknown gate type '{}' — use DirectCall/"
     },
-    "text": "Unknown gate type '{}' \u2014 use DirectCall/Message/Hardware"
+    "text": "Unknown gate type '{}' — use DirectCall/Message/Hardware"
    },
    {
     "class": "I",
@@ -9560,7 +9607,7 @@
      "ordinal": 1,
      "text_anchor": "PRIVILEGE ESCALATION: '{}' now requires "
     },
-    "text": "PRIVILEGE ESCALATION: '{}' now requires '{}' \u2014 sensitive access detected!"
+    "text": "PRIVILEGE ESCALATION: '{}' now requires '{}' — sensitive access detected!"
    },
    {
     "class": "I",
@@ -9597,9 +9644,9 @@
      "function": "summary",
      "key": "ice",
      "ordinal": 1,
-     "text_anchor": "\u26a0\ufe0f  PRIVILEGE ESCALATION detected: {}"
+     "text_anchor": "⚠️  PRIVILEGE ESCALATION detected: {}"
     },
-    "text": "\u26a0\ufe0f  PRIVILEGE ESCALATION detected: {}"
+    "text": "⚠️  PRIVILEGE ESCALATION detected: {}"
    }
   ]
  }

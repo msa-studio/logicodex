@@ -33,6 +33,7 @@ pub mod label {
     pub const BOOL: &str = "bool";
     pub const CHANNEL_SEND: &str = "channel_send";
     pub const CHANNEL_TRY_SEND: &str = "channel_try_send";
+    pub const END_OF_LINE: &str = "end_of_line";
     pub const FIXED_ARRAY_NON_TEXT: &str = "fixed_array_non_text";
     pub const INTEGER: &str = "integer";
     pub const INTEGER_COMPARISON: &str = "integer_comparison";

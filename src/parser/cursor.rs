@@ -24,6 +24,11 @@ impl Parser {
         }
     }
 
+    /// The diagnostic of an error this parser returned.
+    pub(crate) fn diagnostic(&self, error: &ParseError) -> Diagnostic {
+        error.diagnostic(crate::span::FileId(0), self.peek())
+    }
+
     pub fn with_pipeline(mut self, pipeline: CompilerPipeline) -> Self {
         self.pipeline = pipeline;
         self

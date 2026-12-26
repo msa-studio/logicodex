@@ -178,8 +178,8 @@
       "fields": {
         "id": "<id>"
       },
-      "ms": "Ralat: StructLayoutId(<id>) tidak ditemui dalam cache",
-      "en": "Error: StructLayoutId(<id>) not found in layout cache. Register struct with intern_struct() first."
+      "ms": "Ralat: struct #<id> tiada susun atur memori yang didaftarkan",
+      "en": "Error: struct #<id> has no registered memory layout"
     },
     {
       "key": "layout.no_valid_layout",

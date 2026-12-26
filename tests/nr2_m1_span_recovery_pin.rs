@@ -66,7 +66,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:6:19-6:24
-Ralat: Jenis argumen fungsi `add` tidak sepadan pada argumen 2: dijangka I64, diterima String / Error: Function `add` argument 2 type mismatch: expected I64, got String
+Ralat: Jenis argumen fungsi `add` tidak sepadan pada argumen 2: dijangka I64, diterima STR / Error: Function `add` argument 2 type mismatch: expected I64, got STR
 "#,
     },
     Case {
@@ -109,7 +109,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:3:5-3:13
-Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima String / Error: Assignment type mismatch: expected I64, got String
+Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima STR / Error: Assignment type mismatch: expected I64, got STR
 "#,
     },
     Case {
@@ -135,7 +135,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:26
-Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima String / Error: Binding type mismatch: expected I64, got String
+Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima STR / Error: Binding type mismatch: expected I64, got STR
 "#,
     },
     Case {
@@ -325,7 +325,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:16
-Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima String / Error: Return type mismatch: expected I64, got String
+Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima STR / Error: Return type mismatch: expected I64, got STR
 "#,
     },
     Case {

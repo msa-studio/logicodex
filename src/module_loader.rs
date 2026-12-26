@@ -62,14 +62,20 @@ pub struct ModuleGraph {
 pub enum LoadError {
     /// A source file could not be read. Carries the path tried and the reason.
     Read(PathBuf, String),
-    /// A source file failed to lex or parse. Carries the path and the message.
+    /// A source file failed to lex or parse. Carries the path and what the
+    /// injected parse function returned.
     Parse(PathBuf, String),
     /// An `import` named a module whose file does not exist. Carries the dotted
     /// module name and the exact filesystem path that was searched.
-    ModuleNotFound { module: String, searched: PathBuf },
+    /// `import` is the statement that named the module.
+    ModuleNotFound {
+        module: String,
+        searched: PathBuf,
+        import: Box<Stmt>,
+    },
     /// An import cycle was detected. Carries the cycle as a chain of module
-    /// names, e.g. ["a", "b", "a"].
-    Cycle(Vec<String>),
+    /// names, e.g. ["a", "b", "a"], and the `import` that closes it.
+    Cycle(Vec<String>, Box<Stmt>),
 }
 
 impl std::fmt::Display for LoadError {
@@ -77,12 +83,14 @@ impl std::fmt::Display for LoadError {
         match self {
             LoadError::Read(p, e) => write!(f, "failed to read module {}: {e}", p.display()),
             LoadError::Parse(p, e) => write!(f, "failed to parse module {}: {e}", p.display()),
-            LoadError::ModuleNotFound { module, searched } => write!(
+            LoadError::ModuleNotFound {
+                module, searched, ..
+            } => write!(
                 f,
                 "module `{module}` not found (searched {})",
                 searched.display()
             ),
-            LoadError::Cycle(chain) => {
+            LoadError::Cycle(chain, _) => {
                 write!(f, "import cycle detected: {}", chain.join(" -> "))
             }
         }
@@ -241,6 +249,8 @@ pub fn load_graph(root_file: &Path, parse: &ParseFn<'_>) -> Result<ModuleGraph, 
     // For a non-root module, its file path is resolve_module_path(base_dir, name).
     fn visit(
         module_name: &str,
+        // The `import` that named this module; `None` for the root.
+        import: Option<&Stmt>,
         file_path: &Path,
         base_dir: &Path,
         parse: &ParseFn<'_>,
@@ -252,11 +262,11 @@ pub fn load_graph(root_file: &Path, parse: &ParseFn<'_>) -> Result<ModuleGraph, 
         if done.contains(module_name) {
             return Ok(());
         }
-        if on_stack.contains(module_name) {
+        if let Some(import) = import.filter(|_| on_stack.contains(module_name)) {
             // Cycle: build the chain from where module_name first appears.
             let mut chain: Vec<String> = stack.clone();
             chain.push(module_name.to_string());
-            return Err(LoadError::Cycle(chain));
+            return Err(LoadError::Cycle(chain, Box::new(import.clone())));
         }
         on_stack.insert(module_name.to_string());
         stack.push(module_name.to_string());
@@ -267,16 +277,22 @@ pub fn load_graph(root_file: &Path, parse: &ParseFn<'_>) -> Result<ModuleGraph, 
             parse(&source, file_path).map_err(|e| LoadError::Parse(file_path.to_path_buf(), e))?;
 
         // Recurse into imports first, so dependencies are emitted before us.
-        for imported in imports_of(&program) {
+        let uses = program.statements.iter().filter_map(|stmt| match stmt {
+            Stmt::Use { module, .. } => Some((module.clone(), stmt)),
+            _ => None,
+        });
+        for (imported, statement) in uses {
             let imported_path = resolve_module_path(base_dir, &imported);
             if !imported_path.exists() {
                 return Err(LoadError::ModuleNotFound {
                     module: imported,
                     searched: imported_path,
+                    import: Box::new(statement.clone()),
                 });
             }
             visit(
                 &imported,
+                Some(statement),
                 &imported_path,
                 base_dir,
                 parse,
@@ -301,6 +317,7 @@ pub fn load_graph(root_file: &Path, parse: &ParseFn<'_>) -> Result<ModuleGraph, 
     let mut stack: Vec<String> = Vec::new();
     visit(
         "",
+        None,
         root_file,
         &base_dir,
         parse,
@@ -477,7 +494,9 @@ mod tests {
         let parse = stub_parser(table);
         let err = load_graph(&root, &parse).unwrap_err();
         match err {
-            LoadError::ModuleNotFound { module, searched } => {
+            LoadError::ModuleNotFound {
+                module, searched, ..
+            } => {
                 assert_eq!(module, "ghost");
                 assert_eq!(searched, dir.path().join("ghost.ldx"));
             }
@@ -514,7 +533,7 @@ mod tests {
         let parse = stub_parser(table);
         let err = load_graph(&root, &parse).unwrap_err();
         assert!(
-            matches!(err, LoadError::Cycle(_)),
+            matches!(err, LoadError::Cycle(..)),
             "expected cycle, got {err:?}"
         );
     }
