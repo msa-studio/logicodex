@@ -1867,7 +1867,7 @@
       "en": "text"
     },
     "expected_program_terminator": {
-      "en": "program terminator TAMAT or }"
+      "en": "program terminator 'end' or }"
     },
     "expected_end_of_file": {
       "en": "end of file"
@@ -1891,7 +1891,7 @@
       "en": "struct name"
     },
     "expected_block_start": {
-      "en": "block start MULA or {"
+      "en": "block start 'begin' or {"
     },
     "expected_field_name": {
       "en": "field name"
@@ -1903,7 +1903,7 @@
       "en": "; after field declaration"
     },
     "expected_block_end": {
-      "en": "block end TAMAT or }"
+      "en": "block end 'end' or }"
     },
     "expected_enum_name": {
       "en": "enum name"
@@ -2023,13 +2023,13 @@
       "en": "')' after channel capacity"
     },
     "expected_actor_name_after_spawn": {
-      "en": "Kotak name after 'lahirkan'"
+      "en": "Actor name after 'spawn'"
     },
     "expected_lparen_after_actor_name": {
-      "en": "'(' after Kotak name"
+      "en": "'(' after Actor name"
     },
     "expected_rparen_after_spawn_arguments": {
-      "en": "')' after lahirkan args"
+      "en": "')' after spawn arguments"
     },
     "expected_lparen_after_ok": {
       "en": "'(' after 'Ok'"
@@ -2077,16 +2077,16 @@
       "en": "')' after send value"
     },
     "expected_rparen_after_recv": {
-      "en": "')' after recv'"
+      "en": "')' after 'recv'"
     },
     "expected_rparen_after_try_send_value": {
       "en": "')' after try_send value"
     },
     "expected_rparen_after_try_recv": {
-      "en": "')' after try_recv'"
+      "en": "')' after 'try_recv'"
     },
     "expected_rparen_after_timeout_recv": {
-      "en": "')' after timeout_recv'"
+      "en": "')' after 'timeout_recv'"
     },
     "expected_rparen_after_method_arguments": {
       "en": "')' after method args"
@@ -2251,16 +2251,16 @@
       "en": "'>' after Option type"
     },
     "expected_less_after_channel": {
-      "en": "'<' after 'Pintu'"
+      "en": "'<' after 'Channel'"
     },
     "expected_sender_name": {
-      "en": "sender Kotak name"
+      "en": "sender Actor name"
     },
     "expected_comma_after_sender": {
       "en": "',' after sender"
     },
     "expected_receiver_name": {
-      "en": "receiver Kotak name"
+      "en": "receiver Actor name"
     },
     "expected_comma_after_receiver": {
       "en": "',' after receiver"

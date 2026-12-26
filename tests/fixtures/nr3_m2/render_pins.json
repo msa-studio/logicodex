@@ -51,7 +51,7 @@
       "fields": {
         "name": "<name>"
       },
-      "ms": "Ralat: penangkapan saluran rentas-pelakon belum disokong. Saluran '<name>' tidak wujud dalam skop ini (mungkin diisytihar di luar pelakon). Guna saluran skop-sama sahaja, atau tunggu B.1b (actor capture).",
+      "ms": "Ralat: penangkapan saluran rentas-aktor belum disokong. Saluran '<name>' tidak wujud dalam skop ini (mungkin diisytihar di luar aktor). Guna saluran skop-sama sahaja, atau tunggu B.1b (actor capture).",
       "en": "Cross-actor channel capture is not implemented yet. Channel '<name>' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture)."
     },
     {
@@ -108,7 +108,7 @@
       "fields": {
         "actor_name": "<actor_name>"
       },
-      "ms": "Ralat: Actor `<actor_name>` tidak ditakrifkan",
+      "ms": "Ralat: Aktor <actor_name> tidak ditakrifkan",
       "en": "Error: Actor `<actor_name>` is not defined"
     },
     {
