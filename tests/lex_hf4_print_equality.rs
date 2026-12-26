@@ -17,13 +17,11 @@ use logicodex::types::TypeRegistry;
 const PRINT_KEY: &str = "semantic_gate.print_type_unsupported";
 const EQUALITY_KEY: &str = "semantic_gate.equality_type_unsupported";
 
-// `{type}` is the gate's existing `type_label` spelling. Generic enums, and
-// `Option`/`Result` on that layout, are lowered to structs.
-const STRUCT: &str = "Struct(StructLayoutId(0))";
-const ARRAY: &str = "Array { element: TypeId(4), len: 2 }";
-const F32: &str = "Primitive(F32)";
-const F64: &str = "Primitive(F64)";
-const UNIT: &str = "Primitive(Unit)";
+// `{type}` is the source spelling of the type.
+const ARRAY: &str = "[I64; 2]";
+const F32: &str = "F32";
+const F64: &str = "F64";
+const UNIT: &str = "Unit";
 
 const P: &str = "struct P begin x: I64; end\n";
 const M: &str = "enum M<T> begin J(T); N; end\n";
@@ -124,7 +122,7 @@ fn assert_equality_rejected(prelude: &str, declaration: &str, name: &str, ty: &s
 
 #[test]
 fn print_struct_is_rejected() {
-    assert_print_rejected(P, "let p: P = P(1);", "p", STRUCT);
+    assert_print_rejected(P, "let p: P = P(1);", "p", "P");
 }
 
 #[test]
@@ -134,17 +132,27 @@ fn print_fixed_array_is_rejected() {
 
 #[test]
 fn print_generic_enum_is_rejected() {
-    assert_print_rejected(M, "let m: M<I64> = M::J(1);", "m", STRUCT);
+    assert_print_rejected(M, "let m: M<I64> = M::J(1);", "m", "M<I64>");
 }
 
 #[test]
 fn print_generic_layout_option_is_rejected() {
-    assert_print_rejected("", "let o: Option<U64> = Option::Some(1u64);", "o", STRUCT);
+    assert_print_rejected(
+        "",
+        "let o: Option<U64> = Option::Some(1u64);",
+        "o",
+        "Option<U64>",
+    );
 }
 
 #[test]
 fn print_generic_layout_result_is_rejected() {
-    assert_print_rejected("", "let r: Result<U64, I64> = Ok(1u64);", "r", STRUCT);
+    assert_print_rejected(
+        "",
+        "let r: Result<U64, I64> = Ok(1u64);",
+        "r",
+        "Result<U64, I64>",
+    );
 }
 
 #[test]
@@ -176,7 +184,7 @@ fn print_inside_a_generic_function_is_rejected_per_instance() {
 
 #[test]
 fn struct_equality_is_rejected() {
-    assert_equality_rejected(P, "let p: P = P(1);", "p", STRUCT);
+    assert_equality_rejected(P, "let p: P = P(1);", "p", "P");
 }
 
 #[test]
@@ -186,17 +194,27 @@ fn array_equality_is_rejected() {
 
 #[test]
 fn generic_enum_equality_is_rejected() {
-    assert_equality_rejected(M, "let m: M<I64> = M::J(1);", "m", STRUCT);
+    assert_equality_rejected(M, "let m: M<I64> = M::J(1);", "m", "M<I64>");
 }
 
 #[test]
 fn generic_layout_option_equality_is_rejected() {
-    assert_equality_rejected("", "let o: Option<U64> = Option::Some(1u64);", "o", STRUCT);
+    assert_equality_rejected(
+        "",
+        "let o: Option<U64> = Option::Some(1u64);",
+        "o",
+        "Option<U64>",
+    );
 }
 
 #[test]
 fn generic_layout_result_equality_is_rejected() {
-    assert_equality_rejected("", "let r: Result<U64, I64> = Ok(1u64);", "r", STRUCT);
+    assert_equality_rejected(
+        "",
+        "let r: Result<U64, I64> = Ok(1u64);",
+        "r",
+        "Result<U64, I64>",
+    );
 }
 
 #[test]
@@ -252,17 +270,17 @@ fn equality_diagnostic_is_bilingual() {
     let d = assert_rejected(
         &source,
         EQUALITY_KEY,
-        &[("operator", "=="), ("type", STRUCT)],
+        &[("operator", "=="), ("type", "P")],
         "let same",
         "p == p",
     );
     assert_eq!(
         d.message_en(),
-        format!("Error: `==` does not support type {STRUCT} yet; compare the fields or elements instead")
+        format!("Error: `==` does not support type P yet; compare the fields or elements instead")
     );
     assert_eq!(
         d.message_ms(),
-        format!("Ralat: `==` belum menyokong jenis {STRUCT}; bandingkan medan atau elemennya")
+        format!("Ralat: `==` belum menyokong jenis P; bandingkan medan atau elemennya")
     );
 }
 

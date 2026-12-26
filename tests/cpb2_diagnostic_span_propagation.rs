@@ -137,9 +137,9 @@ fn existing_boundary_diagnostics_keep_code_and_messages() {
     assert!(break_output.contains("code: UnsafeBoundaryViolation"));
 }
 
-const LET_MISMATCH: &str = "Ralat: Jenis ikatan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Binding type mismatch: expected Primitive(I64), got Primitive(Bool)";
-const ASSIGN_MISMATCH: &str = "Ralat: Jenis tugasan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Assignment type mismatch: expected Primitive(I64), got Primitive(Bool)";
-const RETURN_MISMATCH: &str = "Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)";
+const LET_MISMATCH: &str = "Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool / Error: Binding type mismatch: expected I64, got Bool";
+const ASSIGN_MISMATCH: &str = "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool / Error: Assignment type mismatch: expected I64, got Bool";
+const RETURN_MISMATCH: &str = "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool / Error: Return type mismatch: expected I64, got Bool";
 
 #[test]
 fn let_mismatch_reports_let_statement_span() {
@@ -192,7 +192,7 @@ fn missing_return_reports_function_declaration_span() {
     assert_record(
         &rendered,
         "TypeMismatch",
-        "Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin / Error: Function returning Primitive(I64) must have a guaranteed return path",
+        "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin / Error: Function returning I64 must have a guaranteed return path",
         "span: file 0:1:1-1:28",
     );
 }

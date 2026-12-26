@@ -441,19 +441,31 @@ fn recover_hir_lowering_spans(source: &str, diagnostics: &mut [span::Diagnostic]
     }
 }
 
+/// Show generated module names as `module.item`. Display only: run it after
+/// span recovery, which matches the names as lowering wrote them.
+fn use_source_names(diagnostics: &mut [span::Diagnostic], names: &hir::SourceNames) {
+    for diagnostic in diagnostics {
+        diagnostic.map_fields(|value| names.show(value));
+    }
+}
+
 fn semantic_diagnostics_error(
-    diagnostics: Vec<span::Diagnostic>,
+    mut diagnostics: Vec<span::Diagnostic>,
+    names: &hir::SourceNames,
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
+    use_source_names(&mut diagnostics, names);
     rendered_diagnostics(format_diagnostics(&diagnostics, language))
 }
 
 fn hir_lowering_error(
     source: &str,
     mut diagnostics: Vec<span::Diagnostic>,
+    names: &hir::SourceNames,
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
     recover_hir_lowering_spans(source, &mut diagnostics);
+    use_source_names(&mut diagnostics, names);
     // The English frame text is unchanged; the catalog adds the Malay half
     // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
     anyhow::Error::new(
@@ -488,7 +500,10 @@ fn lower_with_modules(
     if module_loader::imports_of(&root_program).is_empty() {
         return lowering
             .lower_program_with_tests(root_program, selection)
-            .map_err(|diags| hir_lowering_error(root_source, diags, language));
+            .map_err(|diags| {
+                let names = lowering.symbols.source_names();
+                hir_lowering_error(root_source, diags, &names, language)
+            });
     }
 
     // Multi-module path. Parsing is injected into the loader as a closure so the
@@ -513,7 +528,10 @@ fn lower_with_modules(
             hir::GraphLoweringError::Diagnostics {
                 module,
                 diagnostics,
-            } if module.is_empty() => hir_lowering_error(root_source, diagnostics, language),
+            } if module.is_empty() => {
+                let names = lowering.symbols.source_names();
+                hir_lowering_error(root_source, diagnostics, &names, language)
+            }
             hir::GraphLoweringError::Diagnostics { diagnostics, .. } => {
                 imported_dump_error(&diagnostics, language)
             }
@@ -689,9 +707,10 @@ fn compile_pipeline(
         }
     }
     let io_gate = io_gate_for(file, target, grant)?;
+    let names = symbols.source_names();
     let validated = semantic_gate::SemanticContext::new(types, symbols, callables, policy, io_gate)
         .check_lowered_module_for_codegen(lowered)
-        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, language))?;
+        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, &names, language))?;
 
     // F-ENTRY-001 (A28-2 §5, A25-4 finding): now that the unit is proven
     // otherwise semantically valid, a native build without `--object-only`
@@ -1019,11 +1038,12 @@ pub fn validate_file(
         }
     }
     let io_gate = io_gate_for(file, target, grant)?;
+    let names = symbols.source_names();
     let mut semantic =
         semantic_gate::SemanticContext::new(types, symbols, callables.clone(), policy, io_gate);
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, language))?;
+        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, &names, language))?;
     Ok(lowered)
 }
 

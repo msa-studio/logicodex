@@ -787,13 +787,12 @@ fn imported_variant_does_not_match_a_root_enum_annotation() {
         "main.ldx",
         "import a;\nenum Color begin\n    Red;\nend\nlet col: Color = a.Color::Red;\n",
     );
-    // The generated name is an existing message's; listed for DF-7.
-    p.rejects_at(
+    p.fails_at(
         &root,
-        DiagnosticCode::EnumTypeMismatch,
-        "Error: Enum variant `__ldx_mod_a__Color::Red` does not match expected enum `Color` in binding",
-        "Ralat: Varian enum `__ldx_mod_a__Color::Red` tidak sepadan dengan enum dijangka `Color` dalam binding",
-        (5, 1),
+        "EnumTypeMismatch",
+        "Error: Enum variant `a.Color::Red` does not match expected enum `Color` in binding",
+        "Ralat: Varian enum `a.Color::Red` tidak sepadan dengan enum dijangka `Color` dalam binding",
+        "5:1-5:31",
     );
 }
 
@@ -825,8 +824,8 @@ fn struct_constructor_error_in_a_condition_has_the_condition_position() {
     p.fails_at(
         &root,
         "TypeMismatch",
-        "Error: Function `__ldx_mod_a__P` argument 1 type mismatch: expected Primitive(I64), got Primitive(Bool)",
-        "Ralat: Jenis argumen fungsi `__ldx_mod_a__P` tidak sepadan pada argumen 1: dijangka Primitive(I64), diterima Primitive(Bool)",
+        "Error: Function `a.P` argument 1 type mismatch: expected I64, got Bool",
+        "Ralat: Jenis argumen fungsi `a.P` tidak sepadan pada argumen 1: dijangka I64, diterima Bool",
         "3:4-3:20",
     );
 }
@@ -1057,9 +1056,8 @@ fn non_exhaustive_enum_return_stays_rejected_in_module_and_root() {
     end
 end
 ";
-    let en = "Error: Function returning Primitive(I64) must have a guaranteed return path";
-    let ms =
-        "Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin";
+    let en = "Error: Function returning I64 must have a guaranteed return path";
+    let ms = "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin";
     let color = "public enum Col begin
     Red;
     Green;

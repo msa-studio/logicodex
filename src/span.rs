@@ -107,6 +107,14 @@ impl Diagnostic {
         }
     }
 
+    /// Rewrite every field value of the diagnostic and its notes, for display.
+    pub(crate) fn map_fields(&mut self, show: impl Fn(&str) -> String) {
+        let notes = self.notes.iter_mut().flat_map(|note| &mut note.fields);
+        for (_, value) in self.fields.iter_mut().chain(notes) {
+            *value = show(value);
+        }
+    }
+
     pub fn with_note(mut self, note: DiagnosticNote) -> Self {
         self.notes.push(note);
         self

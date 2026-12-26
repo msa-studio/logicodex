@@ -111,7 +111,7 @@ fn send_of_non_i64_values_is_rejected() {
         (
             "I32",
             "7",
-            "Implicit integer conversion is not allowed: expected Primitive(I64)",
+            "Implicit integer conversion is not allowed: expected I64",
         ),
         ("F64", "1.5", "Binding type mismatch: expected"),
         ("Bool", "true", "Binding type mismatch: expected"),

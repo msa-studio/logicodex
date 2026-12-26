@@ -66,7 +66,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:6:19-6:24
-Ralat: Jenis argumen fungsi `add` tidak sepadan pada argumen 2: dijangka Primitive(I64), diterima Primitive(String) / Error: Function `add` argument 2 type mismatch: expected Primitive(I64), got Primitive(String)
+Ralat: Jenis argumen fungsi `add` tidak sepadan pada argumen 2: dijangka I64, diterima String / Error: Function `add` argument 2 type mismatch: expected I64, got String
 "#,
     },
     Case {
@@ -95,7 +95,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:27-2:31
-Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen 2: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Array literal element 2 type mismatch: expected Primitive(I64), got Primitive(Bool)
+Ralat: Jenis elemen literal tatasusunan tidak sepadan pada elemen 2: dijangka I64, diterima Bool / Error: Array literal element 2 type mismatch: expected I64, got Bool
 "#,
     },
     Case {
@@ -109,7 +109,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:3:5-3:13
-Ralat: Jenis tugasan tidak sepadan: dijangka Primitive(I64), diterima Primitive(String) / Error: Assignment type mismatch: expected Primitive(I64), got Primitive(String)
+Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima String / Error: Assignment type mismatch: expected I64, got String
 "#,
     },
     Case {
@@ -135,7 +135,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:26
-Ralat: Jenis ikatan tidak sepadan: dijangka Primitive(I64), diterima Primitive(String) / Error: Binding type mismatch: expected Primitive(I64), got Primitive(String)
+Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima String / Error: Binding type mismatch: expected I64, got String
 "#,
     },
     Case {
@@ -147,10 +147,10 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:21
-Ralat: Jenis operand operator binari tidak sah: dijangka integer, diterima Primitive(I64) dan Primitive(Bool) / Error: Invalid binary operator operand types: expected integer, got Primitive(I64) and Primitive(Bool)
+Ralat: Jenis operand operator binari tidak sah: dijangka integer, diterima I64 dan Bool / Error: Invalid binary operator operand types: expected integer, got I64 and Bool
 code: TypeMismatch
 span: file 0:2:5-2:21
-Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)
+Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool / Error: Return type mismatch: expected I64, got Bool
 "#,
     },
     Case {
@@ -178,7 +178,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:8-2:9
-Ralat: Jenis syarat if tidak sepadan: dijangka Bool, diterima Primitive(I64) / Error: if condition type mismatch: expected Bool, got Primitive(I64)
+Ralat: Jenis syarat if tidak sepadan: dijangka Bool, diterima I64 / Error: if condition type mismatch: expected Bool, got I64
 "#,
     },
     Case {
@@ -240,7 +240,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:6:5-6:16
-Ralat: Medan struct `y` tidak ditemui pada Struct(StructLayoutId(4)) / Error: Struct field `y` was not found on Struct(StructLayoutId(4))
+Ralat: Medan struct `y` tidak ditemui pada P / Error: Struct field `y` was not found on P
 code: TypeMismatch
 span: file 0:6:5-6:16
 Ralat: Jenis pulangan tidak diketahui / Error: Return type is unknown
@@ -256,7 +256,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:3:5-3:16
-Ralat: Asas akses medan mesti struct, diterima Primitive(I64) / Error: Field access base must be a struct, got Primitive(I64)
+Ralat: Asas akses medan mesti struct, diterima I64 / Error: Field access base must be a struct, got I64
 code: TypeMismatch
 span: file 0:3:5-3:16
 Ralat: Jenis pulangan tidak diketahui / Error: Return type is unknown
@@ -272,7 +272,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:3:5-3:20
-Ralat: Indeks tatasusunan mesti integer, diterima Primitive(Bool) / Error: Array index must be an integer, got Primitive(Bool)
+Ralat: Indeks tatasusunan mesti integer, diterima Bool / Error: Array index must be an integer, got Bool
 "#,
     },
     Case {
@@ -297,7 +297,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:1:1-1:28
-Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin / Error: Function returning Primitive(I64) must have a guaranteed return path
+Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin / Error: Function returning I64 must have a guaranteed return path
 "#,
     },
     Case {
@@ -325,7 +325,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:16
-Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(String) / Error: Return type mismatch: expected Primitive(I64), got Primitive(String)
+Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima String / Error: Return type mismatch: expected I64, got String
 "#,
     },
     Case {
@@ -338,7 +338,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:3:5-3:17
-Ralat: Asas indeks mesti tatasusunan tetap, diterima Primitive(I64) / Error: Index base must be a fixed array, got Primitive(I64)
+Ralat: Asas indeks mesti tatasusunan tetap, diterima I64 / Error: Index base must be a fixed array, got I64
 "#,
     },
     Case {
@@ -389,7 +389,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:21-2:22
-Ralat: Argumen 1 bagi `text_len` mestilah teks bermilik STR[N], diterima Primitive(I64) / Error: Argument 1 of `text_len` must be owned text STR[N], got Primitive(I64)
+Ralat: Argumen 1 bagi `text_len` mestilah teks bermilik STR[N], diterima I64 / Error: Argument 1 of `text_len` must be owned text STR[N], got I64
 "#,
     },
     Case {
@@ -404,7 +404,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:14
-Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis Primitive(I64) / Error: Unit function cannot return a value of type Primitive(I64)
+Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis I64 / Error: Unit function cannot return a value of type I64
 "#,
     },
     Case {
@@ -416,10 +416,10 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:2:5-2:18
-Ralat: Jenis operand operator unari tidak sah: dijangka numerik, diterima Primitive(Bool) / Error: Invalid unary operator operand type: expected numeric, got Primitive(Bool)
+Ralat: Jenis operand operator unari tidak sah: dijangka numerik, diterima Bool / Error: Invalid unary operator operand type: expected numeric, got Bool
 code: TypeMismatch
 span: file 0:2:5-2:18
-Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)
+Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool / Error: Return type mismatch: expected I64, got Bool
 "#,
     },
     Case {
@@ -434,7 +434,7 @@ end
         stdout: r#""#,
         stderr: r#"code: TypeMismatch
 span: file 0:0:0-0:0
-Ralat: Jenis syarat while tidak sepadan: dijangka Bool, diterima Primitive(I64) / Error: while condition type mismatch: expected Bool, got Primitive(I64)
+Ralat: Jenis syarat while tidak sepadan: dijangka Bool, diterima I64 / Error: while condition type mismatch: expected Bool, got I64
 "#,
     },
 ];
