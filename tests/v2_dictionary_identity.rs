@@ -429,28 +429,38 @@ fn frozen_legacy_aliases() -> Vec<(String, TokenKind)> {
 }
 
 #[test]
-fn compatibility_aliases_match_frozen_legacy_inventory() {
+fn dictionary_matches_frozen_legacy_inventory_independent_of_storage_section() {
     let frozen = frozen_legacy_aliases();
+    let mut expected_by_spelling = HashMap::new();
+    for (spelling, kind) in &frozen {
+        expected_by_spelling
+            .entry(spelling.clone())
+            .or_insert(*kind);
+    }
     let raw = fs::read_to_string(repo_root().join("dict/core_map.json")).expect("read dictionary");
     let json: serde_json::Value = serde_json::from_str(&raw).expect("parse dictionary");
+    assert!(json.get("compatibility_aliases").is_none());
     let mut actual = Vec::new();
-    for (identity, aliases) in json["compatibility_aliases"]
-        .as_object()
-        .expect("compatibility_aliases object")
-    {
-        let kind = TokenKind::try_from(identity.as_str()).expect("known compatibility identity");
-        for alias in aliases.as_array().expect("compatibility alias list") {
+    for (identity, entry) in json["tokens"].as_object().expect("tokens object") {
+        let kind = TokenKind::try_from(identity.as_str()).expect("known token identity");
+        for spelling in std::iter::once(&entry["expert"])
+            .chain(std::iter::once(&entry["primary_ms"]))
+            .chain(entry["aliases"].as_array().expect("token aliases"))
+        {
             actual.push((
-                alias
+                spelling
                     .as_str()
-                    .expect("string compatibility alias")
+                    .expect("string token spelling")
                     .to_string(),
                 kind,
             ));
         }
     }
     actual.sort_by_key(|(spelling, kind)| (spelling.clone(), format!("{kind:?}")));
-    let mut expected = frozen.clone();
+    actual.dedup();
+    actual.retain(|(spelling, _)| expected_by_spelling.contains_key(spelling));
+    actual.sort_by_key(|(spelling, kind)| (spelling.clone(), format!("{kind:?}")));
+    let mut expected: Vec<_> = expected_by_spelling.into_iter().collect();
     expected.sort_by_key(|(spelling, kind)| (spelling.clone(), format!("{kind:?}")));
     assert_eq!(
         actual, expected,
@@ -515,7 +525,7 @@ fn ldx_files(root: &Path, out: &mut Vec<PathBuf>) {
 }
 
 #[test]
-fn compatibility_aliases_are_dictionary_complete() {
+fn frozen_dictionary_inventory_is_lexically_complete() {
     let mut frozen = HashMap::new();
     for (spelling, kind) in frozen_legacy_aliases() {
         frozen.entry(spelling).or_insert(kind);
@@ -535,10 +545,8 @@ fn compatibility_aliases_are_dictionary_complete() {
 #[test]
 fn repository_ldx_token_stream_is_identical_for_embedded_and_file_dictionary() {
     let embedded = Lexicon::embedded().expect("embedded dictionary");
-    let mut frozen = HashMap::new();
-    for (spelling, kind) in frozen_legacy_aliases() {
-        frozen.entry(spelling).or_insert(kind);
-    }
+    let shipped =
+        Lexicon::from_path(&repo_root().join("dict/core_map.json")).expect("shipped dictionary");
     let mut files = Vec::new();
     ldx_files(&repo_root(), &mut files);
     files.sort();
@@ -548,37 +556,70 @@ fn repository_ldx_token_stream_is_identical_for_embedded_and_file_dictionary() {
     );
     for path in files {
         let source = fs::read_to_string(&path).expect("read corpus source");
-        let Ok(tokens) = Lexer::new(&source, &embedded).tokenize() else {
-            continue;
-        };
-        for token in tokens {
-            if token.kind == TokenKind::StringLiteral {
-                continue;
+        let embedded_tokens = Lexer::new(&source, &embedded).tokenize();
+        let shipped_tokens = Lexer::new(&source, &shipped).tokenize();
+        match (embedded_tokens, shipped_tokens) {
+            (Ok(left), Ok(right)) => {
+                assert_eq!(left, right, "token stream changed for {}", path.display())
             }
-            if let Some(expected_kind) = frozen.get(&token.lexeme) {
-                assert_eq!(
-                    token.kind,
-                    *expected_kind,
-                    "legacy token mapping changed for {}: {:?}",
-                    path.display(),
-                    token
-                );
-            }
+            (Err(left), Err(right)) => assert_eq!(
+                left.to_string(),
+                right.to_string(),
+                "lex error changed for {}",
+                path.display()
+            ),
+            (left, right) => panic!(
+                "dictionary changed lexing for {}: {left:?} vs {right:?}",
+                path.display()
+            ),
         }
     }
 }
 
 #[test]
-fn overlay_keyword_cannot_collide_with_embedded_identifier_alias() {
+fn overlay_keyword_replaces_embedded_identifier_alias() {
     let dir = scratch_dir("reverse_collision");
     let dict = dir.join("collision.json");
     fs::write(
         &dict,
-        r#"{"schema_version":"2","tokens":{"START":{"expert":"teks_panjang","primary_ms":"teks_panjang","aliases":[]}}}"#,
+        r#"{"schema_version":"2","tokens":{"PRINT":{"expert":"teks_panjang","primary_ms":"teks_panjang","aliases":[]}}}"#,
     )
-    .expect("write collision dictionary");
-    let err = Lexicon::from_path(&dict).expect_err("keyword/identifier collision must fail");
-    assert!(err.to_string().contains("teks_panjang"), "{err}");
+    .expect("write keyword overlay");
+    let lexicon = Lexicon::from_path(&dict).expect("keyword overlay loads");
+    let tokens = Lexer::new("teks_panjang", &lexicon)
+        .tokenize()
+        .expect("keyword overlay lexes");
+    assert_eq!(tokens[0].kind, TokenKind::Print);
+}
+
+#[test]
+fn overlay_identifier_replaces_embedded_keyword() {
+    let dir = scratch_dir("forward_collision");
+    let dict = dir.join("collision.json");
+    fs::write(
+        &dict,
+        r#"{"schema_version":"2","tokens":{},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"UJI","aliases":[]}}}"#,
+    )
+    .expect("write identifier overlay");
+    let lexicon = Lexicon::from_path(&dict).expect("identifier overlay loads");
+    let tokens = Lexer::new("UJI", &lexicon)
+        .tokenize()
+        .expect("identifier overlay lexes");
+    assert_eq!(tokens[0].kind, TokenKind::Identifier);
+    assert_eq!(tokens[0].lexeme, "text_len");
+}
+
+#[test]
+fn collision_inside_user_dictionary_remains_an_error() {
+    let dir = scratch_dir("own_file_collision");
+    let dict = dir.join("collision.json");
+    fs::write(
+        &dict,
+        r#"{"schema_version":"2","tokens":{"PRINT":{"expert":"COLLIDE","primary_ms":"COLLIDE","aliases":[]}},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"COLLIDE","aliases":[]}}}"#,
+    )
+    .expect("write colliding dictionary");
+    let err = Lexicon::from_path(&dict).expect_err("own-file collision must fail");
+    assert!(err.to_string().contains("COLLIDE"), "{err}");
 }
 
 #[test]
