@@ -118,3 +118,16 @@ fn english_and_malay_glossary_twins_match_in_root_and_imported_module() {
     assert_eq!(en.compile_and_run(&en_root), expected);
     assert_eq!(ms.compile_and_run(&ms_root), expected);
 }
+
+/// `result` is a name, and still the type before `<` and the path before `::`.
+#[test]
+fn lower_case_result_keeps_its_type_role() {
+    let project = Project::new("lower_result");
+    let module = "public function half(n: I64) -> result<I64, I64> begin\n    if n == 0 begin return result::Err(1); end\n    return result::Ok(n / 2);\nend\n";
+    project.write("ops.ldx", module);
+    let root = project.write(
+        "main.ldx",
+        "import ops;\nlet result: result<I64, I64> = ops.half(8);\nmatch result begin\n    ok(v) => begin print v; end,\n    err(e) => begin print e; end\nend\n",
+    );
+    assert_eq!(project.compile_and_run(&root), "4\n");
+}

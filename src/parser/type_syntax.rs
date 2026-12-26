@@ -164,7 +164,7 @@ impl Parser {
             return Ok(length);
         }
         // Ketuk 1: Core Memory Model — Buffer syntax: Buffer<T> or Buffer<T, N>
-        if self.matches(TokenKind::Buffer) {
+        if self.matches_type_word(TokenKind::Buffer, "buffer") {
             self.consume(TokenKind::Less, "'<' after 'Buffer'")?;
             let element = self.parse_type()?;
             // Optional capacity: Buffer<f32, 1024>
@@ -180,7 +180,7 @@ impl Parser {
             });
         }
         // Ketuk 2: Result type syntax: Result<T, E>
-        if self.matches(TokenKind::Result) {
+        if self.matches_type_word(TokenKind::Result, "result") {
             self.consume(TokenKind::Less, "'<' after 'Result'")?;
             let ok = self.parse_type()?;
             self.consume(TokenKind::Comma, "',' between Ok and Err types")?;

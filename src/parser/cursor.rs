@@ -141,10 +141,24 @@ impl Parser {
         self.peek().kind == kind
     }
 
+    /// A built-in type name before `<`. Its lower-case spelling is an ordinary
+    /// name everywhere else, so it counts only in a type with arguments.
+    pub(super) fn matches_type_word(&mut self, kind: TokenKind, lower: &str) -> bool {
+        let named = self.check(TokenKind::Identifier)
+            && self.peek().lexeme == lower
+            && self.tokens.get(self.current + 1).map(|t| t.kind) == Some(TokenKind::Less);
+        if named || self.check(kind) {
+            self.advance();
+            return true;
+        }
+        false
+    }
+
     /// `Result::Ok` and `Result::Err` are the bare forms: skip the `Result::` prefix.
     pub(super) fn skip_result_path(&mut self) {
         let kind = |i: usize| self.tokens.get(self.current + i).map(|t| t.kind);
-        if kind(0) == Some(TokenKind::Result)
+        let named = self.check(TokenKind::Identifier) && self.peek().lexeme == "result";
+        if (kind(0) == Some(TokenKind::Result) || named)
             && kind(1) == Some(TokenKind::Colon)
             && kind(2) == Some(TokenKind::Colon)
             && matches!(kind(3), Some(TokenKind::Ok | TokenKind::Err))
