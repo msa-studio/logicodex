@@ -1,31 +1,6 @@
 {
   "schema_version": 1,
   "language": "ms",
-  "status": "DRAFT",
-  "pending": [
-    "cli.invalid_language_env",
-    "cli.module_read_failed",
-    "cli.module_parse_failed",
-    "cli.module_not_found",
-    "cli.import_cycle",
-    "cli.llvm_ir_written",
-    "cli.object_written",
-    "cli.wasm_linkable_written",
-    "cli.freestanding_object_written",
-    "cli.wasm_written",
-    "cli.wasm_triple",
-    "cli.wasm_usage",
-    "cli.executable_written",
-    "cli.security_plan_written",
-    "cli.freestanding_plan_written",
-    "cli.check_succeeded",
-    "cli.self_check_succeeded",
-    "cli.test_passed",
-    "cli.test_failed",
-    "cli.test_summary",
-    "cli.label_error",
-    "cli.label_caused_by",
-    "cli.label_note",
-    "cli.label_developer_detail"
-  ]
+  "status": "REVIEWED",
+  "pending": []
 }
