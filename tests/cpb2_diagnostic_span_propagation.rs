@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,6 +22,7 @@ fn check_fixture(source: &str) -> String {
     let source_path = root.join("main.ldx");
     std::fs::write(&source_path, source).expect("fixture");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -31,7 +35,7 @@ fn check_fixture(source: &str) -> String {
     let rendered = format!(
         "{}\n{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     let _ = std::fs::remove_dir_all(&root);
     rendered
@@ -41,14 +45,11 @@ fn assert_record(rendered: &str, code: &str, message: &str, span: &str) {
     assert_eq!(
         rendered
             .lines()
-            .filter(|line| line.starts_with("Error: code: "))
+            .filter(|line| line.starts_with("code: "))
             .count(),
         1
     );
-    assert!(
-        rendered.contains(&format!("Error: code: {code}")),
-        "{rendered}"
-    );
+    assert!(rendered.contains(&format!("code: {code}")), "{rendered}");
     assert!(rendered.contains(message), "{rendered}");
     assert!(rendered.contains(span), "{rendered}");
 }

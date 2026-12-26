@@ -1,5 +1,8 @@
 //! LEX-BC Stage 1 P0-2 `const` / `TETAP`, root-constant phase.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
@@ -29,7 +32,7 @@ fn run(source: &str, name: &str) -> (Option<i32>, String) {
     assert!(
         built.status.success(),
         "{name}: {source}\n{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let ran = Command::new(root.with_extension(""))
         .output()
@@ -47,7 +50,7 @@ fn same_as_literal(name: &str, with_const: &str, with_literal: &str) {
 
 fn stderr_of(files: &[(&str, &str)], name: &str) -> String {
     let output = compiler("check", &project(name, files));
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
     assert!(!output.status.success(), "{name} was accepted: {files:?}");
     for crash in ["Internal compiler error", "panicked"] {
         assert!(!stderr.contains(crash), "{name}: {stderr}");
@@ -291,7 +294,7 @@ fn qualified_array_length_constants_work_after_import() {
     assert!(
         built.status.success(),
         "{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let ran = Command::new(root.with_extension(""))
         .output()
@@ -314,7 +317,7 @@ fn qualified_array_lengths_keep_same_named_constants_separate() {
     assert!(
         built.status.success(),
         "{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let ran = Command::new(root.with_extension(""))
         .output()
@@ -378,7 +381,7 @@ fn non_integer_constants_accept_same_typed_literals_and_references_only() {
     assert!(
         output.status.success(),
         "{}",
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     for (name, bad) in [
         (
@@ -466,7 +469,7 @@ fn deep_dependency_chains_do_not_exhaust_the_stack() {
         output.status.success(),
         "{:?}\n{}",
         output.status,
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
 }
 
@@ -539,7 +542,7 @@ fn card3_unknown_array_lengths_report_one_name_error_in_each_module() {
         ],
     );
     let output = compiler("check", &root);
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
     assert!(
         !output.status.success(),
         "unknown_qualified_length was accepted"
@@ -580,7 +583,7 @@ fn card3_cross_module_constant_expression_is_a_length() {
     assert!(
         built.status.success(),
         "{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let ran = Command::new(root.with_extension(""))
         .output()
@@ -597,7 +600,7 @@ fn card3_array_length_message_carries_the_written_value_and_code() {
         )],
         "array_length_bool",
     );
-    assert!(stderr.contains("code: TypeMismatch"), "{stderr}");
+    assert!(stderr.contains("code: LDX-0129"), "{stderr}");
     assert!(
         stderr.contains("Array length `N = true` must be an integer"),
         "{stderr}"
@@ -617,7 +620,7 @@ fn card3_generic_array_named_forms_lower() {
     assert!(
         checked.status.success(),
         "{}",
-        String::from_utf8_lossy(&checked.stderr)
+        ldx::categories(&String::from_utf8_lossy(&checked.stderr))
     );
 }
 
@@ -629,7 +632,7 @@ fn constant_of_an_enum_type_still_compiles() {
     assert!(
         built.status.success(),
         "{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let ran = Command::new(root.with_extension(""))
         .output()
@@ -656,7 +659,7 @@ fn imported_module_enum_constant_still_compiles() {
     assert!(
         built.status.success(),
         "{}",
-        String::from_utf8_lossy(&built.stderr)
+        ldx::categories(&String::from_utf8_lossy(&built.stderr))
     );
     let ran = Command::new(root.with_extension(""))
         .output()
@@ -699,11 +702,7 @@ fn an_oversized_literal_length_is_reported_once_with_a_position() {
         )],
         "oversized_literal_length",
     );
-    assert_eq!(
-        stderr.matches("code: LiteralOutOfRange").count(),
-        1,
-        "{stderr}"
-    );
+    assert_eq!(stderr.matches("code: LDX-0129").count(), 1, "{stderr}");
     assert!(stderr.contains("span: file 0:1:"), "{stderr}");
 }
 

@@ -4,6 +4,28 @@ Panduan penyelesaian masalah untuk isu umum Logicodex.
 
 ---
 
+## Kod Ralat dan Bahasa Mesej {#bahasa}
+
+Setiap ralat mempunyai kod kekal dalam bentuk `LDX-0069`. Kod itu sama dalam semua bahasa, jadi gunakannya apabila mencari atau melaporkan sesuatu ralat.
+
+```
+code: LDX-0123
+span: file 0:2:5-2:14
+Error: Function 'f' was not found
+```
+
+Pengkompil mencetak bahasa Inggeris secara lalai. Untuk bahasa Melayu atau kedua-duanya:
+
+```bash
+logicodex check --lang ms program.ldx
+logicodex check --lang both program.ldx
+export LOGICODEX_LANG=ms   # lalai untuk semua arahan
+```
+
+`--lang` mengatasi `LOGICODEX_LANG`. Nilai selain `ms`, `en` atau `both` ialah ralat.
+
+---
+
 ## Ralat Kompilasi Umum {#kompilasi}
 
 ### Ralat: "Unknown symbol"

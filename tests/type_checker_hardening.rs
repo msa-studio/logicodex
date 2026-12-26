@@ -1,5 +1,8 @@
 //! P0 type checker hardening regression tests.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -61,13 +64,13 @@ fn check_fail(src: &str) -> String {
         !out.status.success(),
         "check unexpectedly succeeded\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
 
     format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     )
 }
 
@@ -89,7 +92,7 @@ fn check_ok(src: &str) {
         out.status.success(),
         "check failed\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
 }
 

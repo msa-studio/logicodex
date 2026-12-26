@@ -91,6 +91,14 @@ impl Profile {
     }
 }
 
+fn say(language: DiagnosticLanguage, key: &str, fields: &[(&str, String)]) {
+    println!("{}", language.text(key, fields));
+}
+
+fn shown(path: &Path) -> String {
+    path.display().to_string()
+}
+
 /// An error whose bilingual message comes from the NR-3 catalog.
 fn catalog_error(id: &str, fields: &[(&str, String)]) -> anyhow::Error {
     anyhow::Error::new(messages::CatalogError::new(id, fields))
@@ -224,46 +232,51 @@ pub fn compile(
         language,
     )?;
     if let Some(ir_path) = artifact.ir_path.as_ref() {
-        println!("LLVM IR written to {}", ir_path.display());
+        say(language, "cli.llvm_ir_written", &[("path", shown(ir_path))]);
     }
 
     if object_only {
-        println!("Object file written to {}", artifact.object_path.display());
+        say(
+            language,
+            "cli.object_written",
+            &[("path", shown(&artifact.object_path))],
+        );
         if secure {
-            write_security_attestation_plan(&output_path)?;
+            write_security_attestation_plan(&output_path, language)?;
         }
         if target.is_freestanding() {
-            write_freestanding_plan(&output_path)?;
+            write_freestanding_plan(&output_path, language)?;
         }
         if target.is_wasm() {
-            println!(
-                "WASM module written to {} (use wasm-ld to link with WASI libc)",
-                artifact.object_path.display()
+            say(
+                language,
+                "cli.wasm_linkable_written",
+                &[("path", shown(&artifact.object_path))],
             );
         }
         return Ok(());
     }
 
     if target.is_freestanding() {
-        println!(
-            "Freestanding object written to {}",
-            artifact.object_path.display()
+        say(
+            language,
+            "cli.freestanding_object_written",
+            &[("path", shown(&artifact.object_path))],
         );
-        write_freestanding_plan(&output_path)?;
+        write_freestanding_plan(&output_path, language)?;
         if secure {
-            write_security_attestation_plan(&output_path)?;
+            write_security_attestation_plan(&output_path, language)?;
         }
         return Ok(());
     }
 
     // WASM target — emit .wasm via LLVM wasm32-unknown-unknown backend
     if target.is_wasm() {
-        println!("WASM module written to {}", artifact.object_path.display());
-        println!("  Triple: {}", target.llvm_triple()); // wasm32-unknown-unknown
-        println!(
-            "  Use: wasm-ld --no-entry -o output.wasm {} --export-all",
-            artifact.object_path.display()
-        );
+        let path = [("path", shown(&artifact.object_path))];
+        say(language, "cli.wasm_written", &path);
+        let triple = [("triple", target.llvm_triple().to_string())]; // wasm32-unknown-unknown
+        say(language, "cli.wasm_triple", &triple);
+        say(language, "cli.wasm_usage", &path);
         return Ok(());
     }
 
@@ -300,10 +313,14 @@ pub fn compile(
     )?;
     // `logicodex test` reports per-test PASS/FAIL lines instead (A23-4).
     if test_entry.is_none() {
-        println!("Native executable written to {}", output_path.display());
+        say(
+            language,
+            "cli.executable_written",
+            &[("path", shown(&output_path))],
+        );
     }
     if secure {
-        write_security_attestation_plan(&output_path)?;
+        write_security_attestation_plan(&output_path, language)?;
     }
     Ok(())
 }
@@ -482,13 +499,13 @@ fn lower_with_modules(
         let lexicon = load_lexicon(dict_owned.as_deref()).map_err(|e| format!("{e:#}"))?;
         let tokens = Lexer::new(source, &lexicon)
             .tokenize()
-            .map_err(|e| format!("{e}"))?;
+            .map_err(|e| language.lex_error(&e))?;
         let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-        parser.parse().map_err(|e| format!("{e}"))
+        parser.parse().map_err(|e| language.parse_error(&e))
     };
 
     let graph = module_loader::load_graph(file, &parse)
-        .map_err(|e| catalog_error("cli.module_loading_failed", &[("error", e.to_string())]))?;
+        .map_err(|error| module_loading_error(&error, language))?;
 
     lowering
         .lower_module_graph(graph, selection)
@@ -497,12 +514,57 @@ fn lower_with_modules(
                 module,
                 diagnostics,
             } if module.is_empty() => hir_lowering_error(root_source, diagnostics, language),
-            hir::GraphLoweringError::Diagnostics { diagnostics, .. } => catalog_error(
-                "cli.hir_lowering_failed",
-                &[("details", format!("{diagnostics:?}"))],
-            ),
+            hir::GraphLoweringError::Diagnostics { diagnostics, .. } => {
+                imported_dump_error(&diagnostics, language)
+            }
             hir::GraphLoweringError::Internal(message) => anyhow::anyhow!(message),
         })
+}
+
+/// An imported module's lowering diagnostics are still a `Debug` dump (card 10).
+/// Only the heading follows the language, and the dump is printed once.
+fn imported_dump_error(
+    diagnostics: &[span::Diagnostic],
+    language: DiagnosticLanguage,
+) -> anyhow::Error {
+    let (ms, en) = messages::render("cli.hir_lowering_failed", &[("details", String::new())]);
+    let heading = match language {
+        DiagnosticLanguage::Ms => ms.trim_end().to_string(),
+        DiagnosticLanguage::En => en.trim_end().to_string(),
+        DiagnosticLanguage::Both => format!("{} / {}", ms.trim_end(), en.trim_end()),
+    };
+    let label = if language == DiagnosticLanguage::Ms {
+        messages::LANG_MS
+    } else {
+        messages::LANG_EN
+    };
+    let label = messages::render_language("cli.label_error", label, &[]);
+    rendered_diagnostics(format!("{label}: {heading} {diagnostics:?}"))
+}
+
+fn module_loading_error(
+    error: &module_loader::LoadError,
+    language: DiagnosticLanguage,
+) -> anyhow::Error {
+    use module_loader::LoadError;
+    let cause = match error {
+        LoadError::Read(path, source) => language.text(
+            "cli.module_read_failed",
+            &[("path", shown(path)), ("error", source.to_string())],
+        ),
+        LoadError::Parse(path, message) => language.text(
+            "cli.module_parse_failed",
+            &[("path", shown(path)), ("error", message.clone())],
+        ),
+        LoadError::ModuleNotFound { module, searched } => language.text(
+            "cli.module_not_found",
+            &[("module", module.clone()), ("path", shown(searched))],
+        ),
+        LoadError::Cycle(chain) => {
+            language.text("cli.import_cycle", &[("chain", chain.join(" -> "))])
+        }
+    };
+    catalog_error("cli.module_loading_failed", &[("error", cause)])
 }
 
 fn compile_pipeline(
@@ -722,7 +784,7 @@ fn is_raylib_function(name: &str) -> bool {
     RAYLIB_FUNCTIONS.contains(&name)
 }
 
-fn write_security_attestation_plan(output_path: &Path) -> Result<()> {
+fn write_security_attestation_plan(output_path: &Path, language: DiagnosticLanguage) -> Result<()> {
     let mut plan_path = output_path.to_path_buf();
     plan_path.set_extension("security.md");
 
@@ -738,10 +800,13 @@ fn write_security_attestation_plan(output_path: &Path) -> Result<()> {
     );
     fs::write(&plan_path, content)
         .with_context(|| path_context("cli.write_security_plan_failed", &plan_path))?;
-    println!(
-        "Security attestation plan written to {} (module hash: {:x})",
-        plan_path.display(),
-        module_hash
+    say(
+        language,
+        "cli.security_plan_written",
+        &[
+            ("path", shown(&plan_path)),
+            ("hash", format!("{module_hash:x}")),
+        ],
     );
     Ok(())
 }
@@ -757,7 +822,7 @@ fn compute_module_hash(path: &Path) -> u64 {
     hasher.finish()
 }
 
-fn write_freestanding_plan(output_path: &Path) -> Result<()> {
+fn write_freestanding_plan(output_path: &Path, language: DiagnosticLanguage) -> Result<()> {
     let mut plan_path = output_path.to_path_buf();
     plan_path.set_extension("freestanding.md");
     let access_plan = PhysicalMemoryAccessPlan::freestanding_default();
@@ -800,11 +865,14 @@ fn write_freestanding_plan(output_path: &Path) -> Result<()> {
     );
     fs::write(&plan_path, content)
         .with_context(|| path_context("cli.write_freestanding_plan_failed", &plan_path))?;
-    println!(
-        "Freestanding target plan written to {} (arch: {:?}, triple: {})",
-        plan_path.display(),
-        arch,
-        target_triple
+    say(
+        language,
+        "cli.freestanding_plan_written",
+        &[
+            ("path", shown(&plan_path)),
+            ("arch", format!("{arch:?}")),
+            ("triple", target_triple.to_string()),
+        ],
     );
     Ok(())
 }
@@ -833,7 +901,7 @@ fn parse_and_analyze(file: &Path, dict: Option<&Path>) -> Result<ast::Program> {
 /// standard vocabulary is a warning (the vocabulary may not list it yet). This
 /// keeps with the fabric's "zero runtime mediation" design: capabilities are
 /// verified purely at compile time, with no runtime overhead.
-fn validate_capabilities(program: &ast::Program) -> Result<()> {
+fn validate_capabilities(program: &ast::Program, language: DiagnosticLanguage) -> Result<()> {
     let known: std::collections::HashSet<(String, String)> =
         crate::tier2::gate::all_standard_domains()
             .into_iter()
@@ -852,7 +920,7 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
                     if !known.contains(&(g.domain.clone(), g.operation.clone())) {
                         eprintln!(
                             "{}",
-                            messages::render_pair(
+                            language.text(
                                 "cli.capability_not_standard",
                                 &[
                                     ("service", name.to_string()),
@@ -862,7 +930,7 @@ fn validate_capabilities(program: &ast::Program) -> Result<()> {
                         );
                     }
                 }
-                Err(_) => errors.push(messages::render_pair(
+                Err(_) => errors.push(language.text(
                     "cli.capability_malformed",
                     &[
                         ("service", name.to_string()),
@@ -914,7 +982,7 @@ pub fn validate_file(
     let program = parser.parse()?;
 
     // Compile-time capability check (tier2 Capability Fabric vocabulary).
-    validate_capabilities(&program)?;
+    validate_capabilities(&program, language)?;
 
     let mut types = types::TypeRegistry::new();
     let (raylib_type_ids, _raylib_struct_ids) = ffi::raylib::register_raylib_types(&mut types);
@@ -1015,11 +1083,14 @@ pub fn run_native_tests(
     let outcome = run_test_entries(file, dict, grant, &names, &scratch, language);
     let _ = fs::remove_dir_all(&scratch);
     let failed = outcome?;
-    println!(
-        "{} tests: {} passed, {} failed",
-        names.len(),
-        names.len() - failed,
-        failed
+    say(
+        language,
+        "cli.test_summary",
+        &[
+            ("total", names.len().to_string()),
+            ("passed", (names.len() - failed).to_string()),
+            ("failed", failed.to_string()),
+        ],
     );
     if failed == 0 {
         Ok(())
@@ -1063,10 +1134,10 @@ fn run_test_entries(
         // process that does not exit 0 (including a runtime failure such as 70
         // or a signal) is a failed test; the run continues with the next one.
         if status.code() == Some(0) {
-            println!("PASS {name}");
+            say(language, "cli.test_passed", &[("name", name.clone())]);
         } else {
             failed += 1;
-            println!("FAIL {name}");
+            say(language, "cli.test_failed", &[("name", name.clone())]);
             // Shell convention: a signal is reported as 128 plus its number.
             let reported = status
                 .code()
@@ -1077,7 +1148,7 @@ fn run_test_entries(
                 .unwrap_or(-1);
             eprintln!(
                 "{}",
-                messages::render_pair(
+                language.text(
                     "cli.test_unexpected_exit",
                     &[("name", name.clone()), ("status", reported.to_string())],
                 )
@@ -1090,9 +1161,10 @@ fn run_test_entries(
 pub fn self_check(file: &Path, dict: Option<&Path>, language: DiagnosticLanguage) -> Result<()> {
     parse_and_analyze(file, dict)?;
     run_subsystem_self_check(language)?;
-    println!(
-        "{}: single-engine semantic validation and compatibility subsystem check succeeded",
-        file.display()
+    say(
+        language,
+        "cli.self_check_succeeded",
+        &[("path", shown(file))],
     );
     Ok(())
 }

@@ -3,6 +3,9 @@
 //! `I64`, and `try_send` / `try_recv` have no runtime backend (`timeout_recv` keeps its
 //! pre-existing HIR rejection, F-CHAN-TIMEOUT-001).
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -32,7 +35,7 @@ fn run(args: &[&str], source: &str) -> (bool, String) {
         format!(
             "{}\n{}",
             String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
+            ldx::categories(&String::from_utf8_lossy(&output.stderr))
         ),
     )
 }

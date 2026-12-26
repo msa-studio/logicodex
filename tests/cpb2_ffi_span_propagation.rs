@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -226,6 +229,7 @@ fn cli_fixture(source: &str, expected_codes: &[&str], expected_spans: &[&str]) {
     let file = root.join("main.ldx");
     std::fs::write(&file, source).expect("fixture");
     let out = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -238,12 +242,12 @@ fn cli_fixture(source: &str, expected_codes: &[&str], expected_spans: &[&str]) {
     let text = format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
     let codes: Vec<&str> = text
         .lines()
         .filter_map(|l| {
-            l.strip_prefix("Error: code: ")
+            l.strip_prefix("code: ")
                 .or_else(|| l.strip_prefix("code: "))
         })
         .collect();

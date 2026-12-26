@@ -147,6 +147,9 @@ fn canonical_catalog_is_schema_2_english_only_with_params_and_class() {
         if entry.contains_key("label_params") {
             expected.insert("label_params");
         }
+        if entry.contains_key("id") {
+            expected.insert("id");
+        }
         assert_eq!(
             keys, expected,
             "{key}: canonical entry holds only en, params, class and optional label_params"
@@ -317,7 +320,14 @@ fn class_u_renders_malay_then_english() {
         "class_u",
         "function main() -> I64 begin\n    return 0;\nend\n",
     );
-    let (code, out) = run_cli(&["check", path.to_str().unwrap(), "--grant", "zz"]);
+    let (code, out) = run_cli(&[
+        "check",
+        "--lang",
+        "both",
+        path.to_str().unwrap(),
+        "--grant",
+        "zz",
+    ]);
     assert_eq!(code, 1, "{out}");
     assert_eq!(out, format!("Error: {ms} / {en}\n"));
     assert!(
@@ -461,7 +471,7 @@ fn migrated_diagnostics_are_byte_identical_through_the_cli() {
         let name = case.file_stem().unwrap().to_string_lossy().into_owned();
         let expected = fs::read_to_string(case.with_extension("expected")).expect("expected");
         let work = temp_source(&format!("pin_{name}"), &fs::read_to_string(&case).unwrap());
-        let (code, out) = run_cli(&["check", work.to_str().unwrap()]);
+        let (code, out) = run_cli(&["check", "--lang", "both", work.to_str().unwrap()]);
         let out = out.replace(work.to_str().unwrap(), "<FILE>");
         assert_eq!(code, 1, "{name}: expected rejection");
         assert_eq!(out, expected, "{name}: output drifted");

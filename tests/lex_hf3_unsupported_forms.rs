@@ -1,6 +1,9 @@
 //! LEX-HF-3 (`OD-LEX-HF3-FORMS-01`): a form the compiler does not lower is
 //! rejected, never dropped or turned into `Unit`.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -546,12 +549,13 @@ fn project(name: &str, files: &[(&str, &str)]) -> PathBuf {
 
 fn cli(dir: &Path, args: &[&str]) -> (bool, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(args)
         .arg(dir.join("main.ldx"))
         .output()
         .expect("run logicodex");
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     (output.status.success(), text)
 }
 

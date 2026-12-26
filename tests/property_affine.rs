@@ -6,6 +6,9 @@
 //! accepted. No codegen runs here. A failure prints the seed, the case index
 //! and the full source (Q25-1) and is reported under Q25-7.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 #[path = "support/mod.inc"]
 mod support;
 
@@ -29,7 +32,7 @@ fn check(name: &str, source: &str) -> (bool, String) {
         .expect("run logicodex check");
     let _ = fs::remove_dir_all(&dir);
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     (output.status.success(), text)
 }
 

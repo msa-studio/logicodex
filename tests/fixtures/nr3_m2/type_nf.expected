@@ -1,4 +1,4 @@
 Error: penurunan HIR gagal: / HIR lowering failed:
-code: UnknownType
+code: LDX-0132
 span: file 0:2:12-2:15
 Ralat: Jenis `Zzz` tidak ditemui / Error: Type `Zzz` was not found

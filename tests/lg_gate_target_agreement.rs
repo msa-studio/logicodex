@@ -2,6 +2,9 @@
 //! rejected by `semantic_gate` through the production CLI, and `check` and
 //! `compile --emit-ir` agree on the same target (B-Q1 per target).
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -26,7 +29,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
@@ -43,6 +46,7 @@ fn run(command: &str, target: Option<&str>, name: &str, source: &str) -> (bool, 
         args.extend(["--target", target]);
     }
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             Path::new(env!("CARGO_MANIFEST_DIR")).join("lib"),

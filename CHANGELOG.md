@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 9 (codes and one front): **the compiler now prints English by default.** For Malay use `--lang ms` or set `LOGICODEX_LANG=ms`; `--lang both` or `LOGICODEX_LANG=both` gives the earlier Malay-then-English output. `--lang` wins over the variable, and an unknown value of the variable is an error. The language applies to headings, warnings, success lines and test results. Every error message has a permanent code, and `code:` now shows it (`code: LDX-0069`) instead of a category name, so tools that match `code:` must be updated; diagnostic blocks no longer start with `Error: ` before `code:`. Two lines do not follow the language yet: the `enum items are processed at semantic time` trace and the raw dump for errors in an imported module.
+
 - LEX-BC Stage 2 Card 8: in both languages a line ending (or the closing `end`) may end a `let`, assignment, call, `print`, `return`, `break` or `continue` statement, and lines continue only inside `(` and `[`. `;` stays valid, and hardware zones and `hardware` declarations still require it; `unsafe` blocks follow the ordinary rule. A plain function after an `extern` declaration now parses.
 
 - LEX-BC Stage 2 Card 7 (leftovers): a whole array field can be assigned (`p.v = z`, `o.p.v = z`, `(a[0]).v = z`), and `array_len` takes any array read (`p.v`, `m[1]`, `f()`); a computed base runs once with its indexes checked, and a local is still not evaluated.

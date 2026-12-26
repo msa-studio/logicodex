@@ -2,6 +2,7 @@
   "schema_version": 2,
   "messages": {
     "hir.duplicate_definition": {
+      "id": "LDX-0001",
       "en": "Error: Name '{name}' is defined more than once",
       "params": [
         "name"
@@ -9,6 +10,7 @@
       "class": "U"
     },
     "hir.private_type_in_public_item": {
+      "id": "LDX-0002",
       "en": "Error: Public item `{module}.{item}` exposes private type `{type_name}`; declare `{type_name}` as `public`",
       "params": [
         "module",
@@ -18,6 +20,7 @@
       "class": "U"
     },
     "hir.generated_name_collision": {
+      "id": "LDX-0003",
       "en": "Error: `{first}` and `{second}` produce the same internal name; rename one of them",
       "params": [
         "first",
@@ -26,6 +29,7 @@
       "class": "U"
     },
     "hir.module_not_imported": {
+      "id": "LDX-0004",
       "en": "Error: Module `{module}` is not imported in this file; add `import {module};`",
       "params": [
         "module"
@@ -33,6 +37,7 @@
       "class": "U"
     },
     "hir.generic_capacity_parameter": {
+      "id": "LDX-0005",
       "en": "Error: Text capacity `STR[...]` in generic declaration `{generic}` must be a literal; capacity parameters are not supported",
       "params": [
         "generic"
@@ -40,6 +45,7 @@
       "class": "U"
     },
     "hir.generic_instance_limit": {
+      "id": "LDX-0006",
       "en": "Error: Generic instance `{instance}` exceeds the limit of {limit} distinct instances per program",
       "params": [
         "instance",
@@ -48,6 +54,7 @@
       "class": "U"
     },
     "hir.generic_not_generic": {
+      "id": "LDX-0007",
       "en": "Error: `{name}` is not a generic enum",
       "params": [
         "name"
@@ -55,6 +62,7 @@
       "class": "U"
     },
     "hir.generic_pattern_unsupported": {
+      "id": "LDX-0008",
       "en": "Error: This pattern is not supported when matching generic enum `{enum_name}`",
       "params": [
         "enum_name"
@@ -62,6 +70,7 @@
       "class": "U"
     },
     "hir.generic_payload_unsupported": {
+      "id": "LDX-0009",
       "en": "Error: Variant `{enum_name}::{variant}` carries a type with no supported default value",
       "params": [
         "enum_name",
@@ -70,6 +79,7 @@
       "class": "U"
     },
     "hir.generic_type_argument_count": {
+      "id": "LDX-0010",
       "en": "Error: `{generic}` takes {expected} type arguments but {found} were given",
       "params": [
         "generic",
@@ -79,6 +89,7 @@
       "class": "U"
     },
     "hir.generic_type_mismatch": {
+      "id": "LDX-0011",
       "en": "Error: Type parameter `{parameter}` of `{generic}` is inferred as both `{first}` and `{second}`",
       "params": [
         "parameter",
@@ -89,6 +100,7 @@
       "class": "U"
     },
     "hir.generic_type_not_inferred": {
+      "id": "LDX-0012",
       "en": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
       "params": [
         "parameter",
@@ -97,6 +109,7 @@
       "class": "U"
     },
     "hir.generic_unknown_variant": {
+      "id": "LDX-0013",
       "en": "Error: Variant `{enum_name}::{variant}` was not found",
       "params": [
         "enum_name",
@@ -105,6 +118,7 @@
       "class": "U"
     },
     "hir.generic_variant_payload_arity": {
+      "id": "LDX-0014",
       "en": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
       "params": [
         "enum_name",
@@ -115,6 +129,7 @@
       "class": "U"
     },
     "hir.builtin_redeclared": {
+      "id": "LDX-0015",
       "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared",
       "params": [
         "name"
@@ -122,6 +137,7 @@
       "class": "U"
     },
     "semantic_gate.actor_callable_missing": {
+      "id": "LDX-0016",
       "en": "Error: frozen actor callable {actor_callable} is missing for spawn `{actor_name}`",
       "params": [
         "actor_callable",
@@ -130,6 +146,7 @@
       "class": "U"
     },
     "semantic_gate.actor_callable_shape_mismatch": {
+      "id": "LDX-0017",
       "en": "Error: spawn `{actor_name}` does not match its frozen actor callable {actor_callable}",
       "params": [
         "actor_name",
@@ -138,6 +155,7 @@
       "class": "U"
     },
     "semantic_gate.affine_across_actor_boundary": {
+      "id": "LDX-0018",
       "en": "Error: Owned value of type {type} cannot cross an actor boundary ({boundary}); only scalar values passed by value may cross",
       "params": [
         "type",
@@ -149,6 +167,7 @@
       "class": "U"
     },
     "semantic_gate.affine_array_by_value_unsupported": {
+      "id": "LDX-0019",
       "en": "Error: Fixed array type {type} contains owned values and cannot be passed or returned by value in Stage B; pass it with UBAH/INOUT",
       "params": [
         "type"
@@ -156,16 +175,19 @@
       "class": "U"
     },
     "semantic_gate.aggregate_maybe_moved": {
+      "id": "LDX-0020",
       "en": "Error: Aggregate value may have been moved on some control-flow paths",
       "params": [],
       "class": "U"
     },
     "semantic_gate.aggregate_use_after_move": {
+      "id": "LDX-0021",
       "en": "Error: Aggregate value used after move",
       "params": [],
       "class": "U"
     },
     "semantic_gate.array_index_not_integer": {
+      "id": "LDX-0022",
       "en": "Error: Array index must be an integer, got {index}",
       "params": [
         "index"
@@ -173,6 +195,7 @@
       "class": "U"
     },
     "semantic_gate.array_index_out_of_bounds": {
+      "id": "LDX-0023",
       "en": "Error: Array index {value} is out of bounds for array of length {len}",
       "params": [
         "value",
@@ -181,11 +204,13 @@
       "class": "U"
     },
     "semantic_gate.array_index_type_unknown": {
+      "id": "LDX-0024",
       "en": "Error: Array index base or index type is unknown",
       "params": [],
       "class": "U"
     },
     "semantic_gate.array_literal_element_mismatch": {
+      "id": "LDX-0025",
       "en": "Error: Array literal element {position} type mismatch: expected {expected}, got {actual}",
       "params": [
         "position",
@@ -195,11 +220,13 @@
       "class": "U"
     },
     "semantic_gate.array_literal_position_unsupported": {
+      "id": "LDX-0026",
       "en": "Error: An array literal is only supported as the initializer of a typed local fixed array in Stage B; bind it to a typed local first",
       "params": [],
       "class": "U"
     },
     "semantic_gate.assignment_target_not_writable": {
+      "id": "LDX-0027",
       "en": "Error: Assignment target is not writable: {target}",
       "params": [
         "target"
@@ -207,6 +234,7 @@
       "class": "U"
     },
     "semantic_gate.assignment_type_mismatch": {
+      "id": "LDX-0028",
       "en": "Error: Assignment type mismatch: expected {expected}, got {actual}",
       "params": [
         "expected",
@@ -215,6 +243,7 @@
       "class": "U"
     },
     "semantic_gate.binary_operand_types": {
+      "id": "LDX-0029",
       "en": "Error: Invalid binary operator operand types: expected {expected}, got {left} and {right}",
       "params": [
         "expected",
@@ -227,6 +256,7 @@
       "class": "U"
     },
     "semantic_gate.binding_type_mismatch": {
+      "id": "LDX-0030",
       "en": "Error: Binding type mismatch: expected {expected}, got {actual}",
       "params": [
         "expected",
@@ -235,26 +265,31 @@
       "class": "U"
     },
     "semantic_gate.borrowed_param_moved_out": {
+      "id": "LDX-0031",
       "en": "Error: Affine `let`/`inout` parameter cannot be moved out",
       "params": [],
       "class": "U"
     },
     "semantic_gate.borrowed_param_mutated": {
+      "id": "LDX-0032",
       "en": "Error: Affine `let`/`inout` parameter cannot be mutated",
       "params": [],
       "class": "U"
     },
     "semantic_gate.borrowed_param_reassigned": {
+      "id": "LDX-0033",
       "en": "Error: Affine `let`/`inout` parameter cannot be reassigned",
       "params": [],
       "class": "U"
     },
     "semantic_gate.borrowed_param_returned": {
+      "id": "LDX-0034",
       "en": "Error: Affine `let`/`inout` parameter cannot be returned",
       "params": [],
       "class": "U"
     },
     "semantic_gate.call_result_type_unknown": {
+      "id": "LDX-0035",
       "en": "Error: Call `{name}` result type is unknown for value use in {context}",
       "params": [
         "name",
@@ -263,6 +298,7 @@
       "class": "U"
     },
     "semantic_gate.call_result_type_unresolved": {
+      "id": "LDX-0036",
       "en": "Error: Call `{name}` result type could not be resolved for value use in {context}",
       "params": [
         "name",
@@ -271,6 +307,7 @@
       "class": "U"
     },
     "semantic_gate.callable_builtin_invalid_shape": {
+      "id": "LDX-0037",
       "en": "Error: builtin `{name}` has invalid provenance or canonical shape",
       "params": [
         "name"
@@ -278,6 +315,7 @@
       "class": "U"
     },
     "semantic_gate.callable_builtin_provenance_invalid": {
+      "id": "LDX-0038",
       "en": "Error: builtin provenance `{name}` is invalid",
       "params": [
         "name"
@@ -285,6 +323,7 @@
       "class": "U"
     },
     "semantic_gate.callable_constructor_field_enums_inconsistent": {
+      "id": "LDX-0039",
       "en": "Error: callable metadata for constructor '{name}' has field enum annotations inconsistent with the struct declaration",
       "params": [
         "name"
@@ -292,6 +331,7 @@
       "class": "U"
     },
     "semantic_gate.callable_constructor_return_enum_inconsistent": {
+      "id": "LDX-0040",
       "en": "Error: callable metadata for constructor '{name}' has an enum return annotation inconsistent with the struct declaration",
       "params": [
         "name"
@@ -299,6 +339,7 @@
       "class": "U"
     },
     "semantic_gate.callable_function_param_enums_inconsistent": {
+      "id": "LDX-0041",
       "en": "Error: callable metadata for function '{name}' has parameter enum annotations inconsistent with the declaration",
       "params": [
         "name"
@@ -306,6 +347,7 @@
       "class": "U"
     },
     "semantic_gate.callable_function_param_modes_inconsistent": {
+      "id": "LDX-0042",
       "en": "Error: callable metadata for function '{name}' has parameter modes inconsistent with the declaration",
       "params": [
         "name"
@@ -313,6 +355,7 @@
       "class": "U"
     },
     "semantic_gate.callable_function_return_enum_inconsistent": {
+      "id": "LDX-0043",
       "en": "Error: callable metadata for function '{name}' has return enum annotation inconsistent with the declaration",
       "params": [
         "name"
@@ -320,6 +363,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_duplicate_identity": {
+      "id": "LDX-0044",
       "en": "Error: corrupt callable metadata: name `{name}` has duplicate identities",
       "params": [
         "name"
@@ -327,6 +371,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_key_mismatch": {
+      "id": "LDX-0045",
       "en": "Error: corrupt callable metadata: key {key} does not match identity {identity}",
       "params": [
         "key",
@@ -335,6 +380,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_missing_or_inconsistent": {
+      "id": "LDX-0046",
       "en": "Error: callable metadata is missing or inconsistent for declaration `{name}`",
       "params": [
         "name"
@@ -342,6 +388,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_missing_reference": {
+      "id": "LDX-0047",
       "en": "Error: callable metadata is missing for reference {callee}",
       "params": [
         "callee"
@@ -349,6 +396,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_param_enum_count": {
+      "id": "LDX-0048",
       "en": "Error: corrupt callable metadata for `{name}`: {param_count} parameter types but {enum_count} enum annotations",
       "params": [
         "name",
@@ -358,6 +406,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_param_modes_inconsistent": {
+      "id": "LDX-0049",
       "en": "Error: corrupt callable metadata for `{name}`: inconsistent parameter modes",
       "params": [
         "name"
@@ -365,6 +414,7 @@
       "class": "U"
     },
     "semantic_gate.callable_metadata_without_declaration": {
+      "id": "LDX-0050",
       "en": "Error: callable metadata `{name}` has no matching HIR declaration",
       "params": [
         "name"
@@ -372,6 +422,7 @@
       "class": "U"
     },
     "semantic_gate.callable_result_stamp_mismatch": {
+      "id": "LDX-0051",
       "en": "Error: call result type stamp for `{name}` does not match frozen metadata",
       "params": [
         "name"
@@ -379,6 +430,7 @@
       "class": "U"
     },
     "semantic_gate.callable_shape_mismatch": {
+      "id": "LDX-0052",
       "en": "Error: callable metadata shape for `{name}` does not match its HIR declaration",
       "params": [
         "name"
@@ -386,11 +438,13 @@
       "class": "U"
     },
     "semantic_gate.color_constructor_literal_only": {
+      "id": "LDX-0053",
       "en": "Error: Color(r, g, b, a) requires four integer literals in 0..=255 in Stage B",
       "params": [],
       "class": "U"
     },
     "semantic_gate.condition_type_mismatch": {
+      "id": "LDX-0054",
       "en": "Error: {context} condition type mismatch: expected Bool, got {label}",
       "params": [
         "context",
@@ -399,6 +453,7 @@
       "class": "U"
     },
     "semantic_gate.declaration_used_as_value": {
+      "id": "LDX-0055",
       "en": "Error: `{name}` names a declaration, not a value, and cannot be used as a value in Stage B",
       "params": [
         "name"
@@ -406,14 +461,16 @@
       "class": "U"
     },
     "semantic_gate.division_by_zero": {
+      "id": "LDX-0056",
       "en": "Error: Division by zero",
       "params": [],
       "class": "U"
     },
-    "semantic_gate.constant_cycle": {"en": "Error: Constant definitions form a cycle", "params": [], "class": "U"},
-    "semantic_gate.constant_expression_invalid": {"en": "Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic", "params": [], "class": "U"},
-    "semantic_gate.constant_overflow": {"en": "Error: Constant expression overflows its integer range", "params": [], "class": "U"},
+    "semantic_gate.constant_cycle": {"id": "LDX-0057", "en": "Error: Constant definitions form a cycle", "params": [], "class": "U"},
+    "semantic_gate.constant_expression_invalid": {"id": "LDX-0058", "en": "Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic", "params": [], "class": "U"},
+    "semantic_gate.constant_overflow": {"id": "LDX-0059", "en": "Error: Constant expression overflows its integer range", "params": [], "class": "U"},
     "semantic_gate.duplicate_function_definition": {
+      "id": "LDX-0060",
       "en": "Error: Function '{name}' is defined more than once",
       "params": [
         "name"
@@ -421,6 +478,7 @@
       "class": "U"
     },
     "semantic_gate.dynamic_index_unavailable_on_target": {
+      "id": "LDX-0061",
       "en": "Error: Indexing an array with a non-literal index needs a runtime bounds check, whose failure action is not defined for target class `{target}`; only hosted Linux x86_64 and freestanding define it",
       "params": [
         "target"
@@ -428,6 +486,7 @@
       "class": "U"
     },
     "semantic_gate.extern_owned_text_type": {
+      "id": "LDX-0062",
       "en": "Error: Extern function '{name}' cannot use owned text types (STR[N]) in Stage B",
       "params": [
         "name"
@@ -435,6 +494,7 @@
       "class": "U"
     },
     "semantic_gate.extern_signature_type_unsupported": {
+      "id": "LDX-0063",
       "en": "Error: extern `{name}` uses type {type}, which the FFI boundary does not support in Stage B; extern signatures allow only Bool, integer, F32, F64 and pointer types",
       "params": [
         "name",
@@ -443,6 +503,7 @@
       "class": "U"
     },
     "semantic_gate.extern_struct_by_value": {
+      "id": "LDX-0064",
       "en": "Error: extern `{name}` uses a struct type by value, which the FFI boundary does not support",
       "params": [
         "name"
@@ -450,6 +511,7 @@
       "class": "U"
     },
     "semantic_gate.ffi_binding_incompatible": {
+      "id": "LDX-0065",
       "en": "Error: FFI binding '{name}' is incompatible with its frozen extern declaration",
       "params": [
         "name"
@@ -457,6 +519,7 @@
       "class": "U"
     },
     "semantic_gate.field_access_base_not_struct": {
+      "id": "LDX-0066",
       "en": "Error: Field access base must be a struct, got {base}",
       "params": [
         "base"
@@ -464,6 +527,7 @@
       "class": "U"
     },
     "semantic_gate.function_argument_count_mismatch": {
+      "id": "LDX-0067",
       "en": "Error: Function `{name}` argument count mismatch: expected {expected}, got {got}",
       "params": [
         "name",
@@ -473,6 +537,7 @@
       "class": "U"
     },
     "semantic_gate.function_argument_count_mismatch_variadic": {
+      "id": "LDX-0068",
       "en": "Error: Function `{name}` argument count mismatch: expected at least {expected}, got {got}",
       "params": [
         "name",
@@ -482,6 +547,7 @@
       "class": "U"
     },
     "semantic_gate.function_argument_type_mismatch": {
+      "id": "LDX-0069",
       "en": "Error: Function `{name}` argument {position} type mismatch: expected {expected}, got {actual}",
       "params": [
         "name",
@@ -495,6 +561,7 @@
       "class": "U"
     },
     "semantic_gate.generic_affine_copy": {
+      "id": "LDX-0070",
       "en": "Error: Generic body `{generic}` copies `T` at affine instance `{instance}`",
       "params": [
         "generic",
@@ -503,6 +570,7 @@
       "class": "U"
     },
     "semantic_gate.channel_operation_unavailable": {
+      "id": "LDX-0071",
       "en": "Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive",
       "params": [
         "op"
@@ -510,6 +578,7 @@
       "class": "U"
     },
     "semantic_gate.implicit_integer_conversion": {
+      "id": "LDX-0072",
       "en": "Error: Implicit integer conversion is not allowed: expected {expected}, got {actual}; use `as`",
       "params": [
         "expected",
@@ -518,6 +587,7 @@
       "class": "U"
     },
     "semantic_gate.index_base_not_local_array": {
+      "id": "LDX-0073",
       "en": "Error: Index base must be a fixed array, got {base}",
       "params": [
         "base"
@@ -525,16 +595,19 @@
       "class": "U"
     },
     "semantic_gate.inout_alias_conflict": {
+      "id": "LDX-0074",
       "en": "Error: The same local is passed to several parameters and one is `inout`",
       "params": [],
       "class": "U"
     },
     "semantic_gate.inout_argument_not_local": {
+      "id": "LDX-0075",
       "en": "Error: An `inout` argument must be a whole local variable",
       "params": [],
       "class": "U"
     },
     "semantic_gate.invalid_cast": {
+      "id": "LDX-0076",
       "en": "Error: Invalid cast: cannot cast {source} to {target}",
       "params": [
         "source",
@@ -543,6 +616,7 @@
       "class": "U"
     },
     "semantic_gate.float_literal_out_of_range": {
+      "id": "LDX-0077",
       "en": "Error: Decimal literal is outside the finite range of type {type}",
       "params": [
         "type"
@@ -550,6 +624,7 @@
       "class": "U"
     },
     "semantic_gate.float_operation_unsupported": {
+      "id": "LDX-0078",
       "en": "Error: Floating-point operation ({left} and {right}) is not supported yet",
       "params": [
         "left",
@@ -558,6 +633,7 @@
       "class": "U"
     },
     "semantic_gate.io_capability_denied": {
+      "id": "LDX-0079",
       "en": "Error: I/O intrinsic `{name}` requires capability `{capability}`; grant it with `--grant {capability}` or `[capabilities] {manifest_key} = true` in logicodex.toml",
       "params": [
         "name",
@@ -567,6 +643,7 @@
       "class": "U"
     },
     "semantic_gate.io_unavailable_on_target": {
+      "id": "LDX-0080",
       "en": "Error: I/O intrinsic `{name}` is unavailable on target class `{target}`; I/O exists only on hosted Linux x86_64",
       "params": [
         "name",
@@ -575,6 +652,7 @@
       "class": "U"
     },
     "semantic_gate.literal_out_of_range": {
+      "id": "LDX-0081",
       "en": "Error: Integer literal {value} is out of range for type {type}",
       "params": [
         "value",
@@ -583,11 +661,13 @@
       "class": "U"
     },
     "semantic_gate.loop_control_outside_loop": {
+      "id": "LDX-0082",
       "en": "Error: Loop control used outside a loop",
       "params": [],
       "class": "U"
     },
     "semantic_gate.missing_return_path": {
+      "id": "LDX-0083",
       "en": "Error: Function returning {type} must have a guaranteed return path",
       "params": [
         "type"
@@ -595,6 +675,7 @@
       "class": "U"
     },
     "semantic_gate.non_scalar_across_actor_boundary": {
+      "id": "LDX-0084",
       "en": "Error: Value of type {type} cannot cross an actor boundary ({boundary}); only scalar values passed by value may cross",
       "params": [
         "type",
@@ -606,11 +687,13 @@
       "class": "U"
     },
     "semantic_gate.partial_move_not_supported": {
+      "id": "LDX-0085",
       "en": "Error: Affine field or element cannot be moved out of an aggregate",
       "params": [],
       "class": "U"
     },
     "semantic_gate.print_owned_text_unavailable_on_target": {
+      "id": "LDX-0086",
       "en": "Error: `print` of owned text (STR[N]) is unavailable on target class `{target}`; it exists only on hosted Linux x86_64",
       "params": [
         "target"
@@ -618,6 +701,7 @@
       "class": "U"
     },
     "semantic_gate.return_requires_value": {
+      "id": "LDX-0087",
       "en": "Error: Return requires a value of type {expected}",
       "params": [
         "expected"
@@ -625,6 +709,7 @@
       "class": "U"
     },
     "semantic_gate.return_type_mismatch": {
+      "id": "LDX-0088",
       "en": "Error: Return type mismatch: expected {expected}, got {actual}",
       "params": [
         "expected",
@@ -633,11 +718,13 @@
       "class": "U"
     },
     "semantic_gate.return_type_unknown": {
+      "id": "LDX-0089",
       "en": "Error: Return type is unknown",
       "params": [],
       "class": "U"
     },
     "semantic_gate.shift_count_out_of_range": {
+      "id": "LDX-0090",
       "en": "Error: Shift count {count} is out of range for type {type}; the allowed range is 0 to {max}",
       "params": [
         "count",
@@ -647,6 +734,7 @@
       "class": "U"
     },
     "semantic_gate.struct_field_duplicate": {
+      "id": "LDX-0091",
       "en": "Error: Struct field `{field}` is declared more than once in `{struct}`",
       "params": [
         "field",
@@ -655,6 +743,7 @@
       "class": "U"
     },
     "semantic_gate.struct_field_never": {
+      "id": "LDX-0092",
       "en": "Error: Struct field `{struct}.{field}` uses Never, which has no value layout",
       "params": [
         "struct",
@@ -663,6 +752,7 @@
       "class": "U"
     },
     "semantic_gate.struct_field_not_found": {
+      "id": "LDX-0093",
       "en": "Error: Struct field `{field}` was not found on {base}",
       "params": [
         "field",
@@ -671,6 +761,7 @@
       "class": "U"
     },
     "semantic_gate.struct_field_unknown_type": {
+      "id": "LDX-0094",
       "en": "Error: Struct field `{struct}.{field}` uses an unknown type",
       "params": [
         "struct",
@@ -679,6 +770,7 @@
       "class": "U"
     },
     "semantic_gate.struct_name_reserved": {
+      "id": "LDX-0095",
       "en": "Error: Struct name `{name}` is reserved for a built-in Raylib type in Stage B; choose another name",
       "params": [
         "name"
@@ -686,6 +778,7 @@
       "class": "U"
     },
     "semantic_gate.struct_recursive_field": {
+      "id": "LDX-0096",
       "en": "Error: Struct `{struct}` contains recursive by-value field `{field}`",
       "params": [
         "struct",
@@ -694,11 +787,13 @@
       "class": "U"
     },
     "semantic_gate.text_array_element_unsupported": {
+      "id": "LDX-0097",
       "en": "Error: Arrays of owned text (STR[N]) are not supported in Stage B",
       "params": [],
       "class": "U"
     },
     "semantic_gate.text_capacity_out_of_range": {
+      "id": "LDX-0098",
       "en": "Error: Text capacity must be an integer literal between 1 and {max_capacity}",
       "params": [
         "max_capacity"
@@ -706,6 +801,7 @@
       "class": "U"
     },
     "semantic_gate.text_intrinsic_argument_count": {
+      "id": "LDX-0099",
       "en": "Error: Function `{name}` argument count mismatch: expected {arity}, got {got}",
       "params": [
         "name",
@@ -715,6 +811,7 @@
       "class": "U"
     },
     "semantic_gate.text_intrinsic_argument_not_integer": {
+      "id": "LDX-0100",
       "en": "Error: Argument {position} of `{name}` must be an integer, got {type}",
       "params": [
         "position",
@@ -724,6 +821,7 @@
       "class": "U"
     },
     "semantic_gate.text_intrinsic_argument_not_owned_text": {
+      "id": "LDX-0101",
       "en": "Error: Argument {position} of `{name}` must be owned text STR[N], got {type}",
       "params": [
         "position",
@@ -733,6 +831,7 @@
       "class": "U"
     },
     "semantic_gate.text_literal_exceeds_capacity": {
+      "id": "LDX-0102",
       "en": "Error: Text literal ({len} bytes) exceeds the STR[{capacity}] capacity",
       "params": [
         "len",
@@ -741,6 +840,7 @@
       "class": "U"
     },
     "semantic_gate.text_operation_unavailable_on_target": {
+      "id": "LDX-0103",
       "en": "Error: Text intrinsic `{name}` needs a runtime failure action, which is not defined for target class `{target}`; only hosted Linux x86_64 and freestanding define it",
       "params": [
         "name",
@@ -749,6 +849,7 @@
       "class": "U"
     },
     "semantic_gate.unary_operand_type": {
+      "id": "LDX-0104",
       "en": "Error: Invalid unary operator operand type: expected {expected}, got {actual}",
       "params": [
         "expected",
@@ -760,6 +861,7 @@
       "class": "U"
     },
     "semantic_gate.unit_call_used_as_value": {
+      "id": "LDX-0105",
       "en": "Error: Call `{name}` returns Unit and cannot be used as a value in {context}",
       "params": [
         "name",
@@ -768,6 +870,7 @@
       "class": "U"
     },
     "semantic_gate.unit_function_returns_value": {
+      "id": "LDX-0106",
       "en": "Error: Unit function cannot return a value of type {type}",
       "params": [
         "type"
@@ -775,6 +878,7 @@
       "class": "U"
     },
     "hir.enum_variant_mismatch": {
+      "id": "LDX-0107",
       "en": "Error: Enum variant `{enum_name}::{variant}` does not match expected enum `{expected}` in {context}",
       "params": [
         "enum_name",
@@ -785,6 +889,7 @@
       "class": "U"
     },
     "hir.call_returns_wrong_enum": {
+      "id": "LDX-0108",
       "en": "Error: Call returns enum `{actual}` but enum `{expected}` is expected in {context}",
       "params": [
         "actual",
@@ -794,6 +899,7 @@
       "class": "U"
     },
     "hir.module_unsupported_construct": {
+      "id": "LDX-0109",
       "en": "Error: Module `{module_name}` contains an unsupported top-level construct; modules support `function`, `struct`, `enum`, `const` and `import` definitions",
       "params": [
         "module_name"
@@ -801,6 +907,7 @@
       "class": "U"
     },
     "hir.qualified_type_private": {
+      "id": "LDX-0110",
       "en": "Error: Type `{module}.{type_name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
       "params": [
         "module",
@@ -809,6 +916,7 @@
       "class": "U"
     },
     "hir.qualified_type_not_found": {
+      "id": "LDX-0111",
       "en": "Error: Type `{module}.{type_name}` was not found",
       "params": [
         "module",
@@ -817,6 +925,7 @@
       "class": "U"
     },
     "hir.callable_metadata_incomplete": {
+      "id": "LDX-0112",
       "en": "{details}",
       "params": [
         "details"
@@ -824,6 +933,7 @@
       "class": "U"
     },
     "hir.callable_prepass_identity_missing": {
+      "id": "LDX-0113",
       "en": "Error: function `{name}` has no pre-pass callable identity",
       "params": [
         "name"
@@ -831,6 +941,7 @@
       "class": "U"
     },
     "hir.cross_actor_channel_capture": {
+      "id": "LDX-0114",
       "en": "Cross-actor channel capture is not implemented yet. Channel '{name}' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).",
       "params": [
         "name"
@@ -838,6 +949,7 @@
       "class": "U"
     },
     "hir.unsupported_type": {
+      "id": "LDX-0115",
       "en": "Error: Type `{type}` is not supported yet",
       "params": [
         "type"
@@ -845,6 +957,7 @@
       "class": "U"
     },
     "hir.construct_not_supported_in_block": {
+      "id": "LDX-0116",
       "en": "Error: `{construct}` is not supported inside a block; move it to the top level of the file",
       "params": [
         "construct"
@@ -852,6 +965,7 @@
       "class": "U"
     },
     "semantic_gate.print_type_unsupported": {
+      "id": "LDX-0117",
       "en": "Error: `print` does not support type {type} yet",
       "params": [
         "type"
@@ -859,6 +973,7 @@
       "class": "U"
     },
     "semantic_gate.str_text_unavailable": {
+      "id": "LDX-0118",
       "en": "Error: `{operator}` cannot inspect primitive STR text; write a fixed-size STR[N] such as STR[16] instead",
       "params": [
         "operator"
@@ -866,6 +981,7 @@
       "class": "U"
     },
     "semantic_gate.match_text_unavailable": {
+      "id": "LDX-0119",
       "en": "Error: `match` cannot compare a STR value with \"{literal}\", because STR holds only the length of its text; use a fixed size such as `let x: STR[16] = \"hello\";`",
       "params": [
         "literal"
@@ -873,6 +989,7 @@
       "class": "U"
     },
     "semantic_gate.equality_type_unsupported": {
+      "id": "LDX-0120",
       "en": "Error: `{operator}` does not support type {type} yet; compare the fields or elements instead",
       "params": [
         "operator",
@@ -881,6 +998,7 @@
       "class": "U"
     },
     "hir.channel_message_type_unsupported": {
+      "id": "LDX-0121",
       "en": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
       "params": [
         "type"
@@ -888,6 +1006,7 @@
       "class": "U"
     },
     "hir.name_not_found": {
+      "id": "LDX-0122",
       "en": "Error: Name '{name}' was not found",
       "params": [
         "name"
@@ -895,6 +1014,7 @@
       "class": "U"
     },
     "hir.function_not_found": {
+      "id": "LDX-0123",
       "en": "Error: Function '{name}' was not found",
       "params": [
         "name"
@@ -902,11 +1022,13 @@
       "class": "U"
     },
     "hir.dynamic_callee_unsupported": {
+      "id": "LDX-0124",
       "en": "Error: Dynamic callee expressions are not supported yet",
       "params": [],
       "class": "U"
     },
     "hir.qualified_function_not_found": {
+      "id": "LDX-0125",
       "en": "Error: Function `{module}.{function}` was not found (it may not be declared `public`, or the module is not imported)",
       "params": [
         "module",
@@ -915,6 +1037,7 @@
       "class": "U"
     },
     "hir.qualified_function_private": {
+      "id": "LDX-0126",
       "en": "Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`",
       "params": [
         "module",
@@ -923,6 +1046,7 @@
       "class": "U"
     },
     "hir.qualified_constant_not_found": {
+      "id": "LDX-0127",
       "en": "Error: Constant `{module}.{name}` was not found",
       "params": [
         "module",
@@ -931,6 +1055,7 @@
       "class": "U"
     },
     "hir.qualified_constant_private": {
+      "id": "LDX-0128",
       "en": "Error: Constant `{module}.{name}` is private (not declared `public`); it cannot be used from outside module `{module}`",
       "params": [
         "module",
@@ -939,6 +1064,7 @@
       "class": "U"
     },
     "hir.array_length_invalid": {
+      "id": "LDX-0129",
       "en": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
       "params": [
         "length"
@@ -946,6 +1072,7 @@
       "class": "U"
     },
     "hir.enum_variant_not_found": {
+      "id": "LDX-0130",
       "en": "Error: Enum variant `{enum_name}::{variant}` was not found",
       "params": [
         "enum_name",
@@ -954,6 +1081,7 @@
       "class": "U"
     },
     "hir.actor_not_defined": {
+      "id": "LDX-0131",
       "en": "Error: Actor `{actor_name}` is not defined",
       "params": [
         "actor_name"
@@ -961,6 +1089,7 @@
       "class": "U"
     },
     "hir.type_not_found": {
+      "id": "LDX-0132",
       "en": "Error: Type `{name}` was not found",
       "params": [
         "name"
@@ -968,6 +1097,7 @@
       "class": "U"
     },
     "hir.reserved_prefix": {
+      "id": "LDX-0133",
       "en": "name `{name}` uses the reserved prefix `__ldx_`, which is reserved for internal module symbols",
       "params": [
         "name"
@@ -975,6 +1105,7 @@
       "class": "U"
     },
     "ffi.extern_call_needs_unsafe": {
+      "id": "LDX-0134",
       "en": "Error: External function call '{name}' requires an unsafe block",
       "params": [
         "name"
@@ -982,6 +1113,7 @@
       "class": "U"
     },
     "ffi.argument_count_mismatch": {
+      "id": "LDX-0135",
       "en": "Error: Function '{name}' expects {expected} argument(s) but received {found}",
       "params": [
         "name",
@@ -991,6 +1123,7 @@
       "class": "U"
     },
     "ffi.variadic_argument_count": {
+      "id": "LDX-0136",
       "en": "Error: Variadic function '{name}' expects at least {expected} argument(s)",
       "params": [
         "name",
@@ -999,6 +1132,7 @@
       "class": "U"
     },
     "ffi.argument_type_mismatch": {
+      "id": "LDX-0137",
       "en": "Error: Argument {position} for function '{name}' has an incompatible type (expected: {expected}, got: {found})",
       "params": [
         "position",
@@ -1009,6 +1143,7 @@
       "class": "U"
     },
     "ffi.extern_denied_by_policy": {
+      "id": "LDX-0138",
       "en": "Error: extern call '{name}' denied by FFI capability policy. Declare it in ffi.allow before use.",
       "params": [
         "name"
@@ -1016,6 +1151,7 @@
       "class": "U"
     },
     "layout.struct_layout_not_cached": {
+      "id": "LDX-0139",
       "en": "Error: StructLayoutId({id}) not found in layout cache. Register struct with intern_struct() first.",
       "params": [
         "id"
@@ -1023,6 +1159,7 @@
       "class": "U"
     },
     "layout.no_valid_layout": {
+      "id": "LDX-0140",
       "en": "Error: Type '{ty}' does not have a valid memory layout yet",
       "params": [
         "ty"
@@ -1030,6 +1167,7 @@
       "class": "U"
     },
     "layout.arithmetic_overflow": {
+      "id": "LDX-0141",
       "en": "Error: Memory layout arithmetic overflow: {error}",
       "params": [
         "error"
@@ -1037,41 +1175,49 @@
       "class": "U"
     },
     "registry.ffi_struct_needs_layout": {
+      "id": "LDX-0142",
       "en": "Struct types in FFI require explicit layout (Sprint 3)",
       "params": [],
       "class": "U"
     },
     "registry.ffi_enum_needs_representation": {
+      "id": "LDX-0143",
       "en": "Enum types in FFI require explicit representation (Sprint 3)",
       "params": [],
       "class": "U"
     },
     "registry.ffi_result_needs_abi_contract": {
+      "id": "LDX-0144",
       "en": "Result types in FFI require an explicit ABI contract before crossing FFI",
       "params": [],
       "class": "U"
     },
     "registry.ffi_option_needs_abi_contract": {
+      "id": "LDX-0145",
       "en": "Option types in FFI require an explicit ABI contract before crossing FFI",
       "params": [],
       "class": "U"
     },
     "registry.ffi_owned_text_rejected": {
+      "id": "LDX-0146",
       "en": "Owned text types (STR[N]) cannot cross FFI in Stage B",
       "params": [],
       "class": "U"
     },
     "registry.ffi_never_rejected": {
+      "id": "LDX-0147",
       "en": "Never type cannot be used in FFI",
       "params": [],
       "class": "U"
     },
     "registry.ffi_unknown_rejected": {
+      "id": "LDX-0148",
       "en": "Unknown type cannot be used in FFI",
       "params": [],
       "class": "U"
     },
     "lexer.dictionary_read": {
+      "id": "LDX-0149",
       "en": "failed to read dictionary {path}: {source}",
       "params": [
         "path",
@@ -1080,6 +1226,7 @@
       "class": "U"
     },
     "lexer.dictionary_parse": {
+      "id": "LDX-0150",
       "en": "failed to parse dictionary {path}: {source}",
       "params": [
         "path",
@@ -1088,6 +1235,7 @@
       "class": "U"
     },
     "lexer.unknown_identity": {
+      "id": "LDX-0151",
       "en": "unknown dictionary token identity `{identity}`",
       "params": [
         "identity"
@@ -1095,6 +1243,7 @@
       "class": "U"
     },
     "lexer.identifier_alias_collision": {
+      "id": "LDX-0152",
       "en": "identifier alias `{alias}` collides with a keyword",
       "params": [
         "alias"
@@ -1102,6 +1251,7 @@
       "class": "U"
     },
     "lexer.unexpected_character": {
+      "id": "LDX-0153",
       "en": "unexpected character `{ch}` at {line}:{column}",
       "params": [
         "ch",
@@ -1111,6 +1261,7 @@
       "class": "U"
     },
     "lexer.integer_overflow": {
+      "id": "LDX-0154",
       "en": "integer literal `{literal}` at {line}:{column} does not fit in i64",
       "params": [
         "literal",
@@ -1120,6 +1271,7 @@
       "class": "U"
     },
     "lexer.unterminated_string": {
+      "id": "LDX-0155",
       "en": "unterminated string literal at {line}:{column}",
       "params": [
         "line",
@@ -1135,6 +1287,7 @@
       "class": "retired"
     },
     "parser.expected_token": {
+      "id": "LDX-0156",
       "en": "expected {expected} at {line}:{column}, found `{found}`",
       "params": [
         "expected",
@@ -1145,6 +1298,7 @@
       "class": "U"
     },
     "parser.unexpected_token": {
+      "id": "LDX-0157",
       "en": "unexpected token `{found}` at {line}:{column}",
       "params": [
         "found",
@@ -1154,6 +1308,7 @@
       "class": "U"
     },
     "parser.invalid_integer": {
+      "id": "LDX-0158",
       "en": "invalid integer literal `{literal}` at {line}:{column}",
       "params": [
         "literal",
@@ -1163,6 +1318,7 @@
       "class": "U"
     },
     "parser.nesting_too_deep": {
+      "id": "LDX-0159",
       "en": "Nesting depth exceeds the limit of {limit}.",
       "params": [
         "limit"
@@ -1170,11 +1326,13 @@
       "class": "U"
     },
     "cli.internal_compiler_error": {
+      "id": "LDX-0160",
       "en": "Internal compiler error: this is a defect in the Logicodex compiler, not in your program. Please report it and include the detail line below.",
       "params": [],
       "class": "U"
     },
     "cli.unknown_profile": {
+      "id": "LDX-0161",
       "en": "unknown profile `{profile}` (expected: bare, std, safe, actor, service)",
       "params": [
         "profile"
@@ -1182,16 +1340,19 @@
       "class": "U"
     },
     "cli.profile_safe_not_implemented": {
+      "id": "LDX-0162",
       "en": "the `safe` profile (capability enforcement) is not implemented yet; capability types exist but are not enforced at runtime. Use `--profile std` (print + sleep + yield) or `--profile bare`. See docs/runtime/PROFILES.md for current profile readiness.",
       "params": [],
       "class": "U"
     },
     "cli.profile_service_not_implemented": {
+      "id": "LDX-0163",
       "en": "the `service` profile (local reactor/health/metrics) is not implemented yet. Use `--profile std` (print + sleep + yield) or `--profile bare`. See docs/runtime/PROFILES.md for current profile readiness.",
       "params": [],
       "class": "U"
     },
     "cli.unknown_grant_capability": {
+      "id": "LDX-0164",
       "en": "unknown capability `{capability}` for --grant; expected one of: console, storage.read, storage.write",
       "params": [
         "capability"
@@ -1199,6 +1360,7 @@
       "class": "U"
     },
     "cli.manifest_error": {
+      "id": "LDX-0165",
       "en": "manifest error: {error}",
       "params": [
         "error"
@@ -1206,6 +1368,7 @@
       "class": "U"
     },
     "cli.write_runtime_assembly_failed": {
+      "id": "LDX-0166",
       "en": "failed to write runtime assembly {path}",
       "params": [
         "path"
@@ -1213,6 +1376,7 @@
       "class": "U"
     },
     "cli.write_actor_runtime_failed": {
+      "id": "LDX-0167",
       "en": "failed to write actor runtime source {path}",
       "params": [
         "path"
@@ -1220,6 +1384,7 @@
       "class": "U"
     },
     "cli.module_loading_failed": {
+      "id": "LDX-0168",
       "en": "module loading failed: {error}",
       "params": [
         "error"
@@ -1227,6 +1392,7 @@
       "class": "U"
     },
     "cli.hir_lowering_failed": {
+      "id": "LDX-0169",
       "en": "HIR lowering failed: {details}",
       "params": [
         "details"
@@ -1239,6 +1405,7 @@
       "class": "U"
     },
     "cli.actor_runtime_unavailable": {
+      "id": "LDX-0170",
       "en": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
       "params": [
         "op"
@@ -1246,6 +1413,7 @@
       "class": "U"
     },
     "cli.service_runtime_unavailable": {
+      "id": "LDX-0171",
       "en": "service runtime not available yet: service `{service}` is checked but cannot be compiled. See docs/runtime/PROFILES.md (service profile: runtime-pending).",
       "params": [
         "service"
@@ -1253,6 +1421,7 @@
       "class": "U"
     },
     "cli.wasm_raylib_unsupported": {
+      "id": "LDX-0172",
       "en": "WASM target does not support Raylib graphics functions ({count} found: {names}). Use WebGL or Canvas API via the WASM host instead.",
       "params": [
         "count",
@@ -1261,6 +1430,7 @@
       "class": "U"
     },
     "cli.write_security_plan_failed": {
+      "id": "LDX-0173",
       "en": "failed to write security attestation plan {path}",
       "params": [
         "path"
@@ -1268,6 +1438,7 @@
       "class": "U"
     },
     "cli.write_freestanding_plan_failed": {
+      "id": "LDX-0174",
       "en": "failed to write freestanding target plan {path}",
       "params": [
         "path"
@@ -1275,6 +1446,7 @@
       "class": "U"
     },
     "cli.read_source_failed": {
+      "id": "LDX-0175",
       "en": "failed to read Logicodex source file {path}",
       "params": [
         "path"
@@ -1282,6 +1454,7 @@
       "class": "U"
     },
     "cli.load_dictionary_failed": {
+      "id": "LDX-0176",
       "en": "failed to load dictionary {path}",
       "params": [
         "path"
@@ -1289,6 +1462,7 @@
       "class": "U"
     },
     "cli.source_extension_required": {
+      "id": "LDX-0177",
       "en": "Logicodex source files must use the official .ldx extension: {path}",
       "params": [
         "path"
@@ -1296,31 +1470,37 @@
       "class": "U"
     },
     "cli.compile_test_only_file": {
+      "id": "LDX-0178",
       "en": "this file defines test functions but no `main`; it is a test file, not a program. Run its tests with `logicodex test`.",
       "params": [],
       "class": "U"
     },
     "cli.compile_no_entry_point": {
+      "id": "LDX-0179",
       "en": "this file has no `main` function and no top-level statements; it compiles only with `--object-only`.",
       "params": [],
       "class": "U"
     },
     "cli.test_requires_hosted_linux": {
+      "id": "LDX-0180",
       "en": "`logicodex test` runs tests natively and is supported only on hosted Linux x86_64 with the native target",
       "params": [],
       "class": "U"
     },
     "cli.test_root_defines_main": {
+      "id": "LDX-0181",
       "en": "a file run with `logicodex test` must not define `main`; test files are not programs. Use `logicodex compile` for a program with `main`.",
       "params": [],
       "class": "U"
     },
     "cli.test_top_level_statement": {
+      "id": "LDX-0182",
       "en": "a test file may contain only declarations and `test function` items; executable top-level statements are not allowed",
       "params": [],
       "class": "U"
     },
     "cli.test_failures": {
+      "id": "LDX-0183",
       "en": "{failed} test(s) failed",
       "params": [
         "failed"
@@ -1328,6 +1508,7 @@
       "class": "U"
     },
     "cli.test_scratch_failed": {
+      "id": "LDX-0184",
       "en": "failed to create test scratch directory {path}",
       "params": [
         "path"
@@ -1335,6 +1516,7 @@
       "class": "U"
     },
     "cli.test_run_failed": {
+      "id": "LDX-0185",
       "en": "failed to run test executable {path}",
       "params": [
         "path"
@@ -1342,6 +1524,7 @@
       "class": "U"
     },
     "cli.test_unexpected_exit": {
+      "id": "LDX-0186",
       "en": "test `{name}` did not exit with status 0 (status {status}; a signal is reported as 128 plus its number)",
       "params": [
         "name",
@@ -1350,6 +1533,7 @@
       "class": "U"
     },
     "cli.linker_invoke_failed": {
+      "id": "LDX-0187",
       "en": "failed to invoke linker `{linker}`",
       "params": [
         "linker"
@@ -1357,6 +1541,7 @@
       "class": "U"
     },
     "cli.linker_failed": {
+      "id": "LDX-0188",
       "en": "linker `{linker}` failed with status {status}",
       "params": [
         "linker",
@@ -1365,6 +1550,7 @@
       "class": "U"
     },
     "cli.capability_check_failed": {
+      "id": "LDX-0189",
       "en": "capability check failed:\n  {errors}",
       "params": [
         "errors"
@@ -1372,6 +1558,7 @@
       "class": "U"
     },
     "cli.capability_malformed": {
+      "id": "LDX-0190",
       "en": "service '{service}' has a malformed capability '{capability}' (expected Domain.Operation)",
       "params": [
         "service",
@@ -1442,6 +1629,7 @@
       "class": "retired"
     },
     "codegen.emit_object_failed": {
+      "id": "LDX-0191",
       "en": "failed to emit object file {path}: {os_error}",
       "params": [
         "path",
@@ -1450,6 +1638,7 @@
       "class": "U"
     },
     "codegen.emit_wasm_failed": {
+      "id": "LDX-0192",
       "en": "failed to emit wasm file {path}: {os_error}",
       "params": [
         "path",
@@ -1458,11 +1647,185 @@
       "class": "U"
     },
     "codegen.write_ir_failed": {
+      "id": "LDX-0193",
       "en": "failed to write LLVM IR {path}: {os_error}",
       "params": [
         "path",
         "os_error"
       ],
+      "class": "U"
+    },
+    "cli.invalid_language_env": {
+      "id": "LDX-0194",
+      "en": "LOGICODEX_LANG has unknown value `{value}` (expected: ms, en, both)",
+      "params": [
+        "value"
+      ],
+      "class": "U"
+    },
+    "cli.module_read_failed": {
+      "id": "LDX-0195",
+      "en": "failed to read module {path}: {error}",
+      "params": [
+        "path",
+        "error"
+      ],
+      "class": "U"
+    },
+    "cli.module_parse_failed": {
+      "id": "LDX-0196",
+      "en": "failed to parse module {path}: {error}",
+      "params": [
+        "path",
+        "error"
+      ],
+      "class": "U"
+    },
+    "cli.module_not_found": {
+      "id": "LDX-0197",
+      "en": "module `{module}` not found (searched {path})",
+      "params": [
+        "module",
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.import_cycle": {
+      "id": "LDX-0198",
+      "en": "import cycle detected: {chain}",
+      "params": [
+        "chain"
+      ],
+      "class": "U"
+    },
+    "cli.llvm_ir_written": {
+      "en": "LLVM IR written to {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.object_written": {
+      "en": "Object file written to {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.wasm_linkable_written": {
+      "en": "WASM module written to {path} (use wasm-ld to link with WASI libc)",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.freestanding_object_written": {
+      "en": "Freestanding object written to {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.wasm_written": {
+      "en": "WASM module written to {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.wasm_triple": {
+      "en": "  Triple: {triple}",
+      "params": [
+        "triple"
+      ],
+      "class": "U"
+    },
+    "cli.wasm_usage": {
+      "en": "  Use: wasm-ld --no-entry -o output.wasm {path} --export-all",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.executable_written": {
+      "en": "Native executable written to {path}",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.security_plan_written": {
+      "en": "Security attestation plan written to {path} (module hash: {hash})",
+      "params": [
+        "path",
+        "hash"
+      ],
+      "class": "U"
+    },
+    "cli.freestanding_plan_written": {
+      "en": "Freestanding target plan written to {path} (arch: {arch}, triple: {triple})",
+      "params": [
+        "path",
+        "arch",
+        "triple"
+      ],
+      "class": "U"
+    },
+    "cli.check_succeeded": {
+      "en": "{path}: semantic validation succeeded",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.self_check_succeeded": {
+      "en": "{path}: single-engine semantic validation and compatibility subsystem check succeeded",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
+    "cli.test_passed": {
+      "en": "PASS {name}",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "cli.test_failed": {
+      "en": "FAIL {name}",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "cli.test_summary": {
+      "en": "{total} tests: {passed} passed, {failed} failed",
+      "params": [
+        "total",
+        "passed",
+        "failed"
+      ],
+      "class": "U"
+    },
+    "cli.label_error": {
+      "en": "Error",
+      "params": [],
+      "class": "U"
+    },
+    "cli.label_caused_by": {
+      "en": "Caused by",
+      "params": [],
+      "class": "U"
+    },
+    "cli.label_note": {
+      "en": "note",
+      "params": [],
+      "class": "U"
+    },
+    "cli.label_developer_detail": {
+      "en": "detail (developer, English)",
+      "params": [],
       "class": "U"
     }
   },

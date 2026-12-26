@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -73,7 +76,7 @@ fn parse_records(text: &str) -> Vec<Record> {
     let mut records = Vec::new();
     let mut i = 0;
     while i < lines.len() {
-        let (severity, code) = if let Some(code) = lines[i].strip_prefix("Error: code: ") {
+        let (severity, code) = if let Some(code) = lines[i].strip_prefix("code: ") {
             ("Error", code)
         } else if let Some(code) = lines[i].strip_prefix("code: ") {
             ("Error", code)
@@ -106,6 +109,7 @@ fn check(source: &str, expected: &[Record], must_fail: bool) {
     let (root_guard, file) = fixture(source);
     let root = &root_guard.0;
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .current_dir(root)
         .env(
             "LOGICODEX_STD",
@@ -121,12 +125,12 @@ fn check(source: &str, expected: &[Record], must_fail: bool) {
         output.status.success(),
         !must_fail,
         "unexpected exit: {}",
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     let text = format!(
         "{}\n{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     assert_eq!(parse_records(&text), expected, "raw diagnostics:\n{text}");
     assert!(

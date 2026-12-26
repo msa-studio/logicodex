@@ -2,6 +2,9 @@
 //! Drives the real CLI over rejected and accepted sources and pins the coded
 //! record, bilingual text, exact span and the absence of backend artifacts.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -52,6 +55,7 @@ impl Drop for Proj {
 /// carries its own copy of `dict/core_map.json`.
 fn cli(proj: &Proj, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .current_dir(proj.path())
         .env(
             "LOGICODEX_STD",
@@ -66,7 +70,7 @@ fn rendered(out: &Output) -> String {
     format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     )
 }
 struct Case {

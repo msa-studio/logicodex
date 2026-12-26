@@ -7,6 +7,9 @@
 //! (`fadd`/`fsub`/`fmul`/`fdiv`, `fneg`, `fcmp` predicates) and the bitcast
 //! bound without asserting NaN payloads of arithmetic results.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -35,12 +38,13 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
 fn logicodex(args: &[&str], path: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(args)
         .arg(path)
         .output()

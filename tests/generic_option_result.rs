@@ -4,6 +4,9 @@
 //! Every test runs on the active source -> HIR -> `semantic_gate` -> LLVM path
 //! through the production CLI. Native-run tests observe real exit codes.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -24,12 +27,13 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
 fn logicodex(args: &[&str], path: &std::path::Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(args)
         .arg(path)
         .output()
@@ -504,7 +508,7 @@ fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
             assert!(!output.status.success());
             assert_eq!(
                 render(&output).trim_end(),
-                format!("Error: code: UnsupportedConstruct\nspan: file {span}\nRalat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat / Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"),
+                format!("code: UnsupportedConstruct\nspan: file {span}\nRalat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat / Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"),
                 "{form}: {tail}"
             );
         }
@@ -676,6 +680,7 @@ fn maker_signatures(target: &str, ty: &str) -> Vec<String> {
     fs::write(&path, source).expect("write source");
     let artifact = dir.join("out.o");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(["compile", "--emit-ir", "--target", target, "-o"])
         .arg(&artifact)
         .arg(&path)
@@ -1188,6 +1193,7 @@ fn freestanding_object_with_option_text_has_no_undefined_symbols() {
     fs::write(&path, source).expect("write source");
     let object = dir.join("main.o");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .args(["compile", "--emit-ir", "--target", "freestanding", "-o"])
         .arg(&object)
         .arg(&path)
