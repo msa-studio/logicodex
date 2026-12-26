@@ -37,7 +37,7 @@
         "CREATE",
         "let"
       ],
-      "description": "Create an immutable typed or inferred binding.",
+      "description": "Create a reassignable typed or inferred binding.",
       "beginner_line_terminated": true
     },
     "MUT": {
@@ -70,7 +70,8 @@
       "primary_ms": "MELAINKAN",
       "aliases": [
         "JIKALAU_TIDAK",
-        "else"
+        "else",
+        "SEBALIKNYA"
       ],
       "description": "Begin an alternative branch."
     },
@@ -211,8 +212,7 @@
       "expert": "C",
       "primary_ms": "C_LUAR",
       "aliases": [
-        "C_LEGACY",
-        "c"
+        "C_LEGACY"
       ],
       "description": "Vocabulary marker for future C ABI interop declarations."
     },
@@ -599,36 +599,35 @@
     "BUFFER": {
       "expert": "BUFFER",
       "primary_ms": "Buffer",
-      "aliases": [
-        "buffer"
-      ]
+      "aliases": []
     },
     "RESULT": {
       "expert": "RESULT",
       "primary_ms": "Result",
-      "aliases": [
-        "result"
-      ]
+      "aliases": []
     },
     "OK": {
       "expert": "OK",
       "primary_ms": "Ok",
       "aliases": [
-        "ok"
+        "ok",
+        "JADI"
       ]
     },
     "ERR": {
       "expert": "ERR",
       "primary_ms": "Err",
       "aliases": [
-        "err"
+        "err",
+        "RALAT"
       ]
     },
     "MATCH": {
       "expert": "MATCH",
       "primary_ms": "Match",
       "aliases": [
-        "match"
+        "match",
+        "PADAN"
       ]
     },
     "UNDERSCORE": {
@@ -772,9 +771,7 @@
     "READ": {
       "expert": "READ",
       "primary_ms": "Read",
-      "aliases": [
-        "read"
-      ]
+      "aliases": []
     },
     "WRITE": {
       "expert": "WRITE",
@@ -840,6 +837,18 @@
     }
   },
   "identifiers": {
+    "option_some": {
+      "canonical": "Some",
+      "primary_ms": "ADA",
+      "aliases": [],
+      "description": "The present variant of an Option value."
+    },
+    "option_none": {
+      "canonical": "None",
+      "primary_ms": "TIADA",
+      "aliases": [],
+      "description": "The absent variant of an Option value."
+    },
     "array_len": {
       "canonical": "array_len",
       "primary_ms": "tatasusunan_panjang",

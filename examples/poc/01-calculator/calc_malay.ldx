@@ -1,5 +1,6 @@
 // ============================================
 // POC-01: Dual-Syntax Calculator (Malay)
+// HISTORICAL: retained as provenance; its else-if chain awaits Card 4.
 // ============================================
 // Ini adalah bukti konsep kalkulator dalam sintaks Melayu.
 // Ia menguji pemboleh ubah, aritmetik, if/else, dan gelung while.
