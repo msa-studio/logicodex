@@ -5,6 +5,7 @@ use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::parser::Parser;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Debug, PartialEq)]
 enum Outcome {
@@ -14,9 +15,13 @@ enum Outcome {
     Ran(Option<i32>, String),
 }
 
+static NEXT_PROJECT: AtomicUsize = AtomicUsize::new(0);
+
 fn build(name: &str, files: &[(&str, String)]) -> Outcome {
+    // Tests run in parallel and may reuse a name.
+    let unique = NEXT_PROJECT.fetch_add(1, Ordering::Relaxed);
     let dir: PathBuf =
-        std::env::temp_dir().join(format!("ldx_lines_{name}_{}", std::process::id()));
+        std::env::temp_dir().join(format!("ldx_lines_{name}_{}_{unique}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create project");
     for (file, source) in files {
