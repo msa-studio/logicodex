@@ -151,7 +151,7 @@ impl Parser {
         Ok(expr)
     }
 
-    fn unary(&mut self) -> Result<Expr, ParseError> {
+    pub(super) fn unary(&mut self) -> Result<Expr, ParseError> {
         if self.check(TokenKind::Minus)
             && self.tokens.get(self.current + 1).is_some_and(|token| {
                 token.kind == TokenKind::Integer && token.integer_value() == Some(1 << 63)

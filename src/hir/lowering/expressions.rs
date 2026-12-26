@@ -903,7 +903,7 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
     }
 }
 
-fn lower_binary_op(op: ast::BinaryOp) -> BinaryOpAst {
+pub(in crate::hir) fn lower_binary_op(op: ast::BinaryOp) -> BinaryOpAst {
     match op {
         ast::BinaryOp::Add => BinaryOpAst::Add,
         ast::BinaryOp::Subtract => BinaryOpAst::Sub,

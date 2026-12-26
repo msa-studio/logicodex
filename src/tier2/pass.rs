@@ -412,6 +412,10 @@ fn infer_stmt_gates(stmt: &Stmt, contract: &mut GateContract) {
                 }
             }
         }
+        Stmt::CompoundAssign { target, value, .. } => {
+            infer_expr_gates(target, contract);
+            infer_expr_gates(value, contract);
+        }
         Stmt::IndexAssign { index, value, .. } => {
             infer_expr_gates(index, contract);
             infer_expr_gates(value, contract);
@@ -565,6 +569,10 @@ fn collect_callees_in_stmt(stmt: &Stmt, out: &mut Vec<String>) {
         Stmt::Assign { value, .. } | Stmt::IndexAssign { value, .. } => {
             collect_callees_in_expr(value, out);
         }
+        Stmt::CompoundAssign { target, value, .. } => {
+            collect_callees_in_expr(target, out);
+            collect_callees_in_expr(value, out);
+        }
         Stmt::Match { value, arms, .. } => {
             collect_callees_in_expr(value, out);
             for arm in arms {
@@ -655,6 +663,9 @@ fn stmt_calls_name(stmt: &Stmt, name: &str) -> bool {
         }
         Stmt::IndexAssign { index, value, .. } => {
             expr_calls_name(index, name) || expr_calls_name(value, name)
+        }
+        Stmt::CompoundAssign { target, value, .. } => {
+            expr_calls_name(target, name) || expr_calls_name(value, name)
         }
         Stmt::HardwareDecl { address, .. } => expr_calls_name(address, name),
         _ => false,
@@ -761,6 +772,10 @@ fn infer_stmt_capabilities(stmt: &Stmt, caps: &mut Capability) {
                     infer_stmt_capabilities(s, caps);
                 }
             }
+        }
+        Stmt::CompoundAssign { target, value, .. } => {
+            infer_expr_capabilities(target, caps);
+            infer_expr_capabilities(value, caps);
         }
         Stmt::IndexAssign { index, value, .. } => {
             infer_expr_capabilities(index, caps);

@@ -597,6 +597,7 @@ fn frozen_variants_still_exist() {
                 "Match",
                 "Actor",
                 "Assign",
+                "CompoundAssign",
                 "IndexAssign",
                 "Service",
             ] as &[&str],
@@ -724,6 +725,7 @@ fn frozen_variants_still_exist() {
             &[
                 "Let",
                 "Assign",
+                "CompoundAssign",
                 "If",
                 "While",
                 "Loop",

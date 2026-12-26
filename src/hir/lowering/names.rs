@@ -804,6 +804,12 @@ impl Resolver<'_> {
                 value,
                 span,
                 ..
+            }
+            | Stmt::CompoundAssign {
+                target,
+                value,
+                span,
+                ..
             } => {
                 self.span = *span;
                 self.expr(target);
