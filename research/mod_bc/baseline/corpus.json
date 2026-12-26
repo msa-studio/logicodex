@@ -472,8 +472,8 @@
     {
       "path": "tests/fixtures/nr3_m2/ffi_type.expected",
       "category": "support",
-      "bytes": 405,
-      "sha256": "a10061d66496b7dc6ee9375ff54cea4a504cc73bade13179ae70a87526f59023"
+      "bytes": 361,
+      "sha256": "0863a5de05266a5f57c0e9566bb7ae2d7a9bc00c32704f73b542d44c62423c18"
     },
     {
       "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
