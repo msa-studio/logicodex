@@ -1,6 +1,6 @@
-Error: code: TypeMismatch
+code: LDX-0069
 span: file 0:2:12-2:17
-Ralat: Jenis argumen fungsi `add` tidak sepadan pada argumen 2: dijangka Primitive(I64), diterima Primitive(Bool) / Error: Function `add` argument 2 type mismatch: expected Primitive(I64), got Primitive(Bool)
-code: FfiBoundaryViolation
+Ralat: Jenis argumen fungsi `add` tidak sepadan pada argumen 2: dijangka I64, diterima Bool / Error: Function `add` argument 2 type mismatch: expected I64, got Bool
+code: LDX-0134
 span: file 0:2:5-2:18
 Ralat: Panggilan fungsi luar 'add' memerlukan blok unsafe / Error: External function call 'add' requires an unsafe block

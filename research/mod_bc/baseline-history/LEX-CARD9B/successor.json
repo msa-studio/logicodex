@@ -1,0 +1,113 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD9B",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01 Card 9) and OD-LEX-BC-STAGE2-02 section 5; successor update authorized by the coordinator instruction of 2026-12-26",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "3fb09a68f2cd3ff120abd65780178f1827781e44",
+  "hotfix_candidate_commit": "5856dc045fc3c6a6bbced61aec2daad5d733a805",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "corpus.json",
+    "env.json",
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "perf.json",
+    "corpus-spec.json",
+    "scripts/dev/mod_bc_baseline.sh",
+    "harness-lock.json"
+  ],
+  "capture_method": "the script capture function run twice (byte-identical); record not used, so no performance run",
+  "changed_corpus_entries": [
+    {
+      "path": "tests/fixtures/nr3_m2/ffi_type.expected",
+      "category": "support",
+      "old_bytes": 405,
+      "new_bytes": 361,
+      "old_sha256": "a10061d66496b7dc6ee9375ff54cea4a504cc73bade13179ae70a87526f59023",
+      "new_sha256": "0863a5de05266a5f57c0e9566bb7ae2d7a9bc00c32704f73b542d44c62423c18",
+      "reason": "Card 9 expected output: source type names"
+    }
+  ],
+  "changed_record_count": 4,
+  "changed_record_groups": {
+    "check": 3,
+    "gate_check": 1
+  },
+  "changed_records": [
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "Card 9 readable types: Primitive(X) shown as X"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "Card 9 readable types: Primitive(X) shown as X"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "Card 9 readable types: Primitive(X) shown as X"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "reason": "Card 9 readable types: Primitive(X) shown as X"
+    }
+  ],
+  "unchanged_record_classes": "ast, hir, ir, nm, run, tokens, help: byte-identical",
+  "allowed_changed_lanes": [
+    "check",
+    "gate_check",
+    "help"
+  ],
+  "capture_records": 659,
+  "capture_sha256": "b67209ea484d3990b541f339cfbcdc6ab482311871bb89e9c6a4e66278f8daad",
+  "cause": "Card 9 split (b) shows readable type names. No .ldx byte and no corpus-spec row changed."
+}

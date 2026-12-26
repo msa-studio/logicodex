@@ -2,6 +2,9 @@
 //! Drives the real CLI over rejected and accepted sources and pins the coded
 //! record, bilingual text, exact span and the absence of backend artifacts.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -52,6 +55,7 @@ impl Drop for Proj {
 /// carries its own copy of `dict/core_map.json`.
 fn cli(proj: &Proj, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .current_dir(proj.path())
         .env(
             "LOGICODEX_STD",
@@ -66,7 +70,7 @@ fn rendered(out: &Output) -> String {
     format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     )
 }
 struct Case {
@@ -80,9 +84,8 @@ struct Case {
 }
 
 const MISSING_RETURN_MS: &str =
-    "Ralat: Fungsi yang memulangkan Primitive(I64) mesti mempunyai laluan return yang dijamin";
-const MISSING_RETURN_EN: &str =
-    "Error: Function returning Primitive(I64) must have a guaranteed return path";
+    "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin";
+const MISSING_RETURN_EN: &str = "Error: Function returning I64 must have a guaranteed return path";
 const MISSING_RETURN_SRC: &str = "function foo() -> I64 begin\n    let x = 1;\nend\n";
 
 #[rustfmt::skip]
@@ -92,16 +95,16 @@ fn cases() -> Vec<Case> {
     vec![
         c("conf_type_mismatch_let_bilingual_span_no_artifact",
           "function f() -> I64 begin\n    let x: I64 = true;\n    return 1;\nend\n", "TypeMismatch",
-          "Ralat: Jenis ikatan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)",
-          "Error: Binding type mismatch: expected Primitive(I64), got Primitive(Bool)", 2, "span: file 0:2:5-2:23"),
+          "Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool",
+          "Error: Binding type mismatch: expected I64, got Bool", 2, "span: file 0:2:5-2:23"),
         c("conf_type_mismatch_assign_bilingual_span_no_artifact",
           "function f() -> I64 begin\n    let x: I64 = 1;\n    x = true;\n    return 1;\nend\n", "TypeMismatch",
-          "Ralat: Jenis tugasan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)",
-          "Error: Assignment type mismatch: expected Primitive(I64), got Primitive(Bool)", 3, "span: file 0:3:5-3:14"),
+          "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool",
+          "Error: Assignment type mismatch: expected I64, got Bool", 3, "span: file 0:3:5-3:14"),
         c("conf_type_mismatch_return_bilingual_span_no_artifact",
           "function f() -> I64 begin\n    return true;\nend\n", "TypeMismatch",
-          "Ralat: Jenis pulangan tidak sepadan: dijangka Primitive(I64), diterima Primitive(Bool)",
-          "Error: Return type mismatch: expected Primitive(I64), got Primitive(Bool)", 2, "span: file 0:2:5-2:17"),
+          "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool",
+          "Error: Return type mismatch: expected I64, got Bool", 2, "span: file 0:2:5-2:17"),
         c("conf_unknown_name_bilingual_span_no_artifact",
           "function main() -> I64 begin\n    return undefined_var;\nend\n", "UnknownName",
           "Ralat: Nama 'undefined_var' tidak ditemui", "Error: Name 'undefined_var' was not found",

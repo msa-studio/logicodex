@@ -1,6 +1,9 @@
 //! PR-23 native test framework (TF-1): `test function`, `logicodex test`.
 //! Amendments A23-1 (contract), A23-2 (HIR / execution), A23-3 (reserved names).
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -64,7 +67,7 @@ fn logicodex(args: &[&str], file: &Path) -> Ran {
         .expect("spawn logicodex");
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let mut text = stdout.clone();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     Ran {
         code: output.status.code(),
         stdout,

@@ -8,6 +8,9 @@
 //! Depth counts generated nested constructs (parentheses, unary operators, IF
 //! blocks): exactly 128 are accepted and 129 are rejected.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
@@ -63,6 +66,7 @@ fn check(tag: &str, source: &str) -> Output {
     let file = dir.join("probe.ldx");
     std::fs::write(&file, source).expect("write");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .arg("check")
         .arg(&file)
         .current_dir(&dir)
@@ -76,7 +80,7 @@ fn text(output: &Output) -> String {
     format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     )
 }
 

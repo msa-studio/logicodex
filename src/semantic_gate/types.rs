@@ -515,6 +515,6 @@ impl SemanticContext {
     }
 
     pub(super) fn type_label(&self, id: crate::types::TypeId) -> String {
-        format!("{:?}", self.types.resolve(id))
+        self.types.display_name(id)
     }
 }

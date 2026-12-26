@@ -3,6 +3,9 @@
 //! Every test runs on the active source -> HIR -> `semantic_gate` -> LLVM path
 //! through the production CLI. Native-run tests observe real exit codes.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -28,7 +31,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
@@ -83,7 +86,7 @@ fn run_native(name: &str, source: &str) -> (String, i32, String) {
     (
         ir,
         run.status.code().expect("exit code"),
-        String::from_utf8_lossy(&run.stderr).into_owned(),
+        ldx::categories(&String::from_utf8_lossy(&run.stderr)),
     )
 }
 

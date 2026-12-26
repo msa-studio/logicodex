@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -294,7 +297,7 @@ fn ffi_argument_type_direct_record_is_exact() {
         vec![expr_unit(&types, Span::unknown())],
         SafetyContext::Safe,
     );
-    assert_record(&diagnostic, DiagnosticCode::FfiBoundaryViolation, "Ralat: Argumen 1 untuk fungsi 'typed' mempunyai jenis yang tidak sepadan (diperlukan: Primitive(I64), diterima: Primitive(Unit))", "Error: Argument 1 for function 'typed' has an incompatible type (expected: Primitive(I64), got: Primitive(Unit))", Span::unknown());
+    assert_record(&diagnostic, DiagnosticCode::FfiBoundaryViolation, "Ralat: Argumen 1 untuk fungsi 'typed' mempunyai jenis yang tidak sepadan (diperlukan: I64, diterima: Unit)", "Error: Argument 1 for function 'typed' has an incompatible type (expected: I64, got: Unit)", Span::unknown());
 }
 
 #[test]
@@ -343,6 +346,7 @@ fn cli_fixture(source: &str, expected_code: &str, expected_message: &str, expect
     let root = temp.join("main.ldx");
     std::fs::write(&root, source).expect("fixture");
     let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -355,16 +359,16 @@ fn cli_fixture(source: &str, expected_code: &str, expected_message: &str, expect
     let rendered = format!(
         "{}\n{}",
         String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+        ldx::categories(&String::from_utf8_lossy(&output.stderr))
     );
     assert_eq!(
         rendered
             .lines()
-            .filter(|line| line.starts_with("Error: code: "))
+            .filter(|line| line.starts_with("code: "))
             .count(),
         1
     );
-    assert!(rendered.contains(&format!("Error: code: {expected_code}")));
+    assert!(rendered.contains(&format!("code: {expected_code}")));
     assert!(rendered.contains(expected_message));
     assert!(rendered.contains(expected_span));
     assert!(backend_artifacts(&temp).is_empty());

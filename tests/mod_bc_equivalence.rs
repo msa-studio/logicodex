@@ -240,13 +240,14 @@ fn capture_row(ctx: &Ctx, row: &Row, idx: usize, proof: &'static str) -> Result<
                 ));
             }
             let codes = oracle_list(row, "codes");
-            if !codes.is_empty()
-                && codes
-                    != diags
-                        .iter()
-                        .map(|d: &DiagRec| d.code.clone())
-                        .collect::<Vec<_>>()
-            {
+            // The oracle names internal categories; the records carry LDX codes.
+            let categories: Vec<String> = match &gate {
+                Gate::Hir(d) | Gate::Semantic(d) => {
+                    d.iter().map(|d| format!("{:?}", d.code)).collect()
+                }
+                _ => Vec::new(),
+            };
+            if !codes.is_empty() && codes != categories {
                 return Err(format!(
                     "gate_check {rel}: diagnostic codes differ from oracle {codes:?}"
                 ));

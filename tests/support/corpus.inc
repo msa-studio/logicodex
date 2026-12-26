@@ -381,7 +381,7 @@ pub fn failure_classes(output: &str) -> Vec<String> {
         .as_object()
         .expect("messages object")
         .keys()
-        .filter(|key| renders_key(output, key))
+        .filter(|key| !key.starts_with("cli.label_") && renders_key(output, key))
         .cloned()
         .collect();
     classes.extend(

@@ -406,7 +406,9 @@ pub fn gate_diag_rec(d: &Diagnostic, occurrence: u32, rel: &str, class: &str) ->
     let s = d.primary_span;
     DiagRec {
         result_class: class.into(),
-        code: format!("{:?}", d.code),
+        code: logicodex::messages::catalog()
+            .code(d.template())
+            .map_or_else(|| format!("{:?}", d.code), str::to_string),
         severity: Some(format!("{:?}", d.severity)),
         occurrence,
         path: rel.into(),
@@ -534,6 +536,7 @@ impl Ctx {
             .env("TZ", "UTC")
             .env("NO_COLOR", "1")
             .env("LOGICODEX_STD", self.root.join("lib"))
+            .env_remove("LOGICODEX_LANG")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

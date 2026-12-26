@@ -1,4 +1,4 @@
 Error: penurunan HIR gagal: / HIR lowering failed:
-code: UnknownFunction
+code: LDX-0131
 span: file 0:0:0-0:0
 Ralat: Actor `nosuch` tidak ditakrifkan / Error: Actor `nosuch` is not defined

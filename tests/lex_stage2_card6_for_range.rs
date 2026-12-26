@@ -1,6 +1,9 @@
 //! LEX-BC Stage 2 Card 6: `for i in a..b` / `UNTUK i DALAM a..b`. The range is
 //! half-open, both bounds run once, left to right, and `i` is read-only.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -35,7 +38,7 @@ fn build(name: &str, main: &str, module: Option<&str>) -> Outcome {
             String::from_utf8_lossy(&run.stdout).into_owned(),
         )
     } else {
-        Outcome::Rejected(String::from_utf8_lossy(&compile.stderr).into_owned())
+        Outcome::Rejected(ldx::categories(&String::from_utf8_lossy(&compile.stderr)))
     };
     let _ = std::fs::remove_dir_all(&dir);
     outcome

@@ -1117,9 +1117,9 @@ fn constant_diagnostics_are_pinned() {
         "# \"const M: U64 = 9223372036854775807 * 2 + 1;\\nconst A: U64 = M * M;\\n\"",
         "UnsupportedConstruct 1:1-1:44 | Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic | Ralat: Pemula pemalar mestilah literal atau rujukan kepada pemalar dengan jenis yang sama; pemalar integer boleh menggunakan aritmetik",
         "# \"const A: I8 = 128;\\n\"",
-        "LiteralOutOfRange 1:1-1:19 | Error: Integer literal 128 is out of range for type Primitive(I8) | Ralat: Literal integer 128 di luar julat jenis Primitive(I8)",
+        "LiteralOutOfRange 1:1-1:19 | Error: Integer literal 128 is out of range for type I8 | Ralat: Literal integer 128 di luar julat jenis I8",
         "# \"const A: I8 = -128;\\nconst B: I8 = -A;\\n\"",
-        "LiteralOutOfRange 2:1-2:18 | Error: Integer literal 128 is out of range for type Primitive(I8) | Ralat: Literal integer 128 di luar julat jenis Primitive(I8)",
+        "LiteralOutOfRange 2:1-2:18 | Error: Integer literal 128 is out of range for type I8 | Ralat: Literal integer 128 di luar julat jenis I8",
         "# \"const W: I64 = 1;\\nconst N: I8 = W;\\n\"",
         "UnsupportedConstruct 2:1-2:17 | Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic | Ralat: Pemula pemalar mestilah literal atau rujukan kepada pemalar dengan jenis yang sama; pemalar integer boleh menggunakan aritmetik",
         "# \"const A: I64 = 1 / 0;\\nconst B: I64 = A + 1;\\nconst X: I64 = B;\\n\"",
@@ -1127,7 +1127,7 @@ fn constant_diagnostics_are_pinned() {
         "# \"const A: I64 = 1 / 0 + (1 << 1);\\n\"",
         "DivisionByZero 1:1-1:33 | Error: Division by zero | Ralat: Pembahagian dengan sifar",
         "# \"const X: I64 = B;\\nconst A: I8 = 200;\\nconst B: I64 = 1 << 1;\\n\"",
-        "LiteralOutOfRange 2:1-2:19 | Error: Integer literal 200 is out of range for type Primitive(I8) | Ralat: Literal integer 200 di luar julat jenis Primitive(I8)",
+        "LiteralOutOfRange 2:1-2:19 | Error: Integer literal 200 is out of range for type I8 | Ralat: Literal integer 200 di luar julat jenis I8",
         "UnsupportedConstruct 3:1-3:23 | Error: Constant initializer must be a literal or a reference to a constant of the same type; integer constants may use arithmetic | Ralat: Pemula pemalar mestilah literal atau rujukan kepada pemalar dengan jenis yang sama; pemalar integer boleh menggunakan aritmetik",
     ];
     assert_eq!(actual, expected, "{}", actual.join("\n"));

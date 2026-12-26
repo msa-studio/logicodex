@@ -12,6 +12,9 @@
 //! rows; they keep the original fixtures and a `DEFECT-PIN-INVERTED NU-3-D1`
 //! marker. `P0-NUM-D4..D6` are the PR-26b-3 additions.
 
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
@@ -47,7 +50,7 @@ fn scratch(name: &str) -> PathBuf {
 
 fn render(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
+    text.push_str(&ldx::categories(&String::from_utf8_lossy(&output.stderr)));
     text
 }
 
@@ -185,7 +188,7 @@ fn run_native(name: &str, source: &str) -> (i32, String, String) {
     (
         run.status.code().expect("exit code"),
         String::from_utf8_lossy(&run.stdout).into_owned(),
-        String::from_utf8_lossy(&run.stderr).into_owned(),
+        ldx::categories(&String::from_utf8_lossy(&run.stderr)),
     )
 }
 

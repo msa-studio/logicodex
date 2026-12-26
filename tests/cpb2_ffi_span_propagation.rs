@@ -1,3 +1,6 @@
+#[path = "support/ldx_categories.inc"]
+mod ldx;
+
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -161,7 +164,7 @@ fn ffi_argument_type_span_targets_bad_argument() {
         SafetyContext::Safe,
         Span::new(logicodex::span::FileId(0), 6, 5, 6, 22),
     );
-    assert_record(&d,DiagnosticCode::FfiBoundaryViolation,arg,"Ralat: Argumen 1 untuk fungsi 'typed' mempunyai jenis yang tidak sepadan (diperlukan: Primitive(I64), diterima: Primitive(Unit))","Error: Argument 1 for function 'typed' has an incompatible type (expected: Primitive(I64), got: Primitive(Unit))");
+    assert_record(&d,DiagnosticCode::FfiBoundaryViolation,arg,"Ralat: Argumen 1 untuk fungsi 'typed' mempunyai jenis yang tidak sepadan (diperlukan: I64, diterima: Unit)","Error: Argument 1 for function 'typed' has an incompatible type (expected: I64, got: Unit)");
 }
 #[test]
 fn ffi_policy_span_targets_call() {
@@ -226,6 +229,7 @@ fn cli_fixture(source: &str, expected_codes: &[&str], expected_spans: &[&str]) {
     let file = root.join("main.ldx");
     std::fs::write(&file, source).expect("fixture");
     let out = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
         .env(
             "LOGICODEX_STD",
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lib"),
@@ -238,12 +242,12 @@ fn cli_fixture(source: &str, expected_codes: &[&str], expected_spans: &[&str]) {
     let text = format!(
         "{}\n{}",
         String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
+        ldx::categories(&String::from_utf8_lossy(&out.stderr))
     );
     let codes: Vec<&str> = text
         .lines()
         .filter_map(|l| {
-            l.strip_prefix("Error: code: ")
+            l.strip_prefix("code: ")
                 .or_else(|| l.strip_prefix("code: "))
         })
         .collect();

@@ -200,7 +200,7 @@ impl<'a> LayoutEngine<'a> {
             Some(TypeKind::Never) | Some(TypeKind::Unknown) | None => Err(layout_error(
                 span,
                 "layout.no_valid_layout",
-                &[("ty", format!("{ty:?}"))],
+                &[("ty", self.types.display_name(ty))],
             )),
         }
     }
