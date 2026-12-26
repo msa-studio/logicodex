@@ -53,6 +53,7 @@ impl<'a> Lexer<'a> {
                     self.skip_comment();
                 }
                 '"' => tokens.push(self.string_literal()?),
+                '\'' => tokens.push(self.char_literal()?),
                 c if c.is_ascii_digit() => {
                     // `a.0.1` is field access, not the decimal `0.1`.
                     let after_dot = tokens.last().is_some_and(|t| t.kind == TokenKind::Dot);
@@ -169,7 +170,7 @@ fn reject_unsigned_i64_min(tokens: &[Token]) -> Result<(), LexError> {
         )
     };
     for (index, token) in tokens.iter().enumerate() {
-        if token.kind != Integer || token.lexeme.parse() != Ok(1u64 << 63) {
+        if token.kind != Integer || token.integer_value() != Some(1 << 63) {
             continue;
         }
         let negated = index > 0

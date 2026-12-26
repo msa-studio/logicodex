@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 4: integer literals may be hexadecimal (`0x1F`) or use `_` between digits (`1_000`), `'a'` is a `U8` character literal, and `else if` (`MELAINKAN JIKA`, `SEBALIKNYA JIKA`) no longer needs a nested block.
+
 - LEX-BC Stage 2 Card 4 (leftovers): `C` is an ordinary name again, and old dictionaries that define `C_INTEROP` still load; `let` rejects `Some`, `None`, `ADA` and `TIADA` at the declaration.
 
 - LEX-BC Stage 2 Card 2: `dict/core_map.json` is the sole embedded word list; `--dict` overlays the embedded words while preserving existing spellings.

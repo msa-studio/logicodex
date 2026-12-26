@@ -147,6 +147,15 @@ impl Token {
             column,
         }
     }
+
+    /// Value of an `Integer` lexeme: decimal or `0x` hex, with `_` separators.
+    pub(crate) fn integer_value(&self) -> Option<u64> {
+        let digits = self.lexeme.replace('_', "");
+        match digits.strip_prefix("0x") {
+            Some(hex) => u64::from_str_radix(hex, 16).ok(),
+            None => digits.parse().ok(),
+        }
+    }
 }
 
 impl TryFrom<&str> for TokenKind {
