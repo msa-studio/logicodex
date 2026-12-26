@@ -518,7 +518,7 @@
       "class": "U"
     },
     "semantic_gate.index_base_not_local_array": {
-      "en": "Error: Index base must be a local fixed array, got {base}",
+      "en": "Error: Index base must be a fixed array, got {base}",
       "params": [
         "base"
       ],

@@ -74,7 +74,7 @@
     "semantic_gate.generic_affine_copy": "Ralat: Badan generik `{generic}` menyalin `T` pada instans afin `{instance}`",
     "semantic_gate.channel_operation_unavailable": "Ralat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat",
     "semantic_gate.implicit_integer_conversion": "Ralat: Penukaran integer tersirat tidak dibenarkan: dijangka {expected}, diterima {actual}; gunakan `as`",
-    "semantic_gate.index_base_not_local_array": "Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima {base}",
+    "semantic_gate.index_base_not_local_array": "Ralat: Asas indeks mesti tatasusunan tetap, diterima {base}",
     "semantic_gate.inout_alias_conflict": "Ralat: Pembolehubah yang sama dihantar ke beberapa parameter dan satu ialah `inout`",
     "semantic_gate.inout_argument_not_local": "Ralat: Argumen `inout` mestilah pembolehubah tempatan yang lengkap",
     "semantic_gate.invalid_cast": "Ralat: Cast tidak sah: tidak boleh cast {source} kepada {target}",

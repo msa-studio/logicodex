@@ -62,6 +62,7 @@ fn malay(source: &str) -> String {
             "INOUT" => "UBAH",
             "for" => "UNTUK",
             "in" => "DALAM",
+            "array_len" => "tatasusunan_panjang",
             other => other,
         });
         word.clear();
@@ -341,4 +342,83 @@ fn replace_and_swap_stay_unavailable() {
     ] {
         rejected(id, DECLS, &with_setup(&format!("{call}\n")), "code: ", id);
     }
+}
+
+#[test]
+fn a_whole_array_field_can_be_assigned() {
+    let decls = format!("{DECLS}struct O begin p: P; end\n");
+    for (id, place) in [
+        ("field", "p.v"),
+        ("nested", "o.p.v"),
+        ("element", "(a[0]).v"),
+    ] {
+        let root = place.trim_end_matches(".v");
+        prints(
+            &format!("assign_{id}"),
+            &decls,
+            &with_setup(&format!(
+                "let z: [I64; 3] = [23, 24, 25];\nlet o: O = O(p);\nlet keep: P = {root};\n\
+{place} = z;\nz[0] = 99;\nprint({place}[0]);\nprint(keep.v[0]);\n"
+            )),
+            "23\n7\n",
+        );
+    }
+}
+
+#[test]
+fn array_len_takes_any_array_read() {
+    let decls = format!(
+        "{DECLS}function grid() -> [[I64; 2]; 2] begin print(100); \
+let g: [[I64; 2]; 2] = [[1, 2], [3, 4]]; return g; end\n\
+function at(n: I64) -> I64 begin print(n); return n; end\n"
+    );
+    for (id, argument, expected) in [
+        ("field", "p.v", "3\n"),
+        ("element", "m[1]", "2\n"),
+        ("field_of_element", "a[0].v", "3\n"),
+        ("call", "row()", "2\n"),
+        ("imported_call", "geo.make().v", "3\n"),
+        ("once", "grid()[at(1)]", "100\n1\n2\n"),
+    ] {
+        prints(
+            &format!("len_{id}"),
+            &decls,
+            &with_setup(&format!("print(array_len({argument}));\n")),
+            expected,
+        );
+    }
+}
+
+#[test]
+fn array_len_checks_the_indexes_of_a_computed_base() {
+    for (form, files) in forms(
+        DECLS,
+        &with_setup("let i: I64 = 0;\ni = 5;\nprint(1);\nprint(array_len(m[i]));\nprint(2);\n"),
+    ) {
+        assert!(
+            matches!(
+                build(&format!("len_bounds_{form}"), &files),
+                Outcome::Ran(code, out) if code != Some(0) && out == "1\n"
+            ),
+            "{form}"
+        );
+    }
+    rejected(
+        "len_constant",
+        DECLS,
+        &with_setup("print(array_len(m[2]));\n"),
+        "code: IndexOutOfBounds",
+        "",
+    );
+}
+
+#[test]
+fn a_non_array_index_base_is_named_without_calling_for_a_local() {
+    rejected(
+        "len_scalar",
+        DECLS,
+        &with_setup("print(array_len(p.q));\n"),
+        "code: TypeMismatch",
+        "Index base must be a fixed array, got",
+    );
 }

@@ -244,7 +244,7 @@ fn index_non_array_base_fails() {
     let output = check_fail("let x: I64 = 1;\nPAPAR x[0];\n");
 
     assert!(
-        output.contains("Index base must be a local fixed array") || output.contains("Asas indeks"),
+        output.contains("Index base must be a fixed array") || output.contains("Asas indeks"),
         "expected index base diagnostic, got:\n{output}"
     );
 }

@@ -41,7 +41,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// `local_array_info` for a field, element or call base, which evaluates to
     /// the array's address. For reads only: stores stay local-only.
-    fn computed_array_info(
+    pub(super) fn computed_array_info(
         &mut self,
         base: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,

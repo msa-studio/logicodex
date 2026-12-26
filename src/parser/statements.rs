@@ -698,7 +698,6 @@ impl Parser {
     }
 }
 
-/// The targets `=` accepts: a name, its fields, or one element of a name.
 /// Element chains can be read, not written. A parenthesised field of an element,
 /// `(a[i]).f`, was writable before chains existed and stays so.
 fn writes_through_chain(mut place: &Expr) -> bool {
@@ -718,6 +717,7 @@ fn writes_through_chain(mut place: &Expr) -> bool {
     }
 }
 
+/// The targets `=` accepts: a name, its fields, or one element of a name.
 fn is_place(expr: &Expr) -> bool {
     match expr {
         Expr::Variable(_) => true,

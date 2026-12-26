@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 7 (leftovers): a whole array field can be assigned (`p.v = z`, `o.p.v = z`, `(a[0]).v = z`), and `array_len` takes any array read (`p.v`, `m[1]`, `f()`); a computed base runs once with its indexes checked, and a local is still not evaluated.
+
 - LEX-BC Stage 2 Card 7: element chains such as `m[1][0]`, `p.v[1]`, `f()[1]` and `geo.make().v[2]` can be read. Each index is checked, and the root and indexes run once, left to right. Writing through a chain is still rejected; a parenthesised field write such as `(a[0]).f = 1`, accepted before this card, is unchanged.
 
 - LEX-BC Stage 2 Card 6: `for i in a..b` (Malay `UNTUK i DALAM a..b`) over a half-open integer range. Both bounds have one type and run once, left to right; `i` is read-only (copy it with `let` to change it). `for`, `in`, `UNTUK` and `DALAM` are loop words only in that head and remain ordinary names elsewhere; `DARI` and `HINGGA` are not words.

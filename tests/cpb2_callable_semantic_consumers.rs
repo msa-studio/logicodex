@@ -1463,7 +1463,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
                 arity,
                 (
                     DiagnosticCode::TypeMismatch,
-                    "Error: Index base must be a local fixed array, got Primitive(I64)",
+                    "Error: Index base must be a fixed array, got Primitive(I64)",
                     Span::unknown(),
                 ),
             ],
