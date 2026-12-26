@@ -1,5 +1,5 @@
 //! Statement lowering: AST statements become HIR statements, including channel annotation diagnostics. No semantic validation; semantic_gate decides meaning. New statement forms are added here.
-use super::expressions::{lower_expr_ast, retype_to_expected, unknown_ref};
+use super::expressions::{lower_binary_op, lower_expr_ast, retype_to_expected, unknown_ref};
 use super::generics::catalog_diagnostic;
 use super::matching::lower_match_to_if;
 use super::module::lower_type_ast;
@@ -11,7 +11,82 @@ use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use std::collections::{HashMap, HashSet};
 
 impl<'a> LoweringContext<'a> {
-    fn lower_statement(&mut self, stmt: Spanned<StmtAst>) -> Option<Spanned<HirStmt>> {
+    /// Holds the value and then the index of a lowered long form in hidden
+    /// locals, so each runs once, in that order. A zero divisor and an
+    /// out-of-range literal index are held too: they fail at run time.
+    fn hold_compound_operands(
+        &mut self,
+        long: &mut HirStmt,
+        span: Span,
+        out: &mut Vec<Spanned<HirStmt>>,
+    ) {
+        let HirStmt::Assign { target, value } = long else {
+            return;
+        };
+        let HirExprKind::Binary { left, op, right } = &mut value.kind else {
+            return;
+        };
+        let zero_divisor =
+            matches!(op, BinaryOpAst::Div | BinaryOpAst::Mod) && integer_literal(right) == Some(0);
+        if self.is_number(right.ty) && (zero_divisor || !is_literal_only(right)) {
+            out.push(self.hold("$compound_value", right, span));
+        }
+        if let HirExprKind::Index { base, index } = &mut target.kind {
+            let in_range = match self.types.resolve(base.ty.id) {
+                crate::types::TypeKind::Array { len, .. } => integer_literal(index)
+                    .is_some_and(|i| usize::try_from(i).is_ok_and(|i| i < *len)),
+                _ => false,
+            };
+            if self.is_number(index.ty) && !in_range {
+                out.push(self.hold("$compound_index", index, span));
+                if let HirExprKind::Index { index: read, .. } = &mut left.kind {
+                    read.clone_from(index);
+                }
+            }
+        }
+    }
+
+    /// Replaces `expr` with a new local and returns the `let` that fills it.
+    fn hold(&mut self, name: &str, expr: &mut HirExpr, span: Span) -> Spanned<HirStmt> {
+        let ty = expr.ty;
+        let local = self.symbols.define_local(name, ty);
+        let held = HirExpr {
+            kind: HirExprKind::Local(local),
+            ty,
+            span: expr.span,
+        };
+        let value = Some(std::mem::replace(expr, held));
+        Spanned {
+            node: HirStmt::Let { local, ty, value },
+            span,
+        }
+    }
+
+    fn is_number(&self, ty: crate::types::TypeRef) -> bool {
+        use crate::types::PrimitiveType as P;
+        matches!(
+            self.types.resolve(ty.id),
+            crate::types::TypeKind::Primitive(
+                P::I8
+                    | P::I16
+                    | P::I32
+                    | P::I64
+                    | P::U8
+                    | P::U16
+                    | P::U32
+                    | P::U64
+                    | P::F32
+                    | P::F64
+            )
+        )
+    }
+
+    /// Statements the lowered one depends on are pushed to `before`.
+    fn lower_statement(
+        &mut self,
+        stmt: Spanned<StmtAst>,
+        before: &mut Vec<Spanned<HirStmt>>,
+    ) -> Option<Spanned<HirStmt>> {
         let span = stmt.span;
         let node = match stmt.node {
             StmtAst::Let {
@@ -37,6 +112,29 @@ impl<'a> LoweringContext<'a> {
                     .unwrap_or_else(|| unknown_ref(self.types));
                 let local = self.symbols.define_local(name, ty);
                 HirStmt::Let { local, ty, value }
+            }
+            StmtAst::CompoundAssign {
+                target,
+                op,
+                value,
+                target_span,
+                value_span,
+            } => {
+                let long = StmtAst::Assign {
+                    value: ExprAst::Binary {
+                        left: Box::new(target.clone()),
+                        op,
+                        right: Box::new(value),
+                    },
+                    target,
+                    target_span,
+                    value_span,
+                };
+                let mut long = self
+                    .lower_statement(Spanned { node: long, span }, before)?
+                    .node;
+                self.hold_compound_operands(&mut long, span, before);
+                long
             }
             StmtAst::Assign {
                 target,
@@ -95,13 +193,32 @@ impl<'a> LoweringContext<'a> {
 
     pub(in crate::hir) fn lower_block(&mut self, block: BlockAst) -> HirBlock {
         self.symbols.enter_scope();
-        let statements = block
-            .statements
-            .into_iter()
-            .filter_map(|stmt| self.lower_statement(stmt))
-            .collect();
+        let mut statements = Vec::new();
+        for stmt in block.statements {
+            if let Some(lowered) = self.lower_statement(stmt, &mut statements) {
+                statements.push(lowered);
+            }
+        }
         self.symbols.exit_scope();
         HirBlock { statements }
+    }
+}
+
+fn integer_literal(expr: &HirExpr) -> Option<i128> {
+    match &expr.kind {
+        HirExprKind::Literal(LiteralAst::Integer(value)) => Some(i128::from(*value)),
+        HirExprKind::Literal(LiteralAst::TypedInteger { value, .. }) => Some(*value),
+        _ => None,
+    }
+}
+
+/// Literals cannot fail or run code, and stay literal-typed where they are.
+fn is_literal_only(expr: &HirExpr) -> bool {
+    match &expr.kind {
+        HirExprKind::Literal(_) => true,
+        HirExprKind::Unary { expr, .. } => is_literal_only(expr),
+        HirExprKind::Binary { left, right, .. } => is_literal_only(left) && is_literal_only(right),
+        _ => false,
     }
 }
 
@@ -384,6 +501,7 @@ fn check_stmt(
         | Stmt::Actor { span, .. }
         | Stmt::Let { span, .. }
         | Stmt::Assign { span, .. }
+        | Stmt::CompoundAssign { span, .. }
         | Stmt::Return { span, .. }
         | Stmt::Print { span, .. }
         | Stmt::Break { span }
@@ -501,7 +619,7 @@ fn check_stmt(
         Stmt::Print { value, .. } | Stmt::Return { value, .. } | Stmt::ExprStmt { value, .. } => {
             expr(value, out)
         }
-        Stmt::Assign { target, value, .. } => {
+        Stmt::Assign { target, value, .. } | Stmt::CompoundAssign { target, value, .. } => {
             expr(target, out);
             expr(value, out);
         }
@@ -659,6 +777,7 @@ pub(in crate::hir) fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
         | ast::Stmt::TestFunction { span, .. }
         | ast::Stmt::Let { span, .. }
         | ast::Stmt::Assign { span, .. }
+        | ast::Stmt::CompoundAssign { span, .. }
         | ast::Stmt::Return { span, .. }
         | ast::Stmt::Print { span, .. }
         | ast::Stmt::Break { span }
@@ -706,6 +825,20 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             ..
         } => StmtAst::Assign {
             target: lower_expr_ast(target),
+            value: lower_expr_ast(value),
+            target_span,
+            value_span,
+        },
+        Stmt::CompoundAssign {
+            target,
+            op,
+            value,
+            target_span,
+            value_span,
+            ..
+        } => StmtAst::CompoundAssign {
+            target: lower_expr_ast(target),
+            op: lower_binary_op(op),
             value: lower_expr_ast(value),
             target_span,
             value_span,

@@ -64,6 +64,13 @@ pub enum StmtAst {
         target_span: Span,
         value_span: Span,
     },
+    CompoundAssign {
+        target: ExprAst,
+        op: BinaryOpAst,
+        value: ExprAst,
+        target_span: Span,
+        value_span: Span,
+    },
     If {
         condition: ExprAst,
         condition_span: Span,

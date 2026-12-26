@@ -203,6 +203,15 @@ pub enum Stmt {
         target_span: Span,
         value_span: Span,
     },
+    /// Compound assignment: target op= value
+    CompoundAssign {
+        target: Expr,
+        op: BinaryOp,
+        value: Expr,
+        span: Span,
+        target_span: Span,
+        value_span: Span,
+    },
     /// Buffer index assignment: buf[index] = value
     IndexAssign {
         target: String,

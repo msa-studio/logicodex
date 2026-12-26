@@ -3,7 +3,11 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 5: compound assignment (`+=` `-=` `*=` `/=` `%=` `&=` `|=` `^=` `<<=` `>>=`). The value runs before the index and each runs once. An out-of-range literal index and a zero divisor fail at run time.
+
 - LEX-BC Stage 2 Card 4: integer literals may be hexadecimal (`0x1F`) or use `_` between digits (`1_000`), `'a'` is a `U8` character literal, and `else if` (`MELAINKAN JIKA`, `SEBALIKNYA JIKA`) no longer needs a nested block.
+
+- LEX-BC Stage 2 Card 5 (leftovers): a character literal is accepted as a `match` pattern; `const`, parameter and function names reject `Some`, `None`, `ADA` and `TIADA`, as `let` does.
 
 - LEX-BC Stage 2 Card 4 (leftovers): `C` is an ordinary name again, and old dictionaries that define `C_INTEROP` still load; `let` rejects `Some`, `None`, `ADA` and `TIADA` at the declaration.
 

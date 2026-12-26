@@ -85,9 +85,7 @@ impl Parser {
 
     fn const_declaration(&mut self, is_public: bool) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
-        let name = self
-            .consume(TokenKind::Identifier, "constant name")?
-            .clone();
+        let name = self.binding_name("constant name")?;
         self.consume(TokenKind::Colon, "':' after constant name")?;
         let ty = self.parse_type()?;
         self.consume(TokenKind::Assign, "= after constant name")?;
@@ -222,17 +220,12 @@ impl Parser {
         let mut functions = Vec::new();
         // Parse at least one extern function
         loop {
-            let name = self
-                .consume(TokenKind::Identifier, "function name")?
-                .lexeme
-                .clone();
+            let name = self.binding_name("function name")?.lexeme.clone();
             self.consume(TokenKind::LeftParen, "( after function name")?;
             let mut params = Vec::new();
             if !self.check(TokenKind::RightParen) {
                 loop {
-                    let param_start = self
-                        .consume(TokenKind::Identifier, "parameter name")?
-                        .clone();
+                    let param_start = self.binding_name("parameter name")?.clone();
                     let param_name = param_start.lexeme.clone();
                     self.consume(TokenKind::Colon, ": after parameter name")?;
                     let ty = self.parse_type()?;
@@ -347,10 +340,7 @@ impl Parser {
     fn test_function_definition(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
         self.consume(TokenKind::Fn, "`function` after `test`")?;
-        let name = self
-            .consume(TokenKind::Identifier, "test function name")?
-            .lexeme
-            .clone();
+        let name = self.binding_name("test function name")?.lexeme.clone();
         self.consume(TokenKind::LeftParen, "( after test function name")?;
         self.consume(
             TokenKind::RightParen,
@@ -370,10 +360,7 @@ impl Parser {
 
     fn function_definition(&mut self, is_public: bool) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
-        let name = self
-            .consume(TokenKind::Identifier, "function name")?
-            .lexeme
-            .clone();
+        let name = self.binding_name("function name")?.lexeme.clone();
         let type_params = self.type_parameter_list()?;
         self.consume(TokenKind::LeftParen, "( after function name")?;
         let mut params = Vec::new();
@@ -395,9 +382,7 @@ impl Parser {
                 } else {
                     ParamMode::Let
                 };
-                let param_token = self
-                    .consume(TokenKind::Identifier, "parameter name")?
-                    .clone();
+                let param_token = self.binding_name("parameter name")?.clone();
                 let param_name = param_token.lexeme.clone();
                 self.consume(TokenKind::Colon, ": after parameter name")?;
                 let ty = self.parse_type()?;

@@ -142,6 +142,12 @@ impl Monomorphizer {
                 value,
                 span,
                 ..
+            }
+            | Stmt::CompoundAssign {
+                target,
+                value,
+                span,
+                ..
             } => {
                 self.span = *span;
                 let expected = self.walk_expr(target, None);

@@ -166,6 +166,66 @@ impl Parser {
         })
     }
 
+    /// `place op= value`. The operator is two adjacent tokens, so the
+    /// dictionary stays unchanged. Rewinds and returns `None` otherwise.
+    fn compound_assignment_statement(&mut self) -> Result<Option<Stmt>, ParseError> {
+        if !self.check(TokenKind::Identifier) {
+            return Ok(None);
+        }
+        let saved = self.current;
+        let start = self.peek().clone();
+        let found = match self.unary() {
+            Ok(target) if is_place(&target) => self.compound_operator().map(|op| (target, op)),
+            _ => None,
+        };
+        let Some((target, op)) = found else {
+            self.current = saved;
+            return Ok(None);
+        };
+        let target_end = self.previous().clone();
+        self.advance();
+        self.advance();
+        let value_start = self.peek().clone();
+        let value = self.expression()?;
+        let value_end = self.previous().clone();
+        self.consume_statement_terminator("; after assignment", false)?;
+        let end = self.previous_statement_end();
+        Ok(Some(Stmt::CompoundAssign {
+            target,
+            op,
+            value,
+            span: Self::span_between(&start, &end),
+            target_span: Self::span_between(&start, &target_end),
+            value_span: Self::span_between(&value_start, &value_end),
+        }))
+    }
+
+    fn compound_operator(&self) -> Option<BinaryOp> {
+        let (operator, assign) = (
+            self.tokens.get(self.current)?,
+            self.tokens.get(self.current + 1)?,
+        );
+        if assign.kind != TokenKind::Assign
+            || assign.line != operator.line
+            || assign.column != operator.column + operator.lexeme.len()
+        {
+            return None;
+        }
+        Some(match operator.lexeme.as_str() {
+            "+" => BinaryOp::Add,
+            "-" => BinaryOp::Subtract,
+            "*" => BinaryOp::Multiply,
+            "/" => BinaryOp::Divide,
+            "%" => BinaryOp::Modulo,
+            "&" => BinaryOp::BitAnd,
+            "|" => BinaryOp::BitOr,
+            "^" => BinaryOp::BitXor,
+            "<<" => BinaryOp::ShiftLeft,
+            ">>" => BinaryOp::ShiftRight,
+            _ => return None,
+        })
+    }
+
     /// Peek `name =` (single `=`, not `==`) for plain variable assignment.
     fn peek_simple_assignment(&self) -> bool {
         let current = self.current;
@@ -239,6 +299,8 @@ impl Parser {
             Stmt::Continue {
                 span: Self::span_between(&start, &end),
             }
+        } else if let Some(stmt) = self.compound_assignment_statement()? {
+            stmt
         } else if self.check(TokenKind::Identifier) && self.peek_index_assignment() {
             // BUGFIX #2: buf[index] = value assignment syntax
             self.index_assignment_statement()?
@@ -386,6 +448,9 @@ impl Parser {
                     column: token.column,
                 })?;
             MatchPattern::Literal(Expr::Integer(value))
+        } else if self.check(TokenKind::TypedInteger) && self.peek().lexeme.starts_with('\'') {
+            self.advance();
+            MatchPattern::Literal(self.typed_integer(false)?)
         } else if self.matches(TokenKind::StringLiteral) {
             MatchPattern::Literal(Expr::StringLiteral(self.previous().lexeme.clone()))
         } else if self.matches(TokenKind::Identifier) {
@@ -421,18 +486,22 @@ impl Parser {
         })
     }
 
-    fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
-        let name_token = self.consume(TokenKind::Identifier, "variable name")?;
-        // A use of `Some`/`None` parses as the constructor, never as a variable.
-        if matches!(name_token.lexeme.as_str(), "Some" | "None") {
+    /// A use of `Some`/`None` parses as the constructor, so neither can be declared.
+    pub(super) fn binding_name(&mut self, context: &str) -> Result<Token, ParseError> {
+        let token = self.consume(TokenKind::Identifier, context)?.clone();
+        if matches!(token.lexeme.as_str(), "Some" | "None") {
             return Err(ParseError::Expected {
-                expected: "variable name".to_string(),
-                found: name_token.lexeme.clone(),
-                line: name_token.line,
-                column: name_token.column,
+                expected: context.to_string(),
+                found: token.lexeme,
+                line: token.line,
+                column: token.column,
             });
         }
-        let name = name_token.lexeme.clone();
+        Ok(token)
+    }
+
+    fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
+        let name = self.binding_name("variable name")?.lexeme;
         let declared_type = if self.matches(TokenKind::Colon) {
             Some(self.parse_type()?)
         } else {
@@ -541,5 +610,15 @@ impl Parser {
         }
         self.consume(TokenKind::End, "block end TAMAT or }")?;
         Ok(statements)
+    }
+}
+
+/// The targets `=` accepts: a name, its fields, or one element of a name.
+fn is_place(expr: &Expr) -> bool {
+    match expr {
+        Expr::Variable(_) => true,
+        Expr::FieldAccess { base, .. } => is_place(base) && !matches!(**base, Expr::Index { .. }),
+        Expr::Index { base, .. } => matches!(**base, Expr::Variable(_)),
+        _ => false,
     }
 }
