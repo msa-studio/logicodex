@@ -412,8 +412,8 @@
     {
       "path": "tests/fixtures/nr3_m2/actor_undef.expected",
       "category": "support",
-      "bytes": 173,
-      "sha256": "d62384e9bec6d6bfef8b03ec8576b12eb6546d007f2b3e9559c9f9ac2c5e208b"
+      "bytes": 166,
+      "sha256": "8b2781341382d5a9ae58d628dc40dd68cb5aa5d1d7af807db2340358a89a047e"
     },
     {
       "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
@@ -424,8 +424,8 @@
     {
       "path": "tests/fixtures/nr3_m2/chan_cross.expected",
       "category": "support",
-      "bytes": 494,
-      "sha256": "7f6a2ace12b7199aa0b58b5a95625becdcca4b2fb0bab982b8926f6ad7f8606c"
+      "bytes": 478,
+      "sha256": "815dcfefcffa720736940d5f3f3696d9789fdcb54d2f4429d6d4124b82610c28"
     },
     {
       "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
@@ -436,8 +436,8 @@
     {
       "path": "tests/fixtures/nr3_m2/enum_call.expected",
       "category": "support",
-      "bytes": 260,
-      "sha256": "3a9816fef5fb83b731363a1f023e783dfd36ebc674ad6d4684e80583eaa21b28"
+      "bytes": 252,
+      "sha256": "492c8d96cac8665c55f05d2b9e3800baab29319e9704231dcbe0903f361043d8"
     },
     {
       "path": "tests/fixtures/nr3_m2/enum_call.ldx",
@@ -448,8 +448,8 @@
     {
       "path": "tests/fixtures/nr3_m2/enum_mm.expected",
       "category": "support",
-      "bytes": 274,
-      "sha256": "767841fa354f82449ef9c815fbed75fc271e4f99d6dca2ebbc9ac0523a16783b"
+      "bytes": 266,
+      "sha256": "38b42c56c6beb013585abc5667cd5e42a53efd3b4c9daad06787e5071cb69c5a"
     },
     {
       "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
@@ -460,8 +460,8 @@
     {
       "path": "tests/fixtures/nr3_m2/ffi_arity.expected",
       "category": "support",
-      "bytes": 364,
-      "sha256": "dd4a68db1838e1a1c455e3a8d61cfcccd06876e505568bed4cbb3215004a846c"
+      "bytes": 341,
+      "sha256": "ca007fd5a0e61988c6879c89f968e22a31d0cc03e304e03ef3d0009840cf6aa8"
     },
     {
       "path": "tests/fixtures/nr3_m2/ffi_arity.ldx",
@@ -472,8 +472,8 @@
     {
       "path": "tests/fixtures/nr3_m2/ffi_type.expected",
       "category": "support",
-      "bytes": 428,
-      "sha256": "0a10820b8d914ed41d5c0ea8acbcf1cd781fcb7610e5f5824948a3d08f560958"
+      "bytes": 405,
+      "sha256": "a10061d66496b7dc6ee9375ff54cea4a504cc73bade13179ae70a87526f59023"
     },
     {
       "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
@@ -484,8 +484,8 @@
     {
       "path": "tests/fixtures/nr3_m2/ffi_unsafe.expected",
       "category": "support",
-      "bytes": 179,
-      "sha256": "28ddcc5d554bcd621fef258e09b93182f637dd02a6cd1e4fe820f68f8a92802f"
+      "bytes": 160,
+      "sha256": "3fcb9d380716f07180b3611a60148c01cd4cd0d2f45b25add0765c2c1a9aa07e"
     },
     {
       "path": "tests/fixtures/nr3_m2/ffi_unsafe.ldx",
@@ -496,8 +496,8 @@
     {
       "path": "tests/fixtures/nr3_m2/func_nf.expected",
       "category": "support",
-      "bytes": 167,
-      "sha256": "b2e30e8c834c38587dd51c75b504c707e86abcb4e9c166d679631bd192e2b138"
+      "bytes": 160,
+      "sha256": "fb64f602c1cac87fe928ad5588325e13078acee68aafb349c768e8a94aebf9d6"
     },
     {
       "path": "tests/fixtures/nr3_m2/func_nf.ldx",
@@ -550,8 +550,8 @@
     {
       "path": "tests/fixtures/nr3_m2/name_nf.expected",
       "category": "support",
-      "bytes": 157,
-      "sha256": "6d0fa2185b6ef577bb2fad07f94cd755bb905b86cc720cfe47a0d38a186e20b0"
+      "bytes": 154,
+      "sha256": "aa6a702034f9ccd7dbdd48464d3bfdf4dd640779bd1c76eaadf4335cb078a283"
     },
     {
       "path": "tests/fixtures/nr3_m2/name_nf.ldx",
@@ -592,8 +592,8 @@
     {
       "path": "tests/fixtures/nr3_m2/reserved.expected",
       "category": "support",
-      "bytes": 298,
-      "sha256": "a98da70b02ca841784d2b555efefd807266b1a40fb540bb6ab161a49febbb21e"
+      "bytes": 282,
+      "sha256": "ecdbeb2507e10f81faa1d44dabe7567acc0d4bb851ed2d01ed4a18b7df16c681"
     },
     {
       "path": "tests/fixtures/nr3_m2/reserved.ldx",
@@ -604,8 +604,8 @@
     {
       "path": "tests/fixtures/nr3_m2/type_nf.expected",
       "category": "support",
-      "bytes": 159,
-      "sha256": "7c48f15232fc6b1be4f1e96a7c65a0dbdeb1088846176aadf0f1204814a57815"
+      "bytes": 156,
+      "sha256": "cd1681e3226bb832ddf2bac6d848d922eddcb15260f19bc60aef33702ffcd5c1"
     },
     {
       "path": "tests/fixtures/nr3_m2/type_nf.ldx",
@@ -616,8 +616,8 @@
     {
       "path": "tests/fixtures/nr3_m2/variant_nf.expected",
       "category": "support",
-      "bytes": 227,
-      "sha256": "26b37f8cca2b4f9e5a46c4bc1ab5f26550c2af20b61dc8f12f1d576e911d77f8"
+      "bytes": 217,
+      "sha256": "8a283fd02f9e3fbe967d52735f6835aa5a70542e5acc2bee83690b978ede9b83"
     },
     {
       "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
