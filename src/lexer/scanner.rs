@@ -190,13 +190,21 @@ fn reject_unsigned_i64_min(tokens: &[Token]) -> Result<(), LexError> {
             Identifier | Integer | TypedInteger | RightParen | RightBracket
         )
     };
+    // `for x in`: the bound that follows is a new expression.
+    let ends_loop_head = |at: usize| {
+        at > 1
+            && tokens[at].lexeme == "in"
+            && tokens[at - 1].kind == Identifier
+            && tokens[at - 2].kind == Identifier
+            && tokens[at - 2].lexeme == "for"
+    };
     for (index, token) in tokens.iter().enumerate() {
         if token.kind != Integer || token.integer_value() != Some(1 << 63) {
             continue;
         }
         let negated = index > 0
             && tokens[index - 1].kind == Minus
-            && !(index > 1 && ends_operand(&tokens[index - 2]));
+            && !(index > 1 && ends_operand(&tokens[index - 2]) && !ends_loop_head(index - 2));
         if !negated {
             return Err(LexError::IntegerOverflow {
                 literal: token.lexeme.clone(),
