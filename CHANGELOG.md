@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 2: `dict/core_map.json` is the sole embedded word list; `--dict` overlays the embedded words while preserving existing spellings.
+
 - LEX-BC Stage 1 Card 2 (`OD-LEX-BC-P02-04` section 3): constant evaluation moved from `semantic_gate` into the single crate-private evaluator `hir::const_eval`; `semantic_gate` still reports every diagnostic. No behavior change.
 
 ### Documentation
