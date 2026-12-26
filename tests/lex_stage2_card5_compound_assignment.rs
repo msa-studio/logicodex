@@ -283,3 +283,60 @@ fn works_inside_loops_and_match_arms() {
 match i begin 100000 => begin s += 1; end, _ => begin s += 2; end end\nprint(s);\n";
     assert_eq!(stdout("loop_match", source, None), "4999950001\n");
 }
+
+#[test]
+fn value_runs_before_the_target_read_when_an_inout_call_changes_it() {
+    let english = |form: [&str; 3]| {
+        let [var, field, element] = form;
+        format!(
+            "struct P begin x: I64; end\n\
+public function run() -> I64 begin\n\
+let x: I64 = 1;\n{var};\nprint(x);\n\
+let p: P = P(1);\n{field};\nprint(p.x);\n\
+let a: [I64; 2] = [1, 1];\n{element};\nprint(a[0]);\n\
+return 0;\nend\n\
+function bump(INOUT n: I64) -> I64 begin n += 100; return 1; end\n\
+function bumpf(INOUT q: P) -> I64 begin q.x += 100; return 1; end\n\
+function bumpa(INOUT v: [I64; 2]) -> I64 begin v[0] += 100; return 1; end\n"
+        )
+    };
+    let malay = |form: [&str; 3]| {
+        english(form)
+            .replace("public function", "AWAM FUNGSI")
+            .replace("function ", "FUNGSI ")
+            .replace("begin", "MULA")
+            .replace("end\n", "TAMAT\n")
+            .replace("end;", "TAMAT;")
+            .replace("let ", "BINA ")
+            .replace("print(", "PAPAR(")
+            .replace("return ", "PULANG ")
+    };
+    let compound = ["x += bump(x)", "p.x += bumpf(p)", "a[0] += bumpa(a)"];
+    let long = [
+        "x = x + bump(x)",
+        "p.x = p.x + bumpf(p)",
+        "a[0] = a[0] + bumpa(a)",
+    ];
+    for (id, form, expected) in [
+        ("compound", compound, "102\n102\n102\n"),
+        ("long", long, "2\n2\n2\n"),
+    ] {
+        for (lang, source) in [("en", english(form)), ("ms", malay(form))] {
+            let root = format!("{source}let r: I64 = run();\n");
+            assert_eq!(
+                stdout(&format!("alias_root_{id}_{lang}"), &root, None),
+                expected,
+                "{root}"
+            );
+            assert_eq!(
+                stdout(
+                    &format!("alias_mod_{id}_{lang}"),
+                    "import ops;\nlet r: I64 = ops.run();\n",
+                    Some(&source)
+                ),
+                expected,
+                "{source}"
+            );
+        }
+    }
+}

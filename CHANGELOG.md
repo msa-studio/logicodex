@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 5 rule: because the value runs before the target is read, `x += bump(x)` sees a change an `INOUT` call makes to `x`, while `x = x + bump(x)` reads the old `x` first.
+
 - LEX-BC Stage 2 Card 5: compound assignment (`+=` `-=` `*=` `/=` `%=` `&=` `|=` `^=` `<<=` `>>=`). The value runs before the index and each runs once. An out-of-range literal index and a zero divisor fail at run time.
 
 - LEX-BC Stage 2 Card 4: integer literals may be hexadecimal (`0x1F`) or use `_` between digits (`1_000`), `'a'` is a `U8` character literal, and `else if` (`MELAINKAN JIKA`, `SEBALIKNYA JIKA`) no longer needs a nested block.
