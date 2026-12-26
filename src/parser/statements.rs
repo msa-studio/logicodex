@@ -423,10 +423,17 @@ impl Parser {
     }
 
     fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
-        let name = self
-            .consume(TokenKind::Identifier, "variable name")?
-            .lexeme
-            .clone();
+        let name_token = self.consume(TokenKind::Identifier, "variable name")?;
+        // A use of `Some`/`None` parses as the constructor, never as a variable.
+        if matches!(name_token.lexeme.as_str(), "Some" | "None") {
+            return Err(ParseError::Expected {
+                expected: "variable name".to_string(),
+                found: name_token.lexeme.clone(),
+                line: name_token.line,
+                column: name_token.column,
+            });
+        }
+        let name = name_token.lexeme.clone();
         let declared_type = if self.matches(TokenKind::Colon) {
             Some(self.parse_type()?)
         } else {

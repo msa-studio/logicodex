@@ -168,6 +168,10 @@ impl Lexicon {
         lexeme: String,
         kind: TokenKind,
     ) -> Result<(), LexError> {
+        // The parser never used `C`; dictionaries that still list it must load.
+        if kind == TokenKind::CInterop && lexeme == "C" {
+            return Ok(());
+        }
         if let Some(previous) = lexeme_to_kind.get(&lexeme) {
             if *previous != kind {
                 return Err(LexError::IdentifierAliasCollision { alias: lexeme });
