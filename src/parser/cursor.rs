@@ -2,7 +2,19 @@
 use super::*;
 
 impl Parser {
-    pub fn new(tokens: Vec<Token>) -> Self {
+    pub fn new(mut tokens: Vec<Token>) -> Self {
+        // A line continues only inside `(` or `[`; a block word ends any open one.
+        let mut open = 0usize;
+        tokens.retain(|token| {
+            match token.kind {
+                TokenKind::LeftParen | TokenKind::LeftBracket => open += 1,
+                TokenKind::RightParen | TokenKind::RightBracket => open = open.saturating_sub(1),
+                TokenKind::Start | TokenKind::End => open = 0,
+                TokenKind::Newline => return open == 0,
+                _ => {}
+            }
+            true
+        });
         Self {
             tokens,
             current: 0,
@@ -102,13 +114,9 @@ impl Parser {
         Ok(())
     }
 
-    pub(super) fn allows_beginner_line_terminator(&self, lexeme: &str) -> bool {
-        self.critical_depth == 0 && matches!(lexeme, "BINA" | "CREATE" | "PAPAR" | "PULANG")
-    }
-
-    pub(super) fn allows_control_flow_line_terminator(&self, lexeme: &str) -> bool {
-        self.critical_depth == 0
-            && (lexeme.eq_ignore_ascii_case("henti") || lexeme.eq_ignore_ascii_case("langkau"))
+    /// `;`, or the end of the line outside hardware zones.
+    pub(super) fn consume_line_terminator(&mut self, expected: &str) -> Result<(), ParseError> {
+        self.consume_statement_terminator(expected, self.critical_depth == 0)
     }
 
     pub(super) fn matches(&mut self, kind: TokenKind) -> bool {

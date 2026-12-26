@@ -101,9 +101,9 @@ mod tests {
     }
 
     #[test]
-    fn keeps_expert_let_semicolon_mandatory() {
+    fn accepts_expert_let_ended_by_the_line() {
         let source = "{\nlet x = 1\n}\n";
-        assert!(parse_source(source).is_err());
+        assert!(parse_source(source).is_ok(), "{:?}", parse_source(source));
     }
 
     #[test]
