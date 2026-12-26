@@ -92,9 +92,8 @@ impl Parser {
                 "port" => {
                     let val = self
                         .consume(TokenKind::Integer, "port number")?
-                        .lexeme
-                        .clone();
-                    port = val.parse().unwrap_or(0);
+                        .integer_value();
+                    port = val.and_then(|v| u16::try_from(v).ok()).unwrap_or(0);
                 }
                 "requires" => {
                     let gate = self.expression()?;
@@ -379,9 +378,9 @@ impl Parser {
         } else if self.matches(TokenKind::Integer) {
             let token = self.previous();
             let value = token
-                .lexeme
-                .parse::<i64>()
-                .map_err(|_| ParseError::InvalidInteger {
+                .integer_value()
+                .and_then(|value| i64::try_from(value).ok())
+                .ok_or_else(|| ParseError::InvalidInteger {
                     literal: token.lexeme.clone(),
                     line: token.line,
                     column: token.column,
@@ -423,10 +422,17 @@ impl Parser {
     }
 
     fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
-        let name = self
-            .consume(TokenKind::Identifier, "variable name")?
-            .lexeme
-            .clone();
+        let name_token = self.consume(TokenKind::Identifier, "variable name")?;
+        // A use of `Some`/`None` parses as the constructor, never as a variable.
+        if matches!(name_token.lexeme.as_str(), "Some" | "None") {
+            return Err(ParseError::Expected {
+                expected: "variable name".to_string(),
+                found: name_token.lexeme.clone(),
+                line: name_token.line,
+                column: name_token.column,
+            });
+        }
+        let name = name_token.lexeme.clone();
         let declared_type = if self.matches(TokenKind::Colon) {
             Some(self.parse_type()?)
         } else {
@@ -477,7 +483,12 @@ impl Parser {
         self.consume_newlines();
         let else_branch = if self.matches(TokenKind::Else) {
             self.consume_newlines();
-            self.block()?
+            if self.matches(TokenKind::If) {
+                // `else if` is the nested form without its block.
+                vec![self.nested(Self::if_statement)?]
+            } else {
+                self.block()?
+            }
         } else {
             Vec::new()
         };

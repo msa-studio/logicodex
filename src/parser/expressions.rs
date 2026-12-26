@@ -154,7 +154,7 @@ impl Parser {
     fn unary(&mut self) -> Result<Expr, ParseError> {
         if self.check(TokenKind::Minus)
             && self.tokens.get(self.current + 1).is_some_and(|token| {
-                token.kind == TokenKind::Integer && token.lexeme == "9223372036854775808"
+                token.kind == TokenKind::Integer && token.integer_value() == Some(1 << 63)
             })
         {
             // Keep I64::MIN representable: the magnitude is one larger than
@@ -290,9 +290,21 @@ impl Parser {
             line: token.line,
             column: token.column,
         };
+        // The lexer emits `'c'` as a `U8` literal.
+        if let Some(rest) = token.lexeme.strip_prefix('\'') {
+            let byte = rest.bytes().next().ok_or_else(invalid)?;
+            let value = i128::from(byte);
+            return Ok(Expr::TypedInteger {
+                value: if negative { -value } else { value },
+                ty: Type::U8,
+            });
+        }
         let split = token.lexeme.find(['i', 'u']).ok_or_else(invalid)?;
         let (digits, suffix) = token.lexeme.split_at(split);
-        let magnitude = digits.parse::<u64>().map_err(|_| invalid())? as i128;
+        let magnitude = digits
+            .replace('_', "")
+            .parse::<u64>()
+            .map_err(|_| invalid())? as i128;
         let ty = match suffix {
             "i8" => Type::I8,
             "i16" => Type::I16,
@@ -348,9 +360,9 @@ impl Parser {
         if self.matches(TokenKind::Integer) {
             let token = self.previous();
             let value = token
-                .lexeme
-                .parse::<i64>()
-                .map_err(|_| ParseError::InvalidInteger {
+                .integer_value()
+                .and_then(|value| i64::try_from(value).ok())
+                .ok_or_else(|| ParseError::InvalidInteger {
                     literal: token.lexeme.clone(),
                     line: token.line,
                     column: token.column,
@@ -789,9 +801,9 @@ impl Parser {
     pub(super) fn consume_integer_literal(&mut self, expected: &str) -> Result<i64, ParseError> {
         let token = self.consume(TokenKind::Integer, expected)?.clone();
         token
-            .lexeme
-            .parse::<i64>()
-            .map_err(|_| ParseError::InvalidInteger {
+            .integer_value()
+            .and_then(|value| i64::try_from(value).ok())
+            .ok_or_else(|| ParseError::InvalidInteger {
                 literal: token.lexeme.clone(),
                 line: token.line,
                 column: token.column,

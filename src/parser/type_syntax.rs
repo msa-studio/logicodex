@@ -95,8 +95,10 @@ impl Parser {
                 // capacity; anything else is encoded as 0 and rejected by
                 // the gate (`TextCapacityInvalid`).
                 let capacity = if self.check(TokenKind::Integer) {
-                    let literal = self.advance().lexeme.clone();
-                    literal.parse::<u32>().unwrap_or(u32::MAX)
+                    let value = self.advance().integer_value();
+                    value
+                        .and_then(|v| u32::try_from(v).ok())
+                        .unwrap_or(u32::MAX)
                 } else {
                     while !self.check(TokenKind::RightBracket) && !self.is_at_end() {
                         self.advance();
@@ -128,17 +130,17 @@ impl Parser {
             let element = self.parse_type()?;
             self.consume(TokenKind::Semicolon, "';' after fixed array element type")?;
             let length = if self.check(TokenKind::Integer) {
-                let len_text = self.advance().lexeme.clone();
+                let token = self.advance();
+                let len = token.integer_value().and_then(|v| usize::try_from(v).ok());
+                let len_text = token.lexeme.clone();
                 Type::Array {
                     element: Box::new(element),
-                    len: len_text
-                        .parse::<usize>()
-                        .map_err(|_| ParseError::Expected {
-                            expected: "fixed array length".to_string(),
-                            found: len_text,
-                            line: self.previous().line,
-                            column: self.previous().column,
-                        })?,
+                    len: len.ok_or_else(|| ParseError::Expected {
+                        expected: "fixed array length".to_string(),
+                        found: len_text,
+                        line: self.previous().line,
+                        column: self.previous().column,
+                    })?,
                 }
             } else {
                 let first = self
