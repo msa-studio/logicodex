@@ -22,8 +22,6 @@ struct CoreMap {
     tokens: TokenDictionary,
     #[serde(default)]
     identifiers: HashMap<String, DictionaryIdentifier>,
-    #[serde(default)]
-    compatibility_aliases: HashMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -104,7 +102,7 @@ impl Lexicon {
                             &mut symbolic_lexemes,
                             lexeme,
                             kind,
-                        );
+                        )?;
                     }
                 }
             }
@@ -117,18 +115,9 @@ impl Lexicon {
                             &mut symbolic_lexemes,
                             lexeme,
                             kind,
-                        );
+                        )?;
                     }
                 }
-            }
-        }
-        for (identity, aliases) in map.compatibility_aliases {
-            let kind = TokenKind::try_from(identity.as_str())?;
-            for lexeme in aliases {
-                if lexeme.chars().all(|c| !c.is_alphanumeric() && c != '_') || lexeme == "->" {
-                    symbolic_lexemes.push(lexeme.clone());
-                }
-                lexeme_to_kind.entry(lexeme).or_insert(kind);
             }
         }
         symbolic_lexemes.sort_by_key(|s| std::cmp::Reverse(s.len()));
@@ -136,7 +125,7 @@ impl Lexicon {
         let mut identifier_aliases = HashMap::new();
         for entry in map.identifiers.into_values() {
             for alias in std::iter::once(entry.primary_ms).chain(entry.aliases) {
-                if lexeme_to_kind.contains_key(&alias) {
+                if lexeme_to_kind.contains_key(&alias) || identifier_aliases.contains_key(&alias) {
                     return Err(LexError::IdentifierAliasCollision { alias });
                 }
                 identifier_aliases.insert(alias, entry.canonical.clone());
@@ -150,21 +139,21 @@ impl Lexicon {
     }
 
     fn merge(&mut self, overlay: Self) -> Result<(), LexError> {
+        // The user dictionary is an overlay. A user keyword replaces an
+        // embedded identifier alias, and a user identifier alias replaces an
+        // embedded keyword with the same spelling.
         for lexeme in overlay.lexeme_to_kind.keys() {
-            if self.identifier_aliases.contains_key(lexeme) {
-                return Err(LexError::IdentifierAliasCollision {
-                    alias: lexeme.clone(),
-                });
-            }
+            self.identifier_aliases.remove(lexeme);
+        }
+        for alias in overlay.identifier_aliases.keys() {
+            self.lexeme_to_kind.remove(alias);
+            self.symbolic_lexemes.retain(|symbol| symbol != alias);
         }
         for (lexeme, kind) in overlay.lexeme_to_kind {
             self.lexeme_to_kind.insert(lexeme, kind);
         }
         self.symbolic_lexemes.extend(overlay.symbolic_lexemes);
         for (alias, canonical) in overlay.identifier_aliases {
-            if self.lexeme_to_kind.contains_key(&alias) {
-                return Err(LexError::IdentifierAliasCollision { alias });
-            }
             self.identifier_aliases.insert(alias, canonical);
         }
         self.symbolic_lexemes
@@ -178,11 +167,18 @@ impl Lexicon {
         symbolic_lexemes: &mut Vec<String>,
         lexeme: String,
         kind: TokenKind,
-    ) {
+    ) -> Result<(), LexError> {
+        if let Some(previous) = lexeme_to_kind.get(&lexeme) {
+            if *previous != kind {
+                return Err(LexError::IdentifierAliasCollision { alias: lexeme });
+            }
+            return Ok(());
+        }
         if lexeme.chars().all(|c| !c.is_alphanumeric() && c != '_') || lexeme == "->" {
             symbolic_lexemes.push(lexeme.clone());
         }
         lexeme_to_kind.insert(lexeme, kind);
+        Ok(())
     }
 
     pub(super) fn keyword(&self, text: &str) -> Option<TokenKind> {

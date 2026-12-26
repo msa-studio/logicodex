@@ -1,15 +1,42 @@
 # POC-01: Dual-Syntax Calculator
 
-This POC proves that Logicodex produces **identical LLVM IR** regardless of
-whether the source uses Malay or Expert syntax. Same semantics, same output.
+> **Current status:** `calc_expert.ldx` and `calc_malay.ldx` both use old
+> syntax, including the `FUNGSI f(BINA n = 5)` form. They do **not** compile
+> on the current compiler. They are retained as rejection examples for the
+> MOD-BC baseline.
+
+This directory preserves an earlier dual-syntax calculator POC for historical
+context. It is not a current compiler demonstration, and this README makes no
+current claim about calculator output or LLVM IR equivalence.
 
 ## Files
 
 | File | Description |
 |------|-------------|
-| `calc_malay.ldx` | Full calculator in Malay syntax |
-| `calc_expert.ldx` | Identical logic in Expert canonical syntax |
-| `compare.sh` | Automated comparison script |
+| `calc_malay.ldx` | Historical calculator in old Malay syntax; rejection example |
+| `calc_expert.ldx` | Historical calculator in old Expert syntax; rejection example |
+| `compare.sh` | Historical comparison script; it is not a current compiler check |
+
+## Current-syntax examples
+
+These short programs use syntax accepted by the current compiler:
+
+### English
+
+```ldx
+let value: I64 = 12;
+print value;
+```
+
+### Malay
+
+```ldx
+BINA nilai: I64 = 12;
+PAPAR nilai;
+```
+
+For the Card 3 English/Malay glossary twin, see
+[`tests/lex_stage2_card3_glossary.rs`](../../../tests/lex_stage2_card3_glossary.rs).
 
 ## What It Tests
 
@@ -20,76 +47,21 @@ whether the source uses Malay or Expert syntax. Same semantics, same output.
 - **While loops**: Counting, condition-based iteration
 - **Break**: `HENTI` / `break` for early loop exit
 - **Nested blocks**: Inner scope variable visibility
-- **Factorial calculation**: Recursive concept via while loop
+- **Factorial calculation**: Historical while-loop example
 - **Prime checking**: Algorithm using modulo and nested conditions
 
-## Quick Start
-
-### Manual compilation and comparison:
-
-```bash
-# Step 1: Compile Malay version to LLVM IR
-logicodex compile --emit=llvm-ir calc_malay.ldx -o calc_malay.ll
-
-# Step 2: Compile Expert version to LLVM IR
-logicodex compile --emit=llvm-ir calc_expert.ldx -o calc_expert.ll
-
-# Step 3: Diff the IR outputs
-diff -u calc_malay.ll calc_expert.ll
-
-# Expected: NO OUTPUT (files are identical)
-```
-
-### Automated (run the comparison script):
+## Historical comparison
 
 ```bash
 chmod +x compare.sh
 ./compare.sh
 ```
 
-## Expected Output
+`compare.sh` is historical too. Its old compile, mock-IR, and identical-IR
+messages describe the original POC, not behavior verified against the current
+compiler. Do not use it as evidence that either calculator currently compiles
+or that the two files produce identical LLVM IR.
 
-When run, the script prints:
-
-```
-========================================
-  POC-01: Dual-Syntax Calculator
-========================================
-Compiling Malay version...
-Compiling Expert version...
-Diffing LLVM IR outputs...
-========================================
-  SUCCESS: Identical LLVM IR!
-========================================
-Both syntaxes compile to the exact same IR.
-This proves the parser normalizes correctly.
-```
-
-## What Identical IR Proves
-
-1. **Parser normalization**: Both frontends parse to the same AST
-2. **Semantic equivalence**: Malay keywords are syntactic sugar only
-3. **CodeGen consistency**: One backend handles both syntaxes
-4. **No runtime penalty**: Zero cost abstraction for either syntax
-
-## Expected Program Output (both versions)
-
-When compiled and executed, both programs produce the same console output:
-
-```
-15
-30
-1
-29
-120
-true
-3
-20
-23
-6
-55
-64
-100
-50
-50
-```
+The comments and expected values inside the calculator files are preserved as
+historical context only; this document intentionally does not assert current
+calculator output.

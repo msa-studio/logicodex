@@ -100,8 +100,8 @@
     {
       "path": "examples/poc/01-calculator/README.md",
       "category": "support",
-      "bytes": 2363,
-      "sha256": "7af0f2cac00ee05dae83612ee756e7a03ad702fa79362265c4d92cb50ed31570"
+      "bytes": 2212,
+      "sha256": "181391bbb083f4c35164e0acfa8886c43e553312eae55431d35dc49919c0d2bb"
     },
     {
       "path": "examples/poc/01-calculator/calc_expert.ldx",

@@ -10,508 +10,14 @@
     "beginner_statement_policy": "BINA, PAPAR, and PULANG Malay aliases may be newline-terminated outside critical syntax; expert canonical shorthand and critical syntax remain semicolon-terminated.",
     "critical_boundary_policy": "Memory, raw address, pointer, and hardware I/O syntax require explicit block and statement boundaries."
   },
-  "compatibility_aliases": {
-    "START": [
-        "MULA",
-        "START",
-        "BEGIN",
-        "begin",
-        "{"
-      ],
-    "END": [
-        "TAMAT",
-        "END",
-        "end",
-        "}"
-      ],
-    "LET": [
-        "BINA",
-        "let",
-        "CREATE"
-      ],
-    "CONST": [
-        "const",
-        "TETAP"
-      ],
-    "MUT": [
-        "MUTASI",
-        "mut",
-        "MUTABLE"
-      ],
-    "IF": [
-        "JIKA",
-        "if",
-        "IF"
-      ],
-    "THEN": [
-        "MAKA",
-        "then",
-        "THEN"
-      ],
-    "ELSE": [
-        "MELAINKAN",
-        "JIKALAU_TIDAK",
-        "else",
-        "ELSE"
-      ],
-    "WHILE": [
-        "SELAGI",
-        "selagi",
-        "while",
-        "WHILE"
-      ],
-    "LOOP": [
-        "ULANG",
-        "ulang",
-        "loop",
-        "LOOP"
-      ],
-    "LOOP_BREAK": [
-        "HENTI",
-        "henti",
-        "break",
-        "BREAK"
-      ],
-    "LOOP_CONTINUE": [
-        "TERUS",
-        "LANGKAU",
-        "langkau",
-        "continue",
-        "CONTINUE"
-      ],
-    "PRINT": [
-        "PAPAR",
-        "print"
-      ],
-    "HW": [
-        "PERKAKASAN",
-        "KAWASAN_PERKAKAS",
-        "hw",
-        "HARDWARE"
-      ],
-    "HW_ZONE": [
-        "ZON_PERKAKASAN",
-        "hw_unsafe",
-        "HW_ZONE"
-      ],
-    "ADDR": [
-        "ALAMAT",
-        "addr",
-        "ADDRESS"
-      ],
-    "USE": [
-        "GUNA",
-        "use",
-        "import",
-        "IMPORT"
-      ],
-    "PUBLIC": [
-        "AWAM",
-        "public",
-        "PUBLIC"
-      ],
-    "FN": [
-        "FUNGSI",
-        "fn",
-        "FUNCTION",
-        "function"
-      ],
-    "TEST": [
-        "test"
-      ],
-    "RETURN": [
-        "PULANG",
-        "return",
-        "RETURN"
-      ],
-    "FFI": [
-        "PAUTAN",
-        "ffi",
-        "FOREIGN_INTERFACE"
-      ],
-    "C_INTEROP": [
-        "C_LUAR",
-        "c",
-        "C_LEGACY"
-      ],
-    "RESOURCE": [
-        "SUMBER",
-        "resource",
-        "RESOURCE"
-      ],
-    "DROP": [
-        "LEPAS",
-        "drop",
-        "DROP"
-      ],
-    "INOUT": [
-        "INOUT",
-        "UBAH"
-      ],
-    "SINK": [
-        "SINK",
-        "AMBIL",
-        "CONSUME"
-      ],
-    "AS": [
-        "AS",
-        "SEBAGAI",
-        "as"
-      ],
-    "UNSAFE": [
-        "BERISIKO",
-        "berisiko",
-        "unsafe",
-        "UNSAFE"
-      ],
-    "EXTERN": [
-        "LUAR",
-        "luar",
-        "extern",
-        "EXTERN"
-      ],
-    "STRUCT": [
-        "BENTUK",
-        "bentuk",
-        "struct",
-        "STRUCT"
-      ],
-    "ENUM": [
-        "PILIHAN",
-        "pilihan",
-        "enum",
-        "ENUM"
-      ],
-    "TRUE": [
-        "BENAR",
-        "benar",
-        "true"
-      ],
-    "FALSE": [
-        "SALAH",
-        "PALSU",
-        "palsu",
-        "false"
-      ],
-    "I32": [
-        "I32",
-        "i32",
-        "INT32"
-      ],
-    "I64": [
-        "I64"
-      ],
-    "U16": [
-        "U16",
-        "u16"
-      ],
-    "U32": [
-        "U32",
-        "u32",
-        "UINT32"
-      ],
-    "I8": [
-        "I8",
-        "i8",
-        "INT8"
-      ],
-    "I16": [
-        "I16",
-        "i16",
-        "INT16"
-      ],
-    "U8": [
-        "U8",
-        "u8",
-        "UINT8"
-      ],
-    "U64": [
-        "U64",
-        "u64",
-        "UINT64"
-      ],
-    "STR": [
-        "TEKS",
-        "str",
-        "STRING"
-      ],
-    "F32": [
-        "F32"
-      ],
-    "F64": [
-        "F64"
-      ],
-    "BOOL": [
-        "Bool",
-        "BOOL"
-      ],
-    "PTR": [
-        "PTR",
-        "ptr"
-      ],
-    "BUFFER": [
-        "BUFFER",
-        "Buffer",
-        "buffer"
-      ],
-    "RESULT": [
-        "RESULT",
-        "Result",
-        "result"
-      ],
-    "OK": [
-        "OK",
-        "Ok",
-        "ok"
-      ],
-    "ERR": [
-        "ERR",
-        "Err",
-        "err"
-      ],
-    "MATCH": [
-        "MATCH",
-        "Match",
-        "match"
-      ],
-    "UNDERSCORE": [
-        "_"
-      ],
-    "FILE_HANDLE": [
-        "FILE_HANDLE",
-        "FileHandle",
-        "file_handle"
-      ],
-    "ACTOR": [
-        "ACTOR",
-        "Actor",
-        "actor"
-      ],
-    "CHANNEL": [
-        "CHANNEL",
-        "Channel",
-        "channel"
-      ],
-    "SPAWN": [
-        "SPAWN",
-        "Spawn",
-        "spawn"
-      ],
-    "SEND": [
-        "SEND",
-        "Send",
-        "send"
-      ],
-    "RECV": [
-        "RECV",
-        "Recv",
-        "recv"
-      ],
-    "JOIN": [
-        "JOIN",
-        "Join",
-        "join"
-      ],
-    "TRY_SEND": [
-        "TRY_SEND",
-        "TrySend",
-        "try_send"
-      ],
-    "TRY_RECV": [
-        "TRY_RECV",
-        "TryRecv",
-        "try_recv"
-      ],
-    "YIELD": [
-        "YIELD",
-        "Yield",
-        "yield"
-      ],
-    "SLEEP": [
-        "SLEEP",
-        "Sleep",
-        "sleep"
-      ],
-    "SERVICE": [
-        "SERVICE",
-        "Service",
-        "service"
-      ],
-    "PORT": [
-        "PORT",
-        "Port",
-        "port"
-      ],
-    "POLICY": [
-        "POLICY",
-        "Policy",
-        "policy"
-      ],
-    "HANDLER": [
-        "HANDLER",
-        "Handler",
-        "handler"
-      ],
-    "BLOCK": [
-        "BLOCK",
-        "Block",
-        "block"
-      ],
-    "DROP_OLDEST": [
-        "DROP_OLDEST",
-        "DropOldest",
-        "drop_oldest"
-      ],
-    "OPEN": [
-        "OPEN",
-        "Open",
-        "open"
-      ],
-    "CLOSE": [
-        "CLOSE",
-        "Close",
-        "close"
-      ],
-    "READ": [
-        "READ",
-        "Read",
-        "read"
-      ],
-    "WRITE": [
-        "WRITE",
-        "Write",
-        "write"
-      ],
-    "SEEK": [
-        "SEEK",
-        "Seek",
-        "seek"
-      ],
-    "DOT": [
-        "."
-      ],
-    "ASSIGN": [
-        "="
-      ],
-    "PLUS": [
-        "+"
-      ],
-    "MINUS": [
-        "-"
-      ],
-    "STAR": [
-        "*"
-      ],
-    "SLASH": [
-        "/"
-      ],
-    "MODULO": [
-        "%"
-      ],
-    "AND": [
-        "&&",
-        "dan",
-        "DAN",
-        "AND"
-      ],
-    "OR": [
-        "||",
-        "atau",
-        "ATAU",
-        "OR"
-      ],
-    "BIT_AND": [
-        "bit_dan",
-        "DAN_BIT",
-        "&",
-        "BIT_AND"
-      ],
-    "BIT_OR": [
-        "bit_atau",
-        "ATAU_BIT",
-        "|",
-        "BIT_OR"
-      ],
-    "BIT_XOR": [
-        "bit_xor",
-        "XOR_BIT",
-        "^",
-        "BIT_XOR"
-      ],
-    "SHIFT_L": [
-        "<<",
-        "anjak_kiri",
-        "ANJAK_KIRI",
-        "SHIFT_L"
-      ],
-    "SHIFT_R": [
-        ">>",
-        "anjak_kanan",
-        "ANJAK_KANAN",
-        "SHIFT_R"
-      ],
-    "GREATER_EQUAL": [
-        ">="
-      ],
-    "GREATER": [
-        ">"
-      ],
-    "LESS_EQUAL": [
-        "<="
-      ],
-    "LESS": [
-        "<"
-      ],
-    "EQUAL_EQUAL": [
-        "=="
-      ],
-    "BANG": [
-        "!"
-      ],
-    "BANG_EQUAL": [
-        "!="
-      ],
-    "LEFT_PAREN": [
-        "("
-      ],
-    "RIGHT_PAREN": [
-        ")"
-      ],
-    "LEFT_BRACKET": [
-        "["
-      ],
-    "RIGHT_BRACKET": [
-        "]"
-      ],
-    "LEFT_BRACE": [
-        "{"
-      ],
-    "RIGHT_BRACE": [
-        "}"
-      ],
-    "COLON": [
-        ":"
-      ],
-    "SEMICOLON": [
-        ";"
-      ],
-    "COMMA": [
-        ","
-      ],
-    "ARROW": [
-        "->"
-      ],
-    "ARROW_FAT": [
-        "=>"
-      ]
-  },
   "tokens": {
     "START": {
       "expert": "{",
       "primary_ms": "MULA",
       "aliases": [
         "START",
-        "BEGIN"
+        "BEGIN",
+        "begin"
       ],
       "description": "Begin a program or block."
     },
@@ -519,7 +25,8 @@
       "expert": "}",
       "primary_ms": "TAMAT",
       "aliases": [
-        "END"
+        "END",
+        "end"
       ],
       "description": "End a program or block."
     },
@@ -527,16 +34,18 @@
       "expert": "LET",
       "primary_ms": "BINA",
       "aliases": [
-        "CREATE"
+        "CREATE",
+        "let"
       ],
-      "description": "Create an immutable typed or inferred binding.",
+      "description": "Create a reassignable typed or inferred binding.",
       "beginner_line_terminated": true
     },
     "MUT": {
       "expert": "MUT",
       "primary_ms": "MUTASI",
       "aliases": [
-        "MUTABLE"
+        "MUTABLE",
+        "mut"
       ],
       "description": "Vocabulary marker for future mutable binding support."
     },
@@ -544,7 +53,7 @@
       "expert": "IF",
       "primary_ms": "JIKA",
       "aliases": [
-        "IF"
+        "if"
       ],
       "description": "Begin a conditional branch."
     },
@@ -552,7 +61,7 @@
       "expert": "THEN",
       "primary_ms": "MAKA",
       "aliases": [
-        "THEN"
+        "then"
       ],
       "description": "Separate a condition from its branch body in expert canonical shorthand or alias surfaces."
     },
@@ -560,8 +69,9 @@
       "expert": "ELSE",
       "primary_ms": "MELAINKAN",
       "aliases": [
-        "ELSE",
-        "JIKALAU_TIDAK"
+        "JIKALAU_TIDAK",
+        "else",
+        "SEBALIKNYA"
       ],
       "description": "Begin an alternative branch."
     },
@@ -569,8 +79,8 @@
       "expert": "WHILE",
       "primary_ms": "SELAGI",
       "aliases": [
-        "SELAGI",
-        "WHILE"
+        "selagi",
+        "while"
       ],
       "description": "Historical provenance: Executable while-loop statement supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_control_flow"
@@ -579,8 +89,8 @@
       "expert": "LOOP",
       "primary_ms": "ULANG",
       "aliases": [
-        "ULANG",
-        "LOOP"
+        "ulang",
+        "loop"
       ],
       "description": "Historical provenance: Executable unconditional loop statement supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_control_flow"
@@ -589,8 +99,8 @@
       "expert": "BREAK",
       "primary_ms": "HENTI",
       "aliases": [
-        "HENTI",
-        "BREAK"
+        "henti",
+        "break"
       ],
       "description": "Historical provenance: Executable loop-break control flow supported inside while and loop bodies in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_control_flow"
@@ -599,9 +109,9 @@
       "expert": "CONTINUE",
       "primary_ms": "TERUS",
       "aliases": [
-        "TERUS",
         "LANGKAU",
-        "CONTINUE"
+        "langkau",
+        "continue"
       ],
       "description": "Historical provenance: Executable loop-continue control flow supported inside while and loop bodies in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_control_flow"
@@ -610,7 +120,7 @@
       "expert": "PRINT",
       "primary_ms": "PAPAR",
       "aliases": [
-        "PRINT"
+        "print"
       ],
       "description": "Print an integer, boolean, string literal, fixed-size STR[N] value, or address-shaped value. Unsized STR values are rejected because they carry no text bytes.",
       "beginner_line_terminated": true
@@ -620,7 +130,8 @@
       "primary_ms": "PERKAKASAN",
       "aliases": [
         "HARDWARE",
-        "KAWASAN_PERKAKAS"
+        "KAWASAN_PERKAKAS",
+        "hw"
       ],
       "description": "Vocabulary marker for hardware or freestanding-region declarations.",
       "critical_policy": {
@@ -643,7 +154,8 @@
       "expert": "ADDR",
       "primary_ms": "ALAMAT",
       "aliases": [
-        "ADDRESS"
+        "ADDRESS",
+        "addr"
       ],
       "description": "Address literal or address-shaped value marker.",
       "critical_policy": {
@@ -654,7 +166,9 @@
       "expert": "USE",
       "primary_ms": "GUNA",
       "aliases": [
-        "USE"
+        "use",
+        "import",
+        "IMPORT"
       ],
       "description": "Import a standard or platform module contract."
     },
@@ -662,21 +176,25 @@
       "expert": "FN",
       "primary_ms": "FUNGSI",
       "aliases": [
-        "FUNCTION"
+        "FUNCTION",
+        "fn",
+        "function"
       ],
       "description": "Begin a function definition."
     },
     "TEST": {
       "expert": "TEST",
       "primary_ms": "UJI",
-      "aliases": [],
+      "aliases": [
+        "test"
+      ],
       "description": "Begin a native test function definition."
     },
     "RETURN": {
       "expert": "RETURN",
       "primary_ms": "PULANG",
       "aliases": [
-        "RETURN"
+        "return"
       ],
       "description": "Return a value from a function body.",
       "beginner_line_terminated": true
@@ -685,7 +203,8 @@
       "expert": "FFI",
       "primary_ms": "PAUTAN",
       "aliases": [
-        "FOREIGN_INTERFACE"
+        "FOREIGN_INTERFACE",
+        "ffi"
       ],
       "description": "Vocabulary marker for future foreign-function interface declarations."
     },
@@ -701,7 +220,7 @@
       "expert": "RESOURCE",
       "primary_ms": "SUMBER",
       "aliases": [
-        "RESOURCE"
+        "resource"
       ],
       "description": "Vocabulary marker for future resource-scope declarations."
     },
@@ -709,7 +228,7 @@
       "expert": "DROP",
       "primary_ms": "LEPAS",
       "aliases": [
-        "DROP"
+        "drop"
       ],
       "description": "Vocabulary marker for future explicit resource-release operations."
     },
@@ -739,8 +258,8 @@
       "expert": "UNSAFE",
       "primary_ms": "BERISIKO",
       "aliases": [
-        "BERISIKO",
-        "UNSAFE"
+        "berisiko",
+        "unsafe"
       ],
       "description": "Historical provenance: Recognized vocabulary marker; parser emits an explicit unimplemented diagnostic in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "critical_policy": {
@@ -752,8 +271,8 @@
       "expert": "EXTERN",
       "primary_ms": "LUAR",
       "aliases": [
-        "LUAR",
-        "EXTERN"
+        "luar",
+        "extern"
       ],
       "description": "Historical provenance: Recognized vocabulary marker; parser emits an explicit unimplemented diagnostic in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "critical_policy": {
@@ -765,8 +284,8 @@
       "expert": "STRUCT",
       "primary_ms": "BENTUK",
       "aliases": [
-        "BENTUK",
-        "STRUCT"
+        "bentuk",
+        "struct"
       ],
       "description": "Historical provenance: Recognized vocabulary marker; parser emits an explicit unimplemented diagnostic in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "parser_trap_unimplemented"
@@ -775,8 +294,8 @@
       "expert": "ENUM",
       "primary_ms": "PILIHAN",
       "aliases": [
-        "PILIHAN",
-        "ENUM"
+        "pilihan",
+        "enum"
       ],
       "description": "Historical provenance: Recognized vocabulary marker; parser emits an explicit unimplemented diagnostic in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "parser_trap_unimplemented"
@@ -785,7 +304,8 @@
       "expert": "TRUE",
       "primary_ms": "BENAR",
       "aliases": [
-        "TRUE"
+        "benar",
+        "true"
       ],
       "description": "Boolean true literal."
     },
@@ -794,7 +314,8 @@
       "primary_ms": "SALAH",
       "aliases": [
         "PALSU",
-        "FALSE"
+        "palsu",
+        "false"
       ],
       "description": "Boolean false literal."
     },
@@ -815,7 +336,9 @@
     "U16": {
       "expert": "U16",
       "primary_ms": "U16",
-      "aliases": [],
+      "aliases": [
+        "u16"
+      ],
       "description": "Unsigned 16-bit integer type."
     },
     "U32": {
@@ -830,7 +353,8 @@
       "expert": "STR",
       "primary_ms": "TEKS",
       "aliases": [
-        "STRING"
+        "STRING",
+        "str"
       ],
       "description": "String type marker for future typed string declarations."
     },
@@ -855,7 +379,9 @@
     "PTR": {
       "expert": "PTR",
       "primary_ms": "PTR",
-      "aliases": [],
+      "aliases": [
+        "ptr"
+      ],
       "description": "Pointer type constructor.",
       "critical_policy": {
         "requires_explicit_terminator": true
@@ -895,8 +421,8 @@
       "expert": "&&",
       "primary_ms": "DAN",
       "aliases": [
-        "DAN",
-        "AND"
+        "AND",
+        "dan"
       ],
       "description": "Historical provenance: Executable logical AND operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -905,8 +431,8 @@
       "expert": "||",
       "primary_ms": "ATAU",
       "aliases": [
-        "ATAU",
-        "OR"
+        "OR",
+        "atau"
       ],
       "description": "Historical provenance: Executable logical OR operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -916,8 +442,8 @@
       "primary_ms": "BIT_DAN",
       "aliases": [
         "DAN_BIT",
-        "BIT_DAN",
-        "BIT_AND"
+        "BIT_AND",
+        "bit_dan"
       ],
       "description": "Historical provenance: Executable bitwise AND operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "critical_policy": {
@@ -930,8 +456,8 @@
       "primary_ms": "BIT_ATAU",
       "aliases": [
         "ATAU_BIT",
-        "BIT_ATAU",
-        "BIT_OR"
+        "BIT_OR",
+        "bit_atau"
       ],
       "description": "Historical provenance: Executable bitwise OR operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -940,9 +466,9 @@
       "expert": "<<",
       "primary_ms": "ANJAK_KIRI",
       "aliases": [
-        "ANJAK_KIRI",
         "SHIFT_L",
-        "SHL"
+        "SHL",
+        "anjak_kiri"
       ],
       "description": "Historical provenance: Executable left shift operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -951,9 +477,9 @@
       "expert": ">>",
       "primary_ms": "ANJAK_KANAN",
       "aliases": [
-        "ANJAK_KANAN",
         "SHIFT_R",
-        "SHR"
+        "SHR",
+        "anjak_kanan"
       ],
       "description": "Historical provenance: Executable right shift operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -1029,9 +555,300 @@
       "primary_ms": "->",
       "aliases": [],
       "description": "Function return type delimiter."
+    },
+    "CONST": {
+      "expert": "const",
+      "primary_ms": "TETAP",
+      "aliases": []
+    },
+    "PUBLIC": {
+      "expert": "AWAM",
+      "primary_ms": "public",
+      "aliases": [
+        "PUBLIC"
+      ]
+    },
+    "I8": {
+      "expert": "I8",
+      "primary_ms": "i8",
+      "aliases": [
+        "INT8"
+      ]
+    },
+    "I16": {
+      "expert": "I16",
+      "primary_ms": "i16",
+      "aliases": [
+        "INT16"
+      ]
+    },
+    "U8": {
+      "expert": "U8",
+      "primary_ms": "u8",
+      "aliases": [
+        "UINT8"
+      ]
+    },
+    "U64": {
+      "expert": "U64",
+      "primary_ms": "u64",
+      "aliases": [
+        "UINT64"
+      ]
+    },
+    "BUFFER": {
+      "expert": "BUFFER",
+      "primary_ms": "Buffer",
+      "aliases": []
+    },
+    "RESULT": {
+      "expert": "RESULT",
+      "primary_ms": "Result",
+      "aliases": []
+    },
+    "OK": {
+      "expert": "OK",
+      "primary_ms": "Ok",
+      "aliases": [
+        "ok",
+        "JADI"
+      ]
+    },
+    "ERR": {
+      "expert": "ERR",
+      "primary_ms": "Err",
+      "aliases": [
+        "err",
+        "RALAT"
+      ]
+    },
+    "MATCH": {
+      "expert": "MATCH",
+      "primary_ms": "Match",
+      "aliases": [
+        "match",
+        "PADAN"
+      ]
+    },
+    "UNDERSCORE": {
+      "expert": "_",
+      "primary_ms": "_",
+      "aliases": []
+    },
+    "FILE_HANDLE": {
+      "expert": "FILE_HANDLE",
+      "primary_ms": "FileHandle",
+      "aliases": [
+        "file_handle"
+      ]
+    },
+    "ACTOR": {
+      "expert": "ACTOR",
+      "primary_ms": "Actor",
+      "aliases": [
+        "actor"
+      ]
+    },
+    "CHANNEL": {
+      "expert": "CHANNEL",
+      "primary_ms": "Channel",
+      "aliases": [
+        "channel"
+      ]
+    },
+    "SPAWN": {
+      "expert": "SPAWN",
+      "primary_ms": "Spawn",
+      "aliases": [
+        "spawn"
+      ]
+    },
+    "SEND": {
+      "expert": "SEND",
+      "primary_ms": "Send",
+      "aliases": [
+        "send"
+      ]
+    },
+    "RECV": {
+      "expert": "RECV",
+      "primary_ms": "Recv",
+      "aliases": [
+        "recv"
+      ]
+    },
+    "JOIN": {
+      "expert": "JOIN",
+      "primary_ms": "Join",
+      "aliases": [
+        "join"
+      ]
+    },
+    "TRY_SEND": {
+      "expert": "TRY_SEND",
+      "primary_ms": "TrySend",
+      "aliases": [
+        "try_send"
+      ]
+    },
+    "TRY_RECV": {
+      "expert": "TRY_RECV",
+      "primary_ms": "TryRecv",
+      "aliases": [
+        "try_recv"
+      ]
+    },
+    "YIELD": {
+      "expert": "YIELD",
+      "primary_ms": "Yield",
+      "aliases": [
+        "yield"
+      ]
+    },
+    "SLEEP": {
+      "expert": "SLEEP",
+      "primary_ms": "Sleep",
+      "aliases": [
+        "sleep"
+      ]
+    },
+    "SERVICE": {
+      "expert": "SERVICE",
+      "primary_ms": "Service",
+      "aliases": [
+        "service"
+      ]
+    },
+    "PORT": {
+      "expert": "PORT",
+      "primary_ms": "Port",
+      "aliases": [
+        "port"
+      ]
+    },
+    "POLICY": {
+      "expert": "POLICY",
+      "primary_ms": "Policy",
+      "aliases": [
+        "policy"
+      ]
+    },
+    "HANDLER": {
+      "expert": "HANDLER",
+      "primary_ms": "Handler",
+      "aliases": [
+        "handler"
+      ]
+    },
+    "BLOCK": {
+      "expert": "BLOCK",
+      "primary_ms": "Block",
+      "aliases": [
+        "block"
+      ]
+    },
+    "DROP_OLDEST": {
+      "expert": "DROP_OLDEST",
+      "primary_ms": "DropOldest",
+      "aliases": [
+        "drop_oldest"
+      ]
+    },
+    "OPEN": {
+      "expert": "OPEN",
+      "primary_ms": "Open",
+      "aliases": [
+        "open"
+      ]
+    },
+    "CLOSE": {
+      "expert": "CLOSE",
+      "primary_ms": "Close",
+      "aliases": [
+        "close"
+      ]
+    },
+    "READ": {
+      "expert": "READ",
+      "primary_ms": "Read",
+      "aliases": []
+    },
+    "WRITE": {
+      "expert": "WRITE",
+      "primary_ms": "Write",
+      "aliases": [
+        "write"
+      ]
+    },
+    "SEEK": {
+      "expert": "SEEK",
+      "primary_ms": "Seek",
+      "aliases": [
+        "seek"
+      ]
+    },
+    "DOT": {
+      "expert": ".",
+      "primary_ms": ".",
+      "aliases": []
+    },
+    "MODULO": {
+      "expert": "%",
+      "primary_ms": "%",
+      "aliases": []
+    },
+    "BIT_XOR": {
+      "expert": "bit_xor",
+      "primary_ms": "XOR_BIT",
+      "aliases": [
+        "^",
+        "BIT_XOR"
+      ]
+    },
+    "BANG": {
+      "expert": "!",
+      "primary_ms": "!",
+      "aliases": []
+    },
+    "LEFT_BRACKET": {
+      "expert": "[",
+      "primary_ms": "[",
+      "aliases": []
+    },
+    "RIGHT_BRACKET": {
+      "expert": "]",
+      "primary_ms": "]",
+      "aliases": []
+    },
+    "LEFT_BRACE": {
+      "expert": "LEFT_BRACE",
+      "primary_ms": "LEFT_BRACE",
+      "aliases": []
+    },
+    "RIGHT_BRACE": {
+      "expert": "RIGHT_BRACE",
+      "primary_ms": "RIGHT_BRACE",
+      "aliases": []
+    },
+    "ARROW_FAT": {
+      "expert": "=>",
+      "primary_ms": "=>",
+      "aliases": []
     }
   },
   "identifiers": {
+    "option_some": {
+      "canonical": "Some",
+      "primary_ms": "ADA",
+      "aliases": [],
+      "description": "The present variant of an Option value."
+    },
+    "option_none": {
+      "canonical": "None",
+      "primary_ms": "TIADA",
+      "aliases": [],
+      "description": "The absent variant of an Option value."
+    },
     "array_len": {
       "canonical": "array_len",
       "primary_ms": "tatasusunan_panjang",
