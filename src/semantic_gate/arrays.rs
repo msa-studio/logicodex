@@ -6,7 +6,7 @@ use crate::messages::label;
 use crate::span::{DiagnosticCode, Span};
 
 impl SemanticContext {
-    /// Typing of `array_len(a)` (AR-3): exactly one argument that is a local
+    /// Typing of `array_len(a)` (AR-3): exactly one argument that is a readable
     /// fixed array whose elements are not owned text (FUT-29 keeps text
     /// element arrays rejected). The length is the compile-time constant `N`.
     pub(super) fn check_array_len(&mut self, args: &[HirExpr], span: Span) {
@@ -27,7 +27,7 @@ impl SemanticContext {
         if self.is_unknown_type(arg.ty.id) {
             return;
         }
-        if !self.is_supported_index_base(arg) {
+        if !self.is_readable_array(arg) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 arg.span,
@@ -66,18 +66,7 @@ impl SemanticContext {
             return;
         }
 
-        // Reads take any array place or call result; `array_len` stays local-only.
-        let readable = matches!(
-            base.kind,
-            HirExprKind::Local(_)
-                | HirExprKind::Field { .. }
-                | HirExprKind::Index { .. }
-                | HirExprKind::Call { .. }
-        ) && matches!(
-            self.types.resolve(base.ty.id),
-            crate::types::TypeKind::Array { .. }
-        );
-        if !readable {
+        if !self.is_readable_array(base) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 span,
@@ -158,12 +147,18 @@ impl SemanticContext {
         }
     }
 
-    fn is_supported_index_base(&self, base: &HirExpr) -> bool {
-        matches!(base.kind, HirExprKind::Local(_))
-            && matches!(
-                self.types.resolve(base.ty.id),
-                crate::types::TypeKind::Array { .. }
-            )
+    /// An array place or call result: what element reads and `array_len` take.
+    fn is_readable_array(&self, base: &HirExpr) -> bool {
+        matches!(
+            base.kind,
+            HirExprKind::Local(_)
+                | HirExprKind::Field { .. }
+                | HirExprKind::Index { .. }
+                | HirExprKind::Call { .. }
+        ) && matches!(
+            self.types.resolve(base.ty.id),
+            crate::types::TypeKind::Array { .. }
+        )
     }
 
     /// Element checks of an array literal (shared by the initializer position

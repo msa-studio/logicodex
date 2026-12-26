@@ -7,7 +7,7 @@
     "reference_mode": "expert",
     "primary_human_language": "ms",
     "alias_order_rule": "expert_then_primary_ms_then_aliases",
-    "beginner_statement_policy": "BINA, PAPAR, and PULANG Malay aliases may be newline-terminated outside critical syntax; expert canonical shorthand and critical syntax remain semicolon-terminated.",
+    "beginner_statement_policy": "In both languages a line ending may end a let, assignment, call, print, return, break or continue statement, and lines continue only inside ( or [; hardware zones and hardware declarations require semicolons.",
     "critical_boundary_policy": "Memory, raw address, pointer, and hardware I/O syntax require explicit block and statement boundaries."
   },
   "tokens": {

@@ -380,9 +380,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
     ) -> Result<Option<IntValue<'ctx>>> {
         match name {
             "array_len" => {
-                // AR-3: the length is the compile-time constant `N` of the
-                // argument's array type; the argument is not evaluated.
-                let (array_ty, ..) = self.local_array_info(&args[0])?;
+                // AR-3: the length is the compile-time constant `N`. A local is
+                // not evaluated; a computed base runs once, as an element read does.
+                let (array_ty, ..) = if matches!(args[0].kind, crate::hir::HirExprKind::Local(_)) {
+                    self.local_array_info(&args[0])?
+                } else {
+                    self.computed_array_info(&args[0], func)?
+                };
                 Ok(Some(
                     self.i64_type.const_int(u64::from(array_ty.len()), false),
                 ))

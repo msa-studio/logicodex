@@ -1,0 +1,103 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD8",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01, Card 8); successor update authorized by the coordinator instruction of 2026-12-26",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "ec0727476922e5b4f3c87673265009ed37803bb3",
+  "hotfix_candidate_commit": "74fab02",
+  "hotfix_merge_commit": null,
+  "unchanged_members_read_from_commit": "ec0727476922e5b4f3c87673265009ed37803bb3",
+  "changed_members": [
+    "corpus.json",
+    "env.json",
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "perf.json",
+    "corpus-spec.json",
+    "harness-lock.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_corpus_entries": [
+    {
+      "path": "tests/fixtures/nr3_allowlist.txt",
+      "category": "support",
+      "old_bytes": 1175,
+      "new_bytes": 1062,
+      "old_sha256": "18966b10044dfeaab48e43202d821245181f50619bd762bd13250cdc54d67108",
+      "new_sha256": "e0452b5b425a62e9422c56437936e18fd3da1ff55df367759dd47b5f48a94dc7",
+      "reason": "Card 8 removes the parser helper, so its stale NR-3 allow-list entry is removed (rfc-lex-bc.md P0-7)"
+    }
+  ],
+  "changed_record_count": 3,
+  "changed_records": [
+    {
+      "lane": "check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "old_phase": "parse",
+      "new_phase": "parse",
+      "old_line_sha256": "6d8baaa43a77df7f2dadbf6dec305524532f70cf8fd9ac15ccb1170c7ed32f6e",
+      "new_line_sha256": "a9c0f727b0420a1c3f84afe5554a8e41891cccfdc3848e43be6c758b32f39cb3",
+      "reason": "Card 8 line endings: the rejection moves from 16:44 to the later error at 29:23"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "old_phase": "parse",
+      "new_phase": "parse",
+      "old_line_sha256": "3e0749c07ce90fd9d75c903fbea5f05b59fe0977fc6bffaaa43cb37a1ef3c275",
+      "new_line_sha256": "e22cfea1d54436680919d6fafa148165683efe77bed3f76210e1f27c822b2132",
+      "reason": "Card 8 line endings: the rejection moves from 16:44 to the later error at 29:23"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "old_phase": "parse",
+      "new_phase": "parse",
+      "old_line_sha256": "b0c2d56a3688837e4728a38678cd635abb776a1bc2cef15320a094b45db2190a",
+      "new_line_sha256": "511c395c167e641cdda71bf7edf8b1ba09a23c321cae59b05eed2cdde5e5e216",
+      "reason": "Card 8 line endings: the rejection moves from 16:44 to the later error at 29:23"
+    }
+  ],
+  "unchanged_record_classes": [
+    "help",
+    "ast",
+    "gate_check",
+    "hir",
+    "ir",
+    "nm",
+    "run",
+    "tokens"
+  ],
+  "allowed_changed_lanes": [
+    "ast",
+    "check"
+  ],
+  "capture_runs": 2,
+  "capture_records": 659,
+  "capture_sha256": "e99c06c5d738826ba8a5095b2044e9156f495fca32f4dc8f62be17a33a0a3fef",
+  "cause": "Card 8 lets a line ending end statements, so lib/core/memori.ldx now fails later; the NR-3 allow-list is the only corpus support-file change. All .ldx bytes and all other records are unchanged."
+}

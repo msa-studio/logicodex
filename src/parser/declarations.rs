@@ -253,7 +253,7 @@ impl Parser {
                 params,
                 return_type,
             });
-            if !self.check(TokenKind::Fn) {
+            if !self.check(TokenKind::Fn) || self.at_function_body() {
                 break;
             }
             self.advance(); // consume 'fn'
@@ -264,6 +264,22 @@ impl Parser {
             functions,
             span: Self::span_between(&start, &end),
         })
+    }
+
+    /// Whether the `fn` here opens a block before any `;`: a definition, not
+    /// one more extern signature. The `;` of `[T; N]` sits inside brackets.
+    fn at_function_body(&self) -> bool {
+        let mut open = 0usize;
+        for token in &self.tokens[self.current..] {
+            match token.kind {
+                TokenKind::LeftParen | TokenKind::LeftBracket => open += 1,
+                TokenKind::RightParen | TokenKind::RightBracket => open = open.saturating_sub(1),
+                TokenKind::Semicolon if open == 0 => return false,
+                TokenKind::Start => return true,
+                _ => {}
+            }
+        }
+        false
     }
 
     fn use_declaration(&mut self) -> Result<Stmt, ParseError> {

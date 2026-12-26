@@ -183,7 +183,7 @@ impl Parser {
         let value_start = self.peek().clone();
         let value = self.expression()?;
         let value_end = self.previous().clone();
-        self.consume_statement_terminator("; after assignment", false)?;
+        self.consume_line_terminator("; after assignment")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Assign {
             target: Expr::Index {
@@ -222,7 +222,7 @@ impl Parser {
         let value_start = self.peek().clone();
         let value = self.expression()?;
         let value_end = self.previous().clone();
-        self.consume_statement_terminator("; after assignment", false)?;
+        self.consume_line_terminator("; after assignment")?;
         let end = self.previous_statement_end();
         Ok(Some(Stmt::CompoundAssign {
             target,
@@ -281,7 +281,7 @@ impl Parser {
         let value_start = self.peek().clone();
         let value = self.expression()?;
         let value_end = self.previous().clone();
-        self.consume_statement_terminator("; after assignment", false)?;
+        self.consume_line_terminator("; after assignment")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Assign {
             target: Expr::Variable(name),
@@ -295,16 +295,13 @@ impl Parser {
     pub(super) fn statement(&mut self) -> Result<Stmt, ParseError> {
         let stmt = if self.matches(TokenKind::Let) {
             let start = self.previous().clone();
-            let beginner = self.allows_beginner_line_terminator(&start.lexeme);
-            self.let_statement(beginner, start)?
+            self.let_statement(start)?
         } else if self.matches(TokenKind::Print) {
             let start = self.previous().clone();
-            let beginner = self.allows_beginner_line_terminator(&start.lexeme);
-            self.print_statement(beginner, start)?
+            self.print_statement(start)?
         } else if self.matches(TokenKind::Return) {
             let start = self.previous().clone();
-            let beginner = self.allows_beginner_line_terminator(&start.lexeme);
-            self.return_statement(beginner, start)?
+            self.return_statement(start)?
         } else if self.matches(TokenKind::If) {
             self.if_statement()?
         } else if self.matches(TokenKind::While) {
@@ -319,16 +316,14 @@ impl Parser {
             self.service_statement()?
         } else if self.matches(TokenKind::Break) {
             let start = self.previous().clone();
-            let beginner = self.allows_control_flow_line_terminator(&start.lexeme);
-            self.consume_statement_terminator("; after break statement", beginner)?;
+            self.consume_line_terminator("; after break statement")?;
             let end = self.previous_statement_end();
             Stmt::Break {
                 span: Self::span_between(&start, &end),
             }
         } else if self.matches(TokenKind::Continue) {
             let start = self.previous().clone();
-            let beginner = self.allows_control_flow_line_terminator(&start.lexeme);
-            self.consume_statement_terminator("; after continue statement", beginner)?;
+            self.consume_line_terminator("; after continue statement")?;
             let end = self.previous_statement_end();
             Stmt::Continue {
                 span: Self::span_between(&start, &end),
@@ -354,7 +349,7 @@ impl Parser {
                 let value_start = self.peek().clone();
                 let value = self.expression()?;
                 let value_end = self.previous().clone();
-                self.consume_statement_terminator("; after assignment", false)?;
+                self.consume_line_terminator("; after assignment")?;
                 let end = self.previous_statement_end();
                 Stmt::Assign {
                     target: expr,
@@ -364,7 +359,8 @@ impl Parser {
                     value_span: Self::span_between(&value_start, &value_end),
                 }
             } else {
-                self.consume_statement_terminator("; after expression", false)?;
+                let line_ends = self.critical_depth == 0 && is_call(&expr);
+                self.consume_statement_terminator("; after expression", line_ends)?;
                 let end = self.previous_statement_end();
                 Stmt::ExprStmt {
                     value: expr,
@@ -539,7 +535,7 @@ impl Parser {
         Ok(token)
     }
 
-    fn let_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
+    fn let_statement(&mut self, start: Token) -> Result<Stmt, ParseError> {
         let name = self.binding_name("variable name")?.lexeme;
         let declared_type = if self.matches(TokenKind::Colon) {
             Some(self.parse_type()?)
@@ -550,7 +546,7 @@ impl Parser {
         let initializer_start = self.peek().clone();
         let value = self.expression()?;
         let initializer_end = self.previous().clone();
-        self.consume_statement_terminator("; after let statement", beginner)?;
+        self.consume_line_terminator("; after let statement")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Let {
             name,
@@ -561,9 +557,9 @@ impl Parser {
         })
     }
 
-    fn print_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
+    fn print_statement(&mut self, start: Token) -> Result<Stmt, ParseError> {
         let value = self.expression()?;
-        self.consume_statement_terminator("; after print statement", beginner)?;
+        self.consume_line_terminator("; after print statement")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Print {
             value,
@@ -571,9 +567,9 @@ impl Parser {
         })
     }
 
-    fn return_statement(&mut self, beginner: bool, start: Token) -> Result<Stmt, ParseError> {
+    fn return_statement(&mut self, start: Token) -> Result<Stmt, ParseError> {
         let value = self.expression()?;
-        self.consume_statement_terminator("; after return statement", beginner)?;
+        self.consume_line_terminator("; after return statement")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Return {
             value,
@@ -698,7 +694,6 @@ impl Parser {
     }
 }
 
-/// The targets `=` accepts: a name, its fields, or one element of a name.
 /// Element chains can be read, not written. A parenthesised field of an element,
 /// `(a[i]).f`, was writable before chains existed and stays so.
 fn writes_through_chain(mut place: &Expr) -> bool {
@@ -718,6 +713,25 @@ fn writes_through_chain(mut place: &Expr) -> bool {
     }
 }
 
+/// The call forms that a line ending may end without `;`.
+fn is_call(expr: &Expr) -> bool {
+    matches!(
+        expr,
+        Expr::Call { .. }
+            | Expr::QualifiedCall { .. }
+            | Expr::MethodCall { .. }
+            | Expr::Spawn { .. }
+            | Expr::Send { .. }
+            | Expr::Recv { .. }
+            | Expr::TrySend { .. }
+            | Expr::TryRecv { .. }
+            | Expr::TimeoutRecv { .. }
+            | Expr::Sleep { .. }
+            | Expr::Yield
+    )
+}
+
+/// The targets `=` accepts: a name, its fields, or one element of a name.
 fn is_place(expr: &Expr) -> bool {
     match expr {
         Expr::Variable(_) => true,

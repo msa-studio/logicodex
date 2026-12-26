@@ -117,9 +117,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         }
                         crate::hir::HirExprKind::Field {
                             base, field_index, ..
-                        } if aggregate.is_struct_type() => {
-                            self.struct_field_ptr(base, *field_index, func)?
-                        }
+                        } => self.struct_field_ptr(base, *field_index, func)?,
                         _ => {
                             return Err(anyhow!(
                                 "array assignment target is not a local or an array element"

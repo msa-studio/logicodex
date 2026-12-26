@@ -334,7 +334,7 @@ end
         stdout: r#""#,
         stderr: r#"Error: code: TypeMismatch
 span: file 0:3:5-3:17
-Ralat: Asas indeks mesti tatasusunan tetap tempatan, diterima Primitive(I64) / Error: Index base must be a local fixed array, got Primitive(I64)
+Ralat: Asas indeks mesti tatasusunan tetap, diterima Primitive(I64) / Error: Index base must be a fixed array, got Primitive(I64)
 "#,
     },
     Case {
