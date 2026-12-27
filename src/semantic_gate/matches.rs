@@ -123,6 +123,7 @@ impl SemanticContext {
                     None => Shape::Other,
                 }
             }
+            _ if *scrutinee == HirMatchScrutinee::Rejected => Shape::Unknown,
             _ if *scrutinee == HirMatchScrutinee::Unknown
                 && !matches!(
                     self.types.resolve(value.ty.id),

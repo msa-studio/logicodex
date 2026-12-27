@@ -212,6 +212,8 @@ impl Monomorphizer {
         self.record_match_scrutinee(match_span, scrutinee.as_ref());
         if self.rejected_downstream(value) {
             defer_builtin_arms(arms, scrutinee == Some(ast::Type::Bool));
+            self.match_scrutinees
+                .insert(match_span, HirMatchScrutinee::Rejected);
         } else if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             // On an enum instance the built-in patterns are ordinary variants.
             for arm in arms.iter_mut() {
@@ -237,6 +239,8 @@ impl Monomorphizer {
             if let ast::Expr::Variable(name) = value {
                 if self.binding_rejected_downstream(name) {
                     defer_builtin_arms(arms, false);
+                    self.match_scrutinees
+                        .insert(match_span, HirMatchScrutinee::Rejected);
                     return None;
                 }
             }
@@ -428,7 +432,10 @@ impl Monomorphizer {
     /// the instances of one generic function.
     fn record_match_scrutinee(&mut self, match_span: Span, scrutinee: Option<&ast::Type>) {
         let kind = match scrutinee {
-            Some(ast::Type::Named(name)) if self.plain_enums.contains_key(name) => {
+            // `IoError` is declared after the program that names it.
+            Some(ast::Type::Named(name))
+                if self.plain_enums.contains_key(name) || name == IO_ERROR =>
+            {
                 HirMatchScrutinee::PlainEnum(name.clone())
             }
             Some(_) => HirMatchScrutinee::Other,

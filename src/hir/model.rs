@@ -623,6 +623,8 @@ pub enum HirMatchScrutinee {
     Other,
     /// Not known: `semantic_gate` judges no arm against it.
     Unknown,
+    /// Another rule already rejects the value: no arm is judged.
+    Rejected,
 }
 
 #[derive(Debug, Clone, PartialEq)]
