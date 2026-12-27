@@ -15,6 +15,7 @@ use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use crate::types::{
     CallableId, Mutability, PrimitiveType, TypeId, TypeKind, TypeRef, TypeRegistry,
 };
+use std::collections::HashMap;
 
 impl<'a> LoweringContext<'a> {
     /// Convert an AST Program to HIR ModuleAst and lower it.
@@ -55,6 +56,7 @@ impl<'a> LoweringContext<'a> {
         }
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
         let program = mono.file("", program)?;
+        self.register_tagged_variants(mono);
         self.diagnostics
             .extend(channel_message_type_diagnostics(&program.statements));
         self.register_builtin_callables();
@@ -370,6 +372,7 @@ impl<'a> LoweringContext<'a> {
         }
         self.claim_generic_names(module_name, &program)?;
         program = mono.file(module_name, program)?;
+        self.register_tagged_variants(mono);
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
         let mut errors: Vec<Diagnostic> = channel_message_type_diagnostics(&program.statements);
@@ -485,6 +488,7 @@ impl<'a> LoweringContext<'a> {
         module: ModuleAst,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         self.prepare_constants(&module);
+        self.predeclare_instances(&module);
         for item in &module.items {
             self.symbols.array_length_use_span = Some(item.span);
             match &item.node {
@@ -546,14 +550,22 @@ impl<'a> LoweringContext<'a> {
                         });
                     }
                     let field_count = field_layouts.len();
-                    if self.types.find_struct_by_name(&decl.name).is_none() {
-                        self.types.intern_struct(crate::types::StructLayout {
-                            name: decl.name.clone(),
-                            fields: field_layouts,
-                            total_size_bytes: field_count * 8,
-                            alignment_bytes: 8,
-                            is_packed: false,
-                        });
+                    let layout = crate::types::StructLayout {
+                        name: decl.name.clone(),
+                        fields: field_layouts,
+                        total_size_bytes: field_count * 8,
+                        alignment_bytes: 8,
+                        is_packed: false,
+                    };
+                    match self.types.find_struct_by_name(&decl.name) {
+                        None => {
+                            self.types.intern_struct(layout);
+                        }
+                        // A predeclared instance has no fields yet.
+                        Some((id, found)) if found.fields.is_empty() => {
+                            self.types.set_struct_layout(id, layout);
+                        }
+                        Some(_) => {}
                     }
                 }
                 ItemAst::Enum(decl) => {
@@ -561,7 +573,10 @@ impl<'a> LoweringContext<'a> {
                     self.symbols.define_symbol(decl.name.clone());
                     let variant_names: Vec<String> =
                         decl.variants.iter().map(|v| v.name.clone()).collect();
-                    self.types.register_enum_variants(&decl.name, variant_names);
+                    // An enum with values is a tagged instance, not a scalar.
+                    if self.types.tagged_variants(&decl.name).is_none() {
+                        self.types.register_enum_variants(&decl.name, variant_names);
+                    }
                 }
                 ItemAst::ExternBlock(block) => {
                     for function in &block.functions {
@@ -579,6 +594,8 @@ impl<'a> LoweringContext<'a> {
         {
             return Err(std::mem::take(&mut self.diagnostics));
         }
+
+        self.resolve_struct_sizes(&module);
 
         // Second pre-pass: all types interned + callables defined; resolve each
         // callable's return type so Call expressions can be typed precisely.
@@ -753,6 +770,72 @@ impl<'a> LoweringContext<'a> {
             builtin_provenance,
             tests: Vec::new(),
         })
+    }
+
+    fn register_tagged_variants(&mut self, mono: &Monomorphizer) {
+        for (instance, info) in &mono.enum_instances {
+            let variants = mono.enums[&info.generic].variants.iter();
+            self.types.register_tagged_variants(
+                instance,
+                info.generic.clone(),
+                variants.map(|v| v.name.clone()).collect(),
+            );
+        }
+    }
+
+    /// An instance stands after the types it stores, but a struct declared
+    /// before them may already name it (`Option<Pt>`, `Pt` declared later).
+    /// An instance on a cycle stays unknown there, as any such struct does.
+    fn predeclare_instances(&mut self, module: &ModuleAst) {
+        let structs: HashMap<&str, &StructDeclAst> = module
+            .items
+            .iter()
+            .filter_map(|item| match &item.node {
+                ItemAst::Struct(decl) => Some((decl.name.as_str(), decl)),
+                _ => None,
+            })
+            .collect();
+        for item in &module.items {
+            let ItemAst::Struct(decl) = &item.node else {
+                continue;
+            };
+            let instance = self.types.tagged_variants(&decl.name).is_some();
+            if instance
+                && self.types.find_struct_by_name(&decl.name).is_none()
+                && is_acyclic(
+                    &decl.name,
+                    &structs,
+                    &mut Vec::new(),
+                    &mut Default::default(),
+                )
+            {
+                self.types.intern_struct(crate::types::StructLayout {
+                    name: decl.name.clone(),
+                    fields: Vec::new(),
+                    total_size_bytes: 0,
+                    alignment_bytes: 8,
+                    is_packed: false,
+                });
+            }
+        }
+    }
+
+    /// Replace the pre-pass sizes by `LayoutEngine`'s once every member type is
+    /// known. A type without a layout keeps them; its use is rejected later.
+    fn resolve_struct_sizes(&mut self, module: &ModuleAst) {
+        for item in &module.items {
+            let ItemAst::Struct(decl) = &item.node else {
+                continue;
+            };
+            let Some((id, layout)) = self.types.find_struct_by_name(&decl.name) else {
+                continue;
+            };
+            if let Ok(layout) =
+                crate::types::layout::LayoutEngine::native(self.types).resolved(layout)
+            {
+                self.types.set_struct_layout(id, layout);
+            }
+        }
     }
 
     /// Generic declarations never reach the item pre-pass, so their generated
@@ -1263,6 +1346,42 @@ fn literal_length_text(literal: &LiteralAst) -> String {
         LiteralAst::Integer(value) => value.to_string(),
         LiteralAst::TypedInteger { value, .. } => value.to_string(),
     }
+}
+
+/// Whether the struct `name` never stores itself, directly or through others.
+fn is_acyclic<'a>(
+    name: &'a str,
+    structs: &HashMap<&'a str, &'a StructDeclAst>,
+    path: &mut Vec<&'a str>,
+    done: &mut std::collections::HashSet<&'a str>,
+) -> bool {
+    fn named(ty: &TypeAst) -> Option<&str> {
+        match ty {
+            TypeAst::Named(name) => Some(name),
+            TypeAst::Array { element, .. } | TypeAst::ArrayNamed { element, .. } => named(element),
+            _ => None,
+        }
+    }
+    if done.contains(name) {
+        return true;
+    }
+    if path.contains(&name) {
+        return false;
+    }
+    let Some(decl) = structs.get(name) else {
+        return true;
+    };
+    path.push(name);
+    let acyclic = decl
+        .fields
+        .iter()
+        .filter_map(|field| named(&field.ty))
+        .all(|next| is_acyclic(next, structs, path, done));
+    path.pop();
+    if acyclic {
+        done.insert(name);
+    }
+    acyclic
 }
 
 fn lower_enum_payload(ctx: &mut LoweringContext<'_>, payload: EnumPayloadAst) -> Vec<TypeRef> {

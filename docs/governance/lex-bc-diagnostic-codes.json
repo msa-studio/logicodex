@@ -199,6 +199,8 @@
     "LDX-0196": "cli.module_parse_failed",
     "LDX-0197": "cli.module_not_found",
     "LDX-0198": "cli.import_cycle",
-    "LDX-0199": "semantic_gate.parameter_readonly"
+    "LDX-0199": "semantic_gate.parameter_readonly",
+    "LDX-0200": "hir.enum_recursive",
+    "LDX-0201": "hir.variant_payload_type_mismatch"
   }
 }

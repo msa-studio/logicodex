@@ -313,11 +313,11 @@ fn contextual_option_result_payload_types_agree_through_the_gate() {
         ("    let o: Option<I64> = Some(-5);\n    return 0;", 4),
         (
             "    let r: Result<I64, I64> = Ok(200 + 50);\n    return 0;",
-            6,
+            5,
         ),
         (
             "    let r: Result<I64, I64> = Err((100 + 100) / 2);\n    return 0;",
-            8,
+            7,
         ),
     ];
     for (body, count) in cases {
@@ -340,11 +340,12 @@ fn contextual_option_result_payload_types_agree_through_the_gate() {
         else {
             panic!("first statement is not a let\n{body}");
         };
-        // The instance constructor is `(tag, one slot per payload variant)`.
+        // The constructor takes `(tag, the built variant's values)`; `Err`'s
+        // value still lands in the second payload field.
         let slot_index = if body.contains("= Err(") { 2 } else { 1 };
         let (payload, slot) = match (&agg.kind, types.resolve(agg.ty.id)) {
             (K::Call { args, .. }, TypeKind::Struct(layout)) => (
-                &args[slot_index],
+                &args[1],
                 types.get_struct_layout(*layout).expect("layout").fields[slot_index].ty,
             ),
             (kind, ty) => panic!("aggregate expr type mismatch: {kind:?} vs {ty:?}\n{body}"),

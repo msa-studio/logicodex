@@ -1364,7 +1364,7 @@ const WASM_HEADER: [&str; 4] = [
     "//! `runtime_failure_action`, so there is nothing to emit here.",
 ];
 
-const HEADER_FILES: [&str; 72] = [
+const HEADER_FILES: [&str; 73] = [
     "src/abi.rs",
     "src/cli/mod.rs",
     "src/codegen.rs",
@@ -1398,6 +1398,7 @@ const HEADER_FILES: [&str; 72] = [
     "src/hir/lowering/generics.rs",
     "src/hir/lowering/graph.rs",
     "src/hir/lowering/names.rs",
+    "src/hir/lowering/recursion.rs",
     "src/hir/lowering/matching.rs",
     "src/hir/lowering/mod.rs",
     "src/hir/lowering/module.rs",

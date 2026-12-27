@@ -24,8 +24,8 @@ pub(in crate::hir) struct GenericEnumDef {
 pub(in crate::hir) struct EnumInstance {
     pub(in crate::hir) generic: String,
     args: Vec<ast::Type>,
-    /// Concrete payload type of each variant, in declaration order.
-    pub(in crate::hir) payloads: Vec<Option<ast::Type>>,
+    /// Concrete payload types of each variant, in declaration order.
+    pub(in crate::hir) payloads: Vec<Vec<ast::Type>>,
 }
 
 type Bindings = HashMap<String, ast::Type>;
@@ -123,49 +123,12 @@ impl Monomorphizer {
         true
     }
 
-    /// Value used to fill a payload slot the constructed variant does not use.
-    fn default_value(&mut self, ty: &ast::Type, depth: usize) -> Option<ast::Expr> {
-        use ast::Type;
-        match ty {
-            Type::I8
-            | Type::I16
-            | Type::I32
-            | Type::I64
-            | Type::U8
-            | Type::U16
-            | Type::U32
-            | Type::U64 => Some(ast::Expr::Integer(0)),
-            Type::Bool => Some(ast::Expr::Boolean(false)),
-            Type::OwnedText { .. } => Some(ast::Expr::StringLiteral(String::new())),
-            Type::Named(name) if depth < 16 => {
-                if let Some(variant) = self.plain_enums.get(name).and_then(|v| v.first()) {
-                    return Some(ast::Expr::EnumVariant {
-                        enum_name: name.clone(),
-                        variant: variant.clone(),
-                    });
-                }
-                if name == IO_ERROR {
-                    self.io_error_used = true;
-                    return Some(ast::Expr::EnumVariant {
-                        enum_name: name.clone(),
-                        variant: IO_ERROR_VARIANTS[0].to_string(),
-                    });
-                }
-                let payloads = self.enum_instances.get(name)?.payloads.clone();
-                let mut args = vec![ast::Expr::Integer(0)];
-                for payload in payloads.iter().flatten() {
-                    args.push(self.default_value(payload, depth + 1)?);
-                }
-                let arg_spans = vec![self.span; args.len()];
-                Some(ast::Expr::Call {
-                    callee: Box::new(ast::Expr::Variable(name.clone())),
-                    args,
-                    span: self.span,
-                    arg_spans,
-                })
-            }
-            _ => None,
-        }
+    /// A plain enum with values: an instance with no type arguments, named as
+    /// declared.
+    pub(in crate::hir) fn is_payload_enum(&self, name: &str) -> bool {
+        self.enums
+            .get(name)
+            .is_some_and(|def| def.type_params.is_empty())
     }
 
     pub(in crate::hir) fn lookup(&self, name: &str) -> Option<ast::Type> {
@@ -259,6 +222,10 @@ impl Monomorphizer {
             Type::Named(name) => {
                 if name == IO_ERROR {
                     self.io_error_used = true;
+                }
+                // Its instance must precede every instance that stores it.
+                if self.is_payload_enum(name) {
+                    self.request_enum(name, &[]);
                 }
                 bindings
                     .get(name)
@@ -484,11 +451,17 @@ impl Monomorphizer {
             );
             return None;
         }
-        let name = instance_name(generic, args);
+        let name = match args {
+            [] => generic.to_string(),
+            _ => instance_name(generic, args),
+        };
         if self.instances.contains(&name) {
             return Some(name);
         }
-        if !self.reserve_instance(&name) {
+        // A declared enum is no instantiation, so it never meets the limit.
+        if args.is_empty() {
+            self.instances.insert(name.clone());
+        } else if !self.reserve_instance(&name) {
             return Some(name);
         }
         let bindings: Bindings = type_params
@@ -506,9 +479,14 @@ impl Monomorphizer {
                 payloads: Vec::new(),
             },
         );
-        let payloads: Vec<Option<ast::Type>> = variants
+        let payloads: Vec<Vec<ast::Type>> = variants
             .iter()
-            .map(|v| v.payload.first().map(|t| self.resolve_with(t, &bindings)))
+            .map(|v| {
+                v.payload
+                    .iter()
+                    .map(|t| self.resolve_with(t, &bindings))
+                    .collect()
+            })
             .collect();
         let mut fields = vec![ast::Param {
             name: "tag".to_string(),
@@ -516,10 +494,21 @@ impl Monomorphizer {
             mode: ast::ParamMode::Let,
             span: Span::unknown(),
         }];
-        for (index, payload) in payloads.iter().enumerate() {
-            if let Some(ty) = payload {
+        for (index, values) in payloads.iter().enumerate() {
+            for (value, ty) in values.iter().enumerate() {
+                if is_view(ty) {
+                    self.error(
+                        DiagnosticCode::ParserUnsupportedFeature,
+                        "hir.generic_payload_unsupported",
+                        &[
+                            ("enum_name", generic.to_string()),
+                            ("variant", variants[index].name.clone()),
+                        ],
+                    );
+                    return None;
+                }
                 fields.push(ast::Param {
-                    name: payload_field(index),
+                    name: payload_field(index, value),
                     ty: ty.clone(),
                     mode: ast::ParamMode::Let,
                     span: Span::unknown(),
@@ -698,25 +687,30 @@ impl Monomorphizer {
                 .filter(|info| info.generic == enum_name)
                 .map(|info| info.args.clone()),
             _ => None,
-        };
-        // The annotation also types the payload, so `Some(None)` and
+        }
+        .or_else(|| type_params.is_empty().then(Vec::new));
+        // The annotation also types the values, so `Some(None)` and
         // `Ok(Err(..))` resolve their inner constructors.
-        let payload_expected = match (&payload, &annotated) {
-            (pattern, Some(type_args)) if !pattern.is_empty() => {
+        let value_expected: Vec<ast::Type> = match &annotated {
+            Some(type_args) => {
                 let bindings: Bindings = type_params
                     .iter()
                     .cloned()
                     .zip(type_args.iter().cloned())
                     .collect();
-                Some(self.resolve_with(&pattern[0], &bindings))
+                payload
+                    .iter()
+                    .map(|pattern| self.resolve_with(pattern, &bindings))
+                    .collect()
             }
-            _ => None,
+            None => Vec::new(),
         };
         let arg_types: Vec<Option<ast::Type>> = match walked {
             Some(types) => types,
             None => args
                 .iter_mut()
-                .map(|a| self.walk_expr(a, payload_expected.as_ref()))
+                .enumerate()
+                .map(|(i, a)| self.walk_expr(a, value_expected.get(i)))
                 .collect(),
         };
         self.span = span;
@@ -724,7 +718,8 @@ impl Monomorphizer {
             Some(type_args) => type_args,
             None => {
                 let mut bindings = Bindings::new();
-                if let (Some(pattern), Some(Some(actual))) = (payload.first(), arg_types.first()) {
+                for (pattern, actual) in payload.iter().zip(&arg_types) {
+                    let Some(actual) = actual else { continue };
                     if let Err((parameter, first, second)) =
                         self.unify(pattern, actual, &type_params, &mut bindings)
                     {
@@ -762,28 +757,14 @@ impl Monomorphizer {
             }
         };
         let instance = self.request_enum(enum_name, &type_args)?;
-        let payloads = self.enum_instances.get(&instance)?.payloads.clone();
+        // Only the tag and the built variant's values: nothing else is evaluated.
         let mut call_args = vec![ast::Expr::Integer(index as i64)];
-        let mut supplied = std::mem::take(args).into_iter();
-        for (position, slot) in payloads.iter().enumerate() {
-            let Some(ty) = slot else { continue };
-            if position == index {
-                call_args.extend(supplied.next());
-            } else if let Some(default) = self.default_value(ty, 0) {
-                call_args.push(default);
-            } else {
-                self.error(
-                    DiagnosticCode::ParserUnsupportedFeature,
-                    "hir.generic_payload_unsupported",
-                    &[
-                        ("enum_name", enum_name.to_string()),
-                        ("variant", variants[position].name.clone()),
-                    ],
-                );
-                return None;
-            }
+        call_args.append(args);
+        let mut arg_spans = vec![span];
+        match self.part_spans.get(&span) {
+            Some(values) if values.len() + 1 == call_args.len() => arg_spans.extend(values),
+            _ => arg_spans.resize(call_args.len(), span),
         }
-        let arg_spans = vec![span; call_args.len()];
         Some((
             ast::Expr::Call {
                 callee: Box::new(ast::Expr::Variable(instance.clone())),
@@ -793,6 +774,16 @@ impl Monomorphizer {
             },
             ast::Type::Named(instance),
         ))
+    }
+}
+
+/// A view borrows its elements, so no variant may hold one.
+fn is_view(ty: &ast::Type) -> bool {
+    use ast::Type;
+    match ty {
+        Type::Slice { .. } | Type::Buffer { .. } => true,
+        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => is_view(element),
+        _ => false,
     }
 }
 

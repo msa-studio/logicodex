@@ -16,6 +16,8 @@
     "hir.generic_type_not_inferred": "Ralat: Parameter jenis `{parameter}` bagi `{generic}` tidak dapat disimpulkan; tambah anotasi jenis pada ikatan",
     "hir.generic_unknown_variant": "Ralat: Varian `{enum_name}::{variant}` tidak ditemui",
     "hir.generic_variant_payload_arity": "Ralat: Varian `{enum_name}::{variant}` menerima {expected} nilai tetapi {found} diberikan",
+    "hir.enum_recursive": "Ralat: Enum `{enum_name}` mengandungi dirinya sendiri melalui varian `{variant}`, jadi saiznya tidak tetap",
+    "hir.variant_payload_type_mismatch": "Ralat: Nilai {index} bagi varian `{enum_name}::{variant}` salah jenis: dijangka {expected}, diterima {actual}",
     "hir.builtin_redeclared": "Ralat: `{name}` ialah jenis terbina dalam pengkompil dan tidak boleh diisytiharkan semula",
     "semantic_gate.actor_callable_missing": "Ralat: metadata callable actor {actor_callable} hilang untuk spawn `{actor_name}`",
     "semantic_gate.actor_callable_shape_mismatch": "Ralat: spawn `{actor_name}` tidak sepadan dengan callable actor beku {actor_callable}",

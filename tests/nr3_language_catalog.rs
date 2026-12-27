@@ -26,6 +26,7 @@ const PR19_FILES: &[&str] = &[
     "src/hir/lowering/mod.rs",
     "src/hir/lowering/module.rs",
     "src/hir/lowering/names.rs",
+    "src/hir/lowering/recursion.rs",
     "src/hir/lowering/statements.rs",
     "src/hir/model.rs",
     "src/hir/symbols.rs",
@@ -559,7 +560,9 @@ fn every_catalog_key_shaped_literal_in_scope_names_a_real_key() {
 fn every_pr19_catalog_key_is_used_by_an_in_scope_site() {
     let catalog = embedded();
     let mut used = BTreeSet::new();
-    for rel in PR19_FILES.iter().chain(["src/messages.rs"].iter()) {
+    // The gate types constructor values, so it emits that `hir.` key.
+    let extra = ["src/messages.rs", "src/semantic_gate/control_flow.rs"];
+    for rel in PR19_FILES.iter().chain(extra.iter()) {
         let code = strip_comments(&production_code(rel));
         for (_, text) in string_literals(&code) {
             used.insert(text);

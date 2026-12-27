@@ -434,6 +434,11 @@ impl Enums {
         let mut plain = HashMap::new();
         for stmt in stmts {
             match stmt {
+                ast::Stmt::EnumDecl { name, variants, .. }
+                    if variants.iter().any(|v| !v.payload.is_empty()) =>
+                {
+                    generic.insert(name.clone());
+                }
                 ast::Stmt::EnumDecl { name, variants, .. } => {
                     plain.insert(
                         name.clone(),
@@ -643,7 +648,7 @@ fn check_stmt(
                 check_type(&field.ty, span, out);
             }
         }
-        Stmt::GenericEnumDecl { variants, .. } => {
+        Stmt::EnumDecl { variants, .. } | Stmt::GenericEnumDecl { variants, .. } => {
             for ty in variants.iter().flat_map(|v| v.payload.iter()) {
                 check_type(ty, span, out);
             }
@@ -719,11 +724,7 @@ fn check_stmt(
         | Stmt::UnsafeBlock { body, .. }
         | Stmt::HardwareZone { body, .. }
         | Stmt::Block { body, .. } => block(body, out),
-        Stmt::Use { .. }
-        | Stmt::EnumDecl { .. }
-        | Stmt::Service { .. }
-        | Stmt::Break { .. }
-        | Stmt::Continue { .. } => {}
+        Stmt::Use { .. } | Stmt::Service { .. } | Stmt::Break { .. } | Stmt::Continue { .. } => {}
     }
 }
 

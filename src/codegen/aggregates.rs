@@ -640,21 +640,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     &format!("struct_{}_tmp", struct_name),
                     struct_type.into(),
                 );
-                // Variants share storage, so only the constructed one is evaluated
-                // and stored; the other payload arguments are inert defaults.
-                let active = if LayoutEngine::is_tagged(&layout) {
-                    self.emit_zeroed(alloca, struct_type, func)?;
-                    tag.map(|tag| format!("{}{tag}", crate::hir::MATCH_PAYLOAD_PREFIX))
-                } else {
-                    None
-                };
-                for (i, arg) in args.iter().enumerate() {
-                    let inactive = active.as_ref().is_some_and(|active| {
-                        i > 0 && layout.fields.get(i).is_some_and(|f| f.name != *active)
-                    });
-                    if inactive {
-                        continue;
+                // Variants share storage: a constructor passes the tag and the
+                // values of its own variant only.
+                let fields = match tag.filter(|_| LayoutEngine::is_tagged(&layout)) {
+                    Some(tag) => {
+                        self.emit_zeroed(alloca, struct_type, func)?;
+                        LayoutEngine::constructor_fields(&layout, tag)
                     }
+                    None => (0..args.len()).collect(),
+                };
+                for (position, arg) in args.iter().enumerate() {
+                    let i = *fields
+                        .get(position)
+                        .ok_or_else(|| anyhow!("struct constructor has too many arguments"))?;
                     if let Some(capacity) = layout
                         .fields
                         .get(i)

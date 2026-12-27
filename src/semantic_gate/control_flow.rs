@@ -528,8 +528,12 @@ impl SemanticContext {
                 // requires at least its fixed prefix and permits trailing
                 // arguments; any other callable requires exact arity. Every
                 // fixed-prefix argument is type-checked.
-                let expected_params = callable.params.clone();
+                let mut expected_params = callable.params.clone();
                 let name = callable.name.clone();
+                let variant = self.constructed_variant(&callable, args);
+                if let Some((fields, _, _)) = &variant {
+                    expected_params = fields.iter().map(|i| callable.params[*i]).collect();
+                }
                 let wrong_arity = if callable.is_variadic {
                     args.len() < expected_params.len()
                 } else {
@@ -565,6 +569,21 @@ impl SemanticContext {
                         }
                         let actual_ty = self.value_type_against(expected, actual);
                         if !self.types_compatible(expected, actual_ty) {
+                            if let Some((_, enum_name, variant_name)) = &variant {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    actual.span,
+                                    "hir.variant_payload_type_mismatch",
+                                    &[
+                                        ("enum_name", enum_name.clone()),
+                                        ("variant", variant_name.clone()),
+                                        ("index", idx.to_string()),
+                                        ("expected", self.type_label(expected)),
+                                        ("actual", self.type_label(actual_ty)),
+                                    ],
+                                );
+                                continue;
+                            }
                             self.push_error(
                                 DiagnosticCode::TypeMismatch,
                                 actual.span,

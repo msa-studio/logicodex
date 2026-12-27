@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 /// A struct or enum of one module. A struct has no `variants`.
 pub(in crate::hir) struct TypeDecl {
     is_public: bool,
-    /// Each variant with its payload count; a plain enum variant holds none.
+    /// Each variant with its payload count.
     variants: Option<Vec<(String, usize)>>,
 }
 
@@ -31,9 +31,8 @@ pub(in crate::hir) type GraphTypes = HashMap<String, ModuleDecls>;
 /// The type and function declarations of one program.
 pub(in crate::hir) fn declared_types(program: &Program) -> ModuleDecls {
     let mut decls = ModuleDecls::default();
-    let variants_of = |variants: &[GenericVariant], generic: bool| {
-        let arity = |v: &GenericVariant| if generic { v.payload.len() } else { 0 };
-        let pairs = variants.iter().map(|v| (v.name.clone(), arity(v)));
+    let variants_of = |variants: &[GenericVariant]| {
+        let pairs = variants.iter().map(|v| (v.name.clone(), v.payload.len()));
         Some(pairs.collect::<Vec<_>>())
     };
     for stmt in &program.statements {
@@ -46,13 +45,13 @@ pub(in crate::hir) fn declared_types(program: &Program) -> ModuleDecls {
                 is_public,
                 variants,
                 ..
-            } => (name, *is_public, variants_of(variants, false)),
+            } => (name, *is_public, variants_of(variants)),
             Stmt::GenericEnumDecl {
                 name,
                 is_public,
                 variants,
                 ..
-            } => (name, *is_public, variants_of(variants, true)),
+            } => (name, *is_public, variants_of(variants)),
             Stmt::Function {
                 name, is_public, ..
             }
@@ -743,9 +742,12 @@ impl Resolver<'_> {
                 name,
                 variants,
                 span,
-                ..
+                is_public,
             } => {
                 self.span = *span;
+                if *is_public {
+                    self.check_exposed(name, variants.iter().flat_map(|v| &v.payload));
+                }
                 self.rename_local(name);
                 for variant in variants {
                     variant.payload.iter_mut().for_each(|ty| self.ty(ty));
