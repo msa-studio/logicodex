@@ -2,6 +2,7 @@
 use super::lowering::generics::{defer_builtin_arms, GenericEnumDef, GenericFnDef, Monomorphizer};
 use crate::ast;
 use crate::hir::builtins::*;
+use crate::hir::HirMatchScrutinee;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::HashMap;
 impl Monomorphizer {
@@ -193,8 +194,22 @@ impl Monomorphizer {
             .and_then(|parts| parts.first().copied())
             .unwrap_or(match_span);
         self.span = value_span;
+        // An imported module types a bare `None` as `Option<I64>`; matching it
+        // has no type to infer there either, as in the root file.
+        if self.imported && matches!(value, ast::Expr::None) {
+            self.error(
+                DiagnosticCode::GenericTypeNotInferred,
+                "hir.generic_type_not_inferred",
+                &[
+                    ("generic", "Option".to_string()),
+                    ("parameter", "T".to_string()),
+                ],
+            );
+            return None;
+        }
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
         self.unknown_match_diagnostic(value, scrutinee.is_none());
+        self.record_match_scrutinee(match_span, scrutinee.as_ref());
         if self.rejected_downstream(value) {
             defer_builtin_arms(arms, scrutinee == Some(ast::Type::Bool));
         } else if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
@@ -207,6 +222,7 @@ impl Monomorphizer {
                     MatchPattern::Err { binding } => ("Result", "Err", Some(binding.clone())),
                     _ => continue,
                 };
+                self.built_in_arms.insert(arm.span);
                 arm.pattern = MatchPattern::Variant {
                     enum_name: enum_name.to_string(),
                     variant: variant.to_string(),
@@ -225,10 +241,21 @@ impl Monomorphizer {
                 }
             }
             // Built-in patterns exist only on instances: nothing converts to one.
-            self.span = match_span;
             if let Some(ty) = scrutinee {
-                self.type_mismatch(generic.to_string(), ty.to_string());
+                for arm in arms.iter() {
+                    if matches!(
+                        arm.pattern,
+                        MatchPattern::Some { .. }
+                            | MatchPattern::None
+                            | MatchPattern::Ok { .. }
+                            | MatchPattern::Err { .. }
+                    ) {
+                        self.span = arm.span;
+                        self.arm_type(&ty);
+                    }
+                }
             } else if self.diagnostics.is_empty() {
+                self.span = match_span;
                 let parameter = if generic == "Option" { "T" } else { "T, E" };
                 self.error(
                     DiagnosticCode::GenericTypeNotInferred,
@@ -241,39 +268,8 @@ impl Monomorphizer {
             }
             return None;
         }
-        // A plain enum match has already been checked against the declared
-        // variant set here. Replacing its final covered arm with `_` preserves
-        // the arm order and makes the lowered chain carry the same guaranteed
-        // return information as Option/Result matches.
-        if let Some(ast::Type::Named(enum_name)) = scrutinee.as_ref() {
-            if let Some(variants) = self.plain_enums.get(enum_name) {
-                let covered: std::collections::HashSet<&str> = arms
-                    .iter()
-                    .filter_map(|arm| match &arm.pattern {
-                        MatchPattern::Variant {
-                            enum_name: arm_enum,
-                            variant,
-                            bindings,
-                        } if arm_enum == enum_name && bindings.is_empty() => Some(variant.as_str()),
-                        _ => None,
-                    })
-                    .collect();
-                if covered.len() == variants.len()
-                    && variants
-                        .iter()
-                        .all(|variant| covered.contains(variant.as_str()))
-                    && arms.iter().all(|arm| {
-                        matches!(&arm.pattern, MatchPattern::Variant { bindings, .. } if bindings.is_empty())
-                    })
-                {
-                    if let Some(last) = arms.last_mut() {
-                        last.pattern = MatchPattern::Wildcard;
-                    }
-                }
-            }
-        }
 
-        // Variant patterns of non-generic enums keep their existing lowering.
+        // Variant patterns of enums without values keep their existing lowering.
         let variant_enum = arms.iter().find_map(|arm| match &arm.pattern {
             MatchPattern::Variant { enum_name, .. } if self.enums.contains_key(enum_name) => {
                 Some(enum_name.clone())
@@ -288,7 +284,30 @@ impl Monomorphizer {
         };
         let instance = match &scrutinee {
             Some(ast::Type::Named(name)) if self.enum_instances.contains_key(name) => name.clone(),
-            _ => {
+            Some(ty) => {
+                // Not an instance: every arm of an enum with values is wrong.
+                let expected_enum = match ty {
+                    ast::Type::Named(name) if self.plain_enums.contains_key(name) => {
+                        Some(name.clone())
+                    }
+                    _ => None,
+                };
+                for arm in arms.iter() {
+                    let MatchPattern::Variant {
+                        enum_name, variant, ..
+                    } = &arm.pattern
+                    else {
+                        continue;
+                    };
+                    self.span = arm.span;
+                    match &expected_enum {
+                        Some(expected) => self.arm_of_another_enum(enum_name, variant, expected),
+                        None => self.arm_type(ty),
+                    }
+                }
+                return None;
+            }
+            None => {
                 self.error(
                     DiagnosticCode::GenericTypeNotInferred,
                     "hir.generic_type_not_inferred",
@@ -307,9 +326,8 @@ impl Monomorphizer {
             field: name,
         };
 
-        let mut conditions: Vec<(ast::Expr, Vec<Stmt>)> = Vec::new();
-        let mut otherwise: Option<Vec<Stmt>> = None;
-        let mut covered = std::collections::HashSet::new();
+        // The arms stay arms: `semantic_gate` checks them, then branches are made.
+        let mut kept: Vec<ast::MatchArm> = Vec::new();
         for arm in std::mem::take(arms) {
             let mut body = arm.body;
             match arm.pattern {
@@ -326,7 +344,6 @@ impl Monomorphizer {
                         );
                         continue;
                     };
-                    covered.insert(index);
                     self.scopes.push(HashMap::new());
                     let mut bound = Vec::new();
                     let values = &info.payloads[index];
@@ -347,8 +364,8 @@ impl Monomorphizer {
                             DiagnosticCode::TypeMismatch,
                             "hir.generic_variant_payload_arity",
                             &[
-                                ("enum_name", enum_name),
-                                ("variant", variant),
+                                ("enum_name", enum_name.clone()),
+                                ("variant", variant.clone()),
                                 ("expected", values.len().to_string()),
                                 ("found", bindings.len().to_string()),
                             ],
@@ -357,16 +374,33 @@ impl Monomorphizer {
                     self.walk_stmts(&mut body);
                     self.scopes.pop();
                     bound.extend(body);
-                    let condition = ast::Expr::Binary {
-                        left: Box::new(field("tag".to_string())),
-                        op: ast::BinaryOp::Equal,
-                        right: Box::new(ast::Expr::Integer(index as i64)),
-                    };
-                    conditions.push((condition, bound));
+                    kept.push(ast::MatchArm {
+                        pattern: MatchPattern::Variant {
+                            enum_name,
+                            variant,
+                            bindings,
+                        },
+                        body: bound,
+                        span: arm.span,
+                    });
                 }
                 MatchPattern::Wildcard => {
                     self.walk_block(&mut body);
-                    otherwise = Some(body);
+                    kept.push(ast::MatchArm {
+                        pattern: MatchPattern::Wildcard,
+                        body,
+                        span: arm.span,
+                    });
+                }
+                MatchPattern::Variant {
+                    enum_name, variant, ..
+                } => {
+                    self.span = arm.span;
+                    if self.built_in_arms.contains(&arm.span) {
+                        self.arm_type(&ast::Type::Named(instance.clone()));
+                    } else {
+                        self.arm_of_another_enum(&enum_name, &variant, &info.generic);
+                    }
                 }
                 _ => self.error(
                     DiagnosticCode::ParserUnsupportedFeature,
@@ -375,32 +409,6 @@ impl Monomorphizer {
                 ),
             }
         }
-        // A match covering every variant ends in a plain `else`, so flow
-        // analysis sees every path through it.
-        if otherwise.is_none() && covered.len() == variants.len() {
-            otherwise = conditions.pop().map(|(_, body)| body);
-        }
-        let mut chain = otherwise.unwrap_or_default();
-        // With no test left, a `_` arm keeps the body a scope.
-        if conditions.is_empty() {
-            chain = vec![Stmt::Match {
-                value: *tmp_expr(),
-                arms: vec![ast::MatchArm {
-                    pattern: MatchPattern::Wildcard,
-                    body: chain,
-                    span: Span::unknown(),
-                }],
-                span: Span::unknown(),
-            }];
-        }
-        for (condition, body) in conditions.into_iter().rev() {
-            chain = vec![Stmt::If {
-                condition,
-                condition_span: Span::unknown(),
-                then_branch: body,
-                else_branch: chain,
-            }];
-        }
         let mut replacement = vec![Stmt::Let {
             name: tmp.clone(),
             declared_type: Some(ast::Type::Named(instance)),
@@ -408,8 +416,54 @@ impl Monomorphizer {
             span: match_span,
             initializer_span: value_span,
         }];
-        replacement.extend(chain);
+        replacement.push(Stmt::Match {
+            value: *tmp_expr(),
+            arms: kept,
+            span: match_span,
+        });
         Some(replacement)
+    }
+
+    /// Remembers what `match_span` matches. Two answers make it unknown, as in
+    /// the instances of one generic function.
+    fn record_match_scrutinee(&mut self, match_span: Span, scrutinee: Option<&ast::Type>) {
+        let kind = match scrutinee {
+            Some(ast::Type::Named(name)) if self.plain_enums.contains_key(name) => {
+                HirMatchScrutinee::PlainEnum(name.clone())
+            }
+            Some(_) => HirMatchScrutinee::Other,
+            None => HirMatchScrutinee::Unknown,
+        };
+        let known = self
+            .match_scrutinees
+            .entry(match_span)
+            .or_insert(kind.clone());
+        if *known != kind {
+            *known = HirMatchScrutinee::Unknown;
+        }
+    }
+
+    /// An arm that does not fit the type of the matched value (`self.span` is the arm).
+    fn arm_type(&mut self, ty: &ast::Type) {
+        self.error(
+            DiagnosticCode::TypeMismatch,
+            "semantic_gate.match_arm_type",
+            &[("type", ty.to_string())],
+        );
+    }
+
+    /// An arm of one enum on a value of another (`self.span` is the arm).
+    fn arm_of_another_enum(&mut self, enum_name: &str, variant: &str, expected: &str) {
+        self.error(
+            DiagnosticCode::EnumTypeMismatch,
+            "hir.enum_variant_mismatch",
+            &[
+                ("enum_name", enum_name.to_string()),
+                ("variant", variant.to_string()),
+                ("expected", expected.to_string()),
+                ("context", "match".to_string()),
+            ],
+        );
     }
 
     // ----- expressions ---------------------------------------------------
@@ -831,6 +885,8 @@ impl Monomorphizer {
             return_type: None,
             span: Span::unknown(),
             temp_counter: 0,
+            match_scrutinees: HashMap::new(),
+            built_in_arms: std::collections::HashSet::new(),
             imported: false,
             limit_reported: false,
             diagnostics: Vec::new(),

@@ -126,6 +126,9 @@ impl SemanticContext {
         module: &HirModule,
         signatures: &CallableSignatures,
     ) -> Result<Option<HirModule>, Vec<Diagnostic>> {
+        // Each `match` is checked whole, then replaced by its branches.
+        let desugared = self.check_matches(module)?;
+        let module = desugared.as_ref().unwrap_or(module);
         let folded = self.fold_constants(module)?;
         let module = folded.as_ref().unwrap_or(module);
         // Duplicate function definitions (ported from the legacy analyzer).
@@ -159,7 +162,7 @@ impl SemanticContext {
         self.resolve_declaration_value_names(module);
 
         if self.diagnostics.is_empty() {
-            Ok(folded)
+            Ok(folded.or(desugared))
         } else {
             Err(self.diagnostics.clone())
         }

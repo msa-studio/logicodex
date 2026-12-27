@@ -61,6 +61,10 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) return_type: Option<ast::Type>,
     pub(in crate::hir) span: Span,
     pub(in crate::hir) temp_counter: usize,
+    /// What each `match` matches, by the position of the `match`.
+    pub(in crate::hir) match_scrutinees: HashMap<Span, crate::hir::HirMatchScrutinee>,
+    /// Arms written as `Some`, `None`, `Ok` or `Err`, by the position of the arm.
+    pub(in crate::hir) built_in_arms: std::collections::HashSet<Span>,
     /// Walking an imported module, which keeps the checks it has today.
     pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,

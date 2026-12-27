@@ -136,6 +136,20 @@ fn replace_stmt(stmt: &mut HirStmt, literals: &Literals) {
             replace_block(body, literals)
         }
         HirStmt::Expr(expr) => replace_expr(expr, literals),
+        HirStmt::Match {
+            holds, value, arms, ..
+        } => {
+            for hold in holds {
+                replace_stmt(&mut hold.node, literals);
+            }
+            replace_expr(value, literals);
+            for arm in arms {
+                if let Some(test) = &mut arm.test {
+                    replace_expr(test, literals);
+                }
+                replace_block(&mut arm.body, literals);
+            }
+        }
         HirStmt::Break { .. } | HirStmt::Continue { .. } | HirStmt::HardwareDecl { .. } => {}
     }
 }

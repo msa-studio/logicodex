@@ -146,6 +146,8 @@ impl SemanticContext {
     ) -> AffineFlow {
         let mut flow = AffineFlow::default();
         match &stmt.node {
+            // Replaced by its branches before this check runs.
+            HirStmt::Match { .. } => {}
             HirStmt::Let { local, ty, value } => {
                 if self.is_affine_type(ty.id) {
                     self.affine_states.insert(*local, AffineState::Owned);

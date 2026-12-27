@@ -103,6 +103,38 @@ pub enum StmtAst {
     },
     Expr(ExprAst),
     Return(Option<ExprAst>),
+    /// A `match` as written: `semantic_gate` checks it, then turns it into
+    /// branches. Nothing about its meaning is decided on the way here.
+    Match {
+        /// What must run first, in source order: hidden locals for the value
+        /// and for each computed index of the matched place.
+        holds: Vec<(String, ExprAst)>,
+        /// The matched place, after `holds`.
+        value: ExprAst,
+        /// Whether a match with no tested arm still runs its value.
+        runs_value: bool,
+        arms: Vec<MatchArmAst>,
+    },
+}
+
+/// One `match` arm: pattern, body and the position of the arm.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MatchArmAst {
+    pub pattern: MatchPatternAst,
+    pub body: BlockAst,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum MatchPatternAst {
+    Wildcard,
+    Literal(ExprAst),
+    /// `Enum::Variant(bindings)`; a bare variant name has no `enum_name`.
+    Variant {
+        enum_name: String,
+        variant: String,
+        bindings: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -565,6 +597,53 @@ pub enum HirStmt {
     },
     Expr(HirExpr),
     Return(Option<HirExpr>),
+    /// A `match` kept whole until `semantic_gate` has checked it. The gate
+    /// then replaces it by the branches built from its arms; codegen never
+    /// sees this node.
+    Match {
+        /// Hidden locals that hold what must run first, in source order.
+        holds: Vec<Spanned<HirStmt>>,
+        /// The matched place, after `holds`.
+        value: HirExpr,
+        value_span: Span,
+        scrutinee: HirMatchScrutinee,
+        /// Whether a match with no tested arm still runs its value.
+        runs_value: bool,
+        arms: Vec<HirMatchArm>,
+    },
+}
+
+/// What the front end knows of the matched value that its HIR type does not
+/// say: an enum without values is a plain `I64` in HIR.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HirMatchScrutinee {
+    /// A value of this enum without values.
+    PlainEnum(String),
+    /// Known to be anything else.
+    Other,
+    /// Not known: `semantic_gate` judges no arm against it.
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HirMatchArm {
+    pub pattern: HirMatchPattern,
+    /// Whether the arm is taken: `value == pattern`. `None` for `_`.
+    pub test: Option<HirExpr>,
+    pub body: HirBlock,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HirMatchPattern {
+    Wildcard,
+    Literal(HirExpr),
+    Variant {
+        /// Empty for a bare variant name.
+        enum_name: String,
+        variant: String,
+        bindings: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]

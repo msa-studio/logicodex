@@ -3,7 +3,7 @@ use super::expressions::{
     lower_binary_op, lower_expr_ast, retype_lpe_operand, retype_to_expected, unknown_ref,
 };
 use super::generics::catalog_diagnostic;
-use super::matching::lower_match_to_if;
+use super::matching::lower_match;
 use super::module::lower_type_ast;
 use crate::ast;
 use crate::hir::builtins::{IO_ERROR, IO_ERROR_VARIANTS};
@@ -272,6 +272,12 @@ impl<'a> LoweringContext<'a> {
                 HirStmt::HardwareDecl { local, ty, address }
             }
             StmtAst::Expr(expr) => HirStmt::Expr(self.lower_expr(expr, span)),
+            StmtAst::Match {
+                holds,
+                value,
+                runs_value,
+                arms,
+            } => self.lower_match_statement(span, holds, value, runs_value, arms),
             StmtAst::Return(expr) => {
                 if let (Some(expected), Some(expr)) =
                     (self.current_return_enum.clone(), expr.as_ref())
@@ -283,6 +289,123 @@ impl<'a> LoweringContext<'a> {
             }
         };
         Some(Spanned { node, span })
+    }
+
+    /// Keeps the `match` whole for `semantic_gate`: the matched place, each arm
+    /// with the test that takes it, and the scope of its hidden locals. No arm is
+    /// judged here.
+    fn lower_match_statement(
+        &mut self,
+        span: Span,
+        holds: Vec<(String, ExprAst)>,
+        value: ExprAst,
+        runs_value: bool,
+        arms: Vec<MatchArmAst>,
+    ) -> HirStmt {
+        let value_span = self.part_span(span, 0).unwrap_or(span);
+        let scrutinee = self
+            .symbols
+            .match_scrutinees
+            .get(&span)
+            .cloned()
+            .unwrap_or(HirMatchScrutinee::Unknown);
+        self.symbols.enter_scope();
+        let mut hold_stmts = Vec::new();
+        for (name, expr) in holds {
+            let hold = StmtAst::Let {
+                name,
+                ty: None,
+                value: Some(expr),
+                initializer_span: span,
+            };
+            let mut before = Vec::new();
+            if let Some(lowered) = self.lower_statement(Spanned { node: hold, span }, &mut before) {
+                hold_stmts.extend(before);
+                hold_stmts.push(lowered);
+            }
+        }
+        // The value is a statement of its own only when no arm tests it; each
+        // test below reads it again and reports its errors.
+        let reported = self.diagnostics.len();
+        let value_hir = self.lower_expr(value.clone(), value_span);
+        if !runs_value {
+            self.diagnostics.truncate(reported);
+        }
+        let eq = |left: ExprAst, right: ExprAst| ExprAst::Binary {
+            left: Box::new(left),
+            op: BinaryOpAst::Eq,
+            right: Box::new(right),
+        };
+        let mut lowered_arms = Vec::new();
+        for arm in arms {
+            let (pattern, test) = match arm.pattern {
+                MatchPatternAst::Wildcard => (HirMatchPattern::Wildcard, None),
+                MatchPatternAst::Literal(literal) => {
+                    let test = self.lower_expr(eq(value.clone(), literal.clone()), arm.span);
+                    let reported = self.diagnostics.len();
+                    let literal = self.lower_expr(literal, arm.span);
+                    self.diagnostics.truncate(reported);
+                    (HirMatchPattern::Literal(literal), Some(test))
+                }
+                MatchPatternAst::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                } => {
+                    // An enum with values is compared by its tag; any other by its value.
+                    let compared = match self.tagged_variant_index(&value_hir, &variant) {
+                        Some(index) => eq(
+                            ExprAst::Field {
+                                base: Box::new(value.clone()),
+                                field: "tag".to_string(),
+                            },
+                            ExprAst::Literal(LiteralAst::Integer(index as i64)),
+                        ),
+                        None => eq(
+                            value.clone(),
+                            ExprAst::EnumVariant {
+                                enum_name: enum_name.clone(),
+                                variant: variant.clone(),
+                            },
+                        ),
+                    };
+                    let test = self.lower_expr(compared, arm.span);
+                    (
+                        HirMatchPattern::Variant {
+                            enum_name,
+                            variant,
+                            bindings,
+                        },
+                        Some(test),
+                    )
+                }
+            };
+            lowered_arms.push(HirMatchArm {
+                pattern,
+                test,
+                body: self.lower_block(arm.body),
+                span: arm.span,
+            });
+        }
+        self.symbols.exit_scope();
+        HirStmt::Match {
+            holds: hold_stmts,
+            value: value_hir,
+            value_span,
+            scrutinee,
+            runs_value,
+            arms: lowered_arms,
+        }
+    }
+
+    /// Position of `variant` among the variants of the tagged instance `value` is.
+    fn tagged_variant_index(&self, value: &HirExpr, variant: &str) -> Option<usize> {
+        let crate::types::TypeKind::Struct(id) = self.types.resolve(value.ty.id) else {
+            return None;
+        };
+        let name = &self.types.get_struct_layout(*id)?.name;
+        let (_, variants) = self.types.tagged_variants(name)?;
+        variants.iter().position(|v| v == variant)
     }
 
     pub(in crate::hir) fn lower_block(&mut self, block: BlockAst) -> HirBlock {
@@ -992,7 +1115,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::ExternBlock { .. }
         | Stmt::Actor { .. }
         | Stmt::Service { .. } => unlowered_form("item in statement position"),
-        Stmt::Match { value, arms, span } => lower_match_to_if(value, arms, span),
+        Stmt::Match { value, arms, .. } => lower_match(value, arms),
         Stmt::For {
             variable,
             iterable: ast::Expr::Range { start, end },

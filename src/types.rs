@@ -577,6 +577,11 @@ impl TypeRegistry {
         self.enum_variants.contains_key(name)
     }
 
+    /// The variants of a named enum without values, in declaration order.
+    pub(crate) fn enum_variant_names(&self, name: &str) -> Option<&Vec<String>> {
+        self.enum_variants.get(name)
+    }
+
     /// Resolve a variant's tag within a named enum.
     pub fn enum_variant_tag(&self, enum_name: &str, variant: &str) -> Option<i64> {
         self.enum_variants

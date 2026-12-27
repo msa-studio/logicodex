@@ -56,6 +56,9 @@ impl<'a> LoweringContext<'a> {
         }
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
         let program = mono.file("", program)?;
+        self.symbols
+            .match_scrutinees
+            .extend(std::mem::take(&mut mono.match_scrutinees));
         self.register_tagged_variants(mono);
         self.diagnostics
             .extend(channel_message_type_diagnostics(&program.statements));
@@ -372,6 +375,9 @@ impl<'a> LoweringContext<'a> {
         }
         self.claim_generic_names(module_name, &program)?;
         program = mono.file(module_name, program)?;
+        self.symbols
+            .match_scrutinees
+            .extend(std::mem::take(&mut mono.match_scrutinees));
         self.register_tagged_variants(mono);
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();

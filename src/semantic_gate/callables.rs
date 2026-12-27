@@ -46,7 +46,8 @@ impl SemanticContext {
                 HirStmt::Expr(expr) | HirStmt::Return(Some(expr)) => {
                     self.check_callable_references_in_expr(expr, signatures);
                 }
-                HirStmt::Break { .. }
+                HirStmt::Match { .. }
+                | HirStmt::Break { .. }
                 | HirStmt::Continue { .. }
                 | HirStmt::HardwareDecl { .. }
                 | HirStmt::Return(None) => {}

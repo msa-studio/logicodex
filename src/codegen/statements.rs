@@ -24,6 +24,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
     ) -> Result<()> {
         use crate::hir::HirStmt;
         match stmt {
+            // `semantic_gate` replaces every `match` by branches before codegen.
+            HirStmt::Match { .. } => anyhow::bail!("a `match` reached code generation unchecked"),
             HirStmt::Let { local, ty, value } => {
                 let alloca_ty = self.hir_type_to_llvm(*ty)?;
                 let name = format!("local_{}", local.0);
