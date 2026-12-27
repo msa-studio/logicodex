@@ -50,6 +50,14 @@ impl Monomorphizer {
     /// Walk one statement. `Some(stmts)` replaces it with those statements.
     fn walk_stmt(&mut self, stmt: &mut ast::Stmt) -> Option<Vec<ast::Stmt>> {
         use ast::Stmt;
+        // An error inside the statement is reported there, not at an earlier one.
+        let at = match &*stmt {
+            Stmt::If { condition_span, .. } => *condition_span,
+            other => crate::hir::lowering::statements::ast_stmt_span(other),
+        };
+        if at != Span::unknown() {
+            self.span = at;
+        }
         match stmt {
             Stmt::Const { .. } => {}
             Stmt::Let {
@@ -179,6 +187,12 @@ impl Monomorphizer {
         match_span: Span,
     ) -> Option<Vec<ast::Stmt>> {
         use ast::{MatchPattern, Stmt};
+        let value_span = self
+            .part_spans
+            .get(&match_span)
+            .and_then(|parts| parts.first().copied())
+            .unwrap_or(match_span);
+        self.span = value_span;
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
         self.unknown_match_diagnostic(value, scrutinee.is_none());
         if self.rejected_downstream(value) {
@@ -392,8 +406,8 @@ impl Monomorphizer {
             name: tmp.clone(),
             declared_type: Some(ast::Type::Named(instance)),
             value: std::mem::replace(value, ast::Expr::None),
-            span: self.span,
-            initializer_span: self.span,
+            span: match_span,
+            initializer_span: value_span,
         }];
         replacement.extend(chain);
         Some(replacement)
@@ -787,6 +801,7 @@ pub fn monomorphize(program: ast::Program) -> Result<ast::Program, Vec<Diagnosti
 impl Monomorphizer {
     pub(in crate::hir) fn new() -> Self {
         Monomorphizer {
+            part_spans: HashMap::new(),
             consts: HashMap::new(),
             fns: HashMap::new(),
             enums: builtin_generic_enums(),
@@ -866,6 +881,7 @@ impl Monomorphizer {
                         GenericEnumDef {
                             type_params: type_params.into_iter().map(|p| p.name).collect(),
                             variants,
+                            span,
                         },
                     );
                 }

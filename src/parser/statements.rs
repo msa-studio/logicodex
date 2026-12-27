@@ -381,7 +381,9 @@ impl Parser {
     /// Ketuk 2: Parse `match expr { Ok(v) => body, Err(e) => body }`
     fn match_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
+        let value_start = self.peek().clone();
         let value = self.expression()?;
+        let value_span = self.part_span(&value_start);
         self.consume(TokenKind::Start, "expected_lbrace_after_match")?;
         self.consume_newlines();
         let mut arms = Vec::new();
@@ -398,11 +400,9 @@ impl Parser {
         self.consume_newlines();
         self.consume(TokenKind::End, "expected_rbrace_after_match_arms")?;
         let end = self.previous().clone();
-        Ok(Stmt::Match {
-            value,
-            arms,
-            span: self.span_between(&start, &end),
-        })
+        let span = self.span_between(&start, &end);
+        self.part_spans.insert(span, vec![value_span]);
+        Ok(Stmt::Match { value, arms, span })
     }
 
     fn match_arm(&mut self) -> Result<MatchArm, ParseError> {

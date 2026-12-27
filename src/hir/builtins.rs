@@ -36,6 +36,7 @@ pub(super) fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
         (
             "Option".to_string(),
             GenericEnumDef {
+                span: crate::span::Span::unknown(),
                 type_params: vec!["T".to_string()],
                 variants: vec![variant("Some", param()), variant("None", vec![])],
             },
@@ -43,6 +44,7 @@ pub(super) fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
         (
             "Result".to_string(),
             GenericEnumDef {
+                span: crate::span::Span::unknown(),
                 type_params: vec!["T".to_string(), "E".to_string()],
                 variants: vec![
                     variant("Ok", param()),

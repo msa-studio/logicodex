@@ -230,3 +230,57 @@ fn the_tokens_command_keeps_its_lexer_error_form() {
         "Error: unexpected character `@` at 1:1\n"
     );
 }
+
+/// An error inside a statement is reported there, not at an earlier statement.
+#[test]
+fn a_match_value_is_at_that_value() {
+    let before = "    let x: I64 = 1;\n";
+    let unknown = format!(
+        "{before}    match zz begin 1 => begin print(1); end, _ => begin print(2); end end"
+    );
+    rejected_at("match_name", &function(&unknown), "LDX-0122", "3:11-3:13");
+    for (name, line, at) in [
+        (
+            "match_none",
+            "    match None begin Some(v) => begin print(1); end, None => begin print(2); end end",
+            "main.ldx:3:11-3:15",
+        ),
+        ("print_none", "    print(None);", "main.ldx:3:5-3:17"),
+    ] {
+        let source = function(&format!("{before}{line}"));
+        let text = Project::new(name, &[("main.ldx", &source)]).run("check");
+        assert_eq!(codes(&text), ["LDX-0012"], "{text}");
+        assert_eq!(spans(&text), [at], "{text}");
+    }
+}
+
+/// Lowering renames an imported type; the position is found all the same.
+#[test]
+fn an_imported_type_error_has_a_position() {
+    for (name, dep, at) in [
+        (
+            "recursive",
+            "public struct N begin\n    n: N;\nend\n",
+            "dep.ldx:1:8-3:4",
+        ),
+        (
+            "forward",
+            "public struct H begin\n    o: Option<Pt>;\nend\npublic struct Pt begin\n    x: I64;\nend\n",
+            "dep.ldx:2:8-2:18",
+        ),
+    ] {
+        let project = Project::new(name, &[("main.ldx", ROOT_IMPORTS_DEP), ("dep.ldx", dep)]);
+        let text = project.run("check");
+        assert_eq!(codes(&text), ["LDX-0132"], "{name}: {text}");
+        assert_eq!(spans(&text), [at], "{name}: {text}");
+    }
+}
+
+#[test]
+fn an_actor_defined_twice_is_named_as_written() {
+    let source = "actor w() begin\nend\nactor w() begin\nend\n";
+    let text = Project::new("actor_twice", &[("main.ldx", source)]).run("check");
+    assert_eq!(codes(&text), ["LDX-0060"], "{text}");
+    assert_eq!(spans(&text), ["main.ldx:3:1-4:4"], "{text}");
+    assert!(text.contains("Function 'w'"), "{text}");
+}

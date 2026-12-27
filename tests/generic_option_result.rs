@@ -175,7 +175,7 @@ fn df9_unknown_names_keep_main_diagnostics_in_root_and_imported_module() {
             logicodex::span::DiagnosticCode::UnknownName,
             "hir.name_not_found",
             "novar",
-            ((0, 0, 0, 0), (1, 8, 1, 33)),
+            ((1, 1, 4, 4), (2, 1, 5, 4)),
         ),
         (
             "let o = Some(novar);\n",
@@ -482,7 +482,7 @@ fn df9_deferred_match_still_checks_arm_bodies() {
 #[test]
 fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
     let cases = [
-        (defer_match("ch.try_recv()"), "try_recv", "4:5-7:8"),
+        (defer_match("ch.try_recv()"), "try_recv", "4:11-4:24"),
         (
             "    let o = Some(ch.try_recv());\n".into(),
             "try_recv",
@@ -493,7 +493,7 @@ fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
             "try_recv",
             "4:13-4:30",
         ),
-        (defer_match("ch.try_send(1)"), "try_send", "4:5-7:8"),
+        (defer_match("ch.try_send(1)"), "try_send", "4:11-4:25"),
         (
             "    let o = Some(ch.try_send(1));\n".into(),
             "try_send",

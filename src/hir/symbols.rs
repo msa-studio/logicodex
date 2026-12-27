@@ -36,6 +36,8 @@ pub struct SymbolTable {
     pub(crate) part_spans: std::collections::HashMap<crate::span::Span, Vec<crate::span::Span>>,
     /// First declaration of each `STR[N]` type, for `semantic_gate` to report.
     pub(crate) text_type_spans: HashMap<TypeId, Span>,
+    /// Last declaration of each actor function, whose HIR item has no position.
+    pub(crate) actor_spans: HashMap<String, Span>,
     /// Values and failures prepared by the one HIR constant evaluator for
     /// constants already declared in the shared module graph.
     pub(super) constant_literals: HashMap<SymbolId, LiteralAst>,
@@ -328,8 +330,16 @@ impl SymbolTable {
 }
 
 impl SourceNames {
+    /// `text` as the module that holds it writes it: `module.item` loses the
+    /// module, also inside `Option<...>`.
+    pub(crate) fn local(&self, text: &str, module: &str) -> String {
+        self.show(text).replace(&format!("{module}."), "")
+    }
+
     /// Replace every generated module name inside `text`.
     pub(crate) fn show(&self, text: &str) -> String {
+        // An actor body is lowered into a function of this name.
+        let text = text.strip_prefix("__actor_").unwrap_or(text);
         let prefix = format!("{}mod_", crate::module_loader::RESERVED_PREFIX);
         let mut shown = String::new();
         let mut rest = text;

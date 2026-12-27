@@ -132,9 +132,10 @@ impl SemanticContext {
         for item in &module.items {
             if let HirItem::Function(f) = &item.node {
                 if !seen_fns.insert(f.name.clone()) {
+                    let actor = self.symbols.actor_spans.get(&f.name).copied();
                     self.push_error(
                         DiagnosticCode::DuplicateDefinition,
-                        item.span,
+                        actor.unwrap_or(item.span),
                         "semantic_gate.duplicate_function_definition",
                         &[("name", f.name.to_string())],
                     );

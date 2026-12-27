@@ -174,7 +174,11 @@ impl<'a> LoweringContext<'a> {
                     self.check_expr_matches_expected_enum(expected, expr, span, "binding");
                 }
 
-                let mut value = value.map(|expr| self.lower_expr(expr, initializer_span));
+                // The value of a lowered `match` is reported at that value.
+                let value_span = self
+                    .part_span(initializer_span, 0)
+                    .unwrap_or(initializer_span);
+                let mut value = value.map(|expr| self.lower_expr(expr, value_span));
                 self.symbols.array_length_use_span = Some(span);
                 let declared = ty.map(|ty| self.lower_type(ty));
                 self.symbols.array_length_use_span = None;

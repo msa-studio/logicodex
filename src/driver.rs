@@ -482,9 +482,24 @@ fn source_span_for_needle(source: &str, needle: &str) -> Option<span::Span> {
     Some(span::Span::new(span::FileId(0), line, col, line, end_col))
 }
 
+/// The first place where `needle` stands as a whole word.
+fn source_span_for_word(source: &str, needle: &str) -> Option<span::Span> {
+    let part = |c: char| c.is_alphanumeric() || c == '_';
+    let (at, _) = source.match_indices(needle).find(|(at, _)| {
+        !source[..*at].ends_with(part) && !source[at + needle.len()..].starts_with(part)
+    })?;
+    let line_start = source[..at].rfind('\n').map_or(0, |index| index + 1);
+    let line = source[..at].matches('\n').count() as u32 + 1;
+    let col = source[line_start..at].chars().count() as u32 + 1;
+    let end = col + needle.chars().count() as u32;
+    Some(span::Span::new(span::FileId(0), line, col, line, end))
+}
+
 fn recover_hir_lowering_spans(
     source: &str,
     file: span::FileId,
+    module: &str,
+    names: &hir::SourceNames,
     diagnostics: &mut [span::Diagnostic],
 ) {
     for diagnostic in diagnostics {
@@ -496,7 +511,12 @@ fn recover_hir_lowering_spans(
             continue;
         };
 
-        if let Some(span) = source_span_for_needle(source, &needle) {
+        let found = source_span_for_needle(source, &needle).or_else(|| {
+            // Lowering wrote a generated name: look for what the source says.
+            source_span_for_word(source, &names.show(&needle))
+                .or_else(|| source_span_for_word(source, &names.local(&needle, module)))
+        });
+        if let Some(span) = found {
             diagnostic.primary_span = span::Span {
                 file_id: file,
                 ..span
@@ -526,12 +546,13 @@ fn semantic_diagnostics_error(
 fn hir_lowering_error(
     source: &str,
     file: span::FileId,
+    module: &str,
     mut diagnostics: Vec<span::Diagnostic>,
     names: &hir::SourceNames,
     files: &[String],
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
-    recover_hir_lowering_spans(source, file, &mut diagnostics);
+    recover_hir_lowering_spans(source, file, module, names, &mut diagnostics);
     use_source_names(&mut diagnostics, names);
     // The English frame text is unchanged; the catalog adds the Malay half
     // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
@@ -573,7 +594,15 @@ fn lower_with_modules(
             .lower_program_with_tests(root_program, selection)
             .map_err(|diags| {
                 let names = lowering.symbols.source_names();
-                hir_lowering_error(root_source, span::FileId(0), diags, &names, files, language)
+                hir_lowering_error(
+                    root_source,
+                    span::FileId(0),
+                    "",
+                    diags,
+                    &names,
+                    files,
+                    language,
+                )
             });
     }
 
@@ -642,6 +671,7 @@ fn lower_with_modules(
                     Ok(source) => hir_lowering_error(
                         &source,
                         span::FileId(id),
+                        &module,
                         diagnostics,
                         &names,
                         files,
