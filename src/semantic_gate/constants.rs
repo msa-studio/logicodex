@@ -26,11 +26,13 @@ impl SemanticContext {
         if ordered.is_empty() {
             return Ok(None);
         }
+        // Diagnostics already present (a `match` judged before) are not constant failures.
+        let earlier = self.diagnostics.len();
         let (literals, errors) = evaluate_constants(&self.types, &ordered, &HashMap::new());
         for error in errors {
             self.report_const_error(error);
         }
-        if !self.diagnostics.is_empty() {
+        if self.diagnostics.len() > earlier {
             // Dependencies are evaluated first; report in source order.
             self.diagnostics.sort_by_key(|diagnostic| {
                 let span = diagnostic.primary_span;

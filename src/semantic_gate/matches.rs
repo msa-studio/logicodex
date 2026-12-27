@@ -40,7 +40,8 @@ pub(super) struct MatchJudgement {
     pub(super) diagnostics: Vec<Diagnostic>,
     /// The arms that drew an error: their tests are not judged again.
     pub(super) rejected: HashSet<Span>,
-    /// Whether the value is an enum, so that its last arm needs no test.
+    /// Whether the value is an enum whose variants all have an arm, so that
+    /// its last arm needs no test.
     pub(super) judged_enum: bool,
 }
 
@@ -194,10 +195,14 @@ impl SemanticContext {
         let mut rejected = HashSet::new();
         let judged_enum = self.is_judged_enum(value, scrutinee);
         self.judge_arms(value, value_span, scrutinee, arms, &mut rejected);
+        let diagnostics = self.diagnostics.split_off(start);
+        let covered = !diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::NonExhaustiveMatch);
         MatchJudgement {
-            diagnostics: self.diagnostics.split_off(start),
+            diagnostics,
             rejected,
-            judged_enum,
+            judged_enum: judged_enum && covered,
         }
     }
 

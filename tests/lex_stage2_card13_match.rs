@@ -1713,3 +1713,85 @@ fn a_wrong_enum_arm_does_not_hide_a_moved_matched_value() {
         &[("LDX-0206", 9, 2, 28), ("LDX-0021", 8, 7, 8)],
     );
 }
+
+// ---- repair 12: a constant hides no match diagnostic; an incomplete enum match keeps its uncovered path ----
+
+const K: &str = "const K: I64 = 1;\n";
+
+#[test]
+fn a_constant_does_not_hide_a_moved_matched_value_of_a_rejected_arm() {
+    let decls = format!(
+        "{K}{P}function f() -> I64 begin\nlet a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n 1 => begin print 1; end,\n _ => begin print 3; end\nend\nreturn 0;\nend\n"
+    );
+    rejects_in_decls(
+        "const_moved_value_wrong_literal",
+        &decls,
+        "print f();\n",
+        &[("LDX-0206", 10, 2, 25), ("LDX-0021", 9, 7, 8)],
+    );
+}
+
+#[test]
+fn a_constant_does_not_hide_a_body_error_beside_an_unknown_variant() {
+    let decls = format!(
+        "{K}{P}function f() -> I64 begin\nlet x: P = P::A;\nmatch x begin\n P::Z => begin print 1; end,\n _ => begin print x.foo; end\nend\nreturn 0;\nend\n"
+    );
+    rejects_in_decls(
+        "const_unknown_variant_body_error",
+        &decls,
+        "print f();\n",
+        &[("LDX-0130", 9, 2, 28), ("LDX-0066", 10, 13, 25)],
+    );
+}
+
+#[test]
+fn a_constant_does_not_hide_a_missing_return_after_an_invalid_arm() {
+    let decls = format!(
+        "{K}{}",
+        returning("  P::Z => begin return 1; end,\n  _ => begin print 2; end\n")
+    );
+    rejects_in_decls(
+        "const_flow_invalid_before_nonreturning_wildcard",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0130", 8, 3, 30), ("LDX-0083", 6, 1, 30)],
+    );
+}
+
+#[test]
+fn a_constant_error_is_still_reported() {
+    let decls = "const K: I64 = 1 / 0;\nfunction f() -> I64 begin\nreturn K;\nend\n";
+    let found = rejects_in_decls(
+        "const_error_kept",
+        decls,
+        "print f();\n",
+        &[("LDX-0056", 1, 1, 22)],
+    );
+    assert!(!found.is_empty());
+}
+
+#[test]
+fn an_incomplete_match_that_returns_leaves_the_uncovered_path_open() {
+    let decls = format!(
+        "{P}function f(x: P) -> I64 begin\nlet a: STR[8] = \"hello\";\nlet b = a;\nmatch x begin\n P::A => begin return 1; end\nend\nmatch a begin\n _ => begin print 1; end\nend\nreturn 0;\nend\n"
+    );
+    rejects_in_decls(
+        "incomplete_returning_arm",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0202", 8, 7, 8), ("LDX-0021", 11, 7, 8)],
+    );
+}
+
+#[test]
+fn an_incomplete_match_that_moves_makes_a_later_use_possibly_moved() {
+    let decls = format!(
+        "{P}function f(x: P) -> I64 begin\nlet a: STR[8] = \"hello\";\nmatch x begin\n P::A => begin let b = a; end\nend\nmatch a begin\n _ => begin print 1; end\nend\nreturn 0;\nend\n"
+    );
+    rejects_in_decls(
+        "incomplete_moving_arm",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0202", 7, 7, 8), ("LDX-0020", 10, 7, 8)],
+    );
+}
