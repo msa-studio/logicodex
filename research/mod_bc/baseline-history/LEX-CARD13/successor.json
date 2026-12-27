@@ -1,0 +1,227 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD13",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01 Card 13: `hir` changes for programs with `match`) and rfc-lex-bc.md section 8.3 (successor procedure, OD-MOD-BC-LEX-ALIGN-01 B3)",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "257bfbfc33374285bd650b171cee05e05bbf6126",
+  "hotfix_candidate_commit": "485528112964e630a639013e2052fb83c20c61e3",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "corpus.json",
+    "env.json",
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {},
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "the capture test run twice (byte-identical; each run captures twice); record not used, so no performance run",
+  "changed_corpus_entries": [],
+  "changed_record_count": 11,
+  "changed_record_lanes": {
+    "hir": 11
+  },
+  "changed_record_groups": {
+    "hir: match kept whole as HirStmt::Match": 11
+  },
+  "changed_records": [
+    {
+      "lane": "hir",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "cd82cd1c5337927474f85f25df256cb19743a37bfa5ddd7e6b7bd4ea7da7566d",
+      "new_line_sha256": "8ccb0c7fb1d68053bf2af3d59880b14f71d845d969f27097985bdaf965829a89",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "0b40ca78b017893e59d5eb90dac318f095e47aba775e186362231d9277981911",
+      "new_line_sha256": "2ecaaf3f120de462feefb3b7369d9c7cae18f4a023bb3558febd7621ec4bbbc2",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/option.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "0e0e284049f74e1a0f29920f31f1220a2e7fa93dbaae4926211a840527fdb1bc",
+      "new_line_sha256": "d0b00a294bf21bb265684969ad31d8047ff84048acf1f8381d61c750ef621501",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "3a79c28c45bb6d44bbbfcb31c1b427b8f463a251cdeb40f4bb200b9c1fede3f5",
+      "new_line_sha256": "89aed895e53744f0ee3ce1d046c3c95f2b829210bd737c8f835987728129953a",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "31c107db9d751e26fc1d53d8a4628ad3087366b7a63a0d8aa8791e712d78f327",
+      "new_line_sha256": "7e8ed083912abea14f1a4ee38ef0faa15cf44cc1b9e8f21150e4b7906806d76e",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p04_actor_channel_option.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "647cebb0d0d22c78bc45d0a66fa03d54ffd54995fdba324d9c4d3f215b3647f1",
+      "new_line_sha256": "ad64a99b105e0c3e844eeb9e1d69bd3ed00563282f31a935edb1136b1b5c81f3",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p05_file_read_at_errors.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "bb39180d1f35e67e9d51f27ccdc71f08b0ad527d07c68b80350c7443c8da9c97",
+      "new_line_sha256": "ee92efc7a4d4e277427c9a682f7b4d3b1e01e2a90243bd143c4c73e4cb48b0c9",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "2f61dfc68586d7f359fa7f6fd32f7dbf20e44409e4c1670e2d08acaf1b5f9961",
+      "new_line_sha256": "1eb199a8f36f60c556405f62fee48fe57a9bddbe945fc521876faf7f183e1c86",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p09_test_function_option_result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "5367d4c6f6215c46ae82e5b0fe252544e17befcbf5cbce5d230ea80177c4a6c2",
+      "new_line_sha256": "dd611f3d5b01ea0b4d4ba3c6c9c11220b868c6fdd0f865ab2993d2c6a0be6453",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "868da3fb5f5dde70cbdb924ad49082ce517d11092ea04f2c5de22bd4d2e05bcf",
+      "new_line_sha256": "ce7b2d3897f4651c5ee37a9d9bebf93359a13711e7328819c3839a19baca5228",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "060218c32f25f5364031c0d0481183b94c80d9920375889dec06d7cf4bc26f4a",
+      "new_line_sha256": "2fce5c6c49a3acc10435b990b847118d068089c97b72a233a7397d836b1ce7b5",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: match kept whole as HirStmt::Match"
+    }
+  ],
+  "unchanged_record_classes": "ast, tokens, ir, check, gate_check, nm, run, help: byte-identical",
+  "allowed_changed_lanes": [
+    "hir"
+  ],
+  "capture_records": 659,
+  "capture_sha256": "4e0166f70baa6520fa3569072f968990fd1149dee9eeca7d721cc56fc8823c7c",
+  "cause": "Card 13: `match` is kept whole in HIR as HirStmt::Match and checked by semantic_gate, so the normalized HIR text of programs that contain `match` changes. Only the lane `hir` stdout hash and length change in these 11 match-bearing programs; the shape of the match in HIR is preserved (scrutinee, arms and bodies in the same order), every other lane, including `run`, is byte-identical. No .ldx byte changed."
+}
