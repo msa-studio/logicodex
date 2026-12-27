@@ -9,6 +9,7 @@ use crate::ast;
 use crate::hir::builtins::{IO_ERROR, IO_ERROR_VARIANTS};
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
+use crate::module_loader::is_reserved_symbol;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use std::collections::{HashMap, HashSet};
 
@@ -667,7 +668,9 @@ impl Enums {
             .get(enum_name)
             .is_some_and(|variants| variants.iter().any(|v| v == variant));
         // The values of a `match` arm are judged by `semantic_gate`, at the arm.
-        if exists && in_pattern {
+        // An enum of another module is resolved by name resolution, not known here.
+        let imported = !self.plain.contains_key(enum_name) && is_reserved_symbol(enum_name);
+        if (exists || imported) && in_pattern {
             return;
         }
         let (code, key) = if exists {

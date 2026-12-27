@@ -411,6 +411,8 @@ impl SemanticContext {
     /// The `if` chain of an accepted `match`: its hidden locals, the value if
     /// nothing tests it, and one `if` for each arm.
     fn branches(&self, node: HirStmt, span: Span) -> HirStmt {
+        #[cfg(test)]
+        tests::BRANCHES_BUILT.with(|built| built.set(built.get() + 1));
         let HirStmt::Match {
             holds,
             value,
@@ -534,5 +536,159 @@ fn literal_key(literal: &HirExpr) -> (Key, String) {
             f64::from_bits(*bits).to_string(),
         ),
         _ => (Key::Text(format!("{:?}", literal.kind)), "_".to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! A `match` is kept whole until the gate has judged it whole: branches are built
+    //! from an accepted match only, never from a rejected one.
+    use super::*;
+    use crate::ffi::{CallableRegistry, CapabilityPolicy};
+    use crate::hir::{LoweringContext, SymbolTable};
+    use crate::lexer::{Lexer, Lexicon};
+    use crate::parser::{CompilerPipeline, Parser};
+    use crate::semantic_gate::{validate_lowered_module_for_codegen, IoGate};
+    use crate::types::TypeRegistry;
+    use std::cell::Cell;
+    use std::path::Path;
+
+    thread_local! {
+        pub(super) static BRANCHES_BUILT: Cell<usize> = const { Cell::new(0) };
+    }
+
+    fn built() -> usize {
+        BRANCHES_BUILT.with(Cell::get)
+    }
+
+    fn lower(source: &str) -> (crate::hir::LoweredModule, TypeRegistry) {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("dictionary");
+        let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+        let program = Parser::new(tokens)
+            .with_pipeline(CompilerPipeline::Hir)
+            .parse()
+            .unwrap_or_else(|error| panic!("parse: {error}\n{source}"));
+        let mut symbols = SymbolTable::default();
+        let mut types = TypeRegistry::new();
+        let lowered = LoweringContext {
+            symbols: &mut symbols,
+            types: &mut types,
+            diagnostics: Vec::new(),
+            current_module: String::new(),
+            current_return_enum: None,
+        }
+        .lower_program_with_metadata(program)
+        .unwrap_or_else(|error| panic!("lower: {error:?}\n{source}"));
+        (lowered, types)
+    }
+
+    fn any_stmt(block: &HirBlock, found: &dyn Fn(&HirStmt) -> bool) -> bool {
+        block.statements.iter().any(|stmt| {
+            found(&stmt.node)
+                || match &stmt.node {
+                    HirStmt::Match { arms, .. } => {
+                        arms.iter().any(|arm| any_stmt(&arm.body, found))
+                    }
+                    HirStmt::If {
+                        then_branch,
+                        else_branch,
+                        ..
+                    } => {
+                        any_stmt(then_branch, found)
+                            || else_branch.as_ref().is_some_and(|b| any_stmt(b, found))
+                    }
+                    HirStmt::While { body, .. }
+                    | HirStmt::Loop { body }
+                    | HirStmt::UnsafeBlock(body)
+                    | HirStmt::HardwareZone(body) => any_stmt(body, found),
+                    _ => false,
+                }
+        })
+    }
+
+    fn any_in(module: &HirModule, found: &dyn Fn(&HirStmt) -> bool) -> bool {
+        module.items.iter().any(|item| match &item.node {
+            HirItem::Function(function) => any_stmt(&function.body, found),
+            _ => false,
+        })
+    }
+
+    fn is_match(stmt: &HirStmt) -> bool {
+        matches!(stmt, HirStmt::Match { .. })
+    }
+
+    fn is_branch(stmt: &HirStmt) -> bool {
+        matches!(
+            stmt,
+            HirStmt::If {
+                control_origin: HirControlOrigin::LoweredExhaustiveMatch,
+                ..
+            }
+        )
+    }
+
+    fn judged(source: &str) -> (bool, usize) {
+        let (lowered, types) = lower(source);
+        // Lowering keeps the match whole and builds no branches.
+        assert!(any_in(&lowered.module, &is_match), "{source}");
+        assert!(!any_in(&lowered.module, &is_branch), "{source}");
+        let before = built();
+        let result = validate_lowered_module_for_codegen(
+            lowered,
+            types,
+            CallableRegistry::default(),
+            CapabilityPolicy::with_runtime_builtins(),
+            IoGate::deny_all(),
+        );
+        let made = built() - before;
+        if let Ok(validated) = &result {
+            assert!(
+                !any_in(&validated.lowered().module, &is_match),
+                "an accepted match is replaced by its branches: {source}"
+            );
+        }
+        (result.is_ok(), made)
+    }
+
+    fn main_of(decls: &str, body: &str) -> String {
+        format!("{decls}function main() -> I64 begin\n{body}    return 0;\nend\n")
+    }
+
+    const E: &str = "enum E begin\n A;\n B;\nend\n";
+    const G: &str = "enum G<T> begin\n A(T);\n B;\nend\n";
+
+    #[test]
+    fn a_rejected_match_builds_no_branches() {
+        let rejected = [
+            // Missing variant, no wildcard, wrong arm, wrong payload, repeated,
+            // after a wildcard, and one rejected match beside an accepted one.
+            main_of(E, "    let e: E = E::A;\n    match e begin\n E::A => begin print 1; end\n    end\n"),
+            main_of("", "    let n: I64 = 3;\n    match n begin\n 1 => begin print 1; end\n    end\n"),
+            main_of("", "    let n: I64 = 3;\n    match n begin\n \"a\" => begin print 1; end,\n _ => begin print 2; end\n    end\n"),
+            main_of(G, "    let g: G<I64> = G::B;\n    match g begin\n G::A => begin print 1; end,\n G::B => begin print 2; end\n    end\n"),
+            main_of("", "    let n: I64 = 3;\n    match n begin\n 1 => begin print 1; end,\n 1 => begin print 2; end,\n _ => begin print 3; end\n    end\n"),
+            main_of("", "    let n: I64 = 3;\n    match n begin\n _ => begin print 1; end,\n 3 => begin print 2; end\n    end\n"),
+            main_of("", "    let n: I64 = 3;\n    match n begin\n _ => begin print 1; end\n    end\n    match n begin\n 1 => begin print 2; end\n    end\n"),
+        ];
+        for source in &rejected {
+            let (accepted, made) = judged(source);
+            assert!(!accepted, "accepted:\n{source}");
+            assert_eq!(
+                made, 0,
+                "a rejected match reached branch construction:\n{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_accepted_match_builds_its_branches_once_and_only_then() {
+        let source = main_of(
+            E,
+            "    let e: E = E::A;\n    match e begin\n E::A => begin print 1; end,\n E::B => begin print 2; end\n    end\n    let n: I64 = 3;\n    match n begin\n 1 => begin print 1; end,\n _ => begin print 2; end\n    end\n",
+        );
+        let (accepted, made) = judged(&source);
+        assert!(accepted);
+        assert_eq!(made, 2, "one construction for each accepted match");
     }
 }

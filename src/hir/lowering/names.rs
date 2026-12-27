@@ -848,14 +848,14 @@ impl Resolver<'_> {
                 variant,
                 bindings,
             } => {
+                // Module and visibility are resolved here; the variant and the
+                // number of values of the arm are `semantic_gate`'s to judge.
                 if let Some(generated) = self.qualified(module, enum_name) {
-                    if self.variant(module, enum_name, variant, bindings.len()) {
-                        *pattern = MatchPattern::Variant {
-                            enum_name: generated,
-                            variant: std::mem::take(variant),
-                            bindings: std::mem::take(bindings),
-                        };
-                    }
+                    *pattern = MatchPattern::Variant {
+                        enum_name: generated,
+                        variant: std::mem::take(variant),
+                        bindings: std::mem::take(bindings),
+                    };
                 }
             }
             _ => {}

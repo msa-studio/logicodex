@@ -888,33 +888,211 @@ fn ownership_is_judged_per_arm_on_the_match_itself() {
     );
 }
 
-#[test]
-fn a_rejected_match_is_never_turned_into_branches() {
-    let gate = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/src/semantic_gate/context.rs"
-    ))
-    .expect("context.rs");
-    let at = gate.find("self.desugar_matches(").expect("the one call");
-    assert_eq!(gate.matches("desugar_matches(").count(), 1, "one call only");
-    let guard = gate[..at]
-        .rfind("self.diagnostics.is_empty()")
-        .expect("a guard");
-    assert!(
-        !gate[guard..at].contains("Err("),
-        "branches are built only inside the accepted path"
-    );
-    for dir in ["src/hir", "src/hir/lowering"] {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
-        for entry in std::fs::read_dir(root).expect("dir").flatten() {
-            if entry.path().extension().is_some_and(|e| e == "rs") {
-                let text = std::fs::read_to_string(entry.path()).expect("source");
-                assert!(
-                    !text.contains("LoweredExhaustiveMatch") || entry.file_name() == "model.rs",
-                    "{:?}: lowering builds no match branches",
-                    entry.path()
-                );
+// ---- repair 4: a qualified pattern is judged by the gate like a local one ----
+
+const DEP: &str = "public enum G<T> begin\n A(T);\n B;\nend\n";
+
+/// A qualified-pattern program in both languages: its enum in `dep.ldx`, the
+/// body in the root and in an imported `ops.ldx` that imports `dep` itself.
+/// Every diagnostic is `(code, line inside body, column, end column)`; the
+/// start is checked in each form and language, the end in English source, and the
+/// root and imported messages must agree.
+fn rejects_qualified(name: &str, body: &str, expected: &[(&str, usize, usize, usize)]) {
+    let codes: Vec<&str> = expected.iter().map(|e| e.0).collect();
+    let mut messages: Vec<Vec<(String, String)>> = Vec::new();
+    for (form, lang_ms) in [
+        ("root", false),
+        ("root", true),
+        ("inner", false),
+        ("inner", true),
+    ] {
+        let root = format!("import dep;\n{body}");
+        let inner =
+            format!("import dep;\npublic function run() -> I64 begin\n{body}return 0;\nend\n");
+        let (main, ops, file, offset) = if form == "root" {
+            (root, None, "main.ldx", 1)
+        } else {
+            (
+                "import ops;\nlet r: I64 = ops.run();\n".to_string(),
+                Some(inner),
+                "ops.ldx",
+                2,
+            )
+        };
+        let tr = |text: &str| {
+            if lang_ms {
+                malay(text)
+            } else {
+                text.to_string()
+            }
+        };
+        let dir = project(
+            &format!("{name}_{form}_{lang_ms}"),
+            &tr(&main),
+            ops.as_deref().map(tr).as_deref(),
+        );
+        std::fs::write(dir.join("dep.ldx"), tr(DEP)).expect("write dep");
+        for lang in ["en", "ms"] {
+            let (ok, text) = compile(&dir, &["--lang", lang, "check", "main.ldx"]);
+            assert!(!ok, "{form} {lang_ms} {lang}: accepted");
+            let found = diagnostics(&text);
+            let got: Vec<&str> = found.iter().map(|d| d.0.as_str()).collect();
+            assert_eq!(got, codes, "{form} ms={lang_ms} {lang}: {text}");
+            assert!(!text.contains("__ldx_"), "{form} {lang}: {text}");
+            for (diagnostic, (_, line, col, end)) in found.iter().zip(expected) {
+                let start = format!("span: {file}:{}:{col}-", line + offset);
+                assert!(diagnostic.1.starts_with(&start), "{form} {lang}: {text}");
+                if lang == "en" && !lang_ms {
+                    let whole = format!("{start}{}:{end}", line + offset);
+                    assert_eq!(diagnostic.1, whole, "{form} {lang}: {text}");
+                }
+            }
+            if lang == "en" {
+                messages.push(found.iter().map(|d| (d.0.clone(), d.2.clone())).collect());
             }
         }
+        let _ = std::fs::remove_dir_all(&dir);
     }
+    assert!(
+        messages.windows(2).all(|pair| pair[0] == pair[1]),
+        "root and imported messages differ: {messages:?}"
+    );
+}
+
+#[test]
+fn a_qualified_arm_after_a_wildcard_is_only_unreachable() {
+    rejects_qualified(
+        "q_after_wildcard",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n _ => begin print 1; end,\n dep.G::A => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 32)],
+    );
+}
+
+#[test]
+fn a_qualified_payload_error_hides_neither_another_arm_nor_the_coverage() {
+    rejects_qualified(
+        "q_arity_and_text_arm",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A => begin print 1; end,\n \"a\" => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 32),
+            ("LDX-0206", 4, 2, 27),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+    rejects_qualified(
+        "q_mixed_arms",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a, b) => begin print 1; end,\n dep.G::Z => begin print 1; end,\n 1 => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 38),
+            ("LDX-0013", 4, 2, 32),
+            ("LDX-0206", 5, 2, 25),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+}
+
+#[test]
+fn a_qualified_malformed_payload_points_at_its_own_arm() {
+    rejects_qualified(
+        "q_zero_payload_with_binding",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a) => begin print 1; end,\n dep.G::B(v) => begin print 1; end\nend\n",
+        &[("LDX-0014", 4, 2, 35)],
+    );
+}
+
+/// Lowering resolves the module of a qualified pattern and keeps the arm as
+/// written: it neither counts the arm's values nor builds branches, so the
+/// arity error comes from the gate, at the arm. (That a rejected match builds no
+/// branches at all is `semantic_gate::matches::tests`.)
+#[test]
+fn a_qualified_pattern_reaches_the_gate_with_its_arm_as_written() {
+    use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
+    use logicodex::hir::{
+        HirControlOrigin, HirItem, HirMatchPattern, HirStmt, LoweringContext, SymbolTable,
+        TestSelection,
+    };
+    use logicodex::lexer::{Lexer, Lexicon};
+    use logicodex::module_loader::load_graph;
+    use logicodex::parser::{CompilerPipeline, Parser};
+    use logicodex::semantic_gate;
+    use logicodex::span::DiagnosticCode;
+    use logicodex::types::TypeRegistry;
+
+    fn parse(source: &str) -> logicodex::ast::Program {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let lexicon = Lexicon::from_path(&root.join("dict/core_map.json")).expect("dictionary");
+        let tokens = Lexer::new(source, &lexicon).tokenize().expect("tokenize");
+        Parser::new(tokens)
+            .with_pipeline(CompilerPipeline::Hir)
+            .parse()
+            .expect("parse")
+    }
+
+    let main = "import dep;\nlet x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a, b) => begin print 1; end,\n dep.G::B(v) => begin print 2; end\nend\n";
+    let dir = project("q_gate", main, None);
+    std::fs::write(dir.join("dep.ldx"), DEP).expect("write dep");
+    let graph =
+        load_graph(&dir.join("main.ldx"), &|source, _| Ok(parse(source))).expect("load graph");
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let mut symbols = SymbolTable::default();
+    let mut types = TypeRegistry::new();
+    let lowered = LoweringContext {
+        symbols: &mut symbols,
+        types: &mut types,
+        diagnostics: Vec::new(),
+        current_module: String::new(),
+        current_return_enum: None,
+    }
+    .lower_module_graph(graph, TestSelection::All)
+    .unwrap_or_else(|error| panic!("lowering judges no arm: {error:?}"));
+
+    // Both arms keep their written variant and number of values; no branch was built.
+    let kept: Vec<(String, usize)> = lowered
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match &item.node {
+            HirItem::Function(function) => Some(&function.body.statements),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|stmt| match &stmt.node {
+            HirStmt::Match { arms, .. } => Some(arms),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|arm| match &arm.pattern {
+            HirMatchPattern::Variant {
+                variant, bindings, ..
+            } => Some((variant.clone(), bindings.len())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(kept, [("A".to_string(), 2), ("B".to_string(), 1)]);
+    let text = format!("{:?}", lowered.module);
+    assert!(
+        !text.contains(&format!("{:?}", HirControlOrigin::LoweredExhaustiveMatch)),
+        "lowering built branches"
+    );
+
+    let found = semantic_gate::validate_lowered_module(
+        &lowered,
+        types,
+        CallableRegistry::default(),
+        CapabilityPolicy::with_runtime_builtins(),
+    )
+    .expect_err("the gate rejects both arms");
+    let got: Vec<(DiagnosticCode, u32)> = found
+        .iter()
+        .map(|d| (d.code, d.primary_span.start_line))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (DiagnosticCode::TypeMismatch, 4),
+            (DiagnosticCode::TypeMismatch, 5)
+        ],
+        "{found:?}"
+    );
 }

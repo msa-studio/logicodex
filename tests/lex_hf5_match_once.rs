@@ -612,3 +612,146 @@ fn a_suffixed_literal_index_needs_no_guard_on_wasm() {
     let _ = fs::remove_dir_all(&dir);
     assert!(output.status.success(), "{output:?}");
 }
+
+// ---- card 13 closing tests (RFC 8.6, DF-6): a `match` is judged by semantic_gate ----
+
+/// The rendered diagnostics of `check`, both languages on each line.
+fn rendered(name: &str, source: &str) -> String {
+    let dir = scratch(name);
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write source");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
+        .env("LOGICODEX_STD", concat!(env!("CARGO_MANIFEST_DIR"), "/lib"))
+        .arg("check")
+        .arg(&path)
+        .output()
+        .expect("run logicodex");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!output.status.success(), "{name}: accepted");
+    ldx::categories(&String::from_utf8_lossy(&output.stderr))
+}
+
+/// `(code, span, Malay / English text)` of every diagnostic, in order, and no other.
+fn assert_diagnostics(name: &str, source: &str, expected: &[(&str, &str, &str)]) {
+    if !supported() {
+        return;
+    }
+    let text = rendered(name, source);
+    let block = |(code, span, message): &(&str, &str, &str)| {
+        ldx::categories(&format!("code: {code}\nspan: {span}\n{message}\n"))
+    };
+    let blocks: Vec<String> = expected.iter().map(block).collect();
+    assert_eq!(
+        text.matches("code: ").count(),
+        expected.len(),
+        "{name}: {text}"
+    );
+    let mut from = 0;
+    for block in &blocks {
+        let at = text[from..]
+            .find(block)
+            .unwrap_or_else(|| panic!("{name}: missing or out of order\n{block}\nin\n{text}"));
+        from += at + block.len();
+    }
+}
+
+const E_AB: &str = "enum E begin\n A;\n B;\nend\n";
+
+fn in_main(decls: &str, body: &str) -> String {
+    format!("{decls}function main() -> I64 begin\n{body}    return 0;\nend\n")
+}
+
+const NOT_COVER_B: &str = "Ralat: `match` tidak meliputi `E::B`; tambah cabang untuknya atau cabang `_` / Error: `match` does not cover `E::B`; add an arm for it or a `_` arm";
+
+#[test]
+fn df6_a_missing_variant_is_named_in_both_languages() {
+    let body =
+        "    let e: E = E::A;\n    match e begin\n        E::A => begin print 1; end\n    end\n";
+    assert_diagnostics(
+        "df6_missing",
+        &in_main(E_AB, body),
+        &[("LDX-0202", "main.ldx:7:11-7:12", NOT_COVER_B)],
+    );
+    let malay = "PILIHAN E MULA\n A;\n B;\nTAMAT\nFUNGSI main() -> I64 MULA\n    BINA e: E = E::A;\n    match e MULA\n        E::A => MULA PAPAR 1; TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
+    assert_diagnostics(
+        "df6_missing_ms",
+        malay,
+        &[("LDX-0202", "main.ldx:7:11-7:12", NOT_COVER_B)],
+    );
+}
+
+#[test]
+fn df6_an_integer_bool_or_text_match_needs_a_wildcard() {
+    let needs = |ty: &str| {
+        format!(
+            "Ralat: `match` pada {ty} memerlukan cabang `_` / Error: `match` on {ty} needs a `_` arm"
+        )
+    };
+    assert_diagnostics(
+        "df6_int",
+        &in_main(
+            "",
+            "    let n: I64 = 3;\n    match n begin\n        1 => begin print 1; end\n    end\n",
+        ),
+        &[("LDX-0203", "main.ldx:3:11-3:12", &needs("I64"))],
+    );
+    assert_diagnostics(
+        "df6_bool",
+        &in_main("", "    let b: Bool = true;\n    match b begin\n        1 => begin print 1; end\n    end\n"),
+        &[
+            (
+                "LDX-0206",
+                "main.ldx:4:9-4:32",
+                "Ralat: Cabang ini tidak sesuai untuk nilai berjenis Bool / Error: This arm does not fit a value of type Bool",
+            ),
+            ("LDX-0203", "main.ldx:3:11-3:12", &needs("Bool")),
+        ],
+    );
+    assert_diagnostics(
+        "df6_text",
+        &in_main("", "    let s: STR[8] = \"ab\";\n    match s begin\n        \"ab\" => begin print 1; end\n    end\n"),
+        &[("LDX-0203", "main.ldx:3:11-3:12", &needs("STR[8]"))],
+    );
+}
+
+#[test]
+fn df6_an_arm_after_a_wildcard_and_a_repeated_arm_are_rejected() {
+    assert_diagnostics(
+        "df6_after_wildcard",
+        &in_main("", "    let n: I64 = 3;\n    match n begin\n        _ => begin print 1; end,\n        3 => begin print 2; end\n    end\n"),
+        &[(
+            "LDX-0204",
+            "main.ldx:5:9-5:32",
+            "Ralat: Cabang ini berada selepas `_`, jadi ia tidak akan dijalankan / Error: This arm comes after `_`, so it can never run",
+        )],
+    );
+    assert_diagnostics(
+        "df6_repeated",
+        &in_main("", "    let n: I64 = 3;\n    match n begin\n        1 => begin print 1; end,\n        1 => begin print 2; end,\n        _ => begin print 3; end\n    end\n"),
+        &[(
+            "LDX-0205",
+            "main.ldx:5:9-5:32",
+            "Ralat: Cabang `1` mengulangi cabang terdahulu / Error: Arm `1` repeats an earlier arm",
+        )],
+    );
+}
+
+#[test]
+fn df6_an_undefined_wildcard_only_matched_value_is_reported_once() {
+    let name_not_found = "Ralat: Nama 'zz' tidak ditemui / Error: Name 'zz' was not found";
+    assert_diagnostics(
+        "df6_undefined",
+        &in_main(
+            "",
+            "    match zz begin\n        _ => begin print 1; end\n    end\n",
+        ),
+        &[("LDX-0122", "main.ldx:2:11-2:13", name_not_found)],
+    );
+    let malay = "FUNGSI main() -> I64 MULA\n    match zz MULA\n        _ => MULA PAPAR 1; TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
+    assert_diagnostics(
+        "df6_undefined_ms",
+        malay,
+        &[("LDX-0122", "main.ldx:2:11-2:13", name_not_found)],
+    );
+}

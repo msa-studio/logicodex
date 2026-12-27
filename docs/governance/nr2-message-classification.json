@@ -72,30 +72,26 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 527,
-  "U": 114,
-  "I": 413,
+  "total": 604,
+  "U": 189,
+  "I": 415,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
-    "U": 35,
-    "I": 2
-   },
-   "src/hir.rs": {
-    "U": 34,
+    "U": 54,
     "I": 1
    },
    "src/hir/context.rs": {
     "U": 2
    },
    "src/parser.rs": {
-    "U": 4
+    "U": 8
    },
    "src/parser/expressions.rs": {
     "I": 3
    },
    "src/lexer/error.rs": {
-    "U": 7
+    "U": 14
    },
    "src/lexer/scanner.rs": {
     "I": 1
@@ -168,10 +164,51 @@
     "I": 11
    },
    "src/hir/lowering/names.rs": {
-    "U": 7
+    "U": 16
    },
    "src/hir/lowering/statements.rs": {
+    "U": 6,
+    "I": 2
+   },
+   "src/cli/mod.rs": {
+    "U": 2
+   },
+   "src/driver/render.rs": {
+    "U": 5
+   },
+   "src/hir/lowering/callables.rs": {
     "U": 1
+   },
+   "src/hir/lowering/expressions.rs": {
+    "U": 8
+   },
+   "src/hir/lowering/generics.rs": {
+    "U": 15
+   },
+   "src/hir/lowering/graph.rs": {
+    "I": 2
+   },
+   "src/hir/lowering/module.rs": {
+    "U": 14
+   },
+   "src/hir/lowering/recursion.rs": {
+    "U": 2
+   },
+   "src/hir/walk.rs": {
+    "U": 7,
+    "I": 1
+   },
+   "src/semantic_gate/constants.rs": {
+    "U": 4
+   },
+   "src/semantic_gate/context.rs": {
+    "U": 2
+   },
+   "src/semantic_gate/control_flow.rs": {
+    "U": 1
+   },
+   "src/semantic_gate/matches.rs": {
+    "U": 9
    }
   }
  },
