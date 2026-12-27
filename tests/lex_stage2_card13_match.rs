@@ -165,3 +165,368 @@ fn a_struct_holding_itself_by_value_is_a_recursive_field() {
         starts_at(&en[0], at);
     }
 }
+
+// ---- `match` checked by the gate ----------------------------------------
+
+const COLOR: &str = "enum Color begin\n Red;\n Green;\n Blue;\nend\n";
+const OTHER: &str = "enum Other begin\n Red;\n Cyan;\nend\n";
+
+/// Position of `line` (1-based, inside `body`) in the root form.
+fn at(decls: &str, line: usize, col: usize) -> String {
+    format!("{}:{col}", decls.lines().count() + line)
+}
+
+fn arm(pattern: &str) -> String {
+    format!(" {pattern} => begin print 1; end")
+}
+
+fn one_match(value_decl: &str, arms: &[String]) -> String {
+    format!(
+        "{value_decl}\nmatch {} begin\n{}\nend\n",
+        value_decl_name(value_decl),
+        arms.join(",\n")
+    )
+}
+
+fn value_decl_name(value_decl: &str) -> &str {
+    value_decl
+        .strip_prefix("let ")
+        .and_then(|rest| rest.split(':').next())
+        .expect("a let")
+}
+
+fn expect(name: &str, decls: &str, body: &str, expected: &[(&str, usize, usize, &str)]) {
+    let codes: Vec<&str> = expected.iter().map(|e| e.0).collect();
+    let [en, _ms] = rejects(name, decls, body, &codes);
+    for (found, (_, line, col, message)) in en.iter().zip(expected) {
+        starts_at(found, &at(decls, *line, *col));
+        assert_eq!(&found.2, message, "{name}");
+    }
+}
+
+fn not_covered(enum_variant: &str) -> String {
+    format!("Error: `match` does not cover `{enum_variant}`; add an arm for it or a `_` arm")
+}
+
+#[test]
+fn a_missing_variant_is_named_for_each_kind_of_enum() {
+    expect(
+        "missing_plain",
+        COLOR,
+        &one_match("let c: Color = Color::Red;", &[arm("Color::Red")]),
+        &[
+            ("LDX-0202", 2, 7, &not_covered("Color::Green")),
+            ("LDX-0202", 2, 7, &not_covered("Color::Blue")),
+        ],
+    );
+    expect(
+        "missing_payload",
+        "enum E begin\n A(I64);\n B;\n C(U8);\nend\n",
+        &one_match("let e: E = E::B;", &[arm("E::A(v)"), arm("E::B")]),
+        &[("LDX-0202", 2, 7, &not_covered("E::C"))],
+    );
+    expect(
+        "missing_generic",
+        "enum G<T> begin\n A(T);\n B;\nend\n",
+        &one_match("let g: G<I64> = G::B;", &[arm("G::A(v)")]),
+        &[("LDX-0202", 2, 7, &not_covered("G::B"))],
+    );
+    expect(
+        "missing_option",
+        "",
+        &one_match("let o: Option<I64> = None;", &[arm("Some(v)")]),
+        &[("LDX-0202", 2, 7, &not_covered("Option::None"))],
+    );
+    expect(
+        "missing_result",
+        "",
+        &one_match("let r: Result<I64, I64> = Ok(1);", &[arm("Ok(v)")]),
+        &[("LDX-0202", 2, 7, &not_covered("Result::Err"))],
+    );
+}
+
+#[test]
+fn an_integer_or_text_match_needs_a_wildcard() {
+    let needs = |ty: &str| format!("Error: `match` on {ty} needs a `_` arm");
+    expect(
+        "int_no_wildcard",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("1"), arm("2")]),
+        &[("LDX-0203", 2, 7, &needs("I64"))],
+    );
+    expect(
+        "text_no_wildcard",
+        "",
+        &one_match("let s: STR[8] = \"ab\";", &[arm("\"ab\"")]),
+        &[("LDX-0203", 2, 7, &needs("STR[8]"))],
+    );
+    // `true` and `false` stay rejected as patterns, so a `Bool` always needs `_`.
+    expect(
+        "bool_no_wildcard",
+        "",
+        &one_match("let b: Bool = true;", &[arm("1")]),
+        &[
+            (
+                "LDX-0206",
+                3,
+                2,
+                "Error: This arm does not fit a value of type Bool",
+            ),
+            ("LDX-0203", 2, 7, &needs("Bool")),
+        ],
+    );
+}
+
+#[test]
+fn an_arm_after_a_wildcard_can_never_run() {
+    let never = "Error: This arm comes after `_`, so it can never run";
+    expect(
+        "after_wildcard",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("1"), arm("_"), arm("3")]),
+        &[("LDX-0204", 5, 2, never)],
+    );
+    expect(
+        "second_wildcard",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("_"), arm("_")]),
+        &[("LDX-0204", 4, 2, never)],
+    );
+    // An arm after `_` gets this error only, also when it repeats an earlier arm.
+    expect(
+        "repeat_after_wildcard",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("1"), arm("_"), arm("1")]),
+        &[("LDX-0204", 5, 2, never)],
+    );
+    expect(
+        "enum_after_wildcard",
+        COLOR,
+        &one_match("let c: Color = Color::Red;", &[arm("_"), arm("Color::Red")]),
+        &[("LDX-0204", 4, 2, never)],
+    );
+}
+
+#[test]
+fn a_repeated_arm_is_rejected_also_when_spelled_differently() {
+    let repeats = |pattern: &str| format!("Error: Arm `{pattern}` repeats an earlier arm");
+    expect(
+        "repeat_int",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("1"), arm("2"), arm("1"), arm("_")]),
+        &[("LDX-0205", 5, 2, &repeats("1"))],
+    );
+    expect(
+        "repeat_char_and_code",
+        "",
+        &one_match("let u: U8 = 97u8;", &[arm("'a'"), arm("97"), arm("_")]),
+        &[("LDX-0205", 4, 2, &repeats("97"))],
+    );
+    expect(
+        "repeat_variant",
+        COLOR,
+        &one_match(
+            "let c: Color = Color::Red;",
+            &[arm("Color::Red"), arm("Color::Red"), arm("_")],
+        ),
+        &[("LDX-0205", 4, 2, &repeats("Color::Red"))],
+    );
+    expect(
+        "repeat_text",
+        "",
+        &one_match(
+            "let s: STR[8] = \"ab\";",
+            &[arm("\"ab\""), arm("\"ab\""), arm("_")],
+        ),
+        &[("LDX-0205", 4, 2, &repeats("\"ab\""))],
+    );
+}
+
+#[test]
+fn an_arm_that_does_not_fit_the_value_is_rejected() {
+    let fits = |ty: &str| format!("Error: This arm does not fit a value of type {ty}");
+    expect(
+        "text_on_int",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("\"a\""), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("I64"))],
+    );
+    expect(
+        "char_on_int",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("'a'"), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("I64"))],
+    );
+    expect(
+        "enum_on_int",
+        COLOR,
+        &one_match("let n: I64 = 3;", &[arm("Color::Red"), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("I64"))],
+    );
+    expect(
+        "some_on_int",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("Some(v)"), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("I64"))],
+    );
+    expect(
+        "none_on_int",
+        "",
+        &one_match("let n: I64 = 3;", &[arm("None"), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("I64"))],
+    );
+    expect(
+        "ok_on_option",
+        "",
+        &one_match("let o: Option<I64> = None;", &[arm("Ok(v)"), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("Option<I64>"))],
+    );
+    expect(
+        "int_on_enum",
+        COLOR,
+        &one_match("let c: Color = Color::Red;", &[arm("1"), arm("_")]),
+        &[("LDX-0206", 3, 2, &fits("Color"))],
+    );
+    // A literal of the right kind that does not fit keeps its range error.
+    expect(
+        "out_of_range",
+        "",
+        &one_match("let u: U8 = 97u8;", &[arm("300"), arm("_")]),
+        &[(
+            "LDX-0081",
+            3,
+            2,
+            "Error: Integer literal 300 is out of range for type U8",
+        )],
+    );
+}
+
+#[test]
+fn an_arm_of_another_enum_is_rejected_and_does_not_cover() {
+    let other =
+        format!("{COLOR}{OTHER}enum H<T> begin\n A(T);\nend\nenum G<T> begin\n A(T);\n B;\nend\n");
+    expect(
+        "other_plain",
+        &other,
+        &one_match("let c: Color = Color::Red;", &[arm("Other::Red"), arm("_")]),
+        &[(
+            "LDX-0107",
+            3,
+            2,
+            "Error: Enum variant `Other::Red` does not match expected enum `Color` in match",
+        )],
+    );
+    // It does not count as covering `Color::Red`.
+    expect(
+        "other_does_not_cover",
+        &other,
+        &one_match(
+            "let c: Color = Color::Red;",
+            &[arm("Other::Red"), arm("Color::Green"), arm("Color::Blue")],
+        ),
+        &[
+            (
+                "LDX-0107",
+                3,
+                2,
+                "Error: Enum variant `Other::Red` does not match expected enum `Color` in match",
+            ),
+            ("LDX-0202", 2, 7, &not_covered("Color::Red")),
+        ],
+    );
+    expect(
+        "other_generic",
+        &other,
+        &one_match("let g: G<I64> = G::B;", &[arm("H::A(v)"), arm("_")]),
+        &[(
+            "LDX-0107",
+            3,
+            2,
+            "Error: Enum variant `H::A` does not match expected enum `G` in match",
+        )],
+    );
+}
+
+#[test]
+fn an_undefined_matched_value_has_its_own_error_only() {
+    let not_found = "Error: Name 'zz' was not found";
+    expect(
+        "only_wildcard",
+        "",
+        "match zz begin\n _ => begin print 1; end\nend\n",
+        &[("LDX-0122", 1, 7, not_found)],
+    );
+    expect(
+        "with_arms",
+        "",
+        "match zz begin\n 1 => begin print 1; end,\n 2 => begin print 2; end\nend\n",
+        &[("LDX-0122", 1, 7, not_found)],
+    );
+    expect(
+        "variant_arms",
+        COLOR,
+        "match zz begin\n Color::Red => begin print 1; end\nend\n",
+        &[("LDX-0122", 1, 7, not_found)],
+    );
+}
+
+#[test]
+fn a_binding_name_may_not_be_repeated_in_one_arm() {
+    expect(
+        "duplicate_binding",
+        "enum P begin\n A(I64, I64);\nend\n",
+        "let p: P = P::A(1, 2);\nmatch p begin\n P::A(x, x) => begin print x; end\nend\n",
+        &[(
+            "LDX-0001",
+            3,
+            2,
+            "Error: Name 'x' is defined more than once",
+        )],
+    );
+}
+
+#[test]
+fn a_built_in_pattern_needs_a_type_in_the_root_and_in_a_module() {
+    expect(
+        "match_none",
+        "",
+        "match None begin\n Some(v) => begin print 1; end,\n None => begin print 2; end\nend\n",
+        &[(
+            "LDX-0012",
+            1,
+            7,
+            "Error: Type parameter `T` of `Option` cannot be inferred; add a type annotation to the binding",
+        )],
+    );
+}
+
+fn runs(name: &str, decls: &str, body: &str, expected: &str) {
+    for (form, main, module) in forms(decls, body) {
+        let id = format!("{name}_{form}");
+        if !cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+            return;
+        }
+        let dir = project(&id, &main, module.as_deref());
+        let (ok, text) = compile(&dir, &["compile", "main.ldx"]);
+        assert!(ok, "{id}\n{main}\n{module:?}\n{text}");
+        let run = Command::new(dir.join("main")).output().expect("run");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(run.status.code(), Some(0), "{id}");
+        assert_eq!(String::from_utf8_lossy(&run.stdout), expected, "{id}");
+    }
+}
+
+#[test]
+fn a_complete_or_wildcard_match_runs_as_before() {
+    runs(
+        "accepted",
+        &format!("{COLOR}enum E begin\n A(I64);\n B;\nend\nfunction c() -> Color begin\n print 900;\n return Color::Blue;\nend\n"),
+        "match c() begin\n Color::Red => begin print 1; end,\n Color::Green => begin print 2; end,\n Color::Blue => begin print 3; end\nend\n\
+let e: E = E::A(7);\nmatch e begin\n E::A(v) => begin print v; end,\n E::B => begin print 0; end\nend\n\
+let o: Option<I64> = Some(4);\nmatch o begin\n None => begin print 0; end,\n Some(v) => begin print v; end\nend\n\
+let n: I64 = 5;\nmatch n begin\n 1 => begin print 1; end,\n _ => begin print 8; end\nend\n\
+let u: U8 = 97u8;\nmatch u begin\n 'b' => begin print 1; end,\n _ => begin print 9; end\nend\n\
+let k: Color = Color::Green;\nmatch k begin\n Color::Red => begin print 1; end,\n _ => begin print 5; end\nend\n",
+        "900\n3\n7\n4\n8\n9\n5\n",
+    );
+}
