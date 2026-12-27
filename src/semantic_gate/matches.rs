@@ -194,7 +194,19 @@ impl SemanticContext {
         let start = self.diagnostics.len();
         let mut rejected = HashSet::new();
         let judged_enum = self.is_judged_enum(value, scrutinee);
-        self.judge_arms(value, value_span, scrutinee, arms, &mut rejected);
+        let mut out_of_range = Vec::new();
+        self.judge_arms(
+            value,
+            value_span,
+            scrutinee,
+            arms,
+            &mut rejected,
+            &mut out_of_range,
+        );
+        // Reported after the coverage, as the arm's own test once did.
+        for (value_of_arm, span) in out_of_range {
+            self.check_integer_literal_fits(value_of_arm, value.ty.id, span);
+        }
         let diagnostics = self.diagnostics.split_off(start);
         let covered = !diagnostics
             .iter()
@@ -213,6 +225,7 @@ impl SemanticContext {
         scrutinee: &HirMatchScrutinee,
         arms: &[HirMatchArm],
         rejected: &mut HashSet<Span>,
+        out_of_range: &mut Vec<(i128, Span)>,
     ) {
         let shape = self.shape_of(value, scrutinee);
         let value_type = match &shape {
@@ -221,6 +234,7 @@ impl SemanticContext {
             }
             _ => self.type_label(value.ty.id),
         };
+        let value_ty = value.ty.id;
         let mut wildcard = false;
         let mut seen: HashSet<Key> = HashSet::new();
         let mut judged_variant_arm = false;
@@ -248,6 +262,15 @@ impl SemanticContext {
                     if !literal_fits(&shape, literal) {
                         self.arm_type(arm.span, &value_type);
                         continue;
+                    }
+                    // A value outside the matched type can never be matched: the
+                    // arm is reported here, once, and never runs.
+                    if let (Shape::Integer(_), Some(value)) = (&shape, literal.integer_literal()) {
+                        if !self.integer_literal_fits(value, value_ty) {
+                            rejected.insert(arm.span);
+                            out_of_range.push((value, arm.span));
+                            continue;
+                        }
                     }
                     let (key, text) = literal_key(literal);
                     if !seen.insert(key) {

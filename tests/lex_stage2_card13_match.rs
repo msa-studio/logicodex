@@ -1795,3 +1795,93 @@ fn an_incomplete_match_that_moves_makes_a_later_use_possibly_moved() {
         &[("LDX-0202", 7, 7, 8), ("LDX-0020", 10, 7, 8)],
     );
 }
+
+// ---- repair 13: an out-of-range literal arm cannot run: it adds no return path and no ownership flow ----
+
+fn range_arm_flow(arm: &str, rest: &str) -> String {
+    format!(
+        "{K}{P}function f(x: P) -> I64 begin\nlet a: STR[8] = \"hello\";\nlet u: U8 = 97u8;\nmatch u begin\n{arm}end\n{rest}end\n"
+    )
+}
+
+#[test]
+fn an_out_of_range_arm_does_not_hide_a_returning_wildcard() {
+    let decls = range_arm_flow(
+        " 300 => begin print 1; end,\n _ => begin return 1; end\n",
+        "",
+    );
+    rejects_in_decls(
+        "range_arm_return",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0081", 10, 2, 27)],
+    );
+}
+
+#[test]
+fn an_out_of_range_arm_that_moves_leaves_the_value_alive() {
+    let decls = range_arm_flow(
+        " 300 => begin let b = a; end,\n _ => begin print 1; end\n",
+        "match a begin\n _ => begin print 1; end\nend\nreturn 0;\n",
+    );
+    rejects_in_decls(
+        "range_arm_move",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0081", 10, 2, 29)],
+    );
+}
+
+#[test]
+fn an_out_of_range_arm_keeps_its_own_body_errors() {
+    let decls = range_arm_flow(
+        " 300 => begin let b = a; let c = a; end,\n _ => begin return 1; end\n",
+        "",
+    );
+    rejects_in_decls(
+        "range_arm_body_error",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0081", 10, 2, 40), ("LDX-0021", 10, 34, 35)],
+    );
+}
+
+fn range_loop_exit(exit: &str) -> String {
+    format!(
+        "{K}{P}function f() -> I64 begin\nlet a: STR[8] = \"hello\";\nlet u: U8 = 97u8;\nloop begin\n match u begin\n  300 => begin let b = a; {exit} end,\n  _ => begin break; end\n end\nend\nmatch a begin\n _ => begin print 3; end\nend\nreturn 0;\nend\n"
+    )
+}
+
+#[test]
+fn an_out_of_range_arm_break_moves_nothing_into_the_loop() {
+    rejects_in_decls(
+        "range_break",
+        &range_loop_exit("break;"),
+        "print f();\n",
+        &[("LDX-0081", 11, 3, 37)],
+    );
+}
+
+#[test]
+fn an_out_of_range_arm_continue_moves_nothing_into_the_loop() {
+    rejects_in_decls(
+        "range_continue",
+        &range_loop_exit("continue;"),
+        "print f();\n",
+        &[("LDX-0081", 11, 3, 40)],
+    );
+}
+
+#[test]
+fn an_in_range_literal_arm_still_flows() {
+    let decls = range_arm_flow(
+        " 200 => begin return 2; end,\n _ => begin print 1; end\n",
+        "",
+    );
+    rejects_in_decls(
+        "range_arm_in_range_missing_return",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0083", 6, 1, 30)],
+    );
+}
