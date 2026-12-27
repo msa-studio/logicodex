@@ -5,10 +5,29 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn project(name: &str, main: &str, module: Option<&str>) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("ldx_card14_{name}_{}", std::process::id()));
+/// A temporary project directory, removed when dropped (also on a panic).
+struct Project(PathBuf);
+
+impl std::ops::Deref for Project {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Project {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn project(name: &str, main: &str, module: Option<&str>) -> Project {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("ldx_card14_{name}_{}_{seq}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create project");
+    let dir = Project(dir);
     std::fs::write(dir.join("main.ldx"), main).expect("write source");
     if let Some(module) = module {
         std::fs::write(dir.join("ops.ldx"), module).expect("write module");
@@ -117,7 +136,6 @@ fn rejects(
                 root.push(found);
             }
         }
-        let _ = std::fs::remove_dir_all(&dir);
     }
     let ms = root.pop().expect("ms");
     let en = root.pop().expect("en");
@@ -134,7 +152,6 @@ fn runs(name: &str, decls: &str, body: &str, expected: &str) {
         let (ok, text) = compile(&dir, &["compile", "main.ldx"]);
         assert!(ok, "{id}\n{main}\n{module:?}\n{text}");
         let run = Command::new(dir.join("main")).output().expect("run");
-        let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(run.status.code(), Some(0), "{id}");
         assert_eq!(String::from_utf8_lossy(&run.stdout), expected, "{id}");
     }
@@ -217,7 +234,6 @@ let g: FN(I64) -> I64 = ops.twice;\nprint g(4);\nprint go(ops.twice);\n";
         let (ok, text) = compile(&dir, &["compile", "main.ldx"]);
         assert!(ok, "{main}\n{text}");
         let run = Command::new(dir.join("main")).output().expect("run");
-        let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(String::from_utf8_lossy(&run.stdout), "8\n42\n");
     }
 }
@@ -298,7 +314,6 @@ fn an_extern_function_is_not_a_value() {
     for (lang, main) in [("en", source.clone()), ("ms", malay(&source))] {
         let dir = project(&format!("extern_{lang}"), &main, None);
         let (ok, text) = compile(&dir, &["--lang", lang, "check", "main.ldx"]);
-        let _ = std::fs::remove_dir_all(&dir);
         assert!(!ok, "{lang}: accepted\n{main}");
         let codes: Vec<String> = diagnostics(&text).into_iter().map(|d| d.0).collect();
         assert_eq!(codes, ["LDX-0208"], "{lang}: {text}");
@@ -385,7 +400,6 @@ fn an_extern_signature_with_a_function_reference_and_an_uninferable_generic_stay
     for (lang, main) in [("en", source.to_string()), ("ms", malay(source))] {
         let dir = project(&format!("extern_signature_{lang}"), &main, None);
         let (ok, text) = compile(&dir, &["--lang", lang, "check", "main.ldx"]);
-        let _ = std::fs::remove_dir_all(&dir);
         assert!(!ok, "{lang}: accepted");
         let codes: Vec<String> = diagnostics(&text).into_iter().map(|d| d.0).collect();
         assert_eq!(codes, ["LDX-0063"], "{lang}: {text}");
