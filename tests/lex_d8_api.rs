@@ -742,6 +742,7 @@ fn frozen_variants_still_exist() {
                 "HardwareDecl",
                 "Expr",
                 "Return",
+                "Match",
             ],
         ),
         (

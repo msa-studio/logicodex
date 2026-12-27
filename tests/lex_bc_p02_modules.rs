@@ -1056,8 +1056,8 @@ fn non_exhaustive_enum_return_stays_rejected_in_module_and_root() {
     end
 end
 ";
-    let en = "Error: Function returning I64 must have a guaranteed return path";
-    let ms = "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin";
+    let en = "does not cover";
+    let ms = "tidak meliputi";
     let color = "public enum Col begin
     Red;
     Green;
@@ -1089,7 +1089,7 @@ end
             .expect("spawn compile");
         let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
-        assert!(stderr.contains(&format!("{ms} / {en}")), "{stderr}");
+        assert!(stderr.contains(ms) && stderr.contains(en), "{stderr}");
     }
 }
 

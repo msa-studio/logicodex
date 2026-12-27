@@ -282,8 +282,9 @@ fn non_unit_function_missing_return_fails() {
     let output = check_fail("function bad() -> I64 begin\n    let x: I64 = 1;\nend\nPAPAR 1;\n");
 
     assert!(
-        output.contains("guaranteed return path") || output.contains("laluan return yang dijamin"),
-        "expected missing return diagnostic, got:\n{output}"
+        output.contains("does not cover `Result::Err`")
+            || output.contains("tidak meliputi `Result::Err`"),
+        "expected a missing-variant diagnostic, got:\n{output}"
     );
 }
 

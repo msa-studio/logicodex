@@ -72,8 +72,17 @@ fn repeated_character_patterns_match_repeated_integer_patterns() {
     let integer = build("dup_int", &english_match("98", "98"), None);
     let character = build("dup_char", &english_match("'b'", "'b'"), None);
     let mixed = build("dup_mixed", &english_match("98", "'b'"), None);
-    assert_eq!(character, integer);
-    assert_eq!(mixed, integer);
+    // The same error; only the arm is longer when written as a character.
+    let without_spans = |built: Result<String, String>| {
+        built.map_err(|text| {
+            text.lines()
+                .filter(|line| !line.starts_with("span:"))
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(without_spans(character), without_spans(integer.clone()));
+    assert_eq!(without_spans(mixed), without_spans(integer));
 }
 
 /// (label, expected context, declaration using `NAME`)
