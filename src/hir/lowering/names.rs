@@ -849,9 +849,7 @@ impl Resolver<'_> {
                 bindings,
             } => {
                 if let Some(generated) = self.qualified(module, enum_name) {
-                    // A variant that exists is renamed; its values are judged by `semantic_gate`.
-                    let known = self.declared_arity(module, enum_name, variant).is_some();
-                    if known || self.variant(module, enum_name, variant, bindings.len()) {
+                    if self.variant(module, enum_name, variant, bindings.len()) {
                         *pattern = MatchPattern::Variant {
                             enum_name: generated,
                             variant: std::mem::take(variant),
