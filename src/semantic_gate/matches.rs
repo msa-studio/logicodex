@@ -40,30 +40,29 @@ impl SemanticContext {
         &mut self,
         module: &HirModule,
     ) -> Result<Option<HirModule>, Vec<Diagnostic>> {
-        let first = self.diagnostics.len();
         let mut found = false;
+        let mut rejected = HashSet::new();
         for item in &module.items {
             if let HirItem::Function(function) = &item.node {
-                found |= self.check_match_block(&function.body);
+                found |= self.check_match_block(&function.body, &mut rejected);
             }
         }
         if !found {
             return Ok(None);
         }
-        if self.diagnostics.len() > first {
-            return Err(self.diagnostics.clone());
-        }
+        // A rejected `match` is still replaced by branches, so the checks that
+        // are independent of it (ranges, ownership) report their own errors.
         let mut desugared = module.clone();
         for item in &mut desugared.items {
             if let HirItem::Function(function) = &mut item.node {
-                self.desugar_block(&mut function.body);
+                self.desugar_block(&mut function.body, &rejected);
             }
         }
         Ok(Some(desugared))
     }
 
     /// Whether the block holds a `match`, at any depth.
-    fn check_match_block(&mut self, block: &HirBlock) -> bool {
+    fn check_match_block(&mut self, block: &HirBlock, rejected: &mut HashSet<Span>) -> bool {
         let mut found = false;
         for stmt in &block.statements {
             match &stmt.node {
@@ -75,9 +74,9 @@ impl SemanticContext {
                     ..
                 } => {
                     found = true;
-                    self.check_match(value, *value_span, scrutinee, arms);
+                    self.check_match(value, *value_span, scrutinee, arms, rejected);
                     for arm in arms {
-                        self.check_match_block(&arm.body);
+                        self.check_match_block(&arm.body, rejected);
                     }
                 }
                 HirStmt::If {
@@ -85,15 +84,15 @@ impl SemanticContext {
                     else_branch,
                     ..
                 } => {
-                    found |= self.check_match_block(then_branch);
+                    found |= self.check_match_block(then_branch, rejected);
                     if let Some(else_branch) = else_branch {
-                        found |= self.check_match_block(else_branch);
+                        found |= self.check_match_block(else_branch, rejected);
                     }
                 }
                 HirStmt::While { body, .. }
                 | HirStmt::Loop { body }
                 | HirStmt::UnsafeBlock(body)
-                | HirStmt::HardwareZone(body) => found |= self.check_match_block(body),
+                | HirStmt::HardwareZone(body) => found |= self.check_match_block(body, rejected),
                 _ => {}
             }
         }
@@ -154,6 +153,7 @@ impl SemanticContext {
         value_span: Span,
         scrutinee: &HirMatchScrutinee,
         arms: &[HirMatchArm],
+        rejected: &mut HashSet<Span>,
     ) {
         let shape = self.shape_of(value, scrutinee);
         let value_type = match &shape {
@@ -165,7 +165,15 @@ impl SemanticContext {
         let mut wildcard = false;
         let mut seen: HashSet<Key> = HashSet::new();
         let mut judged_variant_arm = false;
+        let mut previous: Option<(Span, usize)> = None;
         for arm in arms {
+            // An arm that drew an error is not a branch to check further.
+            if let Some((span, errors)) = previous.take() {
+                if self.diagnostics.len() > errors {
+                    rejected.insert(span);
+                }
+            }
+            previous = Some((arm.span, self.diagnostics.len()));
             if wildcard {
                 self.push_error(
                     DiagnosticCode::UnreachableMatchArm,
@@ -197,6 +205,11 @@ impl SemanticContext {
                         Shape::Unknown => continue,
                         Shape::Enum { name, variants } => {
                             if !enum_name.is_empty() && enum_name != name {
+                                // `Some`, `None`, `Ok` and `Err` are patterns of a type, not of an enum.
+                                if matches!(enum_name.as_str(), "Option" | "Result") {
+                                    self.arm_type(arm.span, &value_type);
+                                    continue;
+                                }
                                 self.push_error(
                                     DiagnosticCode::EnumTypeMismatch,
                                     arm.span,
@@ -206,6 +219,18 @@ impl SemanticContext {
                                         ("variant", variant.clone()),
                                         ("expected", name.clone()),
                                         ("context", "match".to_string()),
+                                    ],
+                                );
+                                continue;
+                            }
+                            if !variants.contains(variant) {
+                                self.push_error(
+                                    DiagnosticCode::UnknownEnumVariant,
+                                    arm.span,
+                                    "hir.generic_unknown_variant",
+                                    &[
+                                        ("enum_name", enum_name.clone()),
+                                        ("variant", variant.clone()),
                                     ],
                                 );
                                 continue;
@@ -236,6 +261,11 @@ impl SemanticContext {
                         _ => self.arm_type(arm.span, &value_type),
                     }
                 }
+            }
+        }
+        if let Some((span, errors)) = previous {
+            if self.diagnostics.len() > errors {
+                rejected.insert(span);
             }
         }
         if wildcard {
@@ -284,12 +314,12 @@ impl SemanticContext {
     }
 
     /// Replaces each checked `match` of the block, inner ones first.
-    fn desugar_block(&self, block: &mut HirBlock) {
+    fn desugar_block(&self, block: &mut HirBlock, rejected: &HashSet<Span>) {
         for stmt in &mut block.statements {
             match &mut stmt.node {
                 HirStmt::Match { arms, .. } => {
                     for arm in arms {
-                        self.desugar_block(&mut arm.body);
+                        self.desugar_block(&mut arm.body, rejected);
                     }
                 }
                 HirStmt::If {
@@ -297,28 +327,28 @@ impl SemanticContext {
                     else_branch,
                     ..
                 } => {
-                    self.desugar_block(then_branch);
+                    self.desugar_block(then_branch, rejected);
                     if let Some(else_branch) = else_branch {
-                        self.desugar_block(else_branch);
+                        self.desugar_block(else_branch, rejected);
                     }
                 }
                 HirStmt::While { body, .. }
                 | HirStmt::Loop { body }
                 | HirStmt::UnsafeBlock(body)
-                | HirStmt::HardwareZone(body) => self.desugar_block(body),
+                | HirStmt::HardwareZone(body) => self.desugar_block(body, rejected),
                 _ => {}
             }
             if matches!(stmt.node, HirStmt::Match { .. }) {
                 let span = stmt.span;
                 let node = std::mem::replace(&mut stmt.node, HirStmt::Break { target_depth: 0 });
-                stmt.node = self.branches(node, span);
+                stmt.node = self.branches(node, span, rejected);
             }
         }
     }
 
     /// The `if` chain of a checked `match`: its hidden locals, the value if
     /// nothing tests it, and one `if` for each arm.
-    fn branches(&self, node: HirStmt, span: Span) -> HirStmt {
+    fn branches(&self, node: HirStmt, span: Span, rejected: &HashSet<Span>) -> HirStmt {
         let HirStmt::Match {
             holds,
             value,
@@ -338,6 +368,17 @@ impl SemanticContext {
         for arm in arms {
             match arm.test {
                 None => otherwise = otherwise.or(Some(arm.body)),
+                // Rejected: the test is not judged again, its body still is.
+                Some(test) if rejected.contains(&arm.span) => {
+                    let always = HirExpr {
+                        kind: HirExprKind::Literal(LiteralAst::Boolean(true)),
+                        ty: crate::types::TypeRef {
+                            id: self.types.primitive(PrimitiveType::Bool),
+                        },
+                        span: test.span,
+                    };
+                    conditional.push((arm.span, always, arm.body));
+                }
                 Some(test) => conditional.push((arm.span, test, arm.body)),
             }
         }

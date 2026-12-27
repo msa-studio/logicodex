@@ -161,6 +161,17 @@ impl SemanticContext {
         self.check_text_array_backstop();
         self.resolve_declaration_value_names(module);
 
+        // A rejected `match` is read again by each of its tests.
+        if desugared.is_some() {
+            let mut seen: Vec<Diagnostic> = Vec::new();
+            self.diagnostics.retain(|d| {
+                let new = !seen.contains(d);
+                if new {
+                    seen.push(d.clone());
+                }
+                new
+            });
+        }
         if self.diagnostics.is_empty() {
             Ok(folded.or(desugared))
         } else {

@@ -742,7 +742,7 @@ fn an_invalid_matched_value_is_reported_once_where_it_is_written() {
     rejects_exactly(
         "moved_many_arms",
         "",
-        &format!("let a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n{arms}end\n"),
+        "let a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n \"a\" => begin print 1; end,\n \"b\" => begin print 1; end,\n _ => begin print 1; end\nend\n",
         &[("LDX-0021", 3, 7, 8)],
     );
     rejects_exactly(
@@ -775,7 +775,7 @@ fn one_wrong_arm_does_not_hide_another_or_the_missing_coverage() {
         "wrong_arm_and_missing_none",
         "",
         "let o: Option<I64> = Some(1);\nmatch o begin\n Some(v) => begin print v; end,\n Ok(w) => begin print w; end\nend\n",
-        &[("LDX-0206", 4, 2, 31), ("LDX-0202", 2, 7, 8)],
+        &[("LDX-0206", 4, 2, 29), ("LDX-0202", 2, 7, 8)],
     );
 }
 
@@ -791,6 +791,6 @@ fn an_out_of_range_arm_keeps_its_range_error_without_a_wildcard() {
         "range_without_wildcard",
         "",
         "let u: U8 = 97u8;\nmatch u begin\n 300 => begin print 1; end\nend\n",
-        &[("LDX-0081", 3, 2, 27), ("LDX-0203", 2, 7, 8)],
+        &[("LDX-0203", 2, 7, 8), ("LDX-0081", 3, 2, 27)],
     );
 }

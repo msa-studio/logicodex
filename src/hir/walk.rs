@@ -224,7 +224,6 @@ impl Monomorphizer {
                     MatchPattern::Err { binding } => ("Result", "Err", Some(binding.clone())),
                     _ => continue,
                 };
-                self.built_in_arms.insert(arm.span);
                 arm.pattern = MatchPattern::Variant {
                     enum_name: enum_name.to_string(),
                     variant: variant.to_string(),
@@ -245,25 +244,9 @@ impl Monomorphizer {
                 }
             }
             // Built-in patterns exist only on instances: nothing converts to one.
-            if let Some(ty) = scrutinee {
-                // An arm after `_` is left for `semantic_gate` to reject.
-                let live = arms
-                    .iter()
-                    .position(|arm| matches!(arm.pattern, MatchPattern::Wildcard))
-                    .map_or(arms.len(), |at| at + 1);
-                defer_builtin_arms(&mut arms[live..], false);
-                for arm in arms[..live].iter() {
-                    if matches!(
-                        arm.pattern,
-                        MatchPattern::Some { .. }
-                            | MatchPattern::None
-                            | MatchPattern::Ok { .. }
-                            | MatchPattern::Err { .. }
-                    ) {
-                        self.span = arm.span;
-                        self.arm_type(&ty);
-                    }
-                }
+            // Every arm stays, as written, for `semantic_gate` to judge.
+            if scrutinee.is_some() {
+                self.keep_arms(arms);
             } else if self.diagnostics.is_empty() {
                 self.span = match_span;
                 let parameter = if generic == "Option" { "T" } else { "T, E" };
@@ -294,35 +277,19 @@ impl Monomorphizer {
         };
         let instance = match &scrutinee {
             Some(ast::Type::Named(name)) if self.enum_instances.contains_key(name) => name.clone(),
-            Some(ty) => {
-                // Not an instance: every arm of an enum with values is wrong.
-                let expected_enum = match ty {
-                    ast::Type::Named(name) if self.plain_enums.contains_key(name) => {
-                        Some(name.clone())
-                    }
-                    _ => None,
-                };
-                for arm in arms.iter() {
-                    let MatchPattern::Variant {
-                        enum_name, variant, ..
-                    } = &arm.pattern
-                    else {
-                        continue;
-                    };
-                    self.span = arm.span;
-                    match &expected_enum {
-                        Some(expected) => self.arm_of_another_enum(enum_name, variant, expected),
-                        None => self.arm_type(ty),
-                    }
-                }
+            Some(_) => {
+                // Not an instance: `semantic_gate` judges every arm.
+                self.keep_arms(arms);
                 return None;
             }
             None => {
-                self.error(
-                    DiagnosticCode::GenericTypeNotInferred,
-                    "hir.generic_type_not_inferred",
-                    &[("generic", enum_name), ("parameter", "match".to_string())],
-                );
+                if self.diagnostics.is_empty() {
+                    self.error(
+                        DiagnosticCode::GenericTypeNotInferred,
+                        "hir.generic_type_not_inferred",
+                        &[("generic", enum_name), ("parameter", "match".to_string())],
+                    );
+                }
                 return None;
             }
         };
@@ -338,22 +305,8 @@ impl Monomorphizer {
 
         // The arms stay arms: `semantic_gate` checks them, then branches are made.
         let mut kept: Vec<ast::MatchArm> = Vec::new();
-        let mut after_wildcard = false;
         for arm in std::mem::take(arms) {
             let mut body = arm.body;
-            // An arm after `_` can never run: `semantic_gate` says so, nothing here.
-            if after_wildcard {
-                let pattern = match arm.pattern {
-                    pattern @ (MatchPattern::Variant { .. } | MatchPattern::Literal(_)) => pattern,
-                    _ => MatchPattern::Wildcard,
-                };
-                kept.push(ast::MatchArm {
-                    pattern,
-                    body: Vec::new(),
-                    span: arm.span,
-                });
-                continue;
-            }
             match arm.pattern {
                 MatchPattern::Variant {
                     enum_name,
@@ -361,11 +314,16 @@ impl Monomorphizer {
                     bindings,
                 } if enum_name == info.generic => {
                     let Some(index) = variants.iter().position(|v| v.name == variant) else {
-                        self.error(
-                            DiagnosticCode::UnknownEnumVariant,
-                            "hir.generic_unknown_variant",
-                            &[("enum_name", enum_name), ("variant", variant)],
-                        );
+                        // Not a variant of this enum: `semantic_gate` says so.
+                        kept.push(self.keep_arm(ast::MatchArm {
+                            pattern: MatchPattern::Variant {
+                                enum_name,
+                                variant,
+                                bindings,
+                            },
+                            body,
+                            span: arm.span,
+                        }));
                         continue;
                     };
                     self.scopes.push(HashMap::new());
@@ -409,7 +367,6 @@ impl Monomorphizer {
                     });
                 }
                 MatchPattern::Wildcard => {
-                    after_wildcard = true;
                     self.walk_block(&mut body);
                     kept.push(ast::MatchArm {
                         pattern: MatchPattern::Wildcard,
@@ -417,16 +374,12 @@ impl Monomorphizer {
                         span: arm.span,
                     });
                 }
-                MatchPattern::Variant {
-                    enum_name, variant, ..
-                } => {
-                    self.span = arm.span;
-                    if self.built_in_arms.contains(&arm.span) {
-                        self.arm_type(&ast::Type::Named(instance.clone()));
-                    } else {
-                        self.arm_of_another_enum(&enum_name, &variant, &info.generic);
-                    }
-                }
+                // Another enum's arm: `semantic_gate` judges whether it fits.
+                pattern @ MatchPattern::Variant { .. } => kept.push(self.keep_arm(ast::MatchArm {
+                    pattern,
+                    body,
+                    span: arm.span,
+                })),
                 // Not a variant: `semantic_gate` judges whether it fits.
                 MatchPattern::Literal(literal) => {
                     self.walk_block(&mut body);
@@ -480,27 +433,51 @@ impl Monomorphizer {
         }
     }
 
-    /// An arm that does not fit the type of the matched value (`self.span` is the arm).
-    fn arm_type(&mut self, ty: &ast::Type) {
-        self.error(
-            DiagnosticCode::TypeMismatch,
-            "semantic_gate.match_arm_type",
-            &[("type", ty.to_string())],
-        );
+    /// Every arm of a match whose value is not an instance of the enum it names.
+    fn keep_arms(&mut self, arms: &mut Vec<ast::MatchArm>) {
+        let owned = std::mem::take(arms);
+        *arms = owned.into_iter().map(|arm| self.keep_arm(arm)).collect();
     }
 
-    /// An arm of one enum on a value of another (`self.span` is the arm).
-    fn arm_of_another_enum(&mut self, enum_name: &str, variant: &str, expected: &str) {
-        self.error(
-            DiagnosticCode::EnumTypeMismatch,
-            "hir.enum_variant_mismatch",
-            &[
-                ("enum_name", enum_name.to_string()),
-                ("variant", variant.to_string()),
-                ("expected", expected.to_string()),
-                ("context", "match".to_string()),
-            ],
-        );
+    /// An arm kept whole for `semantic_gate`. A built-in pattern becomes the
+    /// variant it names; a binding of an arm that may not fit gets a stand-in
+    /// `I64`, so its body is still checked. Nothing here judges the arm.
+    fn keep_arm(&mut self, mut arm: ast::MatchArm) -> ast::MatchArm {
+        use ast::MatchPattern;
+        let (enum_name, variant, bindings) = match &arm.pattern {
+            MatchPattern::Some { binding } => ("Option", "Some", vec![binding.clone()]),
+            MatchPattern::None => ("Option", "None", Vec::new()),
+            MatchPattern::Ok { binding } => ("Result", "Ok", vec![binding.clone()]),
+            MatchPattern::Err { binding } => ("Result", "Err", vec![binding.clone()]),
+            MatchPattern::Variant {
+                enum_name,
+                variant,
+                bindings,
+            } => (enum_name.as_str(), variant.as_str(), bindings.clone()),
+            _ => {
+                self.walk_block(&mut arm.body);
+                return arm;
+            }
+        };
+        arm.pattern = MatchPattern::Variant {
+            enum_name: enum_name.to_string(),
+            variant: variant.to_string(),
+            bindings: bindings.clone(),
+        };
+        for name in bindings.into_iter().rev() {
+            arm.body.insert(
+                0,
+                ast::Stmt::Let {
+                    name,
+                    declared_type: Some(ast::Type::I64),
+                    value: ast::Expr::Integer(0),
+                    span: Span::unknown(),
+                    initializer_span: Span::unknown(),
+                },
+            );
+        }
+        self.walk_block(&mut arm.body);
+        arm
     }
 
     // ----- expressions ---------------------------------------------------
@@ -923,7 +900,6 @@ impl Monomorphizer {
             span: Span::unknown(),
             temp_counter: 0,
             match_scrutinees: HashMap::new(),
-            built_in_arms: std::collections::HashSet::new(),
             imported: false,
             limit_reported: false,
             diagnostics: Vec::new(),

@@ -324,21 +324,11 @@ impl<'a> LoweringContext<'a> {
                 hold_stmts.push(lowered);
             }
         }
-        // When an arm tests the value, each test below reads it again and
-        // reports its errors; otherwise this is the only place it is checked.
-        let tested = arms
-            .iter()
-            .any(|arm| !matches!(arm.pattern, MatchPatternAst::Wildcard));
+        // The value is reported once, where it is written. Each test below
+        // reads it again, so a test reports only what is its own.
         let reported = self.diagnostics.len();
         let value_hir = self.lower_expr(value.clone(), value_span);
-        if tested {
-            self.diagnostics.truncate(reported);
-        }
-        let eq = |left: ExprAst, right: ExprAst| ExprAst::Binary {
-            left: Box::new(left),
-            op: BinaryOpAst::Eq,
-            right: Box::new(right),
-        };
+        let value_rejected = self.diagnostics.len() > reported;
         let mut lowered_arms = Vec::new();
         let mut after_wildcard = false;
         for arm in arms {
@@ -361,7 +351,17 @@ impl<'a> LoweringContext<'a> {
                     None,
                 ),
                 MatchPatternAst::Literal(literal) => {
-                    let test = self.lower_expr(eq(value.clone(), literal.clone()), arm.span);
+                    let before = self.diagnostics.len();
+                    let test = self.lower_comparison(
+                        value.clone(),
+                        value_span,
+                        BinaryOpAst::Eq,
+                        literal.clone(),
+                        arm.span,
+                    );
+                    if value_rejected {
+                        self.diagnostics.truncate(before);
+                    }
                     let reported = self.diagnostics.len();
                     let literal = self.lower_expr(literal, arm.span);
                     self.diagnostics.truncate(reported);
@@ -374,14 +374,14 @@ impl<'a> LoweringContext<'a> {
                 } => {
                     // An enum with values is compared by its tag; any other by its value.
                     let compared = match self.tagged_variant_index(&value_hir, &variant) {
-                        Some(index) => eq(
+                        Some(index) => (
                             ExprAst::Field {
                                 base: Box::new(value.clone()),
                                 field: "tag".to_string(),
                             },
                             ExprAst::Literal(LiteralAst::Integer(index as i64)),
                         ),
-                        None => eq(
+                        None => (
                             value.clone(),
                             ExprAst::EnumVariant {
                                 enum_name: enum_name.clone(),
@@ -389,14 +389,32 @@ impl<'a> LoweringContext<'a> {
                             },
                         ),
                     };
-                    let test = self.lower_expr(compared, arm.span);
+                    // An arm of another enum has nothing to compare: the gate rejects it.
+                    let test = if self
+                        .variant_cannot_match(&value_hir, &scrutinee, &enum_name, &variant)
+                    {
+                        None
+                    } else {
+                        let before = self.diagnostics.len();
+                        let test = self.lower_comparison(
+                            compared.0,
+                            value_span,
+                            BinaryOpAst::Eq,
+                            compared.1,
+                            arm.span,
+                        );
+                        if value_rejected {
+                            self.diagnostics.truncate(before);
+                        }
+                        Some(test)
+                    };
                     (
                         HirMatchPattern::Variant {
                             enum_name,
                             variant,
                             bindings,
                         },
-                        Some(test),
+                        test,
                     )
                 }
             };
@@ -415,6 +433,33 @@ impl<'a> LoweringContext<'a> {
             scrutinee,
             runs_value,
             arms: lowered_arms,
+        }
+    }
+
+    /// Whether no test can be built for an arm written as `enum_name::variant`:
+    /// the value is another enum, or not an enum. Only the shape of the value
+    /// is read; `semantic_gate` decides what the arm means.
+    fn variant_cannot_match(
+        &self,
+        value: &HirExpr,
+        scrutinee: &HirMatchScrutinee,
+        enum_name: &str,
+        variant: &str,
+    ) -> bool {
+        if let crate::types::TypeKind::Struct(id) = self.types.resolve(value.ty.id) {
+            let tagged = self
+                .types
+                .get_struct_layout(*id)
+                .and_then(|layout| self.types.tagged_variants(&layout.name));
+            if let Some((generic, variants)) = tagged {
+                return (!enum_name.is_empty() && enum_name != generic)
+                    || !variants.iter().any(|v| v == variant);
+            }
+        }
+        match scrutinee {
+            HirMatchScrutinee::PlainEnum(name) => !enum_name.is_empty() && enum_name != name,
+            HirMatchScrutinee::Other => true,
+            HirMatchScrutinee::Unknown | HirMatchScrutinee::Rejected => false,
         }
     }
 
