@@ -217,9 +217,6 @@ impl SemanticContext {
             let mut held = self.check_statement(hold, signatures);
             flow.absorb_exits(&mut held);
         }
-        let mut value_unread = arms
-            .iter()
-            .all(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard));
         let mut otherwise: Option<&HirMatchArm> = None;
         let mut tested: Vec<&HirMatchArm> = Vec::new();
         // Arms that can never run: after `_`, or `_`-less with no test (an arm
@@ -237,8 +234,9 @@ impl SemanticContext {
         // was the only test, the value is still evaluated and checked.
         if otherwise.is_none() && judged.judged_enum {
             otherwise = tested.pop();
-            value_unread |= tested.is_empty();
         }
+        // No test that can run reads the value (a rejected arm runs no test).
+        let value_unread = tested.is_empty();
         if value_unread {
             self.check_expression(value, signatures);
         }
@@ -264,9 +262,9 @@ impl SemanticContext {
             None => live.push(before.clone()),
         }
         for arm in dead {
-            let mut arm_flow = self.check_arm_body(arm, &judged.rejected, signatures);
+            // Its loop exits are never taken: they carry no state outward.
+            self.check_arm_body(arm, &judged.rejected, signatures);
             self.affine_states = before.clone();
-            flow.absorb_exits(&mut arm_flow);
         }
         let live_refs: Vec<&AffineStates> = live.iter().collect();
         self.affine_states = Self::join_reachable(&before, &live_refs);

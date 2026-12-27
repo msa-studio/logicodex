@@ -1645,3 +1645,71 @@ fn a_wrong_payload_arm_needs_no_return() {
         &[("LDX-0014", 7, 3, 32)],
     );
 }
+
+// ---- repair 11: a rejected arm leaks no ownership flow and hides no matched-value check ----
+
+fn rejected_loop_exit(exit: &str) -> String {
+    format!(
+        "{P}function f() -> I64 begin\nlet a: STR[8] = \"hello\";\nlet x: P = P::A;\nloop begin\n match x begin\n  1 => begin let b = a; {exit} end,\n  _ => begin break; end\n end\nend\nmatch a begin\n _ => begin print 3; end\nend\nreturn 0;\nend\n"
+    )
+}
+
+#[test]
+fn a_rejected_arm_break_moves_nothing_into_the_loop() {
+    rejects_in_decls(
+        "rejected_break",
+        &rejected_loop_exit("break;"),
+        "print f();\n",
+        &[("LDX-0206", 10, 3, 35)],
+    );
+}
+
+#[test]
+fn a_rejected_arm_continue_moves_nothing_into_the_loop() {
+    rejects_in_decls(
+        "rejected_continue",
+        &rejected_loop_exit("continue;"),
+        "print f();\n",
+        &[("LDX-0206", 10, 3, 38)],
+    );
+}
+
+#[test]
+fn a_rejected_arm_after_a_wildcard_leaks_no_loop_exit() {
+    let decls = format!(
+        "{P}function f() -> I64 begin\nlet a: STR[8] = \"hello\";\nloop begin\n match 1 begin\n  _ => begin break; end,\n  P::A => begin let b = a; break; end\n end\nend\nmatch a begin\n _ => begin print 3; end\nend\nreturn 0;\nend\n"
+    );
+    let found = rejects_in_decls(
+        "dead_after_wildcard",
+        &decls,
+        "print f();\n",
+        &[("LDX-0204", 10, 3, 38)],
+    );
+    assert!(!found.is_empty());
+}
+
+#[test]
+fn a_rejected_comparison_arm_does_not_hide_a_moved_matched_value() {
+    let decls = format!(
+        "{P}function f() -> I64 begin\nlet a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n 1 => begin print 1; end,\n _ => begin print 3; end\nend\nreturn 0;\nend\n"
+    );
+    rejects_in_decls(
+        "moved_value_wrong_literal",
+        &decls,
+        "print f();\n",
+        &[("LDX-0206", 9, 2, 25), ("LDX-0021", 8, 7, 8)],
+    );
+}
+
+#[test]
+fn a_wrong_enum_arm_does_not_hide_a_moved_matched_value() {
+    let decls = format!(
+        "{P}function f() -> I64 begin\nlet a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n P::A => begin print 1; end,\n _ => begin print 3; end\nend\nreturn 0;\nend\n"
+    );
+    rejects_in_decls(
+        "moved_value_wrong_enum",
+        &decls,
+        "print f();\n",
+        &[("LDX-0206", 9, 2, 28), ("LDX-0021", 8, 7, 8)],
+    );
+}
