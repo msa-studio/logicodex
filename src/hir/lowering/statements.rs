@@ -324,11 +324,14 @@ impl<'a> LoweringContext<'a> {
                 hold_stmts.push(lowered);
             }
         }
-        // The value is a statement of its own only when no arm tests it; each
-        // test below reads it again and reports its errors.
+        // When an arm tests the value, each test below reads it again and
+        // reports its errors; otherwise this is the only place it is checked.
+        let tested = arms
+            .iter()
+            .any(|arm| !matches!(arm.pattern, MatchPatternAst::Wildcard));
         let reported = self.diagnostics.len();
         let value_hir = self.lower_expr(value.clone(), value_span);
-        if !runs_value {
+        if tested {
             self.diagnostics.truncate(reported);
         }
         let eq = |left: ExprAst, right: ExprAst| ExprAst::Binary {
@@ -337,9 +340,26 @@ impl<'a> LoweringContext<'a> {
             right: Box::new(right),
         };
         let mut lowered_arms = Vec::new();
+        let mut after_wildcard = false;
         for arm in arms {
             let (pattern, test) = match arm.pattern {
-                MatchPatternAst::Wildcard => (HirMatchPattern::Wildcard, None),
+                MatchPatternAst::Wildcard => {
+                    after_wildcard = true;
+                    (HirMatchPattern::Wildcard, None)
+                }
+                // Never run, and rejected by the gate: it needs no test.
+                MatchPatternAst::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                } if after_wildcard => (
+                    HirMatchPattern::Variant {
+                        enum_name,
+                        variant,
+                        bindings,
+                    },
+                    None,
+                ),
                 MatchPatternAst::Literal(literal) => {
                     let test = self.lower_expr(eq(value.clone(), literal.clone()), arm.span);
                     let reported = self.diagnostics.len();

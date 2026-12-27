@@ -323,7 +323,6 @@ impl SemanticContext {
             holds,
             value,
             scrutinee,
-            runs_value,
             arms,
             ..
         } = node
@@ -342,9 +341,12 @@ impl SemanticContext {
                 Some(test) => conditional.push((arm.span, test, arm.body)),
             }
         }
-        // Every variant is covered, so the last arm needs no test.
+        // Every variant is covered, so the last arm needs no test. When that
+        // was the only test, the value is still evaluated and checked.
+        let mut value_unread = !tested;
         if otherwise.is_none() && judged_enum {
             otherwise = conditional.pop().map(|(_, _, body)| body);
+            value_unread |= conditional.is_empty();
         }
         let origin = if otherwise.is_some() {
             HirControlOrigin::LoweredExhaustiveMatch
@@ -366,7 +368,7 @@ impl SemanticContext {
             });
         }
         let mut statements = holds;
-        if !tested && runs_value {
+        if value_unread {
             statements.push(Spanned {
                 node: HirStmt::Expr(value),
                 span,

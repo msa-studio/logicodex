@@ -530,3 +530,122 @@ let k: Color = Color::Green;\nmatch k begin\n Color::Red => begin print 1; end,\
         "900\n3\n7\n4\n8\n9\n5\n",
     );
 }
+
+// ---- review repairs: every matched value and arm is checked ---------------
+
+const WILD: &str = " _ => begin print 1; end\n";
+
+#[test]
+fn a_single_variant_match_still_checks_its_matched_value() {
+    let one = "enum E begin\n A;\nend\n";
+    rejects(
+        "single_variant_const_index",
+        one,
+        "let a: [E; 1] = [E::A];\nmatch a[3] begin\n E::A => begin print 1; end\nend\n",
+        &["LDX-0023"],
+    );
+    // The same access beside a wildcard arm.
+    rejects(
+        "wildcard_const_index",
+        one,
+        "let a: [E; 1] = [E::A];\nmatch a[3] begin\n E::A => begin print 1; end,\n _ => begin print 2; end\nend\n",
+        &["LDX-0023"],
+    );
+}
+
+#[test]
+fn a_wildcard_only_match_still_checks_its_matched_value() {
+    rejects(
+        "moved_aggregate",
+        "",
+        &format!("let a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n{WILD}end\n"),
+        &["LDX-0021"],
+    );
+    rejects(
+        "field_of_scalar",
+        "",
+        &format!("let x: I64 = 1;\nmatch x.zz begin\n{WILD}end\n"),
+        &["LDX-0066"],
+    );
+    rejects(
+        "index_out_of_range",
+        "",
+        &format!("let a: [I64; 2] = [1, 2];\nmatch a[5] begin\n{WILD}end\n"),
+        &["LDX-0023"],
+    );
+    rejects(
+        "unknown_function",
+        "",
+        &format!("match nope() begin\n{WILD}end\n"),
+        &["LDX-0123"],
+    );
+    // The control: the same moved value is rejected by `print`.
+    rejects(
+        "moved_aggregate_print",
+        "",
+        "let a: STR[8] = \"hello\";\nlet b = a;\nprint a;\n",
+        &["LDX-0021"],
+    );
+}
+
+#[test]
+fn a_moved_or_invalid_value_is_rejected_with_arms_too() {
+    rejects(
+        "moved_with_arms",
+        "",
+        "let a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n \"hello\" => begin print 1; end,\n _ => begin print 2; end\nend\n",
+        &["LDX-0021"],
+    );
+}
+
+#[test]
+fn an_arm_after_a_wildcard_has_no_error_of_its_own_kind() {
+    let never = "Error: This arm comes after `_`, so it can never run";
+    expect(
+        "built_in_after_wildcard",
+        "",
+        "let x: I64 = 1;\nmatch x begin\n _ => begin print 1; end,\n None => begin print 2; end\nend\n",
+        &[("LDX-0204", 4, 2, never)],
+    );
+    expect(
+        "some_after_wildcard_on_int",
+        "",
+        "let x: I64 = 1;\nmatch x begin\n _ => begin print 1; end,\n Some(v) => begin print v; end\nend\n",
+        &[("LDX-0204", 4, 2, never)],
+    );
+    expect(
+        "variant_after_wildcard_on_option",
+        "",
+        "let x: Option<I64> = Some(1);\nmatch x begin\n _ => begin print 1; end,\n Some(v) => begin print v; end\nend\n",
+        &[("LDX-0204", 4, 2, never)],
+    );
+    expect(
+        "other_enum_after_wildcard_on_option",
+        "enum Q<T> begin\n A(T);\nend\n",
+        "let x: Option<I64> = Some(1);\nmatch x begin\n _ => begin print 1; end,\n Q::A(v) => begin print v; end\nend\n",
+        &[("LDX-0204", 4, 2, never)],
+    );
+}
+
+#[test]
+fn a_literal_arm_on_a_generic_enum_does_not_fit_it() {
+    let fits = |ty: &str| format!("Error: This arm does not fit a value of type {ty}");
+    expect(
+        "literal_between_option_arms",
+        "",
+        "let x: Option<I64> = Some(1);\nmatch x begin\n Some(v) => begin print v; end,\n 1 => begin print 1; end,\n _ => begin print 2; end\nend\n",
+        &[("LDX-0206", 4, 2, &fits("Option<I64>"))],
+    );
+    expect(
+        "literal_between_result_arms",
+        "",
+        "let x: Result<I64, I64> = Ok(1);\nmatch x begin\n Ok(v) => begin print v; end,\n 1 => begin print 1; end,\n _ => begin print 2; end\nend\n",
+        &[("LDX-0206", 4, 2, &fits("Result<I64, I64>"))],
+    );
+    expect(
+        "literal_before_option_arm",
+        "",
+        "let x: Option<I64> = Some(1);\nmatch x begin\n 1 => begin print 1; end,\n Some(v) => begin print v; end,\n _ => begin print 2; end\nend\n",
+        &[("LDX-0206", 3, 2, &fits("Option<I64>"))],
+    );
+}

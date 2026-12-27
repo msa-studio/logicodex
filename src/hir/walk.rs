@@ -246,7 +246,13 @@ impl Monomorphizer {
             }
             // Built-in patterns exist only on instances: nothing converts to one.
             if let Some(ty) = scrutinee {
-                for arm in arms.iter() {
+                // An arm after `_` is left for `semantic_gate` to reject.
+                let live = arms
+                    .iter()
+                    .position(|arm| matches!(arm.pattern, MatchPattern::Wildcard))
+                    .map_or(arms.len(), |at| at + 1);
+                defer_builtin_arms(&mut arms[live..], false);
+                for arm in arms[..live].iter() {
                     if matches!(
                         arm.pattern,
                         MatchPattern::Some { .. }
@@ -332,8 +338,22 @@ impl Monomorphizer {
 
         // The arms stay arms: `semantic_gate` checks them, then branches are made.
         let mut kept: Vec<ast::MatchArm> = Vec::new();
+        let mut after_wildcard = false;
         for arm in std::mem::take(arms) {
             let mut body = arm.body;
+            // An arm after `_` can never run: `semantic_gate` says so, nothing here.
+            if after_wildcard {
+                let pattern = match arm.pattern {
+                    pattern @ (MatchPattern::Variant { .. } | MatchPattern::Literal(_)) => pattern,
+                    _ => MatchPattern::Wildcard,
+                };
+                kept.push(ast::MatchArm {
+                    pattern,
+                    body: Vec::new(),
+                    span: arm.span,
+                });
+                continue;
+            }
             match arm.pattern {
                 MatchPattern::Variant {
                     enum_name,
@@ -389,6 +409,7 @@ impl Monomorphizer {
                     });
                 }
                 MatchPattern::Wildcard => {
+                    after_wildcard = true;
                     self.walk_block(&mut body);
                     kept.push(ast::MatchArm {
                         pattern: MatchPattern::Wildcard,
@@ -405,6 +426,15 @@ impl Monomorphizer {
                     } else {
                         self.arm_of_another_enum(&enum_name, &variant, &info.generic);
                     }
+                }
+                // Not a variant: `semantic_gate` judges whether it fits.
+                MatchPattern::Literal(literal) => {
+                    self.walk_block(&mut body);
+                    kept.push(ast::MatchArm {
+                        pattern: MatchPattern::Literal(literal),
+                        body,
+                        span: arm.span,
+                    });
                 }
                 _ => self.error(
                     DiagnosticCode::ParserUnsupportedFeature,
