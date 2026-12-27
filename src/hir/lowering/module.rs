@@ -1053,7 +1053,7 @@ impl<'a> LoweringContext<'a> {
                     None => {
                         let already_reported = self.diagnostics.iter().any(|diagnostic| {
                             diagnostic.code == DiagnosticCode::UnknownName
-                                && diagnostic.message_en().contains(&format!("'{name}'"))
+                                && diagnostic.field("name") == Some(name.as_str())
                         });
                         let unknown_key = format!("{}::{name}", self.current_module);
                         if !already_reported

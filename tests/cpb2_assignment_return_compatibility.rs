@@ -265,7 +265,13 @@ fn assert_codegen_fails_at_gate(
         "semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
-            .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
+            .map(|d| {
+                format!(
+                    "[{:?}] {}",
+                    d.code,
+                    logicodex::messages::data(d.template(), d.fields())
+                )
+            })
             .collect::<Vec<_>>()
             .join("\n")
     );

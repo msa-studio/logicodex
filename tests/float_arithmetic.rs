@@ -562,7 +562,7 @@ fn gate_with_unknown(ty: &str, op: &str, unknown_left: bool) -> Result<(), Vec<D
 fn rendered(diagnostics: &[Diagnostic]) -> String {
     diagnostics
         .iter()
-        .map(|d| format!("{d:?}"))
+        .map(|d| d.message_en())
         .collect::<Vec<_>>()
         .join("\n")
 }

@@ -12,7 +12,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use logicodex::ast::{MatchPattern, Program, Stmt};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
-use logicodex::messages::{render, ICE_HEADER_ID};
 use logicodex::module_loader::load_graph;
 use logicodex::parser::{CompilerPipeline, Parser};
 use logicodex::span::{Diagnostic, DiagnosticCode, Span};
@@ -898,8 +897,7 @@ fn tuple_pattern_is_an_internal_error_not_a_dropped_arm() {
     let panic = std::panic::catch_unwind(|| summary(&lower(program, None)))
         .expect_err("the arm was dropped without an internal error");
     let text = panic.downcast_ref::<String>().cloned().unwrap_or_default();
-    let (ms, en) = render(ICE_HEADER_ID, &[]);
-    assert!(text.starts_with(&format!("{ms}\n{en}\n")), "got {text}");
+    assert!(text.starts_with("internal compiler error\n"), "got {text}");
 }
 
 fn exit_code(name: &str, source: &str) -> Option<i32> {

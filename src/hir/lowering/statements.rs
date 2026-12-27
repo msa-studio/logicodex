@@ -416,14 +416,7 @@ pub(in crate::hir) fn unsupported_form_diagnostics(
 
 /// A form the check above rejects, or the parser cannot build, reached lowering.
 pub(in crate::hir) fn unlowered_form(form: &str) -> ! {
-    let header = catalog_diagnostic(
-        DiagnosticCode::UnsupportedConstruct,
-        Span::unknown(),
-        "cli.internal_compiler_error",
-        &[],
-    );
-    let (ms, en) = (header.message_ms(), header.message_en());
-    panic!("{ms}\n{en}\ndetail (developer, English): {form} reached lowering")
+    panic!("internal compiler error\ndetail (developer, English): {form} reached lowering")
 }
 
 /// The enum names lowering will know: the same sources as the variant registry.

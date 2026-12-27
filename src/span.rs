@@ -7,6 +7,8 @@
 // Carries source locations through the pipeline for error reporting.
 // =========================================================================
 
+use crate::messages::Fields;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FileId(pub u32);
 
@@ -58,20 +60,19 @@ pub struct Diagnostic {
     pub code: DiagnosticCode,
     pub severity: Severity,
     template: &'static str,
-    fields: Vec<(&'static str, String)>,
+    fields: Fields,
     pub primary_span: Span,
     pub notes: Vec<DiagnosticNote>,
 }
 
-/// `Debug` keeps the pre-PR-21 shape (rendered `message_ms` / `message_en`) so
-/// output that formats a diagnostic with `{:?}` stays byte-identical.
+/// `Debug` shows data only; the front makes the text.
 impl std::fmt::Debug for Diagnostic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Diagnostic")
             .field("code", &self.code)
             .field("severity", &self.severity)
-            .field("message_ms", &self.message_ms())
-            .field("message_en", &self.message_en())
+            .field("key", &self.template)
+            .field("fields", &self.fields)
             .field("primary_span", &self.primary_span)
             .field("notes", &self.notes)
             .finish()
@@ -82,8 +83,8 @@ impl std::fmt::Debug for DiagnosticNote {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DiagnosticNote")
             .field("span", &self.span)
-            .field("message_ms", &self.message_ms())
-            .field("message_en", &self.message_en())
+            .field("key", &self.template)
+            .field("fields", &self.fields)
             .finish()
     }
 }
@@ -94,7 +95,7 @@ impl Diagnostic {
         code: DiagnosticCode,
         severity: Severity,
         key: &'static str,
-        fields: Vec<(&'static str, String)>,
+        fields: Fields,
         primary_span: Span,
     ) -> Self {
         Self {
@@ -118,19 +119,6 @@ impl Diagnostic {
     pub fn with_note(mut self, note: DiagnosticNote) -> Self {
         self.notes.push(note);
         self
-    }
-
-    pub fn message_en(&self) -> String {
-        crate::messages::render_language(self.template, crate::messages::LANG_EN, &self.fields)
-    }
-
-    pub fn message_ms(&self) -> String {
-        crate::messages::render_language(self.template, crate::messages::LANG_MS, &self.fields)
-    }
-
-    /// Message in any catalog language, rendered from the stored key and fields.
-    pub fn message_in(&self, language: &str) -> String {
-        crate::messages::render_language(self.template, language, &self.fields)
     }
 
     /// Catalog key this diagnostic renders from.
@@ -310,33 +298,16 @@ impl DiagnosticCode {
 pub struct DiagnosticNote {
     pub span: Option<Span>,
     template: &'static str,
-    fields: Vec<(&'static str, String)>,
+    fields: Fields,
 }
 
 impl DiagnosticNote {
-    pub fn from_catalog(
-        key: &'static str,
-        fields: Vec<(&'static str, String)>,
-        span: Option<Span>,
-    ) -> Self {
+    pub fn from_catalog(key: &'static str, fields: Fields, span: Option<Span>) -> Self {
         Self {
             span,
             template: key,
             fields,
         }
-    }
-
-    pub fn message_en(&self) -> String {
-        crate::messages::render_language(self.template, crate::messages::LANG_EN, &self.fields)
-    }
-
-    pub fn message_ms(&self) -> String {
-        crate::messages::render_language(self.template, crate::messages::LANG_MS, &self.fields)
-    }
-
-    /// Message in any catalog language, rendered from the stored key and fields.
-    pub fn message_in(&self, language: &str) -> String {
-        crate::messages::render_language(self.template, language, &self.fields)
     }
 
     pub fn template(&self) -> &'static str {

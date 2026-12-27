@@ -350,6 +350,18 @@ impl Catalog {
     }
 }
 
+/// Named field values of a catalog message.
+pub type Fields = Vec<(&'static str, String)>;
+
+/// A message below the front: its key and fields, no text.
+pub fn data(key: &str, fields: &[(&str, String)]) -> String {
+    if fields.is_empty() {
+        key.to_string()
+    } else {
+        format!("{key} {fields:?}")
+    }
+}
+
 /// The embedded catalog. Parsed once; the embedded files are validated by tests.
 pub fn catalog() -> &'static Catalog {
     static CATALOG: OnceLock<Catalog> = OnceLock::new();

@@ -5829,18 +5829,6 @@
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
-    "function": "unlowered_form",
-    "key": "cli.internal_compiler_error",
-    "ordinal": 1
-   },
-   "text": "Internal compiler error: this is a defect in the Logicodex compiler, not in your program. Please report it and include the detail line below.",
-   "class": "U",
-   "key": "cli.internal_compiler_error"
-  },
-  {
-   "file": "src/hir/lowering/statements.rs",
-   "anchor": {
-    "file": "src/hir/lowering/statements.rs",
     "function": "check_type",
     "key": "hir.unsupported_type",
     "ordinal": 1
@@ -5868,9 +5856,9 @@
     "function": "unlowered_form",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "panic!(\"{ms}\\n{en}\\ndetail (developer, E"
+    "text_anchor": "panic!(\"internal compiler error\\ndetail "
    },
-   "text": "panic!(\"{ms}\\n{en}\\ndetail (developer, English): {form} reached lowering\")",
+   "text": "panic!(\"internal compiler error\\ndetail (developer, English): {form} reached lowering\")",
    "class": "I",
    "key": "ice"
   },

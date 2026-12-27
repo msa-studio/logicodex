@@ -112,6 +112,36 @@ impl DiagnosticLanguage {
     }
 }
 
+impl span::Diagnostic {
+    pub fn message_en(&self) -> String {
+        self.message_in(LANG_EN)
+    }
+
+    pub fn message_ms(&self) -> String {
+        self.message_in(LANG_MS)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        messages::render_language(self.template(), language, self.fields())
+    }
+}
+
+impl span::DiagnosticNote {
+    pub fn message_en(&self) -> String {
+        self.message_in(LANG_EN)
+    }
+
+    pub fn message_ms(&self) -> String {
+        self.message_in(LANG_MS)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        messages::render_language(self.template(), language, self.fields())
+    }
+}
+
 pub(super) fn format_diagnostics(
     diagnostics: &[span::Diagnostic],
     files: &[String],

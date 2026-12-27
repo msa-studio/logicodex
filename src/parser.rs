@@ -62,22 +62,22 @@ impl LexError {
 /// `expected` holds a catalog label id.
 #[derive(Debug, Error)]
 pub enum ParseError {
-    #[error("{}", crate::messages::render_pair("parser.expected_token", &[("expected", .expected.clone()), ("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
+    #[error("{}", crate::messages::data("parser.expected_token", &[("expected", .expected.clone()), ("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     Expected {
         expected: String,
         found: String,
         line: usize,
         column: usize,
     },
-    #[error("{}", crate::messages::render_pair("parser.unexpected_token", &[("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
+    #[error("{}", crate::messages::data("parser.unexpected_token", &[("found", .found.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     Unexpected {
         found: String,
         line: usize,
         column: usize,
     },
-    #[error("{}", crate::messages::render_pair("parser.nesting_too_deep", &[("limit", MAX_NESTING_DEPTH.to_string())]))]
+    #[error("{}", crate::messages::data("parser.nesting_too_deep", &[("limit", MAX_NESTING_DEPTH.to_string())]))]
     NestingTooDeep,
-    #[error("{}", crate::messages::render_pair("parser.invalid_integer", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
+    #[error("{}", crate::messages::data("parser.invalid_integer", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     InvalidInteger {
         literal: String,
         line: usize,

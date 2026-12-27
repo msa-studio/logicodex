@@ -10,7 +10,7 @@ Setiap ralat mempunyai kod kekal dalam bentuk `LDX-0069`. Kod itu sama dalam sem
 
 ```
 code: LDX-0123
-span: file 0:2:5-2:14
+span: program.ldx:2:5-2:14
 Error: Function 'f' was not found
 ```
 

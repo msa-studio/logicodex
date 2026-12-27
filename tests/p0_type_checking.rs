@@ -18,7 +18,7 @@ mod ldx;
 use logicodex::ffi::{CallableRegistry, CapabilityPolicy};
 use logicodex::hir::{LoweringContext, SymbolTable};
 use logicodex::lexer::{Lexer, Lexicon};
-use logicodex::messages::render_pair;
+use logicodex::messages::data;
 use logicodex::parser::{CompilerPipeline, ParseError, Parser};
 use logicodex::semantic_gate::{self, IoGate, IoGrants, TargetClass};
 use logicodex::span::{Diagnostic, DiagnosticCode, Span};
@@ -524,7 +524,7 @@ fn p0_chan_01() {
             assert_eq!((*line, *column), (2, 42));
             assert_eq!(
                 err.to_string(),
-                render_pair(
+                data(
                     "parser.expected_token",
                     &[
                         ("expected", expected.clone()),
