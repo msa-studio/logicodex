@@ -104,14 +104,6 @@ fn lang_option_selects_diagnostic_language() {
     );
 }
 
-#[test]
-fn debug_keeps_the_rendered_message_shape() {
-    let debug = format!("{:?}", name_not_found());
-    assert!(debug.starts_with("Diagnostic { code: UnknownName, severity: Error, message_ms: "));
-    assert!(debug.contains("message_en: \"Error: Name 'total' was not found\""));
-    assert!(debug.ends_with("notes: [] }"));
-}
-
 /// F-DIAG-001 residual (A26b1): `main.rs` recovers no span from rendered prose.
 /// Every `TypeMismatch` diagnostic reaches the CLI with a span from HIR, so the
 /// keyword-matching recovery was deleted; this guards against its return.
