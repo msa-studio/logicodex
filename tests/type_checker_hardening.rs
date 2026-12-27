@@ -342,6 +342,48 @@ fn non_exhaustive_result_match_still_fails_missing_return() {
             || output.contains("tidak meliputi `Result::Err`"),
         "expected a missing-variant diagnostic, got:\n{output}"
     );
+    // RFC section 7.1: the already-failing case gains a second diagnostic.
+    assert!(
+        output.contains("guaranteed return path") || output.contains("laluan return yang dijamin"),
+        "expected missing return diagnostic, got:\n{output}"
+    );
+}
+
+#[test]
+fn non_exhaustive_plain_enum_match_still_fails_missing_return() {
+    let output = check_fail(
+        "enum P begin\n A;\n B;\nend\n\
+         function f(x: P) -> I64 begin\n\
+             match x begin\n\
+                 P::A => begin\n\
+                     return 1;\n\
+                 end\n\
+             end\n\
+         end\n\
+         PAPAR f(P::A);\n",
+    );
+    assert!(
+        output.contains("NonExhaustiveMatch"),
+        "missing variant: {output}"
+    );
+    assert!(
+        output.contains("guaranteed return path") || output.contains("laluan return yang dijamin"),
+        "expected missing return diagnostic, got:\n{output}"
+    );
+}
+
+#[test]
+fn exhaustive_plain_enum_match_that_returns_is_not_a_missing_return() {
+    check_ok(
+        "enum P begin\n A;\n B;\nend\n\
+         function f(x: P) -> I64 begin\n\
+             match x begin\n\
+                 P::A => begin return 1; end,\n\
+                 P::B => begin return 2; end\n\
+             end\n\
+         end\n\
+         PAPAR f(P::A);\n",
+    );
 }
 
 #[test]

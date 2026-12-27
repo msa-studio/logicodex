@@ -109,9 +109,7 @@ impl SemanticContext {
                 ..
             } => {
                 // Some arm is always taken: `_`, or every variant of an enum.
-                let covered = arms.iter().any(|arm| arm.test.is_none())
-                    || self.is_judged_enum(value, scrutinee);
-                covered
+                self.match_always_takes_an_arm(value, scrutinee, arms)
                     && !arms.is_empty()
                     && arms.iter().all(|arm| {
                         self.block_definitely_returns_with_tail_values(

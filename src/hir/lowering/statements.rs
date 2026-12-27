@@ -458,7 +458,13 @@ impl<'a> LoweringContext<'a> {
             }
         }
         match scrutinee {
-            HirMatchScrutinee::PlainEnum(name) => !enum_name.is_empty() && enum_name != name,
+            HirMatchScrutinee::PlainEnum(name) => {
+                (!enum_name.is_empty() && enum_name != name)
+                    || self
+                        .types
+                        .enum_variant_names(name)
+                        .is_some_and(|variants| !variants.iter().any(|v| v == variant))
+            }
             HirMatchScrutinee::Other => true,
             HirMatchScrutinee::Unknown | HirMatchScrutinee::Rejected => false,
         }
@@ -667,10 +673,12 @@ impl Enums {
             .plain
             .get(enum_name)
             .is_some_and(|variants| variants.iter().any(|v| v == variant));
-        // The values of a `match` arm are judged by `semantic_gate`, at the arm.
+        // The values of a `match` arm are judged by `semantic_gate`, at the arm,
+        // also when the variant is not one of this enum's.
         // An enum of another module is resolved by name resolution, not known here.
-        let imported = !self.plain.contains_key(enum_name) && is_reserved_symbol(enum_name);
-        if (exists || imported) && in_pattern {
+        let known = self.plain.contains_key(enum_name);
+        let imported = !known && is_reserved_symbol(enum_name);
+        if (known || imported) && in_pattern {
             return;
         }
         let (code, key) = if exists {

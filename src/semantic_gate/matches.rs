@@ -102,6 +102,32 @@ impl SemanticContext {
         matches!(self.shape_of(value, scrutinee), Shape::Enum { .. })
     }
 
+    /// Whether some arm of the match is always taken: `_`, or every variant of
+    /// an enum named by an arm. A match that misses a variant is rejected, and
+    /// may still fall through.
+    pub(super) fn match_always_takes_an_arm(
+        &self,
+        value: &HirExpr,
+        scrutinee: &HirMatchScrutinee,
+        arms: &[HirMatchArm],
+    ) -> bool {
+        if arms.iter().any(|arm| arm.test.is_none()) {
+            return true;
+        }
+        let Shape::Enum { name, variants, .. } = self.shape_of(value, scrutinee) else {
+            return false;
+        };
+        variants.iter().all(|variant| {
+            arms.iter().any(|arm| {
+                matches!(
+                    &arm.pattern,
+                    HirMatchPattern::Variant { enum_name, variant: v, .. }
+                        if v == variant && (enum_name.is_empty() || *enum_name == name)
+                )
+            })
+        })
+    }
+
     fn shape_of(&self, value: &HirExpr, scrutinee: &HirMatchScrutinee) -> Shape {
         if let HirMatchScrutinee::PlainEnum(name) = scrutinee {
             if let Some(variants) = self.types.enum_variant_names(name) {
@@ -252,10 +278,16 @@ impl SemanticContext {
                                 continue;
                             }
                             if !variants.contains(variant) {
+                                // A plain enum keeps the message it always had.
+                                let key = if matches!(scrutinee, HirMatchScrutinee::PlainEnum(_)) {
+                                    "hir.enum_variant_not_found"
+                                } else {
+                                    "hir.generic_unknown_variant"
+                                };
                                 self.push_error(
                                     DiagnosticCode::UnknownEnumVariant,
                                     arm.span,
-                                    "hir.generic_unknown_variant",
+                                    key,
                                     &[
                                         ("enum_name", enum_name.clone()),
                                         ("variant", variant.clone()),

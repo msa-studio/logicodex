@@ -1179,3 +1179,67 @@ fn each_wrong_arm_still_draws_its_own_one_error() {
         ],
     );
 }
+
+// ---- repair 6: an unknown variant of a plain enum is the gate's to judge ----
+
+const P: &str = "enum P begin\n A;\n B;\nend\n";
+
+#[test]
+fn an_unknown_plain_variant_arm_after_a_wildcard_is_only_unreachable() {
+    rejects_exactly(
+        "plain_unknown_after_wildcard",
+        P,
+        "let x: P = P::A;\nmatch x begin\n _ => begin print 1; end,\n P::Z(v) => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 31)],
+    );
+    rejects_exactly(
+        "plain_unknown_bare_after_wildcard",
+        P,
+        "let x: P = P::A;\nmatch x begin\n _ => begin print 1; end,\n P::Z => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 28)],
+    );
+}
+
+#[test]
+fn an_undefined_matched_value_of_a_plain_enum_has_its_own_error_only() {
+    rejects_exactly(
+        "undefined_plain_unknown_arm",
+        P,
+        "match zz begin\n P::Z(v) => begin print 1; end\nend\n",
+        &[("LDX-0122", 1, 7, 9)],
+    );
+}
+
+#[test]
+fn an_unknown_plain_variant_arm_hides_neither_another_arm_nor_the_coverage() {
+    rejects_exactly(
+        "plain_unknown_arm_keeps_others",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::A(v) => begin print 1; end,\n P::Z => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 31),
+            ("LDX-0130", 4, 2, 28),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+    rejects_exactly(
+        "plain_unknown_arm_with_binding_keeps_others",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::A(v) => begin print 1; end,\n P::Z(w) => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 31),
+            ("LDX-0130", 4, 2, 31),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+}
+
+#[test]
+fn an_unknown_plain_variant_outside_an_arm_keeps_its_constructor_error() {
+    rejects_exactly(
+        "plain_unknown_constructor",
+        P,
+        "print P::Z;\n",
+        &[("LDX-0130", 1, 1, 12)],
+    );
+}
