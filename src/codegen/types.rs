@@ -94,22 +94,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_struct_gep(struct_type, base, index as u32, name)
                 .map_err(anyhow::Error::new);
         }
-        // The engine's offset, named as a word of the storage (always 8-aligned).
-        let word = layout.fields[index].offset_bytes / 8;
-        let in_array = struct_type
-            .get_field_type_at_index(0)
-            .is_some_and(|field| field.is_array_type());
-        if !in_array {
-            return self
-                .builder
-                .build_struct_gep(struct_type, base, word as u32, name)
-                .map_err(anyhow::Error::new);
-        }
-        let zero = self.context.i32_type().const_zero();
-        let word = self.i64_type.const_int(word as u64, false);
+        // The engine's byte offset into the storage.
+        let offset = layout.fields[index].offset_bytes as u64;
+        let offset = self.i64_type.const_int(offset, false);
         unsafe {
             self.builder
-                .build_in_bounds_gep(struct_type, base, &[zero, zero, word], name)
+                .build_in_bounds_gep(self.context.i8_type(), base, &[offset], name)
                 .map_err(anyhow::Error::new)
         }
     }

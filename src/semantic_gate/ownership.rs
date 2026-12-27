@@ -138,9 +138,10 @@ impl SemanticContext {
         value: &HirExpr,
         dest: Option<crate::hir::LocalId>,
     ) {
-        // A12-1.2: a generated payload extraction from a `match` temporary
-        // consumes the whole temporary. Only compiler output can name the
-        // payload field, so this is never a source-level partial move.
+        // A12-1.2: a generated payload extraction from a `match` temporary,
+        // which already holds the moved value. Only compiler output can name
+        // the payload field, so this is never a source-level partial move; the
+        // temporary stays readable for the variant's other values.
         if let HirExprKind::Field {
             base, field_name, ..
         } = &value.kind
@@ -148,10 +149,7 @@ impl SemanticContext {
             if field_name.starts_with(crate::hir::MATCH_PAYLOAD_PREFIX)
                 && self.is_affine_type(value.ty.id)
             {
-                if let HirExprKind::Local(temp) = base.kind {
-                    if self.affine_states.contains_key(&temp) {
-                        self.affine_states.insert(temp, AffineState::Moved);
-                    }
+                if matches!(base.kind, HirExprKind::Local(_)) {
                     return;
                 }
             }

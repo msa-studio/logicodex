@@ -41,6 +41,32 @@ impl SemanticContext {
         crate::hir::const_eval::integer_fits(&self.types, value, id)
     }
 
+    /// For a variant constructor: the fields its arguments fill, and the enum
+    /// and variant names.
+    pub(super) fn constructed_variant(
+        &self,
+        callable: &crate::hir::HirCallableSignature,
+        args: &[crate::hir::HirExpr],
+    ) -> Option<(Vec<usize>, String, String)> {
+        use crate::types::layout::LayoutEngine;
+        if callable.kind != crate::hir::HirCallableKind::Constructor {
+            return None;
+        }
+        let crate::types::TypeKind::Struct(id) = self.types.resolve(callable.return_type) else {
+            return None;
+        };
+        let layout = self.types.get_struct_layout(*id)?;
+        let crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::Integer(tag)) =
+            args.first()?.kind
+        else {
+            return None;
+        };
+        let (enum_name, variants) = self.types.tagged_variants(&layout.name)?;
+        let variant = variants.get(usize::try_from(tag).ok()?)?;
+        let fields = LayoutEngine::constructor_fields(layout, tag);
+        Some((fields, enum_name.clone(), variant.clone()))
+    }
+
     pub(super) fn check_struct_declaration(
         &mut self,
         struct_decl: &crate::hir::HirStructDecl,

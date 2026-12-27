@@ -329,31 +329,30 @@ impl Monomorphizer {
                     covered.insert(index);
                     self.scopes.push(HashMap::new());
                     let mut bound = Vec::new();
-                    match (bindings.first(), &info.payloads[index]) {
-                        (Some(name), Some(ty)) => {
+                    let values = &info.payloads[index];
+                    if bindings.len() == values.len() {
+                        for (value, (name, ty)) in bindings.iter().zip(values).enumerate() {
                             self.reject_reserved_name(name);
                             self.define(name, Some(ty.clone()));
                             bound.push(Stmt::Let {
                                 name: name.clone(),
                                 declared_type: Some(ty.clone()),
-                                value: field(payload_field(index)),
+                                value: field(payload_field(index, value)),
                                 span: self.span,
                                 initializer_span: self.span,
                             });
                         }
-                        (None, None) => {}
-                        (found, expected) => {
-                            self.error(
-                                DiagnosticCode::TypeMismatch,
-                                "hir.generic_variant_payload_arity",
-                                &[
-                                    ("enum_name", enum_name),
-                                    ("variant", variant),
-                                    ("expected", usize::from(expected.is_some()).to_string()),
-                                    ("found", usize::from(found.is_some()).to_string()),
-                                ],
-                            );
-                        }
+                    } else {
+                        self.error(
+                            DiagnosticCode::TypeMismatch,
+                            "hir.generic_variant_payload_arity",
+                            &[
+                                ("enum_name", enum_name),
+                                ("variant", variant),
+                                ("expected", values.len().to_string()),
+                                ("found", bindings.len().to_string()),
+                            ],
+                        );
                     }
                     self.walk_stmts(&mut body);
                     self.scopes.pop();
@@ -455,6 +454,16 @@ impl Monomorphizer {
                             args.iter_mut().map(|a| self.walk_expr(a, None)).collect();
                         self.span = *span;
                         return self.instantiate_call(&name, &types, callee);
+                    }
+                    // Its values are stored under its name, which is no call.
+                    if self.is_payload_enum(&name) {
+                        self.walk_exprs(args);
+                        self.error(
+                            DiagnosticCode::UnknownFunction,
+                            "hir.function_not_found",
+                            &[("name", name)],
+                        );
+                        return None;
                     }
                     if let Some(result) = self.builtin_return(&name) {
                         self.walk_exprs(args);
@@ -843,6 +852,11 @@ impl Monomorphizer {
         self.signatures
             .retain(|name, _| name.contains('.') || crate::module_loader::is_reserved_symbol(name));
         let mut kept = Vec::new();
+        let mut declared_enums = Vec::new();
+        self.check_enum_recursion(&program.statements);
+        if !self.diagnostics.is_empty() {
+            return Err(std::mem::take(&mut self.diagnostics));
+        }
         for stmt in program.statements {
             match stmt {
                 Stmt::GenericFunction {
@@ -925,12 +939,29 @@ impl Monomorphizer {
                                     .collect(),
                             );
                         }
-                        Stmt::EnumDecl { name, variants, .. } => {
+                        Stmt::EnumDecl {
+                            name,
+                            variants,
+                            span,
+                            ..
+                        } => {
                             self.reject_builtin_redeclaration(name, Span::unknown());
-                            self.plain_enums.insert(
-                                name.clone(),
-                                variants.iter().map(|v| v.name.clone()).collect(),
-                            );
+                            if variants.iter().all(|v| v.payload.is_empty()) {
+                                self.plain_enums.insert(
+                                    name.clone(),
+                                    variants.iter().map(|v| v.name.clone()).collect(),
+                                );
+                            } else {
+                                declared_enums.push((name.clone(), *span));
+                                self.enums.insert(
+                                    name.clone(),
+                                    GenericEnumDef {
+                                        type_params: Vec::new(),
+                                        variants: variants.clone(),
+                                        span: *span,
+                                    },
+                                );
+                            }
                         }
                         _ => {}
                     }
@@ -939,6 +970,10 @@ impl Monomorphizer {
             }
         }
         self.check_generic_declarations();
+        for (name, span) in declared_enums {
+            self.span = span;
+            self.builtin_instance_type(&name, Vec::new());
+        }
         self.walk_stmts(&mut kept);
         while let Some((instance, generic, bindings)) = self.queue.pop_front() {
             self.instantiate_function(instance, &generic, bindings);

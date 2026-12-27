@@ -60,11 +60,13 @@ fn slot_bits(ty: &str, index: usize) -> Option<u32> {
 fn assert_no_store_wider_than_slot(name: &str, ir: &str) {
     let mut slots: HashMap<&str, u32> = HashMap::new();
     let mut opaque: Vec<&str> = Vec::new();
+    let mut sizes: HashMap<&str, u32> = HashMap::new();
     let mut checked = 0;
     for line in ir.lines().map(str::trim) {
         if line.starts_with("define ") {
             slots.clear();
             opaque.clear();
+            sizes.clear();
         } else if let Some(store) = line.strip_prefix("store i") {
             let mut parts = store.split(", ");
             let value = parts.next().expect("store value");
@@ -95,6 +97,10 @@ fn assert_no_store_wider_than_slot(name: &str, ir: &str) {
                 if let Some(bits) = slot_bits(ty, 0) {
                     slots.insert(result, bits);
                 }
+                let fields = (0..).map_while(|i| slot_bits(ty, i));
+                if let Some(fields) = ty.strip_prefix("{ ").map(|_| fields) {
+                    sizes.insert(result, fields.sum::<u32>());
+                }
             } else if rhs.starts_with("getelementptr ") {
                 let (head, indices) = rhs.split_once(", ptr ").expect("gep");
                 let ty = &head[head.find(['{', '[']).unwrap_or(head.len())..];
@@ -103,7 +109,15 @@ fn assert_no_store_wider_than_slot(name: &str, ir: &str) {
                     .next()
                     .and_then(|i| i.parse().ok())
                     .unwrap_or(0);
-                if let Some(bits) = slot_bits(ty, index) {
+                // A byte offset into an aggregate leaves the rest of it.
+                if head.ends_with(" i8") {
+                    // The base name may hold a comma (`Result<Unit,I64>`).
+                    let (base, offset) = indices.rsplit_once(", i64 ").expect("byte gep");
+                    if let Some(size) = sizes.get(base) {
+                        let offset: u32 = offset.parse().expect("offset");
+                        slots.insert(result, size.saturating_sub(offset * 8));
+                    }
+                } else if let Some(bits) = slot_bits(ty, index) {
                     slots.insert(result, bits);
                 }
             } else if let Some(cast) = rhs.strip_prefix("bitcast ptr ") {

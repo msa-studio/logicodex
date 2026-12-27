@@ -444,11 +444,16 @@ impl Parser {
                 .clone();
             let mut bindings = Vec::new();
             if self.matches(TokenKind::LeftParen) {
-                bindings.push(
-                    self.consume(TokenKind::Identifier, "expected_binding_in_variant_pattern")?
-                        .lexeme
-                        .clone(),
-                );
+                loop {
+                    bindings.push(
+                        self.consume(TokenKind::Identifier, "expected_binding_in_variant_pattern")?
+                            .lexeme
+                            .clone(),
+                    );
+                    if !self.matches(TokenKind::Comma) {
+                        break;
+                    }
+                }
                 self.consume(
                     TokenKind::RightParen,
                     "expected_rparen_after_variant_binding",

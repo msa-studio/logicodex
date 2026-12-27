@@ -223,6 +223,9 @@ pub enum Mutability {
     Mutable,
 }
 
+/// Prefix of the generated variant-value fields of a tagged instance.
+pub(crate) const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
+
 #[derive(Debug, Clone)]
 pub struct TypeRegistry {
     kinds: Vec<TypeKind>,
@@ -231,6 +234,7 @@ pub struct TypeRegistry {
     struct_layouts: Vec<StructLayout>,
     /// Enum name -> ordered variant names (tag = index).
     enum_variants: std::collections::HashMap<String, Vec<String>>,
+    tagged_variants: std::collections::BTreeMap<String, (String, Vec<String>)>,
     /// Cached enum layouts, indexed by EnumLayoutId.0
     /// Added for enum layout computation.
     enum_layouts: Vec<crate::types::layout::EnumLayout>,
@@ -300,6 +304,7 @@ impl TypeRegistry {
             kinds,
             struct_layouts: Vec::new(),
             enum_variants: std::collections::HashMap::new(),
+            tagged_variants: Default::default(),
             enum_layouts: Vec::new(),
             primitive_cache: PrimitiveTypeIds {
                 bool_,
@@ -520,6 +525,28 @@ impl TypeRegistry {
         let layout_id = StructLayoutId(self.struct_layouts.len() as u32);
         self.struct_layouts.push(layout);
         self.intern(TypeKind::Struct(layout_id))
+    }
+
+    /// Replace a layout registered before its member types were known.
+    pub(crate) fn set_struct_layout(&mut self, id: StructLayoutId, layout: StructLayout) {
+        if let Some(slot) = self.struct_layouts.get_mut(id.0 as usize) {
+            *slot = layout;
+        }
+    }
+
+    /// Declared enum name and variant names of a tagged instance.
+    pub(crate) fn register_tagged_variants(
+        &mut self,
+        instance: &str,
+        enum_name: String,
+        variants: Vec<String>,
+    ) {
+        self.tagged_variants
+            .insert(instance.to_string(), (enum_name, variants));
+    }
+
+    pub(crate) fn tagged_variants(&self, instance: &str) -> Option<&(String, Vec<String>)> {
+        self.tagged_variants.get(instance)
     }
 
     /// Lookup a cached struct layout by its ID.

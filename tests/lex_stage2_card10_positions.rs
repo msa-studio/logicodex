@@ -264,9 +264,9 @@ fn an_imported_type_error_has_a_position() {
             "dep.ldx:1:8-3:4",
         ),
         (
-            "forward",
-            "public struct H begin\n    o: Option<Pt>;\nend\npublic struct Pt begin\n    x: I64;\nend\n",
-            "dep.ldx:2:8-2:18",
+            "through_option",
+            "public struct H begin\n    o: Option<H>;\nend\n",
+            "dep.ldx:2:8-2:17",
         ),
     ] {
         let project = Project::new(name, &[("main.ldx", ROOT_IMPORTS_DEP), ("dep.ldx", dep)]);

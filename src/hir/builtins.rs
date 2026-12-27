@@ -61,11 +61,14 @@ pub(super) fn builtin_generic_enums() -> HashMap<String, GenericEnumDef> {
 /// spelled in source and user names with the `__ldx_` prefix are rejected, so
 /// only generated code can name it: `semantic_gate` reads a payload extraction
 /// from a local as the whole-value move of a `match` temporary (A12-1.2).
-pub(super) fn payload_field(index: usize) -> String {
-    format!("{MATCH_PAYLOAD_PREFIX}{index}")
+pub(super) fn payload_field(variant: usize, value: usize) -> String {
+    match value {
+        0 => format!("{MATCH_PAYLOAD_PREFIX}{variant}"),
+        _ => format!("{MATCH_PAYLOAD_PREFIX}{variant}_{value}"),
+    }
 }
 
-pub(crate) const MATCH_PAYLOAD_PREFIX: &str = "__ldx_match_v#";
+pub(crate) use crate::types::MATCH_PAYLOAD_PREFIX;
 
 /// Name prefix of the monomorphizer's generated `match` temporaries.
 pub(super) const MATCH_TEMP_PREFIX: &str = "__ldx_match_";

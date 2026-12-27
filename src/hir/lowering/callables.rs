@@ -172,6 +172,26 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
+    /// The fields a variant's constructor fills; `None` for every other callee.
+    pub(in crate::hir) fn tagged_fields(
+        &self,
+        callee: CallableId,
+        tag: Option<i64>,
+    ) -> Option<Vec<usize>> {
+        let kind = self.symbols.callable_policies.get(&callee)?.0;
+        if kind != HirCallableKind::Constructor {
+            return None;
+        }
+        let result = self.symbols.callable_return(callee)?;
+        let crate::types::TypeKind::Struct(id) = self.types.resolve(result) else {
+            return None;
+        };
+        let layout = self.types.get_struct_layout(*id)?;
+        crate::types::layout::LayoutEngine::is_tagged(layout).then(|| {
+            crate::types::layout::LayoutEngine::constructor_fields(layout, tag.unwrap_or(-1))
+        })
+    }
+
     /// Resolve a channel variable name to an expression that evaluates to its
     /// i64 handle. The channel was bound by `BINA ch = Channel::baru(N)`, so it
     /// is an ordinary local holding the handle. ABI-1 by-handle: the HIR carries
@@ -190,8 +210,16 @@ impl<'a> LoweringContext<'a> {
         let Some(params) = self.symbols.callable_params(callee).map(<[TypeId]>::to_vec) else {
             return;
         };
-        for (arg, param) in args.iter_mut().zip(params) {
-            retype_to_expected(self.types, arg, param);
+        let tag = match args.first().map(|arg| &arg.kind) {
+            Some(HirExprKind::Literal(LiteralAst::Integer(tag))) => Some(*tag),
+            _ => None,
+        };
+        let fields = self.tagged_fields(callee, tag);
+        for (index, arg) in args.iter_mut().enumerate() {
+            let field = fields.as_ref().map_or(Some(&index), |f| f.get(index));
+            if let Some(param) = field.and_then(|field| params.get(*field)) {
+                retype_to_expected(self.types, arg, *param);
+            }
         }
     }
 

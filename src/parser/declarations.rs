@@ -153,10 +153,11 @@ impl Parser {
             let variant_start = self
                 .consume(TokenKind::Identifier, "expected_variant_name")?
                 .clone();
+            let payload = self.variant_payload()?;
             self.consume_statement_terminator("expected_semicolon_after_variant", false)?;
             variants.push(GenericVariant {
                 name: variant_start.lexeme.clone(),
-                payload: vec![],
+                payload,
                 span: self.span_between(&variant_start, &variant_start),
             });
             self.consume_newlines();
@@ -168,6 +169,21 @@ impl Parser {
             is_public: false,
             span: self.span_between(&start, &end),
         })
+    }
+
+    /// The `(T, U, ...)` of a variant, empty without parentheses.
+    fn variant_payload(&mut self) -> Result<Vec<Type>, ParseError> {
+        let mut payload = Vec::new();
+        if self.matches(TokenKind::LeftParen) {
+            loop {
+                payload.push(self.parse_type()?);
+                if !self.matches(TokenKind::Comma) {
+                    break;
+                }
+            }
+            self.consume(TokenKind::RightParen, "expected_rparen_after_payload_type")?;
+        }
+        Ok(payload)
     }
 
     /// Body of `enum Name<T> begin Variant(T); Other; end` (GN-1, GN-2).
@@ -185,13 +201,7 @@ impl Parser {
             let variant_start = self
                 .consume(TokenKind::Identifier, "expected_variant_name")?
                 .clone();
-            let payload = if self.matches(TokenKind::LeftParen) {
-                let payload = vec![self.parse_type()?];
-                self.consume(TokenKind::RightParen, "expected_rparen_after_payload_type")?;
-                payload
-            } else {
-                vec![]
-            };
+            let payload = self.variant_payload()?;
             let variant_end = self.previous().clone();
             variants.push(GenericVariant {
                 name: variant_start.lexeme.clone(),

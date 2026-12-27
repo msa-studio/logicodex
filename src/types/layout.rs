@@ -15,6 +15,9 @@ use crate::types::{
 /// Deeper than the generic instance limit, so only a self-containing type hits it.
 const MAX_NESTING: usize = 1024;
 
+/// Size and alignment of each struct already measured in one layout request.
+type Measured = std::collections::HashMap<TypeId, (usize, usize)>;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayoutRequest {
     pub name: String,
@@ -148,45 +151,125 @@ impl<'a> LayoutEngine<'a> {
     /// Layout of a tagged instance (`Option`, `Result`, generic enum): the tag,
     /// then every variant's payload at one shared offset (LEX-D6).
     pub fn tagged_layout(&self, layout: &StructLayout) -> Result<StructLayout, Diagnostic> {
-        self.tagged_at(layout, 0)
+        self.tagged_at(layout, 0, &mut Measured::new())
     }
 
-    /// An instance name carries its type arguments, which no source name can.
+    /// An instance name carries its type arguments, and a payload field the
+    /// reserved prefix; source text can spell neither.
     pub(crate) fn is_tagged(layout: &StructLayout) -> bool {
         layout.name.contains('<')
+            || layout
+                .fields
+                .iter()
+                .any(|field| field.name.starts_with(crate::types::MATCH_PAYLOAD_PREFIX))
     }
 
-    fn tagged_at(&self, layout: &StructLayout, depth: usize) -> Result<StructLayout, Diagnostic> {
+    /// Fields the constructor of variant `tag` fills: the tag, then its values.
+    pub(crate) fn constructor_fields(layout: &StructLayout, tag: i64) -> Vec<usize> {
+        let values = layout.fields.iter().enumerate().filter(|(_, field)| {
+            Self::variant_of(&field.name).is_some_and(|variant| variant as i64 == tag)
+        });
+        std::iter::once(0)
+            .chain(values.map(|(index, _)| index))
+            .collect()
+    }
+
+    /// The variant a payload field belongs to (`prefix{variant}[_{value}]`).
+    fn variant_of(field: &str) -> Option<usize> {
+        let rest = field.strip_prefix(crate::types::MATCH_PAYLOAD_PREFIX)?;
+        rest.split('_').next()?.parse().ok()
+    }
+
+    /// `layout` with offsets and sizes taken from its field types.
+    pub(crate) fn resolved(&self, layout: &StructLayout) -> Result<StructLayout, Diagnostic> {
+        if Self::is_tagged(layout) {
+            return self.tagged_layout(layout);
+        }
+        self.plain_at(layout, 0, &mut Measured::new())
+    }
+
+    fn plain_at(
+        &self,
+        layout: &StructLayout,
+        depth: usize,
+        seen: &mut Measured,
+    ) -> Result<StructLayout, Diagnostic> {
+        let overflow = |error: LayoutError| layout_overflow_diagnostic(Span::unknown(), &error);
+        let mut layout = layout.clone();
+        let (mut end, mut max) = (0usize, 1usize);
+        for field in &mut layout.fields {
+            let (size, align) = self.measure(field.ty, depth + 1, seen)?;
+            let align = if layout.is_packed { 1 } else { align };
+            let offset = Self::align_to(end, align).map_err(overflow)?;
+            field.offset_bytes = offset;
+            field.size_bytes = size;
+            field.alignment_bytes = align;
+            end = offset.checked_add(size).ok_or_else(|| {
+                overflow(LayoutError::SizeOverflow {
+                    operation: "field offset accumulation",
+                })
+            })?;
+            max = max.max(align);
+        }
+        layout.total_size_bytes = Self::align_to(end, max).map_err(overflow)?;
+        layout.alignment_bytes = max;
+        Ok(layout)
+    }
+
+    /// The tag, then each variant's values in order from one shared offset.
+    fn tagged_at(
+        &self,
+        layout: &StructLayout,
+        depth: usize,
+        seen: &mut Measured,
+    ) -> Result<StructLayout, Diagnostic> {
         let span = Span::unknown();
         let mut layout = layout.clone();
         let mut sizes = Vec::with_capacity(layout.fields.len());
         for field in &layout.fields {
-            sizes.push(self.measure(field.ty, depth + 1)?);
+            sizes.push(self.measure(field.ty, depth + 1, seen)?);
         }
         let overflow = |error: LayoutError| layout_overflow_diagnostic(span, &error);
         let (tag_size, tag_align) = sizes.first().copied().unwrap_or((0, 1));
-        let (size, align) = sizes.iter().skip(1).fold((0, 1), |(size, align), field| {
-            (size.max(field.0), align.max(field.1))
-        });
+        let align = sizes
+            .iter()
+            .skip(1)
+            .fold(1, |align, field| align.max(field.1));
         let payload_offset = Self::align_to(tag_size, align).map_err(overflow)?;
         layout.alignment_bytes = align.max(tag_align);
-        let end = payload_offset.checked_add(size).ok_or_else(|| {
-            overflow(LayoutError::SizeOverflow {
-                operation: "tagged payload offset",
-            })
-        })?;
-        layout.total_size_bytes = Self::align_to(end, layout.alignment_bytes).map_err(overflow)?;
+        let (mut end, mut variant, mut furthest) = (payload_offset, None, payload_offset);
         for (index, (field, (size, align))) in layout.fields.iter_mut().zip(sizes).enumerate() {
-            field.offset_bytes = if index == 0 { 0 } else { payload_offset };
             field.size_bytes = size;
             field.alignment_bytes = align;
+            if index == 0 {
+                field.offset_bytes = 0;
+                continue;
+            }
+            if Self::variant_of(&field.name) != variant {
+                variant = Self::variant_of(&field.name);
+                end = payload_offset;
+            }
+            field.offset_bytes = Self::align_to(end, align).map_err(overflow)?;
+            end = field.offset_bytes.checked_add(size).ok_or_else(|| {
+                overflow(LayoutError::SizeOverflow {
+                    operation: "tagged payload offset",
+                })
+            })?;
+            furthest = furthest.max(end);
         }
+        layout.total_size_bytes =
+            Self::align_to(furthest, layout.alignment_bytes).map_err(overflow)?;
         Ok(layout)
     }
 
     /// Size and alignment from the member types: the cached size of a lowered
     /// struct is a placeholder (`OD-LEX-HF7-01` section 4).
-    fn measure(&self, ty: TypeId, depth: usize) -> Result<(usize, usize), Diagnostic> {
+    fn measure(
+        &self,
+        ty: TypeId,
+        depth: usize,
+        seen: &mut Measured,
+    ) -> Result<(usize, usize), Diagnostic> {
         let span = Span::unknown();
         // A type that contains itself by value has no layout: report it as one.
         if depth > MAX_NESTING {
@@ -197,7 +280,7 @@ impl<'a> LayoutEngine<'a> {
             // `Unit` is stored as one byte (DF-8).
             Some(TypeKind::Primitive(PrimitiveType::Unit)) => Ok((1, 1)),
             Some(TypeKind::Array { element, len }) => {
-                let (size, align) = self.measure(*element, depth + 1)?;
+                let (size, align) = self.measure(*element, depth + 1, seen)?;
                 let size = crate::types::checked_array_size(size, *len).map_err(overflow)?;
                 Ok((size, align))
             }
@@ -206,25 +289,17 @@ impl<'a> LayoutEngine<'a> {
                 let Some(cached) = self.types.get_struct_layout(*id) else {
                     return self.size_and_align(ty, span);
                 };
-                if Self::is_tagged(cached) {
-                    let layout = self.tagged_at(cached, depth)?;
-                    return Ok((layout.total_size_bytes, layout.alignment_bytes));
+                if let Some(measured) = seen.get(&ty) {
+                    return Ok(*measured);
                 }
-                let (mut end, mut max) = (0usize, 1usize);
-                for field in &cached.fields {
-                    let (size, align) = self.measure(field.ty, depth + 1)?;
-                    let align = if cached.is_packed { 1 } else { align };
-                    end = Self::align_to(end, align)
-                        .map_err(overflow)?
-                        .checked_add(size)
-                        .ok_or_else(|| {
-                            overflow(LayoutError::SizeOverflow {
-                                operation: "field offset accumulation",
-                            })
-                        })?;
-                    max = max.max(align);
-                }
-                Ok((Self::align_to(end, max).map_err(overflow)?, max))
+                let layout = if Self::is_tagged(cached) {
+                    self.tagged_at(cached, depth, seen)?
+                } else {
+                    self.plain_at(cached, depth, seen)?
+                };
+                let measured = (layout.total_size_bytes, layout.alignment_bytes);
+                seen.insert(ty, measured);
+                Ok(measured)
             }
             _ => self.size_and_align(ty, span),
         }

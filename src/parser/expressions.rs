@@ -674,9 +674,13 @@ impl Parser {
             let start = self.previous().clone();
             self.advance(); // consume '('
             let mut args = Vec::new();
+            let mut arg_spans = Vec::new();
             if !self.check(TokenKind::RightParen) {
                 loop {
+                    let arg_start = self.peek().clone();
                     args.push(self.expression()?);
+                    let arg_end = self.previous().clone();
+                    arg_spans.push(self.span_between(&arg_start, &arg_end));
                     if !self.matches(TokenKind::Comma) {
                         break;
                     }
@@ -687,11 +691,13 @@ impl Parser {
                 "expected_rparen_after_variant_arguments",
             )?;
             let end = self.previous().clone();
+            let span = self.span_between(&start, &end);
+            self.part_spans.insert(span, arg_spans);
             return Ok(Expr::EnumConstruct {
                 enum_name: name,
                 variant,
                 args,
-                span: self.span_between(&start, &end),
+                span,
             });
         }
         Ok(Expr::EnumVariant {
@@ -724,17 +730,26 @@ impl Parser {
                 .is_some_and(|t| t.kind == TokenKind::Colon)
         {
             let enum_name = segments.pop().unwrap_or_default();
-            let (variant, args) = match self.enum_path_expr(enum_name.clone())? {
-                Expr::EnumConstruct { variant, args, .. } => (variant, args),
-                Expr::EnumVariant { variant, .. } => (variant, Vec::new()),
+            let (variant, args, inner) = match self.enum_path_expr(enum_name.clone())? {
+                Expr::EnumConstruct {
+                    variant,
+                    args,
+                    span,
+                    ..
+                } => (variant, args, Some(span)),
+                Expr::EnumVariant { variant, .. } => (variant, Vec::new(), None),
                 other => return Ok(other),
             };
+            let span = self.span_between(&start, self.previous());
+            if let Some(values) = inner.and_then(|inner| self.part_spans.get(&inner).cloned()) {
+                self.part_spans.insert(span, values);
+            }
             return Ok(Expr::QualifiedEnumConstruct {
                 module: segments.join("."),
                 enum_name,
                 variant,
                 args,
-                span: self.span_between(&start, self.previous()),
+                span,
             });
         }
         // No call follows -> field-access chain (preserves `obj.field`).
