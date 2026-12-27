@@ -645,11 +645,13 @@ impl<'a> LoweringContext<'a> {
                 ItemAst::Struct(decl) => {
                     if let Some(cid) = self.symbols.lookup_callable(&decl.name) {
                         let ty = named_type_id(self.types, &decl.name);
+                        let reported = self.diagnostics.len();
                         let params = decl
                             .fields
                             .iter()
                             .map(|field| self.lower_type(field.ty.clone()).id)
                             .collect();
+                        self.drop_repeated_diagnostics(reported);
                         let param_enums = decl
                             .fields
                             .iter()
@@ -992,7 +994,8 @@ impl<'a> LoweringContext<'a> {
                     .iter()
                     .map(|field| self.enum_annotation_name(&field.ty))
                     .collect();
-                HirItem::Struct(HirStructDecl {
+                let reported = self.diagnostics.len();
+                let item = HirItem::Struct(HirStructDecl {
                     name: decl.name.clone(),
                     symbol: self.symbols.define_symbol(decl.name),
                     fields: decl
@@ -1004,7 +1007,9 @@ impl<'a> LoweringContext<'a> {
                         })
                         .collect(),
                     declaration_field_enums,
-                })
+                });
+                self.drop_repeated_diagnostics(reported);
+                item
             }
             ItemAst::Enum(decl) => HirItem::Enum(HirEnumDecl {
                 symbol: self.symbols.define_symbol(decl.name),
@@ -1044,6 +1049,17 @@ impl<'a> LoweringContext<'a> {
             }
         };
         Some(Spanned { node, span })
+    }
+
+    /// A declaration's field types are lowered in several passes. Keeps the
+    /// diagnostics added since `from` that no earlier pass already reported.
+    fn drop_repeated_diagnostics(&mut self, from: usize) {
+        let added = self.diagnostics.split_off(from);
+        for diagnostic in added {
+            if !self.diagnostics.contains(&diagnostic) {
+                self.diagnostics.push(diagnostic);
+            }
+        }
     }
 
     pub(in crate::hir) fn lower_type(&mut self, ty: TypeAst) -> TypeRef {

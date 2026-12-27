@@ -16,14 +16,23 @@ impl Monomorphizer {
         let mut graph: HashMap<&str, Vec<(Option<&ast::GenericVariant>, Vec<String>)>> =
             HashMap::new();
         let mut enums = Vec::new();
+        // Each struct, with what each of its fields holds by value.
+        let mut structs = Vec::new();
         for stmt in program {
             let (name, params, variants) = match stmt {
-                ast::Stmt::StructDecl { name, fields, .. } => {
+                ast::Stmt::StructDecl {
+                    name, fields, span, ..
+                } => {
                     let mut found = Vec::new();
+                    let mut per_field = Vec::new();
                     for field in fields {
-                        by_value(&field.ty, &[], &stored, &mut found);
+                        let mut held = Vec::new();
+                        by_value(&field.ty, &[], &stored, &mut held);
+                        found.extend(held.iter().cloned());
+                        per_field.push((field.name.clone(), held));
                     }
                     graph.insert(name, vec![(None, found)]);
+                    structs.push((name.as_str(), *span, per_field));
                     continue;
                 }
                 ast::Stmt::EnumDecl { name, variants, .. } => (name, Vec::new(), variants),
@@ -65,7 +74,7 @@ impl Monomorphizer {
         };
         let mut reported: Vec<&str> = Vec::new();
         let mut cycles = Vec::new();
-        for name in enums {
+        for &name in &enums {
             // Two enums that reach each other are one cycle.
             if reported
                 .iter()
@@ -81,12 +90,34 @@ impl Monomorphizer {
                 cycles.push((name.to_string(), variant.name.clone(), variant.span));
             }
         }
+        // A struct that reaches itself with no enum on the way: an enum on the
+        // cycle is reported above, at the enum.
+        let mut struct_cycles = Vec::new();
+        for (name, span, fields) in &structs {
+            let through_enum = enums
+                .iter()
+                .any(|enum_name| reaches(name, enum_name) && reaches(enum_name, name));
+            let back = fields
+                .iter()
+                .find(|(_, held)| held.iter().any(|next| reaches(next, name)));
+            if let (false, Some((field, _))) = (through_enum, back) {
+                struct_cycles.push((name.to_string(), field.clone(), *span));
+            }
+        }
         for (enum_name, variant, span) in cycles {
             self.span = span;
             self.error(
                 DiagnosticCode::LayoutError,
                 "hir.enum_recursive",
                 &[("enum_name", enum_name), ("variant", variant)],
+            );
+        }
+        for (struct_name, field, span) in struct_cycles {
+            self.span = span;
+            self.error(
+                DiagnosticCode::LayoutError,
+                "semantic_gate.struct_recursive_field",
+                &[("struct", struct_name), ("field", field)],
             );
         }
     }
