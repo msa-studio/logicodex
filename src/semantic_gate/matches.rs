@@ -1,4 +1,4 @@
-//! Match checks: the matched value, arm order, repeats, arm types, enum identity and coverage, on `HirStmt::Match`. Then the checked node is replaced by its branches. Sealed child of semantic_gate. Add match rules here.
+//! Match checks on `HirStmt::Match`: arm order, repeats, types, coverage; then its branches. Add match rules here.
 use super::context::SemanticContext;
 use crate::hir::{
     HirBlock, HirControlOrigin, HirExpr, HirExprKind, HirItem, HirMatchArm, HirMatchPattern,
