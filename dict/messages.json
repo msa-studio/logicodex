@@ -688,7 +688,7 @@
     },
     "semantic_gate.parameter_readonly": {
       "id": "LDX-0199",
-      "en": "Error: Parameter {name} is read-only; copy it into a let before changing it",
+      "en": "Error: Parameter `{name}` is read-only; copy it into a `let` before changing it",
       "params": [
         "name"
       ],

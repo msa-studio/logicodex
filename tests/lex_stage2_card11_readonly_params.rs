@@ -129,11 +129,11 @@ fn catalog_entry_is_exact() {
     assert_eq!(messages::catalog().code(KEY), Some("LDX-0199"));
     assert_eq!(
         message(KEY, &[("name", "n")], "en"),
-        "Error: Parameter n is read-only; copy it into a let before changing it"
+        "Error: Parameter `n` is read-only; copy it into a `let` before changing it"
     );
     assert_eq!(
         message(KEY, &[("name", "n")], "ms"),
-        "Ralat: Parameter n hanya boleh dibaca; salin ke dalam let sebelum mengubahnya"
+        "Ralat: Parameter `n` hanya boleh dibaca; salin ke dalam `let` sebelum mengubahnya"
     );
 }
 

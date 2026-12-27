@@ -86,7 +86,7 @@
     "semantic_gate.loop_control_outside_loop": "Ralat: Kawalan gelung digunakan di luar gelung",
     "semantic_gate.missing_return_path": "Ralat: Fungsi yang memulangkan {type} mesti mempunyai laluan return yang dijamin",
     "semantic_gate.non_scalar_across_actor_boundary": "Ralat: Nilai jenis {type} tidak boleh merentas sempadan aktor ({boundary}); hanya nilai skalar yang dihantar mengikut nilai boleh merentas",
-    "semantic_gate.parameter_readonly": "Ralat: Parameter {name} hanya boleh dibaca; salin ke dalam let sebelum mengubahnya",
+    "semantic_gate.parameter_readonly": "Ralat: Parameter `{name}` hanya boleh dibaca; salin ke dalam `let` sebelum mengubahnya",
     "semantic_gate.partial_move_not_supported": "Ralat: Medan atau elemen berjenis afin tidak boleh dipindahkan keluar daripada agregat",
     "semantic_gate.print_owned_text_unavailable_on_target": "Ralat: `print` bagi teks bermilik (STR[N]) tidak tersedia pada kelas sasaran `{target}`; ia hanya tersedia pada Linux x86_64 berhos",
     "semantic_gate.return_requires_value": "Ralat: Pulangan memerlukan nilai jenis {expected}",
