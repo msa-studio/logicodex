@@ -35,8 +35,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
         basic_type_fn_type(ret_type, param_types, is_variadic)
     }
 
-    /// Emit a HIR function definition into the LLVM module.
-    /// If `ty` is a struct, rebuild its LLVM struct type from the registry layout.
     /// Registry layout of a struct. A tagged instance gets its size and offsets
     /// from `LayoutEngine`; codegen computes none.
     pub(super) fn struct_layout(&self, ty: TypeId) -> Result<Option<StructLayout>> {
@@ -116,6 +114,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
+    /// If `ty` is a struct, rebuild its LLVM struct type from the registry layout.
     pub(super) fn resolve_struct_llvm(
         &self,
         ty: crate::types::TypeRef,
