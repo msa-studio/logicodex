@@ -649,3 +649,148 @@ fn a_literal_arm_on_a_generic_enum_does_not_fit_it() {
         &[("LDX-0206", 3, 2, &fits("Option<I64>"))],
     );
 }
+
+// ---- repair 2: one diagnostic per fault, at the span of its own cause ------
+
+/// Every form fails with exactly the listed diagnostics, in order. A line is
+/// 1-based inside `body`; a form gets its own file and offset. The start is
+/// checked in each form and language, the end in English.
+fn rejects_exactly(name: &str, decls: &str, body: &str, expected: &[(&str, usize, usize, usize)]) {
+    let codes: Vec<&str> = expected.iter().map(|e| e.0).collect();
+    for (form, main, module) in forms(decls, body) {
+        let dir = project(&format!("{name}_{form}"), &main, module.as_deref());
+        let (file, offset) = if module.is_some() {
+            ("ops.ldx", 1)
+        } else {
+            ("main.ldx", decls.lines().count())
+        };
+        for lang in ["en", "ms"] {
+            let (ok, text) = compile(&dir, &["--lang", lang, "check", "main.ldx"]);
+            assert!(!ok, "{form} {lang}: accepted");
+            let found = diagnostics(&text);
+            let got: Vec<&str> = found.iter().map(|d| d.0.as_str()).collect();
+            assert_eq!(got, codes, "{form} {lang}: {text}");
+            for (diagnostic, (_, line, col, end)) in found.iter().zip(expected) {
+                let start = format!("span: {file}:{}:{col}-", line + offset);
+                assert!(diagnostic.1.starts_with(&start), "{form} {lang}: {text}");
+                if lang == "en" && form.starts_with("en_") {
+                    let whole = format!("{start}{}:{end}", line + offset);
+                    assert_eq!(diagnostic.1, whole, "{form} {lang}: {text}");
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+const Q: &str = "enum Q<T> begin\n A(T);\nend\n";
+
+#[test]
+fn a_generic_enum_arm_after_a_wildcard_is_only_unreachable() {
+    rejects_exactly(
+        "generic_after_wildcard",
+        Q,
+        "let x: I64 = 1;\nmatch x begin\n _ => begin print 1; end,\n Q::A(v) => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 31)],
+    );
+    // The valid arm of a plain enum is not rejected beside it.
+    rejects_exactly(
+        "plain_and_generic_after_wildcard",
+        &format!("enum E begin\n A;\nend\n{Q}"),
+        "let x: E = E::A;\nmatch x begin\n E::A => begin print 1; end,\n _ => begin print 1; end,\n Q::A(v) => begin print 1; end\nend\n",
+        &[("LDX-0204", 5, 2, 31)],
+    );
+}
+
+#[test]
+fn an_undefined_matched_value_of_a_generic_enum_has_its_own_error_only() {
+    rejects_exactly(
+        "undefined_generic",
+        Q,
+        "match zz begin\n Q::A(v) => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0122", 1, 7, 9)],
+    );
+}
+
+#[test]
+fn an_invalid_matched_value_is_reported_once_where_it_is_written() {
+    let arms = " 1 => begin print 1; end,\n 2 => begin print 1; end,\n _ => begin print 1; end\n";
+    rejects_exactly(
+        "index_many_arms",
+        "",
+        &format!("let a: [I64; 1] = [1];\nmatch a[3] begin\n{arms}end\n"),
+        &[("LDX-0023", 2, 7, 11)],
+    );
+    rejects_exactly(
+        "field_many_arms",
+        "",
+        &format!("let x: I64 = 1;\nmatch x.zz begin\n{arms}end\n"),
+        &[("LDX-0066", 2, 7, 11)],
+    );
+    rejects_exactly(
+        "call_many_arms",
+        "",
+        &format!("match nope() begin\n{arms}end\n"),
+        &[("LDX-0123", 1, 7, 13)],
+    );
+    rejects_exactly(
+        "undefined_many_arms",
+        "",
+        &format!("match zz begin\n{arms}end\n"),
+        &[("LDX-0122", 1, 7, 9)],
+    );
+    rejects_exactly(
+        "moved_many_arms",
+        "",
+        &format!("let a: STR[8] = \"hello\";\nlet b = a;\nmatch a begin\n{arms}end\n"),
+        &[("LDX-0021", 3, 7, 8)],
+    );
+    rejects_exactly(
+        "variant_index_many_arms",
+        COLOR,
+        "let a: [Color; 1] = [Color::Red];\nmatch a[3] begin\n Color::Red => begin print 1; end,\n Color::Green => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0023", 2, 7, 11)],
+    );
+}
+
+#[test]
+fn one_wrong_arm_does_not_hide_another_or_the_missing_coverage() {
+    let fits = |ty: &str| format!("Error: This arm does not fit a value of type {ty}");
+    expect(
+        "two_wrong_arms",
+        "",
+        "let x: I64 = 1;\nmatch x begin\n None => begin print 1; end,\n \"a\" => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[
+            ("LDX-0206", 3, 2, &fits("I64")),
+            ("LDX-0206", 4, 2, &fits("I64")),
+        ],
+    );
+    rejects_exactly(
+        "two_wrong_arms_spans",
+        "",
+        "let x: I64 = 1;\nmatch x begin\n None => begin print 1; end,\n \"a\" => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0206", 3, 2, 28), ("LDX-0206", 4, 2, 27)],
+    );
+    rejects_exactly(
+        "wrong_arm_and_missing_none",
+        "",
+        "let o: Option<I64> = Some(1);\nmatch o begin\n Some(v) => begin print v; end,\n Ok(w) => begin print w; end\nend\n",
+        &[("LDX-0206", 4, 2, 31), ("LDX-0202", 2, 7, 8)],
+    );
+}
+
+#[test]
+fn an_out_of_range_arm_keeps_its_range_error_without_a_wildcard() {
+    rejects_exactly(
+        "range_with_wildcard",
+        "",
+        "let u: U8 = 97u8;\nmatch u begin\n 300 => begin print 1; end,\n _ => begin print 2; end\nend\n",
+        &[("LDX-0081", 3, 2, 27)],
+    );
+    rejects_exactly(
+        "range_without_wildcard",
+        "",
+        "let u: U8 = 97u8;\nmatch u begin\n 300 => begin print 1; end\nend\n",
+        &[("LDX-0081", 3, 2, 27), ("LDX-0203", 2, 7, 8)],
+    );
+}
