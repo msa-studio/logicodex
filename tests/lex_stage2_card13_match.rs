@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn project(name: &str, main: &str, module: Option<&str>) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("ldx_card13_{name}_{}", std::process::id()));
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!("ldx_card13_{name}_{}_{seq}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create project");
     std::fs::write(dir.join("main.ldx"), main).expect("write source");
