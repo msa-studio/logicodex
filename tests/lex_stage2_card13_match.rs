@@ -1557,3 +1557,54 @@ fn an_invalid_arm_does_not_end_the_flow_before_a_wildcard() {
         &[("LDX-0130", 7, 3, 30), ("LDX-0083", 5, 1, 30)],
     );
 }
+
+// ---- repair 9: an arm that cannot run adds no fallthrough and needs no return ----
+
+#[test]
+fn an_invalid_arm_adds_no_fallthrough_to_returning_arms() {
+    let decls = returning(
+        "  P::Z => begin print 2; end,\n  P::A => begin return 1; end,\n  P::B => begin return 2; end\n",
+    );
+    rejects_in_decls(
+        "flow_invalid_print_exhaustive_returns",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0130", 7, 3, 29)],
+    );
+    let decls = returning("  P::Z => begin print 2; end,\n  _ => begin return 1; end\n");
+    rejects_in_decls(
+        "flow_invalid_print_returning_wildcard",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0130", 7, 3, 29)],
+    );
+}
+
+#[test]
+fn an_invalid_arm_does_not_hide_a_genuine_fallthrough() {
+    let decls = returning("  P::Z => begin print 2; end,\n  _ => begin print 3; end\n");
+    rejects_in_decls(
+        "flow_invalid_print_nonreturning_wildcard",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0130", 7, 3, 29), ("LDX-0083", 5, 1, 30)],
+    );
+    let decls = returning("  P::A => begin print 2; end,\n  P::B => begin return 2; end\n");
+    rejects_in_decls(
+        "flow_valid_nonreturning_variant",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0083", 5, 1, 30)],
+    );
+    let decls = returning("  P::Z => begin return 1; end,\n  P::A => begin return 2; end\n");
+    rejects_in_decls(
+        "flow_invalid_and_missing_variant",
+        &decls,
+        "print f(P::A);\n",
+        &[
+            ("LDX-0130", 7, 3, 30),
+            ("LDX-0202", 6, 8, 9),
+            ("LDX-0083", 5, 1, 30),
+        ],
+    );
+}

@@ -112,7 +112,7 @@ impl SemanticContext {
                 // Some arm is always taken: `_`, or every variant of an enum.
                 self.match_always_takes_an_arm(value, scrutinee, arms)
                     && !arms.is_empty()
-                    && Self::arms_before_end_of_match(arms).iter().all(|arm| {
+                    && Self::runnable_arms(arms).all(|arm| {
                         self.block_definitely_returns_with_tail_values(
                             &arm.body,
                             tail_value_position,
@@ -223,8 +223,8 @@ impl SemanticContext {
             match (&arm.pattern, &arm.test) {
                 _ if otherwise.is_some() => dead.push(arm),
                 (HirMatchPattern::Wildcard, _) => otherwise = Some(arm),
-                (_, None) => dead.push(arm),
-                (_, Some(_)) => tested.push(arm),
+                _ if !Self::arm_can_run(arm) => dead.push(arm),
+                (_, _) => tested.push(arm),
             }
         }
         // Every variant is covered, so the last arm needs no test. When that
@@ -289,13 +289,18 @@ impl SemanticContext {
         flow
     }
 
-    /// The arms that can run: those up to the first `_`.
-    fn arms_before_end_of_match(arms: &[HirMatchArm]) -> &[HirMatchArm] {
+    /// An arm can run when it is `_` or has a test: a rejected arm has none.
+    fn arm_can_run(arm: &HirMatchArm) -> bool {
+        matches!(arm.pattern, HirMatchPattern::Wildcard) || arm.test.is_some()
+    }
+
+    /// The arms that can run: those up to the first `_`, without rejected ones.
+    fn runnable_arms(arms: &[HirMatchArm]) -> impl Iterator<Item = &HirMatchArm> {
         let end = arms
             .iter()
             .position(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard))
             .map_or(arms.len(), |at| at + 1);
-        &arms[..end]
+        arms[..end].iter().filter(|arm| Self::arm_can_run(arm))
     }
 
     fn check_statement(
