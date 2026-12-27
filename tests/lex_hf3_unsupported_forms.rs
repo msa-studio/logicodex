@@ -844,11 +844,13 @@ fn unknown_enum_or_variant_with_arguments_is_rejected() {
 /// `match` diagnostics use the statement span.
 const BINDING_ON_PLAIN_ENUM: &str = "enum Colour begin Red; Blue; end\nfunction main() -> I64 begin\n    let k = Colour::Red;\n    match k begin\n        Colour::Red(x) => begin return 1; end,\n        _ => begin return 2; end\n    end\n    return 0;\nend\n";
 
+/// The number of names in an arm is judged by `semantic_gate` at the arm
+/// (`lex_stage2_card13_match.rs`), not by lowering.
 #[test]
-fn payload_binding_on_a_plain_enum_is_rejected() {
+fn payload_binding_on_a_plain_enum_is_left_to_the_gate() {
     let found = lowering_diagnostics(BINDING_ON_PLAIN_ENUM, None);
     assert!(
-        has_enum_diagnostic(
+        !has_enum_diagnostic(
             &found,
             DiagnosticCode::TypeMismatch,
             ARITY_KEY,
@@ -864,10 +866,7 @@ fn payload_binding_on_a_plain_enum_is_rejected() {
 fn enum_payload_diagnostics_are_bilingual() {
     let construction = format!("{COLOUR}print Colour::Red(5);\n");
     let mut wrong = Vec::new();
-    for (name, source) in [
-        ("construction", construction.as_str()),
-        ("matching", BINDING_ON_PLAIN_ENUM),
-    ] {
+    for (name, source) in [("construction", construction.as_str())] {
         let found = lowering_diagnostics(source, None);
         if !found.iter().any(|d| {
             d.message_en() == "Error: Variant `Colour::Red` takes 0 values but 1 were given"

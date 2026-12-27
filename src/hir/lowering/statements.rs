@@ -652,12 +652,13 @@ impl Enums {
         variant: &str,
         found: usize,
         span: Span,
+        in_pattern: bool,
         out: &mut Vec<Diagnostic>,
     ) {
         if found == 0 || self.generic.contains(enum_name) {
             return;
         }
-        let fields = vec![
+        let mut fields = vec![
             ("enum_name", enum_name.to_string()),
             ("variant", variant.to_string()),
         ];
@@ -665,14 +666,23 @@ impl Enums {
             .plain
             .get(enum_name)
             .is_some_and(|variants| variants.iter().any(|v| v == variant));
-        // A variant of the enum is judged by `semantic_gate`, at its arm.
-        if exists {
+        // The values of a `match` arm are judged by `semantic_gate`, at the arm.
+        if exists && in_pattern {
             return;
         }
-        let (code, key) = (
-            DiagnosticCode::UnknownEnumVariant,
-            "hir.enum_variant_not_found",
-        );
+        let (code, key) = if exists {
+            fields.push(("expected", "0".to_string()));
+            fields.push(("found", found.to_string()));
+            (
+                DiagnosticCode::TypeMismatch,
+                "hir.generic_variant_payload_arity",
+            )
+        } else {
+            (
+                DiagnosticCode::UnknownEnumVariant,
+                "hir.enum_variant_not_found",
+            )
+        };
         out.push(catalog_diagnostic(code, span, key, &fields));
     }
 }
@@ -924,7 +934,7 @@ fn check_pattern(
             variant,
             bindings,
         } if !bindings.is_empty() => {
-            enums.check_payload(enum_name, variant, bindings.len(), span, out)
+            enums.check_payload(enum_name, variant, bindings.len(), span, true, out)
         }
         ast::MatchPattern::QualifiedVariant {
             module, enum_name, ..
@@ -958,7 +968,7 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
             args,
             span: own,
         } => {
-            enums.check_payload(enum_name, variant, args.len(), *own, out);
+            enums.check_payload(enum_name, variant, args.len(), *own, false, out);
             for arg in args {
                 check_expr(arg, enums, span, out);
             }

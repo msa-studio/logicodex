@@ -5880,6 +5880,18 @@
    "anchor": {
     "file": "src/hir/lowering/statements.rs",
     "function": "check_payload",
+    "key": "hir.generic_variant_payload_arity",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
+   "class": "U",
+   "key": "hir.generic_variant_payload_arity"
+  },
+  {
+   "file": "src/hir/lowering/statements.rs",
+   "anchor": {
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_payload",
     "key": "hir.enum_variant_not_found",
     "ordinal": 1
    },
