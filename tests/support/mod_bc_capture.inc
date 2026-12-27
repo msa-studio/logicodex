@@ -6,7 +6,7 @@ use logicodex::hir::{self, LoweredModule};
 use logicodex::lexer::{Lexer, Lexicon};
 use logicodex::parser::{CompilerPipeline, Parser};
 use logicodex::semantic_gate::{self, IoGate, IoGrants, TargetClass};
-use logicodex::span::Diagnostic;
+use logicodex::span::{Diagnostic, FileId};
 use logicodex::types::TypeRegistry;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -366,8 +366,11 @@ pub fn parse_cli_diags(text: &str, rel: &str, class: &str) -> Result<Vec<DiagRec
             have_span = false;
             in_note = false;
         } else if let Some(span) = line.strip_prefix("span: ") {
+            // The CLI names a file from the root file's folder.
+            let name = rel.rsplit('/').next().unwrap_or(rel);
             let rest = span
                 .strip_prefix(rel)
+                .or_else(|| span.strip_prefix(name))
                 .and_then(|r| r.strip_prefix(':'))
                 .ok_or_else(|| format!("MALFORMED: span anchor `{span}`"))?;
             let nums: Vec<u32> = rest
@@ -416,9 +419,29 @@ pub fn gate_diag_rec(d: &Diagnostic, occurrence: u32, rel: &str, class: &str) ->
         start_col: s.start_col,
         end_line: s.end_line,
         end_col: s.end_col,
-        message_ms: Some(d.message_ms()),
-        message_en: Some(d.message_en()),
+        message_ms: Some(shown_message(d, "ms", d.message_ms())),
+        message_en: Some(shown_message(d, "en", d.message_en())),
     }
+}
+
+/// The CLI front's rule: a field holding a raw line break is shown by name.
+fn shown_message(d: &Diagnostic, language: &str, plain: String) -> String {
+    if !d.fields().iter().any(|(_, value)| value == "\n") {
+        return plain;
+    }
+    let fields: Vec<(&str, String)> = d
+        .fields()
+        .iter()
+        .map(|(name, value)| {
+            let label = logicodex::messages::catalog()
+                .label(logicodex::messages::label::END_OF_LINE, language);
+            match label {
+                Some(label) if value == "\n" => (*name, label.to_string()),
+                _ => (*name, value.clone()),
+            }
+        })
+        .collect();
+    logicodex::messages::render_language(d.template(), language, &fields)
 }
 
 /// Cross-interface projection: (a) class, (b) status, (c) code sequence and
@@ -585,8 +608,8 @@ impl Ctx {
 // ------------------------------------------------------- in-process lanes
 pub enum Gate {
     Success,
-    Lexical(String),
-    Parse(String),
+    Lexical(Vec<Diagnostic>),
+    Parse(Vec<Diagnostic>),
     Hir(Vec<Diagnostic>),
     Semantic(Vec<Diagnostic>),
     Other(String),
@@ -596,11 +619,16 @@ pub fn lex_parse(source: &str) -> Result<logicodex::ast::Program, Gate> {
     let lexicon = Lexicon::embedded().map_err(|e| Gate::Other(e.to_string()))?;
     let tokens = Lexer::new(source, &lexicon)
         .tokenize()
-        .map_err(|e| Gate::Lexical(e.to_string()))?;
+        .map_err(|e| Gate::Lexical(vec![e.diagnostic(FileId(0))]))?;
+    // `at` only places `NestingTooDeep`; the CLI comparison catches a wrong position.
+    let at = tokens.last().cloned();
     Parser::new(tokens)
         .with_pipeline(CompilerPipeline::Hir)
         .parse()
-        .map_err(|e| Gate::Parse(e.to_string()))
+        .map_err(|e| match &at {
+            Some(at) => Gate::Parse(vec![e.diagnostic(FileId(0), at)]),
+            None => Gate::Other(e.to_string()),
+        })
 }
 
 pub struct Lowered {
@@ -640,7 +668,8 @@ pub fn lower(file: &Path, source: &str) -> Result<Lowered, Gate> {
         } else {
             let parse = |text: &str, _p: &Path| -> Result<logicodex::ast::Program, String> {
                 lex_parse(text).map_err(|g| match g {
-                    Gate::Lexical(m) | Gate::Parse(m) | Gate::Other(m) => m,
+                    Gate::Other(m) => m,
+                    Gate::Lexical(d) | Gate::Parse(d) => format!("{d:?}"),
                     _ => "parse failure".into(),
                 })
             };
