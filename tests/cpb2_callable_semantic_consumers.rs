@@ -360,7 +360,11 @@ fn visit_block(block: &mut HirBlock, visit: &mut dyn FnMut(&mut HirExpr)) {
                     visit_expr(expr, visit);
                 }
             }
-            HirStmt::Break { .. } | HirStmt::Continue { .. } | HirStmt::HardwareDecl { .. } => {}
+            // Validated HIR holds no `match`: the gate has replaced it by branches.
+            HirStmt::Match { .. }
+            | HirStmt::Break { .. }
+            | HirStmt::Continue { .. }
+            | HirStmt::HardwareDecl { .. } => {}
         }
     }
 }

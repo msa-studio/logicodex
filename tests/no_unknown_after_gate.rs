@@ -75,7 +75,8 @@ impl Walk<'_> {
                         self.expr(types, expr);
                     }
                 }
-                HirStmt::Break { .. } | HirStmt::Continue { .. } => {}
+                // Validated HIR holds no `match`: the gate has replaced it by branches.
+                HirStmt::Match { .. } | HirStmt::Break { .. } | HirStmt::Continue { .. } => {}
             }
         }
     }
