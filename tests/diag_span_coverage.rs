@@ -278,7 +278,7 @@ const A26B2_CASES: [(&str, TargetClass, &str); 10] = [
     (
         "semantic_gate.declaration_used_as_value",
         TargetClass::Unspecified,
-        "function main() -> I64 begin\n    let x = main;\n    return 0;\nend\n",
+        "struct P begin x: I64; end\nfunction main() -> I64 begin\n    let x = P;\n    return 0;\nend\n",
     ),
     (
         "semantic_gate.text_array_element_unsupported",

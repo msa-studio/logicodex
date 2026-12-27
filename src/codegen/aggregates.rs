@@ -699,8 +699,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
 pub(super) fn contains_call(expr: &crate::hir::HirExpr) -> bool {
     use crate::hir::HirExprKind as K;
     match &expr.kind {
-        K::Call { .. } => true,
-        K::Literal(_)
+        K::Call { .. } | K::CallRef { .. } => true,
+        K::FunctionRef { .. }
+        | K::Literal(_)
         | K::Local(_)
         | K::Global(_)
         | K::OptionNone

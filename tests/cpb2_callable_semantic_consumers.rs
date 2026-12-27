@@ -376,6 +376,12 @@ fn visit_expr(expr: &mut HirExpr, visit: &mut dyn FnMut(&mut HirExpr)) {
                 visit_expr(arg, visit);
             }
         }
+        HirExprKind::CallRef { callee, args } => {
+            visit_expr(callee, visit);
+            for arg in args {
+                visit_expr(arg, visit);
+            }
+        }
         HirExprKind::ArrayLiteral { elements } => {
             for element in elements {
                 visit_expr(element, visit);
@@ -409,6 +415,7 @@ fn visit_expr(expr: &mut HirExpr, visit: &mut dyn FnMut(&mut HirExpr)) {
         HirExprKind::Literal(_)
         | HirExprKind::Local(_)
         | HirExprKind::Global(_)
+        | HirExprKind::FunctionRef { .. }
         | HirExprKind::OptionNone
         | HirExprKind::Join { .. }
         | HirExprKind::ChannelTryRecv { .. }
@@ -1524,6 +1531,20 @@ fn forms_with_operand(
     let lit = || i64_literal(types, 0);
     vec![
         (
+            "CallRef.callee",
+            wrap(HirExprKind::CallRef {
+                callee: Box::new(inner()),
+                args: vec![],
+            }),
+        ),
+        (
+            "CallRef.args",
+            wrap(HirExprKind::CallRef {
+                callee: Box::new(lit()),
+                args: vec![inner()],
+            }),
+        ),
+        (
             "ResultOk.value",
             wrap(HirExprKind::ResultOk {
                 value: Box::new(inner()),
@@ -1742,7 +1763,7 @@ fn spawn_forms(
 
 /// Every `HirExprKind` variant, numbered. Exhaustive with no wildcard: a new
 /// variant fails to compile here until it is counted and covered.
-const HIR_EXPR_VARIANTS: usize = 24;
+const HIR_EXPR_VARIANTS: usize = 26;
 fn variant_index(kind: &HirExprKind) -> usize {
     match kind {
         HirExprKind::Literal(_) => 0,
@@ -1769,6 +1790,8 @@ fn variant_index(kind: &HirExprKind) -> usize {
         HirExprKind::Yield => 21,
         HirExprKind::Sleep { .. } => 22,
         HirExprKind::ChannelTimeoutRecv { .. } => 23,
+        HirExprKind::FunctionRef { .. } => 24,
+        HirExprKind::CallRef { .. } => 25,
     }
 }
 
@@ -1776,7 +1799,11 @@ fn variant_index(kind: &HirExprKind) -> usize {
 /// name with no `..`: adding or renaming any field fails to compile here.
 fn expression_operands(kind: &HirExprKind) -> Vec<&'static str> {
     match kind {
-        HirExprKind::Literal(_) | HirExprKind::Local(_) | HirExprKind::Global(_) => vec![],
+        HirExprKind::Literal(_)
+        | HirExprKind::Local(_)
+        | HirExprKind::Global(_)
+        | HirExprKind::FunctionRef { callable: _ } => vec![],
+        HirExprKind::CallRef { callee: _, args: _ } => vec!["CallRef.callee", "CallRef.args"],
         HirExprKind::Binary {
             left: _,
             op: _,
@@ -1863,6 +1890,7 @@ fn operand_matrices_cover_every_expression_bearing_field_of_every_variant() {
         leaf(HirExprKind::Global(logicodex::hir::SymbolId(0))),
         leaf(HirExprKind::OptionNone),
         leaf(HirExprKind::Yield),
+        leaf(HirExprKind::FunctionRef { callable: add }),
     ]);
     let variants: BTreeSet<usize> = samples.iter().map(|e| variant_index(&e.kind)).collect();
     assert_eq!(
@@ -1889,7 +1917,7 @@ fn operand_matrices_cover_every_expression_bearing_field_of_every_variant() {
         covered, required,
         "matrix covers exactly every expression-bearing field"
     );
-    assert_eq!(required.len(), 20);
+    assert_eq!(required.len(), 22);
 }
 
 /// Every operand position used by the integrity and semantic matrices.
@@ -1907,8 +1935,8 @@ fn every_operand_case(
     cases.extend(spawn_forms(inner, base, types));
     assert_eq!(
         cases.len(),
-        21,
-        "19 operand fields + 2 spawn argument positions"
+        23,
+        "21 operand fields + 2 spawn argument positions"
     );
     cases
 }

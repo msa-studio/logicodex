@@ -313,11 +313,10 @@ fn nested_literal_in_typed_initializer_passes_the_gate_but_other_positions_stay_
 }
 
 #[test]
-fn extern_name_used_as_value_is_an_unresolved_name_not_a_declaration() {
+fn extern_name_used_as_value_is_the_extern_value_error_not_a_declaration() {
     // Externs are registered as callables only, never as symbols, so a bare
-    // extern name cannot reach `declaration_used_as_value`: the lowering
-    // reports `hir.name_not_found` and the gate's declaration-name table
-    // needs no extern entry.
+    // extern name cannot reach `declaration_used_as_value`. Since P0-6 a
+    // function name is a value; the gate rejects an extern one with LDX-0208.
     let source = "function main() -> I64 begin\n    let f = take;\n    return 0;\nend\nextern \"C\" fn take(x: I32) -> I32;\n";
     let dir = scratch("extern_value");
     let path = dir.join("main.ldx");
@@ -326,7 +325,10 @@ fn extern_name_used_as_value_is_an_unresolved_name_not_a_declaration() {
     let text = render(&output);
     let _ = fs::remove_dir_all(&dir);
     assert!(!output.status.success(), "{text}");
-    assert!(text.contains("Name 'take' was not found"), "{text}");
+    assert!(
+        text.contains("LDX-0208") && text.contains("`take`"),
+        "{text}"
+    );
     assert!(!text.contains("names a declaration"), "{text}");
 }
 

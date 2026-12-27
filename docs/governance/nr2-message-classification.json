@@ -73,9 +73,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 604,
-  "U": 189,
-  "I": 415,
+  "total": 613,
+  "U": 193,
+  "I": 420,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -129,7 +129,7 @@
     "I": 48
    },
    "src/codegen/calls.rs": {
-    "I": 11
+    "I": 16
    },
    "src/codegen/expressions.rs": {
     "I": 56
@@ -165,7 +165,7 @@
     "I": 11
    },
    "src/hir/lowering/names.rs": {
-    "U": 16
+    "U": 18
    },
    "src/hir/lowering/statements.rs": {
     "U": 6,
@@ -184,7 +184,7 @@
     "U": 8
    },
    "src/hir/lowering/generics.rs": {
-    "U": 15
+    "U": 17
    },
    "src/hir/lowering/graph.rs": {
     "I": 2
@@ -2425,9 +2425,9 @@
    "file": "src/codegen/calls.rs",
    "anchor": {
     "file": "src/codegen/calls.rs",
-    "function": "emit_hir_call",
+    "function": "emit_resolved_call",
     "key": "ice",
-    "ordinal": 2,
+    "ordinal": 1,
     "text_anchor": "return Err(anyhow!("
    },
    "text": "[InoutArgumentNotLocal] inout argument to '{}' is not a whole local at LLVM entry",
@@ -2438,7 +2438,7 @@
    "file": "src/codegen/calls.rs",
    "anchor": {
     "file": "src/codegen/calls.rs",
-    "function": "emit_hir_call",
+    "function": "emit_resolved_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "call argument bool narrow"
@@ -2451,7 +2451,7 @@
    "file": "src/codegen/calls.rs",
    "anchor": {
     "file": "src/codegen/calls.rs",
-    "function": "emit_hir_call",
+    "function": "emit_resolved_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "call argument truncate"
@@ -2464,7 +2464,7 @@
    "file": "src/codegen/calls.rs",
    "anchor": {
     "file": "src/codegen/calls.rs",
-    "function": "emit_hir_call",
+    "function": "emit_resolved_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "failed to build call to '{}'"
@@ -2477,12 +2477,77 @@
    "file": "src/codegen/calls.rs",
    "anchor": {
     "file": "src/codegen/calls.rs",
-    "function": "emit_hir_call",
+    "function": "emit_resolved_call",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "array return address"
    },
    "text": "array return address",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/calls.rs",
+   "anchor": {
+    "file": "src/codegen/calls.rs",
+    "function": "emit_hir_function_ref",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "function reference: {} is not declared"
+   },
+   "text": "function reference: {} is not declared",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/calls.rs",
+   "anchor": {
+    "file": "src/codegen/calls.rs",
+    "function": "emit_hir_function_ref",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "function reference address"
+   },
+   "text": "function reference address",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/calls.rs",
+   "anchor": {
+    "file": "src/codegen/calls.rs",
+    "function": "emit_hir_call_ref",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "function reference call: TypeRegistry no"
+   },
+   "text": "function reference call: TypeRegistry not attached",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/calls.rs",
+   "anchor": {
+    "file": "src/codegen/calls.rs",
+    "function": "emit_hir_call_ref",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "return Err(anyhow!("
+   },
+   "text": "call through a value that is not a function reference reached LLVM lowering; the semantic gate rejects it",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/calls.rs",
+   "anchor": {
+    "file": "src/codegen/calls.rs",
+    "function": "emit_hir_call_ref",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "function reference to pointer"
+   },
+   "text": "function reference to pointer",
    "class": "I",
    "key": "ice"
   },
@@ -5676,6 +5741,30 @@
    "file": "src/hir/lowering/names.rs",
    "anchor": {
     "file": "src/hir/lowering/names.rs",
+    "function": "qualified_function",
+    "key": "hir.module_not_imported",
+    "ordinal": 1
+   },
+   "text": "Error: Module `{module}` is not imported in this file; add `import {module};`",
+   "class": "U",
+   "key": "hir.module_not_imported"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
+    "function": "qualified_function",
+    "key": "hir.qualified_function_private",
+    "ordinal": 1
+   },
+   "text": "Error: Function `{module}.{function}` is private (not declared `public`); it cannot be called from outside module `{module}`",
+   "class": "U",
+   "key": "hir.qualified_function_private"
+  },
+  {
+   "file": "src/hir/lowering/names.rs",
+   "anchor": {
+    "file": "src/hir/lowering/names.rs",
     "function": "qualified_constant",
     "key": "hir.module_not_imported",
     "ordinal": 1
@@ -5965,7 +6054,7 @@
    "file": "src/hir/lowering/expressions.rs",
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_call_expr",
+    "function": "lower_named_call",
     "key": "hir.function_not_found",
     "ordinal": 1
    },
@@ -6207,6 +6296,30 @@
    "anchor": {
     "file": "src/hir/lowering/generics.rs",
     "function": "instantiate_call",
+    "key": "hir.generic_type_not_inferred",
+    "ordinal": 1
+   },
+   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
+   "class": "U",
+   "key": "hir.generic_type_not_inferred"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "instantiate_function_value",
+    "key": "hir.generic_type_mismatch",
+    "ordinal": 1
+   },
+   "text": "Error: Type parameter `{parameter}` of `{generic}` is inferred as both `{first}` and `{second}`",
+   "class": "U",
+   "key": "hir.generic_type_mismatch"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "instantiate_function_value",
     "key": "hir.generic_type_not_inferred",
     "ordinal": 1
    },

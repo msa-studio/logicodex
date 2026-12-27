@@ -93,6 +93,17 @@ impl SemanticContext {
                     self.check_callable_references_in_expr(arg, signatures);
                 }
             }
+            HirExprKind::CallRef { callee, args } => {
+                self.check_callable_references_in_expr(callee, signatures);
+                for arg in args {
+                    self.check_callable_references_in_expr(arg, signatures);
+                }
+            }
+            HirExprKind::FunctionRef { callable } => {
+                if !signatures.contains_key(callable) {
+                    self.push_missing_callable_metadata(*callable, expr.span);
+                }
+            }
             HirExprKind::Spawn {
                 actor_name,
                 actor_callable,

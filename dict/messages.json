@@ -188,6 +188,31 @@
       ],
       "class": "U"
     },
+    "semantic_gate.function_ref_mismatch": {
+      "id": "LDX-0207",
+      "en": "Error: A function of type {actual} cannot be used where {expected} is expected",
+      "params": [
+        "expected",
+        "actual"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.function_ref_extern": {
+      "id": "LDX-0208",
+      "en": "Error: `extern` function `{name}` cannot be used as a value",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.function_ref_comparison": {
+      "id": "LDX-0209",
+      "en": "Error: Functions cannot be compared with `{operator}`",
+      "params": [
+        "operator"
+      ],
+      "class": "U"
+    },
     "hir.builtin_redeclared": {
       "id": "LDX-0015",
       "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared",

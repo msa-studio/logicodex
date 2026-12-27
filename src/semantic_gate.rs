@@ -22,6 +22,7 @@ mod constants;
 mod context;
 mod control_flow;
 mod ffi;
+mod function_refs;
 mod generics;
 mod io;
 mod matches;

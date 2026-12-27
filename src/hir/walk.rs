@@ -499,7 +499,18 @@ impl Monomorphizer {
                 Some(target.clone())
             }
             Expr::Boolean(_) => Some(Type::Bool),
-            Expr::Variable(name) => self.lookup(name),
+            Expr::Variable(name) => {
+                if self.lookup(name).is_none()
+                    && self
+                        .fns
+                        .get(name.as_str())
+                        .is_some_and(|def| !def.type_params.is_empty())
+                {
+                    let name = name.clone();
+                    return self.instantiate_function_value(&name, expected, expr);
+                }
+                self.lookup(name)
+            }
             Expr::Grouped(inner) => self.walk_expr(inner, expected),
             Expr::Call {
                 callee, args, span, ..

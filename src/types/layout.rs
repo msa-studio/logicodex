@@ -308,7 +308,9 @@ impl<'a> LayoutEngine<'a> {
     fn size_and_align(&self, ty: TypeId, span: Span) -> Result<(usize, usize), Diagnostic> {
         match self.types.get(ty) {
             Some(TypeKind::Primitive(primitive)) => Ok(self.primitive_size_and_align(*primitive)),
-            Some(TypeKind::Pointer { .. }) | Some(TypeKind::Function(_)) => Ok((
+            Some(TypeKind::Pointer { .. })
+            | Some(TypeKind::Function(_))
+            | Some(TypeKind::FunctionRef { .. }) => Ok((
                 self.target.pointer_size_bytes,
                 self.target.pointer_alignment_bytes,
             )),

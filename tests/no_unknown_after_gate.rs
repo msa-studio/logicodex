@@ -95,6 +95,7 @@ impl Walk<'_> {
             HirExprKind::Literal(_)
             | HirExprKind::Local(_)
             | HirExprKind::Global(_)
+            | HirExprKind::FunctionRef { callable: _ }
             | HirExprKind::OptionNone
             | HirExprKind::Yield
             | HirExprKind::Join { actor_name: _ }
@@ -121,6 +122,12 @@ impl Walk<'_> {
             HirExprKind::Cast { expr, target } => {
                 self.ty(types, target.id, "cast target");
                 self.expr(types, expr);
+            }
+            HirExprKind::CallRef { callee, args } => {
+                self.expr(types, callee);
+                for arg in args {
+                    self.expr(types, arg);
+                }
             }
             HirExprKind::Call { callee: _, args }
             | HirExprKind::Spawn {
@@ -188,6 +195,13 @@ fn unknown_in(
                 pending.push(*err);
             }
             Some(TypeKind::Array { element, .. }) => pending.push(*element),
+            Some(TypeKind::FunctionRef {
+                params,
+                return_type,
+            }) => {
+                pending.extend(params.iter().map(|(_, ty)| *ty));
+                pending.push(*return_type);
+            }
             Some(TypeKind::Function(callable)) => match callables.get(callable) {
                 Some(signature) => {
                     pending.extend(signature.params.iter().copied());

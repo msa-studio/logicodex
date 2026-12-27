@@ -120,6 +120,101 @@ impl<'ctx> LlvmCompiler<'ctx> {
             )
         })?;
 
+        self.emit_resolved_call(
+            signature.name.as_str(),
+            &signature.params,
+            &signature.param_modes,
+            ret_ty,
+            CallTarget::Direct(llvm_func),
+            args,
+            func,
+        )
+    }
+
+    /// A function named as a value: the address of its LLVM function, as the
+    /// i64 working value.
+    pub(super) fn emit_hir_function_ref(
+        &mut self,
+        callable: crate::types::CallableId,
+    ) -> Result<IntValue<'ctx>> {
+        let function = self.hir_callable_funcs.get(&callable.0).copied();
+        let function = function
+            .ok_or_else(|| anyhow!("function reference: {} is not declared", callable.0))?;
+        self.builder
+            .build_ptr_to_int(
+                function.as_global_value().as_pointer_value(),
+                self.i64_type,
+                "fn_ref",
+            )
+            .context("function reference address")
+    }
+
+    /// A call through a function-reference value: the callee runs first, then
+    /// the arguments, then the indirect call with the ABI of its type.
+    pub(super) fn emit_hir_call_ref(
+        &mut self,
+        callee: &crate::hir::HirExpr,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let (params, ret) = {
+            let types = self
+                .types
+                .as_ref()
+                .ok_or_else(|| anyhow!("function reference call: TypeRegistry not attached"))?;
+            match types.resolve(callee.ty.id) {
+                TypeKind::FunctionRef {
+                    params,
+                    return_type,
+                } => (params.clone(), *return_type),
+                _ => {
+                    return Err(anyhow!(
+                        "call through a value that is not a function reference reached LLVM lowering; the semantic gate rejects it"
+                    ))
+                }
+            }
+        };
+        let address = self.emit_hir_expr(callee, func)?;
+        let pointer = self
+            .builder
+            .build_int_to_ptr(
+                address,
+                self.i64_type.ptr_type(AddressSpace::default()),
+                "fn_ref_ptr",
+            )
+            .context("function reference to pointer")?;
+        let ids: Vec<TypeId> = params.iter().map(|(_, ty)| *ty).collect();
+        let modes: Vec<crate::ast::ParamMode> = params
+            .iter()
+            .map(|(mode, _)| crate::hir::param_mode(*mode))
+            .collect();
+        let ret_ty = crate::types::TypeRef { id: ret };
+        let fn_type = self.llvm_function_type(&ids, &modes, ret_ty)?;
+        self.emit_resolved_call(
+            "fn_ref",
+            &ids,
+            &modes,
+            ret_ty,
+            CallTarget::Indirect(pointer, fn_type),
+            args,
+            func,
+        )
+    }
+
+    /// Arguments, hidden destinations and result of a call whose callee and
+    /// signature are known; shared by direct and indirect calls.
+    fn emit_resolved_call(
+        &mut self,
+        name: &str,
+        params: &[TypeId],
+        param_modes: &[crate::ast::ParamMode],
+        ret_ty: crate::types::TypeRef,
+        target: CallTarget<'ctx>,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let fn_type = target.fn_type();
+        let name = Some(name.to_string());
         // Struct-return ABI: if the callee returns a struct, allocate the result
         // buffer in the caller frame and pass it as the hidden sret argument.
         let sret_buf = match self.resolve_struct_llvm(ret_ty)? {
@@ -145,8 +240,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             llvm_args.push(buf.into());
         }
         for (idx, arg) in args.iter().enumerate() {
-            let mode = signature
-                .param_modes
+            let mode = param_modes
                 .get(idx)
                 .copied()
                 .unwrap_or(crate::ast::ParamMode::Let);
@@ -155,15 +249,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let crate::hir::HirExprKind::Local(local) = &arg.kind else {
                     return Err(anyhow!(
                         "[InoutArgumentNotLocal] inout argument to '{}' is not a whole local at LLVM entry",
-                        signature.name
+                        name.as_deref().unwrap_or("call")
                     ));
                 };
                 llvm_args.push(self.local_ptr(local.0)?.into());
                 continue;
             }
             let call_follows = args[idx + 1..].iter().any(contains_call);
-            if let Some(array_ty) = signature
-                .params
+            if let Some(array_ty) = params
                 .get(idx)
                 .map(|param| crate::types::TypeRef { id: *param })
                 .map(|param| self.array_llvm_type(param))
@@ -172,23 +265,20 @@ impl<'ctx> LlvmCompiler<'ctx> {
             {
                 // LG-001: pass a pointer to the caller's own storage; the callee copies.
                 let address = self.emit_hir_expr(arg, func)?;
-                let param = crate::types::TypeRef {
-                    id: signature.params[idx],
-                };
+                let param = crate::types::TypeRef { id: params[idx] };
                 let address = self.hold_operand(arg, address, param, call_follows, func)?;
                 llvm_args.push(self.int_to_array_ptr(address, array_ty)?.into());
                 continue;
             }
             // Owned text parameters are passed as a fresh by-value copy.
-            let val = match signature
-                .params
+            let val = match params
                 .get(idx)
                 .and_then(|param| self.text_capacity_of(*param))
             {
                 Some(capacity) => self.emit_text_temp(capacity, arg, func)?,
                 None => {
                     let value = self.emit_hir_expr(arg, func)?;
-                    match signature.params.get(idx) {
+                    match params.get(idx) {
                         Some(&id) => self.hold_operand(
                             arg,
                             value,
@@ -201,14 +291,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
             };
             // Narrow the i64 working value to the callee's real parameter width.
-            let val = match (
-                val,
-                llvm_func
-                    .get_type()
-                    .get_param_types()
-                    .get(llvm_args.len())
-                    .copied(),
-            ) {
+            let val = match (val, fn_type.get_param_types().get(llvm_args.len()).copied()) {
                 (value, Some(inkwell::types::BasicMetadataTypeEnum::IntType(param_ty)))
                     if value.get_type().get_bit_width() > param_ty.get_bit_width() =>
                 {
@@ -230,36 +313,38 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 }
                 (value, _) => value,
             };
-            let val: BasicValueEnum<'ctx> = match llvm_func
-                .get_type()
-                .get_param_types()
-                .get(llvm_args.len())
-                .copied()
-            {
-                Some(inkwell::types::BasicMetadataTypeEnum::FloatType(float_ty)) => {
-                    let prim = if float_ty == self.context.f32_type() {
-                        PrimitiveType::F32
-                    } else {
-                        PrimitiveType::F64
-                    };
-                    self.working_to_float(val, prim)?.into()
-                }
-                _ => val.into(),
-            };
+            let val: BasicValueEnum<'ctx> =
+                match fn_type.get_param_types().get(llvm_args.len()).copied() {
+                    Some(inkwell::types::BasicMetadataTypeEnum::FloatType(float_ty)) => {
+                        let prim = if float_ty == self.context.f32_type() {
+                            PrimitiveType::F32
+                        } else {
+                            PrimitiveType::F64
+                        };
+                        self.working_to_float(val, prim)?.into()
+                    }
+                    _ => val.into(),
+                };
             llvm_args.push(val);
         }
         let label = name.as_deref().unwrap_or("call");
-        let call_site = self
-            .builder
-            .build_call(
-                llvm_func,
-                &llvm_args
-                    .iter()
-                    .map(|a| (*a).into())
-                    .collect::<Vec<inkwell::values::BasicMetadataValueEnum>>(),
+        let call_args = llvm_args
+            .iter()
+            .map(|a| (*a).into())
+            .collect::<Vec<inkwell::values::BasicMetadataValueEnum>>();
+        let call_site = match target {
+            CallTarget::Direct(llvm_func) => {
+                self.builder
+                    .build_call(llvm_func, &call_args, &format!("call_{}", label))
+            }
+            CallTarget::Indirect(pointer, fn_type) => self.builder.build_indirect_call(
+                fn_type,
+                pointer,
+                &call_args,
                 &format!("call_{}", label),
-            )
-            .with_context(|| format!("failed to build call to '{}'", label))?;
+            ),
+        }
+        .with_context(|| format!("failed to build call to '{}'", label))?;
 
         if let Some((buf, _)) = array_ret {
             return self
@@ -274,6 +359,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             Some(BasicValueEnum::FloatValue(fv)) => self.float_abi_to_working(fv),
             _ => Ok(self.i64_type.const_int(0, false)),
+        }
+    }
+}
+
+/// The callee of a resolved call.
+enum CallTarget<'ctx> {
+    Direct(FunctionValue<'ctx>),
+    Indirect(PointerValue<'ctx>, inkwell::types::FunctionType<'ctx>),
+}
+
+impl<'ctx> CallTarget<'ctx> {
+    fn fn_type(&self) -> inkwell::types::FunctionType<'ctx> {
+        match self {
+            CallTarget::Direct(function) => function.get_type(),
+            CallTarget::Indirect(_, fn_type) => *fn_type,
         }
     }
 }

@@ -197,6 +197,20 @@ impl Resolver<'_> {
     /// first part is no local and the rest names a loaded module. `None` leaves
     /// the chain a field access.
     fn constant_path(&mut self, base: &Expr, name: &str) -> Option<String> {
+        let module = self.module_path(base)?;
+        if self
+            .graph
+            .get(module.as_str())
+            .is_some_and(|d| d.fns.contains_key(name))
+        {
+            return self.qualified_function(&module, name);
+        }
+        self.qualified_constant(&module, name)
+    }
+
+    /// The loaded module a dotted chain such as `m.geo` names, when its first
+    /// part is no local.
+    fn module_path(&self, base: &Expr) -> Option<String> {
         let mut parts = Vec::new();
         let mut current = base;
         while let Expr::FieldAccess { base, field } = current {
@@ -212,10 +226,35 @@ impl Resolver<'_> {
         parts.push(first);
         parts.reverse();
         let module = parts.join(".");
-        if !self.graph_modules.contains(&module) {
-            return None;
+        self.graph_modules.contains(&module).then_some(module)
+    }
+
+    /// `module.function` used as a value: the generated function name, or a
+    /// diagnostic (not imported, private) and `None`.
+    fn qualified_function(&mut self, module: &str, name: &str) -> Option<String> {
+        let is_public = self.graph.get(module)?.fns.get(name)?.is_public;
+        if !self.imports.contains(module) {
+            let fields = [("module", module.to_string())];
+            self.fail(
+                DiagnosticCode::UnknownName,
+                "hir.module_not_imported",
+                &fields,
+            );
+            None
+        } else if !is_public {
+            let fields = [
+                ("module", module.to_string()),
+                ("function", name.to_string()),
+            ];
+            self.fail(
+                DiagnosticCode::PrivateItemAccess,
+                "hir.qualified_function_private",
+                &fields,
+            );
+            None
+        } else {
+            Some(mangle_symbol(module, name))
         }
-        self.qualified_constant(&module, name)
     }
 
     fn rename_local(&self, name: &mut String) {
@@ -263,6 +302,18 @@ impl Resolver<'_> {
         if renamed {
             *name = mangle_symbol(self.module, name);
         }
+    }
+
+    /// A function of this module named as a value that generic instantiation
+    /// finds by its generated name: a generic function, or any function named
+    /// inside a generic body.
+    fn is_generic_function_value(&self, name: &str) -> bool {
+        !self.module.is_empty()
+            && self
+                .graph
+                .get(self.module)
+                .and_then(|decls| decls.fns.get(name))
+                .is_some_and(|function| function.generic || self.generic_body.is_some())
     }
 
     /// Resolve the body of a generic declaration with its type parameters.
@@ -495,6 +546,15 @@ impl Resolver<'_> {
             Type::QualifiedGeneric { args, .. } => {
                 args.iter().for_each(|arg| self.private_in(arg, found))
             }
+            Type::FunctionRef {
+                params,
+                return_type,
+            } => {
+                params.iter().for_each(|(_, ty)| self.private_in(ty, found));
+                if let Some(ty) = return_type {
+                    self.private_in(ty, found);
+                }
+            }
             _ => {}
         }
     }
@@ -556,6 +616,15 @@ impl Resolver<'_> {
             Type::Result { ok, err } => {
                 self.ty(ok);
                 self.ty(err);
+            }
+            Type::FunctionRef {
+                params,
+                return_type,
+            } => {
+                params.iter_mut().for_each(|(_, ty)| self.ty(ty));
+                if let Some(ty) = return_type {
+                    self.ty(ty);
+                }
             }
             Type::Generic { name, args } => {
                 self.rename_type(name);
@@ -904,6 +973,8 @@ impl Resolver<'_> {
                 } else if self.leaks(name, |d, n| d.consts.contains_key(n)) {
                     let fields = [("name", name.clone())];
                     self.fail(DiagnosticCode::UnknownName, "hir.name_not_found", &fields);
+                } else if self.is_generic_function_value(name) {
+                    *name = mangle_symbol(self.module, name);
                 }
             }
             Expr::Cast { expr, target } => {

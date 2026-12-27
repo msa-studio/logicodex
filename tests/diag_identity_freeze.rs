@@ -678,7 +678,10 @@ fn source_unreachable_match_arm() {
 #[test]
 fn source_unsupported_construct() {
     check_rejects(
-        &main_fn("    let x = main;\n    return 0;"),
+        &format!(
+            "struct P begin x: I64; end\n{}",
+            main_fn("    let x = P;\n    return 0;")
+        ),
         DiagnosticCode::UnsupportedConstruct,
     );
 }
