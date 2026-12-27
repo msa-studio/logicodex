@@ -220,20 +220,36 @@ fn owned_text_parameters_keep_their_codes() {
     }
 }
 
-/// No source form writes through a raw pointer today, so this only shows that
-/// the read-only rule adds nothing to the existing index error.
-#[test]
-fn raw_pointer_index_is_not_reported_as_a_parameter_write() {
-    let source = in_function("p: PTR<I64>", "    p[0] = 9;\n");
-    for (file, project) in root_and_imported("pointer", &source) {
+fn only_code(name: &str, source: &str, code: &str) {
+    for (file, project) in root_and_imported(name, source) {
         let output = project.run(&["check", "main.ldx", "--lang", "en"]);
         let text = String::from_utf8_lossy(&output.stderr);
         let codes: Vec<&str> = text
             .lines()
             .filter_map(|line| line.strip_prefix("code: "))
             .collect();
-        assert_eq!(codes, ["LDX-0073"], "{file}: {text}");
+        assert_eq!(codes, [code], "{file}: {text}");
     }
+}
+
+/// No source form writes through a raw pointer today, so these only show that
+/// the read-only rule adds nothing to the existing errors.
+#[test]
+fn raw_pointer_index_is_not_reported_as_a_parameter_write() {
+    let source = in_function("p: PTR<I64>", "    p[0] = 9;\n");
+    only_code("pointer", &source, "LDX-0073");
+}
+
+#[test]
+fn raw_pointer_field_is_not_reported_as_a_parameter_write() {
+    let source = in_function("p: PTR<P>", "    p.x = 9;\n");
+    only_code("pointer_field", &source, "LDX-0066");
+}
+
+#[test]
+fn reassigning_a_pointer_parameter_is_a_parameter_write() {
+    let source = in_function("p: PTR<I64>, q: PTR<I64>", "    p = q;\n");
+    rejected("pointer_whole", &source, &[(KEY, "p", "8:5")]);
 }
 
 fn accepted(name: &str, source: &str, expected: &str) {
