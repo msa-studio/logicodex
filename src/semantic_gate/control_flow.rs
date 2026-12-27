@@ -187,6 +187,7 @@ impl SemanticContext {
                 }
                 self.check_expression(value, signatures);
                 self.check_assignment_target(target, target.span);
+                self.check_param_write(target, stmt.span);
                 if let HirExprKind::Local(dest) = target.kind {
                     if self.is_affine_type(target.ty.id) {
                         match self.affine_states.get(&dest) {

@@ -53,6 +53,10 @@ pub struct SymbolTable {
     /// `for` variables found by `semantic_gate`. Kept here because
     /// `SemanticContext` is built with struct literals outside the crate.
     pub(crate) read_only_locals: std::collections::HashSet<LocalId>,
+    /// Source name of each parameter, for diagnostics.
+    pub(crate) param_names: HashMap<LocalId, String>,
+    /// Mode-less parameters of the functions `semantic_gate` has checked.
+    pub(crate) read_only_params: std::collections::HashSet<LocalId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

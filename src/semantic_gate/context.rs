@@ -118,6 +118,7 @@ impl SemanticContext {
         self.current_return_type = None;
         self.affine_states.clear();
         self.symbols.read_only_locals.clear();
+        self.symbols.read_only_params.clear();
     }
 
     fn check_module_with_signatures(
@@ -231,6 +232,9 @@ impl SemanticContext {
                 self.check_text_array_site(function.return_type.id, item.span);
                 self.check_affine_array_by_value(function.return_type.id, item.span);
                 for param in &function.params {
+                    if param.mode == crate::ast::ParamMode::Let {
+                        self.symbols.read_only_params.insert(param.local);
+                    }
                     if self.is_affine_type(param.ty.id) {
                         let state = match param.mode {
                             crate::ast::ParamMode::Let => AffineState::Borrowed,

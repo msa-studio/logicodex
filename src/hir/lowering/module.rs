@@ -849,7 +849,8 @@ impl<'a> LoweringContext<'a> {
                     .into_iter()
                     .map(|param| {
                         let ty = self.lower_type(param.ty);
-                        let local = self.symbols.define_local(param.name, ty);
+                        let local = self.symbols.define_local(param.name.clone(), ty);
+                        self.symbols.param_names.insert(local, param.name);
                         HirParam {
                             local,
                             ty,
