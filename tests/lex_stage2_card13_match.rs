@@ -1243,3 +1243,151 @@ fn an_unknown_plain_variant_outside_an_arm_keeps_its_constructor_error() {
         &[("LDX-0130", 1, 1, 12)],
     );
 }
+
+// ---- repair 7: return flow, bindings of a malformed arm, the enum of a bare variant ----
+
+/// Like `rejects_exactly`, for a fault inside `decls` (a function): its line is
+/// 1-based inside `decls`. Returns the English diagnostics of each form, so a
+/// test may also read the messages.
+fn rejects_in_decls(
+    name: &str,
+    decls: &str,
+    body: &str,
+    expected: &[(&str, usize, usize, usize)],
+) -> Vec<(String, Vec<(String, String, String)>)> {
+    let codes: Vec<&str> = expected.iter().map(|e| e.0).collect();
+    let mut messages = Vec::new();
+    for (form, main, module) in forms(decls, body) {
+        let dir = project(&format!("{name}_{form}"), &main, module.as_deref());
+        let (file, offset) = if module.is_some() {
+            ("ops.ldx", 3 + body.lines().count())
+        } else {
+            ("main.ldx", 0)
+        };
+        for lang in ["en", "ms"] {
+            let (ok, text) = compile(&dir, &["--lang", lang, "check", "main.ldx"]);
+            assert!(!ok, "{form} {lang}: accepted");
+            let found = diagnostics(&text);
+            let got: Vec<&str> = found.iter().map(|d| d.0.as_str()).collect();
+            assert_eq!(got, codes, "{form} {lang}: {text}");
+            for (diagnostic, (_, line, col, end)) in found.iter().zip(expected) {
+                let start = format!("span: {file}:{}:{col}-", line + offset);
+                assert!(diagnostic.1.starts_with(&start), "{form} {lang}: {text}");
+                if lang == "en" && form.starts_with("en_") {
+                    let whole = format!("{start}{}:{end}", line + offset);
+                    assert_eq!(diagnostic.1, whole, "{form} {lang}: {text}");
+                }
+            }
+            messages.push((format!("{form} {lang}"), found));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    messages
+}
+
+fn returning(arms: &str) -> String {
+    format!("{P}function f(x: P) -> I64 begin\n match x begin\n{arms} end\nend\n")
+}
+
+#[test]
+fn an_unknown_variant_arm_is_not_an_arm_that_always_runs() {
+    // Lines of the declarations: P is 4 lines, `function f` is line 5.
+    let decls = returning("  P::A => begin return 1; end,\n  P::Z => begin return 2; end\n");
+    rejects_in_decls(
+        "flow_unknown_variant",
+        &decls,
+        "print f(P::A);\n",
+        &[
+            ("LDX-0130", 8, 3, 30),
+            ("LDX-0202", 6, 8, 9),
+            ("LDX-0083", 5, 1, 30),
+        ],
+    );
+}
+
+#[test]
+fn a_wildcard_and_every_variant_still_end_the_flow() {
+    for (name, arms) in [
+        (
+            "wild",
+            "  P::A => begin return 1; end,\n  _ => begin return 2; end\n",
+        ),
+        (
+            "all",
+            "  P::A => begin return 1; end,\n  P::B => begin return 2; end\n",
+        ),
+    ] {
+        for (form, main, module) in forms(&returning(arms), "print f(P::A);\n") {
+            let dir = project(&format!("flow_ok_{name}_{form}"), &main, module.as_deref());
+            let (ok, text) = compile(&dir, &["check", "main.ldx"]);
+            assert!(ok, "{name} {form}: {text}");
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+}
+
+#[test]
+fn an_unknown_variant_after_a_wildcard_does_not_change_the_flow() {
+    let decls = returning("  _ => begin return 1; end,\n  P::Z => begin return 2; end\n");
+    rejects_in_decls(
+        "flow_wild_then_unknown",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0204", 8, 3, 30)],
+    );
+}
+
+#[test]
+fn the_binding_of_a_malformed_arm_is_not_a_name_not_found() {
+    rejects_exactly(
+        "binding_unknown_variant",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z(v) => begin print v; end\nend\n",
+        &[
+            ("LDX-0130", 3, 2, 31),
+            ("LDX-0202", 2, 7, 8),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+    rejects_exactly(
+        "binding_wrong_arity",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::A(v) => begin print v; end,\n P::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 31)],
+    );
+    rejects_exactly(
+        "binding_after_wildcard",
+        P,
+        "let x: P = P::A;\nmatch x begin\n _ => begin print 1; end,\n P::Z(v) => begin print v; end\nend\n",
+        &[("LDX-0204", 4, 2, 31)],
+    );
+}
+
+#[test]
+fn an_arm_body_with_a_bad_binding_still_reports_its_own_errors() {
+    // `v` is not reported; `w` is no one's binding, and lowering reports it alone.
+    rejects_exactly(
+        "binding_body_error",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z(v) => begin print v; end,\n _ => begin\n print w;\n end\nend\n",
+        &[("LDX-0122", 5, 2, 10)],
+    );
+}
+
+#[test]
+fn an_unqualified_unknown_variant_names_its_enum() {
+    let body = "let x: P = P::A;\nmatch x begin\n Z => begin print 1; end,\n _ => begin print 2; end\nend\n";
+    for (form, main, module) in forms(P, body) {
+        let dir = project(&format!("bare_unknown_{form}"), &main, module.as_deref());
+        for lang in ["en", "ms"] {
+            let (ok, text) = compile(&dir, &["--lang", lang, "check", "main.ldx"]);
+            assert!(!ok, "{form} {lang}: accepted");
+            let found = diagnostics(&text);
+            assert_eq!(found.len(), 1, "{form} {lang}: {text}");
+            assert_eq!(found[0].0, "LDX-0130", "{form} {lang}: {text}");
+            assert!(found[0].2.contains("P::Z`"), "{form} {lang}: {text}");
+            assert!(!found[0].2.contains("`::Z`"), "{form} {lang}: {text}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

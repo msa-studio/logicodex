@@ -111,7 +111,11 @@ impl SemanticContext {
         scrutinee: &HirMatchScrutinee,
         arms: &[HirMatchArm],
     ) -> bool {
-        if arms.iter().any(|arm| arm.test.is_none()) {
+        // An arm with no test is `_`, or an arm that can never match: only `_` is always taken.
+        if arms
+            .iter()
+            .any(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard))
+        {
             return true;
         }
         let Shape::Enum { name, variants, .. } = self.shape_of(value, scrutinee) else {
@@ -289,7 +293,15 @@ impl SemanticContext {
                                     arm.span,
                                     key,
                                     &[
-                                        ("enum_name", enum_name.clone()),
+                                        // A bare variant is the matched enum's.
+                                        (
+                                            "enum_name",
+                                            if enum_name.is_empty() {
+                                                name.clone()
+                                            } else {
+                                                enum_name.clone()
+                                            },
+                                        ),
                                         ("variant", variant.clone()),
                                     ],
                                 );

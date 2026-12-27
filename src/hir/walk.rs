@@ -270,9 +270,9 @@ impl Monomorphizer {
             _ => None,
         });
         let Some(enum_name) = variant_enum else {
-            for arm in arms.iter_mut() {
-                self.walk_block(&mut arm.body);
-            }
+            // A plain enum holds no values: an arm that names some is the gate's to judge,
+            // and its body still sees the names it wrote.
+            self.keep_arms(arms);
             return None;
         };
         let instance = match &scrutinee {
