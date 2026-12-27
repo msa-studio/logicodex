@@ -1,0 +1,179 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD12A",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01 Card 12) and rfc-lex-bc.md section 8.3 (successor procedure, OD-MOD-BC-LEX-ALIGN-01 B3)",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "89a9e4376aa8df7ff195dcf6f94fc09daa5a7837",
+  "hotfix_candidate_commit": "22aa1e905c2aed67b1d385176825337296c10ac7",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "corpus.json",
+    "env.json",
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {},
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "the capture test run twice (byte-identical; each run captures twice); record not used, so no performance run",
+  "changed_corpus_entries": [],
+  "changed_record_count": 8,
+  "changed_record_lanes": {
+    "ir": 8
+  },
+  "changed_record_groups": {
+    "ir: enum trace line removed": 2,
+    "ir: tagged layout": 5,
+    "ir: tagged layout and enum trace line removed": 1
+  },
+  "changed_records": [
+    {
+      "lane": "ir",
+      "path": "examples/04c_enum.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "56874887692b4ddf348ea9fe04f38911355153432670cb0af6632cc236bf639d",
+      "new_line_sha256": "54fb0c7bfed141a78322fe70a4962da2641829c813f3b676f891518ac7ad8e49",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "ir: enum trace line removed"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "0b1ed61ac4b4e96d53d26bc733a9e02c48862f5dddbbd3c589d38ca476652ec3",
+      "new_line_sha256": "798998622c0dd9a7dc830c213ab8988d9e50c6281b6e8f81ed3477dfe82a234f",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: tagged layout"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "6db02f1f81b76f58891c3c01436b28c04796ab52962c4030ef362d838faabaa9",
+      "new_line_sha256": "ec95743c284bf3e4de029373a58053554df8cd86310ade4709236674906f97ce",
+      "changed_fields": [
+        "stderr",
+        "stdout"
+      ],
+      "group": "ir: tagged layout and enum trace line removed"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "freestanding",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "b52d7a0f520ecdcc72b03e86ed42d0f77a57fd902192bb8e6acaa9c17f5b215e",
+      "new_line_sha256": "71a96d1f3ce331cc56614d4f96a85c7be66f63a26d777d4caf3bbea12b60da88",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: tagged layout"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "aaf137de585a4af3aa8dd788489c2af78fd1c7c6646d26635c40e1860d0f0fd0",
+      "new_line_sha256": "5e719a789429db1212343ecc8da3cf054229fd32d4d875e3d69ed91d58612fa0",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: tagged layout"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "c3b3ccb52ca4c7f4b1777dae4d7b879f5b385994184c611a1995d226730c97bc",
+      "new_line_sha256": "5066e735c5762de89666d257305f177ea67567c02586ec75ee2e821db921802a",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: tagged layout"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "wasm",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "8ad1ae0a6004c3f1cbbcade23e24adfabee309218c65065fe9914f1de26f10dd",
+      "new_line_sha256": "b1f3271549ff1cdb6d7a15f494f394142c1cf21af05ff7feadfd9c03901dd4dd",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: tagged layout"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/v2/struct_enum.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "390ef690e4570186931bcc5d0290d39375fac808fe91aa958aa2db8f0f5c8d94",
+      "new_line_sha256": "d892df1f418cbf305302a5f268c57726aafae3dc03b0947d977c11c8c6cc3a50",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "ir: enum trace line removed"
+    }
+  ],
+  "unchanged_record_classes": "ast, hir, tokens, check, gate_check, nm, run, help: byte-identical",
+  "allowed_changed_lanes": [
+    "ir"
+  ],
+  "capture_records": 659,
+  "capture_sha256": "67192d385300be0faa6350fe7fc28f13fc0adb97fe4afcf6793c757b236cb841",
+  "cause": "Card 12 split (a): LayoutEngine lays out Option, Result and generic enum instances as a tag plus the largest payload, and the code generator no longer prints its enum trace line. No .ldx byte changed."
+}
