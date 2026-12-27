@@ -7672,18 +7672,6 @@
    "anchor": {
     "file": "src/hir/walk.rs",
     "function": "walk_match",
-    "key": "hir.generic_unknown_variant",
-    "ordinal": 1
-   },
-   "text": "Error: Variant `{enum_name}::{variant}` was not found",
-   "class": "U",
-   "key": "hir.generic_unknown_variant"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_match",
     "key": "hir.generic_variant_payload_arity",
     "ordinal": 1
    },
@@ -7702,30 +7690,6 @@
    "text": "Error: This pattern is not supported when matching generic enum `{enum_name}`",
    "class": "U",
    "key": "hir.generic_pattern_unsupported"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "arm_type",
-    "key": "semantic_gate.match_arm_type",
-    "ordinal": 1
-   },
-   "text": "Error: This arm does not fit a value of type {type}",
-   "class": "U",
-   "key": "semantic_gate.match_arm_type"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "arm_of_another_enum",
-    "key": "hir.enum_variant_mismatch",
-    "ordinal": 1
-   },
-   "text": "Error: Enum variant `{enum_name}::{variant}` does not match expected enum `{expected}` in {context}",
-   "class": "U",
-   "key": "hir.enum_variant_mismatch"
   },
   {
    "file": "src/hir/walk.rs",
@@ -7810,6 +7774,18 @@
    "text": "Error: Enum variant `{enum_name}::{variant}` does not match expected enum `{expected}` in {context}",
    "class": "U",
    "key": "hir.enum_variant_mismatch"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "check_match",
+    "key": "hir.generic_unknown_variant",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` was not found",
+   "class": "U",
+   "key": "hir.generic_unknown_variant"
   },
   {
    "file": "src/semantic_gate/matches.rs",
