@@ -39,21 +39,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<PointerValue<'ctx>> {
         let base_val = self.emit_hir_expr(base, func)?;
-        let layout = match self.types.as_ref() {
-            Some(t) => match t.resolve(base.ty.id) {
-                crate::types::TypeKind::Struct(lid) => t.get_struct_layout(*lid).cloned(),
-                _ => None,
-            },
-            None => None,
-        }
-        .ok_or_else(|| {
+        let layout = self.struct_layout(base.ty.id)?.ok_or_else(|| {
             anyhow!("unsupported codegen path: field access requires a resolved struct layout")
         })?;
-        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
-        for f in &layout.fields {
-            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
-        }
-        let struct_type = self.context.struct_type(&field_llvm, false);
+        let struct_type = self.struct_llvm_type(&layout)?;
         let ptr = self
             .builder
             .build_int_to_ptr(
@@ -62,8 +51,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "field_base_ptr",
             )
             .context("field base int->ptr")?;
-        self.builder
-            .build_struct_gep(struct_type, ptr, field_index as u32, "field_ptr")
+        self.field_ptr(&layout, struct_type, ptr, field_index, "field_ptr")
             .context("field gep")
     }
 

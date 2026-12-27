@@ -11,13 +11,14 @@ use crate::ffi::{CallableRegistry, CallableSignature};
 use crate::os::target::{
     build_target_machine, build_target_machine_with_arch, CompilationTarget, OutputKind,
 };
-use crate::types::{PrimitiveType, TypeId, TypeKind, TypeRegistry};
+use crate::types::layout::LayoutEngine;
+use crate::types::{PrimitiveType, StructLayout, StructLayoutId, TypeId, TypeKind, TypeRegistry};
 use anyhow::{anyhow, Context as AnyhowContext, Result};
 use inkwell::basic_block::BasicBlock;
 use inkwell::builder::Builder;
 use inkwell::context::Context;
 use inkwell::module::Module;
-use inkwell::types::{BasicType, BasicTypeEnum, IntType};
+use inkwell::types::{BasicType, BasicTypeEnum, IntType, StructType};
 use inkwell::values::{BasicValue, BasicValueEnum, FunctionValue, IntValue, PointerValue};
 use inkwell::AddressSpace;
 use inkwell::IntPredicate;
@@ -219,11 +220,9 @@ pub fn compile_validated(
             crate::hir::HirItem::Function(function) => {
                 compiler.emit_hir_function(function, options.target)?;
             }
-            crate::hir::HirItem::Enum(_) => {
-                eprintln!("logicodex: enum items are processed at semantic time");
-            }
             // Registered in phase 1 / declared in phase 2.
-            crate::hir::HirItem::Struct(_)
+            crate::hir::HirItem::Enum(_)
+            | crate::hir::HirItem::Struct(_)
             | crate::hir::HirItem::ExternFunction(_)
             | crate::hir::HirItem::Const(_) => {}
         }

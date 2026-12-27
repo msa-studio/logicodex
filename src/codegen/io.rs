@@ -1113,19 +1113,20 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// Build the `Result<I64, IoError>` value for a helper return `r`
     /// (`n >= 0` is `Ok(n)`, `-(tag + 1)` is `Err(tag)`), as the monomorphizer's
-    /// instance struct `{ tag, Ok payload, Err payload }`.
+    /// instance: a tag and one payload slot shared by `Ok` and `Err`.
     fn emit_io_result(
         &mut self,
         result: IntValue<'ctx>,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let layout = self
-            .types
-            .as_ref()
-            .and_then(|t| {
-                t.find_struct_by_name(crate::hir::IO_RESULT_INSTANCE)
-                    .map(|(_, l)| l.clone())
-            })
+        let id = self.types.as_ref().and_then(|t| {
+            t.find_struct_by_name(crate::hir::IO_RESULT_INSTANCE)
+                .map(|(id, _)| id)
+        });
+        let layout = id
+            .map(|id| self.storage_layout(id))
+            .transpose()?
+            .flatten()
             .ok_or_else(|| {
                 anyhow!("[IoIntrinsic] Result<I64, IoError> instance missing at LLVM entry")
             })?;
@@ -1134,27 +1135,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "[IoIntrinsic] Result<I64, IoError> layout is not tag + two payloads"
             ));
         }
-        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(3);
-        for field in &layout.fields {
-            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: field.ty })?);
-        }
-        let struct_type = self.context.struct_type(&field_llvm, false);
+        let struct_type = self.struct_llvm_type(&layout)?;
         let slot = self.create_entry_alloca_typed(func, "io_result", struct_type.into());
         let failed = self.io_cmp(IntPredicate::SLT, result, self.io_const(0))?;
-        let zero = self.io_const(0);
-        let tag = self.io_select(failed, self.io_const(1), zero)?;
-        let ok = self.io_select(failed, zero, result)?;
+        let tag = self.io_select(failed, self.io_const(1), self.io_const(0))?;
         let variant = self.io_sub(self.io_const(-1), result)?;
-        let err = self.io_select(failed, variant, zero)?;
-        for (index, value) in [tag, ok, err].into_iter().enumerate() {
+        let payload = self.io_select(failed, variant, result)?;
+        // `Ok` and `Err` share one `I64`-sized slot.
+        for (index, value) in [(0, tag), (1, payload)] {
             let field_ref = crate::types::TypeRef {
                 id: layout.fields[index].ty,
             };
             let wrapped = self.wrap_to_width(value, field_ref)?;
             let narrowed = self.narrow_for_storage(wrapped, field_ref)?;
             let field = self
-                .builder
-                .build_struct_gep(struct_type, slot, index as u32, "io_result_field")
+                .field_ptr(&layout, struct_type, slot, index, "io_result_field")
                 .context("io result field")?;
             self.builder
                 .build_store(field, narrowed)

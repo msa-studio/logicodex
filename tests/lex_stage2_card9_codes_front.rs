@@ -1,15 +1,9 @@
 //! LEX-BC Stage 2 Card 9 (OD-LEX-BC-STAGE2-02 sections 2 and 4): permanent
 //! diagnostic codes and one English-default front.
-//!
-//! One line is exempt by owner decision and named here: the code generator's
-//! enum trace (removed by Card 12).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-
-/// `src/codegen.rs` prints this in every language until Card 12.
-const ENUM_TRACE: &str = "logicodex: enum items are processed at semantic time";
 
 /// Catalog keys that are not errors: headings, warnings, success lines, labels.
 const NOT_ERRORS: &[&str] = &[
@@ -425,12 +419,9 @@ fn success_and_test_runner_lines_follow_the_language() {
         String::from_utf8_lossy(&built.stderr)
     );
     assert!(built.status.success(), "{text}");
-    let others: Vec<&str> = text.lines().filter(|line| *line != ENUM_TRACE).collect();
-    assert_eq!(others.len() + 1, text.lines().count(), "{text}");
-    assert!(
-        others.iter().all(|line| !line.contains("written")),
-        "{text}"
-    );
+    // One Malay success line and nothing else.
+    assert_eq!(text.lines().count(), 1, "{text}");
+    assert!(!text.contains("written"), "{text}");
 
     if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         assert_eq!(

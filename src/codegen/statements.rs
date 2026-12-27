@@ -184,24 +184,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     } => {
                         // p.field = val: int->ptr the struct i64, gep field, store.
                         let base_val = self.emit_hir_expr(base, func)?;
-                        let layout = match self.types.as_ref() {
-                            Some(t) => match t.resolve(base.ty.id) {
-                                crate::types::TypeKind::Struct(lid) => {
-                                    t.get_struct_layout(*lid).cloned()
-                                }
-                                _ => None,
-                            },
-                            None => None,
-                        };
-                        if let Some(layout) = layout {
-                            let mut field_llvm: Vec<BasicTypeEnum<'ctx>> =
-                                Vec::with_capacity(layout.fields.len());
-                            for f in &layout.fields {
-                                field_llvm.push(
-                                    self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?,
-                                );
-                            }
-                            let struct_type = self.context.struct_type(&field_llvm, false);
+                        if let Some(layout) = self.struct_layout(base.ty.id)? {
+                            let struct_type = self.struct_llvm_type(&layout)?;
                             let ptr = self
                                 .builder
                                 .build_int_to_ptr(
@@ -210,16 +194,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
                                     "assign_base_ptr",
                                 )
                                 .context("field assign int->ptr")?;
-                            let field_ptr = unsafe {
-                                self.builder
-                                    .build_struct_gep(
-                                        struct_type,
-                                        ptr,
-                                        *field_index as u32,
-                                        "assign_field_ptr",
-                                    )
-                                    .context("field assign gep")?
-                            };
+                            let field_ptr = self
+                                .field_ptr(
+                                    &layout,
+                                    struct_type,
+                                    ptr,
+                                    *field_index,
+                                    "assign_field_ptr",
+                                )
+                                .context("field assign gep")?;
                             let fty = crate::types::TypeRef {
                                 id: layout.fields[*field_index].ty,
                             };

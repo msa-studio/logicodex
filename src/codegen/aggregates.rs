@@ -315,6 +315,21 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
     }
 
+    /// Zero a tagged instance by copying a constant: the copies of it later
+    /// read every byte, and no `memset` symbol may appear.
+    fn emit_zeroed(
+        &mut self,
+        dst: PointerValue<'ctx>,
+        ty: inkwell::types::StructType<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let zero = self.module.add_global(ty, None, "tagged_zero");
+        zero.set_initializer(&ty.const_zero());
+        zero.set_constant(true);
+        zero.set_linkage(inkwell::module::Linkage::Private);
+        self.emit_copy(dst, zero.as_pointer_value(), ty.into(), "zero_v", func)
+    }
+
     /// Copy the aggregate at address `address` into `dst`.
     pub(super) fn emit_copy_from(
         &mut self,
@@ -600,30 +615,46 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
             // ─── Generic user struct (registry layout) ───
             _ => {
-                let layout = self
+                let id = self
                     .types
                     .as_ref()
-                    .and_then(|t| t.find_struct_by_name(struct_name).map(|(_, l)| l.clone()));
-                let layout = match layout {
-                    Some(l) => l,
-                    None => {
+                    .and_then(|t| t.find_struct_by_name(struct_name).map(|(id, _)| id));
+                let tag = match args.first().map(|arg| &arg.kind) {
+                    Some(crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::Integer(
+                        tag,
+                    ))) => Some(*tag),
+                    _ => None,
+                };
+                let layout = match id.map(|id| self.storage_layout(id)).transpose()?.flatten() {
+                    // A tagged constructor is generated with a literal tag.
+                    Some(l) if !LayoutEngine::is_tagged(&l) || tag.is_some() => l,
+                    _ => {
                         return Err(anyhow!(
                             "unsupported codegen path: struct constructor requires a resolved struct layout"
                         ));
                     }
                 };
-                let mut field_llvm: Vec<BasicTypeEnum<'ctx>> =
-                    Vec::with_capacity(layout.fields.len());
-                for f in &layout.fields {
-                    field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
-                }
-                let struct_type = self.context.struct_type(&field_llvm, false);
+                let struct_type = self.struct_llvm_type(&layout)?;
                 let alloca = self.create_entry_alloca_typed(
                     func,
                     &format!("struct_{}_tmp", struct_name),
                     struct_type.into(),
                 );
+                // Variants share storage, so only the constructed one is evaluated
+                // and stored; the other payload arguments are inert defaults.
+                let active = if LayoutEngine::is_tagged(&layout) {
+                    self.emit_zeroed(alloca, struct_type, func)?;
+                    tag.map(|tag| format!("{}{tag}", crate::hir::MATCH_PAYLOAD_PREFIX))
+                } else {
+                    None
+                };
                 for (i, arg) in args.iter().enumerate() {
+                    let inactive = active.as_ref().is_some_and(|active| {
+                        i > 0 && layout.fields.get(i).is_some_and(|f| f.name != *active)
+                    });
+                    if inactive {
+                        continue;
+                    }
                     if let Some(capacity) = layout
                         .fields
                         .get(i)
@@ -631,13 +662,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     {
                         // Inline text field: copy the contents into the aggregate.
                         let field_ptr = self
-                            .builder
-                            .build_struct_gep(
-                                struct_type,
-                                alloca,
-                                i as u32,
-                                &format!("field_{}", i),
-                            )
+                            .field_ptr(&layout, struct_type, alloca, i, &format!("field_{}", i))
                             .context("struct text field gep")?;
                         self.emit_text_into(field_ptr, capacity, arg, func)?;
                         continue;
@@ -651,16 +676,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         }
                         None => val,
                     };
-                    let field_ptr = unsafe {
-                        self.builder
-                            .build_struct_gep(
-                                struct_type,
-                                alloca,
-                                i as u32,
-                                &format!("field_{}", i),
-                            )
-                            .context("struct field gep")?
-                    };
+                    let field_ptr = self
+                        .field_ptr(&layout, struct_type, alloca, i, &format!("field_{}", i))
+                        .context("struct field gep")?;
 
                     self.store_struct_field(field_ptr, val, field_ref, func)
                         .context("struct field store")?;

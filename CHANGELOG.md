@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 12 split (a) (tagged layout): an `Option`, `Result` or generic enum value is now a tag plus its largest payload, sized and placed by `LayoutEngine`, so `Result<I64, I64>` takes 16 bytes instead of 24. Accepted programs and their run output do not change. The code generator no longer prints `enum items are processed at semantic time`. No new payload type is accepted. MOD-BC successor baseline `LEX-CARD12A` changes 8 `ir` records: the trace line leaves 3 and the generated IR changes in 5 `Option`/`Result` programs (one record is in both).
+
 - LEX-BC Stage 2 Card 11 (read-only parameters): **a function or actor parameter without `INOUT` or `SINK` can no longer be changed.** `a = 9`, `a += 1`, `q.x = 9`, `v[0] = 9` and passing it to an `INOUT` parameter are rejected with `LDX-0199`. Before, the write changed only the copy inside the function. Copy the parameter into a `let` first, also with the same name: `let a: I64 = a;`. `INOUT` and `SINK` parameters do not change, and owned text parameters keep `LDX-0032` and `LDX-0033`.
 
 - LEX-BC Stage 2 Card 10 (no text below the front): the lexer, parser, lowering, `semantic_gate`, FFI type check and code generation now carry only a catalog key, its fields and a position; a repository test keeps it so. Compiler output does not change. For library users, `Debug` of a diagnostic shows `code`, `severity`, `key`, `fields`, `primary_span` and `notes` without message text; `LexError` and `ParseError` display as key and fields; the `codegen::compile_lowered` rejection lists `[Code] key fields`; and `message_en`, `message_ms` and `message_in` are unchanged.

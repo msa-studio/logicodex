@@ -271,14 +271,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
         let base_val = self.emit_hir_expr(base, func)?;
-        let layout = match self.types.as_ref() {
-            Some(t) => match t.resolve(base.ty.id) {
-                crate::types::TypeKind::Struct(lid) => t.get_struct_layout(*lid).cloned(),
-                _ => None,
-            },
-            None => None,
-        };
-        let layout = match layout {
+        let layout = match self.struct_layout(base.ty.id)? {
             Some(l) => l,
             None => {
                 return Err(anyhow!(
@@ -286,15 +279,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 ));
             }
         };
-        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
-        for f in &layout.fields {
-            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
-        }
-        let struct_type = self.context.struct_type(&field_llvm, false);
-        let field_ty = field_llvm
-            .get(*field_index)
-            .copied()
-            .unwrap_or_else(|| self.i64_type.into());
+        let struct_type = self.struct_llvm_type(&layout)?;
+        let field_ty = match layout.fields.get(*field_index) {
+            Some(f) => self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?,
+            None => self.i64_type.into(),
+        };
         let ptr = self
             .builder
             .build_int_to_ptr(
@@ -303,11 +292,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 "field_base_ptr",
             )
             .context("field base int->ptr")?;
-        let field_ptr = unsafe {
-            self.builder
-                .build_struct_gep(struct_type, ptr, *field_index as u32, "field_ptr")
-                .context("field gep")?
-        };
+        let field_ptr = self
+            .field_ptr(&layout, struct_type, ptr, *field_index, "field_ptr")
+            .context("field gep")?;
         let field_ref = crate::types::TypeRef {
             id: layout.fields[*field_index].ty,
         };

@@ -35,7 +35,85 @@ impl<'ctx> LlvmCompiler<'ctx> {
         basic_type_fn_type(ret_type, param_types, is_variadic)
     }
 
-    /// Emit a HIR function definition into the LLVM module.
+    /// Registry layout of a struct. A tagged instance gets its size and offsets
+    /// from `LayoutEngine`; codegen computes none.
+    pub(super) fn struct_layout(&self, ty: TypeId) -> Result<Option<StructLayout>> {
+        let Some(types) = self.types.as_ref() else {
+            return Ok(None);
+        };
+        match types.resolve(ty) {
+            crate::types::TypeKind::Struct(id) => self.storage_layout(*id),
+            _ => Ok(None),
+        }
+    }
+
+    pub(super) fn storage_layout(&self, id: StructLayoutId) -> Result<Option<StructLayout>> {
+        let Some(types) = self.types.as_ref() else {
+            return Ok(None);
+        };
+        match types.get_struct_layout(id) {
+            Some(layout) if LayoutEngine::is_tagged(layout) => LayoutEngine::native(types)
+                .tagged_layout(layout)
+                .map(Some)
+                .map_err(|diagnostic| anyhow!("{diagnostic:?}")),
+            layout => Ok(layout.cloned()),
+        }
+    }
+
+    /// A tagged instance is opaque words of the engine's size; a plain struct
+    /// lists its fields. Few words stay separate fields, so copies are
+    /// straight-line; many become an array, so copies loop.
+    pub(super) fn struct_llvm_type(&self, layout: &StructLayout) -> Result<StructType<'ctx>> {
+        if LayoutEngine::is_tagged(layout) {
+            let words = u32::try_from(layout.total_size_bytes.div_ceil(8))?;
+            let fields: Vec<BasicTypeEnum<'ctx>> = if words <= 8 {
+                (0..words).map(|_| self.i64_type.into()).collect()
+            } else {
+                vec![self.i64_type.array_type(words).into()]
+            };
+            return Ok(self.context.struct_type(&fields, false));
+        }
+        let mut fields: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
+        for field in &layout.fields {
+            fields.push(self.aggregate_field_llvm(crate::types::TypeRef { id: field.ty })?);
+        }
+        Ok(self.context.struct_type(&fields, false))
+    }
+
+    pub(super) fn field_ptr(
+        &self,
+        layout: &StructLayout,
+        struct_type: StructType<'ctx>,
+        base: PointerValue<'ctx>,
+        index: usize,
+        name: &str,
+    ) -> Result<PointerValue<'ctx>> {
+        if !LayoutEngine::is_tagged(layout) {
+            return self
+                .builder
+                .build_struct_gep(struct_type, base, index as u32, name)
+                .map_err(anyhow::Error::new);
+        }
+        // The engine's offset, named as a word of the storage (always 8-aligned).
+        let word = layout.fields[index].offset_bytes / 8;
+        let in_array = struct_type
+            .get_field_type_at_index(0)
+            .is_some_and(|field| field.is_array_type());
+        if !in_array {
+            return self
+                .builder
+                .build_struct_gep(struct_type, base, word as u32, name)
+                .map_err(anyhow::Error::new);
+        }
+        let zero = self.context.i32_type().const_zero();
+        let word = self.i64_type.const_int(word as u64, false);
+        unsafe {
+            self.builder
+                .build_in_bounds_gep(struct_type, base, &[zero, zero, word], name)
+                .map_err(anyhow::Error::new)
+        }
+    }
+
     /// If `ty` is a struct, rebuild its LLVM struct type from the registry layout.
     pub(super) fn resolve_struct_llvm(
         &self,
@@ -45,22 +123,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if let Some(capacity) = self.text_capacity_of(ty.id) {
             return Ok(Some(self.text_struct_type(capacity)));
         }
-        let layout = match self.types.as_ref() {
-            Some(t) => match t.resolve(ty.id) {
-                crate::types::TypeKind::Struct(lid) => t.get_struct_layout(*lid).cloned(),
-                _ => None,
-            },
-            None => None,
-        };
-        let layout = match layout {
-            Some(l) => l,
-            None => return Ok(None),
-        };
-        let mut field_llvm: Vec<BasicTypeEnum<'ctx>> = Vec::with_capacity(layout.fields.len());
-        for f in &layout.fields {
-            field_llvm.push(self.aggregate_field_llvm(crate::types::TypeRef { id: f.ty })?);
+        match self.struct_layout(ty.id)? {
+            Some(layout) => self.struct_llvm_type(&layout).map(Some),
+            None => Ok(None),
         }
-        Ok(Some(self.context.struct_type(&field_llvm, false)))
     }
 
     /// Whether a HIR type is `U8..U64`, which selects the unsigned instructions.
