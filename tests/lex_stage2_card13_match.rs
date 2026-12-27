@@ -1608,3 +1608,40 @@ fn an_invalid_arm_does_not_hide_a_genuine_fallthrough() {
         ],
     );
 }
+
+// ---- repair 10: an arm the gate rejected adds no fallthrough, whatever its test ----
+
+#[test]
+fn a_wrong_literal_arm_needs_no_return() {
+    let decls = returning("  1 => begin print 2; end,\n  _ => begin return 1; end\n");
+    rejects_in_decls(
+        "flow_wrong_literal_arm",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0206", 7, 3, 26)],
+    );
+}
+
+#[test]
+fn a_repeated_variant_arm_needs_no_return() {
+    let decls = returning(
+        "  P::A => begin return 1; end,\n  P::A => begin print 2; end,\n  P::B => begin return 2; end\n",
+    );
+    rejects_in_decls(
+        "flow_repeated_variant_arm",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0205", 8, 3, 29)],
+    );
+}
+
+#[test]
+fn a_wrong_payload_arm_needs_no_return() {
+    let decls = returning("  P::A(v) => begin print 2; end,\n  _ => begin return 1; end\n");
+    rejects_in_decls(
+        "flow_wrong_payload_arm",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0014", 7, 3, 32)],
+    );
+}

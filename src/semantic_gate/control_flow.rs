@@ -60,7 +60,7 @@ impl SemanticContext {
         );
     }
 
-    fn block_definitely_returns(&self, block: &HirBlock) -> bool {
+    fn block_definitely_returns(&mut self, block: &HirBlock) -> bool {
         // P0 fail-fast policy: only explicit return/control-flow returns satisfy
         // a non-Unit function return obligation. Tail expressions are still HIR
         // `Expr` statements and codegen discards their value; treating them as
@@ -69,7 +69,7 @@ impl SemanticContext {
     }
 
     fn block_definitely_returns_with_tail_values(
-        &self,
+        &mut self,
         block: &HirBlock,
         tail_values_allowed: bool,
     ) -> bool {
@@ -79,7 +79,7 @@ impl SemanticContext {
         })
     }
 
-    fn statement_definitely_returns(&self, stmt: &HirStmt, tail_value_position: bool) -> bool {
+    fn statement_definitely_returns(&mut self, stmt: &HirStmt, tail_value_position: bool) -> bool {
         match stmt {
             HirStmt::Return(_) => true,
             HirStmt::Expr(expr) if tail_value_position => {
@@ -105,19 +105,24 @@ impl SemanticContext {
             }
             HirStmt::Match {
                 value,
+                value_span,
                 scrutinee,
                 arms,
                 ..
             } => {
                 // Some arm is always taken: `_`, or every variant of an enum.
-                self.match_always_takes_an_arm(value, scrutinee, arms)
-                    && !arms.is_empty()
-                    && Self::runnable_arms(arms).all(|arm| {
-                        self.block_definitely_returns_with_tail_values(
-                            &arm.body,
-                            tail_value_position,
-                        )
-                    })
+                if !self.match_always_takes_an_arm(value, scrutinee, arms) || arms.is_empty() {
+                    return false;
+                }
+                // The gate's own judgement says which arms never run; what it
+                // reports is already reported, so it is dropped here.
+                let rejected = self
+                    .judge_match(value, *value_span, scrutinee, arms)
+                    .rejected;
+                let returns = Self::runnable_arms(arms, &rejected).all(|arm| {
+                    self.block_definitely_returns_with_tail_values(&arm.body, tail_value_position)
+                });
+                returns
             }
             // Conservative P0: loops are not treated as guaranteed-return yet.
             // Full control-flow graph / divergence analysis is a later pass.
@@ -206,6 +211,7 @@ impl SemanticContext {
         // The arms and the coverage were reported before; here they only say
         // which tests are not judged again.
         let judged = self.judge_match(value, *value_span, scrutinee, arms);
+        let rejected = &judged.rejected;
         let mut flow = AffineFlow::default();
         for hold in holds {
             let mut held = self.check_statement(hold, signatures);
@@ -223,7 +229,7 @@ impl SemanticContext {
             match (&arm.pattern, &arm.test) {
                 _ if otherwise.is_some() => dead.push(arm),
                 (HirMatchPattern::Wildcard, _) => otherwise = Some(arm),
-                _ if !Self::arm_can_run(arm) => dead.push(arm),
+                _ if !Self::arm_can_run(arm, rejected) => dead.push(arm),
                 (_, _) => tested.push(arm),
             }
         }
@@ -238,7 +244,6 @@ impl SemanticContext {
         }
         let before = self.affine_states.clone();
         let mut live: Vec<AffineStates> = Vec::new();
-        let rejected = &judged.rejected;
         let mut run = |this: &mut Self, arm: &HirMatchArm, flow: &mut AffineFlow| {
             let mut arm_flow = this.check_arm_body(arm, rejected, signatures);
             let after = std::mem::replace(&mut this.affine_states, before.clone());
@@ -248,7 +253,7 @@ impl SemanticContext {
             flow.absorb_exits(&mut arm_flow);
         };
         for arm in tested {
-            if let (Some(test), false) = (&arm.test, judged.rejected.contains(&arm.span)) {
+            if let Some(test) = &arm.test {
                 self.check_branch_condition(test, arm.span, signatures);
             }
             run(self, arm, &mut flow);
@@ -289,18 +294,25 @@ impl SemanticContext {
         flow
     }
 
-    /// An arm can run when it is `_` or has a test: a rejected arm has none.
-    fn arm_can_run(arm: &HirMatchArm) -> bool {
-        matches!(arm.pattern, HirMatchPattern::Wildcard) || arm.test.is_some()
+    /// An arm can run when it is `_`, or has a test and the gate did not reject
+    /// it: a rejected arm may still carry a generated test, but never runs.
+    fn arm_can_run(arm: &HirMatchArm, rejected: &HashSet<Span>) -> bool {
+        matches!(arm.pattern, HirMatchPattern::Wildcard)
+            || (arm.test.is_some() && !rejected.contains(&arm.span))
     }
 
     /// The arms that can run: those up to the first `_`, without rejected ones.
-    fn runnable_arms(arms: &[HirMatchArm]) -> impl Iterator<Item = &HirMatchArm> {
+    fn runnable_arms<'a>(
+        arms: &'a [HirMatchArm],
+        rejected: &'a HashSet<Span>,
+    ) -> impl Iterator<Item = &'a HirMatchArm> {
         let end = arms
             .iter()
             .position(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard))
             .map_or(arms.len(), |at| at + 1);
-        arms[..end].iter().filter(|arm| Self::arm_can_run(arm))
+        arms[..end]
+            .iter()
+            .filter(|arm| Self::arm_can_run(arm, rejected))
     }
 
     fn check_statement(
