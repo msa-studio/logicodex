@@ -73,6 +73,10 @@ pub(crate) use crate::types::MATCH_PAYLOAD_PREFIX;
 /// Name prefix of the monomorphizer's generated `match` temporaries.
 pub(super) const MATCH_TEMP_PREFIX: &str = "__ldx_match_";
 
+/// Type of a name an arm binds that its pattern does not give a value to. It
+/// is unknown on purpose: the arm is reported once, and nothing is judged of it.
+pub(super) const INVALID_BINDING_TYPE: &str = "__ldx_invalid_binding";
+
 pub(super) fn is_builtin_name(name: &str) -> bool {
     matches!(name, "Option" | "Result" | IO_ERROR)
 }

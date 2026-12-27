@@ -3,12 +3,13 @@ use super::expressions::{
     lower_binary_op, lower_expr_ast, retype_lpe_operand, retype_to_expected, unknown_ref,
 };
 use super::generics::catalog_diagnostic;
-use super::matching::lower_match_to_if;
+use super::matching::lower_match;
 use super::module::lower_type_ast;
 use crate::ast;
 use crate::hir::builtins::{IO_ERROR, IO_ERROR_VARIANTS};
 use crate::hir::model::*;
 use crate::hir::LoweringContext;
+use crate::module_loader::is_reserved_symbol;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use std::collections::{HashMap, HashSet};
 
@@ -272,6 +273,12 @@ impl<'a> LoweringContext<'a> {
                 HirStmt::HardwareDecl { local, ty, address }
             }
             StmtAst::Expr(expr) => HirStmt::Expr(self.lower_expr(expr, span)),
+            StmtAst::Match {
+                holds,
+                value,
+                runs_value,
+                arms,
+            } => self.lower_match_statement(span, holds, value, runs_value, arms),
             StmtAst::Return(expr) => {
                 if let (Some(expected), Some(expr)) =
                     (self.current_return_enum.clone(), expr.as_ref())
@@ -283,6 +290,194 @@ impl<'a> LoweringContext<'a> {
             }
         };
         Some(Spanned { node, span })
+    }
+
+    /// Keeps the `match` whole for `semantic_gate`: the matched place, each arm
+    /// with the test that takes it, and the scope of its hidden locals. No arm is
+    /// judged here.
+    fn lower_match_statement(
+        &mut self,
+        span: Span,
+        holds: Vec<(String, ExprAst)>,
+        value: ExprAst,
+        runs_value: bool,
+        arms: Vec<MatchArmAst>,
+    ) -> HirStmt {
+        let value_span = self.part_span(span, 0).unwrap_or(span);
+        let scrutinee = self
+            .symbols
+            .match_scrutinees
+            .get(&span)
+            .cloned()
+            .unwrap_or(HirMatchScrutinee::Unknown);
+        self.symbols.enter_scope();
+        let mut hold_stmts = Vec::new();
+        for (name, expr) in holds {
+            let hold = StmtAst::Let {
+                name,
+                ty: None,
+                value: Some(expr),
+                initializer_span: span,
+            };
+            let mut before = Vec::new();
+            if let Some(lowered) = self.lower_statement(Spanned { node: hold, span }, &mut before) {
+                hold_stmts.extend(before);
+                hold_stmts.push(lowered);
+            }
+        }
+        // The value is reported once, where it is written. Each test below
+        // reads it again, so a test reports only what is its own.
+        let reported = self.diagnostics.len();
+        let value_hir = self.lower_expr(value.clone(), value_span);
+        let value_rejected = self.diagnostics.len() > reported;
+        let mut lowered_arms = Vec::new();
+        let mut after_wildcard = false;
+        for arm in arms {
+            let (pattern, test) = match arm.pattern {
+                MatchPatternAst::Wildcard => {
+                    after_wildcard = true;
+                    (HirMatchPattern::Wildcard, None)
+                }
+                // Never run, and rejected by the gate: it needs no test.
+                MatchPatternAst::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                } if after_wildcard => (
+                    HirMatchPattern::Variant {
+                        enum_name,
+                        variant,
+                        bindings,
+                    },
+                    None,
+                ),
+                MatchPatternAst::Literal(literal) => {
+                    let before = self.diagnostics.len();
+                    let test = self.lower_comparison(
+                        value.clone(),
+                        value_span,
+                        BinaryOpAst::Eq,
+                        literal.clone(),
+                        arm.span,
+                    );
+                    if value_rejected {
+                        self.diagnostics.truncate(before);
+                    }
+                    let reported = self.diagnostics.len();
+                    let literal = self.lower_expr(literal, arm.span);
+                    self.diagnostics.truncate(reported);
+                    (HirMatchPattern::Literal(literal), Some(test))
+                }
+                MatchPatternAst::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                } => {
+                    // An enum with values is compared by its tag; any other by its value.
+                    let compared = match self.tagged_variant_index(&value_hir, &variant) {
+                        Some(index) => (
+                            ExprAst::Field {
+                                base: Box::new(value.clone()),
+                                field: "tag".to_string(),
+                            },
+                            ExprAst::Literal(LiteralAst::Integer(index as i64)),
+                        ),
+                        None => (
+                            value.clone(),
+                            ExprAst::EnumVariant {
+                                enum_name: enum_name.clone(),
+                                variant: variant.clone(),
+                            },
+                        ),
+                    };
+                    // An arm of another enum has nothing to compare: the gate rejects it.
+                    let test = if self
+                        .variant_cannot_match(&value_hir, &scrutinee, &enum_name, &variant)
+                    {
+                        None
+                    } else {
+                        let before = self.diagnostics.len();
+                        let test = self.lower_comparison(
+                            compared.0,
+                            value_span,
+                            BinaryOpAst::Eq,
+                            compared.1,
+                            arm.span,
+                        );
+                        if value_rejected {
+                            self.diagnostics.truncate(before);
+                        }
+                        Some(test)
+                    };
+                    (
+                        HirMatchPattern::Variant {
+                            enum_name,
+                            variant,
+                            bindings,
+                        },
+                        test,
+                    )
+                }
+            };
+            lowered_arms.push(HirMatchArm {
+                pattern,
+                test,
+                body: self.lower_block(arm.body),
+                span: arm.span,
+            });
+        }
+        self.symbols.exit_scope();
+        HirStmt::Match {
+            holds: hold_stmts,
+            value: value_hir,
+            value_span,
+            scrutinee,
+            runs_value,
+            arms: lowered_arms,
+        }
+    }
+
+    /// Whether no test can be built for an arm written as `enum_name::variant`:
+    /// the value is another enum, or not an enum. Only the shape of the value
+    /// is read; `semantic_gate` decides what the arm means.
+    fn variant_cannot_match(
+        &self,
+        value: &HirExpr,
+        scrutinee: &HirMatchScrutinee,
+        enum_name: &str,
+        variant: &str,
+    ) -> bool {
+        if let crate::types::TypeKind::Struct(id) = self.types.resolve(value.ty.id) {
+            let tagged = self
+                .types
+                .get_struct_layout(*id)
+                .and_then(|layout| self.types.tagged_variants(&layout.name));
+            if let Some((generic, variants)) = tagged {
+                return (!enum_name.is_empty() && enum_name != generic)
+                    || !variants.iter().any(|v| v == variant);
+            }
+        }
+        match scrutinee {
+            HirMatchScrutinee::PlainEnum(name) => {
+                (!enum_name.is_empty() && enum_name != name)
+                    || self
+                        .types
+                        .enum_variant_names(name)
+                        .is_some_and(|variants| !variants.iter().any(|v| v == variant))
+            }
+            HirMatchScrutinee::Other => true,
+            HirMatchScrutinee::Unknown | HirMatchScrutinee::Rejected => false,
+        }
+    }
+
+    /// Position of `variant` among the variants of the tagged instance `value` is.
+    fn tagged_variant_index(&self, value: &HirExpr, variant: &str) -> Option<usize> {
+        let crate::types::TypeKind::Struct(id) = self.types.resolve(value.ty.id) else {
+            return None;
+        };
+        let name = &self.types.get_struct_layout(*id)?.name;
+        let (_, variants) = self.types.tagged_variants(name)?;
+        variants.iter().position(|v| v == variant)
     }
 
     pub(in crate::hir) fn lower_block(&mut self, block: BlockAst) -> HirBlock {
@@ -464,6 +659,7 @@ impl Enums {
         variant: &str,
         found: usize,
         span: Span,
+        in_pattern: bool,
         out: &mut Vec<Diagnostic>,
     ) {
         if found == 0 || self.generic.contains(enum_name) {
@@ -477,6 +673,14 @@ impl Enums {
             .plain
             .get(enum_name)
             .is_some_and(|variants| variants.iter().any(|v| v == variant));
+        // The values of a `match` arm are judged by `semantic_gate`, at the arm,
+        // also when the variant is not one of this enum's.
+        // An enum of another module is resolved by name resolution, not known here.
+        let known = self.plain.contains_key(enum_name);
+        let imported = !known && is_reserved_symbol(enum_name);
+        if (known || imported) && in_pattern {
+            return;
+        }
         let (code, key) = if exists {
             fields.push(("expected", "0".to_string()));
             fields.push(("found", found.to_string()));
@@ -741,7 +945,7 @@ fn check_pattern(
             variant,
             bindings,
         } if !bindings.is_empty() => {
-            enums.check_payload(enum_name, variant, bindings.len(), span, out)
+            enums.check_payload(enum_name, variant, bindings.len(), span, true, out)
         }
         ast::MatchPattern::QualifiedVariant {
             module, enum_name, ..
@@ -775,7 +979,7 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
             args,
             span: own,
         } => {
-            enums.check_payload(enum_name, variant, args.len(), *own, out);
+            enums.check_payload(enum_name, variant, args.len(), *own, false, out);
             for arg in args {
                 check_expr(arg, enums, span, out);
             }
@@ -992,7 +1196,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::ExternBlock { .. }
         | Stmt::Actor { .. }
         | Stmt::Service { .. } => unlowered_form("item in statement position"),
-        Stmt::Match { value, arms, span } => lower_match_to_if(value, arms, span),
+        Stmt::Match { value, arms, .. } => lower_match(value, arms),
         Stmt::For {
             variable,
             iterable: ast::Expr::Range { start, end },

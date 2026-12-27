@@ -126,6 +126,9 @@ impl SemanticContext {
         module: &HirModule,
         signatures: &CallableSignatures,
     ) -> Result<Option<HirModule>, Vec<Diagnostic>> {
+        // Each `match` is judged whole, where it is written. Its branches are
+        // built only after the module has been accepted, below.
+        let has_match = self.check_matches(module);
         let folded = self.fold_constants(module)?;
         let module = folded.as_ref().unwrap_or(module);
         // Duplicate function definitions (ported from the legacy analyzer).
@@ -158,7 +161,21 @@ impl SemanticContext {
         self.check_text_array_backstop();
         self.resolve_declaration_value_names(module);
 
+        // A rejected `match` is read again by each of its tests.
+        if has_match {
+            let mut seen: Vec<Diagnostic> = Vec::new();
+            self.diagnostics.retain(|d| {
+                let new = !seen.contains(d);
+                if new {
+                    seen.push(d.clone());
+                }
+                new
+            });
+        }
         if self.diagnostics.is_empty() {
+            if has_match {
+                return Ok(Some(self.desugar_matches(module)));
+            }
             Ok(folded)
         } else {
             Err(self.diagnostics.clone())

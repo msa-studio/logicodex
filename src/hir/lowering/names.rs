@@ -397,13 +397,7 @@ impl Resolver<'_> {
 
     /// Variant and arity of an enum of module `module`; `false` after a diagnostic.
     fn variant(&mut self, module: &str, name: &str, variant: &str, found: usize) -> bool {
-        let declared = self
-            .graph
-            .get(module)
-            .and_then(|d| d.types.get(name))
-            .and_then(|decl| decl.variants.as_ref())
-            .and_then(|variants| variants.iter().find(|v| v.0 == variant))
-            .map(|v| v.1);
+        let declared = self.declared_arity(module, name, variant);
         if declared == Some(found) {
             return true;
         }
@@ -423,8 +417,20 @@ impl Resolver<'_> {
         false
     }
 
+    /// Number of values the declared variant holds.
+    fn declared_arity(&self, module: &str, name: &str, variant: &str) -> Option<usize> {
+        self.graph
+            .get(module)
+            .and_then(|d| d.types.get(name))
+            .and_then(|decl| decl.variants.as_ref())
+            .and_then(|variants| variants.iter().find(|v| v.0 == variant))
+            .map(|v| v.1)
+    }
+
     /// The same check and rename for this file's own enum (imported modules only).
-    fn local_variant(&mut self, enum_name: &mut String, variant: &str, found: usize) {
+    /// `found` is `None` for a `match` arm: `semantic_gate` judges its variant
+    /// and its values, so only the rename is done here.
+    fn local_variant(&mut self, enum_name: &mut String, variant: &str, found: Option<usize>) {
         let is_enum =
             |d: &ModuleDecls, n: &str| d.types.get(n).is_some_and(|t| t.variants.is_some());
         if self.local.contains(enum_name) {
@@ -434,7 +440,9 @@ impl Resolver<'_> {
                 .is_some_and(|d| is_enum(d, enum_name))
             {
                 let module = self.module;
-                self.variant(module, enum_name, variant, found);
+                if let Some(found) = found {
+                    self.variant(module, enum_name, variant, found);
+                }
                 self.rename_local(enum_name);
             }
         } else if self.leaks(enum_name, is_enum) {
@@ -832,24 +840,22 @@ impl Resolver<'_> {
             MatchPattern::Literal(value) => self.expr(value),
             MatchPattern::Tuple(items) => items.iter_mut().for_each(|item| self.pattern(item)),
             MatchPattern::Variant {
-                enum_name,
-                variant,
-                bindings,
-            } => self.local_variant(enum_name, variant, bindings.len()),
+                enum_name, variant, ..
+            } => self.local_variant(enum_name, variant, None),
             MatchPattern::QualifiedVariant {
                 module,
                 enum_name,
                 variant,
                 bindings,
             } => {
+                // Module and visibility are resolved here; the variant and the
+                // number of values of the arm are `semantic_gate`'s to judge.
                 if let Some(generated) = self.qualified(module, enum_name) {
-                    if self.variant(module, enum_name, variant, bindings.len()) {
-                        *pattern = MatchPattern::Variant {
-                            enum_name: generated,
-                            variant: std::mem::take(variant),
-                            bindings: std::mem::take(bindings),
-                        };
-                    }
+                    *pattern = MatchPattern::Variant {
+                        enum_name: generated,
+                        variant: std::mem::take(variant),
+                        bindings: std::mem::take(bindings),
+                    };
                 }
             }
             _ => {}
@@ -973,7 +979,9 @@ impl Resolver<'_> {
             }
             Expr::ArrayLiteral { elements, .. } => self.exprs(elements),
             Expr::MethodCall { args, .. } | Expr::Spawn { args, .. } => self.exprs(args),
-            Expr::EnumVariant { enum_name, variant } => self.local_variant(enum_name, variant, 0),
+            Expr::EnumVariant { enum_name, variant } => {
+                self.local_variant(enum_name, variant, Some(0))
+            }
             Expr::EnumConstruct {
                 enum_name,
                 variant,
@@ -982,7 +990,7 @@ impl Resolver<'_> {
             } => {
                 self.span = *span;
                 self.exprs(args);
-                self.local_variant(enum_name, variant, args.len());
+                self.local_variant(enum_name, variant, Some(args.len()));
             }
             Expr::QualifiedEnumConstruct {
                 module,

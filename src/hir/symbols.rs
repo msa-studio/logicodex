@@ -34,6 +34,9 @@ pub struct SymbolTable {
     pub(super) generated_names: HashMap<String, (String, String)>,
     /// `Parser::take_part_spans` of every parsed file.
     pub(crate) part_spans: std::collections::HashMap<crate::span::Span, Vec<crate::span::Span>>,
+    /// What the monomorphizer knows of each matched value, by the position of
+    /// its `match`. A position seen with two answers stays unknown.
+    pub(crate) match_scrutinees: HashMap<Span, super::HirMatchScrutinee>,
     /// First declaration of each `STR[N]` type, for `semantic_gate` to report.
     pub(crate) text_type_spans: HashMap<TypeId, Span>,
     /// Last declaration of each actor function, whose HIR item has no position.

@@ -433,6 +433,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::IntegerDivideByZero | D::ShiftCountNegative => ElsewhereCli("tests/lex_hf2_defined_semantics.rs, tests/diag_identity_freeze.rs"),
         D::LiteralOutOfRange | D::InvalidCast => ElsewhereCli("tests/numeric_casts.rs, tests/diag_identity_freeze.rs"),
         D::PrivateItemAccess => ElsewhereCli("tests/lex_bc_p02_modules.rs, tests/diag_identity_freeze.rs"),
+        D::NonExhaustiveMatch | D::UnreachableMatchArm => ElsewhereCli("tests/lex_stage2_card13_match.rs, tests/diag_identity_freeze.rs"),
         D::UnsupportedConstruct | D::RuntimeFailureUnavailableOnTarget => ElsewhereCli("tests/diag_identity_freeze.rs, tests/diag_span_coverage.rs"),
     }
 }

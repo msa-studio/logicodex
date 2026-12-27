@@ -149,6 +149,45 @@
       ],
       "class": "U"
     },
+    "semantic_gate.match_missing_variant": {
+      "id": "LDX-0202",
+      "en": "Error: `match` does not cover `{enum_name}::{variant}`; add an arm for it or a `_` arm",
+      "params": [
+        "enum_name",
+        "variant"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.match_missing_wildcard": {
+      "id": "LDX-0203",
+      "en": "Error: `match` on {type} needs a `_` arm",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.match_arm_after_wildcard": {
+      "id": "LDX-0204",
+      "en": "Error: This arm comes after `_`, so it can never run",
+      "params": [],
+      "class": "U"
+    },
+    "semantic_gate.match_arm_repeated": {
+      "id": "LDX-0205",
+      "en": "Error: Arm `{pattern}` repeats an earlier arm",
+      "params": [
+        "pattern"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.match_arm_type": {
+      "id": "LDX-0206",
+      "en": "Error: This arm does not fit a value of type {type}",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
     "hir.builtin_redeclared": {
       "id": "LDX-0015",
       "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared",

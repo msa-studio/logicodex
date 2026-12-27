@@ -2,6 +2,7 @@
 use super::lowering::generics::{defer_builtin_arms, GenericEnumDef, GenericFnDef, Monomorphizer};
 use crate::ast;
 use crate::hir::builtins::*;
+use crate::hir::HirMatchScrutinee;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::HashMap;
 impl Monomorphizer {
@@ -193,10 +194,26 @@ impl Monomorphizer {
             .and_then(|parts| parts.first().copied())
             .unwrap_or(match_span);
         self.span = value_span;
+        // An imported module types a bare `None` as `Option<I64>`; matching it
+        // has no type to infer there either, as in the root file.
+        if self.imported && matches!(value, ast::Expr::None) {
+            self.error(
+                DiagnosticCode::GenericTypeNotInferred,
+                "hir.generic_type_not_inferred",
+                &[
+                    ("generic", "Option".to_string()),
+                    ("parameter", "T".to_string()),
+                ],
+            );
+            return None;
+        }
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
         self.unknown_match_diagnostic(value, scrutinee.is_none());
+        self.record_match_scrutinee(match_span, scrutinee.as_ref());
         if self.rejected_downstream(value) {
             defer_builtin_arms(arms, scrutinee == Some(ast::Type::Bool));
+            self.match_scrutinees
+                .insert(match_span, HirMatchScrutinee::Rejected);
         } else if self.builtin_generic_of(scrutinee.as_ref()).is_some() {
             // On an enum instance the built-in patterns are ordinary variants.
             for arm in arms.iter_mut() {
@@ -221,14 +238,17 @@ impl Monomorphizer {
             if let ast::Expr::Variable(name) = value {
                 if self.binding_rejected_downstream(name) {
                     defer_builtin_arms(arms, false);
+                    self.match_scrutinees
+                        .insert(match_span, HirMatchScrutinee::Rejected);
                     return None;
                 }
             }
             // Built-in patterns exist only on instances: nothing converts to one.
-            self.span = match_span;
-            if let Some(ty) = scrutinee {
-                self.type_mismatch(generic.to_string(), ty.to_string());
+            // Every arm stays, as written, for `semantic_gate` to judge.
+            if scrutinee.is_some() {
+                self.keep_arms(arms);
             } else if self.diagnostics.is_empty() {
+                self.span = match_span;
                 let parameter = if generic == "Option" { "T" } else { "T, E" };
                 self.error(
                     DiagnosticCode::GenericTypeNotInferred,
@@ -241,39 +261,8 @@ impl Monomorphizer {
             }
             return None;
         }
-        // A plain enum match has already been checked against the declared
-        // variant set here. Replacing its final covered arm with `_` preserves
-        // the arm order and makes the lowered chain carry the same guaranteed
-        // return information as Option/Result matches.
-        if let Some(ast::Type::Named(enum_name)) = scrutinee.as_ref() {
-            if let Some(variants) = self.plain_enums.get(enum_name) {
-                let covered: std::collections::HashSet<&str> = arms
-                    .iter()
-                    .filter_map(|arm| match &arm.pattern {
-                        MatchPattern::Variant {
-                            enum_name: arm_enum,
-                            variant,
-                            bindings,
-                        } if arm_enum == enum_name && bindings.is_empty() => Some(variant.as_str()),
-                        _ => None,
-                    })
-                    .collect();
-                if covered.len() == variants.len()
-                    && variants
-                        .iter()
-                        .all(|variant| covered.contains(variant.as_str()))
-                    && arms.iter().all(|arm| {
-                        matches!(&arm.pattern, MatchPattern::Variant { bindings, .. } if bindings.is_empty())
-                    })
-                {
-                    if let Some(last) = arms.last_mut() {
-                        last.pattern = MatchPattern::Wildcard;
-                    }
-                }
-            }
-        }
 
-        // Variant patterns of non-generic enums keep their existing lowering.
+        // Variant patterns of enums without values keep their existing lowering.
         let variant_enum = arms.iter().find_map(|arm| match &arm.pattern {
             MatchPattern::Variant { enum_name, .. } if self.enums.contains_key(enum_name) => {
                 Some(enum_name.clone())
@@ -281,19 +270,26 @@ impl Monomorphizer {
             _ => None,
         });
         let Some(enum_name) = variant_enum else {
-            for arm in arms.iter_mut() {
-                self.walk_block(&mut arm.body);
-            }
+            // A plain enum holds no values: an arm that names some is the gate's to judge,
+            // and its body still sees the names it wrote.
+            self.keep_arms(arms);
             return None;
         };
         let instance = match &scrutinee {
             Some(ast::Type::Named(name)) if self.enum_instances.contains_key(name) => name.clone(),
-            _ => {
-                self.error(
-                    DiagnosticCode::GenericTypeNotInferred,
-                    "hir.generic_type_not_inferred",
-                    &[("generic", enum_name), ("parameter", "match".to_string())],
-                );
+            Some(_) => {
+                // Not an instance: `semantic_gate` judges every arm.
+                self.keep_arms(arms);
+                return None;
+            }
+            None => {
+                if self.diagnostics.is_empty() {
+                    self.error(
+                        DiagnosticCode::GenericTypeNotInferred,
+                        "hir.generic_type_not_inferred",
+                        &[("generic", enum_name), ("parameter", "match".to_string())],
+                    );
+                }
                 return None;
             }
         };
@@ -307,9 +303,8 @@ impl Monomorphizer {
             field: name,
         };
 
-        let mut conditions: Vec<(ast::Expr, Vec<Stmt>)> = Vec::new();
-        let mut otherwise: Option<Vec<Stmt>> = None;
-        let mut covered = std::collections::HashSet::new();
+        // The arms stay arms: `semantic_gate` checks them, then branches are made.
+        let mut kept: Vec<ast::MatchArm> = Vec::new();
         for arm in std::mem::take(arms) {
             let mut body = arm.body;
             match arm.pattern {
@@ -319,54 +314,73 @@ impl Monomorphizer {
                     bindings,
                 } if enum_name == info.generic => {
                     let Some(index) = variants.iter().position(|v| v.name == variant) else {
-                        self.error(
-                            DiagnosticCode::UnknownEnumVariant,
-                            "hir.generic_unknown_variant",
-                            &[("enum_name", enum_name), ("variant", variant)],
-                        );
+                        // Not a variant of this enum: `semantic_gate` says so.
+                        kept.push(self.keep_arm(ast::MatchArm {
+                            pattern: MatchPattern::Variant {
+                                enum_name,
+                                variant,
+                                bindings,
+                            },
+                            body,
+                            span: arm.span,
+                        }));
                         continue;
                     };
-                    covered.insert(index);
                     self.scopes.push(HashMap::new());
                     let mut bound = Vec::new();
                     let values = &info.payloads[index];
-                    if bindings.len() == values.len() {
-                        for (value, (name, ty)) in bindings.iter().zip(values).enumerate() {
-                            self.reject_reserved_name(name);
-                            self.define(name, Some(ty.clone()));
-                            bound.push(Stmt::Let {
-                                name: name.clone(),
-                                declared_type: Some(ty.clone()),
-                                value: field(payload_field(index, value)),
-                                span: self.span,
-                                initializer_span: self.span,
-                            });
-                        }
-                    } else {
-                        self.error(
-                            DiagnosticCode::TypeMismatch,
-                            "hir.generic_variant_payload_arity",
-                            &[
-                                ("enum_name", enum_name),
-                                ("variant", variant),
-                                ("expected", values.len().to_string()),
-                                ("found", bindings.len().to_string()),
-                            ],
-                        );
+                    // A name the variant has no value for is still bound, to a type
+                    // that is unknown; `semantic_gate` judges the number of names.
+                    for (value, name) in bindings.iter().enumerate() {
+                        self.reject_reserved_name(name);
+                        let (ty, init) = match values.get(value) {
+                            Some(ty) => (ty.clone(), field(payload_field(index, value))),
+                            None => (invalid_binding_type(), ast::Expr::Integer(0)),
+                        };
+                        self.define(name, Some(ty.clone()));
+                        bound.push(Stmt::Let {
+                            name: name.clone(),
+                            declared_type: Some(ty),
+                            value: init,
+                            span: self.span,
+                            initializer_span: self.span,
+                        });
                     }
                     self.walk_stmts(&mut body);
                     self.scopes.pop();
                     bound.extend(body);
-                    let condition = ast::Expr::Binary {
-                        left: Box::new(field("tag".to_string())),
-                        op: ast::BinaryOp::Equal,
-                        right: Box::new(ast::Expr::Integer(index as i64)),
-                    };
-                    conditions.push((condition, bound));
+                    kept.push(ast::MatchArm {
+                        pattern: MatchPattern::Variant {
+                            enum_name,
+                            variant,
+                            bindings,
+                        },
+                        body: bound,
+                        span: arm.span,
+                    });
                 }
                 MatchPattern::Wildcard => {
                     self.walk_block(&mut body);
-                    otherwise = Some(body);
+                    kept.push(ast::MatchArm {
+                        pattern: MatchPattern::Wildcard,
+                        body,
+                        span: arm.span,
+                    });
+                }
+                // Another enum's arm: `semantic_gate` judges whether it fits.
+                pattern @ MatchPattern::Variant { .. } => kept.push(self.keep_arm(ast::MatchArm {
+                    pattern,
+                    body,
+                    span: arm.span,
+                })),
+                // Not a variant: `semantic_gate` judges whether it fits.
+                MatchPattern::Literal(literal) => {
+                    self.walk_block(&mut body);
+                    kept.push(ast::MatchArm {
+                        pattern: MatchPattern::Literal(literal),
+                        body,
+                        span: arm.span,
+                    });
                 }
                 _ => self.error(
                     DiagnosticCode::ParserUnsupportedFeature,
@@ -375,32 +389,6 @@ impl Monomorphizer {
                 ),
             }
         }
-        // A match covering every variant ends in a plain `else`, so flow
-        // analysis sees every path through it.
-        if otherwise.is_none() && covered.len() == variants.len() {
-            otherwise = conditions.pop().map(|(_, body)| body);
-        }
-        let mut chain = otherwise.unwrap_or_default();
-        // With no test left, a `_` arm keeps the body a scope.
-        if conditions.is_empty() {
-            chain = vec![Stmt::Match {
-                value: *tmp_expr(),
-                arms: vec![ast::MatchArm {
-                    pattern: MatchPattern::Wildcard,
-                    body: chain,
-                    span: Span::unknown(),
-                }],
-                span: Span::unknown(),
-            }];
-        }
-        for (condition, body) in conditions.into_iter().rev() {
-            chain = vec![Stmt::If {
-                condition,
-                condition_span: Span::unknown(),
-                then_branch: body,
-                else_branch: chain,
-            }];
-        }
         let mut replacement = vec![Stmt::Let {
             name: tmp.clone(),
             declared_type: Some(ast::Type::Named(instance)),
@@ -408,8 +396,81 @@ impl Monomorphizer {
             span: match_span,
             initializer_span: value_span,
         }];
-        replacement.extend(chain);
+        replacement.push(Stmt::Match {
+            value: *tmp_expr(),
+            arms: kept,
+            span: match_span,
+        });
         Some(replacement)
+    }
+
+    /// Remembers what `match_span` matches. Two answers make it unknown, as in
+    /// the instances of one generic function.
+    fn record_match_scrutinee(&mut self, match_span: Span, scrutinee: Option<&ast::Type>) {
+        let kind = match scrutinee {
+            // `IoError` is declared after the program that names it.
+            Some(ast::Type::Named(name))
+                if self.plain_enums.contains_key(name) || name == IO_ERROR =>
+            {
+                HirMatchScrutinee::PlainEnum(name.clone())
+            }
+            Some(_) => HirMatchScrutinee::Other,
+            None => HirMatchScrutinee::Unknown,
+        };
+        let known = self
+            .match_scrutinees
+            .entry(match_span)
+            .or_insert(kind.clone());
+        if *known != kind {
+            *known = HirMatchScrutinee::Unknown;
+        }
+    }
+
+    /// Every arm of a match whose value is not an instance of the enum it names.
+    fn keep_arms(&mut self, arms: &mut Vec<ast::MatchArm>) {
+        let owned = std::mem::take(arms);
+        *arms = owned.into_iter().map(|arm| self.keep_arm(arm)).collect();
+    }
+
+    /// An arm kept whole for `semantic_gate`. A built-in pattern becomes the
+    /// variant it names; a binding of an arm that may not fit gets an
+    /// unknown type, so its body is still checked. Nothing here judges the arm.
+    fn keep_arm(&mut self, mut arm: ast::MatchArm) -> ast::MatchArm {
+        use ast::MatchPattern;
+        let (enum_name, variant, bindings) = match &arm.pattern {
+            MatchPattern::Some { binding } => ("Option", "Some", vec![binding.clone()]),
+            MatchPattern::None => ("Option", "None", Vec::new()),
+            MatchPattern::Ok { binding } => ("Result", "Ok", vec![binding.clone()]),
+            MatchPattern::Err { binding } => ("Result", "Err", vec![binding.clone()]),
+            MatchPattern::Variant {
+                enum_name,
+                variant,
+                bindings,
+            } => (enum_name.as_str(), variant.as_str(), bindings.clone()),
+            _ => {
+                self.walk_block(&mut arm.body);
+                return arm;
+            }
+        };
+        arm.pattern = MatchPattern::Variant {
+            enum_name: enum_name.to_string(),
+            variant: variant.to_string(),
+            bindings: bindings.clone(),
+        };
+        for name in bindings.into_iter().rev() {
+            arm.body.insert(
+                0,
+                ast::Stmt::Let {
+                    name,
+                    declared_type: Some(invalid_binding_type()),
+                    value: ast::Expr::Integer(0),
+                    span: Span::unknown(),
+                    initializer_span: Span::unknown(),
+                },
+            );
+        }
+        self.walk_block(&mut arm.body);
+        arm
     }
 
     // ----- expressions ---------------------------------------------------
@@ -831,6 +892,7 @@ impl Monomorphizer {
             return_type: None,
             span: Span::unknown(),
             temp_counter: 0,
+            match_scrutinees: HashMap::new(),
             imported: false,
             limit_reported: false,
             diagnostics: Vec::new(),
@@ -1074,4 +1136,8 @@ fn named_types<'a>(ty: &'a ast::Type, found: &mut Vec<&'a str>) {
         }
         _ => {}
     }
+}
+
+fn invalid_binding_type() -> ast::Type {
+    ast::Type::Named(INVALID_BINDING_TYPE.to_string())
 }

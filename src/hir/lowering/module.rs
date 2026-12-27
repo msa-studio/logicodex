@@ -56,6 +56,9 @@ impl<'a> LoweringContext<'a> {
         }
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
         let program = mono.file("", program)?;
+        self.symbols
+            .match_scrutinees
+            .extend(std::mem::take(&mut mono.match_scrutinees));
         self.register_tagged_variants(mono);
         self.diagnostics
             .extend(channel_message_type_diagnostics(&program.statements));
@@ -372,6 +375,9 @@ impl<'a> LoweringContext<'a> {
         }
         self.claim_generic_names(module_name, &program)?;
         program = mono.file(module_name, program)?;
+        self.symbols
+            .match_scrutinees
+            .extend(std::mem::take(&mut mono.match_scrutinees));
         self.register_tagged_variants(mono);
         self.register_builtin_callables();
         let mut functions: Vec<Spanned<ItemAst>> = Vec::new();
@@ -645,11 +651,13 @@ impl<'a> LoweringContext<'a> {
                 ItemAst::Struct(decl) => {
                     if let Some(cid) = self.symbols.lookup_callable(&decl.name) {
                         let ty = named_type_id(self.types, &decl.name);
+                        let reported = self.diagnostics.len();
                         let params = decl
                             .fields
                             .iter()
                             .map(|field| self.lower_type(field.ty.clone()).id)
                             .collect();
+                        self.drop_repeated_diagnostics(reported);
                         let param_enums = decl
                             .fields
                             .iter()
@@ -779,6 +787,7 @@ impl<'a> LoweringContext<'a> {
                 instance,
                 info.generic.clone(),
                 variants.map(|v| v.name.clone()).collect(),
+                info.payloads.iter().map(Vec::len).collect(),
             );
         }
     }
@@ -992,7 +1001,8 @@ impl<'a> LoweringContext<'a> {
                     .iter()
                     .map(|field| self.enum_annotation_name(&field.ty))
                     .collect();
-                HirItem::Struct(HirStructDecl {
+                let reported = self.diagnostics.len();
+                let item = HirItem::Struct(HirStructDecl {
                     name: decl.name.clone(),
                     symbol: self.symbols.define_symbol(decl.name),
                     fields: decl
@@ -1004,7 +1014,9 @@ impl<'a> LoweringContext<'a> {
                         })
                         .collect(),
                     declaration_field_enums,
-                })
+                });
+                self.drop_repeated_diagnostics(reported);
+                item
             }
             ItemAst::Enum(decl) => HirItem::Enum(HirEnumDecl {
                 symbol: self.symbols.define_symbol(decl.name),
@@ -1046,6 +1058,17 @@ impl<'a> LoweringContext<'a> {
         Some(Spanned { node, span })
     }
 
+    /// A declaration's field types are lowered in several passes. Keeps the
+    /// diagnostics added since `from` that no earlier pass already reported.
+    fn drop_repeated_diagnostics(&mut self, from: usize) {
+        let added = self.diagnostics.split_off(from);
+        for diagnostic in added {
+            if !self.diagnostics.contains(&diagnostic) {
+                self.diagnostics.push(diagnostic);
+            }
+        }
+    }
+
     pub(in crate::hir) fn lower_type(&mut self, ty: TypeAst) -> TypeRef {
         let id = match ty {
             TypeAst::Named(name) => {
@@ -1058,10 +1081,13 @@ impl<'a> LoweringContext<'a> {
                     i64_ref(self.types).id
                 } else {
                     let lowered_id = named_type_id(self.types, &name);
-                    if matches!(
-                        self.types.resolve(lowered_id),
-                        crate::types::TypeKind::Unknown
-                    ) {
+                    // The type of a name no pattern gives a value to is unknown by design.
+                    if name != crate::hir::builtins::INVALID_BINDING_TYPE
+                        && matches!(
+                            self.types.resolve(lowered_id),
+                            crate::types::TypeKind::Unknown
+                        )
+                    {
                         self.diagnostics.push(catalog_diagnostic(
                             DiagnosticCode::UnknownType,
                             // A generated name is not in the source to be found.

@@ -752,14 +752,46 @@ fn qualified_variant_errors_have_the_construct_or_arm_position() {
         "Ralat: Varian `a.Color::Red` menerima 0 nilai tetapi 1 diberikan",
         (2, 20),
     );
-    enum_rejects(
-        "enum_arm",
-        "let col: a.Color = a.Color::Red;\nmatch col begin\n    a.Color::Red(v) => begin PAPAR 1; end\nend\n",
-        DiagnosticCode::TypeMismatch,
-        "Error: Variant `a.Color::Red` takes 0 values but 1 were given",
-        "Ralat: Varian `a.Color::Red` menerima 0 nilai tetapi 1 diberikan",
-        (4, 5),
+}
+
+/// The compiler's rendered diagnostics for `main`, in both languages.
+fn rendered(root: &Path) -> String {
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
+        .arg("check")
+        .arg(root)
+        .output()
+        .expect("spawn check");
+    assert!(!output.status.success(), "must be rejected");
+    ldx::categories(&String::from_utf8_lossy(&output.stderr))
+}
+
+/// The values of an arm are judged by `semantic_gate` (card 13), at the arm: a
+/// lowering that sees only the file would report it there, but not the missing
+/// variant, so the gate's two diagnostics are both asserted, exactly.
+#[test]
+fn qualified_arm_arity_is_judged_by_the_gate_at_the_arm() {
+    let p = Project::new("enum_arm");
+    p.file("a.ldx", COLOR);
+    let root = p.file(
+        "main.ldx",
+        "import a;\nlet col: a.Color = a.Color::Red;\nmatch col begin\n    a.Color::Red(v) => begin PAPAR 1; end\nend\n",
     );
+    assert!(p.diagnostics(&root).is_empty(), "lowering judges no arm");
+    let text = rendered(&root);
+    let arm = ldx::categories(
+        "code: LDX-0014\nspan: main.ldx:4:5-4:42\n\
+Ralat: Varian `a.Color::Red` menerima 0 nilai tetapi 1 diberikan / \
+Error: Variant `a.Color::Red` takes 0 values but 1 were given\n",
+    );
+    let missing = ldx::categories(
+        "code: LDX-0202\nspan: main.ldx:3:7-3:10\n\
+Ralat: `match` tidak meliputi `a.Color::Green`; tambah cabang untuknya atau cabang `_` / \
+Error: `match` does not cover `a.Color::Green`; add an arm for it or a `_` arm\n",
+    );
+    assert!(text.contains(&arm), "{text}");
+    assert!(text.contains(&missing), "{text}");
+    assert!(text.find(&arm) < text.find(&missing), "{text}");
 }
 
 #[test]
@@ -1056,23 +1088,25 @@ fn non_exhaustive_enum_return_stays_rejected_in_module_and_root() {
     end
 end
 ";
-    let en = "Error: Function returning I64 must have a guaranteed return path";
-    let ms = "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin";
+    let en = "Error: `match` does not cover `a.Col::Green`; add an arm for it or a `_` arm";
+    let ms = "Ralat: `match` tidak meliputi `a.Col::Green`; tambah cabang untuknya atau cabang `_`";
     let color = "public enum Col begin
     Red;
     Green;
 end
 ";
-    for (name, module, main) in [
+    for (name, module, main, span) in [
         (
             "b1_partial_module",
             format!("{color}{}", partial.replace('@', "")),
             "import a;\nPAPAR 1;\n".to_string(),
+            "a.ldx:6:11-6:14",
         ),
         (
             "b1_partial_root",
             color.to_string(),
             format!("import a;\n{}PAPAR 1;\n", partial.replace('@', "a.")),
+            "main.ldx:3:11-3:14",
         ),
     ] {
         let p = Project::new(name);
@@ -1089,7 +1123,8 @@ end
             .expect("spawn compile");
         let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
-        assert!(stderr.contains(&format!("{ms} / {en}")), "{stderr}");
+        let block = ldx::categories(&format!("code: LDX-0202\nspan: {span}\n{ms} / {en}\n"));
+        assert!(stderr.contains(&block), "{stderr}");
     }
 }
 

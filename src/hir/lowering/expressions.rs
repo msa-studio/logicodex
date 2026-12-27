@@ -138,6 +138,31 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
+    /// `left op right` whose left side is lowered at its own span, so an error in
+    /// it is reported where it is written, not where the comparison is.
+    pub(in crate::hir) fn lower_comparison(
+        &mut self,
+        left: ExprAst,
+        left_span: Span,
+        op: BinaryOpAst,
+        right: ExprAst,
+        span: Span,
+    ) -> HirExpr {
+        let mut left = self.lower_expr(left, left_span);
+        let mut right = self.lower_expr(right, span);
+        retype_lpe_operand(self.types, &mut left, &mut right);
+        let ty = binary_type(self.types, op, left.ty, right.ty);
+        HirExpr {
+            kind: HirExprKind::Binary {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            },
+            ty,
+            span,
+        }
+    }
+
     fn lower_unary_expr(&mut self, op: UnaryOpAst, expr: Box<ExprAst>, span: Span) -> HirExpr {
         let lowered = self.lower_expr(*expr, span);
         let ty = match op {

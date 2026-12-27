@@ -266,12 +266,12 @@ fn an_imported_type_error_has_a_position() {
         (
             "through_option",
             "public struct H begin\n    o: Option<H>;\nend\n",
-            "dep.ldx:2:8-2:17",
+            "dep.ldx:1:8-3:4",
         ),
     ] {
         let project = Project::new(name, &[("main.ldx", ROOT_IMPORTS_DEP), ("dep.ldx", dep)]);
         let text = project.run("check");
-        assert_eq!(codes(&text), ["LDX-0132"], "{name}: {text}");
+        assert_eq!(codes(&text), ["LDX-0096"], "{name}: {text}");
         assert_eq!(spans(&text), [at], "{name}: {text}");
     }
 }

@@ -40,7 +40,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 39] = [
+const ALL: [DiagnosticCode; 41] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -80,6 +80,8 @@ const ALL: [DiagnosticCode; 39] = [
     DiagnosticCode::IntegerDivideByZero,
     DiagnosticCode::ShiftCountNegative,
     DiagnosticCode::PrivateItemAccess,
+    DiagnosticCode::NonExhaustiveMatch,
+    DiagnosticCode::UnreachableMatchArm,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -123,7 +125,9 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::RuntimeFailureUnavailableOnTarget
         | D::IntegerDivideByZero
         | D::ShiftCountNegative
-        | D::PrivateItemAccess => ALL.len(),
+        | D::PrivateItemAccess
+        | D::NonExhaustiveMatch
+        | D::UnreachableMatchArm => ALL.len(),
     }
 }
 
@@ -140,7 +144,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 39);
+    assert_eq!(exhaustive_guard(ALL[0]), 41);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -652,6 +656,22 @@ fn source_private_item_access() {
         distinct,
         BTreeSet::from(["PrivateItemAccess".to_string()]),
         "{text}"
+    );
+}
+
+#[test]
+fn source_non_exhaustive_match() {
+    check_rejects(
+        &main_fn("    let n: I64 = 1;\n    match n begin\n        1 => begin print 1; end\n    end\n    return 0;"),
+        DiagnosticCode::NonExhaustiveMatch,
+    );
+}
+
+#[test]
+fn source_unreachable_match_arm() {
+    check_rejects(
+        &main_fn("    let n: I64 = 1;\n    match n begin\n        _ => begin print 1; end,\n        2 => begin print 2; end\n    end\n    return 0;"),
+        DiagnosticCode::UnreachableMatchArm,
     );
 }
 

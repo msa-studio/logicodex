@@ -2,7 +2,7 @@
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
 use crate::hir::{HirBlock, HirCallableKind, HirCallableValueUse, HirExpr, HirExprKind, HirStmt};
-use crate::span::{DiagnosticCode, Span};
+use crate::span::{DiagnosticCode, Span, Spanned};
 use crate::types::CallableId;
 
 impl SemanticContext {
@@ -11,7 +11,15 @@ impl SemanticContext {
         block: &HirBlock,
         signatures: &CallableSignatures,
     ) {
-        for stmt in &block.statements {
+        self.check_callable_references_in_stmts(&block.statements, signatures);
+    }
+
+    fn check_callable_references_in_stmts(
+        &mut self,
+        statements: &[Spanned<HirStmt>],
+        signatures: &CallableSignatures,
+    ) {
+        for stmt in statements {
             match &stmt.node {
                 HirStmt::Let { value, .. } => {
                     if let Some(value) = value {
@@ -45,6 +53,18 @@ impl SemanticContext {
                 }
                 HirStmt::Expr(expr) | HirStmt::Return(Some(expr)) => {
                     self.check_callable_references_in_expr(expr, signatures);
+                }
+                HirStmt::Match {
+                    holds, value, arms, ..
+                } => {
+                    self.check_callable_references_in_stmts(holds, signatures);
+                    self.check_callable_references_in_expr(value, signatures);
+                    for arm in arms {
+                        if let Some(test) = &arm.test {
+                            self.check_callable_references_in_expr(test, signatures);
+                        }
+                        self.check_callable_references_in_block(&arm.body, signatures);
+                    }
                 }
                 HirStmt::Break { .. }
                 | HirStmt::Continue { .. }

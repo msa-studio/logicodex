@@ -57,6 +57,7 @@
   "src/codegen/target/freestanding.rs",
   "src/codegen/target/linux_x86_64.rs",
   "src/semantic/registry.rs",
+  "src/semantic_gate/matches.rs",
   "src/semantic_gate/validated.rs"
  ],
  "rule": "A codegen.rs site is R if any program that passes `logicodex check` can reach it; otherwise I. U and R sites carry a catalog key (dict/messages.json); R sites carry a gap ID in stage-b-known-lowering-gaps.json; I sites carry key `ice`.",
@@ -72,30 +73,26 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 527,
-  "U": 114,
-  "I": 413,
+  "total": 604,
+  "U": 189,
+  "I": 415,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
-    "U": 35,
-    "I": 2
-   },
-   "src/hir.rs": {
-    "U": 34,
+    "U": 54,
     "I": 1
    },
    "src/hir/context.rs": {
     "U": 2
    },
    "src/parser.rs": {
-    "U": 4
+    "U": 8
    },
    "src/parser/expressions.rs": {
     "I": 3
    },
    "src/lexer/error.rs": {
-    "U": 7
+    "U": 14
    },
    "src/lexer/scanner.rs": {
     "I": 1
@@ -168,10 +165,51 @@
     "I": 11
    },
    "src/hir/lowering/names.rs": {
-    "U": 7
+    "U": 16
    },
    "src/hir/lowering/statements.rs": {
+    "U": 6,
+    "I": 2
+   },
+   "src/cli/mod.rs": {
+    "U": 2
+   },
+   "src/driver/render.rs": {
+    "U": 5
+   },
+   "src/hir/lowering/callables.rs": {
     "U": 1
+   },
+   "src/hir/lowering/expressions.rs": {
+    "U": 8
+   },
+   "src/hir/lowering/generics.rs": {
+    "U": 15
+   },
+   "src/hir/lowering/graph.rs": {
+    "I": 2
+   },
+   "src/hir/lowering/module.rs": {
+    "U": 14
+   },
+   "src/hir/lowering/recursion.rs": {
+    "U": 2
+   },
+   "src/hir/walk.rs": {
+    "U": 7,
+    "I": 1
+   },
+   "src/semantic_gate/constants.rs": {
+    "U": 4
+   },
+   "src/semantic_gate/context.rs": {
+    "U": 2
+   },
+   "src/semantic_gate/control_flow.rs": {
+    "U": 1
+   },
+   "src/semantic_gate/matches.rs": {
+    "U": 9
    }
   }
  },
@@ -181,30 +219,6 @@
   "src/codegen.rs LLVM module verification is class I and shown as ICE (A19-2 1.3): invalid IR for a checked program is a compiler defect, not an intended unsupported construct. The known reproducer is the by-value array parameter program of LG-001; PR-25's B-Q1 property test is the systematic guard."
  ],
  "sites": [
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_expr",
-    "key": "hir.function_not_found",
-    "ordinal": 1
-   },
-   "text": "Error: Function '{name}' was not found",
-   "class": "U",
-   "key": "hir.function_not_found"
-  },
-  {
-   "file": "src/hir/lowering/recursion.rs",
-   "anchor": {
-    "file": "src/hir/lowering/recursion.rs",
-    "function": "check_enum_recursion",
-    "key": "hir.enum_recursive",
-    "ordinal": 1
-   },
-   "text": "Error: Enum `{enum_name}` contains itself through variant `{variant}`, so it has no fixed size",
-   "class": "U",
-   "key": "hir.enum_recursive"
-  },
   {
    "file": "src/semantic_gate/control_flow.rs",
    "anchor": {
@@ -6167,66 +6181,6 @@
    "file": "src/hir/walk.rs",
    "anchor": {
     "file": "src/hir/walk.rs",
-    "function": "walk_match",
-    "key": "hir.generic_type_not_inferred",
-    "ordinal": 1
-   },
-   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
-   "class": "U",
-   "key": "hir.generic_type_not_inferred"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_match",
-    "key": "hir.generic_type_not_inferred",
-    "ordinal": 2
-   },
-   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
-   "class": "U",
-   "key": "hir.generic_type_not_inferred"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_match",
-    "key": "hir.generic_unknown_variant",
-    "ordinal": 1
-   },
-   "text": "Error: Variant `{enum_name}::{variant}` was not found",
-   "class": "U",
-   "key": "hir.generic_unknown_variant"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_match",
-    "key": "hir.generic_variant_payload_arity",
-    "ordinal": 1
-   },
-   "text": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
-   "class": "U",
-   "key": "hir.generic_variant_payload_arity"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_match",
-    "key": "hir.generic_pattern_unsupported",
-    "ordinal": 1
-   },
-   "text": "Error: This pattern is not supported when matching generic enum `{enum_name}`",
-   "class": "U",
-   "key": "hir.generic_pattern_unsupported"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
     "function": "walk_expr",
     "key": "ice",
     "ordinal": 1,
@@ -6235,30 +6189,6 @@
    "text": "matched above",
    "class": "I",
    "key": "ice"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "type_mismatch",
-    "key": "semantic_gate.binding_type_mismatch",
-    "ordinal": 1
-   },
-   "text": "Error: Binding type mismatch: expected {expected}, got {actual}",
-   "class": "U",
-   "key": "semantic_gate.binding_type_mismatch"
-  },
-  {
-   "file": "src/hir/walk.rs",
-   "anchor": {
-    "file": "src/hir/walk.rs",
-    "function": "walk_builtin_constructor",
-    "key": "hir.generic_type_not_inferred",
-    "ordinal": 1
-   },
-   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
-   "class": "U",
-   "key": "hir.generic_type_not_inferred"
   },
   {
    "file": "src/hir/lowering/generics.rs",
@@ -7738,6 +7668,222 @@
    "text": "note",
    "class": "U",
    "key": "cli.label_note"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "walk_match",
+    "key": "hir.generic_type_not_inferred",
+    "ordinal": 1
+   },
+   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
+   "class": "U",
+   "key": "hir.generic_type_not_inferred"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "walk_match",
+    "key": "hir.generic_type_not_inferred",
+    "ordinal": 2
+   },
+   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
+   "class": "U",
+   "key": "hir.generic_type_not_inferred"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "walk_match",
+    "key": "hir.generic_type_not_inferred",
+    "ordinal": 3
+   },
+   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
+   "class": "U",
+   "key": "hir.generic_type_not_inferred"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "walk_match",
+    "key": "hir.generic_pattern_unsupported",
+    "ordinal": 1
+   },
+   "text": "Error: This pattern is not supported when matching generic enum `{enum_name}`",
+   "class": "U",
+   "key": "hir.generic_pattern_unsupported"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "walk_expr",
+    "key": "hir.function_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Function '{name}' was not found",
+   "class": "U",
+   "key": "hir.function_not_found"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "type_mismatch",
+    "key": "semantic_gate.binding_type_mismatch",
+    "ordinal": 1
+   },
+   "text": "Error: Binding type mismatch: expected {expected}, got {actual}",
+   "class": "U",
+   "key": "semantic_gate.binding_type_mismatch"
+  },
+  {
+   "file": "src/hir/walk.rs",
+   "anchor": {
+    "file": "src/hir/walk.rs",
+    "function": "walk_builtin_constructor",
+    "key": "hir.generic_type_not_inferred",
+    "ordinal": 1
+   },
+   "text": "Error: Type parameter `{parameter}` of `{generic}` cannot be inferred; add a type annotation to the binding",
+   "class": "U",
+   "key": "hir.generic_type_not_inferred"
+  },
+  {
+   "file": "src/hir/lowering/recursion.rs",
+   "anchor": {
+    "file": "src/hir/lowering/recursion.rs",
+    "function": "check_enum_recursion",
+    "key": "hir.enum_recursive",
+    "ordinal": 1
+   },
+   "text": "Error: Enum `{enum_name}` contains itself through variant `{variant}`, so it has no fixed size",
+   "class": "U",
+   "key": "hir.enum_recursive"
+  },
+  {
+   "file": "src/hir/lowering/recursion.rs",
+   "anchor": {
+    "file": "src/hir/lowering/recursion.rs",
+    "function": "check_enum_recursion",
+    "key": "semantic_gate.struct_recursive_field",
+    "ordinal": 1
+   },
+   "text": "Error: Struct `{struct}` contains recursive by-value field `{field}`",
+   "class": "U",
+   "key": "semantic_gate.struct_recursive_field"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "semantic_gate.match_arm_after_wildcard",
+    "ordinal": 1
+   },
+   "text": "Error: This arm comes after `_`, so it can never run",
+   "class": "U",
+   "key": "semantic_gate.match_arm_after_wildcard"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "hir.enum_variant_mismatch",
+    "ordinal": 1
+   },
+   "text": "Error: Enum variant `{enum_name}::{variant}` does not match expected enum `{expected}` in {context}",
+   "class": "U",
+   "key": "hir.enum_variant_mismatch"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "hir.generic_unknown_variant",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` was not found",
+   "class": "U",
+   "key": "hir.generic_unknown_variant"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "hir.generic_variant_payload_arity",
+    "ordinal": 1
+   },
+   "text": "Error: Variant `{enum_name}::{variant}` takes {expected} values but {found} were given",
+   "class": "U",
+   "key": "hir.generic_variant_payload_arity"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "hir.duplicate_definition",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' is defined more than once",
+   "class": "U",
+   "key": "hir.duplicate_definition"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "semantic_gate.match_missing_variant",
+    "ordinal": 1
+   },
+   "text": "Error: `match` does not cover `{enum_name}::{variant}`; add an arm for it or a `_` arm",
+   "class": "U",
+   "key": "semantic_gate.match_missing_variant"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "judge_arms",
+    "key": "semantic_gate.match_missing_wildcard",
+    "ordinal": 1
+   },
+   "text": "Error: `match` on {type} needs a `_` arm",
+   "class": "U",
+   "key": "semantic_gate.match_missing_wildcard"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "arm_type",
+    "key": "semantic_gate.match_arm_type",
+    "ordinal": 1
+   },
+   "text": "Error: This arm does not fit a value of type {type}",
+   "class": "U",
+   "key": "semantic_gate.match_arm_type"
+  },
+  {
+   "file": "src/semantic_gate/matches.rs",
+   "anchor": {
+    "file": "src/semantic_gate/matches.rs",
+    "function": "repeated_arm",
+    "key": "semantic_gate.match_arm_repeated",
+    "ordinal": 1
+   },
+   "text": "Error: Arm `{pattern}` repeats an earlier arm",
+   "class": "U",
+   "key": "semantic_gate.match_arm_repeated"
   }
  ],
  "m3": {

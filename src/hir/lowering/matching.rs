@@ -1,39 +1,19 @@
-//! Match lowering: rewrites match onto if chains over tag and payload fields. Syntactic rewrite only; exhaustiveness and meaning checks belong to semantic_gate. Add new patterns here.
+//! Match lowering: keeps a match whole as `StmtAst::Match`. Syntactic only; every check of meaning, and the branches, belong to semantic_gate. Add new patterns here.
 use super::expressions::lower_expr_ast;
 use super::statements::{lower_spanned_stmt, unlowered_form};
 use crate::ast;
 use crate::hir::builtins::MATCH_TEMP_PREFIX;
 use crate::hir::model::*;
-use crate::span::{Span, Spanned};
 
-/// Lower a `MATCH value { pat => body, ... }` into a nested if/else chain.
+/// Lower a `MATCH value { pat => body, ... }` into a `StmtAst::Match`.
 ///
-/// Integer/enum patterns become equality tests. `Option`/`Result` patterns
-/// never arrive here: the monomorphizer rewrites them to instance tag tests.
+/// The node keeps the arms whole, so `semantic_gate` can check them; it then
+/// builds the branches (`HirStmt::Match`). Nothing here judges an arm.
 ///
 /// The value is evaluated once, before any arm is tested, and every arm is a
-/// scope.
-pub(in crate::hir) fn lower_match_to_if(
-    value: ast::Expr,
-    arms: Vec<ast::MatchArm>,
-    match_span: Span,
-) -> StmtAst {
-    fn int_lit(value: i64) -> ExprAst {
-        ExprAst::Literal(LiteralAst::Integer(value))
-    }
-
-    fn bin(left: ExprAst, op: BinaryOpAst, right: ExprAst) -> ExprAst {
-        ExprAst::Binary {
-            left: Box::new(left),
-            op,
-            right: Box::new(right),
-        }
-    }
-
-    fn eq(left: ExprAst, right: ExprAst) -> ExprAst {
-        bin(left, BinaryOpAst::Eq, right)
-    }
-
+/// scope. `Option`/`Result` patterns never arrive here: the monomorphizer
+/// rewrites them to instance variants.
+pub(in crate::hir) fn lower_match(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
     fn bind(name: &str, value: ExprAst, binds: &mut Vec<(String, ExprAst)>) -> ExprAst {
         let name = format!("{MATCH_TEMP_PREFIX}{name}");
         binds.push((name.clone(), value));
@@ -97,144 +77,67 @@ pub(in crate::hir) fn lower_match_to_if(
         }
     }
 
-    fn mk_body_block(body: Vec<ast::Stmt>) -> BlockAst {
-        BlockAst {
-            statements: body.into_iter().map(lower_spanned_stmt).collect(),
-        }
-    }
-
     // With no arm to test, the place runs once, unbound: a Unit call has no
     // value to bind. An array literal is only accepted as an initializer.
     let tested = arms
         .iter()
         .any(|arm| !matches!(arm.pattern, ast::MatchPattern::Wildcard));
-    let mut binds = Vec::new();
+    let mut holds = Vec::new();
     let mut value_ast = lower_expr_ast(value);
     if tested {
-        value_ast = split_place(value_ast, &mut binds);
+        value_ast = split_place(value_ast, &mut holds);
     } else {
         let root = root_of(&mut value_ast);
         if matches!(root, ExprAst::ArrayLiteral { .. }) {
             let literal = std::mem::replace(root, ExprAst::Literal(LiteralAst::Unit));
-            *root = bind("value", literal, &mut binds);
+            *root = bind("value", literal, &mut holds);
         }
     }
-    let mut else_branch: Option<BlockAst> = None;
-    let mut conditional: Vec<(Span, ExprAst, BlockAst)> = Vec::new();
-    let mut has_wildcard = false;
+    let runs_value = !tested && has_effect(&value_ast);
 
-    for arm in arms {
-        match arm.pattern {
-            ast::MatchPattern::Wildcard => {
-                has_wildcard = true;
-                else_branch = Some(mk_body_block(arm.body));
-            }
-            ast::MatchPattern::Ok { .. }
-            | ast::MatchPattern::Err { .. }
-            | ast::MatchPattern::Some { .. }
-            | ast::MatchPattern::None => unlowered_form("built-in match pattern"),
-            ast::MatchPattern::Identifier(name) => {
-                let pat = ExprAst::EnumVariant {
-                    enum_name: String::new(),
-                    variant: name,
-                };
-                conditional.push((
-                    arm.span,
-                    eq(value_ast.clone(), pat),
-                    mk_body_block(arm.body),
-                ));
-            }
-            ast::MatchPattern::Literal(expr) => {
-                conditional.push((
-                    arm.span,
-                    eq(value_ast.clone(), lower_expr_ast(expr)),
-                    mk_body_block(arm.body),
-                ));
-            }
-            // A12-2.5: a payload-less `Enum::Variant` arm of a plain enum
-            // (user enums and the built-in `IoError`) is an i64 tag test.
-            ast::MatchPattern::Variant {
-                enum_name,
-                variant,
-                bindings,
-            } if bindings.is_empty() => {
-                let pat = ExprAst::EnumVariant { enum_name, variant };
-                conditional.push((
-                    arm.span,
-                    eq(value_ast.clone(), pat),
-                    mk_body_block(arm.body),
-                ));
-            }
-            ast::MatchPattern::Tuple(_) => unlowered_form("tuple match pattern"),
-            ast::MatchPattern::QualifiedVariant { .. } => {
-                unlowered_form("unresolved qualified pattern")
-            }
-            ast::MatchPattern::Variant { .. } => {}
-        }
-    }
-
-    let match_origin = if has_wildcard {
-        HirControlOrigin::LoweredExhaustiveMatch
-    } else {
-        HirControlOrigin::Plain
-    };
-
-    let mut acc: Option<BlockAst> = else_branch;
-    for (span, condition, body) in conditional.into_iter().rev() {
-        let if_stmt = StmtAst::If {
-            condition,
-            condition_span: span,
-            then_branch: body,
-            else_branch: acc.take(),
-            control_origin: match_origin,
-        };
-        acc = Some(BlockAst {
-            statements: vec![Spanned {
-                node: if_stmt,
-                span,
-            }],
-        });
-    }
-
-    let spanned = |node| Spanned {
-        node,
-        span: match_span,
-    };
-    let mut statements: Vec<_> = binds
+    let arms = arms
         .into_iter()
-        .map(|(name, value)| {
-            spanned(StmtAst::Let {
-                name,
-                ty: None,
-                value: Some(value),
-                initializer_span: match_span,
-            })
+        .map(|arm| {
+            let pattern = match arm.pattern {
+                ast::MatchPattern::Wildcard => MatchPatternAst::Wildcard,
+                ast::MatchPattern::Ok { .. }
+                | ast::MatchPattern::Err { .. }
+                | ast::MatchPattern::Some { .. }
+                | ast::MatchPattern::None => unlowered_form("built-in match pattern"),
+                ast::MatchPattern::Identifier(variant) => MatchPatternAst::Variant {
+                    enum_name: String::new(),
+                    variant,
+                    bindings: Vec::new(),
+                },
+                ast::MatchPattern::Literal(expr) => MatchPatternAst::Literal(lower_expr_ast(expr)),
+                ast::MatchPattern::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                } => MatchPatternAst::Variant {
+                    enum_name,
+                    variant,
+                    bindings,
+                },
+                ast::MatchPattern::Tuple(_) => unlowered_form("tuple match pattern"),
+                ast::MatchPattern::QualifiedVariant { .. } => {
+                    unlowered_form("unresolved qualified pattern")
+                }
+            };
+            MatchArmAst {
+                pattern,
+                body: BlockAst {
+                    statements: arm.body.into_iter().map(lower_spanned_stmt).collect(),
+                },
+                span: arm.span,
+            }
         })
         .collect();
-    if !tested && has_effect(&value_ast) {
-        statements.push(spanned(StmtAst::Expr(value_ast)));
-    }
-    statements.extend(acc.into_iter().flat_map(|block| block.statements));
 
-    // A lone statement that declares no name needs no scope of its own.
-    match statements.as_slice() {
-        [] => StmtAst::Expr(ExprAst::Literal(LiteralAst::Unit)),
-        [only]
-            if !matches!(
-                only.node,
-                StmtAst::Let { .. } | StmtAst::HardwareDecl { .. }
-            ) =>
-        {
-            statements.remove(0).node
-        }
-        // HIR has no plain block: `semantic_gate` and codegen read a literal-true
-        // exhaustive `if` without `else` as one.
-        _ => StmtAst::If {
-            condition: ExprAst::Literal(LiteralAst::Boolean(true)),
-            condition_span: match_span,
-            then_branch: BlockAst { statements },
-            else_branch: None,
-            control_origin: HirControlOrigin::LoweredExhaustiveMatch,
-        },
+    StmtAst::Match {
+        holds,
+        value: value_ast,
+        runs_value,
+        arms,
     }
 }

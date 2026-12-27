@@ -440,6 +440,7 @@ fn first_pending_actor_op(module: &hir::HirModule) -> Option<&'static str> {
             Expr(e) => scan_expr(e),
             Return(Some(e)) => scan_expr(e),
             Return(None) | Break { .. } | Continue { .. } | HardwareDecl { .. } => None,
+            Match { arms, .. } => arms.iter().find_map(|arm| scan_block(&arm.body)),
         }
     }
     for item in &module.items {

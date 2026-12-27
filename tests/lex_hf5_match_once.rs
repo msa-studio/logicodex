@@ -98,7 +98,7 @@ fn inout_call_is_evaluated_once() {
 fn integer_call_once() {
     let source = main_of(
         &f("I64", "3"),
-        "    match f() begin\n        1 => begin print 1; end,\n        2 => begin print 2; end,\n        3 => begin print 3; end\n    end\n",
+        "    match f() begin\n        1 => begin print 1; end,\n        2 => begin print 2; end,\n        3 => begin print 3; end,\n        _ => begin print 99; end\n    end\n",
     );
     assert_output("integer", &source, &[900, 3]);
 }
@@ -145,7 +145,7 @@ fn generic_enum_call_once() {
 fn index_expression_once() {
     let source = main_of(
         &f("I64", "1"),
-        "    let a: [I64; 3] = [5, 6, 7];\n    match a[f()] begin\n        5 => begin print 5; end,\n        7 => begin print 7; end,\n        6 => begin print 6; end\n    end\n",
+        "    let a: [I64; 3] = [5, 6, 7];\n    match a[f()] begin\n        5 => begin print 5; end,\n        7 => begin print 7; end,\n        6 => begin print 6; end,\n        _ => begin print 99; end\n    end\n",
     );
     assert_output("index", &source, &[900, 6]);
 }
@@ -154,7 +154,7 @@ fn index_expression_once() {
 fn arithmetic_expression_once() {
     let source = main_of(
         &f("I64", "1"),
-        "    match f() + 1 begin\n        1 => begin print 1; end,\n        3 => begin print 3; end,\n        2 => begin print 2; end\n    end\n",
+        "    match f() + 1 begin\n        1 => begin print 1; end,\n        3 => begin print 3; end,\n        2 => begin print 2; end,\n        _ => begin print 99; end\n    end\n",
     );
     assert_output("arithmetic", &source, &[900, 2]);
 }
@@ -267,7 +267,7 @@ fn match_as_the_last_statement_satisfies_the_return() {
 fn a_match_that_can_fall_through_still_misses_a_return() {
     let source = main_of(
         &format!(
-            "{}function a() -> I64 begin\n    match f() begin\n        1 => begin return 1; end\n    end\nend\n",
+            "{}function a() -> I64 begin\n    match f() begin\n        1 => begin return 1; end,\n        _ => begin print 99; end\n    end\nend\n",
             f("I64", "1")
         ),
         "    print a();\n",
@@ -279,7 +279,7 @@ fn a_match_that_can_fall_through_still_misses_a_return() {
 fn generated_names_do_not_collide_with_user_names() {
     let source = main_of(
         &f("I64", "1"),
-        "    let value: I64 = 5;\n    let match_value: I64 = 6;\n    let ldx_match_value: I64 = 7;\n    match f() begin\n        1 => begin print value + match_value + ldx_match_value; end\n    end\n",
+        "    let value: I64 = 5;\n    let match_value: I64 = 6;\n    let ldx_match_value: I64 = 7;\n    match f() begin\n        1 => begin print value + match_value + ldx_match_value; end,\n        _ => begin print 99; end\n    end\n",
     );
     assert_output("names", &source, &[900, 18]);
     let reserved = main_of("", "    let __ldx_match_value: I64 = 1;\n");
@@ -288,7 +288,7 @@ fn generated_names_do_not_collide_with_user_names() {
 
 #[test]
 fn malay_twin() {
-    let source = "FUNGSI s(UBAH n: I64) -> I64 MULA\n    n = n + 1;\n    PULANG n;\nTAMAT\nFUNGSI main() -> I64 MULA\n    BINA k: I64 = 0;\n    match s(k) MULA\n        2 => MULA PAPAR 20; TAMAT,\n        1 => MULA PAPAR 10; TAMAT\n    TAMAT\n    match s(k) MULA\n        _ => MULA\n            PAPAR k;\n            PAPAR 5;\n        TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
+    let source = "FUNGSI s(UBAH n: I64) -> I64 MULA\n    n = n + 1;\n    PULANG n;\nTAMAT\nFUNGSI main() -> I64 MULA\n    BINA k: I64 = 0;\n    match s(k) MULA\n        2 => MULA PAPAR 20; TAMAT,\n        1 => MULA PAPAR 10; TAMAT,\n        _ => MULA PAPAR 99; TAMAT\n    TAMAT\n    match s(k) MULA\n        _ => MULA\n            PAPAR k;\n            PAPAR 5;\n        TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
     assert_output("malay", source, &[10, 2, 5]);
 }
 
@@ -347,7 +347,7 @@ fn owned_text_field_stays_readable() {
     let decls = "struct P begin\n    t: STR[8];\nend\nfunction mk() -> P begin\n    print 900;\n    return P(\"b\");\nend\n";
     let source = main_of(
         decls,
-        "    let p: P = P(\"a\");\n    match p.t begin\n        \"a\" => begin print 1; end,\n        _ => begin print 2; end\n    end\n    match p.t begin\n        _ => begin print 3; end\n    end\n    match mk().t begin\n        \"a\" => begin print 4; end,\n        \"b\" => begin print 5; end\n    end\n    match mk().t begin\n        _ => begin print 6; end\n    end\n    print text_len(p.t);\n",
+        "    let p: P = P(\"a\");\n    match p.t begin\n        \"a\" => begin print 1; end,\n        _ => begin print 2; end\n    end\n    match p.t begin\n        _ => begin print 3; end\n    end\n    match mk().t begin\n        \"a\" => begin print 4; end,\n        \"b\" => begin print 5; end,\n        _ => begin print 99; end\n    end\n    match mk().t begin\n        _ => begin print 6; end\n    end\n    print text_len(p.t);\n",
     );
     assert_output("text_field", &source, &[1, 3, 900, 5, 900, 6, 1]);
 }
@@ -357,7 +357,7 @@ fn owned_values_from_calls_and_variables() {
     let decls = "struct P begin\n    t: STR[8];\nend\nfunction mk() -> P begin\n    print 900;\n    return P(\"b\");\nend\nfunction g() -> STR[8] begin\n    print 901;\n    return \"a\";\nend\n";
     let source = main_of(
         decls,
-        "    match g() begin\n        \"b\" => begin print 1; end,\n        \"a\" => begin print 2; end\n    end\n    match g() begin\n        _ => begin print 3; end\n    end\n    match mk() begin\n        _ => begin print 4; end\n    end\n    let p: P = P(\"a\");\n    match p begin\n        _ => begin print 5; end\n    end\n    print text_len(p.t);\n",
+        "    match g() begin\n        \"b\" => begin print 1; end,\n        \"a\" => begin print 2; end,\n        _ => begin print 99; end\n    end\n    match g() begin\n        _ => begin print 3; end\n    end\n    match mk() begin\n        _ => begin print 4; end\n    end\n    let p: P = P(\"a\");\n    match p begin\n        _ => begin print 5; end\n    end\n    print text_len(p.t);\n",
     );
     assert_output("owned", &source, &[901, 2, 901, 3, 900, 4, 5, 1]);
 }
@@ -407,7 +407,7 @@ fn a_text_field_of_an_element_stays_readable() {
 fn a_computed_index_runs_once() {
     let source = main_of(
         &i(),
-        &format!("{TWO}    match a[i()].n begin\n        4 => begin print 1; end,\n        5 => begin print 2; end\n    end\n    match a[i()].t begin\n        \"a\" => begin print 3; end,\n        \"b\" => begin print 4; end\n    end\n"),
+        &format!("{TWO}    match a[i()].n begin\n        4 => begin print 1; end,\n        5 => begin print 2; end,\n        _ => begin print 99; end\n    end\n    match a[i()].t begin\n        \"a\" => begin print 3; end,\n        \"b\" => begin print 4; end,\n        _ => begin print 99; end\n    end\n"),
     );
     assert_output("computed_index", &source, &[900, 2, 900, 4]);
 }
@@ -425,7 +425,7 @@ fn a_wildcard_only_computed_index_runs_once() {
 fn an_inout_index_selects_one_element() {
     let source = main_of(
         &format!("{P}function nx(INOUT k: I64) -> I64 begin\n    k = k + 1;\n    return k;\nend\n"),
-        &format!("{TWO}    let k: I64 = 0;\n    match a[nx(k)].n begin\n        4 => begin print 1; end,\n        5 => begin print 2; end\n    end\n    print k;\n"),
+        &format!("{TWO}    let k: I64 = 0;\n    match a[nx(k)].n begin\n        4 => begin print 1; end,\n        5 => begin print 2; end,\n        _ => begin print 99; end\n    end\n    print k;\n"),
     );
     assert_output("inout_index", &source, &[2, 1]);
 }
@@ -434,7 +434,7 @@ fn an_inout_index_selects_one_element() {
 fn a_field_of_a_returned_struct_runs_the_call_once() {
     let source = main_of(
         &i(),
-        "    match mk().t begin\n        \"a\" => begin print 1; end,\n        \"b\" => begin print 2; end\n    end\n    match mk().n begin\n        4 => begin print 3; end,\n        5 => begin print 4; end\n    end\n    match mk().n begin\n        _ => begin print 5; end\n    end\n",
+        "    match mk().t begin\n        \"a\" => begin print 1; end,\n        \"b\" => begin print 2; end,\n        _ => begin print 99; end\n    end\n    match mk().n begin\n        4 => begin print 3; end,\n        5 => begin print 4; end,\n        _ => begin print 99; end\n    end\n    match mk().n begin\n        _ => begin print 5; end\n    end\n",
     );
     assert_output("returned_field", &source, &[901, 2, 901, 4, 901, 5]);
 }
@@ -611,4 +611,147 @@ fn a_suffixed_literal_index_needs_no_guard_on_wasm() {
         .expect("run logicodex");
     let _ = fs::remove_dir_all(&dir);
     assert!(output.status.success(), "{output:?}");
+}
+
+// ---- card 13 closing tests (RFC 8.6, DF-6): a `match` is judged by semantic_gate ----
+
+/// The rendered diagnostics of `check`, both languages on each line.
+fn rendered(name: &str, source: &str) -> String {
+    let dir = scratch(name);
+    let path = dir.join("main.ldx");
+    fs::write(&path, source).expect("write source");
+    let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+        .env("LOGICODEX_LANG", "both")
+        .env("LOGICODEX_STD", concat!(env!("CARGO_MANIFEST_DIR"), "/lib"))
+        .arg("check")
+        .arg(&path)
+        .output()
+        .expect("run logicodex");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!output.status.success(), "{name}: accepted");
+    ldx::categories(&String::from_utf8_lossy(&output.stderr))
+}
+
+/// `(code, span, Malay / English text)` of every diagnostic, in order, and no other.
+fn assert_diagnostics(name: &str, source: &str, expected: &[(&str, &str, &str)]) {
+    if !supported() {
+        return;
+    }
+    let text = rendered(name, source);
+    let block = |(code, span, message): &(&str, &str, &str)| {
+        ldx::categories(&format!("code: {code}\nspan: {span}\n{message}\n"))
+    };
+    let blocks: Vec<String> = expected.iter().map(block).collect();
+    assert_eq!(
+        text.matches("code: ").count(),
+        expected.len(),
+        "{name}: {text}"
+    );
+    let mut from = 0;
+    for block in &blocks {
+        let at = text[from..]
+            .find(block)
+            .unwrap_or_else(|| panic!("{name}: missing or out of order\n{block}\nin\n{text}"));
+        from += at + block.len();
+    }
+}
+
+const E_AB: &str = "enum E begin\n A;\n B;\nend\n";
+
+fn in_main(decls: &str, body: &str) -> String {
+    format!("{decls}function main() -> I64 begin\n{body}    return 0;\nend\n")
+}
+
+const NOT_COVER_B: &str = "Ralat: `match` tidak meliputi `E::B`; tambah cabang untuknya atau cabang `_` / Error: `match` does not cover `E::B`; add an arm for it or a `_` arm";
+
+#[test]
+fn df6_a_missing_variant_is_named_in_both_languages() {
+    let body =
+        "    let e: E = E::A;\n    match e begin\n        E::A => begin print 1; end\n    end\n";
+    assert_diagnostics(
+        "df6_missing",
+        &in_main(E_AB, body),
+        &[("LDX-0202", "main.ldx:7:11-7:12", NOT_COVER_B)],
+    );
+    let malay = "PILIHAN E MULA\n A;\n B;\nTAMAT\nFUNGSI main() -> I64 MULA\n    BINA e: E = E::A;\n    match e MULA\n        E::A => MULA PAPAR 1; TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
+    assert_diagnostics(
+        "df6_missing_ms",
+        malay,
+        &[("LDX-0202", "main.ldx:7:11-7:12", NOT_COVER_B)],
+    );
+}
+
+#[test]
+fn df6_an_integer_bool_or_text_match_needs_a_wildcard() {
+    let needs = |ty: &str| {
+        format!(
+            "Ralat: `match` pada {ty} memerlukan cabang `_` / Error: `match` on {ty} needs a `_` arm"
+        )
+    };
+    assert_diagnostics(
+        "df6_int",
+        &in_main(
+            "",
+            "    let n: I64 = 3;\n    match n begin\n        1 => begin print 1; end\n    end\n",
+        ),
+        &[("LDX-0203", "main.ldx:3:11-3:12", &needs("I64"))],
+    );
+    assert_diagnostics(
+        "df6_bool",
+        &in_main("", "    let b: Bool = true;\n    match b begin\n        1 => begin print 1; end\n    end\n"),
+        &[
+            (
+                "LDX-0206",
+                "main.ldx:4:9-4:32",
+                "Ralat: Cabang ini tidak sesuai untuk nilai berjenis Bool / Error: This arm does not fit a value of type Bool",
+            ),
+            ("LDX-0203", "main.ldx:3:11-3:12", &needs("Bool")),
+        ],
+    );
+    assert_diagnostics(
+        "df6_text",
+        &in_main("", "    let s: STR[8] = \"ab\";\n    match s begin\n        \"ab\" => begin print 1; end\n    end\n"),
+        &[("LDX-0203", "main.ldx:3:11-3:12", &needs("STR[8]"))],
+    );
+}
+
+#[test]
+fn df6_an_arm_after_a_wildcard_and_a_repeated_arm_are_rejected() {
+    assert_diagnostics(
+        "df6_after_wildcard",
+        &in_main("", "    let n: I64 = 3;\n    match n begin\n        _ => begin print 1; end,\n        3 => begin print 2; end\n    end\n"),
+        &[(
+            "LDX-0204",
+            "main.ldx:5:9-5:32",
+            "Ralat: Cabang ini berada selepas `_`, jadi ia tidak akan dijalankan / Error: This arm comes after `_`, so it can never run",
+        )],
+    );
+    assert_diagnostics(
+        "df6_repeated",
+        &in_main("", "    let n: I64 = 3;\n    match n begin\n        1 => begin print 1; end,\n        1 => begin print 2; end,\n        _ => begin print 3; end\n    end\n"),
+        &[(
+            "LDX-0205",
+            "main.ldx:5:9-5:32",
+            "Ralat: Cabang `1` mengulangi cabang terdahulu / Error: Arm `1` repeats an earlier arm",
+        )],
+    );
+}
+
+#[test]
+fn df6_an_undefined_wildcard_only_matched_value_is_reported_once() {
+    let name_not_found = "Ralat: Nama 'zz' tidak ditemui / Error: Name 'zz' was not found";
+    assert_diagnostics(
+        "df6_undefined",
+        &in_main(
+            "",
+            "    match zz begin\n        _ => begin print 1; end\n    end\n",
+        ),
+        &[("LDX-0122", "main.ldx:2:11-2:13", name_not_found)],
+    );
+    let malay = "FUNGSI main() -> I64 MULA\n    match zz MULA\n        _ => MULA PAPAR 1; TAMAT\n    TAMAT\n    PULANG 0;\nTAMAT\n";
+    assert_diagnostics(
+        "df6_undefined_ms",
+        malay,
+        &[("LDX-0122", "main.ldx:2:11-2:13", name_not_found)],
+    );
 }

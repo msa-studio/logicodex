@@ -201,6 +201,11 @@
     "LDX-0198": "cli.import_cycle",
     "LDX-0199": "semantic_gate.parameter_readonly",
     "LDX-0200": "hir.enum_recursive",
-    "LDX-0201": "hir.variant_payload_type_mismatch"
+    "LDX-0201": "hir.variant_payload_type_mismatch",
+    "LDX-0202": "semantic_gate.match_missing_variant",
+    "LDX-0203": "semantic_gate.match_missing_wildcard",
+    "LDX-0204": "semantic_gate.match_arm_after_wildcard",
+    "LDX-0205": "semantic_gate.match_arm_repeated",
+    "LDX-0206": "semantic_gate.match_arm_type"
   }
 }

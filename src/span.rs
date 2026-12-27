@@ -254,6 +254,12 @@ pub enum DiagnosticCode {
     /// LEX-BC P0-2 (`OD-LEX-BC-P02-02` section 6): an item of another module
     /// is named from outside although it is not declared `public`.
     PrivateItemAccess,
+    /// LEX-BC P0-3 (DF-6): a `match` leaves a variant, or the values of its
+    /// type, uncovered.
+    NonExhaustiveMatch,
+    /// LEX-BC P0-3 (DF-6): a `match` arm can never run: it follows `_` or
+    /// repeats an earlier arm.
+    UnreachableMatchArm,
 }
 
 impl DiagnosticCode {

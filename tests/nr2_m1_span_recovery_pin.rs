@@ -311,9 +311,9 @@ end
 "#,
         stdout: r#""#,
         stderr: r#"Error: penurunan HIR gagal: / HIR lowering failed:
-code: UnknownType
-span: main.ldx:1:8-1:9
-Ralat: Jenis `R` tidak ditemui / Error: Type `R` was not found
+code: LDX-0096
+span: main.ldx:1:1-3:4
+Ralat: Struct `R` mengandungi medan rekursif by-value `x` / Error: Struct `R` contains recursive by-value field `x`
 "#,
     },
     Case {
