@@ -657,7 +657,7 @@ impl Enums {
         if found == 0 || self.generic.contains(enum_name) {
             return;
         }
-        let mut fields = vec![
+        let fields = vec![
             ("enum_name", enum_name.to_string()),
             ("variant", variant.to_string()),
         ];
@@ -665,19 +665,14 @@ impl Enums {
             .plain
             .get(enum_name)
             .is_some_and(|variants| variants.iter().any(|v| v == variant));
-        let (code, key) = if exists {
-            fields.push(("expected", "0".to_string()));
-            fields.push(("found", found.to_string()));
-            (
-                DiagnosticCode::TypeMismatch,
-                "hir.generic_variant_payload_arity",
-            )
-        } else {
-            (
-                DiagnosticCode::UnknownEnumVariant,
-                "hir.enum_variant_not_found",
-            )
-        };
+        // A variant of the enum is judged by `semantic_gate`, at its arm.
+        if exists {
+            return;
+        }
+        let (code, key) = (
+            DiagnosticCode::UnknownEnumVariant,
+            "hir.enum_variant_not_found",
+        );
         out.push(catalog_diagnostic(code, span, key, &fields));
     }
 }

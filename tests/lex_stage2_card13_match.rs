@@ -794,3 +794,127 @@ fn an_out_of_range_arm_keeps_its_range_error_without_a_wildcard() {
         &[("LDX-0203", 2, 7, 8), ("LDX-0081", 3, 2, 27)],
     );
 }
+
+// ---- repair 3: payload arity belongs to the gate, at the span of its arm ----
+
+const G: &str = "enum G<T> begin\n A(T);\n B;\nend\n";
+
+#[test]
+fn an_arm_after_a_wildcard_is_unreachable_whatever_its_payload() {
+    rejects_exactly(
+        "arity_after_wildcard",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n _ => begin print 1; end,\n G::A => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 28)],
+    );
+    rejects_exactly(
+        "excess_after_wildcard",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n _ => begin print 1; end,\n G::A(a, b) => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 34)],
+    );
+    rejects_exactly(
+        "plain_payload_after_wildcard",
+        "enum E begin\n A;\nend\n",
+        "let x: E = E::A;\nmatch x begin\n _ => begin print 1; end,\n E::A(v) => begin print 1; end\nend\n",
+        &[("LDX-0204", 4, 2, 31)],
+    );
+}
+
+#[test]
+fn a_payload_error_hides_neither_another_arm_nor_the_missing_coverage() {
+    rejects_exactly(
+        "arity_and_text_arm",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A => begin print 1; end,\n \"a\" => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 28),
+            ("LDX-0206", 4, 2, 27),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+    rejects_exactly(
+        "mixed_arms",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a, b) => begin print 1; end,\n G::Z => begin print 1; end,\n 1 => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 34),
+            ("LDX-0013", 4, 2, 28),
+            ("LDX-0206", 5, 2, 25),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+}
+
+#[test]
+fn a_malformed_payload_points_at_its_own_arm() {
+    rejects_exactly(
+        "excess_bindings",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a, b) => begin print 1; end,\n G::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 34)],
+    );
+    rejects_exactly(
+        "zero_payload_variant_with_binding",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a) => begin print 1; end,\n G::B(v) => begin print 1; end\nend\n",
+        &[("LDX-0014", 4, 2, 31)],
+    );
+    rejects_exactly(
+        "plain_enum_binding",
+        "enum E begin\n A;\n B;\nend\n",
+        "let x: E = E::A;\nmatch x begin\n E::A(v) => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 31), ("LDX-0202", 2, 7, 8)],
+    );
+}
+
+// ---- repair 3: the match is checked whole; branches come after acceptance ----
+
+#[test]
+fn ownership_is_judged_per_arm_on_the_match_itself() {
+    let move_in_one = "let a: STR[8] = \"hello\";\nlet n: I64 = 1;\nmatch n begin\n 1 => begin let b = a; end,\n _ => begin print 2; end\nend\nmatch a begin\n _ => begin print 3; end\nend\n";
+    rejects_exactly(
+        "moved_in_one_arm",
+        "",
+        move_in_one,
+        &[("LDX-0020", 7, 7, 8)],
+    );
+    // A move in every arm, and a read in the other, are judged arm by arm.
+    runs(
+        "moved_in_each_arm",
+        "",
+        "let a: STR[8] = \"hello\";\nlet n: I64 = 1;\nmatch n begin\n 1 => begin let b = a; print 1; end,\n _ => begin let c = a; print 2; end\nend\n",
+        "1\n",
+    );
+}
+
+#[test]
+fn a_rejected_match_is_never_turned_into_branches() {
+    let gate = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/src/semantic_gate/context.rs"
+    ))
+    .expect("context.rs");
+    let at = gate.find("self.desugar_matches(").expect("the one call");
+    assert_eq!(gate.matches("desugar_matches(").count(), 1, "one call only");
+    let guard = gate[..at]
+        .rfind("self.diagnostics.is_empty()")
+        .expect("a guard");
+    assert!(
+        !gate[guard..at].contains("Err("),
+        "branches are built only inside the accepted path"
+    );
+    for dir in ["src/hir", "src/hir/lowering"] {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
+        for entry in std::fs::read_dir(root).expect("dir").flatten() {
+            if entry.path().extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(entry.path()).expect("source");
+                assert!(
+                    !text.contains("LoweredExhaustiveMatch") || entry.file_name() == "model.rs",
+                    "{:?}: lowering builds no match branches",
+                    entry.path()
+                );
+            }
+        }
+    }
+}

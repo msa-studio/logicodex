@@ -787,6 +787,7 @@ impl<'a> LoweringContext<'a> {
                 instance,
                 info.generic.clone(),
                 variants.map(|v| v.name.clone()).collect(),
+                info.payloads.iter().map(Vec::len).collect(),
             );
         }
     }

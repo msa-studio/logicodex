@@ -597,9 +597,9 @@ pub enum HirStmt {
     },
     Expr(HirExpr),
     Return(Option<HirExpr>),
-    /// A `match` kept whole until `semantic_gate` has checked it. The gate
-    /// then replaces it by the branches built from its arms; codegen never
-    /// sees this node.
+    /// A `match` kept whole until `semantic_gate` has checked it. Once the
+    /// gate has accepted the module, the branches are built from its arms;
+    /// codegen never sees this node.
     Match {
         /// Hidden locals that hold what must run first, in source order.
         holds: Vec<Spanned<HirStmt>>,

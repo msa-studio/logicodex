@@ -5,7 +5,10 @@ use super::metadata::CallableSignatures;
 use super::ownership::{AffineState, AffineStates};
 use super::text::text_intrinsic_spec;
 use crate::ffi::SafetyContext;
-use crate::hir::{HirBlock, HirCallableKind, HirExpr, HirExprKind, HirStmt, LiteralAst};
+use crate::hir::{
+    HirBlock, HirCallableKind, HirExpr, HirExprKind, HirMatchArm, HirMatchPattern, HirStmt,
+    LiteralAst,
+};
 use crate::messages::label;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 
@@ -99,6 +102,24 @@ impl SemanticContext {
             HirStmt::UnsafeBlock(block) | HirStmt::HardwareZone(block) => {
                 self.block_definitely_returns_with_tail_values(block, tail_value_position)
             }
+            HirStmt::Match {
+                value,
+                scrutinee,
+                arms,
+                ..
+            } => {
+                // Some arm is always taken: `_`, or every variant of an enum.
+                let covered = arms.iter().any(|arm| arm.test.is_none())
+                    || self.is_judged_enum(value, scrutinee);
+                covered
+                    && !arms.is_empty()
+                    && arms.iter().all(|arm| {
+                        self.block_definitely_returns_with_tail_values(
+                            &arm.body,
+                            tail_value_position,
+                        )
+                    })
+            }
             // Conservative P0: loops are not treated as guaranteed-return yet.
             // Full control-flow graph / divergence analysis is a later pass.
             _ => false,
@@ -139,6 +160,105 @@ impl SemanticContext {
         flow
     }
 
+    /// The condition of an `if`, or the test of a `match` arm.
+    fn check_branch_condition(
+        &mut self,
+        condition: &HirExpr,
+        span: Span,
+        signatures: &CallableSignatures,
+    ) {
+        // A written `if` statement has no position of its own; a `match` arm does.
+        let arms = (span != Span::unknown())
+            .then(|| self.text_arms_without_bytes(condition))
+            .unwrap_or_default();
+        if arms.is_empty() {
+            self.check_expression(condition, signatures);
+        }
+        for text in arms {
+            self.push_error(
+                DiagnosticCode::UnsupportedConstruct,
+                condition.span,
+                "semantic_gate.match_text_unavailable",
+                &[("literal", text)],
+            );
+        }
+        self.check_condition_type(condition, condition.span, "if");
+    }
+
+    /// A `match` is checked where it stands, arm by arm: the matched value,
+    /// each test, and each body from the state before the match, so that
+    /// ownership is judged per arm. No branch is built here.
+    fn check_match_statement(
+        &mut self,
+        stmt: &Spanned<HirStmt>,
+        signatures: &CallableSignatures,
+    ) -> AffineFlow {
+        let HirStmt::Match {
+            holds,
+            value,
+            value_span,
+            scrutinee,
+            arms,
+            ..
+        } = &stmt.node
+        else {
+            unreachable!("only a match is checked here");
+        };
+        // The arms and the coverage were reported before; here they only say
+        // which tests are not judged again.
+        let judged = self.judge_match(value, *value_span, scrutinee, arms);
+        let mut flow = AffineFlow::default();
+        for hold in holds {
+            let mut held = self.check_statement(hold, signatures);
+            flow.absorb_exits(&mut held);
+        }
+        let mut value_unread = arms
+            .iter()
+            .all(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard));
+        let mut otherwise: Option<&HirBlock> = None;
+        let mut tested: Vec<&HirMatchArm> = Vec::new();
+        for arm in arms {
+            match arm.test {
+                None => otherwise = otherwise.or(Some(&arm.body)),
+                Some(_) => tested.push(arm),
+            }
+        }
+        // Every variant is covered, so the last arm needs no test. When that
+        // was the only test, the value is still evaluated and checked.
+        if otherwise.is_none() && judged.judged_enum {
+            otherwise = tested.pop().map(|arm| &arm.body);
+            value_unread |= tested.is_empty();
+        }
+        if value_unread {
+            self.check_expression(value, signatures);
+        }
+        let before = self.affine_states.clone();
+        let mut live: Vec<AffineStates> = Vec::new();
+        let mut run = |this: &mut Self, body: &HirBlock, flow: &mut AffineFlow| {
+            let mut arm_flow = this.check_block(body, signatures);
+            let after = std::mem::replace(&mut this.affine_states, before.clone());
+            if !arm_flow.terminated {
+                live.push(after);
+            }
+            flow.absorb_exits(&mut arm_flow);
+        };
+        for arm in tested {
+            if let (Some(test), false) = (&arm.test, judged.rejected.contains(&arm.span)) {
+                self.check_branch_condition(test, arm.span, signatures);
+            }
+            run(self, &arm.body, &mut flow);
+        }
+        match otherwise {
+            Some(body) => run(self, body, &mut flow),
+            // No arm may be taken: the state before the match goes on.
+            None => live.push(before.clone()),
+        }
+        let live_refs: Vec<&AffineStates> = live.iter().collect();
+        self.affine_states = Self::join_reachable(&before, &live_refs);
+        flow.terminated = live.is_empty();
+        flow
+    }
+
     fn check_statement(
         &mut self,
         stmt: &Spanned<HirStmt>,
@@ -146,8 +266,7 @@ impl SemanticContext {
     ) -> AffineFlow {
         let mut flow = AffineFlow::default();
         match &stmt.node {
-            // Replaced by its branches before this check runs.
-            HirStmt::Match { .. } => {}
+            HirStmt::Match { .. } => flow = self.check_match_statement(stmt, signatures),
             HirStmt::Let { local, ty, value } => {
                 if self.is_affine_type(ty.id) {
                     self.affine_states.insert(*local, AffineState::Owned);
@@ -229,23 +348,7 @@ impl SemanticContext {
                 else_branch,
                 control_origin,
             } => {
-                // A written `if` statement has no position of its own; the
-                // `if` of a lowered `match` arm does.
-                let arms = (stmt.span != Span::unknown())
-                    .then(|| self.text_arms_without_bytes(condition))
-                    .unwrap_or_default();
-                if arms.is_empty() {
-                    self.check_expression(condition, signatures);
-                }
-                for text in arms {
-                    self.push_error(
-                        DiagnosticCode::UnsupportedConstruct,
-                        condition.span,
-                        "semantic_gate.match_text_unavailable",
-                        &[("literal", text)],
-                    );
-                }
-                self.check_condition_type(condition, condition.span, "if");
+                self.check_branch_condition(condition, stmt.span, signatures);
                 let for_body = *control_origin == crate::hir::HirControlOrigin::LoweredForBody;
                 if let (true, Some(HirStmt::Let { local, .. })) =
                     (for_body, then_branch.statements.first().map(|s| &s.node))

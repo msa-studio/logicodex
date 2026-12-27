@@ -329,29 +329,22 @@ impl Monomorphizer {
                     self.scopes.push(HashMap::new());
                     let mut bound = Vec::new();
                     let values = &info.payloads[index];
-                    if bindings.len() == values.len() {
-                        for (value, (name, ty)) in bindings.iter().zip(values).enumerate() {
-                            self.reject_reserved_name(name);
-                            self.define(name, Some(ty.clone()));
-                            bound.push(Stmt::Let {
-                                name: name.clone(),
-                                declared_type: Some(ty.clone()),
-                                value: field(payload_field(index, value)),
-                                span: self.span,
-                                initializer_span: self.span,
-                            });
-                        }
-                    } else {
-                        self.error(
-                            DiagnosticCode::TypeMismatch,
-                            "hir.generic_variant_payload_arity",
-                            &[
-                                ("enum_name", enum_name.clone()),
-                                ("variant", variant.clone()),
-                                ("expected", values.len().to_string()),
-                                ("found", bindings.len().to_string()),
-                            ],
-                        );
+                    // A name the variant has no value for is still bound, to a stand-in
+                    // `I64`; `semantic_gate` judges the number of names.
+                    for (value, name) in bindings.iter().enumerate() {
+                        self.reject_reserved_name(name);
+                        let (ty, init) = match values.get(value) {
+                            Some(ty) => (ty.clone(), field(payload_field(index, value))),
+                            None => (ast::Type::I64, ast::Expr::Integer(0)),
+                        };
+                        self.define(name, Some(ty.clone()));
+                        bound.push(Stmt::Let {
+                            name: name.clone(),
+                            declared_type: Some(ty),
+                            value: init,
+                            span: self.span,
+                            initializer_span: self.span,
+                        });
                     }
                     self.walk_stmts(&mut body);
                     self.scopes.pop();

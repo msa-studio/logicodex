@@ -235,6 +235,8 @@ pub struct TypeRegistry {
     /// Enum name -> ordered variant names (tag = index).
     enum_variants: std::collections::HashMap<String, Vec<String>>,
     tagged_variants: std::collections::BTreeMap<String, (String, Vec<String>)>,
+    /// How many values each variant of a tagged instance holds, in variant order.
+    tagged_payload_counts: std::collections::BTreeMap<String, Vec<usize>>,
     /// Cached enum layouts, indexed by EnumLayoutId.0
     /// Added for enum layout computation.
     enum_layouts: Vec<crate::types::layout::EnumLayout>,
@@ -305,6 +307,7 @@ impl TypeRegistry {
             struct_layouts: Vec::new(),
             enum_variants: std::collections::HashMap::new(),
             tagged_variants: Default::default(),
+            tagged_payload_counts: Default::default(),
             enum_layouts: Vec::new(),
             primitive_cache: PrimitiveTypeIds {
                 bool_,
@@ -540,9 +543,16 @@ impl TypeRegistry {
         instance: &str,
         enum_name: String,
         variants: Vec<String>,
+        payload_counts: Vec<usize>,
     ) {
         self.tagged_variants
             .insert(instance.to_string(), (enum_name, variants));
+        self.tagged_payload_counts
+            .insert(instance.to_string(), payload_counts);
+    }
+
+    pub(crate) fn tagged_payload_counts(&self, instance: &str) -> Option<&Vec<usize>> {
+        self.tagged_payload_counts.get(instance)
     }
 
     pub(crate) fn tagged_variants(&self, instance: &str) -> Option<&(String, Vec<String>)> {
