@@ -5,7 +5,7 @@
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
   "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
   "predecessor_successor_commit": "257bfbfc33374285bd650b171cee05e05bbf6126",
-  "hotfix_candidate_commit": "485528112964e630a639013e2052fb83c20c61e3",
+  "hotfix_candidate_commit": "ab8cebbdd1155befe6a6296b7870bfc415cda13c",
   "hotfix_merge_commit": null,
   "changed_members": [
     "records.jsonl",
@@ -40,7 +40,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "cd82cd1c5337927474f85f25df256cb19743a37bfa5ddd7e6b7bd4ea7da7566d",
-      "new_line_sha256": "8ccb0c7fb1d68053bf2af3d59880b14f71d845d969f27097985bdaf965829a89",
+      "new_line_sha256": "daf2525b06b03e7b9c1b0b7472a1f5df88af9311097afa79ad8a750028c636c3",
       "changed_fields": [
         "stdout"
       ],
@@ -57,7 +57,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "0b40ca78b017893e59d5eb90dac318f095e47aba775e186362231d9277981911",
-      "new_line_sha256": "2ecaaf3f120de462feefb3b7369d9c7cae18f4a023bb3558febd7621ec4bbbc2",
+      "new_line_sha256": "a222128e7ba4e8c64c82a862866b5d06f9388e4fc7b21c970d0197f9b277e161",
       "changed_fields": [
         "stdout"
       ],
@@ -74,7 +74,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "0e0e284049f74e1a0f29920f31f1220a2e7fa93dbaae4926211a840527fdb1bc",
-      "new_line_sha256": "d0b00a294bf21bb265684969ad31d8047ff84048acf1f8381d61c750ef621501",
+      "new_line_sha256": "c1153519c5a37e18b60d8d7889879e7a51d1a7bee2fac0fdda54bc3a53105ba9",
       "changed_fields": [
         "stdout"
       ],
@@ -91,7 +91,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "3a79c28c45bb6d44bbbfcb31c1b427b8f463a251cdeb40f4bb200b9c1fede3f5",
-      "new_line_sha256": "89aed895e53744f0ee3ce1d046c3c95f2b829210bd737c8f835987728129953a",
+      "new_line_sha256": "e53ef914b63be7f6afa894af4f68f61f7bce41ee19aacd6a2dd3ed79757ee17b",
       "changed_fields": [
         "stdout"
       ],
@@ -108,7 +108,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "31c107db9d751e26fc1d53d8a4628ad3087366b7a63a0d8aa8791e712d78f327",
-      "new_line_sha256": "7e8ed083912abea14f1a4ee38ef0faa15cf44cc1b9e8f21150e4b7906806d76e",
+      "new_line_sha256": "ff0fa08ea1a14b4f8ccf8a0a83352911dfaf6b322a4fdfe38d9800191e0b7d3e",
       "changed_fields": [
         "stdout"
       ],
@@ -125,7 +125,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "647cebb0d0d22c78bc45d0a66fa03d54ffd54995fdba324d9c4d3f215b3647f1",
-      "new_line_sha256": "ad64a99b105e0c3e844eeb9e1d69bd3ed00563282f31a935edb1136b1b5c81f3",
+      "new_line_sha256": "c8be66a16b02d69c65e527655664ada0ba899ca0883b5cf046de36e82732a63f",
       "changed_fields": [
         "stdout"
       ],
@@ -142,7 +142,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "bb39180d1f35e67e9d51f27ccdc71f08b0ad527d07c68b80350c7443c8da9c97",
-      "new_line_sha256": "ee92efc7a4d4e277427c9a682f7b4d3b1e01e2a90243bd143c4c73e4cb48b0c9",
+      "new_line_sha256": "d8b8ecdc84d11fa5997a4cd265e436ab8ea79243e6193ad5e5d1dab84643f902",
       "changed_fields": [
         "stdout"
       ],
@@ -159,7 +159,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "2f61dfc68586d7f359fa7f6fd32f7dbf20e44409e4c1670e2d08acaf1b5f9961",
-      "new_line_sha256": "1eb199a8f36f60c556405f62fee48fe57a9bddbe945fc521876faf7f183e1c86",
+      "new_line_sha256": "fcb01ba92288b905bf45e76e1c99d200ad6c01ed163dc5b5e3a01195d93c6d27",
       "changed_fields": [
         "stdout"
       ],
@@ -176,7 +176,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "5367d4c6f6215c46ae82e5b0fe252544e17befcbf5cbce5d230ea80177c4a6c2",
-      "new_line_sha256": "dd611f3d5b01ea0b4d4ba3c6c9c11220b868c6fdd0f865ab2993d2c6a0be6453",
+      "new_line_sha256": "b0cb6757ad9ddeb94a3375bbf2a56ab97cb372a44d74f4921bbc6bfbe0d2e96b",
       "changed_fields": [
         "stdout"
       ],
@@ -193,7 +193,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "868da3fb5f5dde70cbdb924ad49082ce517d11092ea04f2c5de22bd4d2e05bcf",
-      "new_line_sha256": "ce7b2d3897f4651c5ee37a9d9bebf93359a13711e7328819c3839a19baca5228",
+      "new_line_sha256": "f02b56c511ee4062e0d8dbf9f85b79c4586b36acc225bfba9f8f3c420d5e3f11",
       "changed_fields": [
         "stdout"
       ],
@@ -210,7 +210,7 @@
       "old_result_class": "success",
       "new_result_class": "success",
       "old_line_sha256": "060218c32f25f5364031c0d0481183b94c80d9920375889dec06d7cf4bc26f4a",
-      "new_line_sha256": "2fce5c6c49a3acc10435b990b847118d068089c97b72a233a7397d836b1ce7b5",
+      "new_line_sha256": "dcb5368761edaa034a5464dae2fb7a11036389f140563b3ec66ee15f22f97215",
       "changed_fields": [
         "stdout"
       ],
@@ -222,6 +222,6 @@
     "hir"
   ],
   "capture_records": 659,
-  "capture_sha256": "4e0166f70baa6520fa3569072f968990fd1149dee9eeca7d721cc56fc8823c7c",
+  "capture_sha256": "33d5ccc8f553ea9fe2f8fd0620db8a0314304ff7495f4fba519ed2424fd818b2",
   "cause": "Card 13: `match` is kept whole in HIR as HirStmt::Match and checked by semantic_gate, so the normalized HIR text of programs that contain `match` changes. Only the lane `hir` stdout hash and length change in these 11 match-bearing programs; the shape of the match in HIR is preserved (scrutinee, arms and bodies in the same order), every other lane, including `run`, is byte-identical. No .ldx byte changed."
 }
