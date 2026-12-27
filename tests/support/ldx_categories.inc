@@ -94,6 +94,11 @@ const CATEGORIES: &[(&str, &str)] = &[
     ("LDX-0132", "UnknownType"),
     ("LDX-0133", "ParserUnsupportedFeature"),
     ("LDX-0134", "FfiBoundaryViolation"),
+    ("LDX-0202", "NonExhaustiveMatch"),
+    ("LDX-0203", "NonExhaustiveMatch"),
+    ("LDX-0204", "UnreachableMatchArm"),
+    ("LDX-0205", "UnreachableMatchArm"),
+    ("LDX-0206", "TypeMismatch"),
 ];
 
 pub fn categories(text: &str) -> String {

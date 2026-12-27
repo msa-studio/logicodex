@@ -240,6 +240,18 @@
    "trigger": "source",
    "test": "source_private_item_access",
    "runtime_id": null
+  },
+  {
+   "code": "NonExhaustiveMatch",
+   "trigger": "source",
+   "test": "source_non_exhaustive_match",
+   "runtime_id": null
+  },
+  {
+   "code": "UnreachableMatchArm",
+   "trigger": "source",
+   "test": "source_unreachable_match_arm",
+   "runtime_id": null
   }
  ],
  "runtime_ids": [
