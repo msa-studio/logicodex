@@ -405,7 +405,7 @@ fn qualified_struct_constructor_argument_error_uses_enclosing_statement_span() {
         "expected constructor argument diagnostic, got:\n{stderr}"
     );
     assert!(
-        stderr.contains("span: file 0:4:5-4:43"),
+        stderr.contains("span: main.ldx:4:5-4:43"),
         "expected enclosing statement span, got:\n{stderr}"
     );
 }
@@ -454,12 +454,11 @@ impl Project {
             .expect("spawn compile");
         let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
-        // The imported-module dump is printed once (card 10 removes it).
-        let ok = stderr.matches("Diagnostic {").count() == 1
-            && stderr.contains(&format!("code: {code},"))
-            && stderr.contains(&format!("message_en: \"{en}\""))
-            && stderr.contains(&format!("message_ms: \"{ms}\""))
-            && stderr.contains(&format!("start_line: {line},"))
+        let ok = stderr.matches("code: ").count() == 1
+            && !stderr.contains("Diagnostic {")
+            && stderr.contains(&format!("code: {code}\n"))
+            && stderr.contains(&format!("\n{ms} / {en}\n"))
+            && stderr.contains(&format!(".ldx:{line}:"))
             && !stderr.contains("__ldx")
             && !stderr.contains("panicked");
         assert!(ok, "expected {code} {en:?} at line {line}; got:\n{stderr}");
@@ -627,7 +626,8 @@ impl Project {
             .expect("spawn compile");
         let stderr = ldx::categories(&String::from_utf8_lossy(&output.stderr));
         assert!(!output.status.success(), "must be rejected:\n{stderr}");
-        let text = format!("code: {code}\nspan: file 0:{span}\n{ms} / {en}\n");
+        let file = root.file_name().expect("root file").to_string_lossy();
+        let text = format!("code: {code}\nspan: {file}:{span}\n{ms} / {en}\n");
         assert!(stderr.contains(&text), "expected {text}; got:\n{stderr}");
         assert_eq!(stderr.matches("code: ").count(), 1, "{stderr}");
     }

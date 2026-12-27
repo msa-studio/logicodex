@@ -29,6 +29,7 @@ use render::{format_diagnostic, format_diagnostics};
 use anyhow::{Context, Result};
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 
 use codegen::{CodegenOptions, MemoryIntegrityPlan, PhysicalMemoryAccessPlan};
 
@@ -40,7 +41,7 @@ use parser::{CompilerPipeline, Parser};
 
 /// A lexer, parser or loader diagnostic on its way to the front.
 #[derive(Debug)]
-pub(crate) struct SourceDiagnostic(span::Diagnostic);
+pub(crate) struct SourceDiagnostic(span::Diagnostic, Vec<String>);
 
 impl std::fmt::Display for SourceDiagnostic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -50,18 +51,45 @@ impl std::fmt::Display for SourceDiagnostic {
 
 impl std::error::Error for SourceDiagnostic {}
 
-fn source_failure(diagnostic: span::Diagnostic) -> anyhow::Error {
-    anyhow::Error::new(SourceDiagnostic(diagnostic))
+fn source_failure(diagnostic: span::Diagnostic, files: &[String]) -> anyhow::Error {
+    anyhow::Error::new(SourceDiagnostic(diagnostic, files.to_vec()))
 }
 
-fn parse_root(source: &str, lexicon: &Lexicon) -> Result<ast::Program> {
+type PartSpans = std::collections::HashMap<span::Span, Vec<span::Span>>;
+
+fn parse_source(
+    source: &str,
+    lexicon: &Lexicon,
+    file: span::FileId,
+) -> std::result::Result<(ast::Program, PartSpans), span::Diagnostic> {
     let tokens = Lexer::new(source, lexicon)
         .tokenize()
-        .map_err(|e| source_failure(e.diagnostic(span::FileId(0))))?;
-    let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-    parser
-        .parse()
-        .map_err(|e| source_failure(parser.diagnostic(&e)))
+        .map_err(|e| e.diagnostic(file))?;
+    let mut parser = Parser::new(tokens)
+        .with_pipeline(CompilerPipeline::Hir)
+        .with_file(file);
+    let program = parser.parse().map_err(|e| parser.diagnostic(&e))?;
+    Ok((program, parser.take_part_spans()))
+}
+
+fn parse_root(file: &Path, source: &str, lexicon: &Lexicon) -> Result<(ast::Program, PartSpans)> {
+    parse_source(source, lexicon, span::FileId(0))
+        .map_err(|diagnostic| source_failure(diagnostic, &[root_name(file)]))
+}
+
+fn root_name(file: &Path) -> String {
+    file.file_name()
+        .map(Path::new)
+        .map_or_else(String::new, shown)
+}
+
+/// How diagnostics name a module file: from the root file's folder, or from
+/// the library folder that holds it.
+fn source_name(root: &Path, path: &Path) -> String {
+    std::iter::once(root.parent().unwrap_or(Path::new("")).to_path_buf())
+        .chain(module_loader::library_roots())
+        .find_map(|folder| path.strip_prefix(folder).ok())
+        .map_or_else(|| root_name(path), shown)
 }
 
 // Semantic lifecycle boundary:
@@ -454,7 +482,11 @@ fn source_span_for_needle(source: &str, needle: &str) -> Option<span::Span> {
     Some(span::Span::new(span::FileId(0), line, col, line, end_col))
 }
 
-fn recover_hir_lowering_spans(source: &str, diagnostics: &mut [span::Diagnostic]) {
+fn recover_hir_lowering_spans(
+    source: &str,
+    file: span::FileId,
+    diagnostics: &mut [span::Diagnostic],
+) {
     for diagnostic in diagnostics {
         if !is_unknown_span(diagnostic.primary_span) {
             continue;
@@ -465,7 +497,10 @@ fn recover_hir_lowering_spans(source: &str, diagnostics: &mut [span::Diagnostic]
         };
 
         if let Some(span) = source_span_for_needle(source, &needle) {
-            diagnostic.primary_span = span;
+            diagnostic.primary_span = span::Span {
+                file_id: file,
+                ..span
+            };
         }
     }
 }
@@ -481,25 +516,31 @@ fn use_source_names(diagnostics: &mut [span::Diagnostic], names: &hir::SourceNam
 fn semantic_diagnostics_error(
     mut diagnostics: Vec<span::Diagnostic>,
     names: &hir::SourceNames,
+    files: &[String],
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
     use_source_names(&mut diagnostics, names);
-    rendered_diagnostics(format_diagnostics(&diagnostics, language))
+    rendered_diagnostics(format_diagnostics(&diagnostics, files, language))
 }
 
 fn hir_lowering_error(
     source: &str,
+    file: span::FileId,
     mut diagnostics: Vec<span::Diagnostic>,
     names: &hir::SourceNames,
+    files: &[String],
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
-    recover_hir_lowering_spans(source, &mut diagnostics);
+    recover_hir_lowering_spans(source, file, &mut diagnostics);
     use_source_names(&mut diagnostics, names);
     // The English frame text is unchanged; the catalog adds the Malay half
     // (A19-2 1.2, pinned by `tests/nr2_m1_span_recovery_pin.rs`).
     anyhow::Error::new(
-        messages::CatalogError::new("cli.hir_lowering_frame", &[])
-            .with_detail(format_diagnostics(&diagnostics, language)),
+        messages::CatalogError::new("cli.hir_lowering_frame", &[]).with_detail(format_diagnostics(
+            &diagnostics,
+            files,
+            language,
+        )),
     )
 }
 
@@ -523,6 +564,7 @@ fn lower_with_modules(
     root_source: &str,
     root_program: ast::Program,
     selection: hir::TestSelection,
+    files: &mut Vec<String>,
     language: DiagnosticLanguage,
 ) -> Result<hir::LoweredModule> {
     // Fast path: no imports -> the single-file canonical lowering artifact.
@@ -531,7 +573,7 @@ fn lower_with_modules(
             .lower_program_with_tests(root_program, selection)
             .map_err(|diags| {
                 let names = lowering.symbols.source_names();
-                hir_lowering_error(root_source, diags, &names, language)
+                hir_lowering_error(root_source, span::FileId(0), diags, &names, files, language)
             });
     }
 
@@ -541,25 +583,44 @@ fn lower_with_modules(
     let lexicon = load_lexicon(dict)?;
     // The loader carries only an opaque string; the diagnostic is kept here.
     let failed = RefCell::new(None);
-    let parse = |source: &str, _path: &Path| -> std::result::Result<ast::Program, String> {
-        let parsed = Lexer::new(source, &lexicon)
-            .tokenize()
-            .map_err(|e| e.diagnostic(span::FileId(0)))
-            .and_then(|tokens| {
-                let mut parser = Parser::new(tokens).with_pipeline(CompilerPipeline::Hir);
-                parser.parse().map_err(|e| parser.diagnostic(&e))
-            });
-        parsed.map_err(|diagnostic| {
-            let key = diagnostic.template().to_string();
-            failed.replace(Some(diagnostic));
-            key
-        })
+    let names = RefCell::new(std::mem::take(files));
+    let parts = RefCell::new(PartSpans::new());
+    let ids = RefCell::new(HashMap::new());
+    let parse = |source: &str, path: &Path| -> std::result::Result<ast::Program, String> {
+        let id = if path == file {
+            0
+        } else {
+            let mut names = names.borrow_mut();
+            names.push(source_name(file, path));
+            names.len() as u32 - 1
+        };
+        ids.borrow_mut().insert(path.to_path_buf(), id);
+        match parse_source(source, &lexicon, span::FileId(id)) {
+            Ok((program, spans)) => {
+                parts.borrow_mut().extend(spans);
+                Ok(program)
+            }
+            Err(diagnostic) => {
+                let key = diagnostic.template().to_string();
+                failed.replace(Some(diagnostic));
+                Err(key)
+            }
+        }
     };
 
-    let graph = module_loader::load_graph(file, &parse).map_err(|error| match failed.take() {
-        Some(diagnostic) => source_failure(diagnostic),
-        None => module_loading_error(file, error, language),
+    let graph = module_loader::load_graph(file, &parse);
+    *files = names.into_inner();
+    let graph = graph.map_err(|error| match failed.take() {
+        Some(diagnostic) => source_failure(diagnostic, files),
+        None => module_loading_error(file, files, error, language),
     })?;
+    lowering.symbols.part_spans.extend(parts.into_inner());
+    let ids = ids.into_inner();
+    let paths: HashMap<String, PathBuf> = graph
+        .modules
+        .iter()
+        .map(|module| (module.name.clone(), module.path.clone()))
+        .collect();
 
     lowering
         .lower_module_graph(graph, selection)
@@ -567,36 +628,30 @@ fn lower_with_modules(
             hir::GraphLoweringError::Diagnostics {
                 module,
                 diagnostics,
-            } if module.is_empty() => {
+            } => {
                 let names = lowering.symbols.source_names();
-                hir_lowering_error(root_source, diagnostics, &names, language)
-            }
-            hir::GraphLoweringError::Diagnostics { diagnostics, .. } => {
-                imported_dump_error(&diagnostics, language)
+                // Positions are recovered from the text of the module that failed.
+                let path = paths.get(&module).map_or(file, PathBuf::as_path);
+                let id = ids.get(path).copied().unwrap_or(0);
+                let source = if id == 0 {
+                    Ok(root_source.to_string())
+                } else {
+                    fs::read_to_string(path)
+                };
+                match source {
+                    Ok(source) => hir_lowering_error(
+                        &source,
+                        span::FileId(id),
+                        diagnostics,
+                        &names,
+                        files,
+                        language,
+                    ),
+                    Err(_) => catalog_error("cli.read_source_failed", &[("path", shown(path))]),
+                }
             }
             hir::GraphLoweringError::Internal(message) => anyhow::anyhow!(message),
         })
-}
-
-/// An imported module's lowering diagnostics are still a `Debug` dump (card 10).
-/// Only the heading follows the language, and the dump is printed once.
-fn imported_dump_error(
-    diagnostics: &[span::Diagnostic],
-    language: DiagnosticLanguage,
-) -> anyhow::Error {
-    let (ms, en) = messages::render("cli.hir_lowering_failed", &[("details", String::new())]);
-    let heading = match language {
-        DiagnosticLanguage::Ms => ms.trim_end().to_string(),
-        DiagnosticLanguage::En => en.trim_end().to_string(),
-        DiagnosticLanguage::Both => format!("{} / {}", ms.trim_end(), en.trim_end()),
-    };
-    let label = if language == DiagnosticLanguage::Ms {
-        messages::LANG_MS
-    } else {
-        messages::LANG_EN
-    };
-    let label = messages::render_language("cli.label_error", label, &[]);
-    rendered_diagnostics(format!("{label}: {heading} {diagnostics:?}"))
 }
 
 fn import_span(import: &ast::Stmt) -> span::Span {
@@ -608,18 +663,16 @@ fn import_span(import: &ast::Stmt) -> span::Span {
 
 fn module_loading_error(
     root: &Path,
+    files: &[String],
     error: module_loader::LoadError,
     language: DiagnosticLanguage,
 ) -> anyhow::Error {
     use module_loader::LoadError;
     let diagnostic = |code, key, fields, span| {
-        source_failure(span::Diagnostic::from_catalog(
-            code,
-            span::Severity::Error,
-            key,
-            fields,
-            span,
-        ))
+        source_failure(
+            span::Diagnostic::from_catalog(code, span::Severity::Error, key, fields, span),
+            files,
+        )
     };
     // The caller keeps a lexer or parser diagnostic; `Parse` here is any other failure.
     let failed = |key, path: PathBuf, message| {
@@ -641,10 +694,7 @@ fn module_loading_error(
         ),
         LoadError::Cycle(chain, import) => {
             // The root module has an empty name; show its file.
-            let root = root
-                .file_name()
-                .map(Path::new)
-                .map_or_else(String::new, shown);
+            let root = root_name(root);
             let chain: Vec<String> = chain
                 .into_iter()
                 .map(|name| if name.is_empty() { root.clone() } else { name })
@@ -675,7 +725,8 @@ fn compile_pipeline(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let program = parse_root(&source, &lexicon)?;
+    let (program, part_spans) = parse_root(file, &source, &lexicon)?;
+    let mut files = vec![root_name(file)];
     // HIR lowering + semantic_gate perform validation (the legacy Analyzer was retired).
     // Lowering drops `service`, so its name is read before the AST is consumed.
     let service = program.statements.iter().find_map(|stmt| match stmt {
@@ -689,6 +740,7 @@ fn compile_pipeline(
 
     // Step 3: Lower AST → HIR
     let mut symbols = hir::SymbolTable::default();
+    symbols.part_spans = part_spans;
     let lowered = {
         let mut lowering = hir::LoweringContext {
             symbols: &mut symbols,
@@ -705,6 +757,7 @@ fn compile_pipeline(
             &source,
             program,
             selection,
+            &mut files,
             language,
         )?
     };
@@ -782,7 +835,7 @@ fn compile_pipeline(
     let names = symbols.source_names();
     let validated = semantic_gate::SemanticContext::new(types, symbols, callables, policy, io_gate)
         .check_lowered_module_for_codegen(lowered)
-        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, &names, language))?;
+        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, &names, &files, language))?;
 
     // F-ENTRY-001 (A28-2 §5, A25-4 finding): now that the unit is proven
     // otherwise semantically valid, a native build without `--object-only`
@@ -1068,7 +1121,8 @@ pub fn validate_file(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let program = parse_root(&source, &lexicon)?;
+    let (program, part_spans) = parse_root(file, &source, &lexicon)?;
+    let mut files = vec![root_name(file)];
 
     // Compile-time capability check (tier2 Capability Fabric vocabulary).
     validate_capabilities(&program, language)?;
@@ -1077,6 +1131,7 @@ pub fn validate_file(
     let (raylib_type_ids, _raylib_struct_ids) = ffi::raylib::register_raylib_types(&mut types);
 
     let mut symbols = hir::SymbolTable::default();
+    symbols.part_spans = part_spans;
     let lowered = {
         let mut lowering = hir::LoweringContext {
             symbols: &mut symbols,
@@ -1092,6 +1147,7 @@ pub fn validate_file(
             &source,
             program,
             hir::TestSelection::All,
+            &mut files,
             language,
         )?
     };
@@ -1113,7 +1169,7 @@ pub fn validate_file(
         semantic_gate::SemanticContext::new(types, symbols, callables.clone(), policy, io_gate);
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, &names, language))?;
+        .map_err(|diagnostics| semantic_diagnostics_error(diagnostics, &names, &files, language))?;
     Ok(lowered)
 }
 
@@ -1137,7 +1193,7 @@ pub fn run_native_tests(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let program = parse_root(&source, &lexicon)?;
+    let (program, _) = parse_root(file, &source, &lexicon)?;
     for stmt in &program.statements {
         match stmt {
             ast::Stmt::Function { name, .. } if name == "main" => {
@@ -1287,7 +1343,9 @@ fn run_subsystem_self_check(language: DiagnosticLanguage) -> Result<()> {
                 attributes: Vec::new(),
                 span: span::Span::unknown(),
             })
-            .map_err(|diagnostic| rendered_diagnostics(format_diagnostic(&diagnostic, language)))?;
+            .map_err(|diagnostic| {
+                rendered_diagnostics(format_diagnostic(&diagnostic, &[], language))
+            })?;
     }
 
     let mut symbols = hir::SymbolTable::default();
@@ -1326,7 +1384,9 @@ fn run_subsystem_self_check(language: DiagnosticLanguage) -> Result<()> {
     };
     let lowered = lowering
         .lower_module_with_metadata(module_ast)
-        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics, language)))?;
+        .map_err(|diagnostics| {
+            rendered_diagnostics(format_diagnostics(&diagnostics, &[], language))
+        })?;
 
     let mut semantic = semantic_gate::SemanticContext::new(
         types,
@@ -1337,7 +1397,9 @@ fn run_subsystem_self_check(language: DiagnosticLanguage) -> Result<()> {
     );
     semantic
         .check_lowered_module(&lowered)
-        .map_err(|diagnostics| rendered_diagnostics(format_diagnostics(&diagnostics, language)))?;
+        .map_err(|diagnostics| {
+            rendered_diagnostics(format_diagnostics(&diagnostics, &[], language))
+        })?;
 
     Ok(())
 }
@@ -1352,7 +1414,7 @@ fn parse_and_analyze_for_target(
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let program = parse_root(&source, &lexicon)?;
+    let (program, _) = parse_root(file, &source, &lexicon)?;
     // HIR lowering + semantic_gate perform validation (legacy Analyzer retired).
     let _ = (target_name, secure);
     Ok(program)
@@ -1363,10 +1425,7 @@ pub fn print_tokens(file: &Path, dict: Option<&Path>) -> Result<()> {
     let source =
         fs::read_to_string(file).with_context(|| path_context("cli.read_source_failed", file))?;
     let lexicon = load_lexicon(dict)?;
-    let tokens = Lexer::new(&source, &lexicon)
-        .tokenize()
-        .map_err(|e| source_failure(e.diagnostic(span::FileId(0))))?;
-    for token in tokens {
+    for token in Lexer::new(&source, &lexicon).tokenize()? {
         println!(
             "{:?}\t{}\t{}:{}",
             token.kind, token.lexeme, token.line, token.column

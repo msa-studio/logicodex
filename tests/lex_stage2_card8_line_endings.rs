@@ -372,10 +372,17 @@ end
             );
         } else {
             // Modules take no `extern` yet: the file parses and reaches that rule.
-            assert!(
-                matches!(&outcome, Outcome::Rejected(found) if found.contains("ParserUnsupportedFeature")),
-                "{form} {outcome:?}"
+            let Outcome::Rejected(found) = &outcome else {
+                panic!("{form} {outcome:?}");
+            };
+            // One per `extern` declaration, each at its own line.
+            assert_eq!(
+                found.matches("code: LDX-0109\n").count(),
+                2,
+                "{form} {found}"
             );
+            assert!(found.contains("span: ops.ldx:8:1-"), "{form} {found}");
+            assert!(found.contains("span: ops.ldx:12:1-"), "{form} {found}");
         }
     }
 }

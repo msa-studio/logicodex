@@ -752,6 +752,12 @@
    "superseded_by": null,
    "retired_by": "MOD-LV2",
    "reason": "CLI --pipeline selector removed with impl FromStr for CompilerPipeline (OD-MOD-BC-A-MOD-1 D-MOD-8); one compiler engine, no user-facing successor."
+  },
+  {
+   "key": "cli.hir_lowering_failed",
+   "superseded_by": "cli.hir_lowering_frame",
+   "retired_by": "LEX-BC-10",
+   "reason": "The imported-module Debug dump was removed by LEX-BC Stage 2 Card 10; imported modules use the same frame and diagnostics as the root. Code LDX-0169 is not reused."
   }
  ]
 }

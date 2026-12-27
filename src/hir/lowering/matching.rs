@@ -13,7 +13,11 @@ use crate::span::{Span, Spanned};
 ///
 /// The value is evaluated once, before any arm is tested, and every arm is a
 /// scope.
-pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchArm>) -> StmtAst {
+pub(in crate::hir) fn lower_match_to_if(
+    value: ast::Expr,
+    arms: Vec<ast::MatchArm>,
+    match_span: Span,
+) -> StmtAst {
     fn int_lit(value: i64) -> ExprAst {
         ExprAst::Literal(LiteralAst::Integer(value))
     }
@@ -116,7 +120,7 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         }
     }
     let mut else_branch: Option<BlockAst> = None;
-    let mut conditional: Vec<(ExprAst, BlockAst)> = Vec::new();
+    let mut conditional: Vec<(Span, ExprAst, BlockAst)> = Vec::new();
     let mut has_wildcard = false;
 
     for arm in arms {
@@ -134,10 +138,15 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
                     enum_name: String::new(),
                     variant: name,
                 };
-                conditional.push((eq(value_ast.clone(), pat), mk_body_block(arm.body)));
+                conditional.push((
+                    arm.span,
+                    eq(value_ast.clone(), pat),
+                    mk_body_block(arm.body),
+                ));
             }
             ast::MatchPattern::Literal(expr) => {
                 conditional.push((
+                    arm.span,
                     eq(value_ast.clone(), lower_expr_ast(expr)),
                     mk_body_block(arm.body),
                 ));
@@ -150,7 +159,11 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
                 bindings,
             } if bindings.is_empty() => {
                 let pat = ExprAst::EnumVariant { enum_name, variant };
-                conditional.push((eq(value_ast.clone(), pat), mk_body_block(arm.body)));
+                conditional.push((
+                    arm.span,
+                    eq(value_ast.clone(), pat),
+                    mk_body_block(arm.body),
+                ));
             }
             ast::MatchPattern::Tuple(_) => unlowered_form("tuple match pattern"),
             ast::MatchPattern::QualifiedVariant { .. } => {
@@ -167,10 +180,10 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
     };
 
     let mut acc: Option<BlockAst> = else_branch;
-    for (condition, body) in conditional.into_iter().rev() {
+    for (span, condition, body) in conditional.into_iter().rev() {
         let if_stmt = StmtAst::If {
             condition,
-            condition_span: Span::unknown(),
+            condition_span: span,
             then_branch: body,
             else_branch: acc.take(),
             control_origin: match_origin,
@@ -178,14 +191,14 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         acc = Some(BlockAst {
             statements: vec![Spanned {
                 node: if_stmt,
-                span: Span::unknown(),
+                span,
             }],
         });
     }
 
     let spanned = |node| Spanned {
         node,
-        span: Span::unknown(),
+        span: match_span,
     };
     let mut statements: Vec<_> = binds
         .into_iter()
@@ -194,7 +207,7 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
                 name,
                 ty: None,
                 value: Some(value),
-                initializer_span: Span::unknown(),
+                initializer_span: match_span,
             })
         })
         .collect();
@@ -218,7 +231,7 @@ pub(in crate::hir) fn lower_match_to_if(value: ast::Expr, arms: Vec<ast::MatchAr
         // exhaustive `if` without `else` as one.
         _ => StmtAst::If {
             condition: ExprAst::Literal(LiteralAst::Boolean(true)),
-            condition_span: Span::unknown(),
+            condition_span: match_span,
             then_branch: BlockAst { statements },
             else_branch: None,
             control_origin: HirControlOrigin::LoweredExhaustiveMatch,

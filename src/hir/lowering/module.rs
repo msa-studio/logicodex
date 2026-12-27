@@ -108,9 +108,12 @@ impl<'a> LoweringContext<'a> {
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
-                Stmt::EnumDecl { name, variants, .. } => {
-                    functions.push(enum_item(name, variants, Span::unknown()))
-                }
+                Stmt::EnumDecl {
+                    name,
+                    variants,
+                    span,
+                    ..
+                } => functions.push(enum_item(name, variants, span)),
                 Stmt::ExternBlock {
                     abi,
                     functions: decls,
@@ -422,10 +425,10 @@ impl<'a> LoweringContext<'a> {
                 // PR-23 TF-1: tests of imported modules are not executable.
                 Stmt::TestFunction { .. } => {}
                 // Everything else is not part of Stage 0's cross-module surface.
-                _ => {
+                other => {
                     errors.push(catalog_diagnostic(
                         DiagnosticCode::ParserUnsupportedFeature,
-                        Span::unknown(),
+                        ast_stmt_span(&other),
                         "hir.module_unsupported_construct",
                         &[("module_name", module_name.to_string())],
                     ));
@@ -1076,7 +1079,13 @@ impl<'a> LoweringContext<'a> {
                     len: length,
                 })
             }
-            TypeAst::OwnedText { capacity } => self.types.intern(TypeKind::OwnedText { capacity }),
+            TypeAst::OwnedText { capacity } => {
+                let id = self.types.intern(TypeKind::OwnedText { capacity });
+                if let Some(span) = self.symbols.array_length_use_span {
+                    self.symbols.text_type_spans.entry(id).or_insert(span);
+                }
+                id
+            }
             TypeAst::Result { ok, err } => {
                 let ok = self.lower_type(*ok);
                 let err = self.lower_type(*err);

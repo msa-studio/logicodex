@@ -203,11 +203,11 @@ end
             "{name}: expected {expected_code}\n{output}"
         );
         assert!(
-            output.contains("span: file"),
+            output.contains("span: "),
             "{name}: expected source span\n{output}"
         );
         assert!(
-            !output.contains("span: file 0:0:0-0:0"),
+            !output.contains(":0:0-0:0"),
             "{name}: diagnostic still has unknown span\n{output}"
         );
         assert!(

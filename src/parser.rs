@@ -169,6 +169,10 @@ pub struct Parser {
     critical_depth: usize,
     nesting_depth: usize,
     pipeline: CompilerPipeline,
+    file: FileId,
+    /// Statement span to the spans the AST does not carry: a `while`
+    /// condition, or the two bounds of a `for`.
+    part_spans: std::collections::HashMap<Span, Vec<Span>>,
 }
 
 #[cfg(test)]

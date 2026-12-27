@@ -858,6 +858,8 @@ impl Monomorphizer {
                 .signatures
                 .contains_key(&format!("{module}.{function}")),
             Expr::TrySend { .. } | Expr::TryRecv { .. } | Expr::TimeoutRecv { .. } => true,
+            // A copy of a binding that is rejected is rejected with it.
+            Expr::Variable(name) => self.rejected_bindings.contains(name),
             Expr::Some { value } | Expr::Ok { value } | Expr::Err { value } => {
                 self.rejected_downstream(value)
             }

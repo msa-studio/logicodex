@@ -158,5 +158,5 @@ fn a_dotted_name_does_not_move_the_position() {
     let color = "public enum Color begin\n    Red;\nend\n";
     let main = "import a;\nenum Color begin\n    Red;\nend\nlet col: Color = a.Color::Red;\n";
     let stderr = Project::new("span", &[("a.ldx", color), ("main.ldx", main)]).rejected("en");
-    assert!(stderr.contains("span: file 0:5:1-"), "{stderr}");
+    assert!(stderr.contains("span: main.ldx:5:1-"), "{stderr}");
 }

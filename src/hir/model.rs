@@ -80,6 +80,7 @@ pub enum StmtAst {
     },
     While {
         condition: ExprAst,
+        condition_span: Span,
         body: BlockAst,
     },
     Loop {

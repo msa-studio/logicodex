@@ -36,12 +36,7 @@ impl DiagnosticLanguage {
     /// Everything printed for a failed command.
     pub fn failure(self, error: &anyhow::Error) -> String {
         if let Some(source) = error.downcast_ref::<super::SourceDiagnostic>() {
-            return self.source_diagnostic(&source.0);
-        }
-        if error.downcast_ref::<CatalogError>().is_none() {
-            if let Some(lex) = error.downcast_ref::<LexError>() {
-                return self.source_diagnostic(&lex.diagnostic(span::FileId(0)));
-            }
+            return self.source_diagnostic(&source.0, &source.1);
         }
         if !super::is_catalog_failure(error) {
             return match self {
@@ -90,11 +85,9 @@ impl DiagnosticLanguage {
 
     /// A lexer, parser or loader diagnostic. Their templates carry no heading,
     /// and a dictionary error has no position.
-    fn source_diagnostic(self, diagnostic: &span::Diagnostic) -> String {
+    fn source_diagnostic(self, diagnostic: &span::Diagnostic, files: &[String]) -> String {
         let mut text = format!("code: {}\n", code_of(diagnostic));
-        if diagnostic.primary_span != span::Span::unknown() {
-            text.push_str(&format!("span: {}\n", format_span(diagnostic.primary_span)));
-        }
+        text.push_str(&span_line(diagnostic.primary_span, files));
         text.push_str(&format!(
             "{}: {}",
             self.label("cli.label_error"),
@@ -121,11 +114,12 @@ impl DiagnosticLanguage {
 
 pub(super) fn format_diagnostics(
     diagnostics: &[span::Diagnostic],
+    files: &[String],
     language: DiagnosticLanguage,
 ) -> String {
     diagnostics
         .iter()
-        .map(|diagnostic| format_diagnostic(diagnostic, language))
+        .map(|diagnostic| format_diagnostic(diagnostic, files, language))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -153,21 +147,36 @@ fn code_of(diagnostic: &span::Diagnostic) -> String {
         .map_or_else(|| format!("{:?}", diagnostic.code), str::to_string)
 }
 
-fn format_span(span: span::Span) -> String {
+/// `files[id]` is the root-relative name of the file with that id.
+fn format_span(span: span::Span, files: &[String]) -> String {
+    let name = files.get(span.file_id.0 as usize).or_else(|| files.first());
     format!(
-        "file {}:{}:{}-{}:{}",
-        span.file_id.0, span.start_line, span.start_col, span.end_line, span.end_col
+        "{}:{}:{}-{}:{}",
+        name.map_or("", String::as_str),
+        span.start_line,
+        span.start_col,
+        span.end_line,
+        span.end_col
     )
+}
+
+/// The `span:` line; a diagnostic without a position has none.
+fn span_line(span: span::Span, files: &[String]) -> String {
+    if span.start_line == 0 {
+        return String::new();
+    }
+    format!("span: {}\n", format_span(span, files))
 }
 
 pub(super) fn format_diagnostic(
     diagnostic: &span::Diagnostic,
+    files: &[String],
     language: DiagnosticLanguage,
 ) -> String {
     let mut rendered = format!(
-        "code: {}\nspan: {}\n{}",
+        "code: {}\n{}{}",
         code_of(diagnostic),
-        format_span(diagnostic.primary_span),
+        span_line(diagnostic.primary_span, files),
         language.message(diagnostic)
     );
 
@@ -178,7 +187,7 @@ pub(super) fn format_diagnostic(
             Some(span) => {
                 rendered.push_str(&format!(
                     "\n{note_label}: {message} [{}]",
-                    format_span(span)
+                    format_span(span, files)
                 ));
             }
             None => {

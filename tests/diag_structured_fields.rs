@@ -99,7 +99,7 @@ fn lang_option_selects_diagnostic_language() {
     assert!(en.contains("Error: Name 'missing' was not found"));
     assert!(!en.contains("tidak ditemui"));
     assert!(
-        en.contains("span: file 0:2:5-2:20"),
+        en.contains("span: main.ldx:2:5-2:20"),
         "span recovery is language independent: {en}"
     );
 }

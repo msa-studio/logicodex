@@ -97,7 +97,7 @@ impl Parser {
             ty,
             value,
             is_public,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -122,7 +122,7 @@ impl Parser {
                 name: field_name,
                 ty,
                 mode: ParamMode::Let,
-                span: Self::span_between(&field_start, &field_end),
+                span: self.span_between(&field_start, &field_end),
             });
             self.consume_statement_terminator("expected_semicolon_after_field", false)?;
             self.consume_newlines();
@@ -131,7 +131,7 @@ impl Parser {
         Ok(Stmt::StructDecl {
             name,
             fields,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
             is_public,
         })
     }
@@ -157,7 +157,7 @@ impl Parser {
             variants.push(GenericVariant {
                 name: variant_start.lexeme.clone(),
                 payload: vec![],
-                span: Self::span_between(&variant_start, &variant_start),
+                span: self.span_between(&variant_start, &variant_start),
             });
             self.consume_newlines();
         }
@@ -166,7 +166,7 @@ impl Parser {
             name,
             variants,
             is_public: false,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -196,7 +196,7 @@ impl Parser {
             variants.push(GenericVariant {
                 name: variant_start.lexeme.clone(),
                 payload,
-                span: Self::span_between(&variant_start, &variant_end),
+                span: self.span_between(&variant_start, &variant_end),
             });
             if !self.matches(TokenKind::Comma) && !self.check(TokenKind::End) {
                 self.consume_statement_terminator("expected_semicolon_after_variant", false)?;
@@ -208,7 +208,7 @@ impl Parser {
             name,
             type_params,
             variants,
-            span: Self::span_between(start, name_token),
+            span: self.span_between(start, name_token),
             is_public: false,
         })
     }
@@ -238,7 +238,7 @@ impl Parser {
                         name: param_name,
                         ty,
                         mode: ParamMode::Let,
-                        span: Self::span_between(&param_start, &param_end),
+                        span: self.span_between(&param_start, &param_end),
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;
@@ -266,7 +266,7 @@ impl Parser {
         Ok(Stmt::ExternBlock {
             abi,
             functions,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -316,7 +316,7 @@ impl Parser {
         let end = self.previous().clone();
         Ok(Stmt::Use {
             module,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -329,7 +329,7 @@ impl Parser {
         let end = self.previous().clone();
         Ok(Stmt::HardwareZone {
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -352,7 +352,7 @@ impl Parser {
             name,
             ty,
             address,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -375,7 +375,7 @@ impl Parser {
         Ok(Stmt::TestFunction {
             name,
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -412,10 +412,8 @@ impl Parser {
                     name: param_name,
                     ty,
                     mode,
-                    span: Self::span_between(
-                        mode_start.as_ref().unwrap_or(&param_token),
-                        &param_end,
-                    ),
+                    span: self
+                        .span_between(mode_start.as_ref().unwrap_or(&param_token), &param_end),
                 });
                 if !self.matches(TokenKind::Comma) {
                     break;
@@ -438,7 +436,7 @@ impl Parser {
                 params,
                 return_type,
                 body,
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
                 is_public,
             });
         }
@@ -447,7 +445,7 @@ impl Parser {
             params,
             return_type,
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
             is_public,
         })
     }

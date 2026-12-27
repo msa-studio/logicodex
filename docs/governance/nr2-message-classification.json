@@ -71,13 +71,13 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 528,
-  "U": 115,
+  "total": 527,
+  "U": 114,
   "I": 413,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
-    "U": 36,
+    "U": 35,
     "I": 2
    },
    "src/hir.rs": {
@@ -6648,13 +6648,13 @@
    "file": "src/driver.rs",
    "anchor": {
     "file": "src/driver.rs",
-    "function": "imported_dump_error",
-    "key": "cli.hir_lowering_failed",
+    "function": "lower_with_modules",
+    "key": "cli.read_source_failed",
     "ordinal": 1
    },
-   "text": "HIR lowering failed: {details}",
+   "text": "failed to read Logicodex source file {path}",
    "class": "U",
-   "key": "cli.hir_lowering_failed"
+   "key": "cli.read_source_failed"
   },
   {
    "file": "src/driver.rs",
@@ -7533,18 +7533,6 @@
    "text": "Native executable written to {path}",
    "class": "U",
    "key": "cli.executable_written"
-  },
-  {
-   "file": "src/driver.rs",
-   "anchor": {
-    "file": "src/driver.rs",
-    "function": "imported_dump_error",
-    "key": "cli.label_error",
-    "ordinal": 1
-   },
-   "text": "Error",
-   "class": "U",
-   "key": "cli.label_error"
   },
   {
    "file": "src/driver.rs",

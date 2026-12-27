@@ -585,7 +585,7 @@ impl Parser {
                 let element_start = self.peek().clone();
                 elements.push(self.expression()?);
                 let element_end = self.previous().clone();
-                element_spans.push(Self::span_between(&element_start, &element_end));
+                element_spans.push(self.span_between(&element_start, &element_end));
                 if !self.matches(TokenKind::Comma) {
                     break;
                 }
@@ -630,7 +630,7 @@ impl Parser {
                     let arg_start = self.peek().clone();
                     args.push(self.expression()?);
                     let arg_end = self.previous().clone();
-                    arg_spans.push(Self::span_between(&arg_start, &arg_end));
+                    arg_spans.push(self.span_between(&arg_start, &arg_end));
                     if !self.matches(TokenKind::Comma) {
                         break;
                     }
@@ -642,7 +642,7 @@ impl Parser {
             return Ok(Expr::Call {
                 callee: Box::new(Expr::Variable(name)),
                 args,
-                span: Self::span_between(&call_start, &close),
+                span: self.span_between(&call_start, &close),
                 arg_spans,
             });
         }
@@ -691,7 +691,7 @@ impl Parser {
                 enum_name: name,
                 variant,
                 args,
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
             });
         }
         Ok(Expr::EnumVariant {
@@ -734,7 +734,7 @@ impl Parser {
                 enum_name,
                 variant,
                 args,
-                span: Self::span_between(&start, self.previous()),
+                span: self.span_between(&start, self.previous()),
             });
         }
         // No call follows -> field-access chain (preserves `obj.field`).

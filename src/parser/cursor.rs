@@ -21,12 +21,23 @@ impl Parser {
             critical_depth: 0,
             nesting_depth: 0,
             pipeline: CompilerPipeline::default(),
+            file: crate::span::FileId(0),
+            part_spans: Default::default(),
         }
     }
 
     /// The diagnostic of an error this parser returned.
     pub(crate) fn diagnostic(&self, error: &ParseError) -> Diagnostic {
-        error.diagnostic(crate::span::FileId(0), self.peek())
+        error.diagnostic(self.file, self.peek())
+    }
+
+    pub fn with_file(mut self, file: crate::span::FileId) -> Self {
+        self.file = file;
+        self
+    }
+
+    pub(crate) fn take_part_spans(&mut self) -> std::collections::HashMap<Span, Vec<Span>> {
+        std::mem::take(&mut self.part_spans)
     }
 
     pub fn with_pipeline(mut self, pipeline: CompilerPipeline) -> Self {
@@ -51,9 +62,9 @@ impl Parser {
         result
     }
 
-    pub(super) fn span_between(start: &Token, end: &Token) -> Span {
+    pub(super) fn span_between(&self, start: &Token, end: &Token) -> Span {
         Span::new(
-            crate::span::FileId(0),
+            self.file,
             start.line as u32,
             start.column as u32,
             end.line as u32,
@@ -63,6 +74,18 @@ impl Parser {
                 (end.column + end.lexeme.chars().count()) as u32
             },
         )
+    }
+
+    /// The span of a part the AST does not carry, from `start` to the last
+    /// token read. A text lexeme has no quotes, so they are added here only:
+    /// AST spans stay as they were.
+    pub(super) fn part_span(&self, start: &Token) -> Span {
+        let end = self.previous();
+        let mut span = self.span_between(start, end);
+        if end.kind == crate::lexer::TokenKind::StringLiteral {
+            span.end_col += 2;
+        }
+        span
     }
 
     pub(super) fn previous_statement_end(&self) -> Token {

@@ -1400,7 +1400,7 @@
       "params": [
         "details"
       ],
-      "class": "U"
+      "class": "retired"
     },
     "cli.hir_lowering_frame": {
       "en": "HIR lowering failed:",

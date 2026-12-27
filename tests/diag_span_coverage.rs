@@ -411,13 +411,16 @@ const A26B2_2_MAIN_BASELINE_6C97A4B: &str = r####"HirModule { items: [Spanned { 
 const A26B2_2_FIXTURE: &str = "struct P begin\n    x: I64;\n    y: I64;\nend\nenum E begin\n    A;\n    B;\nend\nfunction main() -> I64 begin\n    return 0;\nend\nextern \"C\" fn f1(a: I64) -> I64;\nfn f2(b: I32);\n";
 
 /// Complete structured representation of the lowered module: a clone with
-/// only the authorized top-level struct/extern item spans normalized to the
-/// unknown sentinel. Enum/function item spans and all nested spans are kept.
+/// only the authorized top-level struct/enum/extern item spans normalized to the
+/// unknown sentinel. Function item spans and all nested spans are kept.
 fn normalized_hir(lowered: &LoweredModule) -> String {
     use logicodex::hir::HirItem;
     let mut module = lowered.module.clone();
     for item in &mut module.items {
-        if matches!(item.node, HirItem::Struct(_) | HirItem::ExternFunction(_)) {
+        if matches!(
+            item.node,
+            HirItem::Struct(_) | HirItem::Enum(_) | HirItem::ExternFunction(_)
+        ) {
             item.span = Span::unknown();
         }
     }
@@ -432,11 +435,11 @@ fn a26b2_2_span_repair_changes_only_struct_and_extern_spans() {
     let (lowered, types, symbols) = lower_with_symbols(source);
     // Complete equivalence with origin/main (6c97a4b): any change to any HIR
     // field or to any enum/function/nested span fails here; only the
-    // top-level struct and extern item spans are normalized.
+    // top-level struct, enum and extern item spans are normalized.
     assert_eq!(
         normalized_hir(&lowered),
         A26B2_2_MAIN_BASELINE_6C97A4B,
-        "HIR (struct/extern item spans normalized) must equal the origin/main (6c97a4b) baseline"
+        "HIR (struct/enum/extern item spans normalized) must equal the origin/main (6c97a4b) baseline"
     );
     let i64_ty = types.primitive(logicodex::types::PrimitiveType::I64);
     let i32_ty = types.primitive(logicodex::types::PrimitiveType::I32);
@@ -462,8 +465,8 @@ fn a26b2_2_span_repair_changes_only_struct_and_extern_spans() {
                 let variants: Vec<_> = e.variants.iter().map(|v| v.name.as_str()).collect();
                 assert_eq!(variants, ["A", "B"]);
                 assert!(e.variants.iter().all(|v| v.payload.is_empty()));
-                // EnumDecl carries no source span (A26b2-2 §2 "Not permitted").
-                assert!(unknown(item.span), "enum span must stay unknown");
+                // Card 10: no user error shows an empty position.
+                assert_eq!((item.span.start_line, item.span.end_line), (5, 8));
                 seen.push("enum");
             }
             HirItem::ExternFunction(f) => {

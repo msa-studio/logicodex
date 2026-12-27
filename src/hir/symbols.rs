@@ -32,6 +32,10 @@ pub struct SymbolTable {
     pub(super) graph_modules: std::collections::HashSet<String>,
     /// Generated function name -> (module, item) that first defined it.
     pub(super) generated_names: HashMap<String, (String, String)>,
+    /// `Parser::take_part_spans` of every parsed file.
+    pub(crate) part_spans: std::collections::HashMap<crate::span::Span, Vec<crate::span::Span>>,
+    /// First declaration of each `STR[N]` type, for `semantic_gate` to report.
+    pub(crate) text_type_spans: HashMap<TypeId, Span>,
     /// Values and failures prepared by the one HIR constant evaluator for
     /// constants already declared in the shared module graph.
     pub(super) constant_literals: HashMap<SymbolId, LiteralAst>,

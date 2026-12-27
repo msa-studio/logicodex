@@ -1,3 +1,3 @@
 code: LDX-0154
-span: file 0:2:12-2:32
+span: main.ldx:2:12-2:32
 Error: literal integer `99999999999999999999` pada 2:12 tidak muat dalam i64 / integer literal `99999999999999999999` at 2:12 does not fit in i64

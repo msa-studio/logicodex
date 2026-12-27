@@ -226,8 +226,9 @@ impl SemanticContext {
                 else_branch,
                 control_origin,
             } => {
-                // Only a lowered `match` arm has a condition without a position.
-                let arms = (condition.span == Span::unknown())
+                // A written `if` statement has no position of its own; the
+                // `if` of a lowered `match` arm does.
+                let arms = (stmt.span != Span::unknown())
                     .then(|| self.text_arms_without_bytes(condition))
                     .unwrap_or_default();
                 if arms.is_empty() {
@@ -282,7 +283,7 @@ impl SemanticContext {
             }
             HirStmt::While { condition, body } => {
                 self.check_expression(condition, signatures);
-                self.check_condition_type(condition, stmt.span, "while");
+                self.check_condition_type(condition, condition.span, "while");
                 flow.terminated = self.check_loop_body(body, signatures, true);
             }
             HirStmt::Loop { body } => {

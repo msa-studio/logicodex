@@ -40,8 +40,7 @@ impl Drop for Project {
     }
 }
 
-const ROOT_IMPORTS_DEP: &str =
-    "import dep;\nfunction main() -> I64 begin\n    return 0;\nend\n";
+const ROOT_IMPORTS_DEP: &str = "import dep;\nfunction main() -> I64 begin\n    return 0;\nend\n";
 
 fn function(body: &str) -> String {
     format!("function main() -> I64 begin\n{body}\n    return 0;\nend\n")
@@ -77,12 +76,7 @@ fn rejected_at(name: &str, source: &str, code: &str, at: &str) {
 
 #[test]
 fn a_parse_error_names_its_file() {
-    rejected_at(
-        "parse",
-        &function("    let x = ;"),
-        "LDX-0157",
-        "2:13-2:14",
-    );
+    rejected_at("parse", &function("    let x = ;"), "LDX-0157", "2:13-2:14");
 }
 
 #[test]
@@ -113,6 +107,27 @@ fn a_gate_error_in_an_imported_module_names_that_module() {
     let text = project.run("check");
     assert_eq!(codes(&text).len(), 1, "{text}");
     assert!(spans(&text)[0].starts_with("dep.ldx:2:"), "{text}");
+}
+
+#[test]
+fn each_unsupported_module_item_has_its_own_line() {
+    let project = Project::new(
+        "module_items",
+        &[
+            ("main.ldx", ROOT_IMPORTS_DEP),
+            (
+                "dep.ldx",
+                "extern \"C\" fn abs(x: I32) -> I32;\nextern \"C\" fn labs(x: I64) -> I64;\n",
+            ),
+        ],
+    );
+    let text = project.run("check");
+    assert_eq!(codes(&text), ["LDX-0109", "LDX-0109"], "{text}");
+    assert_eq!(
+        spans(&text),
+        ["dep.ldx:1:1-1:34", "dep.ldx:2:1-2:35"],
+        "{text}"
+    );
 }
 
 #[test]
@@ -173,17 +188,24 @@ fn a_rejected_call_is_the_only_error_after_a_copy_and_a_match() {
 fn no_error_shows_an_empty_position() {
     let cases = [
         ("capacity", function("    let x: STR[0] = \"\";")),
-        ("text_array", function("    let x: [STR[4]; 2] = [\"a\", \"b\"];")),
+        (
+            "text_array",
+            function("    let x: [STR[4]; 2] = [\"a\", \"b\"];"),
+        ),
         ("if_type", function("    if 1 begin\n    end")),
         (
             "variant_twice",
-            "enum E begin A; A; end\nfunction main() -> I64 begin\n    return 0;\nend\n".to_string(),
+            "enum E begin A; A; end\nfunction main() -> I64 begin\n    return 0;\nend\n"
+                .to_string(),
         ),
         (
             "no_return",
             "function main() -> I64 begin\n    print(1);\nend\n".to_string(),
         ),
-        ("loop_value", function("    loop begin\n        print(zz);\n    end")),
+        (
+            "loop_value",
+            function("    loop begin\n        print(zz);\n    end"),
+        ),
     ];
     for (name, source) in cases {
         let text = Project::new(name, &[("main.ldx", &source)]).run("check");

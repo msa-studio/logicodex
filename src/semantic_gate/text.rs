@@ -46,7 +46,11 @@ impl SemanticContext {
                 if !(1..=MAX_OWNED_TEXT_CAPACITY).contains(&capacity) {
                     self.push_error(
                         DiagnosticCode::TextCapacityInvalid,
-                        Span::unknown(),
+                        self.symbols
+                            .text_type_spans
+                            .get(&crate::types::TypeId(index as u32))
+                            .copied()
+                            .unwrap_or_else(Span::unknown),
                         "semantic_gate.text_capacity_out_of_range",
                         &[("max_capacity", MAX_OWNED_TEXT_CAPACITY.to_string())],
                     );

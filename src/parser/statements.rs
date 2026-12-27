@@ -9,7 +9,7 @@ impl Parser {
         let end = self.previous().clone();
         Ok(Stmt::UnsafeBlock {
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -78,7 +78,7 @@ impl Parser {
                         name: param_name,
                         ty,
                         mode: ParamMode::Let,
-                        span: Self::span_between(&param_start, &param_end),
+                        span: self.span_between(&param_start, &param_end),
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;
@@ -96,7 +96,7 @@ impl Parser {
             name,
             params,
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -164,7 +164,7 @@ impl Parser {
             requires,
             handler,
             policy,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -194,9 +194,9 @@ impl Parser {
                 index: Box::new(index),
             },
             value,
-            span: Self::span_between(&start, &end),
-            target_span: Self::span_between(&start, &target_end),
-            value_span: Self::span_between(&value_start, &value_end),
+            span: self.span_between(&start, &end),
+            target_span: self.span_between(&start, &target_end),
+            value_span: self.span_between(&value_start, &value_end),
         })
     }
 
@@ -231,9 +231,9 @@ impl Parser {
             target,
             op,
             value,
-            span: Self::span_between(&start, &end),
-            target_span: Self::span_between(&start, &target_end),
-            value_span: Self::span_between(&value_start, &value_end),
+            span: self.span_between(&start, &end),
+            target_span: self.span_between(&start, &target_end),
+            value_span: self.span_between(&value_start, &value_end),
         }))
     }
 
@@ -289,9 +289,9 @@ impl Parser {
         Ok(Stmt::Assign {
             target: Expr::Variable(name),
             value,
-            span: Self::span_between(&start, &end),
-            target_span: Self::span_between(&start, &target_end),
-            value_span: Self::span_between(&value_start, &value_end),
+            span: self.span_between(&start, &end),
+            target_span: self.span_between(&start, &target_end),
+            value_span: self.span_between(&value_start, &value_end),
         })
     }
 
@@ -322,14 +322,14 @@ impl Parser {
             self.consume_line_terminator("expected_semicolon_after_break")?;
             let end = self.previous_statement_end();
             Stmt::Break {
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
             }
         } else if self.matches(TokenKind::Continue) {
             let start = self.previous().clone();
             self.consume_line_terminator("expected_semicolon_after_continue")?;
             let end = self.previous_statement_end();
             Stmt::Continue {
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
             }
         } else if self.at_for_loop() {
             self.for_statement()?
@@ -357,9 +357,9 @@ impl Parser {
                 Stmt::Assign {
                     target: expr,
                     value,
-                    span: Self::span_between(&start, &end),
-                    target_span: Self::span_between(&start, &target_end),
-                    value_span: Self::span_between(&value_start, &value_end),
+                    span: self.span_between(&start, &end),
+                    target_span: self.span_between(&start, &target_end),
+                    value_span: self.span_between(&value_start, &value_end),
                 }
             } else {
                 let line_ends = self.critical_depth == 0 && is_call(&expr);
@@ -370,7 +370,7 @@ impl Parser {
                 let end = self.previous_statement_end();
                 Stmt::ExprStmt {
                     value: expr,
-                    span: Self::span_between(&start, &end),
+                    span: self.span_between(&start, &end),
                 }
             }
         };
@@ -401,7 +401,7 @@ impl Parser {
         Ok(Stmt::Match {
             value,
             arms,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -519,14 +519,14 @@ impl Parser {
             let end = self.previous().clone();
             vec![Stmt::ExprStmt {
                 value: expr,
-                span: Self::span_between(&expr_start, &end),
+                span: self.span_between(&expr_start, &end),
             }]
         };
         let end = self.previous().clone();
         Ok(MatchArm {
             pattern,
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -561,8 +561,8 @@ impl Parser {
             name,
             declared_type,
             value,
-            span: Self::span_between(&start, &end),
-            initializer_span: Self::span_between(&initializer_start, &initializer_end),
+            span: self.span_between(&start, &end),
+            initializer_span: self.span_between(&initializer_start, &initializer_end),
         })
     }
 
@@ -572,7 +572,7 @@ impl Parser {
         let end = self.previous_statement_end();
         Ok(Stmt::Print {
             value,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -582,14 +582,14 @@ impl Parser {
         let end = self.previous_statement_end();
         Ok(Stmt::Return {
             value,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
     fn if_statement(&mut self) -> Result<Stmt, ParseError> {
         let condition_start = self.peek().clone();
         let condition = self.expression()?;
-        let condition_span = Self::span_between(&condition_start, &self.previous_statement_end());
+        let condition_span = self.span_between(&condition_start, &self.previous_statement_end());
         self.matches(TokenKind::Then);
         self.consume_newlines();
         let then_branch = self.block()?;
@@ -615,14 +615,18 @@ impl Parser {
 
     fn while_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
+        let condition_start = self.peek().clone();
         let condition = self.expression()?;
+        let condition_span = self.part_span(&condition_start);
         self.consume_newlines();
         let body = self.block()?;
         let end = self.previous().clone();
+        let span = self.span_between(&start, &end);
+        self.part_spans.insert(span, vec![condition_span]);
         Ok(Stmt::While {
             condition,
             body,
-            span: Self::span_between(&start, &end),
+            span,
         })
     }
 
@@ -633,7 +637,7 @@ impl Parser {
         let end = self.previous().clone();
         Ok(Stmt::Loop {
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -657,7 +661,9 @@ impl Parser {
         let start = self.advance().clone();
         let variable = self.binding_name("expected_loop_variable")?.lexeme;
         self.advance(); // `in`
+        let from_start = self.peek().clone();
         let from = self.expression()?;
+        let from_span = self.part_span(&from_start);
         if !self.at_range() {
             return Err(ParseError::Expected {
                 expected: "expected_range_in_loop".to_string(),
@@ -668,10 +674,14 @@ impl Parser {
         }
         self.advance();
         self.advance();
+        let to_start = self.peek().clone();
         let to = self.expression()?;
+        let to_span = self.part_span(&to_start);
         self.consume_newlines();
         let body = self.block()?;
         let end = self.previous().clone();
+        let span = self.span_between(&start, &end);
+        self.part_spans.insert(span, vec![from_span, to_span]);
         Ok(Stmt::For {
             variable,
             iterable: Expr::Range {
@@ -679,7 +689,7 @@ impl Parser {
                 end: Box::new(to),
             },
             body,
-            span: Self::span_between(&start, &end),
+            span,
         })
     }
 

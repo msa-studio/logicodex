@@ -48,11 +48,11 @@ fn assert_check_type_mismatch(name: &str, source: &str) {
         "{name}: expected TypeMismatch diagnostic\n{output}"
     );
     assert!(
-        output.contains("span: file"),
+        output.contains("span: "),
         "{name}: expected source span\n{output}"
     );
     assert!(
-        !output.contains("span: file 0:0:0-0:0"),
+        !output.contains(":0:0-0:0"),
         "{name}: diagnostic still has unknown span\n{output}"
     );
     assert!(

@@ -77,7 +77,7 @@ fn rejected(source: &str, name: &str, key: &str, line: usize) {
     let stderr = stderr_of(&[("main.ldx", source)], name);
     assert!(stderr.contains(&text_of(key)), "{name} {key}: {stderr}");
     assert!(
-        stderr.contains(&format!("span: file 0:{line}:")),
+        stderr.contains(&format!("span: main.ldx:{line}:")),
         "{name} line {line}: {stderr}"
     );
 }
@@ -262,7 +262,11 @@ fn diagnostics_follow_source_order_every_time() {
     let first = stderr_of(&[("main.ldx", source)], "order");
     let positions: Vec<_> = [1, 2, 3]
         .iter()
-        .map(|line| first.find(&format!("span: file 0:{line}:")).expect(&first))
+        .map(|line| {
+            first
+                .find(&format!("span: main.ldx:{line}:"))
+                .expect(&first)
+        })
         .collect();
     assert!(
         positions.windows(2).all(|pair| pair[0] < pair[1]),
@@ -336,7 +340,7 @@ fn invalid_named_array_length_reports_once_at_the_use() {
         1,
         "{stderr}"
     );
-    assert!(stderr.contains("span: file 0:2:"), "{stderr}");
+    assert!(stderr.contains("span: main.ldx:2:"), "{stderr}");
 }
 
 #[test]
@@ -482,7 +486,7 @@ fn dependency_errors_are_reported_in_declaration_order_once() {
         )],
         "dependency_order",
     );
-    let line = |n: usize| stderr.find(&format!("span: file 0:{n}:")).expect(&stderr);
+    let line = |n: usize| stderr.find(&format!("span: main.ldx:{n}:")).expect(&stderr);
     assert!(line(2) < line(3), "{stderr}");
     let stderr = stderr_of(
         &[(
@@ -493,7 +497,7 @@ fn dependency_errors_are_reported_in_declaration_order_once() {
     );
     let positions: Vec<_> = [1, 4, 5]
         .iter()
-        .map(|n| stderr.find(&format!("span: file 0:{n}:")).expect(&stderr))
+        .map(|n| stderr.find(&format!("span: main.ldx:{n}:")).expect(&stderr))
         .collect();
     assert!(positions.windows(2).all(|p| p[0] < p[1]), "{stderr}");
     let stderr = stderr_of(&[("main.ldx", "const A: I64 = A + A;\n")], "self_cycle");
@@ -689,7 +693,7 @@ fn a_failed_length_constant_reports_why_it_failed_once() {
         let stderr = stderr_of(&[("main.ldx", source)], name);
         assert_eq!(stderr.matches(&text_of(key)).count(), 1, "{name}: {stderr}");
         assert!(!stderr.contains("was not found"), "{name}: {stderr}");
-        assert!(stderr.contains("span: file 0:1:"), "{name}: {stderr}");
+        assert!(stderr.contains("span: main.ldx:1:"), "{name}: {stderr}");
     }
 }
 
@@ -703,7 +707,7 @@ fn an_oversized_literal_length_is_reported_once_with_a_position() {
         "oversized_literal_length",
     );
     assert_eq!(stderr.matches("code: LDX-0129").count(), 1, "{stderr}");
-    assert!(stderr.contains("span: file 0:1:"), "{stderr}");
+    assert!(stderr.contains("span: main.ldx:1:"), "{stderr}");
 }
 
 #[test]

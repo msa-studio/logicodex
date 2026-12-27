@@ -19,7 +19,7 @@ impl Parser {
             params.push(crate::ast::GenericParam {
                 name: name_token.lexeme.clone(),
                 kind: crate::ast::GenericParamKind::Type,
-                span: Self::span_between(&name_token, &name_token),
+                span: self.span_between(&name_token, &name_token),
             });
             if !self.matches(TokenKind::Comma) {
                 break;
