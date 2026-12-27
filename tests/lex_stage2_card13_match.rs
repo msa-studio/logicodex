@@ -1096,3 +1096,86 @@ fn a_qualified_pattern_reaches_the_gate_with_its_arm_as_written() {
         "{found:?}"
     );
 }
+
+// ---- repair 5: one error for each wrong arm, in a fixed order of faults ----
+//
+// An arm that is wrong in several ways draws one error: its payload arity
+// (`LDX-0014`) first, then a repeated binding (`LDX-0001`), then a repeated
+// variant (`LDX-0205`). An arm after `_` is only `LDX-0204`. The other arms,
+// the missing coverage and the range errors are judged on their own.
+
+#[test]
+fn an_arm_with_a_wrong_payload_is_not_also_a_repeat() {
+    rejects_exactly(
+        "arity_not_repeat",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a) => begin print 1; end,\n G::A(b,c) => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0014", 4, 2, 33)],
+    );
+    rejects_qualified(
+        "q_arity_not_repeat",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a) => begin print 1; end,\n dep.G::A(b,c) => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0014", 4, 2, 37)],
+    );
+}
+
+#[test]
+fn an_arm_with_a_wrong_payload_is_not_also_a_repeated_binding() {
+    rejects_exactly(
+        "arity_not_binding",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a,a) => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 33)],
+    );
+    rejects_qualified(
+        "q_arity_not_binding",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a,a) => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 37)],
+    );
+}
+
+#[test]
+fn a_repeated_binding_is_one_error_and_hides_the_repeat() {
+    rejects_exactly(
+        "binding_not_repeat",
+        "enum H<T, U> begin\n A(T, U);\n B;\nend\n",
+        "let x: H<I64, I64> = H::B;\nmatch x begin\n H::A(a, b) => begin print 1; end,\n H::A(c, c) => begin print 1; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0001", 4, 2, 34)],
+    );
+}
+
+#[test]
+fn each_wrong_arm_still_draws_its_own_one_error() {
+    rejects_exactly(
+        "each_wrong_arm",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a,a) => begin print 1; end,\n G::B(v) => begin print 1; end,\n G::Z => begin print 1; end,\n 1 => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 33),
+            ("LDX-0014", 4, 2, 31),
+            ("LDX-0013", 5, 2, 28),
+            ("LDX-0206", 6, 2, 25),
+        ],
+    );
+    rejects_qualified(
+        "q_each_wrong_arm",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a,a) => begin print 1; end,\n dep.G::B(v) => begin print 1; end,\n dep.G::Z => begin print 1; end,\n 1 => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 37),
+            ("LDX-0014", 4, 2, 35),
+            ("LDX-0013", 5, 2, 32),
+            ("LDX-0206", 6, 2, 25),
+        ],
+    );
+    // Without a `_`, the wrong arms still cover `A`; only `B` is missing.
+    rejects_exactly(
+        "wrong_arms_cover",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a,a) => begin print 1; end,\n G::A(b,c) => begin print 1; end\nend\n",
+        &[
+            ("LDX-0014", 3, 2, 33),
+            ("LDX-0014", 4, 2, 33),
+            ("LDX-0202", 2, 7, 8),
+        ],
+    );
+}

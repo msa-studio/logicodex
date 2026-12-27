@@ -273,6 +273,12 @@ impl SemanticContext {
                                     .position(|v| v == variant)
                                     .and_then(|at| payloads.as_ref()?.get(at).copied())
                             };
+                            // One error for the arm: its payload arity, else a repeated
+                            // binding, else a repeated variant. The arm covers its variant
+                            // whatever its fault.
+                            let mut names = HashSet::new();
+                            let repeated = bindings.iter().find(|b| !names.insert(*b));
+                            let covered = !seen.insert(Key::Variant(variant.clone()));
                             if let Some(expected) = expected.filter(|n| *n != bindings.len()) {
                                 let enum_name = if enum_name.is_empty() {
                                     name
@@ -290,21 +296,14 @@ impl SemanticContext {
                                         ("found", bindings.len().to_string()),
                                     ],
                                 );
-                            }
-                            let mut names = HashSet::new();
-                            for binding in bindings {
-                                if !names.insert(binding) {
-                                    self.push_error(
-                                        DiagnosticCode::DuplicateDefinition,
-                                        arm.span,
-                                        "hir.duplicate_definition",
-                                        &[("name", binding.clone())],
-                                    );
-                                }
-                            }
-                            if variants.contains(variant)
-                                && !seen.insert(Key::Variant(variant.clone()))
-                            {
+                            } else if let Some(binding) = repeated {
+                                self.push_error(
+                                    DiagnosticCode::DuplicateDefinition,
+                                    arm.span,
+                                    "hir.duplicate_definition",
+                                    &[("name", binding.clone())],
+                                );
+                            } else if covered {
                                 self.repeated_arm(arm.span, &format!("{name}::{variant}"));
                             }
                         }

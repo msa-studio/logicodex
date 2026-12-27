@@ -57,6 +57,7 @@
   "src/codegen/target/freestanding.rs",
   "src/codegen/target/linux_x86_64.rs",
   "src/semantic/registry.rs",
+  "src/semantic_gate/matches.rs",
   "src/semantic_gate/validated.rs"
  ],
  "rule": "A codegen.rs site is R if any program that passes `logicodex check` can reach it; otherwise I. U and R sites carry a catalog key (dict/messages.json); R sites carry a gap ID in stage-b-known-lowering-gaps.json; I sites carry key `ice`.",
