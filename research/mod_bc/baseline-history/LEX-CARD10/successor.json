@@ -5,7 +5,7 @@
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
   "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
   "predecessor_successor_commit": "9bd2af8fae81981543fc621023d86f950784b97d",
-  "hotfix_candidate_commit": "d6162e78937f488c8d4ee6d00e79093552f8396c",
+  "hotfix_candidate_commit": "06611d58e2d6652d24f16f7e6872c88658bbe4ee",
   "hotfix_merge_commit": null,
   "changed_members": [
     "corpus.json",
@@ -340,14 +340,14 @@
       ]
     }
   ],
-  "changed_record_count": 128,
+  "changed_record_count": 135,
   "changed_record_lanes": {
-    "hir": 20,
+    "hir": 27,
     "check": 90,
     "gate_check": 18
   },
   "changed_record_groups": {
-    "hir: positions only": 20,
+    "hir: positions only": 27,
     "check: lexer/parser diagnostic now has a code and position": 48,
     "gate_check: lexer/parser diagnostic now has a code and position": 16,
     "check: rendered stderr only (file name in place of the path or file number)": 36,
@@ -942,6 +942,36 @@
         "diagnostics"
       ],
       "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/option.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
     },
     {
       "lane": "check",
@@ -2211,6 +2241,21 @@
     },
     {
       "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
       "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
       "command_variant": "default",
       "language": "-",
@@ -2256,7 +2301,67 @@
     },
     {
       "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
       "path": "tests/fixtures/stage_b_integration/p07_std_path_text.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p09_test_function_option_result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
       "command_variant": "default",
       "language": "-",
       "target": "-",
@@ -2337,6 +2442,6 @@
     "hir"
   ],
   "capture_records": 659,
-  "capture_sha256": "c9ec42ce8b2b72a702aeb90951a901851fc314d47a20220948eb0f35486665c4",
-  "cause": "Card 10 gives lexer, parser and loader errors a code and position, names files from the root file's folder and gives lowering errors real positions. No .ldx byte changed. gate_check still does not compare positions for the hir_lowering phase: type_nf.ldx is 2:12-2:15 from the CLI and 0:0-0:0 from public lowering, because the CLI recovers that position in the binary (src/driver.rs recover_hir_lowering_spans)."
+  "capture_sha256": "4620a99301c33718e8320e1503d1dc54087e33c5eee472c4c1cadd534151eb5b",
+  "cause": "Card 10 gives lexer, parser and loader errors a code and position, names files from the root file's folder and gives lowering errors real positions. No .ldx byte changed. gate_check still does not compare positions for the hir_lowering phase: type_nf.ldx is 2:12-2:15 from the CLI and 0:0-0:0 from public lowering, because the CLI recovers that position in the binary (src/driver.rs recover_hir_lowering_spans). The Card 10 final fix (hotfix_candidate_commit) gives more HIR nodes real positions: against 10da4f9 exactly 11 hir records change, positions only."
 }
