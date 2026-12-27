@@ -198,6 +198,7 @@
     "LDX-0195": "cli.module_read_failed",
     "LDX-0196": "cli.module_parse_failed",
     "LDX-0197": "cli.module_not_found",
-    "LDX-0198": "cli.import_cycle"
+    "LDX-0198": "cli.import_cycle",
+    "LDX-0199": "semantic_gate.parameter_readonly"
   }
 }

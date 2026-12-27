@@ -220,6 +220,52 @@ impl SemanticContext {
         self.push_error(DiagnosticCode::MoveOutOfBorrowedParam, span, id, &[]);
     }
 
+    /// D7: a mode-less parameter is read-only, also through its fields and
+    /// elements. A whole affine one is already reported as LDX-0032/0033.
+    pub(super) fn check_param_write(&mut self, place: &HirExpr, span: Span) {
+        if matches!(place.kind, HirExprKind::Local(_)) && self.is_affine_type(place.ty.id) {
+            return;
+        }
+        let Some(root) = self.place_root(place) else {
+            return;
+        };
+        if !self.symbols.read_only_params.contains(&root) {
+            return;
+        }
+        let name = self.symbols.param_names.get(&root).cloned();
+        let reported = self.diagnostics.len();
+        self.push_error(
+            DiagnosticCode::MoveOutOfBorrowedParam,
+            span,
+            "semantic_gate.parameter_readonly",
+            &[("name", name.unwrap_or_else(|| format!("#{}", root.0)))],
+        );
+        // Every instance of a generic function repeats the same write.
+        if self.diagnostics[..reported].contains(&self.diagnostics[reported]) {
+            self.diagnostics.pop();
+        }
+    }
+
+    /// The local that holds `place`. A pointer base is another object, so it
+    /// ends the walk.
+    fn place_root(&self, place: &HirExpr) -> Option<crate::hir::LocalId> {
+        use crate::types::TypeKind;
+        match &place.kind {
+            HirExprKind::Local(local) => Some(*local),
+            HirExprKind::Field { base, .. }
+                if matches!(self.types.resolve(base.ty.id), TypeKind::Struct(_)) =>
+            {
+                self.place_root(base)
+            }
+            HirExprKind::Index { base, .. }
+                if matches!(self.types.resolve(base.ty.id), TypeKind::Array { .. }) =>
+            {
+                self.place_root(base)
+            }
+            _ => None,
+        }
+    }
+
     /// D7 call-site rules over the callee's declared passing modes: `inout`
     /// arguments must be whole locals (1), a local may not alias an `inout`
     /// argument (2), borrowed parameters cannot feed `inout`/`sink` (3), and a
@@ -248,6 +294,8 @@ impl SemanticContext {
                             arg.span,
                             "semantic_gate.borrowed_param_mutated",
                         );
+                    } else {
+                        self.check_param_write(arg, arg.span);
                     }
                 }
                 _ => self.push_error(

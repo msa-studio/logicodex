@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 11 (read-only parameters): **a function or actor parameter without `INOUT` or `SINK` can no longer be changed.** `a = 9`, `a += 1`, `q.x = 9`, `v[0] = 9` and passing it to an `INOUT` parameter are rejected with `LDX-0199`. Before, the write changed only the copy inside the function. Copy the parameter into a `let` first, also with the same name: `let a: I64 = a;`. `INOUT` and `SINK` parameters do not change, and owned text parameters keep `LDX-0032` and `LDX-0033`.
+
 - LEX-BC Stage 2 Card 10 (no text below the front): the lexer, parser, lowering, `semantic_gate`, FFI type check and code generation now carry only a catalog key, its fields and a position; a repository test keeps it so. Compiler output does not change. For library users, `Debug` of a diagnostic shows `code`, `severity`, `key`, `fields`, `primary_span` and `notes` without message text; `LexError` and `ParseError` display as key and fields; the `codegen::compile_lowered` rejection lists `[Code] key fields`; and `message_en`, `message_ms` and `message_in` are unchanged.
 
 - LEX-BC Stage 2 Card 9 (readable types): messages show types and names as source writes them (`expected Bool, got I64`, a struct by its name, `STR[8]`, `Option<I64>`, `[I64; 2]`, `PTR<I64>`, `geo.BIG`). Positions and codes are unchanged.

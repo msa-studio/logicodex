@@ -100,15 +100,21 @@ fn struct_field_assignment_copies() {
     assert_output("field", &source, &[1, 5]);
 }
 
-// Only the caller is printed: the `q = 9` question stays open.
+// Only the caller is printed.
 #[test]
 fn default_parameter_leaves_the_caller_unchanged() {
-    let decls = format!("{P}function f(q: P) begin\n    q.x = 9;\nend\n");
+    let decls = format!("{P}function f(q: P) begin\n    let c: P = q;\n    c.x = 9;\nend\n");
     let source = main_of(
         &decls,
         "    let p: P = P(1, 2);\n    f(p);\n    print p.x;\n",
     );
     assert_output("default_param", &source, &[1]);
+}
+
+#[test]
+fn default_parameter_write_is_rejected() {
+    let decls = format!("{P}function f(q: P) begin\n    q.x = 9;\nend\n");
+    assert_rejected("default_param_write", &main_of(&decls, ""), "LDX-0199");
 }
 
 #[test]
@@ -329,9 +335,15 @@ fn option_argument_survives_a_later_reassignment() {
 
 #[test]
 fn array_parameter_of_structs_cannot_reach_the_caller() {
-    let decls = format!("{P}function f(a: [P; 2]) begin\n    let q: P = a[0];\n    q.x = 9;\n    a[1] = P(9, 9);\nend\n");
+    let decls = format!("{P}function f(a: [P; 2]) begin\n    let q: P = a[0];\n    q.x = 9;\n    let c: [P; 2] = a;\n    c[1] = P(9, 9);\nend\n");
     let body = "    let xs: [P; 2] = [P(1, 1), P(2, 2)];\n    f(xs);\n    print xs[0].x;\n    print xs[1].x;\n";
     assert_output("array_param", &main_of(&decls, body), &[1, 2]);
+}
+
+#[test]
+fn array_parameter_element_write_is_rejected() {
+    let decls = format!("{P}function f(a: [P; 2]) begin\n    a[1] = P(9, 9);\nend\n");
+    assert_rejected("array_param_write", &main_of(&decls, ""), "LDX-0199");
 }
 
 #[test]
@@ -377,6 +389,8 @@ struct Shape {
     mutate: &'static str,
     /// Writes the source of a `let` or assignment; empty means `mutate`.
     after_move: &'static str,
+    /// Makes the local `c` from parameter `v`; empty means a plain copy.
+    copy: &'static str,
     /// False for affine arrays, which the gate rejects by value.
     by_value: bool,
     /// Prints the value held by `VAR`.
@@ -425,6 +439,11 @@ fn assert_shape(shape: &Shape) {
             shape.b_out,
         ),
     ];
+    let copy = match shape.copy {
+        "" => format!("let c: {ty} = v;"),
+        text => text.to_string(),
+    };
+    let write_copy = shape.mutate.replace("VAR", "c");
     let mut failed = Vec::new();
     for (path, function, body, expected) in cases {
         if !shape.by_value && matches!(path, "parameter" | "return") {
@@ -437,7 +456,14 @@ fn assert_shape(shape: &Shape) {
             continue;
         }
         let name = format!("{}_{path}", shape.name);
-        let source = with_noise(&format!("{}{function}", shape.decls), &body);
+        let mut source = with_noise(&format!("{}{function}", shape.decls), &body);
+        if path == "parameter" {
+            assert_rejected(&format!("{name}_write"), &source, "LDX-0199");
+            source = source.replace(
+                &format!("begin\n    {mutate}\nend\n"),
+                &format!("begin\n    {copy}\n    {write_copy}\nend\n"),
+            );
+        }
         if std::panic::catch_unwind(|| assert_output(&name, &source, expected)).is_err() {
             failed.push(path);
         }
@@ -455,6 +481,7 @@ fn nested_struct_through_every_path() {
         b: "O(P(4, 5), 6)",
         mutate: "VAR.p.x = 50;",
         after_move: "",
+        copy: "",
         by_value: true,
         read: "    print VAR.p.x;\n    print VAR.n;\n",
         a_out: &[1, 3],
@@ -472,6 +499,7 @@ fn struct_with_text_through_every_path() {
         b: "T(2, \"bb\")",
         mutate: "VAR.n = 50;\n    VAR.s = \"qqqq\";",
         after_move: "VAR = T(50, \"qqqqqq\");",
+        copy: "let s: STR[8] = \"\";\n    text_copy(s, v.s);\n    let c: T = T(v.n, s);",
         by_value: true,
         read: "    print VAR.n;\n    print text_len(VAR.s);\n",
         a_out: &[1, 1],
@@ -489,6 +517,7 @@ fn struct_with_an_array_through_every_path() {
         b: "H(3, pair(4))",
         mutate: "VAR.n = 50;",
         after_move: "",
+        copy: "",
         by_value: true,
         read: "    print VAR.n;\n    let e: [I64; 2] = VAR.a;\n    print e[1];\n",
         a_out: &[1, 2],
@@ -506,6 +535,7 @@ fn array_of_structs_with_text_through_every_path() {
         b: "[T(3, \"ccc\"), T(4, \"dddd\")]",
         mutate: "let m: T = T(50, \"qqqqqq\");\n    VAR[0] = m;",
         after_move: "let n: [T; 2] = [T(50, \"qqqqqq\"), T(60, \"rrrrrr\")];\n    VAR = n;",
+        copy: "",
         by_value: false,
         read: "    print VAR[0].n;\n    print text_len(VAR[1].s);\n",
         a_out: &[1, 2],
@@ -523,6 +553,7 @@ fn option_inside_option_through_every_path() {
         b: "Some(Some(2))",
         mutate: "VAR = None;",
         after_move: "",
+        copy: "",
         by_value: true,
         read: "    match VAR begin\n        Some(i) => begin\n            match i begin\n                Some(j) => begin print j; end,\n                None => begin print 98; end\n            end\n        end,\n        None => begin print 99; end\n    end\n",
         a_out: &[1],
@@ -541,13 +572,20 @@ fn array_field_of_structs_is_copied() {
 
 #[test]
 fn large_array_of_nested_structs() {
-    let decls = format!("{NESTED}function f(a: [O; 64]) -> [O; 64] begin\n    a[63] = O(P(500, 0), 0);\n    return a;\nend\n");
+    let decls = format!("{NESTED}function f(a: [O; 64]) -> [O; 64] begin\n    let c: [O; 64] = a;\n    c[63] = O(P(500, 0), 0);\n    return c;\nend\n");
     let elements: Vec<String> = (0..64).map(|i| format!("O(P({i}, 0), {i})")).collect();
     let body = format!(
         "    let a: [O; 64] = [{}];\n    let b: [O; 64] = f(a);\n    noise();\n    print a[63].p.x;\n    print b[63].p.x;\n    print b[62].n;\n",
         elements.join(", ")
     );
     assert_output("large", &with_noise(&decls, &body), &[63, 500, 62]);
+}
+
+#[test]
+fn large_array_parameter_write_is_rejected() {
+    let decls =
+        format!("{NESTED}function f(a: [O; 64]) begin\n    a[63] = O(P(500, 0), 0);\nend\n");
+    assert_rejected("large_write", &main_of(&decls, ""), "LDX-0199");
 }
 
 #[test]

@@ -686,6 +686,14 @@
       ],
       "class": "U"
     },
+    "semantic_gate.parameter_readonly": {
+      "id": "LDX-0199",
+      "en": "Error: Parameter `{name}` is read-only; copy it into a `let` before changing it",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
     "semantic_gate.partial_move_not_supported": {
       "id": "LDX-0085",
       "en": "Error: Affine field or element cannot be moved out of an aggregate",
