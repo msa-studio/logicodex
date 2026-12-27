@@ -1081,10 +1081,13 @@ impl<'a> LoweringContext<'a> {
                     i64_ref(self.types).id
                 } else {
                     let lowered_id = named_type_id(self.types, &name);
-                    if matches!(
-                        self.types.resolve(lowered_id),
-                        crate::types::TypeKind::Unknown
-                    ) {
+                    // The type of a name no pattern gives a value to is unknown by design.
+                    if name != crate::hir::builtins::INVALID_BINDING_TYPE
+                        && matches!(
+                            self.types.resolve(lowered_id),
+                            crate::types::TypeKind::Unknown
+                        )
+                    {
                         self.diagnostics.push(catalog_diagnostic(
                             DiagnosticCode::UnknownType,
                             // A generated name is not in the source to be found.

@@ -121,6 +121,14 @@ fn rejects(
     [en, ms]
 }
 
+/// The column of `col` (English source) in the Malay source of the same line.
+fn column_in(ms: bool, line: Option<&str>, col: usize) -> usize {
+    match (ms, line) {
+        (true, Some(line)) if col > 1 => malay(&line[..col - 1]).chars().count() + 1,
+        _ => col,
+    }
+}
+
 fn starts_at(diagnostic: &(String, String, String), at: &str) {
     assert!(
         diagnostic.1.starts_with(&format!("span: main.ldx:{at}-")),
@@ -671,6 +679,7 @@ fn rejects_exactly(name: &str, decls: &str, body: &str, expected: &[(&str, usize
             let got: Vec<&str> = found.iter().map(|d| d.0.as_str()).collect();
             assert_eq!(got, codes, "{form} {lang}: {text}");
             for (diagnostic, (_, line, col, end)) in found.iter().zip(expected) {
+                let col = column_in(form.starts_with("ms_"), body.lines().nth(line - 1), *col);
                 let start = format!("span: {file}:{}:{col}-", line + offset);
                 assert!(diagnostic.1.starts_with(&start), "{form} {lang}: {text}");
                 if lang == "en" && form.starts_with("en_") {
@@ -940,6 +949,7 @@ fn rejects_qualified(name: &str, body: &str, expected: &[(&str, usize, usize, us
             assert_eq!(got, codes, "{form} ms={lang_ms} {lang}: {text}");
             assert!(!text.contains("__ldx_"), "{form} {lang}: {text}");
             for (diagnostic, (_, line, col, end)) in found.iter().zip(expected) {
+                let col = column_in(lang_ms, body.lines().nth(line - 1), *col);
                 let start = format!("span: {file}:{}:{col}-", line + offset);
                 assert!(diagnostic.1.starts_with(&start), "{form} {lang}: {text}");
                 if lang == "en" && !lang_ms {
@@ -1271,6 +1281,7 @@ fn rejects_in_decls(
             let got: Vec<&str> = found.iter().map(|d| d.0.as_str()).collect();
             assert_eq!(got, codes, "{form} {lang}: {text}");
             for (diagnostic, (_, line, col, end)) in found.iter().zip(expected) {
+                let col = column_in(form.starts_with("ms_"), decls.lines().nth(line - 1), *col);
                 let start = format!("span: {file}:{}:{col}-", line + offset);
                 assert!(diagnostic.1.starts_with(&start), "{form} {lang}: {text}");
                 if lang == "en" && form.starts_with("en_") {
@@ -1390,4 +1401,159 @@ fn an_unqualified_unknown_variant_names_its_enum() {
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+// ---- repair 8: unreachable arms, invalid bindings, invalid arms beside `_` ----
+
+#[test]
+fn an_unreachable_arm_that_does_not_return_has_no_missing_return() {
+    let decls = returning("  _ => begin return 1; end,\n  P::Z => begin print 2; end\n");
+    rejects_in_decls(
+        "flow_wild_then_nonreturning",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0204", 8, 3, 29)],
+    );
+    // A known variant after `_` is as unreachable as an unknown one.
+    let decls = returning("  _ => begin return 1; end,\n  P::A => begin print 2; end\n");
+    rejects_in_decls(
+        "flow_wild_then_known_nonreturning",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0204", 8, 3, 29)],
+    );
+}
+
+#[test]
+fn a_reachable_arm_that_does_not_return_still_needs_a_return() {
+    let decls = returning("  P::A => begin print 2; end,\n  _ => begin return 1; end\n");
+    rejects_in_decls(
+        "flow_reachable_nonreturning",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0083", 5, 1, 30)],
+    );
+    let decls = returning("  P::A => begin return 1; end\n");
+    rejects_in_decls(
+        "flow_not_exhaustive",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0202", 6, 8, 9), ("LDX-0083", 5, 1, 30)],
+    );
+}
+
+#[test]
+fn a_bad_binding_has_no_type_of_its_own() {
+    rejects_exactly(
+        "bad_binding_field",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z(v) => begin print v.foo; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0130", 3, 2, 35)],
+    );
+    rejects_exactly(
+        "bad_binding_index",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z(v) => begin print v[0]; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0130", 3, 2, 34)],
+    );
+    rejects_exactly(
+        "bad_arity_field",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::A(v) => begin print v.foo; end,\n P::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 35)],
+    );
+    rejects_exactly(
+        "bad_arity_index",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::A(v) => begin print v[0]; end,\n P::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 34)],
+    );
+    // A name lowering cannot find is still its own error, and the only one.
+    rejects_exactly(
+        "bad_binding_body_error",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z(v) => begin print v.foo; print w; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0122", 3, 32, 40)],
+    );
+}
+
+#[test]
+fn a_bad_generic_binding_has_no_type_of_its_own() {
+    rejects_exactly(
+        "bad_generic_unknown",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::Z(v) => begin print v.foo; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0013", 3, 2, 35)],
+    );
+    rejects_exactly(
+        "bad_generic_excess_field",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a, b) => begin print b.foo; end,\n G::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 38)],
+    );
+    rejects_exactly(
+        "bad_generic_excess_index",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a, b) => begin print b[0]; end,\n G::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 37)],
+    );
+    // The first name is the variant's own payload: its type is real.
+    rejects_exactly(
+        "bad_generic_real_binding",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::A(a, b) => begin print a.foo; end,\n G::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 38), ("LDX-0066", 3, 22, 34)],
+    );
+}
+
+#[test]
+fn a_bad_qualified_binding_has_no_type_of_its_own() {
+    rejects_qualified(
+        "q_bad_unknown_field",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::Z(v) => begin print v.foo; end,\n _ => begin print 1; end\nend\n",
+        &[("LDX-0013", 3, 2, 39)],
+    );
+    rejects_qualified(
+        "q_bad_excess_index",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::A(a, b) => begin print b[0]; end,\n dep.G::B => begin print 1; end\nend\n",
+        &[("LDX-0014", 3, 2, 41)],
+    );
+}
+
+#[test]
+fn an_invalid_arm_is_not_the_otherwise_arm() {
+    rejects_exactly(
+        "invalid_before_wildcard",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z => begin print 1; end,\n _ => begin print x.foo; end\nend\n",
+        &[("LDX-0130", 3, 2, 28), ("LDX-0066", 4, 13, 25)],
+    );
+    rejects_exactly(
+        "invalid_binding_before_wildcard",
+        P,
+        "let x: P = P::A;\nmatch x begin\n P::Z(v) => begin print 1; end,\n _ => begin print x.foo; end\nend\n",
+        &[("LDX-0130", 3, 2, 31), ("LDX-0066", 4, 13, 25)],
+    );
+    rejects_exactly(
+        "generic_invalid_before_wildcard",
+        G,
+        "let x: G<I64> = G::B;\nmatch x begin\n G::Z => begin print 1; end,\n _ => begin print x.foo; end\nend\n",
+        &[("LDX-0013", 3, 2, 28), ("LDX-0093", 4, 13, 25)],
+    );
+    rejects_qualified(
+        "q_invalid_before_wildcard",
+        "let x: dep.G<I64> = dep.G::B;\nmatch x begin\n dep.G::Z => begin print 1; end,\n _ => begin print x.foo; end\nend\n",
+        &[("LDX-0013", 3, 2, 32), ("LDX-0093", 4, 13, 25)],
+    );
+}
+
+#[test]
+fn an_invalid_arm_does_not_end_the_flow_before_a_wildcard() {
+    let decls = returning("  P::Z => begin return 1; end,\n  _ => begin print 2; end\n");
+    rejects_in_decls(
+        "flow_invalid_before_nonreturning_wildcard",
+        &decls,
+        "print f(P::A);\n",
+        &[("LDX-0130", 7, 3, 30), ("LDX-0083", 5, 1, 30)],
+    );
 }

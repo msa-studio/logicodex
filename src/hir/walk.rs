@@ -329,13 +329,13 @@ impl Monomorphizer {
                     self.scopes.push(HashMap::new());
                     let mut bound = Vec::new();
                     let values = &info.payloads[index];
-                    // A name the variant has no value for is still bound, to a stand-in
-                    // `I64`; `semantic_gate` judges the number of names.
+                    // A name the variant has no value for is still bound, to a type
+                    // that is unknown; `semantic_gate` judges the number of names.
                     for (value, name) in bindings.iter().enumerate() {
                         self.reject_reserved_name(name);
                         let (ty, init) = match values.get(value) {
                             Some(ty) => (ty.clone(), field(payload_field(index, value))),
-                            None => (ast::Type::I64, ast::Expr::Integer(0)),
+                            None => (invalid_binding_type(), ast::Expr::Integer(0)),
                         };
                         self.define(name, Some(ty.clone()));
                         bound.push(Stmt::Let {
@@ -433,8 +433,8 @@ impl Monomorphizer {
     }
 
     /// An arm kept whole for `semantic_gate`. A built-in pattern becomes the
-    /// variant it names; a binding of an arm that may not fit gets a stand-in
-    /// `I64`, so its body is still checked. Nothing here judges the arm.
+    /// variant it names; a binding of an arm that may not fit gets an
+    /// unknown type, so its body is still checked. Nothing here judges the arm.
     fn keep_arm(&mut self, mut arm: ast::MatchArm) -> ast::MatchArm {
         use ast::MatchPattern;
         let (enum_name, variant, bindings) = match &arm.pattern {
@@ -462,7 +462,7 @@ impl Monomorphizer {
                 0,
                 ast::Stmt::Let {
                     name,
-                    declared_type: Some(ast::Type::I64),
+                    declared_type: Some(invalid_binding_type()),
                     value: ast::Expr::Integer(0),
                     span: Span::unknown(),
                     initializer_span: Span::unknown(),
@@ -1136,4 +1136,8 @@ fn named_types<'a>(ty: &'a ast::Type, found: &mut Vec<&'a str>) {
         }
         _ => {}
     }
+}
+
+fn invalid_binding_type() -> ast::Type {
+    ast::Type::Named(INVALID_BINDING_TYPE.to_string())
 }

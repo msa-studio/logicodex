@@ -11,6 +11,7 @@ use crate::hir::{
 };
 use crate::messages::label;
 use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
+use std::collections::HashSet;
 
 /// Internal reachability result of the affine-state analysis only. It does not
 /// influence semantic/type checking. `breaks`/`continues` carry the affine
@@ -111,7 +112,7 @@ impl SemanticContext {
                 // Some arm is always taken: `_`, or every variant of an enum.
                 self.match_always_takes_an_arm(value, scrutinee, arms)
                     && !arms.is_empty()
-                    && arms.iter().all(|arm| {
+                    && Self::arms_before_end_of_match(arms).iter().all(|arm| {
                         self.block_definitely_returns_with_tail_values(
                             &arm.body,
                             tail_value_position,
@@ -213,18 +214,23 @@ impl SemanticContext {
         let mut value_unread = arms
             .iter()
             .all(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard));
-        let mut otherwise: Option<&HirBlock> = None;
+        let mut otherwise: Option<&HirMatchArm> = None;
         let mut tested: Vec<&HirMatchArm> = Vec::new();
+        // Arms that can never run: after `_`, or `_`-less with no test (an arm
+        // that was rejected). Their bodies are checked; no flow goes through them.
+        let mut dead: Vec<&HirMatchArm> = Vec::new();
         for arm in arms {
-            match arm.test {
-                None => otherwise = otherwise.or(Some(&arm.body)),
-                Some(_) => tested.push(arm),
+            match (&arm.pattern, &arm.test) {
+                _ if otherwise.is_some() => dead.push(arm),
+                (HirMatchPattern::Wildcard, _) => otherwise = Some(arm),
+                (_, None) => dead.push(arm),
+                (_, Some(_)) => tested.push(arm),
             }
         }
         // Every variant is covered, so the last arm needs no test. When that
         // was the only test, the value is still evaluated and checked.
         if otherwise.is_none() && judged.judged_enum {
-            otherwise = tested.pop().map(|arm| &arm.body);
+            otherwise = tested.pop();
             value_unread |= tested.is_empty();
         }
         if value_unread {
@@ -232,8 +238,9 @@ impl SemanticContext {
         }
         let before = self.affine_states.clone();
         let mut live: Vec<AffineStates> = Vec::new();
-        let mut run = |this: &mut Self, body: &HirBlock, flow: &mut AffineFlow| {
-            let mut arm_flow = this.check_block(body, signatures);
+        let rejected = &judged.rejected;
+        let mut run = |this: &mut Self, arm: &HirMatchArm, flow: &mut AffineFlow| {
+            let mut arm_flow = this.check_arm_body(arm, rejected, signatures);
             let after = std::mem::replace(&mut this.affine_states, before.clone());
             if !arm_flow.terminated {
                 live.push(after);
@@ -244,17 +251,51 @@ impl SemanticContext {
             if let (Some(test), false) = (&arm.test, judged.rejected.contains(&arm.span)) {
                 self.check_branch_condition(test, arm.span, signatures);
             }
-            run(self, &arm.body, &mut flow);
+            run(self, arm, &mut flow);
         }
         match otherwise {
-            Some(body) => run(self, body, &mut flow),
+            Some(arm) => run(self, arm, &mut flow),
             // No arm may be taken: the state before the match goes on.
             None => live.push(before.clone()),
+        }
+        for arm in dead {
+            let mut arm_flow = self.check_arm_body(arm, &judged.rejected, signatures);
+            self.affine_states = before.clone();
+            flow.absorb_exits(&mut arm_flow);
         }
         let live_refs: Vec<&AffineStates> = live.iter().collect();
         self.affine_states = Self::join_reachable(&before, &live_refs);
         flow.terminated = live.is_empty();
         flow
+    }
+
+    /// The body of an arm. A name a rejected arm's pattern bound has no known
+    /// type, which is not an error of the body: the arm was reported once.
+    fn check_arm_body(
+        &mut self,
+        arm: &HirMatchArm,
+        rejected: &HashSet<Span>,
+        signatures: &CallableSignatures,
+    ) -> AffineFlow {
+        let start = self.diagnostics.len();
+        let flow = self.check_block(&arm.body, signatures);
+        if rejected.contains(&arm.span) {
+            let mut at = 0;
+            self.diagnostics.retain(|diagnostic| {
+                at += 1;
+                at <= start || diagnostic.code != DiagnosticCode::UnknownType
+            });
+        }
+        flow
+    }
+
+    /// The arms that can run: those up to the first `_`.
+    fn arms_before_end_of_match(arms: &[HirMatchArm]) -> &[HirMatchArm] {
+        let end = arms
+            .iter()
+            .position(|arm| matches!(arm.pattern, HirMatchPattern::Wildcard))
+            .map_or(arms.len(), |at| at + 1);
+        &arms[..end]
     }
 
     fn check_statement(
