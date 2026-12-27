@@ -1,0 +1,196 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD12B",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01 Card 12) and rfc-lex-bc.md section 8.3 (successor procedure, OD-MOD-BC-LEX-ALIGN-01 B3)",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "74bac3e423be4e1818eda8a3c05ee69f04af2ca8",
+  "hotfix_candidate_commit": "9a4cb16b8f14ca85b2dc1faeedf2341af8f3ef88",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "corpus.json",
+    "env.json",
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {},
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "the capture test run twice (byte-identical; each run captures twice); record not used, so no performance run",
+  "changed_corpus_entries": [],
+  "changed_record_count": 9,
+  "changed_record_lanes": {
+    "hir": 3,
+    "ir": 6
+  },
+  "changed_record_groups": {
+    "hir: unused default payload argument removed": 3,
+    "ir: payload field addressed by byte offset": 6
+  },
+  "changed_records": [
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "e16e0ab7194d292f951b851cc77b6e0a6431a929f6546561cec2f902a1774d17",
+      "new_line_sha256": "31c107db9d751e26fc1d53d8a4628ad3087366b7a63a0d8aa8791e712d78f327",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: unused default payload argument removed"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "798998622c0dd9a7dc830c213ab8988d9e50c6281b6e8f81ed3477dfe82a234f",
+      "new_line_sha256": "7ea8f941c1be449442c1a1f45290f6bddf0009c3c7dd12f2a07ab19d418dead2",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: payload field addressed by byte offset"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "ec95743c284bf3e4de029373a58053554df8cd86310ade4709236674906f97ce",
+      "new_line_sha256": "ecb8ff27788a03f513cd98b81ad3a56c4c38b713d52f94df2b440c8985743126",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: payload field addressed by byte offset"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p09_test_function_option_result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "7eff13e9bb9ac0aee0b512c23c791a6f63e0276be760c07e2ddedbf4d3344420",
+      "new_line_sha256": "5367d4c6f6215c46ae82e5b0fe252544e17befcbf5cbce5d230ea80177c4a6c2",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: unused default payload argument removed"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "freestanding",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "71a96d1f3ce331cc56614d4f96a85c7be66f63a26d777d4caf3bbea12b60da88",
+      "new_line_sha256": "4a9c448670c6ce393f3ff83ce430fef825c478a7caaf7da611f908b60c0de0cc",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: payload field addressed by byte offset"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "5e719a789429db1212343ecc8da3cf054229fd32d4d875e3d69ed91d58612fa0",
+      "new_line_sha256": "4e9467b5c5d64e0791df3ef2fa2fdce972e365110b06002139b117070a87db7a",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: payload field addressed by byte offset"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "3b9da205fff3ef929fbd471014a27fb2ec00d08fa731b4564e7c8e5c384571f4",
+      "new_line_sha256": "060218c32f25f5364031c0d0481183b94c80d9920375889dec06d7cf4bc26f4a",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: unused default payload argument removed"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "5066e735c5762de89666d257305f177ea67567c02586ec75ee2e821db921802a",
+      "new_line_sha256": "e8060f5e7b7fd066206e2315f189aba80b4f741c8ee25e28ac5ebb8ee6336f30",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: payload field addressed by byte offset"
+    },
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "wasm",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "b1f3271549ff1cdb6d7a15f494f394142c1cf21af05ff7feadfd9c03901dd4dd",
+      "new_line_sha256": "35a05462669449eafba277108333cdce30443183c1f6aefcc821097c668f0c68",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "ir: payload field addressed by byte offset"
+    }
+  ],
+  "unchanged_record_classes": "ast, tokens, check, gate_check, nm, run, help: byte-identical",
+  "allowed_changed_lanes": [
+    "hir",
+    "ir"
+  ],
+  "capture_records": 655,
+  "capture_sha256": "7a88f2c9daccea6bca0e4aa8bcfa9970d1f60876a536b2d40979268627a90f82",
+  "cause": "Card 12 split (b): a tagged constructor takes only the tag and the built variant values, so HIR no longer holds default payload literals, and the code generator addresses payload fields by the LayoutEngine byte offset. No .ldx byte changed."
+}
