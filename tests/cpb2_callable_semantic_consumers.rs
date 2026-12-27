@@ -198,7 +198,13 @@ fn assert_codegen_fails_at_gate(
         "semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
-            .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
+            .map(|d| {
+                format!(
+                    "[{:?}] {}",
+                    d.code,
+                    logicodex::messages::data(d.template(), d.fields())
+                )
+            })
             .collect::<Vec<_>>()
             .join("\n")
     );
@@ -754,7 +760,7 @@ fn spawn_without_frozen_actor_metadata_fails_closed() {
     let (mut lowered, types) = lower(ACTOR);
     let actor = callable_named(&lowered, "__actor_pekerja");
     lowered.callable_signatures.remove(&actor);
-    assert_integrity_rejected("spawn_missing", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `__actor_pekerja`", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: frozen actor callable CallableId(21) is missing for spawn `pekerja`", Span::unknown())]);
+    assert_integrity_rejected("spawn_missing", &lowered, &types, &[(DiagnosticCode::CallableMetadataIntegrity, "Error: callable metadata is missing or inconsistent for declaration `__actor_pekerja`", Span::unknown()), (DiagnosticCode::CallableMetadataIntegrity, "Error: frozen actor callable CallableId(21) is missing for spawn `pekerja`", at(4, 1, 4, 17))]);
 }
 
 #[test]
@@ -1116,7 +1122,7 @@ fn spawn_with_mismatched_or_missing_actor_id_is_rejected_before_llvm() {
         &[(
             DiagnosticCode::CallableMetadataIntegrity,
             "Error: spawn `pekerja` does not match its frozen actor callable CallableId(22)",
-            Span::unknown(),
+            at(4, 1, 4, 17),
         )],
     );
 
@@ -1131,7 +1137,7 @@ fn spawn_with_mismatched_or_missing_actor_id_is_rejected_before_llvm() {
         &[(
             DiagnosticCode::CallableMetadataIntegrity,
             "Error: spawn `pekerja` does not match its frozen actor callable CallableId(0)",
-            Span::unknown(),
+            at(4, 1, 4, 17),
         )],
     );
 
@@ -1147,7 +1153,7 @@ fn spawn_with_mismatched_or_missing_actor_id_is_rejected_before_llvm() {
         &[(
             DiagnosticCode::CallableMetadataIntegrity,
             "Error: frozen actor callable CallableId(9999) is missing for spawn `pekerja`",
-            Span::unknown(),
+            at(4, 1, 4, 17),
         )],
     );
 }

@@ -249,7 +249,7 @@ impl Parser {
         loop {
             if self.matches(TokenKind::LeftBracket) {
                 let index = self.expression()?;
-                self.consume(TokenKind::RightBracket, "']' after index")?;
+                self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
                 expr = Expr::Index {
                     base: Box::new(expr),
                     index: Box::new(index),
@@ -260,13 +260,12 @@ impl Parser {
                 break;
             }
             self.advance(); // consume '.'
-            let member = self.consume_member_name("field name after '.'")?;
+            let member = self.consume_member_name("expected_field_name_after_dot")?;
             if self.check(TokenKind::LeftParen) {
                 // Method calls on an expression result are not supported yet:
                 // Expr::MethodCall carries a name, not an expression.
                 return Err(ParseError::Expected {
-                    expected: "field access (method calls on call results are not yet supported)"
-                        .to_string(),
+                    expected: "expected_field_access_only".to_string(),
                     found: self.peek().lexeme.clone(),
                     line: self.peek().line,
                     column: self.peek().column,
@@ -418,22 +417,22 @@ impl Parser {
         // Join — join ActorName
         if self.matches(TokenKind::Join) {
             let actor_name = self
-                .consume(TokenKind::Identifier, "Actor name after 'join'")?
+                .consume(TokenKind::Identifier, "expected_actor_name_after_join")?
                 .lexeme
                 .clone();
             return Ok(Expr::Join { actor_name });
         }
         // Yield — yield control to scheduler
         if self.matches(TokenKind::Yield) {
-            self.consume(TokenKind::LeftParen, "'(' after 'yield'")?;
-            self.consume(TokenKind::RightParen, "')' after 'yield'")?;
+            self.consume(TokenKind::LeftParen, "expected_lparen_after_yield")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_yield")?;
             return Ok(Expr::Yield);
         }
         // Sleep — sleep(duration_ms)
         if self.matches(TokenKind::Sleep) {
-            self.consume(TokenKind::LeftParen, "'(' after 'sleep'")?;
+            self.consume(TokenKind::LeftParen, "expected_lparen_after_sleep")?;
             let duration_ms = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after sleep duration")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_sleep")?;
             return Ok(Expr::Sleep {
                 duration_ms: Box::new(duration_ms),
             });
@@ -452,12 +451,12 @@ impl Parser {
             return self.identifier_expr();
         }
         if self.matches(TokenKind::Address) {
-            let value = self.consume_integer_literal("literal after addr")?;
+            let value = self.consume_integer_literal("expected_literal_after_addr")?;
             return Ok(Expr::AddressOfLiteral(value));
         }
         if self.matches(TokenKind::LeftParen) {
             let expr = self.expression()?;
-            self.consume(TokenKind::RightParen, ")")?;
+            self.consume(TokenKind::RightParen, "expected_rparen")?;
             return Ok(Expr::Grouped(Box::new(expr)));
         }
         // Fallback: a word-like keyword used as a namespaced base, e.g. the gate
@@ -494,9 +493,12 @@ impl Parser {
         self.advance(); // first ':'
         self.advance(); // second ':'
         self.advance(); // baru (identifier)
-        self.consume(TokenKind::LeftParen, "'(' after Channel::baru")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_channel_create")?;
         let capacity = self.expression()?;
-        self.consume(TokenKind::RightParen, "')' after channel capacity")?;
+        self.consume(
+            TokenKind::RightParen,
+            "expected_rparen_after_channel_capacity",
+        )?;
         Ok(Expr::ChannelCreate {
             capacity: Box::new(capacity),
         })
@@ -505,10 +507,10 @@ impl Parser {
     /// `lahirkan KotakName(args)`; the caller has consumed `lahirkan`.
     fn spawn_expr(&mut self) -> Result<Expr, ParseError> {
         let actor_name = self
-            .consume(TokenKind::Identifier, "Kotak name after 'lahirkan'")?
+            .consume(TokenKind::Identifier, "expected_actor_name_after_spawn")?
             .lexeme
             .clone();
-        self.consume(TokenKind::LeftParen, "'(' after Kotak name")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_actor_name")?;
         let mut args = Vec::new();
         if !self.check(TokenKind::RightParen) {
             loop {
@@ -518,7 +520,10 @@ impl Parser {
                 }
             }
         }
-        self.consume(TokenKind::RightParen, "')' after lahirkan args")?;
+        self.consume(
+            TokenKind::RightParen,
+            "expected_rparen_after_spawn_arguments",
+        )?;
         Ok(Expr::Spawn { actor_name, args })
     }
 
@@ -544,27 +549,27 @@ impl Parser {
     }
 
     fn ok_expr(&mut self) -> Result<Expr, ParseError> {
-        self.consume(TokenKind::LeftParen, "'(' after 'Ok'")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_ok")?;
         let value = self.expression()?;
-        self.consume(TokenKind::RightParen, "')' after Ok value")?;
+        self.consume(TokenKind::RightParen, "expected_rparen_after_ok_value")?;
         Ok(Expr::Ok {
             value: Box::new(value),
         })
     }
 
     fn err_expr(&mut self) -> Result<Expr, ParseError> {
-        self.consume(TokenKind::LeftParen, "'(' after 'Err'")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_err")?;
         let value = self.expression()?;
-        self.consume(TokenKind::RightParen, "')' after Err value")?;
+        self.consume(TokenKind::RightParen, "expected_rparen_after_err_value")?;
         Ok(Expr::Err {
             value: Box::new(value),
         })
     }
 
     fn some_expr(&mut self) -> Result<Expr, ParseError> {
-        self.consume(TokenKind::LeftParen, "'(' after 'Some'")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_some")?;
         let value = self.expression()?;
-        self.consume(TokenKind::RightParen, "')' after Some value")?;
+        self.consume(TokenKind::RightParen, "expected_rparen_after_some_value")?;
         Ok(Expr::Some {
             value: Box::new(value),
         })
@@ -580,7 +585,7 @@ impl Parser {
                 let element_start = self.peek().clone();
                 elements.push(self.expression()?);
                 let element_end = self.previous().clone();
-                element_spans.push(Self::span_between(&element_start, &element_end));
+                element_spans.push(self.span_between(&element_start, &element_end));
                 if !self.matches(TokenKind::Comma) {
                     break;
                 }
@@ -592,7 +597,10 @@ impl Parser {
             }
         }
 
-        self.consume(TokenKind::RightBracket, "']' after array literal")?;
+        self.consume(
+            TokenKind::RightBracket,
+            "expected_rbracket_after_array_literal",
+        )?;
         Ok(Expr::ArrayLiteral {
             elements,
             element_spans,
@@ -622,19 +630,19 @@ impl Parser {
                     let arg_start = self.peek().clone();
                     args.push(self.expression()?);
                     let arg_end = self.previous().clone();
-                    arg_spans.push(Self::span_between(&arg_start, &arg_end));
+                    arg_spans.push(self.span_between(&arg_start, &arg_end));
                     if !self.matches(TokenKind::Comma) {
                         break;
                     }
                 }
             }
             let close = self
-                .consume(TokenKind::RightParen, "')' after arguments")?
+                .consume(TokenKind::RightParen, "expected_rparen_after_arguments")?
                 .clone();
             return Ok(Expr::Call {
                 callee: Box::new(Expr::Variable(name)),
                 args,
-                span: Self::span_between(&call_start, &close),
+                span: self.span_between(&call_start, &close),
                 arg_spans,
             });
         }
@@ -642,7 +650,7 @@ impl Parser {
         if self.check(TokenKind::LeftBracket) {
             self.advance(); // consume '['
             let index = self.expression()?;
-            self.consume(TokenKind::RightBracket, "']' after index")?;
+            self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
             return Ok(Expr::Index {
                 base: Box::new(Expr::Variable(name)),
                 index: Box::new(index),
@@ -659,7 +667,7 @@ impl Parser {
         self.advance(); // first ':'
         self.advance(); // second ':'
         let variant = self
-            .consume(TokenKind::Identifier, "variant name after '::'")?
+            .consume(TokenKind::Identifier, "expected_variant_name_after_path")?
             .lexeme
             .clone();
         if self.check(TokenKind::LeftParen) {
@@ -674,13 +682,16 @@ impl Parser {
                     }
                 }
             }
-            self.consume(TokenKind::RightParen, ") after variant arguments")?;
+            self.consume(
+                TokenKind::RightParen,
+                "expected_rparen_after_variant_arguments",
+            )?;
             let end = self.previous().clone();
             return Ok(Expr::EnumConstruct {
                 enum_name: name,
                 variant,
                 args,
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
             });
         }
         Ok(Expr::EnumVariant {
@@ -700,7 +711,7 @@ impl Parser {
         let start = self.previous().clone();
         let mut segments: Vec<String> = vec![name.clone()];
         while self.matches(TokenKind::Dot) {
-            let seg = self.consume_member_name("field or method name after '.'")?;
+            let seg = self.consume_member_name("expected_member_name_after_dot")?;
             segments.push(seg);
             if !self.check(TokenKind::Dot) || self.at_range() {
                 break;
@@ -723,7 +734,7 @@ impl Parser {
                 enum_name,
                 variant,
                 args,
-                span: Self::span_between(&start, self.previous()),
+                span: self.span_between(&start, self.previous()),
             });
         }
         // No call follows -> field-access chain (preserves `obj.field`).
@@ -745,7 +756,7 @@ impl Parser {
             return self.single_segment_method_call(name, function);
         }
         // Multi-segment dotted module path, e.g. `core.math.abs_i64(...)`.
-        self.consume(TokenKind::LeftParen, "'(' after qualified call")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_qualified_call")?;
         let mut args = Vec::new();
         if !self.check(TokenKind::RightParen) {
             loop {
@@ -755,7 +766,10 @@ impl Parser {
                 }
             }
         }
-        self.consume(TokenKind::RightParen, "')' after qualified-call args")?;
+        self.consume(
+            TokenKind::RightParen,
+            "expected_rparen_after_qualified_call",
+        )?;
         let module = segments[..segments.len() - 1].join(".");
         Ok(Expr::QualifiedCall {
             module,
@@ -770,34 +784,37 @@ impl Parser {
         name: String,
         method: String,
     ) -> Result<Expr, ParseError> {
-        self.consume(TokenKind::LeftParen, "'(' after method name")?;
+        self.consume(TokenKind::LeftParen, "expected_lparen_after_method_name")?;
         if method == "send" {
             let value = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after send value")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_send_value")?;
             return Ok(Expr::Send {
                 channel_name: name,
                 value: Box::new(value),
             });
         }
         if method == "recv" {
-            self.consume(TokenKind::RightParen, "')' after recv'")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_recv")?;
             return Ok(Expr::Recv { channel_name: name });
         }
         if method == "try_send" {
             let value = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after try_send value")?;
+            self.consume(
+                TokenKind::RightParen,
+                "expected_rparen_after_try_send_value",
+            )?;
             return Ok(Expr::TrySend {
                 channel_name: name,
                 value: Box::new(value),
             });
         }
         if method == "try_recv" {
-            self.consume(TokenKind::RightParen, "')' after try_recv'")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_try_recv")?;
             return Ok(Expr::TryRecv { channel_name: name });
         }
         if method == "timeout_recv" {
             let timeout_ms = self.expression()?;
-            self.consume(TokenKind::RightParen, "')' after timeout_recv'")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_timeout_recv")?;
             return Ok(Expr::TimeoutRecv {
                 channel_name: name,
                 timeout_ms: Box::new(timeout_ms),
@@ -812,7 +829,10 @@ impl Parser {
                 }
             }
         }
-        self.consume(TokenKind::RightParen, "')' after method args")?;
+        self.consume(
+            TokenKind::RightParen,
+            "expected_rparen_after_method_arguments",
+        )?;
         Ok(Expr::QualifiedCall {
             module: name,
             function: method,

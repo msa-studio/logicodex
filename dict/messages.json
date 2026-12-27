@@ -1152,7 +1152,7 @@
     },
     "layout.struct_layout_not_cached": {
       "id": "LDX-0139",
-      "en": "Error: StructLayoutId({id}) not found in layout cache. Register struct with intern_struct() first.",
+      "en": "Error: struct #{id} has no registered memory layout",
       "params": [
         "id"
       ],
@@ -1295,6 +1295,9 @@
         "column",
         "found"
       ],
+      "label_params": [
+        "expected"
+      ],
       "class": "U"
     },
     "parser.unexpected_token": {
@@ -1397,7 +1400,7 @@
       "params": [
         "details"
       ],
-      "class": "U"
+      "class": "retired"
     },
     "cli.hir_lowering_frame": {
       "en": "HIR lowering failed:",
@@ -1862,6 +1865,417 @@
     },
     "text": {
       "en": "text"
+    },
+    "expected_program_terminator": {
+      "en": "program terminator 'end' or }"
+    },
+    "expected_end_of_file": {
+      "en": "end of file"
+    },
+    "expected_function_after_public": {
+      "en": "`function` after `public`"
+    },
+    "expected_constant_name": {
+      "en": "constant name"
+    },
+    "expected_colon_after_constant_name": {
+      "en": "':' after constant name"
+    },
+    "expected_assign_after_constant_name": {
+      "en": "= after constant name"
+    },
+    "expected_semicolon_after_const": {
+      "en": "; after const declaration"
+    },
+    "expected_struct_name": {
+      "en": "struct name"
+    },
+    "expected_block_start": {
+      "en": "block start 'begin' or {"
+    },
+    "expected_field_name": {
+      "en": "field name"
+    },
+    "expected_colon_after_field_name": {
+      "en": ": after field name"
+    },
+    "expected_semicolon_after_field": {
+      "en": "; after field declaration"
+    },
+    "expected_block_end": {
+      "en": "block end 'end' or }"
+    },
+    "expected_enum_name": {
+      "en": "enum name"
+    },
+    "expected_variant_name": {
+      "en": "variant name"
+    },
+    "expected_semicolon_after_variant": {
+      "en": "; after variant"
+    },
+    "expected_rparen_after_payload_type": {
+      "en": ") after variant payload type"
+    },
+    "expected_fn_after_extern": {
+      "en": "fn after extern"
+    },
+    "expected_function_name": {
+      "en": "function name"
+    },
+    "expected_lparen_after_function_name": {
+      "en": "( after function name"
+    },
+    "expected_parameter_name": {
+      "en": "parameter name"
+    },
+    "expected_colon_after_parameter_name": {
+      "en": ": after parameter name"
+    },
+    "expected_rparen_after_parameters": {
+      "en": ") after parameter list"
+    },
+    "expected_semicolon_after_extern": {
+      "en": "; after extern function declaration"
+    },
+    "expected_module_name_after_use": {
+      "en": "module name after use"
+    },
+    "expected_module_segment_after_dot": {
+      "en": "module path segment after '.'"
+    },
+    "expected_semicolon_after_use": {
+      "en": "; after use declaration"
+    },
+    "expected_hardware_region_name": {
+      "en": "hardware region identifier"
+    },
+    "expected_colon_after_hardware_name": {
+      "en": ": after hardware identifier"
+    },
+    "expected_assign_in_hardware": {
+      "en": "= in hardware declaration"
+    },
+    "expected_addr_before_address": {
+      "en": "addr before literal hardware address"
+    },
+    "expected_literal_hardware_address": {
+      "en": "literal hardware address"
+    },
+    "expected_semicolon_after_hardware": {
+      "en": "; after hardware declaration"
+    },
+    "expected_function_after_test": {
+      "en": "`function` after `test`"
+    },
+    "expected_test_function_name": {
+      "en": "test function name"
+    },
+    "expected_lparen_after_test_name": {
+      "en": "( after test function name"
+    },
+    "expected_rparen_test_no_parameters": {
+      "en": ") (test functions take no parameters)"
+    },
+    "expected_arrow_test_returns_i64": {
+      "en": "-> I64 (test functions return I64)"
+    },
+    "expected_i64_test_return_type": {
+      "en": "I64 (test functions return I64)"
+    },
+    "expected_parameter_mode": {
+      "en": "parameter mode"
+    },
+    "expected_rbracket_after_index": {
+      "en": "']' after index"
+    },
+    "expected_field_name_after_dot": {
+      "en": "field name after '.'"
+    },
+    "expected_field_access_only": {
+      "en": "field access (method calls on call results are not yet supported)"
+    },
+    "expected_actor_name_after_join": {
+      "en": "Actor name after 'join'"
+    },
+    "expected_lparen_after_yield": {
+      "en": "'(' after 'yield'"
+    },
+    "expected_rparen_after_yield": {
+      "en": "')' after 'yield'"
+    },
+    "expected_lparen_after_sleep": {
+      "en": "'(' after 'sleep'"
+    },
+    "expected_rparen_after_sleep": {
+      "en": "')' after sleep duration"
+    },
+    "expected_literal_after_addr": {
+      "en": "literal after addr"
+    },
+    "expected_rparen": {
+      "en": ")"
+    },
+    "expected_lparen_after_channel_create": {
+      "en": "'(' after Channel::baru"
+    },
+    "expected_rparen_after_channel_capacity": {
+      "en": "')' after channel capacity"
+    },
+    "expected_actor_name_after_spawn": {
+      "en": "Actor name after 'spawn'"
+    },
+    "expected_lparen_after_actor_name": {
+      "en": "'(' after Actor name"
+    },
+    "expected_rparen_after_spawn_arguments": {
+      "en": "')' after spawn arguments"
+    },
+    "expected_lparen_after_ok": {
+      "en": "'(' after 'Ok'"
+    },
+    "expected_rparen_after_ok_value": {
+      "en": "')' after Ok value"
+    },
+    "expected_lparen_after_err": {
+      "en": "'(' after 'Err'"
+    },
+    "expected_rparen_after_err_value": {
+      "en": "')' after Err value"
+    },
+    "expected_lparen_after_some": {
+      "en": "'(' after 'Some'"
+    },
+    "expected_rparen_after_some_value": {
+      "en": "')' after Some value"
+    },
+    "expected_rbracket_after_array_literal": {
+      "en": "']' after array literal"
+    },
+    "expected_rparen_after_arguments": {
+      "en": "')' after arguments"
+    },
+    "expected_variant_name_after_path": {
+      "en": "variant name after '::'"
+    },
+    "expected_rparen_after_variant_arguments": {
+      "en": ") after variant arguments"
+    },
+    "expected_member_name_after_dot": {
+      "en": "field or method name after '.'"
+    },
+    "expected_lparen_after_qualified_call": {
+      "en": "'(' after qualified call"
+    },
+    "expected_rparen_after_qualified_call": {
+      "en": "')' after qualified-call args"
+    },
+    "expected_lparen_after_method_name": {
+      "en": "'(' after method name"
+    },
+    "expected_rparen_after_send_value": {
+      "en": "')' after send value"
+    },
+    "expected_rparen_after_recv": {
+      "en": "')' after 'recv'"
+    },
+    "expected_rparen_after_try_send_value": {
+      "en": "')' after try_send value"
+    },
+    "expected_rparen_after_try_recv": {
+      "en": "')' after 'try_recv'"
+    },
+    "expected_rparen_after_timeout_recv": {
+      "en": "')' after 'timeout_recv'"
+    },
+    "expected_rparen_after_method_arguments": {
+      "en": "')' after method args"
+    },
+    "expected_assignment_target": {
+      "en": "name or name[index] as the target (writing through an element chain is not yet supported)"
+    },
+    "expected_actor_name_after_actor": {
+      "en": "Actor name after 'actor'"
+    },
+    "expected_rparen_after_actor_parameters": {
+      "en": ") after actor parameter list"
+    },
+    "expected_service_name": {
+      "en": "Service name after 'service'"
+    },
+    "expected_colon_after_service_field": {
+      "en": "':' after service field"
+    },
+    "expected_port_number": {
+      "en": "port number"
+    },
+    "expected_buffer_name": {
+      "en": "buffer name"
+    },
+    "expected_lbracket_after_buffer_name": {
+      "en": "'[' after buffer name"
+    },
+    "expected_assign_after_index": {
+      "en": "'=' after index expression"
+    },
+    "expected_semicolon_after_assignment": {
+      "en": "; after assignment"
+    },
+    "expected_variable_name": {
+      "en": "variable name"
+    },
+    "expected_assign_after_variable": {
+      "en": "'=' after variable name"
+    },
+    "expected_semicolon_after_break": {
+      "en": "; after break statement"
+    },
+    "expected_semicolon_after_continue": {
+      "en": "; after continue statement"
+    },
+    "expected_semicolon_after_expression": {
+      "en": "; after expression"
+    },
+    "expected_lbrace_after_match": {
+      "en": "'{' after match expression"
+    },
+    "expected_rbrace_after_match_arms": {
+      "en": "'}' after match arms"
+    },
+    "expected_binding_in_ok_pattern": {
+      "en": "binding name in Ok pattern"
+    },
+    "expected_rparen_after_ok_binding": {
+      "en": "')' after Ok binding"
+    },
+    "expected_binding_in_err_pattern": {
+      "en": "binding name in Err pattern"
+    },
+    "expected_rparen_after_err_binding": {
+      "en": "')' after Err binding"
+    },
+    "expected_enum_name_after_dot": {
+      "en": "enum name after '.'"
+    },
+    "expected_path_after_enum_name": {
+      "en": "'::' after enum name"
+    },
+    "expected_binding_in_variant_pattern": {
+      "en": "binding name in variant pattern"
+    },
+    "expected_rparen_after_variant_binding": {
+      "en": "')' after variant binding"
+    },
+    "expected_binding_in_some_pattern": {
+      "en": "binding name in Some pattern"
+    },
+    "expected_rparen_after_some_binding": {
+      "en": "')' after Some binding"
+    },
+    "expected_match_pattern": {
+      "en": "Ok(x), Err(e), Some(x), None, _, literal, or identifier pattern"
+    },
+    "expected_arrow_after_match_pattern": {
+      "en": "'=>' after match pattern"
+    },
+    "expected_assign": {
+      "en": "="
+    },
+    "expected_semicolon_after_let": {
+      "en": "; after let statement"
+    },
+    "expected_semicolon_after_print": {
+      "en": "; after print statement"
+    },
+    "expected_semicolon_after_return": {
+      "en": "; after return statement"
+    },
+    "expected_loop_variable": {
+      "en": "loop variable"
+    },
+    "expected_range_in_loop": {
+      "en": "'..' in the loop range"
+    },
+    "expected_type_parameter_name": {
+      "en": "type parameter name"
+    },
+    "expected_greater_after_type_parameters": {
+      "en": "'>' after type parameters"
+    },
+    "expected_greater_after_type_arguments": {
+      "en": "'>' after type arguments"
+    },
+    "expected_rbracket_after_text_capacity": {
+      "en": "']' after text capacity"
+    },
+    "expected_less_after_ptr": {
+      "en": "< after PTR"
+    },
+    "expected_greater_after_pointer_type": {
+      "en": "> after pointer type"
+    },
+    "expected_semicolon_after_element_type": {
+      "en": "';' after fixed array element type"
+    },
+    "expected_fixed_array_length": {
+      "en": "fixed array length"
+    },
+    "expected_constant_name_after_dot": {
+      "en": "constant name after '.'"
+    },
+    "expected_rbracket_after_array_type": {
+      "en": "']' after fixed array type"
+    },
+    "expected_less_after_buffer": {
+      "en": "'<' after 'Buffer'"
+    },
+    "expected_capacity_after_comma": {
+      "en": "capacity integer after comma"
+    },
+    "expected_greater_after_buffer_type": {
+      "en": "'>' after Buffer type"
+    },
+    "expected_less_after_result": {
+      "en": "'<' after 'Result'"
+    },
+    "expected_comma_between_result_types": {
+      "en": "',' between Ok and Err types"
+    },
+    "expected_greater_after_result_type": {
+      "en": "'>' after Result type"
+    },
+    "expected_less_after_option": {
+      "en": "'<' after 'Option'"
+    },
+    "expected_greater_after_option_type": {
+      "en": "'>' after Option type"
+    },
+    "expected_less_after_channel": {
+      "en": "'<' after 'Channel'"
+    },
+    "expected_sender_name": {
+      "en": "sender Actor name"
+    },
+    "expected_comma_after_sender": {
+      "en": "',' after sender"
+    },
+    "expected_receiver_name": {
+      "en": "receiver Actor name"
+    },
+    "expected_comma_after_receiver": {
+      "en": "',' after receiver"
+    },
+    "expected_greater_after_message_type": {
+      "en": "'>' after message type"
+    },
+    "expected_type_name_after_dot": {
+      "en": "type name after '.'"
+    },
+    "expected_type": {
+      "en": "type"
+    },
+    "end_of_line": {
+      "en": "end of line"
     }
   }
 }

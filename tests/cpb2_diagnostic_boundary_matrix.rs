@@ -377,7 +377,7 @@ fn cli_fixture(source: &str, expected_code: &str, expected_message: &str, expect
 
 #[test]
 fn duplicate_function_cli_rejects_before_codegen() {
-    cli_fixture("function duplicate_target() -> I64 begin\n    return 1;\nend\nfunction duplicate_target() -> I64 begin\n    return 2;\nend\n", "DuplicateDefinition", "Ralat: Fungsi 'duplicate_target' ditakrif lebih daripada sekali / Error: Function 'duplicate_target' is defined more than once", "span: file 0:4:1-4:41");
+    cli_fixture("function duplicate_target() -> I64 begin\n    return 1;\nend\nfunction duplicate_target() -> I64 begin\n    return 2;\nend\n", "DuplicateDefinition", "Ralat: Fungsi 'duplicate_target' ditakrif lebih daripada sekali / Error: Function 'duplicate_target' is defined more than once", "span: main.ldx:4:1-4:41");
 }
 
 #[test]
@@ -386,7 +386,7 @@ fn break_outside_loop_cli_rejects_before_codegen() {
         "function main() -> Unit begin\n    break;\nend\n",
         "UnsafeBoundaryViolation",
         "Ralat: Kawalan gelung digunakan di luar gelung / Error: Loop control used outside a loop",
-        "span: file 0:2:5-2:11",
+        "span: main.ldx:2:5-2:11",
     );
 }
 

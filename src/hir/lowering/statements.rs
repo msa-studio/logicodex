@@ -61,8 +61,10 @@ impl<'a> LoweringContext<'a> {
         span: Span,
         before: &mut Vec<Spanned<HirStmt>>,
     ) -> Spanned<StmtAst> {
-        let mut start = self.lower_expr(start, span);
-        let mut end = self.lower_expr(end, span);
+        let start_span = self.part_span(span, 0).unwrap_or(span);
+        let end_span = self.part_span(span, 1).unwrap_or(span);
+        let mut start = self.lower_expr(start, start_span);
+        let mut end = self.lower_expr(end, end_span);
         retype_lpe_operand(self.types, &mut start, &mut end);
         before.push(self.hold("$for_next", &mut start, span));
         before.push(self.hold("$for_end", &mut end, span));
@@ -90,8 +92,15 @@ impl<'a> LoweringContext<'a> {
             }),
         ];
         turn.extend(body.statements);
+        // A bound type mismatch is reported at `start..end`.
+        let bounds = Span {
+            end_line: end_span.end_line,
+            end_col: end_span.end_col,
+            ..start_span
+        };
         at(StmtAst::While {
             condition: binary(name("$for_next"), BinaryOpAst::Lt, name("$for_end")),
+            condition_span: bounds,
             body: BlockAst {
                 statements: vec![at(StmtAst::If {
                     condition: ExprAst::Literal(LiteralAst::Boolean(true)),
@@ -102,6 +111,13 @@ impl<'a> LoweringContext<'a> {
                 })],
             },
         })
+    }
+
+    fn part_span(&self, statement: Span, index: usize) -> Option<Span> {
+        self.symbols
+            .part_spans
+            .get(&statement)
+            .and_then(|parts| parts.get(index).copied())
     }
 
     /// Replaces `expr` with a new local and returns the `let` that fills it.
@@ -158,7 +174,11 @@ impl<'a> LoweringContext<'a> {
                     self.check_expr_matches_expected_enum(expected, expr, span, "binding");
                 }
 
-                let mut value = value.map(|expr| self.lower_expr(expr, initializer_span));
+                // The value of a lowered `match` is reported at that value.
+                let value_span = self
+                    .part_span(initializer_span, 0)
+                    .unwrap_or(initializer_span);
+                let mut value = value.map(|expr| self.lower_expr(expr, value_span));
                 self.symbols.array_length_use_span = Some(span);
                 let declared = ty.map(|ty| self.lower_type(ty));
                 self.symbols.array_length_use_span = None;
@@ -217,8 +237,15 @@ impl<'a> LoweringContext<'a> {
                 then_branch: self.lower_block(then_branch),
                 else_branch: else_branch.map(|b| self.lower_block(b)),
             },
-            StmtAst::While { condition, body } => HirStmt::While {
-                condition: self.lower_expr(condition, span),
+            StmtAst::While {
+                condition,
+                condition_span,
+                body,
+            } => HirStmt::While {
+                condition: {
+                    let at = self.part_span(span, 0).unwrap_or(condition_span);
+                    self.lower_expr(condition, at)
+                },
                 body: self.lower_block(body),
             },
             StmtAst::Loop { body } => HirStmt::Loop {
@@ -393,14 +420,7 @@ pub(in crate::hir) fn unsupported_form_diagnostics(
 
 /// A form the check above rejects, or the parser cannot build, reached lowering.
 pub(in crate::hir) fn unlowered_form(form: &str) -> ! {
-    let header = catalog_diagnostic(
-        DiagnosticCode::UnsupportedConstruct,
-        Span::unknown(),
-        "cli.internal_compiler_error",
-        &[],
-    );
-    let (ms, en) = (header.message_ms(), header.message_en());
-    panic!("{ms}\n{en}\ndetail (developer, English): {form} reached lowering")
+    panic!("internal compiler error\ndetail (developer, English): {form} reached lowering")
 }
 
 /// The enum names lowering will know: the same sources as the variant registry.
@@ -559,35 +579,8 @@ fn check_stmt(
 ) {
     use ast::Stmt;
     let span = match stmt {
-        Stmt::Function { span, .. }
-        | Stmt::TestFunction { span, .. }
-        | Stmt::GenericFunction { span, .. }
-        | Stmt::GenericEnumDecl { span, .. }
-        | Stmt::StructDecl { span, .. }
-        | Stmt::ExternBlock { span, .. }
-        | Stmt::Actor { span, .. }
-        | Stmt::Let { span, .. }
-        | Stmt::Assign { span, .. }
-        | Stmt::CompoundAssign { span, .. }
-        | Stmt::Return { span, .. }
-        | Stmt::Print { span, .. }
-        | Stmt::Break { span }
-        | Stmt::Continue { span }
-        | Stmt::Use { span, .. }
-        | Stmt::HardwareDecl { span, .. }
-        | Stmt::HardwareZone { span, .. }
-        | Stmt::ExprStmt { span, .. }
-        | Stmt::While { span, .. }
-        | Stmt::Loop { span, .. }
-        | Stmt::For { span, .. }
-        | Stmt::Block { span, .. }
-        | Stmt::EnumDecl { span, .. }
-        | Stmt::UnsafeBlock { span, .. }
-        | Stmt::Match { span, .. }
-        | Stmt::IndexAssign { span, .. }
-        | Stmt::Service { span, .. } => *span,
         Stmt::If { condition_span, .. } => *condition_span,
-        Stmt::Const { span, .. } => *span,
+        _ => ast_stmt_span(stmt),
     };
 
     let nested_construct = match stmt {
@@ -842,19 +835,40 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
     }
 }
 
+/// The position of a statement. An `if` has none of its own: `semantic_gate`
+/// reads a condition at its statement's position as a lowered `match` arm.
 pub(in crate::hir) fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
+    use ast::Stmt;
     match stmt {
-        ast::Stmt::Function { span, .. }
-        | ast::Stmt::TestFunction { span, .. }
-        | ast::Stmt::Let { span, .. }
-        | ast::Stmt::Assign { span, .. }
-        | ast::Stmt::CompoundAssign { span, .. }
-        | ast::Stmt::Return { span, .. }
-        | ast::Stmt::Print { span, .. }
-        | ast::Stmt::Break { span }
-        | ast::Stmt::Continue { span }
-        | ast::Stmt::For { span, .. } => *span,
-        _ => Span::unknown(),
+        Stmt::If { .. } => Span::unknown(),
+        Stmt::Function { span, .. }
+        | Stmt::TestFunction { span, .. }
+        | Stmt::GenericFunction { span, .. }
+        | Stmt::GenericEnumDecl { span, .. }
+        | Stmt::StructDecl { span, .. }
+        | Stmt::ExternBlock { span, .. }
+        | Stmt::Actor { span, .. }
+        | Stmt::Let { span, .. }
+        | Stmt::Const { span, .. }
+        | Stmt::Assign { span, .. }
+        | Stmt::CompoundAssign { span, .. }
+        | Stmt::Return { span, .. }
+        | Stmt::Print { span, .. }
+        | Stmt::Break { span }
+        | Stmt::Continue { span }
+        | Stmt::Use { span, .. }
+        | Stmt::HardwareDecl { span, .. }
+        | Stmt::HardwareZone { span, .. }
+        | Stmt::ExprStmt { span, .. }
+        | Stmt::While { span, .. }
+        | Stmt::Loop { span, .. }
+        | Stmt::For { span, .. }
+        | Stmt::Block { span, .. }
+        | Stmt::EnumDecl { span, .. }
+        | Stmt::UnsafeBlock { span, .. }
+        | Stmt::Match { span, .. }
+        | Stmt::IndexAssign { span, .. }
+        | Stmt::Service { span, .. } => *span,
     }
 }
 
@@ -935,6 +949,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
             condition, body, ..
         } => StmtAst::While {
             condition: lower_expr_ast(condition),
+            condition_span: Span::unknown(),
             body: BlockAst {
                 statements: body.into_iter().map(lower_spanned_stmt).collect(),
             },
@@ -976,7 +991,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::ExternBlock { .. }
         | Stmt::Actor { .. }
         | Stmt::Service { .. } => unlowered_form("item in statement position"),
-        Stmt::Match { value, arms, .. } => lower_match_to_if(value, arms),
+        Stmt::Match { value, arms, span } => lower_match_to_if(value, arms, span),
         Stmt::For {
             variable,
             iterable: ast::Expr::Range { start, end },

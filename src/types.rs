@@ -590,6 +590,8 @@ impl TypeRegistry {
             return "?".to_string();
         };
         match kind {
+            // `STR` is how source writes the variant named `String`.
+            TypeKind::Primitive(PrimitiveType::String) => "STR".to_string(),
             TypeKind::Primitive(primitive) => format!("{primitive:?}"),
             TypeKind::Pointer { pointee, .. } => format!("PTR<{}>", self.display_name(*pointee)),
             // Generic instances (`Option`, `Result` included) are stored as `N<A,B>`.

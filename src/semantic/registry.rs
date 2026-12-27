@@ -142,6 +142,7 @@ impl<'a> TypeInspector<'a> {
     /// Returns a human-readable name like "I64", "Pointer<I32>", etc.
     pub fn type_name(&self, id: TypeId) -> String {
         match self.registry.resolve(id) {
+            TypeKind::Primitive(crate::types::PrimitiveType::String) => "STR".to_string(),
             TypeKind::Primitive(p) => format!("{:?}", p),
             TypeKind::Pointer {
                 pointee,
@@ -188,34 +189,28 @@ impl<'a> TypeInspector<'a> {
                     .try_c_abi_info(id)
                     .map_err(|error| error.to_string())
             }
-            TypeKind::Struct(_) => Err(crate::messages::render_pair(
+            TypeKind::Struct(_) => Err(crate::messages::data(
                 "registry.ffi_struct_needs_layout",
                 &[],
             )),
-            TypeKind::Enum(_) => Err(crate::messages::render_pair(
+            TypeKind::Enum(_) => Err(crate::messages::data(
                 "registry.ffi_enum_needs_representation",
                 &[],
             )),
-            TypeKind::Result { .. } => Err(crate::messages::render_pair(
+            TypeKind::Result { .. } => Err(crate::messages::data(
                 "registry.ffi_result_needs_abi_contract",
                 &[],
             )),
-            TypeKind::Option { .. } => Err(crate::messages::render_pair(
+            TypeKind::Option { .. } => Err(crate::messages::data(
                 "registry.ffi_option_needs_abi_contract",
                 &[],
             )),
-            TypeKind::OwnedText { .. } => Err(crate::messages::render_pair(
+            TypeKind::OwnedText { .. } => Err(crate::messages::data(
                 "registry.ffi_owned_text_rejected",
                 &[],
             )),
-            TypeKind::Never => Err(crate::messages::render_pair(
-                "registry.ffi_never_rejected",
-                &[],
-            )),
-            TypeKind::Unknown => Err(crate::messages::render_pair(
-                "registry.ffi_unknown_rejected",
-                &[],
-            )),
+            TypeKind::Never => Err(crate::messages::data("registry.ffi_never_rejected", &[])),
+            TypeKind::Unknown => Err(crate::messages::data("registry.ffi_unknown_rejected", &[])),
         }
     }
 

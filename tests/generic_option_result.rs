@@ -175,7 +175,7 @@ fn df9_unknown_names_keep_main_diagnostics_in_root_and_imported_module() {
             logicodex::span::DiagnosticCode::UnknownName,
             "hir.name_not_found",
             "novar",
-            ((0, 0, 0, 0), (1, 8, 1, 33)),
+            ((1, 1, 4, 4), (2, 1, 5, 4)),
         ),
         (
             "let o = Some(novar);\n",
@@ -316,10 +316,16 @@ fn assert_diagnostic(
 
 #[test]
 fn df9_rejected_calls_keep_base_hir_diagnostic_as_scrutinee_and_payload() {
-    let none = (0, 0, 0, 0);
+    // A deferred `match` is reported at the whole statement.
+    let at_match = (3, 5, 6, 8);
     let geo = "import geo;";
     let cases = [
-        (geo, defer_match("geo.zz(1)"), not_found("geo", "zz"), none),
+        (
+            geo,
+            defer_match("geo.zz(1)"),
+            not_found("geo", "zz"),
+            at_match,
+        ),
         (
             geo,
             "    let o = Some(geo.zz(1));\n".into(),
@@ -336,13 +342,13 @@ fn df9_rejected_calls_keep_base_hir_diagnostic_as_scrutinee_and_payload() {
             geo,
             defer_match("Some(geo.zz(1))"),
             not_found("geo", "zz"),
-            none,
+            at_match,
         ),
         (
             geo,
             defer_match("geo.hidden(1)"),
             private("geo", "hidden"),
-            none,
+            at_match,
         ),
         (
             geo,
@@ -354,13 +360,13 @@ fn df9_rejected_calls_keep_base_hir_diagnostic_as_scrutinee_and_payload() {
             "",
             defer_match("nomod.zz(1)"),
             not_found("nomod", "zz"),
-            none,
+            at_match,
         ),
         (
             "",
             format!("{DEFER_CHANNEL}{}", defer_match("ch.recv_timeout(5)")),
             not_found("ch", "recv_timeout"),
-            none,
+            (4, 5, 7, 8),
         ),
         (
             "",
@@ -378,13 +384,13 @@ fn df9_rejected_calls_keep_base_hir_diagnostic_as_scrutinee_and_payload() {
             "",
             format!("{DEFER_CHANNEL}{}", defer_match("ch.timeout_recv(5)")),
             timeout_recv(),
-            none,
+            (0, 0, 0, 0),
         ),
         (
             "",
             format!("{DEFER_CHANNEL}    let o = Some(ch.timeout_recv(5));\n"),
             timeout_recv(),
-            none,
+            (0, 0, 0, 0),
         ),
     ];
     for (imports, body, expected, span) in &cases {
@@ -476,22 +482,22 @@ fn df9_deferred_match_still_checks_arm_bodies() {
 #[test]
 fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
     let cases = [
-        (defer_match("ch.try_recv()"), "try_recv", "0:0:0-0:0"),
+        (defer_match("ch.try_recv()"), "try_recv", "4:11-4:24"),
         (
             "    let o = Some(ch.try_recv());\n".into(),
             "try_recv",
-            "0:4:13-4:32",
+            "4:13-4:32",
         ),
         (
             "    let o = Ok(ch.try_recv());\n".into(),
             "try_recv",
-            "0:4:13-4:30",
+            "4:13-4:30",
         ),
-        (defer_match("ch.try_send(1)"), "try_send", "0:0:0-0:0"),
+        (defer_match("ch.try_send(1)"), "try_send", "4:11-4:25"),
         (
             "    let o = Some(ch.try_send(1));\n".into(),
             "try_send",
-            "0:4:13-4:33",
+            "4:13-4:33",
         ),
     ];
     for (tail, op, span) in &cases {
@@ -506,9 +512,14 @@ fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
             let output = logicodex(&["check"], &path);
             let _ = fs::remove_dir_all(&dir);
             assert!(!output.status.success());
+            let file = if form == "imported" {
+                "lib.ldx"
+            } else {
+                "main.ldx"
+            };
             assert_eq!(
                 render(&output).trim_end(),
-                format!("code: UnsupportedConstruct\nspan: file {span}\nRalat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat / Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"),
+                format!("code: UnsupportedConstruct\nspan: {file}:{span}\nRalat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat / Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"),
                 "{form}: {tail}"
             );
         }

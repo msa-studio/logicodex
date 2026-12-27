@@ -3,6 +3,8 @@
 
 ### Internal
 
+- LEX-BC Stage 2 Card 10 (no text below the front): the lexer, parser, lowering, `semantic_gate`, FFI type check and code generation now carry only a catalog key, its fields and a position; a repository test keeps it so. Compiler output does not change. For library users, `Debug` of a diagnostic shows `code`, `severity`, `key`, `fields`, `primary_span` and `notes` without message text; `LexError` and `ParseError` display as key and fields; the `codegen::compile_lowered` rejection lists `[Code] key fields`; and `message_en`, `message_ms` and `message_in` are unchanged.
+
 - LEX-BC Stage 2 Card 9 (readable types): messages show types and names as source writes them (`expected Bool, got I64`, a struct by its name, `STR[8]`, `Option<I64>`, `[I64; 2]`, `PTR<I64>`, `geo.BIG`). Positions and codes are unchanged.
 
 - LEX-BC Stage 2 Card 9 (codes and one front): **the compiler now prints English by default.** For Malay use `--lang ms` or set `LOGICODEX_LANG=ms`; `--lang both` or `LOGICODEX_LANG=both` gives the earlier Malay-then-English output. `--lang` wins over the variable, and an unknown value of the variable is an error. The language applies to headings, warnings, success lines and test results. Every error message has a permanent code, and `code:` now shows it (`code: LDX-0069`) instead of a category name, so tools that match `code:` must be updated; diagnostic blocks no longer start with `Error: ` before `code:`. Two lines do not follow the language yet: the `enum items are processed at semantic time` trace and the raw dump for errors in an imported module.

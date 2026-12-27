@@ -99,17 +99,9 @@ fn lang_option_selects_diagnostic_language() {
     assert!(en.contains("Error: Name 'missing' was not found"));
     assert!(!en.contains("tidak ditemui"));
     assert!(
-        en.contains("span: file 0:2:5-2:20"),
+        en.contains("span: main.ldx:2:5-2:20"),
         "span recovery is language independent: {en}"
     );
-}
-
-#[test]
-fn debug_keeps_the_rendered_message_shape() {
-    let debug = format!("{:?}", name_not_found());
-    assert!(debug.starts_with("Diagnostic { code: UnknownName, severity: Error, message_ms: "));
-    assert!(debug.contains("message_en: \"Error: Name 'total' was not found\""));
-    assert!(debug.ends_with("notes: [] }"));
 }
 
 /// F-DIAG-001 residual (A26b1): `main.rs` recovers no span from rendered prose.

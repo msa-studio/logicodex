@@ -3,6 +3,8 @@
 // an LDX code.
 const CATEGORIES: &[(&str, &str)] = &[
     ("LDX-0001", "DuplicateDefinition"),
+    ("LDX-0002", "PrivateItemAccess"),
+    ("LDX-0003", "DuplicateDefinition"),
     ("LDX-0005", "TextCapacityInvalid"),
     ("LDX-0006", "GenericInstanceLimit"),
     ("LDX-0007", "UnknownType"),

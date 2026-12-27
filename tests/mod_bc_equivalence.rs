@@ -223,7 +223,7 @@ fn capture_row(ctx: &Ctx, row: &Row, idx: usize, proof: &'static str) -> Result<
             let gate = gate_check(&file, &row.target, &row.grants);
             let (class, phase) = class_of(&gate);
             let diags = match &gate {
-                Gate::Hir(d) | Gate::Semantic(d) => d
+                Gate::Lexical(d) | Gate::Parse(d) | Gate::Hir(d) | Gate::Semantic(d) => d
                     .iter()
                     .enumerate()
                     .map(|(i, d)| gate_diag_rec(d, i as u32, rel, class))
@@ -275,19 +275,18 @@ fn capture_row(ctx: &Ctx, row: &Row, idx: usize, proof: &'static str) -> Result<
             let ok = row.expected_class == "success";
             want_status(&out, ok)?;
             let err_text = ctx.norm.n1(&out.stderr, rel)?;
-            let class = if ok { "success" } else { "semantic_rejection" };
+            // Row phase, not an empty diagnostics list, marks a lexer or parser rejection.
+            let class = match row.phase.as_str() {
+                _ if ok => "success",
+                "lexical" | "parse" => "text_rejection",
+                _ => "semantic_rejection",
+            };
             let mut diags = if ok {
                 Vec::new()
             } else {
                 parse_cli_diags(&err_text, rel, class)?
             };
-            let (result_class, phase) = if ok {
-                ("success", "success")
-            } else if diags.is_empty() {
-                ("text_rejection", row.phase.as_str())
-            } else {
-                ("semantic_rejection", row.phase.as_str())
-            };
+            let phase = if ok { "success" } else { row.phase.as_str() };
             let spans = oracle_list(row, "spans");
             let got: Vec<String> = diags
                 .iter()
@@ -314,7 +313,7 @@ fn capture_row(ctx: &Ctx, row: &Row, idx: usize, proof: &'static str) -> Result<
                 }
             }
             rec.exit_code = Some(out.code);
-            rec.result_class = result_class.into();
+            rec.result_class = class.into();
             rec.phase = phase.into();
             rec.status = if ok { "OK" } else { "REJECTED" }.into();
             rec.stdout = Some(n(&out.stdout)?);

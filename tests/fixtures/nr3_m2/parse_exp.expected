@@ -1,1 +1,3 @@
-Error: dijangka variable name pada 2:9, ditemui `=` / expected variable name at 2:9, found `=`
+code: LDX-0156
+span: main.ldx:2:9-2:10
+Error: dijangka nama pemboleh ubah pada 2:9, ditemui `=` / expected variable name at 2:9, found `=`

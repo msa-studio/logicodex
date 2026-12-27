@@ -1,34 +1,95 @@
-//! LexError: lexer failure type, messages rendered through crate::messages. Add new lexer failures as variants with message keys; no message text inline.
+//! LexError: lexer failure type, carries catalog key and fields only. Add new lexer failures as variants with message keys; no message text inline.
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum LexError {
-    #[error("{}", crate::messages::render_pair("lexer.dictionary_read", &[("path", .path.clone()), ("source", .source.to_string())]))]
+    #[error("{}", crate::messages::data("lexer.dictionary_read", &[("path", .path.clone()), ("source", .source.to_string())]))]
     DictionaryRead {
         path: String,
         source: std::io::Error,
     },
-    #[error("{}", crate::messages::render_pair("lexer.dictionary_parse", &[("path", .path.clone()), ("source", .source.to_string())]))]
+    #[error("{}", crate::messages::data("lexer.dictionary_parse", &[("path", .path.clone()), ("source", .source.to_string())]))]
     DictionaryParse {
         path: String,
         source: serde_json::Error,
     },
-    #[error("{}", crate::messages::render_pair("lexer.unknown_identity", &[("identity", .0.clone())]))]
+    #[error("{}", crate::messages::data("lexer.unknown_identity", &[("identity", .0.clone())]))]
     UnknownIdentity(String),
-    #[error("{}", crate::messages::render_pair("lexer.identifier_alias_collision", &[("alias", .alias.clone())]))]
+    #[error("{}", crate::messages::data("lexer.identifier_alias_collision", &[("alias", .alias.clone())]))]
     IdentifierAliasCollision { alias: String },
-    #[error("{}", crate::messages::render_pair("lexer.unexpected_character", &[("ch", .ch.to_string()), ("line", .line.to_string()), ("column", .column.to_string())]))]
+    #[error("{}", crate::messages::data("lexer.unexpected_character", &[("ch", .ch.to_string()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     UnexpectedCharacter {
         ch: char,
         line: usize,
         column: usize,
     },
-    #[error("{}", crate::messages::render_pair("lexer.integer_overflow", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
+    #[error("{}", crate::messages::data("lexer.integer_overflow", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     IntegerOverflow {
         literal: String,
         line: usize,
         column: usize,
     },
-    #[error("{}", crate::messages::render_pair("lexer.unterminated_string", &[("line", .line.to_string()), ("column", .column.to_string())]))]
+    #[error("{}", crate::messages::data("lexer.unterminated_string", &[("line", .line.to_string()), ("column", .column.to_string())]))]
     UnterminatedString { line: usize, column: usize },
+}
+
+impl LexError {
+    /// Catalog key and named fields.
+    pub fn parts(&self) -> (&'static str, crate::messages::Fields) {
+        let at = |line: &usize, column: &usize| {
+            vec![("line", line.to_string()), ("column", column.to_string())]
+        };
+        let with = |name, value: String, line, column| {
+            let mut fields = at(line, column);
+            fields.push((name, value));
+            fields
+        };
+        match self {
+            Self::DictionaryRead { path, source } => (
+                "lexer.dictionary_read",
+                vec![("path", path.clone()), ("source", source.to_string())],
+            ),
+            Self::DictionaryParse { path, source } => (
+                "lexer.dictionary_parse",
+                vec![("path", path.clone()), ("source", source.to_string())],
+            ),
+            Self::UnknownIdentity(identity) => (
+                "lexer.unknown_identity",
+                vec![("identity", identity.clone())],
+            ),
+            Self::IdentifierAliasCollision { alias } => (
+                "lexer.identifier_alias_collision",
+                vec![("alias", alias.clone())],
+            ),
+            Self::UnexpectedCharacter { ch, line, column } => (
+                "lexer.unexpected_character",
+                with("ch", ch.to_string(), line, column),
+            ),
+            Self::IntegerOverflow {
+                literal,
+                line,
+                column,
+            } => (
+                "lexer.integer_overflow",
+                with("literal", literal.clone(), line, column),
+            ),
+            Self::UnterminatedString { line, column } => {
+                ("lexer.unterminated_string", at(line, column))
+            }
+        }
+    }
+
+    /// Line, column and width in the source; `None` for a dictionary error.
+    pub fn position(&self) -> Option<(usize, usize, usize)> {
+        match self {
+            Self::UnexpectedCharacter { line, column, .. }
+            | Self::UnterminatedString { line, column } => Some((*line, *column, 1)),
+            Self::IntegerOverflow {
+                literal,
+                line,
+                column,
+            } => Some((*line, *column, literal.chars().count())),
+            _ => None,
+        }
+    }
 }

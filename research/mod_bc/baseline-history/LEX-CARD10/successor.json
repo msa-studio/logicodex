@@ -1,0 +1,2447 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD10",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md (OD-LEX-BC-STAGE2-01 Card 10) and OD-LEX-BC-STAGE2-02 section 5; owner clarification approved by Mohamad Supardi Abdul on 2026-12-27",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "9bd2af8fae81981543fc621023d86f950784b97d",
+  "hotfix_candidate_commit": "06611d58e2d6652d24f16f7e6872c88658bbe4ee",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "corpus.json",
+    "env.json",
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {
+    "research/mod_bc/corpus-spec.json": "570e6d56837cd0b1683166fd20192be9aafd5b7e74bf844e82b4359d5e9cb938",
+    "tests/mod_bc_equivalence.rs": "c1ceebba8241665ec8b0188276e432d2aa4950cae54cba15b79dbda905362181",
+    "tests/support/mod_bc_capture.inc": "7cab55cd299def0f3d6c84e865b8df1c4ca449a91dd1f99d9e40069195729328"
+  },
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "the capture test run twice (byte-identical; each run captures twice); record not used, so no performance run",
+  "changed_corpus_entries": [
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.expected",
+      "category": "support",
+      "old_bytes": 166,
+      "new_bytes": 167,
+      "old_sha256": "8b2781341382d5a9ae58d628dc40dd68cb5aa5d1d7af807db2340358a89a047e",
+      "new_sha256": "e6f278609b2c83ea3926985cb697804ae6fdf79512ab5f39e426cb092fe604f2"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.expected",
+      "category": "support",
+      "old_bytes": 478,
+      "new_bytes": 477,
+      "old_sha256": "815dcfefcffa720736940d5f3f3696d9789fdcb54d2f4429d6d4124b82610c28",
+      "new_sha256": "e966edde61455e1021b78ce8502defa074f557e948402aa2e4bb73a43bc65c65"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/enum_call.expected",
+      "category": "support",
+      "old_bytes": 252,
+      "new_bytes": 254,
+      "old_sha256": "492c8d96cac8665c55f05d2b9e3800baab29319e9704231dcbe0903f361043d8",
+      "new_sha256": "bd487709bf507cb4448e78782bc1800311e2aff3a9deb08b92257366ed105d4e"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/enum_mm.expected",
+      "category": "support",
+      "old_bytes": 266,
+      "new_bytes": 268,
+      "old_sha256": "38b42c56c6beb013585abc5667cd5e42a53efd3b4c9daad06787e5071cb69c5a",
+      "new_sha256": "1dbe97ae00838b188a38fad085b547e20243752fb88a160556361e981a781f55"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/ffi_arity.expected",
+      "category": "support",
+      "old_bytes": 341,
+      "new_bytes": 345,
+      "old_sha256": "ca007fd5a0e61988c6879c89f968e22a31d0cc03e304e03ef3d0009840cf6aa8",
+      "new_sha256": "6f0c5740f01a3d49eafd4c34d3f04aff0f2ffdb58404d7a360398fdb07fd7f70"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/ffi_type.expected",
+      "category": "support",
+      "old_bytes": 361,
+      "new_bytes": 365,
+      "old_sha256": "0863a5de05266a5f57c0e9566bb7ae2d7a9bc00c32704f73b542d44c62423c18",
+      "new_sha256": "91345461692a4f80be73c680992907bf373126b120d242e573445628681a0985"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/ffi_unsafe.expected",
+      "category": "support",
+      "old_bytes": 160,
+      "new_bytes": 162,
+      "old_sha256": "3fcb9d380716f07180b3611a60148c01cd4cd0d2f45b25add0765c2c1a9aa07e",
+      "new_sha256": "3a9a72e13f7495c03d046b36509508bd6e4005439f0e8b334d910be67e5c5689"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/func_nf.expected",
+      "category": "support",
+      "old_bytes": 160,
+      "new_bytes": 162,
+      "old_sha256": "fb64f602c1cac87fe928ad5588325e13078acee68aafb349c768e8a94aebf9d6",
+      "new_sha256": "99be07df3654baaea5a5905f4a6e447c9d311a9c68aee889262b98f8d7f94aa7"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/lex_char.expected",
+      "category": "support",
+      "old_bytes": 78,
+      "new_bytes": 118,
+      "old_sha256": "fe8d8e0947b61fa530639945fc6672b20e106987b47c61f60600c2b2fd26d627",
+      "new_sha256": "c888511cc5f546132068127143e282bf31e5e2259dc827cd2c9f8f6e7de09dbe"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/lex_int.expected",
+      "category": "support",
+      "old_bytes": 146,
+      "new_bytes": 186,
+      "old_sha256": "dafd806711cc6c9668d49a8452714c0308d0e755aa559d56af2ad4c0b398d7d9",
+      "new_sha256": "e521cb701ca9d0ff6d4917e4589ffaafefe3ad14b1001c316333e16eadf472d0"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/lex_str.expected",
+      "category": "support",
+      "old_bytes": 84,
+      "new_bytes": 124,
+      "old_sha256": "4d1eb95e76939741daf245b96f5853037049fa915990d6dfdc75df4c8a5bf5a2",
+      "new_sha256": "d515302ff6409121d00c62dfd02ef1af77679c13dcf3c20dc05b529ee7ddac44"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/name_nf.expected",
+      "category": "support",
+      "old_bytes": 154,
+      "new_bytes": 156,
+      "old_sha256": "aa6a702034f9ccd7dbdd48464d3bfdf4dd640779bd1c76eaadf4335cb078a283",
+      "new_sha256": "f2d06c2393228ad79258339c95b369a84f4f8b6d7eb0470b8a03bed96fcab60b"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/parse_exp.expected",
+      "category": "support",
+      "old_bytes": 95,
+      "new_bytes": 139,
+      "old_sha256": "42d5781f61f3e2e6428e70427590db3d0c79ef108d4bf7eafdd4f31f3f93ad55",
+      "new_sha256": "cae664191ca10e9fef45735a37da48cec06676ea7927439c0206b6080c83c1c3"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/parse_unexp.expected",
+      "category": "support",
+      "old_bytes": 73,
+      "new_bytes": 113,
+      "old_sha256": "ff96e123d581fdce3f55d8c657184fa28a6b217f33070cfc1bf4151704a43665",
+      "new_sha256": "e8146ea75d56e7fe25a5a7873e5152cb4b3c4f1eda87cb270829562b1c370b51"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/render_pins.json",
+      "category": "support",
+      "old_bytes": 10385,
+      "new_bytes": 10339,
+      "old_sha256": "f02e81670f36f41161ebceeef057781f9fab2dee334ff5e83a788e9578e3f4cf",
+      "new_sha256": "6f426732f2afe83eec70516c2eec2f3e85134ea39c4de528edfa6c55dc7abce7"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/reserved.expected",
+      "category": "support",
+      "old_bytes": 282,
+      "new_bytes": 284,
+      "old_sha256": "ecdbeb2507e10f81faa1d44dabe7567acc0d4bb851ed2d01ed4a18b7df16c681",
+      "new_sha256": "1b249ef343e91a02849384b155d12e2da29d0351e675cb320f94ee779e54411c"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/type_nf.expected",
+      "category": "support",
+      "old_bytes": 156,
+      "new_bytes": 158,
+      "old_sha256": "cd1681e3226bb832ddf2bac6d848d922eddcb15260f19bc60aef33702ffcd5c1",
+      "new_sha256": "14e786c537c264fbf9ebd969663b08a99fc223513ebcb80279e6e84d129cdb29"
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/variant_nf.expected",
+      "category": "support",
+      "old_bytes": 217,
+      "new_bytes": 219,
+      "old_sha256": "8a283fd02f9e3fbe967d52735f6835aa5a70542e5acc2bee83690b978ede9b83",
+      "new_sha256": "9f06af5e318213a0888ca07ea57193757d774db9171e2a8a35faa65b851eba50"
+    }
+  ],
+  "changed_invocation_rows": [
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "ast",
+      "language": "-",
+      "target": "-",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "check",
+      "language": "both",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "check",
+      "language": "en",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "check",
+      "language": "ms",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "gate_check",
+      "language": "-",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "hir",
+      "language": "-",
+      "target": "-",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "lane": "tokens",
+      "language": "both",
+      "target": "-",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "2:5-2:20"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "ast",
+      "language": "-",
+      "target": "-",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "check",
+      "language": "both",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "check",
+      "language": "en",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "check",
+      "language": "ms",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "gate_check",
+      "language": "-",
+      "target": "native",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "hir",
+      "language": "-",
+      "target": "-",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    },
+    {
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "lane": "tokens",
+      "language": "both",
+      "target": "-",
+      "old_spans": [
+        "0:0-0:0"
+      ],
+      "new_spans": [
+        "3:5-3:17"
+      ]
+    }
+  ],
+  "changed_record_count": 135,
+  "changed_record_lanes": {
+    "hir": 27,
+    "check": 90,
+    "gate_check": 18
+  },
+  "changed_record_groups": {
+    "hir: positions only": 27,
+    "check: lexer/parser diagnostic now has a code and position": 48,
+    "gate_check: lexer/parser diagnostic now has a code and position": 16,
+    "check: rendered stderr only (file name in place of the path or file number)": 36,
+    "check: diagnostic position (and Card 10 Malay wording where the message names an actor)": 6,
+    "gate_check: diagnostic position (and Card 10 Malay wording where the message names an actor)": 2
+  },
+  "changed_records": [
+    {
+      "lane": "hir",
+      "path": "examples/02b_while_loop.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/02c_loop_break_continue.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/04c_enum.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/05_comprehensive.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/02-grammar/conformance.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/02-grammar/conformance.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/02-grammar/conformance.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "examples/poc/02-grammar/conformance.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "lexical_rejection",
+      "new_result_class": "lexical_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/capability.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/capability.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/capability.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/capability.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/file.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/file.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/file.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/file.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/math.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/option.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/scheduler.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/scheduler.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/scheduler.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/scheduler.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "lexical_rejection",
+      "new_result_class": "lexical_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/shard_manifest.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/shard_manifest.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/shard_manifest.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/shard_manifest.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "lexical_rejection",
+      "new_result_class": "lexical_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/sync.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/sync.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/sync.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/sync.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/runtime/io_syscalls.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "hir",
+      "path": "lib/std/path.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: diagnostic position (and Card 10 Malay wording where the message names an actor)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_arity.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_arity.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_arity.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/nr3_m2/ffi_arity.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/nr3_m2/ffi_type.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_unsafe.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_unsafe.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/ffi_unsafe.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/nr3_m2/ffi_unsafe.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_char.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_char.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_char.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/lex_char.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "lexical_rejection",
+      "new_result_class": "lexical_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_int.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_int.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_int.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/lex_int.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "lexical_rejection",
+      "new_result_class": "lexical_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_str.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_str.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/lex_str.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/lex_str.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "lexical_rejection",
+      "new_result_class": "lexical_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/name_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/name_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/name_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/parse_exp.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/parse_exp.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/parse_exp.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/parse_exp.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/parse_unexp.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/parse_unexp.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/parse_unexp.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/parse_unexp.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "gate_check: lexer/parser diagnostic now has a code and position"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/reserved.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/reserved.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/reserved.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/type_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/type_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/type_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "semantic_rejection",
+      "new_result_class": "semantic_rejection",
+      "changed_fields": [
+        "stderr"
+      ],
+      "group": "check: rendered stderr only (file name in place of the path or file number)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p01_option_result_numeric_f64.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p04_actor_channel_option.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p05_file_read_at_errors.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p07_std_path_text.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p09_test_function_option_result.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p11_wasm_result_generics.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p12_actor_channel_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/v2/control_flow.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/v2/struct_enum.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/v2/text_builtins.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: positions only"
+    }
+  ],
+  "unchanged_record_classes": "ast, ir, nm, run, tokens, help: byte-identical",
+  "allowed_changed_lanes": [
+    "check",
+    "gate_check",
+    "hir"
+  ],
+  "capture_records": 659,
+  "capture_sha256": "4620a99301c33718e8320e1503d1dc54087e33c5eee472c4c1cadd534151eb5b",
+  "cause": "Card 10 gives lexer, parser and loader errors a code and position, names files from the root file's folder and gives lowering errors real positions. No .ldx byte changed. gate_check still does not compare positions for the hir_lowering phase: type_nf.ldx is 2:12-2:15 from the CLI and 0:0-0:0 from public lowering, because the CLI recovers that position in the binary (src/driver.rs recover_hir_lowering_spans). The Card 10 final fix (hotfix_candidate_commit) gives more HIR nodes real positions: against 10da4f9 exactly 11 hir records change, positions only."
+}

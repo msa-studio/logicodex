@@ -63,7 +63,7 @@ fn duplicate_function_cli_reports_second_declaration_span() {
         &rendered,
         "DuplicateDefinition",
         "Ralat: Fungsi 'duplicate_target' ditakrif lebih daripada sekali / Error: Function 'duplicate_target' is defined more than once",
-        "span: file 0:4:1-4:41",
+        "span: main.ldx:4:1-4:41",
     );
 }
 
@@ -74,7 +74,7 @@ fn break_cli_reports_break_statement_span() {
         &rendered,
         "UnsafeBoundaryViolation",
         "Ralat: Kawalan gelung digunakan di luar gelung / Error: Loop control used outside a loop",
-        "span: file 0:2:5-2:11",
+        "span: main.ldx:2:5-2:11",
     );
 }
 
@@ -85,7 +85,7 @@ fn continue_cli_reports_continue_statement_span() {
         &rendered,
         "UnsafeBoundaryViolation",
         "Ralat: Kawalan gelung digunakan di luar gelung / Error: Loop control used outside a loop",
-        "span: file 0:2:5-2:14",
+        "span: main.ldx:2:5-2:14",
     );
 }
 
@@ -149,7 +149,7 @@ fn let_mismatch_reports_let_statement_span() {
         &rendered,
         "TypeMismatch",
         LET_MISMATCH,
-        "span: file 0:2:5-2:23",
+        "span: main.ldx:2:5-2:23",
     );
     let rendered = check_fixture(
         "function f() -> I64 begin\n    let a: I64 = 1;\n    let x: I64 = true;\n    return a;\nend\n",
@@ -158,7 +158,7 @@ fn let_mismatch_reports_let_statement_span() {
         &rendered,
         "TypeMismatch",
         LET_MISMATCH,
-        "span: file 0:3:5-3:23",
+        "span: main.ldx:3:5-3:23",
     );
 }
 
@@ -171,7 +171,7 @@ fn assign_mismatch_reports_assign_statement_span() {
         &rendered,
         "TypeMismatch",
         ASSIGN_MISMATCH,
-        "span: file 0:3:5-3:14",
+        "span: main.ldx:3:5-3:14",
     );
 }
 
@@ -182,7 +182,7 @@ fn return_mismatch_reports_return_statement_span() {
         &rendered,
         "TypeMismatch",
         RETURN_MISMATCH,
-        "span: file 0:2:5-2:17",
+        "span: main.ldx:2:5-2:17",
     );
 }
 
@@ -193,7 +193,7 @@ fn missing_return_reports_function_declaration_span() {
         &rendered,
         "TypeMismatch",
         "Ralat: Fungsi yang memulangkan I64 mesti mempunyai laluan return yang dijamin / Error: Function returning I64 must have a guaranteed return path",
-        "span: file 0:1:1-1:28",
+        "span: main.ldx:1:1-1:28",
     );
 }
 
@@ -206,7 +206,7 @@ fn known_statement_span_is_not_overridden_by_recovery() {
         &rendered,
         "TypeMismatch",
         RETURN_MISMATCH,
-        "span: file 0:5:5-5:17",
+        "span: main.ldx:5:5-5:17",
     );
 }
 

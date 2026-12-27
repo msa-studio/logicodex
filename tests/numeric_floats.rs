@@ -275,7 +275,7 @@ fn overflow_diagnostic_is_bilingual_source_backed() {
         "{text}"
     );
     assert!(
-        text.contains("span: file 0:2:18-"),
+        text.contains("span: main.ldx:2:18-"),
         "initializer source span: {text}"
     );
     assert!(

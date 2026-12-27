@@ -32,13 +32,14 @@ fn label_constants() -> Vec<(String, String)> {
 #[test]
 fn every_label_constant_is_a_catalog_label_with_en_and_ms() {
     let constants = label_constants();
-    assert_eq!(constants.len(), 11, "{constants:?}");
+    assert_eq!(constants.len(), 12, "{constants:?}");
     let catalog = messages::catalog();
     let ids: Vec<&str> = catalog.label_ids().collect();
     for (name, id) in &constants {
         assert!(ids.contains(&id.as_str()), "{name}: `{id}` not in catalog");
     }
-    for id in &ids {
+    // Parser phrase labels are named by the parser's own literals.
+    for id in ids.iter().filter(|id| !id.starts_with("expected_")) {
         assert!(
             constants.iter().any(|(_, value)| value == id),
             "catalog label `{id}` has no `label::` constant"
@@ -49,6 +50,37 @@ fn every_label_constant_is_a_catalog_label_with_en_and_ms() {
                 "label `{id}` missing {language}"
             );
         }
+    }
+}
+
+#[test]
+fn parser_expected_ids_and_labels_match_exactly() {
+    let used: std::collections::BTreeSet<String> = fs::read_dir(root().join("src/parser"))
+        .expect("read src/parser")
+        .flat_map(|entry| {
+            let text = fs::read_to_string(entry.expect("dir entry").path()).expect("read");
+            text.split('"')
+                .filter(|part| {
+                    part.starts_with("expected_")
+                        && part
+                            .bytes()
+                            .all(|b| b.is_ascii_lowercase() || b == b'_' || b.is_ascii_digit())
+                })
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let labels: std::collections::BTreeSet<String> = messages::catalog()
+        .label_ids()
+        .filter(|id| id.starts_with("expected_"))
+        .map(str::to_string)
+        .collect();
+    assert_eq!(used, labels);
+    for id in &labels {
+        assert!(
+            messages::catalog().label(id, "ms").is_some(),
+            "label `{id}` missing ms"
+        );
     }
 }
 

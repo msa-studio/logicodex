@@ -36,7 +36,9 @@ impl<'a> LoweringContext<'a> {
         program: ast::Program,
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
-        self.lower_root(program, selection, &mut Monomorphizer::new())
+        let mut mono = Monomorphizer::new();
+        mono.part_spans = self.symbols.part_spans.clone();
+        self.lower_root(program, selection, &mut mono)
     }
 
     pub(in crate::hir) fn lower_root(
@@ -108,9 +110,12 @@ impl<'a> LoweringContext<'a> {
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
-                Stmt::EnumDecl { name, variants, .. } => {
-                    functions.push(enum_item(name, variants, Span::unknown()))
-                }
+                Stmt::EnumDecl {
+                    name,
+                    variants,
+                    span,
+                    ..
+                } => functions.push(enum_item(name, variants, span)),
                 Stmt::ExternBlock {
                     abi,
                     functions: decls,
@@ -151,8 +156,14 @@ impl<'a> LoweringContext<'a> {
                 // the actor (ownership, capability, lifetime) remain
                 // Logicodex-owned and are layered on top of this lowering.
                 Stmt::Actor {
-                    name, params, body, ..
+                    name,
+                    params,
+                    body,
+                    span,
                 } => {
+                    self.symbols
+                        .actor_spans
+                        .insert(format!("__actor_{name}"), span);
                     functions.push(Spanned {
                         node: ItemAst::Function(FunctionAst {
                             name: format!("__actor_{name}"),
@@ -339,6 +350,7 @@ impl<'a> LoweringContext<'a> {
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         // A lone module has no graph, so no other file's enum names are known.
         let mut mono = Monomorphizer::new();
+        mono.part_spans = self.symbols.part_spans.clone();
         self.lower_imported(module_name, program, Default::default(), &mut mono)
     }
 
@@ -422,10 +434,10 @@ impl<'a> LoweringContext<'a> {
                 // PR-23 TF-1: tests of imported modules are not executable.
                 Stmt::TestFunction { .. } => {}
                 // Everything else is not part of Stage 0's cross-module surface.
-                _ => {
+                other => {
                     errors.push(catalog_diagnostic(
                         DiagnosticCode::ParserUnsupportedFeature,
-                        Span::unknown(),
+                        ast_stmt_span(&other),
                         "hir.module_unsupported_construct",
                         &[("module_name", module_name.to_string())],
                     ));
@@ -968,7 +980,11 @@ impl<'a> LoweringContext<'a> {
                     ) {
                         self.diagnostics.push(catalog_diagnostic(
                             DiagnosticCode::UnknownType,
-                            Span::unknown(),
+                            // A generated name is not in the source to be found.
+                            self.symbols
+                                .array_length_use_span
+                                .filter(|_| crate::module_loader::is_reserved_symbol(&name))
+                                .unwrap_or_else(Span::unknown),
                             "hir.type_not_found",
                             &[("name", name.to_string())],
                         ));
@@ -1050,7 +1066,7 @@ impl<'a> LoweringContext<'a> {
                     None => {
                         let already_reported = self.diagnostics.iter().any(|diagnostic| {
                             diagnostic.code == DiagnosticCode::UnknownName
-                                && diagnostic.message_en().contains(&format!("'{name}'"))
+                                && diagnostic.field("name") == Some(name.as_str())
                         });
                         let unknown_key = format!("{}::{name}", self.current_module);
                         if !already_reported
@@ -1076,7 +1092,13 @@ impl<'a> LoweringContext<'a> {
                     len: length,
                 })
             }
-            TypeAst::OwnedText { capacity } => self.types.intern(TypeKind::OwnedText { capacity }),
+            TypeAst::OwnedText { capacity } => {
+                let id = self.types.intern(TypeKind::OwnedText { capacity });
+                if let Some(span) = self.symbols.array_length_use_span {
+                    self.symbols.text_type_spans.entry(id).or_insert(span);
+                }
+                id
+            }
             TypeAst::Result { ok, err } => {
                 let ok = self.lower_type(*ok);
                 let err = self.lower_type(*err);

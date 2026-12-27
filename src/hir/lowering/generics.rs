@@ -17,6 +17,7 @@ pub(in crate::hir) struct GenericFnDef {
 pub(in crate::hir) struct GenericEnumDef {
     pub(in crate::hir) type_params: Vec<String>,
     pub(in crate::hir) variants: Vec<ast::GenericVariant>,
+    pub(in crate::hir) span: Span,
 }
 
 #[derive(Clone)]
@@ -30,6 +31,8 @@ pub(in crate::hir) struct EnumInstance {
 type Bindings = HashMap<String, ast::Type>;
 
 pub(in crate::hir) struct Monomorphizer {
+    /// `SymbolTable::part_spans`: where the value of a `match` stands.
+    pub(in crate::hir) part_spans: HashMap<Span, Vec<Span>>,
     /// Declared types of the root constants, for generic argument inference.
     pub(in crate::hir) consts: HashMap<String, ast::Type>,
     pub(in crate::hir) fns: HashMap<String, GenericFnDef>,
@@ -62,7 +65,7 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) imported: bool,
     pub(in crate::hir) limit_reported: bool,
     pub(in crate::hir) diagnostics: Vec<Diagnostic>,
-    pub(in crate::hir) unknown_bindings: HashMap<String, (DiagnosticCode, &'static str, String)>,
+    pub(in crate::hir) unknown_bindings: HashMap<String, (UnknownExpr, Span)>,
     /// Names whose initializer is deliberately deferred to the downstream
     /// lowering/semantic diagnostic. Do not replace that diagnostic with a
     /// generic inference error when the name is matched later.
@@ -227,7 +230,7 @@ impl Monomorphizer {
                 .iter()
                 .any(|v| v.payload.iter().any(has_bad_capacity));
             if in_payload {
-                bad.push((Span::unknown(), name.clone()));
+                bad.push((def.span, name.clone()));
             }
         }
         bad.sort_by(|a, b| a.1.cmp(&b.1));
@@ -858,6 +861,8 @@ impl Monomorphizer {
                 .signatures
                 .contains_key(&format!("{module}.{function}")),
             Expr::TrySend { .. } | Expr::TryRecv { .. } | Expr::TimeoutRecv { .. } => true,
+            // A copy of a binding that is rejected is rejected with it.
+            Expr::Variable(name) => self.rejected_bindings.contains(name),
             Expr::Some { value } | Expr::Ok { value } | Expr::Err { value } => {
                 self.rejected_downstream(value)
             }
@@ -937,10 +942,12 @@ impl Monomorphizer {
                 .unknown_bindings
                 .get(name)
                 .cloned()
-                .or_else(|| self.unknown_expr(value)),
-            _ => self.unknown_expr(value),
+                .or_else(|| Some((self.unknown_expr(value)?, self.span))),
+            _ => self.unknown_expr(value).map(|unknown| (unknown, self.span)),
         };
-        if let Some(unknown) = unknown {
+        if let Some((unknown, span)) = unknown {
+            // An unknown value is reported where it was bound to the name.
+            self.span = span;
             self.error(unknown.0, unknown.1, &[("name", unknown.2)]);
             true
         } else {
@@ -959,7 +966,8 @@ impl Monomorphizer {
                 self.rejected_bindings.insert(name.to_string());
             }
             if let Some(unknown) = self.unknown_expr(value) {
-                self.unknown_bindings.insert(name.to_string(), unknown);
+                self.unknown_bindings
+                    .insert(name.to_string(), (unknown, self.span));
             }
         }
     }

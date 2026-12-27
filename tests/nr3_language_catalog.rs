@@ -360,12 +360,13 @@ fn class_i_renders_bilingual_header_then_english_detail() {
 #[test]
 fn retired_keys_render_bilingual_are_recorded_and_never_listed_as_gaps() {
     // A26b2-1 Q26B2-7: the nine former class-R codegen keys (PR-26b-2) and
-    // `parser.unrecognized_pipeline` (MOD-LV2) are retired, not removed.
+    // `parser.unrecognized_pipeline` (MOD-LV2) and `cli.hir_lowering_failed`
+    // (LEX-BC card 10) are retired, not removed.
     let registry = json("docs/governance/stage-b-diagnostic-identities.json");
     let retired = registry["retired_catalog_keys"]
         .as_array()
         .expect("retired_catalog_keys");
-    assert_eq!(retired.len(), 10);
+    assert_eq!(retired.len(), 11);
     let gaps = json("docs/governance/stage-b-known-lowering-gaps.json");
     assert!(gaps["gaps"].as_array().unwrap().is_empty());
     let catalog = embedded();
@@ -373,6 +374,8 @@ fn retired_keys_render_bilingual_are_recorded_and_never_listed_as_gaps() {
         let id = record["key"].as_str().unwrap();
         if id.starts_with("codegen.") {
             assert_eq!(record["retired_by"], "PR-26b-2", "{id}");
+        } else if id == "cli.hir_lowering_failed" {
+            assert_eq!(record["retired_by"], "LEX-BC-10", "{id}");
         } else {
             assert_eq!(id, "parser.unrecognized_pipeline");
             assert_eq!(record["retired_by"], "MOD-LV2", "{id}");

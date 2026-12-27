@@ -2,7 +2,6 @@
 //! This is the one front that makes user-facing text (OD-LEX-BC-STAGE2-02).
 use crate::lexer::LexError;
 use crate::messages::{self, CatalogError, LANG_EN, LANG_MS};
-use crate::parser::{ParseError, MAX_NESTING_DEPTH};
 use crate::span;
 
 /// Language of everything the compiler prints. `both` is Malay then English.
@@ -36,6 +35,9 @@ impl DiagnosticLanguage {
 
     /// Everything printed for a failed command.
     pub fn failure(self, error: &anyhow::Error) -> String {
+        if let Some(source) = error.downcast_ref::<super::SourceDiagnostic>() {
+            return self.source_diagnostic(&source.0, &source.1);
+        }
         if !super::is_catalog_failure(error) {
             return match self {
                 Self::Both => messages::render_internal_error(error),
@@ -58,14 +60,10 @@ impl DiagnosticLanguage {
             text = text.replacen(&catalog.to_string(), &self.catalog_error(catalog), 1);
         }
         for cause in error.chain() {
-            let localized = if let Some(lex) = cause.downcast_ref::<LexError>() {
-                self.lex_error(lex)
-            } else if let Some(parse) = cause.downcast_ref::<ParseError>() {
-                self.parse_error(parse)
-            } else {
-                continue;
-            };
-            text = text.replacen(&cause.to_string(), &localized, 1);
+            if let Some(lex) = cause.downcast_ref::<LexError>() {
+                let (key, fields) = lex.parts();
+                text = text.replacen(&cause.to_string(), &self.text(key, &fields), 1);
+            }
         }
         if self == Self::Ms {
             text = text.replacen(
@@ -85,96 +83,23 @@ impl DiagnosticLanguage {
         }
     }
 
-    pub(super) fn lex_error(self, error: &LexError) -> String {
-        let at = |line: &usize, column: &usize| {
-            [("line", line.to_string()), ("column", column.to_string())]
-        };
-        match error {
-            LexError::DictionaryRead { path, source } => self.text(
-                "lexer.dictionary_read",
-                &[("path", path.clone()), ("source", source.to_string())],
-            ),
-            LexError::DictionaryParse { path, source } => self.text(
-                "lexer.dictionary_parse",
-                &[("path", path.clone()), ("source", source.to_string())],
-            ),
-            LexError::UnknownIdentity(identity) => {
-                self.text("lexer.unknown_identity", &[("identity", identity.clone())])
-            }
-            LexError::IdentifierAliasCollision { alias } => self.text(
-                "lexer.identifier_alias_collision",
-                &[("alias", alias.clone())],
-            ),
-            LexError::UnexpectedCharacter { ch, line, column } => {
-                let [line, column] = at(line, column);
-                self.text(
-                    "lexer.unexpected_character",
-                    &[("ch", ch.to_string()), line, column],
-                )
-            }
-            LexError::IntegerOverflow {
-                literal,
-                line,
-                column,
-            } => {
-                let [line, column] = at(line, column);
-                self.text(
-                    "lexer.integer_overflow",
-                    &[("literal", literal.clone()), line, column],
-                )
-            }
-            LexError::UnterminatedString { line, column } => {
-                self.text("lexer.unterminated_string", &at(line, column))
-            }
-        }
+    /// A lexer, parser or loader diagnostic. Their templates carry no heading,
+    /// and a dictionary error has no position.
+    fn source_diagnostic(self, diagnostic: &span::Diagnostic, files: &[String]) -> String {
+        let mut text = format!("code: {}\n", code_of(diagnostic));
+        text.push_str(&span_line(diagnostic.primary_span, files));
+        text.push_str(&format!(
+            "{}: {}",
+            self.label("cli.label_error"),
+            self.message(diagnostic)
+        ));
+        text
     }
 
-    pub(super) fn parse_error(self, error: &ParseError) -> String {
-        let number = |name, value: &usize| (name, value.to_string());
-        match error {
-            ParseError::Expected {
-                expected,
-                found,
-                line,
-                column,
-            } => self.text(
-                "parser.expected_token",
-                &[
-                    ("expected", expected.clone()),
-                    ("found", found.clone()),
-                    number("line", line),
-                    number("column", column),
-                ],
-            ),
-            ParseError::Unexpected {
-                found,
-                line,
-                column,
-            } => self.text(
-                "parser.unexpected_token",
-                &[
-                    ("found", found.clone()),
-                    number("line", line),
-                    number("column", column),
-                ],
-            ),
-            ParseError::NestingTooDeep => self.text(
-                "parser.nesting_too_deep",
-                &[("limit", MAX_NESTING_DEPTH.to_string())],
-            ),
-            ParseError::InvalidInteger {
-                literal,
-                line,
-                column,
-            } => self.text(
-                "parser.invalid_integer",
-                &[
-                    ("literal", literal.clone()),
-                    number("line", line),
-                    number("column", column),
-                ],
-            ),
-        }
+    fn message(self, diagnostic: &span::Diagnostic) -> String {
+        let in_language =
+            |language| message_in_language(diagnostic.template(), diagnostic.fields(), language);
+        self.join(in_language(LANG_MS), in_language(LANG_EN))
     }
 
     /// Render one catalog message pair in the selected language.
@@ -187,35 +112,102 @@ impl DiagnosticLanguage {
     }
 }
 
+impl span::Diagnostic {
+    pub fn message_en(&self) -> String {
+        self.message_in(LANG_EN)
+    }
+
+    pub fn message_ms(&self) -> String {
+        self.message_in(LANG_MS)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        messages::render_language(self.template(), language, self.fields())
+    }
+}
+
+impl span::DiagnosticNote {
+    pub fn message_en(&self) -> String {
+        self.message_in(LANG_EN)
+    }
+
+    pub fn message_ms(&self) -> String {
+        self.message_in(LANG_MS)
+    }
+
+    /// Message in any catalog language, rendered from the stored key and fields.
+    pub fn message_in(&self, language: &str) -> String {
+        messages::render_language(self.template(), language, self.fields())
+    }
+}
+
 pub(super) fn format_diagnostics(
     diagnostics: &[span::Diagnostic],
+    files: &[String],
     language: DiagnosticLanguage,
 ) -> String {
     diagnostics
         .iter()
-        .map(|diagnostic| format_diagnostic(diagnostic, language))
+        .map(|diagnostic| format_diagnostic(diagnostic, files, language))
         .collect::<Vec<_>>()
         .join("\n")
 }
 
-fn format_span(span: span::Span) -> String {
+/// A field holding a raw line break is shown by name.
+fn message_in_language(key: &str, fields: &[(&'static str, String)], language: &str) -> String {
+    let fields: Vec<(&str, String)> = fields
+        .iter()
+        .map(|(name, value)| {
+            let value = match value.as_str() {
+                "\n" => messages::catalog()
+                    .label(messages::label::END_OF_LINE, language)
+                    .map_or_else(|| value.clone(), str::to_string),
+                _ => value.clone(),
+            };
+            (*name, value)
+        })
+        .collect();
+    messages::render_language(key, language, &fields)
+}
+
+fn code_of(diagnostic: &span::Diagnostic) -> String {
+    messages::catalog()
+        .code(diagnostic.template())
+        .map_or_else(|| format!("{:?}", diagnostic.code), str::to_string)
+}
+
+/// `files[id]` is the root-relative name of the file with that id.
+fn format_span(span: span::Span, files: &[String]) -> String {
+    let name = files.get(span.file_id.0 as usize).or_else(|| files.first());
     format!(
-        "file {}:{}:{}-{}:{}",
-        span.file_id.0, span.start_line, span.start_col, span.end_line, span.end_col
+        "{}:{}:{}-{}:{}",
+        name.map_or("", String::as_str),
+        span.start_line,
+        span.start_col,
+        span.end_line,
+        span.end_col
     )
+}
+
+/// The `span:` line; a diagnostic without a position has none.
+fn span_line(span: span::Span, files: &[String]) -> String {
+    if span.start_line == 0 {
+        return String::new();
+    }
+    format!("span: {}\n", format_span(span, files))
 }
 
 pub(super) fn format_diagnostic(
     diagnostic: &span::Diagnostic,
+    files: &[String],
     language: DiagnosticLanguage,
 ) -> String {
-    let code = messages::catalog()
-        .code(diagnostic.template())
-        .map_or_else(|| format!("{:?}", diagnostic.code), str::to_string);
     let mut rendered = format!(
-        "code: {code}\nspan: {}\n{}",
-        format_span(diagnostic.primary_span),
-        language.join(diagnostic.message_ms(), diagnostic.message_en())
+        "code: {}\n{}{}",
+        code_of(diagnostic),
+        span_line(diagnostic.primary_span, files),
+        language.message(diagnostic)
     );
 
     let note_label = language.label("cli.label_note");
@@ -225,7 +217,7 @@ pub(super) fn format_diagnostic(
             Some(span) => {
                 rendered.push_str(&format!(
                     "\n{note_label}: {message} [{}]",
-                    format_span(span)
+                    format_span(span, files)
                 ));
             }
             None => {

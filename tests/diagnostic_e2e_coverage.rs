@@ -89,7 +89,7 @@ fn assert_exact_code(output: &str, expected: &str) {
     );
 }
 fn assert_nonzero_span(output: &str, expected_line: u64) {
-    let marker = "span: file ";
+    let marker = "span: ";
     let start = output.find(marker).expect("missing span recovery");
     let tokens: Vec<&str> = output[start + marker.len()..]
         .split_whitespace()

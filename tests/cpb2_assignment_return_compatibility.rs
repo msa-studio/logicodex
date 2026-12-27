@@ -265,7 +265,13 @@ fn assert_codegen_fails_at_gate(
         "semantic gate rejected lowered codegen input:\n{}",
         diagnostics
             .iter()
-            .map(|d| format!("[{:?}] {}", d.code, d.message_en()))
+            .map(|d| {
+                format!(
+                    "[{:?}] {}",
+                    d.code,
+                    logicodex::messages::data(d.template(), d.fields())
+                )
+            })
             .collect::<Vec<_>>()
             .join("\n")
     );
@@ -366,7 +372,7 @@ fn assignment_mismatch_preserves_exact_record() {
         "fn main() -> I64 begin\n    let x: I64 = 1;\n    x = true;\n    return 0;\nend\n",
         &[mismatch(
             "TypeMismatch",
-            "file 0:3:5-3:14",
+            "main.ldx:3:5-3:14",
             "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool",
             "Error: Assignment type mismatch: expected I64, got Bool",
         )],
@@ -385,12 +391,12 @@ fn assignment_match_is_accepted() {
 
 #[test]
 fn binding_call_result_mismatch_preserves_exact_record() {
-    check("fn flag() -> Bool begin\n    return true;\nend\nfn main() -> I64 begin\n    let x: I64 = flag();\n    return 0;\nend\n", &[mismatch("TypeMismatch", "file 0:5:5-5:25", "Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool", "Error: Binding type mismatch: expected I64, got Bool")], true);
+    check("fn flag() -> Bool begin\n    return true;\nend\nfn main() -> I64 begin\n    let x: I64 = flag();\n    return 0;\nend\n", &[mismatch("TypeMismatch", "main.ldx:5:5-5:25", "Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool", "Error: Binding type mismatch: expected I64, got Bool")], true);
 }
 
 #[test]
 fn return_mismatch_preserves_exact_record() {
-    check("fn bad() -> I64 begin\n    return true;\nend\nfn main() -> I64 begin\n    return 0;\nend\n", &[mismatch("TypeMismatch", "file 0:2:5-2:17", "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool", "Error: Return type mismatch: expected I64, got Bool")], true);
+    check("fn bad() -> I64 begin\n    return true;\nend\nfn main() -> I64 begin\n    return 0;\nend\n", &[mismatch("TypeMismatch", "main.ldx:2:5-2:17", "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool", "Error: Return type mismatch: expected I64, got Bool")], true);
 }
 
 #[test]
@@ -404,7 +410,7 @@ fn unit_return_value_preserves_exact_record() {
         "fn bad() -> Unit begin\n    return 1;\nend\nfn main() -> I64 begin\n    return 0;\nend\n",
         &[mismatch(
             "TypeMismatch",
-            "file 0:2:5-2:14",
+            "main.ldx:2:5-2:14",
             "Ralat: Fungsi Unit tidak boleh memulangkan nilai jenis I64",
             "Error: Unit function cannot return a value of type I64",
         )],
@@ -414,7 +420,7 @@ fn unit_return_value_preserves_exact_record() {
 
 #[test]
 fn call_result_used_as_value_preserves_exact_record() {
-    check("fn noop() -> Unit begin\nend\nfn main() -> I64 begin\n    return noop();\nend\n", &[mismatch("TypeMismatch", "file 0:4:5-4:19", "Ralat: Panggilan `noop` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam return", "Error: Call `noop` returns Unit and cannot be used as a value in return"), mismatch("TypeMismatch", "file 0:4:5-4:19", "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Unit", "Error: Return type mismatch: expected I64, got Unit")], true);
+    check("fn noop() -> Unit begin\nend\nfn main() -> I64 begin\n    return noop();\nend\n", &[mismatch("TypeMismatch", "main.ldx:4:5-4:19", "Ralat: Panggilan `noop` memulangkan Unit dan tidak boleh digunakan sebagai nilai dalam return", "Error: Call `noop` returns Unit and cannot be used as a value in return"), mismatch("TypeMismatch", "main.ldx:4:5-4:19", "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Unit", "Error: Return type mismatch: expected I64, got Unit")], true);
 }
 
 #[test]
@@ -423,7 +429,7 @@ fn rejected_fixture_emits_no_backend_artifacts() {
         "fn main() -> I64 begin\n    let x: I64 = 1;\n    x = true;\n    return 0;\nend\n",
         &[mismatch(
             "TypeMismatch",
-            "file 0:3:5-3:14",
+            "main.ldx:3:5-3:14",
             "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool",
             "Error: Assignment type mismatch: expected I64, got Bool",
         )],

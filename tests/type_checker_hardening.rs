@@ -1134,7 +1134,7 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
+    assert!(output.contains("span: "), "{output}");
     assert!(
         output.contains("return") || output.contains("pulangan") || output.contains("Return"),
         "{output}"
@@ -1153,7 +1153,7 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
+    assert!(output.contains("span: "), "{output}");
     assert!(
         output.contains("TypeMismatch") || output.contains("jenis") || output.contains("type"),
         "{output}"
@@ -1174,7 +1174,7 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
+    assert!(output.contains("span: "), "{output}");
     assert!(
         output.contains("condition") || output.contains("syarat") || output.contains("bool"),
         "{output}"
@@ -1193,7 +1193,7 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
+    assert!(output.contains("span: "), "{output}");
     assert!(
         output.contains("index") || output.contains("indeks") || output.contains("array"),
         "{output}"
@@ -1212,8 +1212,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1229,8 +1229,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1248,8 +1248,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1264,8 +1264,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1281,8 +1281,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1300,8 +1300,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1315,8 +1315,8 @@ end
     );
 
     assert!(output.contains("code: TypeMismatch"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }
 
 #[test]
@@ -1330,6 +1330,6 @@ end
     );
 
     assert!(output.contains("code: DivisionByZero"), "{output}");
-    assert!(output.contains("span: file"), "{output}");
-    assert!(!output.contains("span: file 0:0:0-0:0"), "{output}");
+    assert!(output.contains("span: "), "{output}");
+    assert!(!output.contains(":0:0-0:0"), "{output}");
 }

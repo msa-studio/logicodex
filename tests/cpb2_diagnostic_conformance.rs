@@ -91,37 +91,37 @@ const MISSING_RETURN_SRC: &str = "function foo() -> I64 begin\n    let x = 1;\ne
 #[rustfmt::skip]
 fn cases() -> Vec<Case> {
     let c = |name, src, code, ms, en, line, span| Case { name, src, code, ms, en, line, span };
-    let mr = |name, src| c(name, src, "TypeMismatch", MISSING_RETURN_MS, MISSING_RETURN_EN, 1, "span: file 0:1:1-1:28");
+    let mr = |name, src| c(name, src, "TypeMismatch", MISSING_RETURN_MS, MISSING_RETURN_EN, 1, "span: main.ldx:1:1-1:28");
     vec![
         c("conf_type_mismatch_let_bilingual_span_no_artifact",
           "function f() -> I64 begin\n    let x: I64 = true;\n    return 1;\nend\n", "TypeMismatch",
           "Ralat: Jenis ikatan tidak sepadan: dijangka I64, diterima Bool",
-          "Error: Binding type mismatch: expected I64, got Bool", 2, "span: file 0:2:5-2:23"),
+          "Error: Binding type mismatch: expected I64, got Bool", 2, "span: main.ldx:2:5-2:23"),
         c("conf_type_mismatch_assign_bilingual_span_no_artifact",
           "function f() -> I64 begin\n    let x: I64 = 1;\n    x = true;\n    return 1;\nend\n", "TypeMismatch",
           "Ralat: Jenis tugasan tidak sepadan: dijangka I64, diterima Bool",
-          "Error: Assignment type mismatch: expected I64, got Bool", 3, "span: file 0:3:5-3:14"),
+          "Error: Assignment type mismatch: expected I64, got Bool", 3, "span: main.ldx:3:5-3:14"),
         c("conf_type_mismatch_return_bilingual_span_no_artifact",
           "function f() -> I64 begin\n    return true;\nend\n", "TypeMismatch",
           "Ralat: Jenis pulangan tidak sepadan: dijangka I64, diterima Bool",
-          "Error: Return type mismatch: expected I64, got Bool", 2, "span: file 0:2:5-2:17"),
+          "Error: Return type mismatch: expected I64, got Bool", 2, "span: main.ldx:2:5-2:17"),
         c("conf_unknown_name_bilingual_span_no_artifact",
           "function main() -> I64 begin\n    return undefined_var;\nend\n", "UnknownName",
           "Ralat: Nama 'undefined_var' tidak ditemui", "Error: Name 'undefined_var' was not found",
-          2, "span: file 0:2:5-2:26"),
+          2, "span: main.ldx:2:5-2:26"),
         c("conf_unknown_function_bilingual_span_no_artifact",
           "function main() -> I64 begin\n    return undefined_func(1);\nend\n", "UnknownFunction",
           "Ralat: Fungsi 'undefined_func' tidak ditemui", "Error: Function 'undefined_func' was not found",
-          2, "span: file 0:2:12-2:29"),
+          2, "span: main.ldx:2:12-2:29"),
         c("conf_call_arity_bilingual_span_no_artifact",
           "function add(a: I64, b: I64) -> I64 begin\n    return a + b;\nend\n\nfunction main() -> I64 begin\n    return add(1);\nend\n",
           "TypeMismatch", "Ralat: Bilangan argumen fungsi `add` tidak sepadan: dijangka 2, diterima 1",
-          "Error: Function `add` argument count mismatch: expected 2, got 1", 6, "span: file 0:6:12-6:18"),
+          "Error: Function `add` argument count mismatch: expected 2, got 1", 6, "span: main.ldx:6:12-6:18"),
         mr("conf_missing_return_bilingual_span_no_artifact", MISSING_RETURN_SRC),
         c("conf_duplicate_definition_bilingual_span_no_artifact",
           "function duplicate_target() -> I64 begin\n    return 1;\nend\nfunction duplicate_target() -> I64 begin\n    return 2;\nend\n",
           "DuplicateDefinition", "Ralat: Fungsi 'duplicate_target' ditakrif lebih daripada sekali",
-          "Error: Function 'duplicate_target' is defined more than once", 4, "span: file 0:4:1-4:41"),
+          "Error: Function 'duplicate_target' is defined more than once", 4, "span: main.ldx:4:1-4:41"),
         mr("conf_missing_return_partial_if_else_rejected_no_artifact",
            "function foo() -> I64 begin\n    if true begin\n        return 1;\n    end else begin\n        let x = 1;\n    end\nend\n"),
         mr("conf_missing_return_returning_while_rejected_no_artifact",
@@ -147,16 +147,16 @@ fn assert_record(text: &str, c: &Case) {
     assert!(text.contains(&pair), "{}: bilingual text\n{text}", c.name);
     let span_line = text
         .lines()
-        .find(|l| l.starts_with("span: file "))
+        .find(|l| l.starts_with("span: main.ldx:"))
         .unwrap_or_else(|| panic!("{}: no span line\n{text}", c.name));
     let nums: Vec<usize> = span_line
-        .trim_start_matches("span: file ")
+        .trim_start_matches("span: main.ldx:")
         .split(|ch: char| !ch.is_ascii_digit())
         .filter(|s| !s.is_empty())
         .map(|s| s.parse().unwrap())
         .collect();
-    assert_eq!(nums.len(), 5, "{}: span shape {span_line}", c.name);
-    let (l1, c1, l2, c2) = (nums[1], nums[2], nums[3], nums[4]);
+    assert_eq!(nums.len(), 4, "{}: span shape {span_line}", c.name);
+    let (l1, c1, l2, c2) = (nums[0], nums[1], nums[2], nums[3]);
     assert!(
         l1 == c.line && l2 == c.line,
         "{}: span line {span_line}",

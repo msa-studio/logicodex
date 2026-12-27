@@ -1,9 +1,8 @@
 //! LEX-BC Stage 2 Card 9 (OD-LEX-BC-STAGE2-02 sections 2 and 4): permanent
 //! diagnostic codes and one English-default front.
 //!
-//! Two lines are exempt by owner decision and named here: the code generator's
-//! enum trace (removed by Card 12) and the imported-module lowering dump
-//! (Card 10).
+//! One line is exempt by owner decision and named here: the code generator's
+//! enum trace (removed by Card 12).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -367,12 +366,19 @@ fn lexer_parser_and_cli_errors_follow_the_language() {
     for (project, args) in cases {
         let en = project.stderr(args);
         let ms = project.stderr(&[args, &["--lang", "ms"]].concat());
-        assert!(en.starts_with("Error: "), "{args:?}: {en}");
+        // A source or loader error starts at `code:`; its message follows.
+        let message = |text: &str| {
+            text.lines()
+                .find(|line| !line.starts_with("code: ") && !line.starts_with("span: "))
+                .unwrap_or_default()
+                .to_string()
+        };
+        assert!(message(&en).starts_with("Error: "), "{args:?}: {en}");
         assert!(
             !en.contains(" / ") && !en.contains("Ralat"),
             "{args:?}: {en}"
         );
-        assert!(ms.starts_with("Ralat: "), "{args:?}: {ms}");
+        assert!(message(&ms).starts_with("Ralat: "), "{args:?}: {ms}");
         for english in [
             "Error",
             "failed",
@@ -437,7 +443,7 @@ fn success_and_test_runner_lines_follow_the_language() {
 }
 
 #[test]
-fn imported_module_dump_is_printed_once_under_a_selected_heading() {
+fn imported_module_error_is_printed_once_under_a_selected_heading() {
     let project = Project::new(
         "dump",
         &[
@@ -451,17 +457,28 @@ fn imported_module_dump_is_printed_once_under_a_selected_heading() {
             ),
         ],
     );
-    for (lang, heading) in [
-        ("en", "Error: HIR lowering failed: [Diagnostic {"),
-        ("ms", "Ralat: penurunan HIR gagal: [Diagnostic {"),
+    for (lang, heading, message) in [
+        (
+            "en",
+            "Error: HIR lowering failed:",
+            "Error: Name 'nope' was not found",
+        ),
+        (
+            "ms",
+            "Ralat: penurunan HIR gagal:",
+            "Ralat: Nama 'nope' tidak ditemui",
+        ),
         (
             "both",
-            "Error: penurunan HIR gagal: / HIR lowering failed: [Diagnostic {",
+            "Error: penurunan HIR gagal: / HIR lowering failed:",
+            "Ralat: Nama 'nope' tidak ditemui / Error: Name 'nope' was not found",
         ),
     ] {
-        let text = project.stderr(&["check", "main.ldx", "--lang", lang]);
-        assert!(text.starts_with(heading), "{lang}: {text}");
-        assert_eq!(text.matches("[Diagnostic {").count(), 1, "{lang}: {text}");
+        assert_eq!(
+            project.stderr(&["check", "main.ldx", "--lang", lang]),
+            format!("{heading}\ncode: LDX-0122\nspan: a.ldx:2:5-2:17\n{message}\n"),
+            "{lang}"
+        );
     }
 }
 
@@ -470,6 +487,6 @@ fn both_mode_lexical_error_bytes_are_unchanged() {
     let project = Project::new("lex_both", &[("main.ldx", LEX_ERROR)]);
     assert_eq!(
         project.stderr(&["check", "main.ldx", "--lang", "both"]),
-        "Error: literal string tidak ditutup pada 2:13 / unterminated string literal at 2:13\n"
+        "code: LDX-0155\nspan: main.ldx:2:13-2:14\nError: literal string tidak ditutup pada 2:13 / unterminated string literal at 2:13\n"
     );
 }

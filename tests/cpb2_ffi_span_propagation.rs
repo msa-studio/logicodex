@@ -260,13 +260,13 @@ fn cli_fixture(source: &str, expected_codes: &[&str], expected_spans: &[&str]) {
 }
 #[test]
 fn ffi_policy_span_targets_call_cli() {
-    cli_fixture("fn main() -> I64 begin\n    puts(1);\n    return 0;\nend\nextern \"C\" fn puts(value: I64);\n",&["FfiBoundaryViolation"],&["span: file 0:2:5-2:12"])
+    cli_fixture("fn main() -> I64 begin\n    puts(1);\n    return 0;\nend\nextern \"C\" fn puts(value: I64);\n",&["FfiBoundaryViolation"],&["span: main.ldx:2:5-2:12"])
 }
 #[test]
 fn ffi_fixed_arity_span_targets_call_cli() {
-    cli_fixture("fn main() -> I64 begin\n    puts();\n    return 0;\nend\nextern \"C\" fn puts(value: I64);\n",&["TypeMismatch","FfiBoundaryViolation"],&["span: file 0:2:5-2:11"])
+    cli_fixture("fn main() -> I64 begin\n    puts();\n    return 0;\nend\nextern \"C\" fn puts(value: I64);\n",&["TypeMismatch","FfiBoundaryViolation"],&["span: main.ldx:2:5-2:11"])
 }
 #[test]
 fn ffi_argument_type_span_targets_bad_argument_cli() {
-    cli_fixture("fn main() -> I64 begin\n    add(1, false);\n    return 0;\nend\nextern \"C\" fn add(a: I64, b: I64);\n",&["TypeMismatch","FfiBoundaryViolation"],&["span: file 0:2:12-2:17","span: file 0:2:5-2:18"])
+    cli_fixture("fn main() -> I64 begin\n    add(1, false);\n    return 0;\nend\nextern \"C\" fn add(a: I64, b: I64);\n",&["TypeMismatch","FfiBoundaryViolation"],&["span: main.ldx:2:12-2:17","span: main.ldx:2:5-2:18"])
 }

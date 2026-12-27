@@ -14,18 +14,18 @@ impl Parser {
         }
         loop {
             let name_token = self
-                .consume(TokenKind::Identifier, "type parameter name")?
+                .consume(TokenKind::Identifier, "expected_type_parameter_name")?
                 .clone();
             params.push(crate::ast::GenericParam {
                 name: name_token.lexeme.clone(),
                 kind: crate::ast::GenericParamKind::Type,
-                span: Self::span_between(&name_token, &name_token),
+                span: self.span_between(&name_token, &name_token),
             });
             if !self.matches(TokenKind::Comma) {
                 break;
             }
         }
-        self.consume_type_close("'>' after type parameters")?;
+        self.consume_type_close("expected_greater_after_type_parameters")?;
         Ok(params)
     }
 
@@ -51,7 +51,7 @@ impl Parser {
         while self.matches(TokenKind::Comma) {
             args.push(self.parse_type()?);
         }
-        self.consume_type_close("'>' after type arguments")?;
+        self.consume_type_close("expected_greater_after_type_arguments")?;
         Ok(Some(args))
     }
 
@@ -105,15 +105,18 @@ impl Parser {
                     }
                     0
                 };
-                self.consume(TokenKind::RightBracket, "']' after text capacity")?;
+                self.consume(
+                    TokenKind::RightBracket,
+                    "expected_rbracket_after_text_capacity",
+                )?;
                 return Ok(Type::OwnedText { capacity });
             }
             return Ok(Type::String);
         }
         if self.matches(TokenKind::Ptr) {
-            self.consume(TokenKind::Less, "< after PTR")?;
+            self.consume(TokenKind::Less, "expected_less_after_ptr")?;
             let inner = self.parse_type()?;
-            self.consume(TokenKind::Greater, "> after pointer type")?;
+            self.consume(TokenKind::Greater, "expected_greater_after_pointer_type")?;
             return Ok(Type::Pointer(Box::new(inner)));
         }
         // Core Memory Model:
@@ -128,7 +131,10 @@ impl Parser {
             }
 
             let element = self.parse_type()?;
-            self.consume(TokenKind::Semicolon, "';' after fixed array element type")?;
+            self.consume(
+                TokenKind::Semicolon,
+                "expected_semicolon_after_element_type",
+            )?;
             let length = if self.check(TokenKind::Integer) {
                 let token = self.advance();
                 let len = token.integer_value().and_then(|v| usize::try_from(v).ok());
@@ -136,7 +142,7 @@ impl Parser {
                 Type::Array {
                     element: Box::new(element),
                     len: len.ok_or_else(|| ParseError::Expected {
-                        expected: "fixed array length".to_string(),
+                        expected: "expected_fixed_array_length".to_string(),
                         found: len_text,
                         line: self.previous().line,
                         column: self.previous().column,
@@ -144,13 +150,13 @@ impl Parser {
                 }
             } else {
                 let first = self
-                    .consume(TokenKind::Identifier, "fixed array length")?
+                    .consume(TokenKind::Identifier, "expected_fixed_array_length")?
                     .lexeme
                     .clone();
                 let mut segments = vec![first];
                 while self.matches(TokenKind::Dot) {
                     segments.push(
-                        self.consume(TokenKind::Identifier, "constant name after '.'")?
+                        self.consume(TokenKind::Identifier, "expected_constant_name_after_dot")?
                             .lexeme
                             .clone(),
                     );
@@ -162,32 +168,35 @@ impl Parser {
                     name,
                 }
             };
-            self.consume(TokenKind::RightBracket, "']' after fixed array type")?;
+            self.consume(
+                TokenKind::RightBracket,
+                "expected_rbracket_after_array_type",
+            )?;
             return Ok(length);
         }
         // Ketuk 1: Core Memory Model — Buffer syntax: Buffer<T> or Buffer<T, N>
         if self.matches_type_word(TokenKind::Buffer, "buffer") {
-            self.consume(TokenKind::Less, "'<' after 'Buffer'")?;
+            self.consume(TokenKind::Less, "expected_less_after_buffer")?;
             let element = self.parse_type()?;
             // Optional capacity: Buffer<f32, 1024>
             let _capacity = if self.matches(TokenKind::Comma) {
-                let cap_tok = self.consume(TokenKind::Integer, "capacity integer after comma")?;
+                let cap_tok = self.consume(TokenKind::Integer, "expected_capacity_after_comma")?;
                 cap_tok.lexeme.parse::<i64>().unwrap_or(0)
             } else {
                 0 // unknown capacity — runtime enforcement only
             };
-            self.consume(TokenKind::Greater, "'>' after Buffer type")?;
+            self.consume(TokenKind::Greater, "expected_greater_after_buffer_type")?;
             return Ok(Type::Buffer {
                 element: Box::new(element),
             });
         }
         // Ketuk 2: Result type syntax: Result<T, E>
         if self.matches_type_word(TokenKind::Result, "result") {
-            self.consume(TokenKind::Less, "'<' after 'Result'")?;
+            self.consume(TokenKind::Less, "expected_less_after_result")?;
             let ok = self.parse_type()?;
-            self.consume(TokenKind::Comma, "',' between Ok and Err types")?;
+            self.consume(TokenKind::Comma, "expected_comma_between_result_types")?;
             let err = self.parse_type()?;
-            self.consume_type_close("'>' after Result type")?;
+            self.consume_type_close("expected_greater_after_result_type")?;
             return Ok(Type::Result {
                 ok: Box::new(ok),
                 err: Box::new(err),
@@ -197,9 +206,9 @@ impl Parser {
         // canonical identifier so lexer vocabulary can remain backward-safe.
         if self.check(TokenKind::Identifier) && self.peek().lexeme == "Option" {
             self.advance();
-            self.consume(TokenKind::Less, "'<' after 'Option'")?;
+            self.consume(TokenKind::Less, "expected_less_after_option")?;
             let some = self.parse_type()?;
-            self.consume_type_close("'>' after Option type")?;
+            self.consume_type_close("expected_greater_after_option_type")?;
             return Ok(Type::Option {
                 some: Box::new(some),
             });
@@ -212,17 +221,17 @@ impl Parser {
         }
         // Pintu<T, U, V> — SPSC channel with type-level capability
         if self.matches(TokenKind::Channel) {
-            self.consume(TokenKind::Less, "'<' after 'Pintu'")?;
+            self.consume(TokenKind::Less, "expected_less_after_channel")?;
             let from = self
-                .consume(TokenKind::Identifier, "sender Kotak name")?
+                .consume(TokenKind::Identifier, "expected_sender_name")?
                 .lexeme
                 .clone();
-            self.consume(TokenKind::Comma, "',' after sender")?;
+            self.consume(TokenKind::Comma, "expected_comma_after_sender")?;
             let to = self
-                .consume(TokenKind::Identifier, "receiver Kotak name")?
+                .consume(TokenKind::Identifier, "expected_receiver_name")?
                 .lexeme
                 .clone();
-            self.consume(TokenKind::Comma, "',' after receiver")?;
+            self.consume(TokenKind::Comma, "expected_comma_after_receiver")?;
             // Message type may be a primitive keyword (I64, etc.) or a named
             // type (struct/enum identifier). We capture its lexeme either way.
             // B.1 runtime only supports I64 messages; other message types parse
@@ -234,7 +243,7 @@ impl Parser {
                 let tok = self.advance();
                 tok.lexeme.clone()
             };
-            self.consume(TokenKind::Greater, "'>' after message type")?;
+            self.consume(TokenKind::Greater, "expected_greater_after_message_type")?;
             return Ok(Type::Channel {
                 from,
                 to,
@@ -248,7 +257,7 @@ impl Parser {
                 let mut segments = vec![name];
                 while self.matches(TokenKind::Dot) {
                     segments.push(
-                        self.consume(TokenKind::Identifier, "type name after '.'")?
+                        self.consume(TokenKind::Identifier, "expected_type_name_after_dot")?
                             .lexeme
                             .clone(),
                     );
@@ -267,7 +276,7 @@ impl Parser {
         }
         let t = self.peek();
         Err(ParseError::Expected {
-            expected: "type".to_string(),
+            expected: "expected_type".to_string(),
             found: t.lexeme.clone(),
             line: t.line,
             column: t.column,

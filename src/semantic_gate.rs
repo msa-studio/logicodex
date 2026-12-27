@@ -193,7 +193,7 @@ pub fn validate_module_with_reporting(module: &HirModule, types: TypeRegistry) -
                 diagnostics.len()
             );
             for d in &diagnostics {
-                eprintln!("  [{:?}] {}", d.severity, d.message_en());
+                eprintln!("  {d:?}");
             }
             false
         }

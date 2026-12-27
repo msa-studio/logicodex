@@ -9,7 +9,7 @@ impl Parser {
         let end = self.previous().clone();
         Ok(Stmt::UnsafeBlock {
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -46,8 +46,7 @@ impl Parser {
     /// The error for an assignment whose target is a chain, found at the operator.
     fn chain_write_error(&self) -> ParseError {
         ParseError::Expected {
-            expected: "name or name[index] as the target (writing through an element chain is not yet supported)"
-                .to_string(),
+            expected: "expected_assignment_target".to_string(),
             found: self.peek().lexeme.clone(),
             line: self.peek().line,
             column: self.peek().column,
@@ -58,7 +57,7 @@ impl Parser {
     fn actor_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone(); // the actor keyword
         let name = self
-            .consume(TokenKind::Identifier, "Actor name after 'actor'")?
+            .consume(TokenKind::Identifier, "expected_actor_name_after_actor")?
             .lexeme
             .clone();
         // Optional explicit capture parameters (B.1b): `ACTOR name(ch: T) MULA`.
@@ -69,24 +68,27 @@ impl Parser {
             if !self.check(TokenKind::RightParen) {
                 loop {
                     let param_start = self
-                        .consume(TokenKind::Identifier, "parameter name")?
+                        .consume(TokenKind::Identifier, "expected_parameter_name")?
                         .clone();
                     let param_name = param_start.lexeme.clone();
-                    self.consume(TokenKind::Colon, ": after parameter name")?;
+                    self.consume(TokenKind::Colon, "expected_colon_after_parameter_name")?;
                     let ty = self.parse_type()?;
                     let param_end = self.previous().clone();
                     params.push(Param {
                         name: param_name,
                         ty,
                         mode: ParamMode::Let,
-                        span: Self::span_between(&param_start, &param_end),
+                        span: self.span_between(&param_start, &param_end),
                     });
                     if !self.matches(TokenKind::Comma) {
                         break;
                     }
                 }
             }
-            self.consume(TokenKind::RightParen, ") after actor parameter list")?;
+            self.consume(
+                TokenKind::RightParen,
+                "expected_rparen_after_actor_parameters",
+            )?;
         }
         let body = self.block()?;
         let end = self.previous().clone();
@@ -94,7 +96,7 @@ impl Parser {
             name,
             params,
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -102,10 +104,10 @@ impl Parser {
     fn service_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
         let name = self
-            .consume(TokenKind::Identifier, "Service name after 'service'")?
+            .consume(TokenKind::Identifier, "expected_service_name")?
             .lexeme
             .clone();
-        self.consume(TokenKind::Start, "block start MULA or {")?;
+        self.consume(TokenKind::Start, "expected_block_start")?;
 
         // Parse service fields: port, requires, handler, policy
         let mut port = 0u16;
@@ -117,12 +119,12 @@ impl Parser {
             // Field names (port/requires/handler/policy) may lex as keywords or
             // identifiers; accept whichever token appears and match on its lexeme.
             let field = self.advance().lexeme.clone();
-            self.consume(TokenKind::Colon, "':' after service field")?;
+            self.consume(TokenKind::Colon, "expected_colon_after_service_field")?;
 
             match field.to_lowercase().as_str() {
                 "port" => {
                     let val = self
-                        .consume(TokenKind::Integer, "port number")?
+                        .consume(TokenKind::Integer, "expected_port_number")?
                         .integer_value();
                     port = val.and_then(|v| u16::try_from(v).ok()).unwrap_or(0);
                 }
@@ -155,16 +157,14 @@ impl Parser {
             }
         }
 
-        let end = self
-            .consume(TokenKind::End, "block end TAMAT or }")?
-            .clone();
+        let end = self.consume(TokenKind::End, "expected_block_end")?.clone();
         Ok(Stmt::Service {
             name,
             port,
             requires,
             handler,
             policy,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -172,18 +172,21 @@ impl Parser {
     fn index_assignment_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.peek().clone();
         let name = self
-            .consume(TokenKind::Identifier, "buffer name")?
+            .consume(TokenKind::Identifier, "expected_buffer_name")?
             .lexeme
             .clone();
-        self.consume(TokenKind::LeftBracket, "'[' after buffer name")?;
+        self.consume(
+            TokenKind::LeftBracket,
+            "expected_lbracket_after_buffer_name",
+        )?;
         let index = self.expression()?;
-        self.consume(TokenKind::RightBracket, "']' after index")?;
-        self.consume(TokenKind::Assign, "'=' after index expression")?;
+        self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
+        self.consume(TokenKind::Assign, "expected_assign_after_index")?;
         let target_end = self.previous().clone();
         let value_start = self.peek().clone();
         let value = self.expression()?;
         let value_end = self.previous().clone();
-        self.consume_line_terminator("; after assignment")?;
+        self.consume_line_terminator("expected_semicolon_after_assignment")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Assign {
             target: Expr::Index {
@@ -191,9 +194,9 @@ impl Parser {
                 index: Box::new(index),
             },
             value,
-            span: Self::span_between(&start, &end),
-            target_span: Self::span_between(&start, &target_end),
-            value_span: Self::span_between(&value_start, &value_end),
+            span: self.span_between(&start, &end),
+            target_span: self.span_between(&start, &target_end),
+            value_span: self.span_between(&value_start, &value_end),
         })
     }
 
@@ -222,15 +225,15 @@ impl Parser {
         let value_start = self.peek().clone();
         let value = self.expression()?;
         let value_end = self.previous().clone();
-        self.consume_line_terminator("; after assignment")?;
+        self.consume_line_terminator("expected_semicolon_after_assignment")?;
         let end = self.previous_statement_end();
         Ok(Some(Stmt::CompoundAssign {
             target,
             op,
             value,
-            span: Self::span_between(&start, &end),
-            target_span: Self::span_between(&start, &target_end),
-            value_span: Self::span_between(&value_start, &value_end),
+            span: self.span_between(&start, &end),
+            target_span: self.span_between(&start, &target_end),
+            value_span: self.span_between(&value_start, &value_end),
         }))
     }
 
@@ -273,22 +276,22 @@ impl Parser {
     fn variable_assignment_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.peek().clone();
         let name = self
-            .consume(TokenKind::Identifier, "variable name")?
+            .consume(TokenKind::Identifier, "expected_variable_name")?
             .lexeme
             .clone();
         let target_end = self.previous().clone();
-        self.consume(TokenKind::Assign, "'=' after variable name")?;
+        self.consume(TokenKind::Assign, "expected_assign_after_variable")?;
         let value_start = self.peek().clone();
         let value = self.expression()?;
         let value_end = self.previous().clone();
-        self.consume_line_terminator("; after assignment")?;
+        self.consume_line_terminator("expected_semicolon_after_assignment")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Assign {
             target: Expr::Variable(name),
             value,
-            span: Self::span_between(&start, &end),
-            target_span: Self::span_between(&start, &target_end),
-            value_span: Self::span_between(&value_start, &value_end),
+            span: self.span_between(&start, &end),
+            target_span: self.span_between(&start, &target_end),
+            value_span: self.span_between(&value_start, &value_end),
         })
     }
 
@@ -316,17 +319,17 @@ impl Parser {
             self.service_statement()?
         } else if self.matches(TokenKind::Break) {
             let start = self.previous().clone();
-            self.consume_line_terminator("; after break statement")?;
+            self.consume_line_terminator("expected_semicolon_after_break")?;
             let end = self.previous_statement_end();
             Stmt::Break {
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
             }
         } else if self.matches(TokenKind::Continue) {
             let start = self.previous().clone();
-            self.consume_line_terminator("; after continue statement")?;
+            self.consume_line_terminator("expected_semicolon_after_continue")?;
             let end = self.previous_statement_end();
             Stmt::Continue {
-                span: Self::span_between(&start, &end),
+                span: self.span_between(&start, &end),
             }
         } else if self.at_for_loop() {
             self.for_statement()?
@@ -349,22 +352,25 @@ impl Parser {
                 let value_start = self.peek().clone();
                 let value = self.expression()?;
                 let value_end = self.previous().clone();
-                self.consume_line_terminator("; after assignment")?;
+                self.consume_line_terminator("expected_semicolon_after_assignment")?;
                 let end = self.previous_statement_end();
                 Stmt::Assign {
                     target: expr,
                     value,
-                    span: Self::span_between(&start, &end),
-                    target_span: Self::span_between(&start, &target_end),
-                    value_span: Self::span_between(&value_start, &value_end),
+                    span: self.span_between(&start, &end),
+                    target_span: self.span_between(&start, &target_end),
+                    value_span: self.span_between(&value_start, &value_end),
                 }
             } else {
                 let line_ends = self.critical_depth == 0 && is_call(&expr);
-                self.consume_statement_terminator("; after expression", line_ends)?;
+                self.consume_statement_terminator(
+                    "expected_semicolon_after_expression",
+                    line_ends,
+                )?;
                 let end = self.previous_statement_end();
                 Stmt::ExprStmt {
                     value: expr,
-                    span: Self::span_between(&start, &end),
+                    span: self.span_between(&start, &end),
                 }
             }
         };
@@ -375,8 +381,10 @@ impl Parser {
     /// Ketuk 2: Parse `match expr { Ok(v) => body, Err(e) => body }`
     fn match_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
+        let value_start = self.peek().clone();
         let value = self.expression()?;
-        self.consume(TokenKind::Start, "'{' after match expression")?;
+        let value_span = self.part_span(&value_start);
+        self.consume(TokenKind::Start, "expected_lbrace_after_match")?;
         self.consume_newlines();
         let mut arms = Vec::new();
         if !self.check(TokenKind::End) {
@@ -390,33 +398,31 @@ impl Parser {
             }
         }
         self.consume_newlines();
-        self.consume(TokenKind::End, "'}' after match arms")?;
+        self.consume(TokenKind::End, "expected_rbrace_after_match_arms")?;
         let end = self.previous().clone();
-        Ok(Stmt::Match {
-            value,
-            arms,
-            span: Self::span_between(&start, &end),
-        })
+        let span = self.span_between(&start, &end);
+        self.part_spans.insert(span, vec![value_span]);
+        Ok(Stmt::Match { value, arms, span })
     }
 
     fn match_arm(&mut self) -> Result<MatchArm, ParseError> {
         let start = self.peek().clone();
         self.skip_result_path();
         let pattern = if self.matches(TokenKind::Ok) {
-            self.consume(TokenKind::LeftParen, "'(' after 'Ok'")?;
+            self.consume(TokenKind::LeftParen, "expected_lparen_after_ok")?;
             let binding = self
-                .consume(TokenKind::Identifier, "binding name in Ok pattern")?
+                .consume(TokenKind::Identifier, "expected_binding_in_ok_pattern")?
                 .lexeme
                 .clone();
-            self.consume(TokenKind::RightParen, "')' after Ok binding")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_ok_binding")?;
             MatchPattern::Ok { binding }
         } else if self.matches(TokenKind::Err) {
-            self.consume(TokenKind::LeftParen, "'(' after 'Err'")?;
+            self.consume(TokenKind::LeftParen, "expected_lparen_after_err")?;
             let binding = self
-                .consume(TokenKind::Identifier, "binding name in Err pattern")?
+                .consume(TokenKind::Identifier, "expected_binding_in_err_pattern")?
                 .lexeme
                 .clone();
-            self.consume(TokenKind::RightParen, "')' after Err binding")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_err_binding")?;
             MatchPattern::Err { binding }
         } else if self.check(TokenKind::Identifier)
             && (self.tokens.get(self.current + 1).map(|t| t.kind) == Some(TokenKind::Dot)
@@ -425,24 +431,28 @@ impl Parser {
         {
             let mut segments = vec![self.advance().lexeme.clone()];
             while self.matches(TokenKind::Dot) {
-                let segment = self.consume(TokenKind::Identifier, "enum name after '.'")?;
+                let segment =
+                    self.consume(TokenKind::Identifier, "expected_enum_name_after_dot")?;
                 segments.push(segment.lexeme.clone());
             }
             let enum_name = segments.pop().unwrap_or_default();
-            self.consume(TokenKind::Colon, "'::' after enum name")?;
-            self.consume(TokenKind::Colon, "'::' after enum name")?;
+            self.consume(TokenKind::Colon, "expected_path_after_enum_name")?;
+            self.consume(TokenKind::Colon, "expected_path_after_enum_name")?;
             let variant = self
-                .consume(TokenKind::Identifier, "variant name after '::'")?
+                .consume(TokenKind::Identifier, "expected_variant_name_after_path")?
                 .lexeme
                 .clone();
             let mut bindings = Vec::new();
             if self.matches(TokenKind::LeftParen) {
                 bindings.push(
-                    self.consume(TokenKind::Identifier, "binding name in variant pattern")?
+                    self.consume(TokenKind::Identifier, "expected_binding_in_variant_pattern")?
                         .lexeme
                         .clone(),
                 );
-                self.consume(TokenKind::RightParen, "')' after variant binding")?;
+                self.consume(
+                    TokenKind::RightParen,
+                    "expected_rparen_after_variant_binding",
+                )?;
             }
             if segments.is_empty() {
                 MatchPattern::Variant {
@@ -460,12 +470,12 @@ impl Parser {
             }
         } else if self.check(TokenKind::Identifier) && self.peek().lexeme == "Some" {
             self.advance();
-            self.consume(TokenKind::LeftParen, "'(' after 'Some'")?;
+            self.consume(TokenKind::LeftParen, "expected_lparen_after_some")?;
             let binding = self
-                .consume(TokenKind::Identifier, "binding name in Some pattern")?
+                .consume(TokenKind::Identifier, "expected_binding_in_some_pattern")?
                 .lexeme
                 .clone();
-            self.consume(TokenKind::RightParen, "')' after Some binding")?;
+            self.consume(TokenKind::RightParen, "expected_rparen_after_some_binding")?;
             MatchPattern::Some { binding }
         } else if self.check(TokenKind::Identifier) && self.peek().lexeme == "None" {
             self.advance();
@@ -492,14 +502,13 @@ impl Parser {
             MatchPattern::Identifier(self.previous().lexeme.clone())
         } else {
             return Err(ParseError::Expected {
-                expected: "Ok(x), Err(e), Some(x), None, _, literal, or identifier pattern"
-                    .to_string(),
+                expected: "expected_match_pattern".to_string(),
                 found: self.peek().lexeme.clone(),
                 line: self.peek().line,
                 column: self.peek().column,
             });
         };
-        self.consume(TokenKind::ArrowFat, "'=>' after match pattern")?;
+        self.consume(TokenKind::ArrowFat, "expected_arrow_after_match_pattern")?;
         // Body: either a single expression or a block
         let body = if self.check(TokenKind::Start) {
             let stmts = self.block()?;
@@ -510,14 +519,14 @@ impl Parser {
             let end = self.previous().clone();
             vec![Stmt::ExprStmt {
                 value: expr,
-                span: Self::span_between(&expr_start, &end),
+                span: self.span_between(&expr_start, &end),
             }]
         };
         let end = self.previous().clone();
         Ok(MatchArm {
             pattern,
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -536,51 +545,51 @@ impl Parser {
     }
 
     fn let_statement(&mut self, start: Token) -> Result<Stmt, ParseError> {
-        let name = self.binding_name("variable name")?.lexeme;
+        let name = self.binding_name("expected_variable_name")?.lexeme;
         let declared_type = if self.matches(TokenKind::Colon) {
             Some(self.parse_type()?)
         } else {
             None
         };
-        self.consume(TokenKind::Assign, "=")?;
+        self.consume(TokenKind::Assign, "expected_assign")?;
         let initializer_start = self.peek().clone();
         let value = self.expression()?;
         let initializer_end = self.previous().clone();
-        self.consume_line_terminator("; after let statement")?;
+        self.consume_line_terminator("expected_semicolon_after_let")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Let {
             name,
             declared_type,
             value,
-            span: Self::span_between(&start, &end),
-            initializer_span: Self::span_between(&initializer_start, &initializer_end),
+            span: self.span_between(&start, &end),
+            initializer_span: self.span_between(&initializer_start, &initializer_end),
         })
     }
 
     fn print_statement(&mut self, start: Token) -> Result<Stmt, ParseError> {
         let value = self.expression()?;
-        self.consume_line_terminator("; after print statement")?;
+        self.consume_line_terminator("expected_semicolon_after_print")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Print {
             value,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
     fn return_statement(&mut self, start: Token) -> Result<Stmt, ParseError> {
         let value = self.expression()?;
-        self.consume_line_terminator("; after return statement")?;
+        self.consume_line_terminator("expected_semicolon_after_return")?;
         let end = self.previous_statement_end();
         Ok(Stmt::Return {
             value,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
     fn if_statement(&mut self) -> Result<Stmt, ParseError> {
         let condition_start = self.peek().clone();
         let condition = self.expression()?;
-        let condition_span = Self::span_between(&condition_start, &self.previous_statement_end());
+        let condition_span = self.span_between(&condition_start, &self.previous_statement_end());
         self.matches(TokenKind::Then);
         self.consume_newlines();
         let then_branch = self.block()?;
@@ -606,14 +615,18 @@ impl Parser {
 
     fn while_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
+        let condition_start = self.peek().clone();
         let condition = self.expression()?;
+        let condition_span = self.part_span(&condition_start);
         self.consume_newlines();
         let body = self.block()?;
         let end = self.previous().clone();
+        let span = self.span_between(&start, &end);
+        self.part_spans.insert(span, vec![condition_span]);
         Ok(Stmt::While {
             condition,
             body,
-            span: Self::span_between(&start, &end),
+            span,
         })
     }
 
@@ -624,7 +637,7 @@ impl Parser {
         let end = self.previous().clone();
         Ok(Stmt::Loop {
             body,
-            span: Self::span_between(&start, &end),
+            span: self.span_between(&start, &end),
         })
     }
 
@@ -646,12 +659,14 @@ impl Parser {
 
     fn for_statement(&mut self) -> Result<Stmt, ParseError> {
         let start = self.advance().clone();
-        let variable = self.binding_name("loop variable")?.lexeme;
+        let variable = self.binding_name("expected_loop_variable")?.lexeme;
         self.advance(); // `in`
+        let from_start = self.peek().clone();
         let from = self.expression()?;
+        let from_span = self.part_span(&from_start);
         if !self.at_range() {
             return Err(ParseError::Expected {
-                expected: "'..' in the loop range".to_string(),
+                expected: "expected_range_in_loop".to_string(),
                 found: self.peek().lexeme.clone(),
                 line: self.peek().line,
                 column: self.peek().column,
@@ -659,10 +674,14 @@ impl Parser {
         }
         self.advance();
         self.advance();
+        let to_start = self.peek().clone();
         let to = self.expression()?;
+        let to_span = self.part_span(&to_start);
         self.consume_newlines();
         let body = self.block()?;
         let end = self.previous().clone();
+        let span = self.span_between(&start, &end);
+        self.part_spans.insert(span, vec![from_span, to_span]);
         Ok(Stmt::For {
             variable,
             iterable: Expr::Range {
@@ -670,7 +689,7 @@ impl Parser {
                 end: Box::new(to),
             },
             body,
-            span: Self::span_between(&start, &end),
+            span,
         })
     }
 
@@ -679,7 +698,7 @@ impl Parser {
     }
 
     fn block_body(&mut self) -> Result<Vec<Stmt>, ParseError> {
-        self.consume(TokenKind::Start, "block start MULA or {")?;
+        self.consume(TokenKind::Start, "expected_block_start")?;
         self.consume_layout_separators();
         let mut statements = Vec::new();
         while !self.is_at_end() && !self.check(TokenKind::End) {
@@ -689,7 +708,7 @@ impl Parser {
             }
             statements.push(self.declaration_or_statement()?);
         }
-        self.consume(TokenKind::End, "block end TAMAT or }")?;
+        self.consume(TokenKind::End, "expected_block_end")?;
         Ok(statements)
     }
 }
