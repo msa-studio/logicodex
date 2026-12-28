@@ -13,6 +13,11 @@ REPO_ROOT="$(
 
 cd "$REPO_ROOT"
 
+TARGET_DIR="${CARGO_TARGET_DIR:-$REPO_ROOT/target}"
+if [[ "$TARGET_DIR" != /* ]]; then
+  TARGET_DIR="$REPO_ROOT/$TARGET_DIR"
+fi
+
 export CARGO_TERM_COLOR=never
 export RAYLIB_NO_LINK=1
 unset RUSTFLAGS
@@ -139,7 +144,7 @@ run_gate \
   contract_cases \
   python3 tools/verify_stdlib_contracts.py \
     --run-cases \
-    --bin target/debug/logicodex
+    --bin "$TARGET_DIR/debug/logicodex"
 
 run_gate \
   stdlib_stage0 \

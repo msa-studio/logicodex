@@ -32,9 +32,14 @@ Status: Active
 - `phase-1`
 ## SSM-D4 transition gate
 ## Active owner-locked sequence
-1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`
-2. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`
-3. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
+1. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`
+2. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`
+3. `LEX-BC Stage 3 — Card 2: writing through a chain`
+4. `LEX-BC Stage 3 — Card 3: replace and swap` (draft until reviewer check)
+5. `LEX-BC Stage 3 — Card 4: generic structs` (draft until reviewer check)
+6. `LEX-BC Stage 3 — Card 5: integer parameters`
+7. `LEX-BC Stage 3 — Card 6: array fill`
+8. `LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`
 ## Residual debt disposition
 ## Subordinate evidence records
 ## Update rule
@@ -122,13 +127,13 @@ def main() -> int:
         authority = root / ACTIVE
         authority.write_text(
             authority.read_text().replace(
-                "1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`\n"
-                "2. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`",
-                "1. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`\n"
-                "2. `LEX-BC Stage 2 — Card 1: activation and STR text safety`",
+                "1. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`\n"
+                "2. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`",
+                "1. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`\n"
+                "2. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`",
             )
         )
-        fails("reordered_sequence", root, "exact three-item list")
+        fails("reordered_sequence", root, "owner-locked sequence must be the exact")
 
         fixture(root)
         put(root, "docs/architecture/semantic-lifecycle-status.md", "semantic evidence\n")

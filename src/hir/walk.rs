@@ -729,7 +729,7 @@ impl Monomorphizer {
             Expr::Ok { .. } | Expr::Err { .. } | Expr::Some { .. } | Expr::None => {
                 self.walk_builtin_constructor(expr, expected)
             }
-            Expr::Try { .. } => self.walk_try(expr),
+            Expr::Try { .. } => self.walk_try(expr, expected),
             // Already typed: its operand was walked then.
             Expr::TryTyped { .. } => None,
             Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
@@ -761,15 +761,29 @@ impl Monomorphizer {
     /// `Result` in a function that returns the same one with the same error
     /// type, builds what `?` does. Any other `?` stays as written: no plan is
     /// made for it and `semantic_gate` reports it. The type is the success value's.
-    fn walk_try(&mut self, expr: &mut ast::Expr) -> Option<ast::Type> {
+    fn walk_try(
+        &mut self,
+        expr: &mut ast::Expr,
+        expected: Option<&ast::Type>,
+    ) -> Option<ast::Type> {
         use ast::{BinaryOp, Expr, Type};
         let Expr::Try { mut value, span } = std::mem::replace(expr, Expr::None) else {
             return None;
         };
-        let operand = self
-            .walk_expr(&mut value, None)
-            .map(|ty| self.resolve_type(&ty));
         let returned = self.return_type.clone();
+        // A bare `None` has no payload to infer from. Its success type is the one
+        // the context asks for, else `I64`, as for `Err(e)?`. It is not the type
+        // in the function's result: `let b: Bool = None?` is valid in a function
+        // that returns `Option<I64>`. Every other operand infers its own type.
+        let returns_option = self
+            .builtin_generic_of(returned.as_ref())
+            .is_some_and(|(generic, _)| generic == "Option");
+        let none_type = (matches!(*value, Expr::None) && returns_option).then(|| Type::Option {
+            some: Box::new(expected.cloned().unwrap_or(Type::I64)),
+        });
+        let operand = self
+            .walk_expr(&mut value, none_type.as_ref())
+            .map(|ty| self.resolve_type(&ty));
         let instance = |this: &Self, ty: Option<&Type>| match ty {
             Some(Type::Named(name)) => this
                 .enum_instances

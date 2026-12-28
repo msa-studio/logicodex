@@ -44,7 +44,7 @@ jobs:
           grep -Fq 'cargo test --quiet --lib' scripts/dev/verify_quick_integrity.sh
           grep -Fq 'FOCUSED_TEST' scripts/dev/verify_quick_integrity.sh
           grep -Fq 'cargo test --quiet' scripts/dev/verify_full_integrity.sh
-          grep -Fq 'target/debug/logicodex' scripts/dev/verify_full_integrity.sh
+          grep -Fq '$TARGET_DIR/debug/logicodex' scripts/dev/verify_full_integrity.sh
           grep -Fq 'SKIP_CARGO=1' scripts/dev/verify_full_integrity.sh
           grep -Fq 'integrity-release' Makefile
           grep -Fq 'release-build:' .github/workflows/ci.yml
