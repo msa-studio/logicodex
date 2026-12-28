@@ -771,9 +771,18 @@ impl Monomorphizer {
             return None;
         };
         let returned = self.return_type.clone();
-        let operand_expected = returned.as_ref().or(expected);
+        // A bare `None` has no payload to infer from. Its success type is the one
+        // the context asks for, else `I64`, as for `Err(e)?`. It is not the type
+        // in the function's result: `let b: Bool = None?` is valid in a function
+        // that returns `Option<I64>`. Every other operand infers its own type.
+        let returns_option = self
+            .builtin_generic_of(returned.as_ref())
+            .is_some_and(|(generic, _)| generic == "Option");
+        let none_type = (matches!(*value, Expr::None) && returns_option).then(|| Type::Option {
+            some: Box::new(expected.cloned().unwrap_or(Type::I64)),
+        });
         let operand = self
-            .walk_expr(&mut value, operand_expected)
+            .walk_expr(&mut value, none_type.as_ref())
             .map(|ty| self.resolve_type(&ty));
         let instance = |this: &Self, ty: Option<&Type>| match ty {
             Some(Type::Named(name)) => this

@@ -125,3 +125,37 @@ fn none_question_mark_short_circuits_in_imported_module() {
     let root_ms = p_ms.file("main.ldx", &malay(root_source));
     assert_eq!(p_ms.compile_and_run(&root_ms), "7\n0\n7\n0\n");
 }
+
+/// The success type of `?` is independent of the type in the function's result.
+#[test]
+fn question_mark_success_type_may_differ_from_the_function_result() {
+    let decls = "public struct P begin\n    x: I64;\n    y: I64;\nend\npublic function some_bool() -> Option<I64> begin\n    let b: Bool = Some(true)?;\n    if b begin\n        return Some(1);\n    end\n    return Some(2);\nend\npublic function some_inferred() -> Option<U8> begin\n    let n = Some(300)?;\n    print n;\n    return Some(2u8);\nend\npublic function some_struct() -> Option<I64> begin\n    let p: P = Some(P(4, 5))?;\n    return Some(p.y);\nend\npublic function none_bool() -> Option<I64> begin\n    let b: Bool = None?;\n    if b begin\n        return Some(1);\n    end\n    return Some(2);\nend\npublic function none_struct() -> Option<I64> begin\n    let p: P = None?;\n    return Some(p.y);\nend\n";
+    let show = |call: &str| {
+        format!(
+            "match {call}() begin Some(v) => begin print v; end, None => begin print 0; end end\n"
+        )
+    };
+    let names = [
+        "some_bool",
+        "some_inferred",
+        "some_struct",
+        "none_bool",
+        "none_struct",
+    ];
+    let expected = "1\n300\n2\n5\n0\n0\n";
+    let root: String = names.iter().map(|n| show(n)).collect();
+    let root = format!("{decls}{root}");
+    let importer: String = names.iter().map(|n| show(&format!("option.{n}"))).collect();
+    let importer = format!("import option;\n{importer}");
+    for (language, source, module, main) in [
+        ("en", root.clone(), decls.to_string(), importer.clone()),
+        ("ms", malay(&root), malay(decls), malay(&importer)),
+    ] {
+        let p = Project::new(&format!("success_type_{language}"));
+        let alone = p.file("alone.ldx", &source);
+        assert_eq!(p.compile_and_run(&alone), expected, "root file, {language}");
+        p.file("option.ldx", &module);
+        let main = p.file("main.ldx", &main);
+        assert_eq!(p.compile_and_run(&main), expected, "module, {language}");
+    }
+}
