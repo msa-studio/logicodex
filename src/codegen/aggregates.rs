@@ -710,7 +710,8 @@ pub(super) fn contains_call(expr: &crate::hir::HirExpr) -> bool {
         | K::Yield => false,
         K::Binary { left, right, .. } => contains_call(left) || contains_call(right),
         K::Unary { expr, .. } | K::Cast { expr, .. } => contains_call(expr),
-        K::ResultOk { value }
+        K::Try { value, .. }
+        | K::ResultOk { value }
         | K::ResultErr { value }
         | K::OptionSome { value }
         | K::ChannelTrySend { value, .. } => contains_call(value),

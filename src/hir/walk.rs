@@ -729,6 +729,9 @@ impl Monomorphizer {
             Expr::Ok { .. } | Expr::Err { .. } | Expr::Some { .. } | Expr::None => {
                 self.walk_builtin_constructor(expr, expected)
             }
+            Expr::Try { .. } => self.walk_try(expr),
+            // Already typed: its operand was walked then.
+            Expr::TryTyped { .. } => None,
             Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
                 self.walk_expr(value, None);
                 Some(channel_result(expr))
@@ -752,6 +755,92 @@ impl Monomorphizer {
             Expr::Recv { .. } => Some(Type::I64),
             Expr::Join { .. } => Some(unit_type()),
         }
+    }
+
+    /// `value?`: walks the operand, then, when it is an instance of `Option` or
+    /// `Result` in a function that returns the same one with the same error
+    /// type, builds what `?` does. Any other `?` stays as written: no plan is
+    /// made for it and `semantic_gate` reports it. The type is the success value's.
+    fn walk_try(&mut self, expr: &mut ast::Expr) -> Option<ast::Type> {
+        use ast::{BinaryOp, Expr, Type};
+        let Expr::Try { mut value, span } = std::mem::replace(expr, Expr::None) else {
+            return None;
+        };
+        let operand = self
+            .walk_expr(&mut value, None)
+            .map(|ty| self.resolve_type(&ty));
+        let returned = self.return_type.clone();
+        let instance = |this: &Self, ty: Option<&Type>| match ty {
+            Some(Type::Named(name)) => this
+                .enum_instances
+                .get(name)
+                .filter(|info| matches!(info.generic.as_str(), "Option" | "Result"))
+                .map(|info| (name.clone(), info.clone())),
+            _ => None,
+        };
+        let from = instance(self, operand.as_ref());
+        // The function returns what a failure needs only when it returns the
+        // same generic with the same error type.
+        let to = instance(self, returned.as_ref()).filter(|(_, to)| {
+            from.as_ref().is_some_and(|(_, from)| {
+                from.generic == to.generic && from.args.get(1) == to.args.get(1)
+            })
+        });
+        let mut typed = Expr::TryTyped {
+            plan: None,
+            operand: operand.as_ref().map(ToString::to_string),
+            returned: returned.as_ref().map(ToString::to_string),
+            value,
+            span,
+        };
+        let Some((_, from)) = from else {
+            *expr = typed;
+            return None;
+        };
+        let (success, failure) = if from.generic == "Result" {
+            ("Ok", "Err")
+        } else {
+            ("Some", "None")
+        };
+        let variants = &self.enums[&from.generic].variants;
+        let at = |name: &str| variants.iter().position(|v| v.name == name);
+        let (Some(ok), Some(fail)) = (at(success), at(failure)) else {
+            *expr = typed;
+            return None;
+        };
+        let hold = format!("{TRY_TEMP_PREFIX}{}", self.temp_counter);
+        self.temp_counter += 1;
+        let field = |name: String| Expr::FieldAccess {
+            base: Box::new(Expr::Variable(hold.clone())),
+            field: name,
+        };
+        let failure = to.map(|(target, _)| {
+            let mut args = vec![Expr::Integer(fail as i64)];
+            if from.payloads[fail].len() == 1 {
+                args.push(field(payload_field(fail, 0)));
+            }
+            Expr::Call {
+                callee: Box::new(Expr::Variable(target)),
+                arg_spans: vec![span; args.len()],
+                args,
+                span,
+            }
+        });
+        let ty = from.payloads[ok].first().cloned();
+        if let Expr::TryTyped { plan, .. } = &mut typed {
+            *plan = Some(Box::new(ast::TryPlan {
+                test: Expr::Binary {
+                    left: Box::new(field("tag".to_string())),
+                    op: BinaryOp::Equal,
+                    right: Box::new(Expr::Integer(ok as i64)),
+                },
+                failure,
+                payload: field(payload_field(ok, 0)),
+                hold: hold.clone(),
+            }));
+        }
+        *expr = typed;
+        ty
     }
 
     fn type_mismatch(&mut self, expected: String, actual: String) {

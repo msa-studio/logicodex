@@ -69,6 +69,8 @@ pub enum TokenKind {
     Write,
     Seek,
     Dot,
+    /// `?`: the postfix try operator. Not a dictionary word.
+    Question,
     // Threading Foundation
     Actor,
     Channel,
@@ -340,6 +342,7 @@ impl fmt::Display for TokenKind {
             TokenKind::Write => write!(f, "WRITE"),
             TokenKind::Seek => write!(f, "SEEK"),
             TokenKind::Dot => write!(f, "DOT"),
+            TokenKind::Question => write!(f, "QUESTION"),
             TokenKind::Actor => write!(f, "ACTOR"),
             TokenKind::Channel => write!(f, "CHANNEL"),
             TokenKind::Spawn => write!(f, "SPAWN"),

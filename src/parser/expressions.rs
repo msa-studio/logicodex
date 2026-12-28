@@ -201,8 +201,9 @@ impl Parser {
                 operand: Box::new(operand),
             })
         } else {
+            let start = self.peek().clone();
             let expr = self.primary()?;
-            self.parse_postfix(expr)
+            self.parse_postfix(expr, start)
         }
     }
 
@@ -242,11 +243,19 @@ impl Parser {
         Ok(expr)
     }
 
-    /// Apply trailing postfix operators (`.field`, `[index]`) to an
+    /// Apply trailing postfix operators (`.field`, `[index]`, `?`) to an
     /// already-parsed expression. `primary()` consumes the first postfix level on
     /// identifiers (`a.b`, `a[i]`, `buat()`); this loop handles the levels after.
-    fn parse_postfix(&mut self, mut expr: Expr) -> Result<Expr, ParseError> {
+    fn parse_postfix(&mut self, mut expr: Expr, start: Token) -> Result<Expr, ParseError> {
         loop {
+            if self.matches(TokenKind::Question) {
+                let mark = self.previous().clone();
+                expr = Expr::Try {
+                    value: Box::new(expr),
+                    span: self.span_between(&start, &mark),
+                };
+                continue;
+            }
             if self.matches(TokenKind::LeftBracket) {
                 let index = self.expression()?;
                 self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;

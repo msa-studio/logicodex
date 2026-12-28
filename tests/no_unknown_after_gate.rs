@@ -123,6 +123,16 @@ impl Walk<'_> {
                 self.ty(types, target.id, "cast target");
                 self.expr(types, expr);
             }
+            HirExprKind::Try { value, plan, .. } => {
+                self.expr(types, value);
+                if let Some(plan) = plan {
+                    self.expr(types, &plan.test);
+                    if let Some(failure) = &plan.failure {
+                        self.expr(types, failure);
+                    }
+                    self.expr(types, &plan.payload);
+                }
+            }
             HirExprKind::CallRef { callee, args, .. } => {
                 self.expr(types, callee);
                 for arg in args {

@@ -209,6 +209,11 @@
     "LDX-0206": "semantic_gate.match_arm_type",
     "LDX-0207": "semantic_gate.function_ref_mismatch",
     "LDX-0208": "semantic_gate.function_ref_extern",
-    "LDX-0209": "semantic_gate.function_ref_comparison"
+    "LDX-0209": "semantic_gate.function_ref_comparison",
+    "LDX-0210": "semantic_gate.try_operand",
+    "LDX-0211": "semantic_gate.try_function_return",
+    "LDX-0212": "semantic_gate.try_kind_mismatch",
+    "LDX-0213": "semantic_gate.try_error_type",
+    "LDX-0214": "semantic_gate.try_top_level"
   }
 }

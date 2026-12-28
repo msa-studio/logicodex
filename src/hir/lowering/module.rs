@@ -788,6 +788,7 @@ impl<'a> LoweringContext<'a> {
                 info.generic.clone(),
                 variants.map(|v| v.name.clone()).collect(),
                 info.payloads.iter().map(Vec::len).collect(),
+                info.args.iter().map(ToString::to_string).collect(),
             );
         }
     }

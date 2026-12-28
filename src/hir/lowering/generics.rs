@@ -23,7 +23,7 @@ pub(in crate::hir) struct GenericEnumDef {
 #[derive(Clone)]
 pub(in crate::hir) struct EnumInstance {
     pub(in crate::hir) generic: String,
-    args: Vec<ast::Type>,
+    pub(in crate::hir) args: Vec<ast::Type>,
     /// Concrete payload types of each variant, in declaration order.
     pub(in crate::hir) payloads: Vec<Vec<ast::Type>>,
 }

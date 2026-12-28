@@ -1364,7 +1364,7 @@ const WASM_HEADER: [&str; 4] = [
     "//! `runtime_failure_action`, so there is nothing to emit here.",
 ];
 
-const HEADER_FILES: [&str; 75] = [
+const HEADER_FILES: [&str; 78] = [
     "src/abi.rs",
     "src/cli/mod.rs",
     "src/codegen.rs",
@@ -1379,6 +1379,7 @@ const HEADER_FILES: [&str; 75] = [
     "src/codegen/io.rs",
     "src/codegen/memory.rs",
     "src/codegen/numerics.rs",
+    "src/codegen/question.rs",
     "src/codegen/statements.rs",
     "src/codegen/target/freestanding.rs",
     "src/codegen/target/linux_x86_64.rs",
@@ -1402,6 +1403,7 @@ const HEADER_FILES: [&str; 75] = [
     "src/hir/lowering/matching.rs",
     "src/hir/lowering/mod.rs",
     "src/hir/lowering/module.rs",
+    "src/hir/lowering/question.rs",
     "src/hir/lowering/statements.rs",
     "src/hir/model.rs",
     "src/hir/symbols.rs",
@@ -1434,6 +1436,7 @@ const HEADER_FILES: [&str; 75] = [
     "src/semantic_gate/metadata.rs",
     "src/semantic_gate/numerics.rs",
     "src/semantic_gate/ownership.rs",
+    "src/semantic_gate/question.rs",
     "src/semantic_gate/tests.rs",
     "src/semantic_gate/text.rs",
     "src/semantic_gate/types.rs",

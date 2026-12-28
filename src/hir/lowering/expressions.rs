@@ -42,6 +42,13 @@ impl<'a> LoweringContext<'a> {
             ExprAst::ResultOk { value } => self.lower_result_ok_expr(value, span),
             ExprAst::ResultErr { value } => self.lower_result_err_expr(value, span),
             ExprAst::OptionSome { value } => self.lower_option_some_expr(value, span),
+            ExprAst::Try {
+                value,
+                plan,
+                operand,
+                returned,
+                span: try_span,
+            } => self.lower_try_expr(*value, plan, operand, returned, try_span),
             ExprAst::OptionNone => HirExpr {
                 kind: HirExprKind::OptionNone,
                 ty: i64_ref(self.types),
@@ -924,6 +931,33 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             element_spans,
         },
         ast::Expr::Grouped(inner) => lower_expr_ast(*inner),
+        ast::Expr::Try { value, span } => ExprAst::Try {
+            value: Box::new(lower_expr_ast(*value)),
+            plan: None,
+            operand: None,
+            returned: None,
+            span,
+        },
+        ast::Expr::TryTyped {
+            value,
+            plan,
+            operand,
+            returned,
+            span,
+        } => ExprAst::Try {
+            value: Box::new(lower_expr_ast(*value)),
+            plan: plan.map(|plan| {
+                Box::new(TryPlanAst {
+                    hold: plan.hold,
+                    test: lower_expr_ast(plan.test),
+                    failure: plan.failure.map(lower_expr_ast),
+                    payload: lower_expr_ast(plan.payload),
+                })
+            }),
+            operand,
+            returned,
+            span,
+        },
         ast::Expr::Range { .. } => super::statements::unlowered_form("range outside `for`"),
         // ─── Threading (A3) — lowered to ExprAst ───
         ast::Expr::Spawn { actor_name, args } => ExprAst::Spawn {

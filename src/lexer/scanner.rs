@@ -52,6 +52,11 @@ impl<'a> Lexer<'a> {
                 '/' if self.peek_next() == Some('/') => {
                     self.skip_comment();
                 }
+                '?' => {
+                    let (line, column) = (self.line, self.column);
+                    self.advance();
+                    tokens.push(Token::new(TokenKind::Question, "?", line, column));
+                }
                 '"' => tokens.push(self.string_literal()?),
                 '\'' => tokens.push(self.char_literal()?),
                 c if c.is_ascii_digit() => {

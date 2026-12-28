@@ -137,6 +137,26 @@ pub enum MatchPatternAst {
     },
 }
 
+/// What a typed `?` does: see `ast::Expr::TryResolved`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TryPlanAst {
+    pub hold: String,
+    pub test: ExprAst,
+    pub failure: Option<ExprAst>,
+    pub payload: ExprAst,
+}
+
+/// What a typed `?` does, in HIR: the operand is stored in the hidden local
+/// `hold`, `test` is true on success, `failure` is returned from the function
+/// otherwise, and `payload` is the value of the expression.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HirTryPlan {
+    pub hold: LocalId,
+    pub test: Box<HirExpr>,
+    pub failure: Option<Box<HirExpr>>,
+    pub payload: Box<HirExpr>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum ExprAst {
@@ -201,6 +221,15 @@ pub enum ExprAst {
     },
     /// Semantic Option None constructor.
     OptionNone,
+    /// Postfix `?`. `plan` is present when the monomorphizer could build it;
+    /// `operand` and `returned` are the source types of the value and function.
+    Try {
+        value: Box<ExprAst>,
+        plan: Option<Box<TryPlanAst>>,
+        operand: Option<String>,
+        returned: Option<String>,
+        span: Span,
+    },
     Cast {
         expr: Box<ExprAst>,
         target: TypeAst,
@@ -776,6 +805,18 @@ pub enum HirExprKind {
     /// Non-blocking receive (backpressure): `channel.try_recv()` → Option<T>
     ChannelTryRecv {
         channel_name: String,
+    },
+    /// Postfix `?` (P0-3): the success value of `value`, or an immediate return
+    /// from the function. `plan` is absent when `value` is not an instance of
+    /// `Option` or `Result` in a function that returns one: `semantic_gate`
+    /// rejects such a node, and codegen never sees it.
+    Try {
+        value: Box<HirExpr>,
+        plan: Option<HirTryPlan>,
+        /// The source types of the value and of the function, when the
+        /// monomorphizer knew them; for diagnostics only.
+        operand: Option<String>,
+        returned: Option<String>,
     },
     /// Yield control to scheduler: `yield()`
     Yield,

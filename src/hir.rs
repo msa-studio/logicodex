@@ -37,8 +37,9 @@ pub use model::{
     HirCallableSignature, HirCallableValueUse, HirConst, HirControlOrigin, HirEnumDecl,
     HirEnumVariant, HirExpr, HirExprKind, HirExternFunction, HirField, HirFunction, HirItem,
     HirMatchArm, HirMatchPattern, HirMatchScrutinee, HirModule, HirParam, HirStmt, HirStructDecl,
-    HirTestRecord, ItemAst, LiteralAst, LoweredModule, MatchArmAst, MatchPatternAst, ModuleAst,
-    ParamAst, StmtAst, StructDeclAst, TestSelection, TypeAst, UnaryOpAst, VisibilityAst,
+    HirTestRecord, HirTryPlan, ItemAst, LiteralAst, LoweredModule, MatchArmAst, MatchPatternAst,
+    ModuleAst, ParamAst, StmtAst, StructDeclAst, TestSelection, TryPlanAst, TypeAst, UnaryOpAst,
+    VisibilityAst,
 };
 pub(crate) use symbols::SourceNames;
 pub use symbols::{LocalId, SymbolId, SymbolTable};

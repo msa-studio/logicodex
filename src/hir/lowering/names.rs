@@ -982,6 +982,8 @@ impl Resolver<'_> {
                 self.ty(target);
             }
             Expr::Unary { operand: inner, .. }
+            | Expr::Try { value: inner, .. }
+            | Expr::TryTyped { value: inner, .. }
             | Expr::Ok { value: inner }
             | Expr::Err { value: inner }
             | Expr::Some { value: inner }

@@ -239,6 +239,10 @@ impl SemanticContext {
                 let previous_return_type = self.current_return_type;
                 self.safety_context = function.safety;
                 self.current_return_type = Some(function.return_type.id);
+                let previous_top_level = std::mem::replace(
+                    &mut self.symbols.in_top_level,
+                    function.name == "main" && item.span == Span::unknown(),
+                );
                 self.affine_states.clear();
                 for param in &function.params {
                     self.check_text_array_site(param.ty.id, item.span);
@@ -267,6 +271,7 @@ impl SemanticContext {
                 self.check_missing_return(function.return_type.id, &function.body, item.span);
                 self.affine_states.clear();
                 self.current_return_type = previous_return_type;
+                self.symbols.in_top_level = previous_top_level;
                 self.safety_context = previous_safety;
             }
             HirItem::Struct(struct_decl) => {

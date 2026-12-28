@@ -335,6 +335,7 @@ impl SemanticContext {
             HirExprKind::Unary { .. } => "unary expression",
             HirExprKind::Call { .. } | HirExprKind::CallRef { .. } => "call result",
             HirExprKind::FunctionRef { .. } => "function reference",
+            HirExprKind::Try { .. } => "`?` result",
             HirExprKind::Field { .. } => "field",
             HirExprKind::Index { .. } => "index",
             HirExprKind::ArrayLiteral { .. } => "array literal",
