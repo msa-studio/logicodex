@@ -1,0 +1,42 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-DOC-DRIFT-PR276",
+  "owner_decision": "OD-MOD-BC-LEX-ALIGN-01 section B3 (documentation corpus alignment)",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": null,
+  "hotfix_candidate_commit": "02bbf2226bd93bf733c9ab1190bdea3e76c29a6c",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "corpus.json",
+    "env.json",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "records.jsonl",
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {},
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "captured twice from the PR-276 post-merge tree; only the examples/README.md support-file manifest row changed",
+  "changed_corpus_entries": [
+    {
+      "path": "examples/README.md",
+      "old_bytes": 6894,
+      "new_bytes": 1580,
+      "old_sha256": "b641d59d183e92329950b8ea64afa4759d47f0f73db3658056dd01a4264c3204",
+      "new_sha256": "36b4e86c4624a293627f680a77d2e0d8311ae2a0363005d9831a17e8f80aa4ed",
+      "reason": "PR #276 corrected the MOD-01 documentation corpus entry; no records.jsonl or perf.json change."
+    }
+  ],
+  "changed_record_count": 0,
+  "changed_record_lanes": {},
+  "changed_record_groups": {},
+  "changed_records": [],
+  "unchanged_record_classes": "ast, tokens, ir, check, gate_check, nm, run, help: byte-identical",
+  "allowed_changed_lanes": [],
+  "capture_records": null,
+  "capture_sha256": null,
+  "cause": "PR #276 changed examples/README.md, a MOD-01 support corpus member; this successor repins only its manifest metadata."
+}
