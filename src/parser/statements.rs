@@ -718,21 +718,19 @@ impl Parser {
     }
 }
 
-/// Element chains can be read, not written. A parenthesised field of an element,
-/// `(a[i]).f`, was writable before chains existed and stays so.
+/// A chain is writable when it starts from a place rooted in a variable.
+/// Calls remain non-places, so `f().x = v` and `f()[i] = v` stay rejected.
 fn writes_through_chain(mut place: &Expr) -> bool {
     while let Expr::Grouped(inner) = place {
         place = inner;
     }
-    let (mut field, mut grouped) = (false, false);
     loop {
         match place {
-            Expr::Grouped(inner) => (grouped, place) = (true, &**inner),
-            Expr::FieldAccess { base, .. } => (field, place) = (true, &**base),
-            Expr::Index { base, .. } => {
-                return !matches!(**base, Expr::Variable(_)) || (field && !grouped)
+            Expr::Grouped(inner) => place = inner,
+            Expr::FieldAccess { base, .. } | Expr::Index { base, .. } => {
+                place = base;
             }
-            _ => return false,
+            _ => return !matches!(place, Expr::Variable(_)),
         }
     }
 }
@@ -755,12 +753,12 @@ fn is_call(expr: &Expr) -> bool {
     )
 }
 
-/// The targets `=` accepts: a name, its fields, or one element of a name.
+/// The targets `=` accepts: a name, any field/element chain rooted in a name.
 fn is_place(expr: &Expr) -> bool {
     match expr {
         Expr::Variable(_) => true,
-        Expr::FieldAccess { base, .. } => is_place(base) && !matches!(**base, Expr::Index { .. }),
-        Expr::Index { base, .. } => matches!(**base, Expr::Variable(_)),
+        Expr::Grouped(inner) => is_place(inner),
+        Expr::FieldAccess { base, .. } | Expr::Index { base, .. } => is_place(base),
         _ => false,
     }
 }
