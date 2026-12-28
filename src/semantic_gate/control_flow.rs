@@ -641,7 +641,9 @@ impl SemanticContext {
                 let before = self.diagnostics.len();
                 self.check_expression(left, signatures);
                 self.check_expression(right, signatures);
-                self.check_binary_operator(op, left, right, expr.span);
+                if !self.report_function_ref_comparison(op, left, right, expr.span) {
+                    self.check_binary_operator(op, left, right, expr.span);
+                }
                 if self.diagnostics.len() == before {
                     self.check_equality_operand_types(op, left, right, expr.span);
                 }
@@ -832,12 +834,12 @@ impl SemanticContext {
             HirExprKind::FunctionRef { callable } => {
                 self.check_function_value(*callable, expr.span, signatures)
             }
-            HirExprKind::CallRef { callee, args } => {
+            HirExprKind::CallRef { name, callee, args } => {
                 self.check_expression(callee, signatures);
                 for arg in args {
                     self.check_expression(arg, signatures);
                 }
-                self.check_reference_call(callee, args, expr.span);
+                self.check_reference_call(name.as_deref(), callee, args, expr.span);
             }
             HirExprKind::Spawn {
                 actor_name,

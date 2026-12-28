@@ -1,7 +1,7 @@
 //! Function-reference checks (P0-6): a function used as a value, a call through one, and signature mismatches. Sealed child of semantic_gate. Add function-value rules here.
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
-use crate::hir::{HirCallableKind, HirExpr};
+use crate::hir::{BinaryOpAst, HirCallableKind, HirExpr};
 use crate::span::{DiagnosticCode, Span};
 use crate::types::{CallableId, TypeId, TypeKind};
 
@@ -34,6 +34,38 @@ impl SemanticContext {
         true
     }
 
+    /// Any comparison of two functions, whatever their types. Returns `true`
+    /// when it reported.
+    pub(super) fn report_function_ref_comparison(
+        &mut self,
+        op: &BinaryOpAst,
+        left: &HirExpr,
+        right: &HirExpr,
+        span: Span,
+    ) -> bool {
+        let operator = match op {
+            BinaryOpAst::Eq => "==",
+            BinaryOpAst::NotEq => "!=",
+            BinaryOpAst::Lt => "<",
+            BinaryOpAst::Lte => "<=",
+            BinaryOpAst::Gt => ">",
+            BinaryOpAst::Gte => ">=",
+            _ => return false,
+        };
+        let functions = [left, right]
+            .map(|operand| self.is_function_ref(self.expression_effective_type(operand)));
+        if functions != [true, true] {
+            return false;
+        }
+        self.push_error(
+            DiagnosticCode::UnsupportedConstruct,
+            span,
+            "semantic_gate.function_ref_comparison",
+            &[("operator", operator.to_string())],
+        );
+        true
+    }
+
     /// A function named as a value. An `extern` function is not a value.
     pub(super) fn check_function_value(
         &mut self,
@@ -58,11 +90,17 @@ impl SemanticContext {
 
     /// A call through a function reference checks its arguments against the
     /// signature in the type, exactly like a direct call.
-    pub(super) fn check_reference_call(&mut self, callee: &HirExpr, args: &[HirExpr], span: Span) {
+    pub(super) fn check_reference_call(
+        &mut self,
+        name: Option<&str>,
+        callee: &HirExpr,
+        args: &[HirExpr],
+        span: Span,
+    ) {
         let TypeKind::FunctionRef { params, .. } = self.types.resolve(callee.ty.id).clone() else {
             return;
         };
-        let name = self.type_label(callee.ty.id);
+        let name = name.map_or_else(|| self.type_label(callee.ty.id), str::to_string);
         if params.len() != args.len() {
             self.push_error(
                 DiagnosticCode::TypeMismatch,

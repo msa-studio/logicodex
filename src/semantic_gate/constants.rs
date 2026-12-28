@@ -175,7 +175,7 @@ fn replace_expr(expr: &mut HirExpr, literals: &Literals) {
             replace_expr(channel, literals);
             replace_expr(value, literals);
         }
-        HirExprKind::CallRef { callee, args } => {
+        HirExprKind::CallRef { callee, args, .. } => {
             replace_expr(callee, literals);
             for arg in args {
                 replace_expr(arg, literals);

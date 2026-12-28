@@ -93,7 +93,8 @@ impl SemanticContext {
                     self.check_callable_references_in_expr(arg, signatures);
                 }
             }
-            HirExprKind::CallRef { callee, args } => {
+            HirExprKind::CallRef {
+ callee, args, .. } => {
                 self.check_callable_references_in_expr(callee, signatures);
                 for arg in args {
                     self.check_callable_references_in_expr(arg, signatures);

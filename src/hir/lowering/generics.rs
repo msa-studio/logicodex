@@ -38,6 +38,8 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) fns: HashMap<String, GenericFnDef>,
     pub(in crate::hir) enums: HashMap<String, GenericEnumDef>,
     pub(in crate::hir) signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
+    /// The `FN(...)` type of every function that has no type parameters.
+    pub(in crate::hir) function_refs: HashMap<String, ast::Type>,
     pub(in crate::hir) structs: std::collections::HashSet<String>,
     /// Declared field types of every struct, for expected-type propagation.
     pub(in crate::hir) struct_fields: HashMap<String, Vec<(String, ast::Type)>>,

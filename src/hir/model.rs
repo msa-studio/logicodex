@@ -703,6 +703,8 @@ pub enum HirExprKind {
     /// A call through a value of function-reference type; the callee runs once
     /// before the arguments.
     CallRef {
+        /// The local, or the array of references, as written; diagnostics only.
+        name: Option<String>,
         callee: Box<HirExpr>,
         args: Vec<HirExpr>,
     },

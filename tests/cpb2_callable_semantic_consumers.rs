@@ -376,7 +376,7 @@ fn visit_expr(expr: &mut HirExpr, visit: &mut dyn FnMut(&mut HirExpr)) {
                 visit_expr(arg, visit);
             }
         }
-        HirExprKind::CallRef { callee, args } => {
+        HirExprKind::CallRef { callee, args, .. } => {
             visit_expr(callee, visit);
             for arg in args {
                 visit_expr(arg, visit);
@@ -1533,6 +1533,7 @@ fn forms_with_operand(
         (
             "CallRef.callee",
             wrap(HirExprKind::CallRef {
+                name: None,
                 callee: Box::new(inner()),
                 args: vec![],
             }),
@@ -1540,6 +1541,7 @@ fn forms_with_operand(
         (
             "CallRef.args",
             wrap(HirExprKind::CallRef {
+                name: None,
                 callee: Box::new(lit()),
                 args: vec![inner()],
             }),
@@ -1803,7 +1805,11 @@ fn expression_operands(kind: &HirExprKind) -> Vec<&'static str> {
         | HirExprKind::Local(_)
         | HirExprKind::Global(_)
         | HirExprKind::FunctionRef { callable: _ } => vec![],
-        HirExprKind::CallRef { callee: _, args: _ } => vec!["CallRef.callee", "CallRef.args"],
+        HirExprKind::CallRef {
+            name: _,
+            callee: _,
+            args: _,
+        } => vec!["CallRef.callee", "CallRef.args"],
         HirExprKind::Binary {
             left: _,
             op: _,

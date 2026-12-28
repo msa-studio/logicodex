@@ -522,17 +522,8 @@ impl SemanticContext {
             BinaryOpAst::NotEq => "!=",
             _ => return,
         };
-        let operand_types = [left, right].map(|operand| self.expression_effective_type(operand));
-        if operand_types.into_iter().any(|ty| self.is_function_ref(ty)) {
-            self.push_error(
-                DiagnosticCode::UnsupportedConstruct,
-                span,
-                "semantic_gate.function_ref_comparison",
-                &[("operator", operator.to_string())],
-            );
-            return;
-        }
-        let unsupported = operand_types
+        let unsupported = [left, right]
+            .map(|operand| self.expression_effective_type(operand))
             .into_iter()
             .find(|&ty| !(self.is_printable_type(ty) || self.is_float_type(ty)));
         if self.is_text_pair_without_bytes(left, right) {

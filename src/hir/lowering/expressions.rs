@@ -264,6 +264,7 @@ impl<'a> LoweringContext<'a> {
             }
             other => other,
         };
+        let name = written_callee(&callee);
         let callee = self.lower_expr(callee, call_span);
         if let TypeKind::FunctionRef {
             params,
@@ -275,6 +276,7 @@ impl<'a> LoweringContext<'a> {
             }
             return HirExpr {
                 kind: HirExprKind::CallRef {
+                    name,
                     callee: Box::new(callee),
                     args: lowered_args,
                 },
@@ -1044,5 +1046,15 @@ pub(in crate::hir) fn lower_binary_op(op: ast::BinaryOp) -> BinaryOpAst {
         ast::BinaryOp::BitXor => BinaryOpAst::BitXor,
         ast::BinaryOp::ShiftLeft => BinaryOpAst::ShiftLeft,
         ast::BinaryOp::ShiftRight => BinaryOpAst::ShiftRight,
+    }
+}
+
+/// The name a call through a value is written with: `op` in `op(1)`, `table`
+/// in `table[i](1)`. The result of another call has none.
+fn written_callee(callee: &ExprAst) -> Option<String> {
+    match callee {
+        ExprAst::Variable(name) => Some(name.clone()),
+        ExprAst::Index { base, .. } => written_callee(base),
+        _ => None,
     }
 }

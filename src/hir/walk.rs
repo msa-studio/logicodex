@@ -509,7 +509,10 @@ impl Monomorphizer {
                     let name = name.clone();
                     return self.instantiate_function_value(&name, expected, expr);
                 }
-                self.lookup(name)
+                self.lookup(name).or_else(|| {
+                    let ty = self.function_refs.get(name.as_str()).cloned()?;
+                    Some(self.resolve_type(&ty))
+                })
             }
             Expr::Grouped(inner) => self.walk_expr(inner, expected),
             Expr::Call {
@@ -520,6 +523,22 @@ impl Monomorphizer {
                     Expr::Variable(name) => Some(name.clone()),
                     _ => None,
                 };
+                // A call through a value has the result of the value's type.
+                let through = match &name {
+                    Some(name) => self.lookup(name),
+                    None => self.walk_expr(callee, None),
+                };
+                if let Some(Type::FunctionRef {
+                    params,
+                    return_type,
+                }) = through
+                {
+                    for (index, arg) in args.iter_mut().enumerate() {
+                        self.walk_expr(arg, params.get(index).map(|(_, ty)| ty));
+                    }
+                    self.span = *span;
+                    return Some(return_type.map_or_else(unit_type, |ty| *ty));
+                }
                 if let Some(name) = name {
                     if self.fns.contains_key(&name) {
                         let types: Vec<Option<Type>> =
@@ -561,7 +580,6 @@ impl Monomorphizer {
                     }
                     return None;
                 }
-                self.walk_expr(callee, None);
                 self.walk_exprs(args);
                 None
             }
@@ -680,8 +698,17 @@ impl Monomorphizer {
             Expr::ArrayLiteral { elements, .. } => {
                 // Untyped literals adapt to the first element that has a type.
                 let (mut typed, mut literal) = (None, None);
+                // A generic function in an array of references is fixed by its type.
+                let element_type = match expected {
+                    Some(Type::Array { element, .. } | Type::ArrayNamed { element, .. })
+                        if matches!(**element, Type::FunctionRef { .. }) =>
+                    {
+                        Some((**element).clone())
+                    }
+                    _ => None,
+                };
                 for element in elements.iter_mut() {
-                    let ty = self.walk_expr(element, None);
+                    let ty = self.walk_expr(element, element_type.as_ref());
                     if is_untyped_literal(element) {
                         literal = literal.or(ty);
                     } else {
@@ -887,6 +914,7 @@ impl Monomorphizer {
             fns: HashMap::new(),
             enums: builtin_generic_enums(),
             signatures: HashMap::new(),
+            function_refs: HashMap::new(),
             structs: Default::default(),
             struct_fields: HashMap::new(),
             plain_enums: HashMap::new(),
@@ -924,6 +952,8 @@ impl Monomorphizer {
         // Keep what later files can name: `module.function` and generated names.
         self.signatures
             .retain(|name, _| name.contains('.') || crate::module_loader::is_reserved_symbol(name));
+        self.function_refs
+            .retain(|name, _| crate::module_loader::is_reserved_symbol(name));
         let mut kept = Vec::new();
         let mut declared_enums = Vec::new();
         self.check_enum_recursion(&program.statements);
@@ -992,8 +1022,15 @@ impl Monomorphizer {
                             ..
                         } => {
                             self.reject_builtin_redeclaration(name, *span);
+                            let reference = ast::Type::FunctionRef {
+                                params: params.iter().map(|p| (p.mode, p.ty.clone())).collect(),
+                                return_type: return_type.clone().map(Box::new),
+                            };
                             let params = params.iter().map(|p| p.ty.clone()).collect();
                             let signature: (Vec<ast::Type>, _) = (params, return_type.clone());
+                            let full = crate::module_loader::mangle_symbol(module, name);
+                            self.function_refs.insert(full, reference.clone());
+                            self.function_refs.insert(name.clone(), reference);
                             // A generic body names its module's functions in full.
                             if self.imported {
                                 let full = crate::module_loader::mangle_symbol(module, name);

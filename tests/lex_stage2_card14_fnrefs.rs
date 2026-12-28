@@ -411,3 +411,54 @@ fn an_extern_signature_with_a_function_reference_and_an_uninferable_generic_stay
         &["LDX-0012"],
     );
 }
+
+/// The gate and monomorphization agree on the type of a call through a
+/// reference: a `match`, an inferred binding and a payload can use it.
+#[test]
+fn the_result_of_a_call_through_a_reference_has_a_type() {
+    let decls = &format!(
+        "{FNS}function half(x: I64) -> Option<I64> begin\n if x > 1 begin return Some(x / 2); end\n return None;\nend\n\
+function use_it(f: FN(I64) -> Option<I64>, x: I64) -> I64 begin\n match f(x) begin\n Some(v) => begin return v; end,\n None => begin return 0; end\n end\nend\n\
+function same<T>(x: T) -> T begin return x; end\n"
+    );
+    runs(
+        "typed_result",
+        decls,
+        "let g = dbl;\nmatch g(3) begin\n 6 => begin print 1; end,\n _ => begin print 2; end\n end\n\
+let n = g(5);\nmatch n begin\n 10 => begin print 3; end,\n _ => begin print 4; end\n end\n\
+let h = half;\nlet o = h(8);\nmatch o begin\n Some(v) => begin print v; end,\n None => begin print 0; end\n end\n\
+print use_it(half, 1);\nprint use_it(half, 12);\n\
+let t: [FN(I64) -> Option<I64>; 1] = [half];\nmatch t[0](20) begin\n Some(v) => begin print v; end,\n None => begin print 0; end\n end\n\
+let s = Some(g(4));\nmatch s begin\n Some(v) => begin print v; end,\n None => begin print 0; end\n end\n\
+let w = Some(dbl);\nmatch w begin\n Some(f) => begin print f(50); end,\n None => begin print 0; end\n end\n\
+let u: [FN(I64) -> I64; 2] = [same, dbl];\nprint u[0](7);\nprint same(g(9));\n",
+        "1\n3\n4\n0\n6\n10\n8\n100\n7\n18\n",
+    );
+}
+
+#[test]
+fn every_comparison_of_functions_is_the_function_error() {
+    for op in ["==", "!=", "<", "<=", ">", ">="] {
+        rejects(
+            &format!("comparison_{}", op.len() * 100 + op.as_bytes()[0] as usize),
+            FNS,
+            &format!("let c: Bool = inc {op} dbl;\nlet d: Bool = inc {op} bump;\n"),
+            &["LDX-0209", "LDX-0209"],
+        );
+    }
+}
+
+#[test]
+fn an_argument_error_names_the_reference_as_written() {
+    let found = rejects(
+        "named",
+        FNS,
+        "let op: FN(I64) -> I64 = inc;\nlet a: I64 = op(1, 2);\nlet b: I64 = op(true);\nlet table: [FN(I64) -> I64; 1] = [inc];\nlet c: I64 = table[0](true);\n",
+        &["LDX-0067", "LDX-0069", "LDX-0069"],
+    );
+    for lang in &found {
+        assert!(lang[0].2.contains("`op`"), "{lang:?}");
+        assert!(lang[1].2.contains("`op`"), "{lang:?}");
+        assert!(lang[2].2.contains("`table`"), "{lang:?}");
+    }
+}

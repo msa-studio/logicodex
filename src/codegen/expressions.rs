@@ -19,7 +19,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             HirExprKind::Unary { op, expr } => self.emit_hir_unary(op, expr, func),
             HirExprKind::Call { callee, args } => self.emit_hir_call(*callee, args, func),
-            HirExprKind::CallRef { callee, args } => self.emit_hir_call_ref(callee, args, func),
+            HirExprKind::CallRef {
+ callee, args, .. } => self.emit_hir_call_ref(callee, args, func),
             HirExprKind::FunctionRef { callable } => self.emit_hir_function_ref(*callable),
             HirExprKind::ResultOk { .. }
             | HirExprKind::ResultErr { .. }

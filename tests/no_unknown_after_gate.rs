@@ -123,7 +123,7 @@ impl Walk<'_> {
                 self.ty(types, target.id, "cast target");
                 self.expr(types, expr);
             }
-            HirExprKind::CallRef { callee, args } => {
+            HirExprKind::CallRef { callee, args, .. } => {
                 self.expr(types, callee);
                 for arg in args {
                     self.expr(types, arg);
