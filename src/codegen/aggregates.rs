@@ -167,7 +167,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<PointerValue<'ctx>> {
-        let (array_ty, _element_ty, _element_ref, ptr) = self.local_array_info(base)?;
+        let (array_ty, _element_ty, _element_ref, ptr) =
+            if matches!(base.kind, crate::hir::HirExprKind::Local(_)) {
+                self.local_array_info(base)?
+            } else {
+                self.computed_array_info(base, func)?
+            };
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
         self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
@@ -381,7 +386,12 @@ impl<'ctx> LlvmCompiler<'ctx> {
         value: IntValue<'ctx>,
         func: FunctionValue<'ctx>,
     ) -> Result<()> {
-        let (array_ty, _element_ty, element_ref, ptr) = self.local_array_info(base)?;
+        let (array_ty, _element_ty, element_ref, ptr) =
+            if matches!(base.kind, crate::hir::HirExprKind::Local(_)) {
+                self.local_array_info(base)?
+            } else {
+                self.computed_array_info(base, func)?
+            };
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
         self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
