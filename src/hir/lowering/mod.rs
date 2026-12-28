@@ -6,5 +6,6 @@ pub(super) mod graph;
 pub(super) mod matching;
 pub(super) mod module;
 pub(super) mod names;
+pub(super) mod question;
 pub(super) mod recursion;
 pub(super) mod statements;

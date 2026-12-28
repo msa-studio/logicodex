@@ -119,7 +119,8 @@ impl SemanticContext {
                 self.check_callable_references_in_expr(left, signatures);
                 self.check_callable_references_in_expr(right, signatures);
             }
-            HirExprKind::Unary { expr: inner, .. }
+            HirExprKind::Try { value: inner, .. }
+            | HirExprKind::Unary { expr: inner, .. }
             | HirExprKind::Cast { expr: inner, .. }
             | HirExprKind::Field { base: inner, .. }
             | HirExprKind::ResultOk { value: inner }

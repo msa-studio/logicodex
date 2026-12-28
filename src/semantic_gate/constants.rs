@@ -191,7 +191,8 @@ fn replace_expr(expr: &mut HirExpr, literals: &Literals) {
                 replace_expr(element, literals);
             }
         }
-        HirExprKind::Unary { expr: inner, .. }
+        HirExprKind::Try { value: inner, .. }
+        | HirExprKind::Unary { expr: inner, .. }
         | HirExprKind::Cast { expr: inner, .. }
         | HirExprKind::Field { base: inner, .. }
         | HirExprKind::ResultOk { value: inner }

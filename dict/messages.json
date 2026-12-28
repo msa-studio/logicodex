@@ -213,6 +213,46 @@
       ],
       "class": "U"
     },
+    "semantic_gate.try_operand": {
+      "id": "LDX-0210",
+      "en": "Error: `?` needs a `Result` or `Option` value, but this value has type {type}",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.try_function_return": {
+      "id": "LDX-0211",
+      "en": "Error: `?` can only be used in a function that returns `Result` or `Option`, but this function returns {type}",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.try_kind_mismatch": {
+      "id": "LDX-0212",
+      "en": "Error: `?` on a value of type {operand} cannot be used in a function that returns {type}",
+      "params": [
+        "operand",
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.try_error_type": {
+      "id": "LDX-0213",
+      "en": "Error: `?` cannot convert an error type: this value has error type {actual}, but this function returns error type {expected}",
+      "params": [
+        "actual",
+        "expected"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.try_top_level": {
+      "id": "LDX-0214",
+      "en": "Error: `?` cannot be used at the top level; use it in a function that returns `Result` or `Option`",
+      "params": [],
+      "class": "U"
+    },
     "hir.builtin_redeclared": {
       "id": "LDX-0015",
       "en": "Error: `{name}` is a compiler built-in type and cannot be redeclared",

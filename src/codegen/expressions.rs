@@ -22,6 +22,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             HirExprKind::CallRef {
  callee, args, .. } => self.emit_hir_call_ref(callee, args, func),
             HirExprKind::FunctionRef { callable } => self.emit_hir_function_ref(*callable),
+            HirExprKind::Try { value, plan, .. } => self.emit_hir_try(value, plan.as_ref(), func),
             HirExprKind::ResultOk { .. }
             | HirExprKind::ResultErr { .. }
             | HirExprKind::OptionSome { .. }

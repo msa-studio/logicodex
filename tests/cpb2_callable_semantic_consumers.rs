@@ -382,6 +382,8 @@ fn visit_expr(expr: &mut HirExpr, visit: &mut dyn FnMut(&mut HirExpr)) {
                 visit_expr(arg, visit);
             }
         }
+        // The plan is built by lowering from the operand: only the operand is checked.
+        HirExprKind::Try { value, .. } => visit_expr(value, visit),
         HirExprKind::ArrayLiteral { elements } => {
             for element in elements {
                 visit_expr(element, visit);
@@ -1547,6 +1549,15 @@ fn forms_with_operand(
             }),
         ),
         (
+            "Try.value",
+            wrap(HirExprKind::Try {
+                value: Box::new(inner()),
+                plan: None,
+                operand: None,
+                returned: None,
+            }),
+        ),
+        (
             "ResultOk.value",
             wrap(HirExprKind::ResultOk {
                 value: Box::new(inner()),
@@ -1765,7 +1776,7 @@ fn spawn_forms(
 
 /// Every `HirExprKind` variant, numbered. Exhaustive with no wildcard: a new
 /// variant fails to compile here until it is counted and covered.
-const HIR_EXPR_VARIANTS: usize = 26;
+const HIR_EXPR_VARIANTS: usize = 27;
 fn variant_index(kind: &HirExprKind) -> usize {
     match kind {
         HirExprKind::Literal(_) => 0,
@@ -1794,6 +1805,7 @@ fn variant_index(kind: &HirExprKind) -> usize {
         HirExprKind::ChannelTimeoutRecv { .. } => 23,
         HirExprKind::FunctionRef { .. } => 24,
         HirExprKind::CallRef { .. } => 25,
+        HirExprKind::Try { .. } => 26,
     }
 }
 
@@ -1810,6 +1822,12 @@ fn expression_operands(kind: &HirExprKind) -> Vec<&'static str> {
             callee: _,
             args: _,
         } => vec!["CallRef.callee", "CallRef.args"],
+        HirExprKind::Try {
+            value: _,
+            plan: _,
+            operand: _,
+            returned: _,
+        } => vec!["Try.value"],
         HirExprKind::Binary {
             left: _,
             op: _,
@@ -1923,7 +1941,7 @@ fn operand_matrices_cover_every_expression_bearing_field_of_every_variant() {
         covered, required,
         "matrix covers exactly every expression-bearing field"
     );
-    assert_eq!(required.len(), 22);
+    assert_eq!(required.len(), 23);
 }
 
 /// Every operand position used by the integrity and semantic matrices.
@@ -1941,8 +1959,8 @@ fn every_operand_case(
     cases.extend(spawn_forms(inner, base, types));
     assert_eq!(
         cases.len(),
-        23,
-        "21 operand fields + 2 spawn argument positions"
+        24,
+        "22 operand fields + 2 spawn argument positions"
     );
     cases
 }

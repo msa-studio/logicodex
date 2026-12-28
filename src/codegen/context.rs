@@ -55,6 +55,8 @@ pub struct LlvmCompiler<'ctx> {
     pub(super) actor_handles: HashMap<String, PointerValue<'ctx>>,
     // Compilation target; selects the D1 runtime failure action for guards.
     pub(super) target: CompilationTarget,
+    // The next `let` allocates in the entry block (the hidden local of a `?`).
+    pub(super) entry_alloca_next: bool,
 }
 
 impl<'ctx> LlvmCompiler<'ctx> {
@@ -91,6 +93,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             current_return_ty: None,
             actor_handles: HashMap::new(),
             target: CompilationTarget::Native,
+            entry_alloca_next: false,
         }
     }
 

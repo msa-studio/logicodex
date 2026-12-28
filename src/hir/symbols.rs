@@ -60,6 +60,9 @@ pub struct SymbolTable {
     pub(crate) param_names: HashMap<LocalId, String>,
     /// Mode-less parameters of the functions `semantic_gate` has checked.
     pub(crate) read_only_params: std::collections::HashSet<LocalId>,
+    /// The gate is checking the statements written at the top level of the
+    /// file, which lowering gathers into a function with no position of its own.
+    pub(crate) in_top_level: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

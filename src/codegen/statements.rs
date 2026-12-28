@@ -17,7 +17,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    fn emit_hir_stmt(
+    pub(super) fn emit_hir_stmt(
         &mut self,
         stmt: &crate::hir::HirStmt,
         func: FunctionValue<'ctx>,
@@ -30,7 +30,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let alloca_ty = self.hir_type_to_llvm(*ty)?;
                 let name = format!("local_{}", local.0);
                 // Inside a loop an in-place alloca would grow the stack every turn.
-                let alloca = if self.loop_targets.is_empty() {
+                // The hidden local of a `?` is always in the entry block: its test may sit in a loop head.
+                let entry_only = std::mem::take(&mut self.entry_alloca_next);
+                let alloca = if self.loop_targets.is_empty() && !entry_only {
                     self.builder
                         .build_alloca(alloca_ty, &name)
                         .context("failed to allocate local")?

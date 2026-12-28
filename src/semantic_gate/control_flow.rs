@@ -831,6 +831,18 @@ impl SemanticContext {
                     self.check_frozen_extern_call(&callable, args, expr.span);
                 }
             }
+            HirExprKind::Try {
+                value,
+                operand,
+                returned,
+                ..
+            } => self.check_try(
+                expr,
+                value,
+                operand.as_deref(),
+                returned.as_deref(),
+                signatures,
+            ),
             HirExprKind::FunctionRef { callable } => {
                 self.check_function_value(*callable, expr.span, signatures)
             }

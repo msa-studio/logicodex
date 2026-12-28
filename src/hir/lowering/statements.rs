@@ -1019,6 +1019,8 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
             check_expr(index, enums, span, out);
         }
         Expr::Unary { operand: inner, .. }
+        | Expr::Try { value: inner, .. }
+        | Expr::TryTyped { value: inner, .. }
         | Expr::Ok { value: inner }
         | Expr::Err { value: inner }
         | Expr::Some { value: inner }

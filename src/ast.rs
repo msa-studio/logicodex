@@ -310,6 +310,18 @@ pub struct Param {
     pub span: Span,
 }
 
+/// What a typed `?` does: the operand is held in the hidden local `hold`,
+/// `test` is true on success, `failure` is what the function returns
+/// otherwise (when it can), and `payload` is the success value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TryPlan {
+    pub hold: String,
+    pub test: Expr,
+    /// Absent when the function does not return the same `Option` or `Result`.
+    pub failure: Option<Expr>,
+    pub payload: Expr,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Expr {
@@ -390,6 +402,24 @@ pub enum Expr {
     },
     /// Foundation Option construction — None
     None,
+    /// Postfix `?` (P0-3): the success value of a `Result` or `Option`, or an
+    /// immediate return of its failure. `span` runs from the operand to the `?`.
+    Try {
+        value: Box<Expr>,
+        span: Span,
+    },
+    /// A `?` the monomorphizer has seen the types of. `operand` and
+    /// `returned` are the types of the value and of the function as written,
+    /// when known. `plan` is present only for an instance of `Option` or
+    /// `Result` in a function that returns the same one with the same error
+    /// type; `semantic_gate` judges every other `?`.
+    TryTyped {
+        value: Box<Expr>,
+        plan: Option<Box<TryPlan>>,
+        operand: Option<String>,
+        returned: Option<String>,
+        span: Span,
+    },
     /// Ketuk 3: File Handle ABI — Method call on opaque type.
     /// Syntax: h.read(1024), h.close(), h.seek(0, Start)
     MethodCall {
