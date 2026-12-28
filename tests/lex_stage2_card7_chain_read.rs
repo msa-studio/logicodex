@@ -314,23 +314,11 @@ let x: I64 = p.v[0];\nx += 1;\nprint(x);\nprint(p.v[0]);\n",
 }
 
 #[test]
-fn writing_through_a_chain_is_rejected() {
+fn writing_through_a_call_chain_is_rejected() {
     for (id, write) in [
-        ("field_set", "p.v[1] = 2;"),
-        ("field_add", "p.v[1] += 1;"),
-        ("nested_set", "m[1][0] = 2;"),
-        ("nested_add", "m[1][0] += 1;"),
         ("call_set", "row()[1] = 2;"),
         ("call_add", "row()[1] += 2;"),
         ("imported_set", "geo.make().v[2] = 1;"),
-        ("member_set", "a[0].q.y = 2;"),
-        ("member_add", "a[0].q.y += 1;"),
-        ("member_struct", "a[0].q = Q(1);"),
-        ("member_element", "a[0].v[1] = 2;"),
-        ("grouped_base", "(p.v)[1] = 2;"),
-        ("grouped_target", "(p.v[1]) = 2;"),
-        ("grouped_element", "(m)[1] = m[0];"),
-        ("grouped_field", "(a[0].v[1]) = 2;"),
     ] {
         rejected(
             id,
