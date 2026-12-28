@@ -828,3 +828,17 @@ function opt(x: I64) -> Option<I64> begin return Some(x); end\n",
         &["LDX-0030"],
     );
 }
+
+/// An array result can be read in place, as the result of a direct call can.
+#[test]
+fn an_array_from_question_or_from_a_reference_call_is_indexed_in_place() {
+    runs(
+        "array_in_place",
+        "function three(k: I64) -> [I64; 3] begin\n let a: [I64; 3] = [k, k + 1, k + 2];\n return a;\nend\n\
+function some(k: I64) -> Option<[I64; 3]> begin\n if k == 0 begin return None; end\n return Some(three(k));\nend\n\
+function pick(k: I64) -> Option<I64> begin\n let f = three;\n return Some(some(k)?[2] * 100 + f(k + 10)[0]);\nend\n\
+function show(o: Option<I64>) begin\n match o begin\n Some(v) => begin print v; end,\n None => begin print 0; end\n end\nend\n",
+        "show(pick(1));\nshow(pick(0));\n",
+        "311\n0\n",
+    );
+}

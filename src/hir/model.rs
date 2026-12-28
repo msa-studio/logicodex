@@ -137,7 +137,7 @@ pub enum MatchPatternAst {
     },
 }
 
-/// What a typed `?` does: see `ast::Expr::TryResolved`.
+/// What a typed `?` does: see `ast::Expr::TryTyped`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TryPlanAst {
     pub hold: String,

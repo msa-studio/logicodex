@@ -155,6 +155,8 @@ impl SemanticContext {
                 | HirExprKind::Field { .. }
                 | HirExprKind::Index { .. }
                 | HirExprKind::Call { .. }
+                | HirExprKind::CallRef { .. }
+                | HirExprKind::Try { .. }
         ) && matches!(
             self.types.resolve(base.ty.id),
             crate::types::TypeKind::Array { .. }
