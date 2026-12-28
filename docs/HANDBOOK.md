@@ -1,630 +1,415 @@
-> ⚠️ **NOT UPDATED — will revisit.** This document predates the current syntax/architecture and may contain stale information. Start with `docs/architecture/current-authority.md`; use `README.md` and `examples/` as current syntax evidence. Tracked under `docs/DOCUMENTATION_POLICY.md`.
-
 # Logicodex Handbook
 
-**User Guide · Tutorials · API Reference · Troubleshooting**
+**Current language tour · verified syntax · v0.46.x**
 
-Version: v0.46.0-alpha  
-Scope: This document teaches you how to use Logicodex. For the language specification and architecture, see [`../SPECIFICATION.md`](../SPECIFICATION.md). For philosophical justifications, see [`white-paper/`](white-paper/).
+This is the current user-facing language guide. `README.md` is the project
+front door and `docs/CAPABILITY_MATRIX.md` records feature maturity. Historical
+architecture and design books are not language authority.
 
----
+## 1. Installation and the check command
 
-## Table of Contents
-
-1. [Installation](#1-installation)
-2. [Your First Program](#2-your-first-program)
-3. [Syntax Reference](#3-syntax-reference)
-4. [Types](#4-types)
-5. [Control Flow](#5-control-flow)
-6. [Functions](#6-functions)
-7. [Actors and Concurrency](#7-actors-and-concurrency)
-8. [Capability Gates](#8-capability-gates)
-9. [Raylib Graphics](#9-raylib-graphics)
-10. [Audio Programming](#10-audio-programming)
-11. [Compilation Targets](#11-compilation-targets)
-12. [Standard Library](#12-standard-library)
-13. [Recipes](#13-recipes)
-14. [Troubleshooting](#14-troubleshooting)
-
----
-
-## 1. Installation
-
-### Requirements
-
-| Component | Minimum | Recommended |
-|---|---|---|
-| Rust | 1.100.0 (pinned by `rust-toolchain.toml`) | 1.100.0 |
-| LLVM | 23 | 23.1.6 |
-| OS | Linux x86_64 | Linux x86_64 or macOS |
-| RAM | 4GB | 8GB |
-| Raylib (optional) | — | 5.0+ |
-
-### Install
+Build the compiler with the pinned toolchain, then check a program before
+compiling it:
 
 ```bash
-# Install Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-
-# Install LLVM 23 (Ubuntu 24.04, via apt.llvm.org)
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key \
-  | sudo gpg --dearmor -o /etc/apt/keyrings/llvm-snapshot.gpg
-echo 'deb [signed-by=/etc/apt/keyrings/llvm-snapshot.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main' \
-  | sudo tee /etc/apt/sources.list.d/llvm23.list
-sudo apt-get update
-sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config
-
-# Install Raylib (optional, for graphics/audio)
-sudo apt-get install libraylib-dev
-
-# Clone and build
-git clone https://github.com/msa-studio/logicodex.git
-cd logicodex
-export LLVM_SYS_231_PREFIX=/usr/lib/llvm-23
-RUSTFLAGS="-L/usr/lib/llvm-23/lib" cargo build --release --locked
-
-# Verify
-./target/release/logicodex --version
+cargo build --locked
+logicodex check program.ldx
 ```
 
-### CLI Reference
+A successful `check` validates parsing, lowering and semantic gates without
+linking a native executable. `logicodex compile program.ldx -o program` builds a
+native executable; run it with `./program`.
 
-```bash
-logicodex input.ldx -o output              # Native (default)
-logicodex --target wasm input.ldx -o out   # WebAssembly
-logicodex --target freestanding input.ldx  # Bare metal
-logicodex --check input.ldx                # Semantic check only
-logicodex --emit-ir input.ldx -o out.ll    # LLVM IR output
-logicodex --help                           # Full help
+Messages are in English. Use `--lang ms` or `LOGICODEX_LANG=ms` for Malay, and
+`--lang both` for both.
+
+Every form has an English and a Malay spelling, and both give the same program.
+Malay keywords are written in upper case.
+
+## 2. Names, types, `let` and `const`
+
+Types are the integers `I8` to `I64` and `U8` to `U64`, `F32`, `F64`, `Bool`, text
+`STR[N]`, fixed arrays `[T; N]`, structs, enums, `Option<T>`, `Result<T, E>` and
+function references `FN(...)`. An integer literal is an `I64` unless its place or a
+suffix says otherwise (`7u8`); a decimal literal is an `F64` (`1.5f32` is an `F32`).
+`0x1F`, `1_000` and `'a'` (a `U8`) are integer literals too.
+
+```ldx
+let count: I64 = 3;
+const LIMIT: I64 = 10;
+let ready: Bool = count < LIMIT;
+let label: STR[16] = "ok";
 ```
 
----
-
-## 2. Your First Program
-
-### Hello World (3 Styles)
-
-**Malay:**
-```logicodex
-PROGRAM hello
-FUNGSI utama() -> I32
-MULA
-    PAPAR "Halo, Logicodex!"
-    PULANG 0
-TAMAT
-TAMAT PROGRAM
+```ldx
+BINA kira: I64 = 3;
+TETAP HAD: I64 = 10;
+BINA siap: Bool = kira < HAD;
+BINA label: STR[16] = "ok";
 ```
 
-**English:**
-```logicodex
-PROGRAM hello
-FUNCTION main() -> I32
-BEGIN
-    DISPLAY "Hello, Logicodex!"
-    RETURN 0
-END
-END PROGRAM
-```
+`let` declares a variable, and it can be changed later: `count = 4` or `count += 1`.
+There is no `let mut`. `const` declares a compile-time constant at the top level of
+a file; its line ends with `;`.
 
-**Canonical (Expert):**
-```logicodex
-program hello {
-    fn main() -> I32 {
-        print "Hello, Logicodex!";
-        return 0;
-    }
-}
-```
+## 3. Functions and parameter modes
 
-All three compile to **identical machine code**.
-
-### Compile and Run
-
-```bash
-logicodex hello.ldx -o hello
-./hello
-# → Hello, Logicodex!
-```
-
----
-
-## 3. Syntax Reference
-
-### Variable Declaration
-
-```logicodex
-BINA x SEBAGAI I32 = 10         -- Malay
-let x: I32 = 10                  -- Canonical
-CREATE x AS I32 = 10            -- English
-```
-
-### If / Else
-
-```logicodex
-JIKA x > 5
-    PAPAR "Besar"
-LAIN_JIKA x > 2
-    PAPAR "Sederhana"
-LAIN
-    PAPAR "Kecil"
-TAMAT_JIKA
-```
-
-### Match
-
-```logicodex
-PADAN status {
-    Status::Ok(val)  => PULANG val,
-    Status::Err(msg) => PAPAR msg,
-    _                => PULANG 0,
-}
-```
-
-### Loops
-
-```logicodex
--- For loop
-UNTUK i DARI 0 HINGGA 10
-    PAPAR i
-TAMAT_UNTUK
-
--- While loop
-SEMENTARA x < 100
-    x = x + 1
-TAMAT_SEMENTARA
-```
-
-### Full Alias Table
-
-| Purpose | Malay | English | Canonical |
-|---|---|---|---|
-| Begin block | `MULA` | `BEGIN` / `START` | `{` |
-| End block | `TAMAT` | `END` / `FINISH` | `}` |
-| Declare var | `BINA` | `CREATE` / `LET` | `let` |
-| Print | `PAPAR` | `DISPLAY` / `PRINT` | `print` |
-| Return | `PULANG` | `RETURN` | `return` |
-| Function | `FUNGSI` | `FUNCTION` | `fn` |
-| Program | `PROGRAM` | `PROGRAM` | `program` |
-| If | `JIKA` | `IF` | `if` |
-| Else | `LAIN` | `ELSE` | `else` |
-| Else if | `LAIN_JIKA` | `ELSE_IF` | `else if` |
-| For | `UNTUK` | `FOR` | `for` |
-| While | `SEMENTARA` | `WHILE` | `while` |
-| Break | `PATAH` | `BREAK` | `break` |
-| Continue | `TERUS` | `CONTINUE` | `continue` |
-| Match | `PADAN` | `MATCH` | `match` |
-| True | `BENAR` | `TRUE` | `true` |
-| False | `PALSU` | `FALSE` | `false` |
-| Spawn | `HIDUPKAN` | `SPAWN` | `spawn` |
-| Actor | `PELAKON` | `ACTOR` | `actor` |
-| Channel | `SALURAN` | `CHANNEL` | `channel` |
-| Service | `PERKHIDMATAN` | `SERVICE` | `service` |
-
----
-
-## 4. Types
-
-### Primitive Types
-
-| Type | Size | Example |
+| Mode | Malay | Meaning |
 |---|---|---|
-| `I8` | 8-bit | `42i8` |
-| `I16` | 16-bit | `1000i16` |
-| `I32` | 32-bit | `42` |
-| `I64` | 64-bit | `9000000000i64` |
-| `F32` | 32-bit float | `3.14f32` |
-| `F64` | 64-bit float | `3.14` |
-| `Bool` | boolean | `true`, `false` |
-| `Text` | string | `"hello"` |
+| none | none | The function reads its own copy and cannot change it (`LDX-0199`). Copy it into a `let` to change it |
+| `INOUT` | `UBAH` | The function changes the caller's variable. The argument is a whole variable; the call has no extra mark |
+| `SINK` | `AMBIL` | The function takes over the value. Owned text cannot be used by the caller afterwards |
 
-### Composite Types
-
-```logicodex
--- Struct
-STRUKTUR Point {
-    x: F64,
-    y: F64,
-}
-
--- Enum
-ENUMERASI Status {
-    Aktif,
-    TidakAktif,
-    Khas(I32),
-}
-
--- Array
-BINA arr SEBAGAI [I32; 5] = [1, 2, 3, 4, 5]
-PAPAR arr[0]  -- 1
-
--- Option
-Option::Some(42)
-Option::None
-
--- Result
-Result::Ok(data)
-Result::Err("error message")
+<!-- doc-test: output 6 -->
+```ldx
+function add(a: I64, b: I64) -> I64 begin
+    return a + b;
+end
+function bump(INOUT x: I64) begin
+    x += 1;
+end
+let n: I64 = add(2, 3);
+bump(n);
+print n;
 ```
 
----
+<!-- doc-test: output 6 -->
+```ldx
+FUNGSI tambah(a: I64, b: I64) -> I64 MULA
+    PULANG a + b;
+TAMAT
+FUNGSI naik(UBAH x: I64) MULA
+    x += 1;
+TAMAT
+BINA n: I64 = tambah(2, 3);
+naik(n);
+PAPAR n;
+```
 
-## 5. Control Flow
+## 4. Control flow, `for`, and `match`
 
-```logicodex
-FUNGSI gred(markah: I32) -> Text
-MULA
-    JIKA markah >= 90
-        PULANG "A+"
-    LAIN_JIKA markah >= 80
-        PULANG "A"
-    LAIN_JIKA markah >= 70
-        PULANG "B"
-    LAIN
-        PULANG "F"
-    TAMAT_JIKA
+Blocks use `begin ... end` or Malay `MULA ... TAMAT`. A line ending can end a
+statement; `import`, `const` and `extern` still require `;`. A statement goes on over
+a line ending only inside `(` or `[`.
+
+`for i in a..b` counts from `a` to `b - 1`, and `i` is read-only. `while` and `loop`
+also exist, with `break` and `continue`. `else if` needs no extra block.
+
+<!-- doc-test: output 6 -->
+```ldx
+let sum: I64 = 0;
+for i in 1..4 begin
+    sum += i;
+end
+if sum == 6 begin
+    print sum;
+end else begin
+    print 0;
+end
+```
+
+<!-- doc-test: output 6 -->
+```ldx
+BINA jumlah: I64 = 0;
+UNTUK i DALAM 1..4 MULA
+    jumlah += i;
+TAMAT
+JIKA jumlah == 6 MULA
+    PAPAR jumlah;
+TAMAT MELAINKAN MULA
+    PAPAR 0;
 TAMAT
 ```
 
----
+`match` must cover every variant of an enum. A `match` on a number, a `Bool` or text
+needs a `_` arm. `_` is the last arm. Arms are separated by commas.
 
-## 6. Functions
+<!-- doc-test: output 2 -->
+```ldx
+enum State begin
+    Ready;
+    Busy;
+end
+function code(s: State) -> I64 begin
+    match s begin
+        State::Ready => begin return 1; end,
+        State::Busy => begin return 2; end
+    end
+end
+print code(State::Busy);
+```
 
-```logicodex
--- Basic function
-FUNGSI tambah(a: I32, b: I32) -> I32
-MULA
-    PULANG a + b
+<!-- doc-test: output 2 -->
+```ldx
+PILIHAN Keadaan MULA
+    Sedia;
+    Sibuk;
 TAMAT
-
--- Generic function
-FUNGSI pertukar<T>(a: &T, b: &T) -> Void
-MULA
-    BINA temp SEBAGAI T = *a
-    *a = *b
-    *b = temp
+FUNGSI kod(s: Keadaan) -> I64 MULA
+    PADAN s MULA
+        Keadaan::Sedia => MULA PULANG 1; TAMAT,
+        Keadaan::Sibuk => MULA PULANG 2; TAMAT
+    TAMAT
 TAMAT
+PAPAR kod(Keadaan::Sibuk);
 ```
 
----
+## 5. Structs and enums with values
 
-## 7. Actors and Concurrency
+A struct value is built with its fields in order. An enum variant may carry values,
+and `match` takes them out. An enum is its own type: write `e as I64` when you need
+the number of a variant without values. A number never becomes an enum.
 
-### Define an Actor
-
-```logicodex
-PELAKON Counter {
-    BINA nilai SEBAGAI I32 = 0
-    saluran: Channel<CounterMsg>
-}
-
-ENUMERASI CounterMsg {
-    Tambah(I32),
-    Dapatkan,
-    Reset,
-}
+<!-- doc-test: output 9 6 -->
+```ldx
+struct Point begin
+    x: I64;
+    y: I64;
+end
+let p: Point = Point(3, 4);
+p.x = 5;
+print p.x + p.y;
+enum Shape begin
+    Square(I64);
+    Rect(I64, I64);
+end
+let s: Shape = Shape::Rect(2, 3);
+match s begin
+    Shape::Square(a) => begin print a * a; end,
+    Shape::Rect(a, b) => begin print a * b; end
+end
 ```
 
-### Spawn and Communicate
-
-```logicodex
-BINA ch SEBAGAI Channel<CounterMsg> = Channel::baru(100)
-BINA counter SEBAGAI Counter = Counter { nilai: 0, saluran: ch }
-HIDUPKAN counter
-
-ch.hantar(CounterMsg::Tambah(5))
-ch.hantar(CounterMsg::Dapatkan)   -- prints: 5
-```
-
-### Important: Ownership Transfer
-
-```logicodex
--- After send, you cannot use the data anymore
-BINA data SEBAGAI Buffer<U8> = Buffer::new(4096)
-ch.hantar(data)
--- ❌ PAPAR data[0]  -- COMPILE ERROR: UseAfterSend
-
--- To keep a copy, clone before sending
-BINA salinan SEBAGAI Buffer<U8> = data.salin()
-ch.hantar(data)
-PAPAR salinan[0]  -- ✅ OK
-```
-
----
-
-## 8. Capability Gates
-
-### Declare a Service with Gates
-
-```logicodex
-PERKHIDMATAN WebServer {
-    port: 8080,
-    keperluan: [
-        Net.Admin,              -- network admin gate
-        Storage.Read("/www"),   -- scoped file read
-    ],
-    pengendali: handle_http,
-    dasar: Halang,               -- Block policy
-}
-```
-
-### Backpressure Policies
-
-| Policy | When Full | Use Case |
-|---|---|---|
-| `Block` / `Halang` | Wait for space | Reliable delivery |
-| `DropOldest` / `Gugur_Terlama` | Drop oldest data | Real-time streaming |
-| `Error` / `Ralat` | Return error | Caller handles overflow |
-
----
-
-## 9. Raylib Graphics
-
-### Quick Start
-
-```logicodex
-program graphics {
-    fn main() -> I32 {
-        InitWindow(800, 600, "My App")
-        SetTargetFPS(60)
-
-        while !WindowShouldClose() {
-            BeginDrawing()
-            ClearBackground(RAYWHITE)
-            DrawText("Hello!", 190, 200, 20, DARKGRAY)
-            DrawRectangle(100, 100, 200, 150, BLUE)
-            DrawCircle(400, 300, 50, RED)
-            EndDrawing()
-        }
-
-        CloseWindow()
-        return 0
-    }
-}
-```
-
-### Key Functions (54 total)
-
-| Category | Functions |
-|---|---|
-| **Window** | `InitWindow`, `CloseWindow`, `WindowShouldClose`, `SetTargetFPS`, `GetScreenWidth`, `GetScreenHeight` |
-| **Drawing** | `ClearBackground`, `BeginDrawing`, `EndDrawing`, `DrawText`, `DrawRectangle`, `DrawRectangleLines`, `DrawCircle`, `DrawLine`, `DrawPixel`, `DrawTriangle`, `DrawPoly` |
-| **Input** | `GetMousePosition`, `IsMouseButtonPressed`, `IsMouseButtonDown`, `GetMouseWheelMove`, `IsKeyPressed`, `IsKeyDown` |
-| **Texture** | `LoadTexture`, `UnloadTexture`, `DrawTexture`, `DrawTextureEx`, `DrawTextureRec`, `DrawTexturePro` |
-| **Math** | `Clamp`, `Lerp`, `Normalize`, `Remap` |
-
-### Color Constants
-
-`LIGHTGRAY`, `GRAY`, `DARKGRAY`, `YELLOW`, `GOLD`, `ORANGE`, `PINK`, `RED`, `MAROON`, `GREEN`, `LIME`, `DARKGREEN`, `SKYBLUE`, `BLUE`, `DARKBLUE`, `PURPLE`, `VIOLET`, `DARKPURPLE`, `BEIGE`, `BROWN`, `DARKBROWN`, `WHITE`, `BLACK`, `BLANK`, `MAGENTA`, `RAYWHITE`
-
-### Key Constants
-
-`KEY_UP`, `KEY_DOWN`, `KEY_LEFT`, `KEY_RIGHT`, `KEY_W`, `KEY_A`, `KEY_S`, `KEY_D`, `KEY_SPACE`, `KEY_ENTER`, `KEY_ESCAPE`, `KEY_F1`-`KEY_F12`
-
----
-
-## 10. Audio Programming
-
-### Audio Lifecycle
-
-```logicodex
-InitAudioDevice()           -- Must call first
--- ... load/play sounds ...
-CloseAudioDevice()          -- Must call last
-```
-
-### Sound (Short Effects)
-
-```logicodex
-BINA jump SEBAGAI Sound = LoadSound("jump.wav")
-PlaySound(jump)
--- ... when done ...
-UnloadSound(jump)
-```
-
-### Music (Streaming)
-
-```logicodex
-BINA music SEBAGAI Music = LoadMusicStream("bgm.mp3")
-PlayMusicStream(music)
-SetMusicVolume(music, 0.5)
-
-while !WindowShouldClose() {
-    UpdateMusicStream(music)  -- Call every frame!
-    -- ... render ...
-}
-
-StopMusicStream(music)
-UnloadMusicStream(music)
-```
-
-### Audio Stream with Callback
-
-```logicodex
-BINA stream SEBAGAI AudioStream = LoadAudioStream(44100, 16, 1)
-SetAudioStreamCallback(stream, my_callback)
-PlayAudioStream(stream)
-```
-
-### ⚠️ StrictAudioContext: 4 Rules for Callbacks
-
-Audio callbacks **must** follow these rules (enforced at compile time):
-
-| Rule | Forbidden | Error |
-|---|---|---|
-| **No I/O** | `print`, `DrawText`, `InitWindow` | `AudioViolationIo` |
-| **No Recursion** | Calling itself | `AudioViolationRecursion` |
-| **No Unbounded Loops** | `loop { }` without termination | `AudioViolationUnboundedLoop` |
-| **No Forbidden Calls** | `malloc`, `free`, `spawn` | `AudioViolationForbiddenCall` |
-
-```logicodex
--- ✅ CORRECT callback
-FUNGSI audio_callback(buffer: &mut [F32], frames: U32) -> Void
-MULA
-    UNTUK i DARI 0 HINGGA frames
-        buffer[i] = sin(2.0 * PI * 440.0 * i SEBAGAI F64 / 44100.0) SEBAGAI F32
-    TAMAT_UNTUK
+<!-- doc-test: output 9 6 -->
+```ldx
+BENTUK Titik MULA
+    x: I64;
+    y: I64;
+TAMAT
+BINA p: Titik = Titik(3, 4);
+p.x = 5;
+PAPAR p.x + p.y;
+PILIHAN Bentuk MULA
+    Petak(I64);
+    Segi(I64, I64);
+TAMAT
+BINA s: Bentuk = Bentuk::Segi(2, 3);
+PADAN s MULA
+    Bentuk::Petak(a) => MULA PAPAR a * a; TAMAT,
+    Bentuk::Segi(a, b) => MULA PAPAR a * b; TAMAT
 TAMAT
 ```
 
----
+## 6. `Option`, `Result`, and `?`
 
-## 11. Compilation Targets
+`Option<T>` represents `Some(value)` or `None`. `Result<T, E>` represents
+success with `Ok(value)` or failure with `Err(error)`. In Malay they are `ADA`,
+`TIADA`, `JADI` and `RALAT`. `e?` gives the success value, or returns the failure from
+the function at once. The function must return the same kind, and for `Result` the
+same error type.
 
-| Target | Command | Output |
-|---|---|---|
-| **Native (Linux)** | `logicodex input.ldx -o out` | ELF executable |
-| **Native (macOS)** | `logicodex input.ldx -o out` | Mach-O executable |
-| **WASM** | `logicodex --target wasm input.ldx -o out.wasm` | WebAssembly module |
-| **Freestanding x86_64** | `logicodex --target freestanding input.ldx` | Object file |
-| **Freestanding aarch64** | `logicodex --target freestanding-aarch64 input.ldx` | Object file |
-| **Freestanding riscv64** | `logicodex --target freestanding-riscv64 input.ldx` | Object file |
-
-### Linking Freestanding
-
-```bash
-# Compile
-logicodex --target freestanding boot.ldx -o boot.o
-
-# Link with linker script
-ld -T lib/linker_scripts/x86_64-freestanding.ld -o kernel.bin boot.o
-
-# Create boot image
-objcopy -O binary kernel.bin kernel.img
-
-# Run in QEMU
-qemu-system-x86_64 -kernel kernel.img
+<!-- doc-test: output 7 -->
+```ldx
+enum Shape begin
+    Square(I64);
+    Rect(I64, I64);
+end
+function area(s: Shape) -> Result<I64, IoError> begin
+    match s begin
+        Shape::Square(a) => begin return Ok(a * a); end,
+        Shape::Rect(a, b) => begin
+            if a == 0 begin return Err(IoError::Other); end
+            return Ok(a * b);
+        end
+    end
+end
+function total() -> Result<I64, IoError> begin
+    return Ok(area(Shape::Rect(2, 3))? + 1);
+end
+match total() begin
+    Ok(v) => begin print v; end,
+    Err(e) => begin print e as I64; end
+end
 ```
 
----
-
-## 12. Standard Library
-
-### Core Module (`lib/core/`)
-
-| File | Provides |
-|---|---|
-| `thread.ldx` | Comments only; declares nothing |
-| `sync.ldx` | Historical source; does not work (import fails to parse) |
-| `ring_buffer.ldx` | Historical source; does not work (import fails to parse) |
-| `scheduler.ldx` | Historical source; does not work (import fails to parse) |
-| `memori.ldx` | Historical source; does not work (import fails to parse) |
-| `result.ldx` | `Result<I64, I64>` helpers only |
-| `file.ldx` | Historical source; does not work (import fails to parse) |
-| `capability.ldx` | Historical source; does not work (import fails to parse) |
-
-### Audio Module (`lib/std/`)
-
-| File | Provides |
-|---|---|
-| `audio.ldx` | Not present in the repository |
-
-### FFI Module (`src/ffi/`)
-
-| File | Provides |
-|---|---|
-| `raylib.rs` | 54 Raylib function safe wrappers |
-| `raylib_sys.rs` | Raw C bindings |
-
----
-
-## 13. Recipes
-
-### HTTP Server
-
-```logicodex
-PERKHIDMATAN HttpServer {
-    port: 8080,
-    keperluan: [Net.Admin, Storage.Read("/www")],
-    pengendali: handle_http,
-    dasar: Halang,
-}
-
-FUNGSI handle_http(conn: Connection) -> Void
-MULA
-    BINA buf SEBAGAI [U8; 4096] = [0; 4096]
-    BINA n SEBAGAI I32 = conn.baca(&mut buf)
-    JIKA n <= 0
-        PULANG
-    TAMAT_JIKA
-    BINA req SEBAGAI Text = buf SEBAGAI Text
-    BINA resp SEBAGAI Text
-    JIKA req.mengandung("GET / ")
-        resp = "HTTP/1.1 200 OK\r\n\r\n<h1>Logicodex</h1>"
-    LAIN
-        resp = "HTTP/1.1 404\r\n\r\nNot Found"
-    TAMAT_JIKA
-    conn.tulis(resp SEBAGAI &[U8])
+<!-- doc-test: output 7 -->
+```ldx
+PILIHAN Bentuk MULA
+    Petak(I64);
+    Segi(I64, I64);
+TAMAT
+FUNGSI luas(s: Bentuk) -> Result<I64, IoError> MULA
+    PADAN s MULA
+        Bentuk::Petak(a) => MULA PULANG JADI(a * a); TAMAT,
+        Bentuk::Segi(a, b) => MULA
+            JIKA a == 0 MULA PULANG RALAT(IoError::Other); TAMAT
+            PULANG JADI(a * b);
+        TAMAT
+    TAMAT
+TAMAT
+FUNGSI jumlah() -> Result<I64, IoError> MULA
+    PULANG JADI(luas(Bentuk::Segi(2, 3))? + 1);
+TAMAT
+PADAN jumlah() MULA
+    JADI(v) => MULA PAPAR v; TAMAT,
+    RALAT(e) => MULA PAPAR e SEBAGAI I64; TAMAT
 TAMAT
 ```
 
-### Interactive Graphics
+## 7. Generics and function references
 
-```logicodex
-program game {
-    fn main() -> I32 {
-        InitWindow(800, 600, "Game")
-        SetTargetFPS(60)
+Functions and enums can be generic; structs cannot be generic yet. The types are
+found from the arguments. A function reference has type `FN(parameters) -> return`
+and can be a parameter, a variable, a field, an array element or a result. Put a
+reference that is in a field into a `let` before you call it.
 
-        let player = { x: 400.0, y: 300.0, speed: 5.0 }
-
-        while !WindowShouldClose() {
-            if IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W) { player.y -= player.speed }
-            if IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S) { player.y += player.speed }
-            if IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A) { player.x -= player.speed }
-            if IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D) { player.x += player.speed }
-
-            player.x = Clamp(player.x, 20, 780)
-            player.y = Clamp(player.y, 20, 580)
-
-            BeginDrawing()
-            ClearBackground(RAYWHITE)
-            DrawCircle(player.x as I32, player.y as I32, 20, BLUE)
-            EndDrawing()
-        }
-        CloseWindow()
-        return 0
-    }
-}
+<!-- doc-test: output 42 7 -->
+```ldx
+function twice(x: I64) -> I64 begin
+    return x * 2;
+end
+function apply(f: FN(I64) -> I64, x: I64) -> I64 begin
+    return f(x);
+end
+function first<T>(a: T, b: T) -> T begin
+    return a;
+end
+print apply(twice, 21);
+print first(7, 8);
 ```
 
----
+<!-- doc-test: output 42 7 -->
+```ldx
+FUNGSI ganda(x: I64) -> I64 MULA
+    PULANG x * 2;
+TAMAT
+FUNGSI guna(f: FUNGSI(I64) -> I64, x: I64) -> I64 MULA
+    PULANG f(x);
+TAMAT
+FUNGSI pertama<T>(a: T, b: T) -> T MULA
+    PULANG a;
+TAMAT
+PAPAR guna(ganda, 21);
+PAPAR pertama(7, 8);
+```
 
-## 14. Troubleshooting
+## 8. Arrays and bounded strings
 
-### Common Errors
+A fixed array carries its length in its type, and the length may be a `const`. Every
+index is checked. An array literal needs a typed `let`. `m[1][0]` can be read, but not
+written yet.
 
-| Error | Meaning | Fix |
-|---|---|---|
-| `E001: Type mismatch` | Wrong type used | Check type annotations, use `SEBAGAI` cast |
-| `E002: Division by zero` | Dividing by constant 0 | Check divisor before division |
-| `E003: Unknown symbol` | Variable not declared | Declare before use |
-| `E004: UseAfterSend` | Used value after sending | Clone before send if needed |
-| `E005: UseAfterMove` | Used ownership after move | Use reference `&T` instead of value |
-| `E006: Gate not permitted` | Missing capability gate | Add `requires: [Gate.Name]` to service/actor |
-| `E007: AudioViolation` | Audio callback broke rules | Remove I/O/recursion/allocation from callback |
-| `E008: WASM hardware gate` | HW gate in WASM target | Route through `logicodex:host-reactor` |
+Text uses a fixed capacity in bytes, such as `STR[16]`. A plain `STR` exists, but it
+holds only a length, so it cannot be printed or compared (`LDX-0118`).
 
-### Runtime Issues
+<!-- doc-test: output 31 Ady -->
+```ldx
+let xs: [I64; 3] = [10, 20, 30];
+let first: I64 = xs[0];
+xs[1] = 21;
+let name: STR[16] = "Ady";
+print first + xs[1];
+print name;
+```
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| Program hangs | Channel full, blocking send | Use `try_send` or increase capacity |
-| High memory | Not unloading textures/audio | Call `UnloadTexture`/`UnloadMusicStream` |
-| Audio not playing | `UpdateMusicStream` not called | Call every frame in game loop |
-| Window blank | Missing `BeginDrawing`/`EndDrawing` | Ensure paired calls |
+<!-- doc-test: output 31 Ady -->
+```ldx
+BINA xs: [I64; 3] = [10, 20, 30];
+BINA pertama: I64 = xs[0];
+xs[1] = 21;
+BINA nama: STR[16] = "Ady";
+PAPAR pertama + xs[1];
+PAPAR nama;
+```
 
-### Build Issues
+## 9. Modules
 
-| Error | Fix |
-|---|---|
-| `LLVM not found` | `export LLVM_SYS_231_PREFIX=/usr/lib/llvm-23` |
-| `cannot find -lraylib` | Install Raylib or `RAYLIB_NO_LINK=1` |
-| `unwrap on None` | This is a Logicodex bug — please report with backtrace |
+`import math;` reads `math.ldx` beside the file. Use its `public` functions, structs,
+enums and constants through the module name. Each file imports what it uses.
 
----
+<!-- doc-test: output 5 -->
+```ldx
+import math;
+print math.add(2, 3);
+```
 
-*Logicodex Handbook — v0.46.0-alpha*  
-*For the full specification: [`SPECIFICATION.md`](../SPECIFICATION.md)*  
-*For detailed justifications: [`white-paper/`](white-paper/)*  
-*For function reference: [`guide/`](guide/)*
+<!-- doc-test: output 5 -->
+```ldx
+import matematik;
+PAPAR matematik.tambah(2, 3);
+```
+
+The module example is a syntax illustration; a real imported module must be
+present beside the root file and export the referenced function.
+
+## 10. Actors and capabilities
+
+`spawn` starts an actor on its own thread, and `join` waits for it. `check` accepts
+the program; to run it, compile with
+`logicodex compile --profile actor program.ldx -o program`. Without that profile,
+`compile` stops with an error. `docs/CAPABILITY_MATRIX.md` has the scope of actors
+and channels.
+
+<!-- doc-test: output 5 -->
+```ldx
+actor worker(n: I64) begin
+    print n;
+end
+spawn worker(5);
+join worker;
+```
+
+Reading or writing a file needs a grant when you compile, such as
+`--grant storage.read`. C functions need an explicit permission as well.
+
+## 11. Casts and operators
+
+Casts use `as`. Integer xor is `^`; arithmetic and comparisons require compatible
+operand types.
+
+<!-- doc-test: output 4 4 -->
+```ldx
+let bits: I64 = 5 ^ 1;
+let n: I64 = 3;
+let wide: F64 = n as F64;
+print bits;
+print (wide * 1.5) as I64;
+```
+
+<!-- doc-test: output 4 4 -->
+```ldx
+BINA bit: I64 = 5 ^ 1;
+BINA n: I64 = 3;
+BINA lebar: F64 = n SEBAGAI F64;
+PAPAR bit;
+PAPAR (lebar * 1.5) SEBAGAI I64;
+```
+
+## 12. Reading an error
+
+Diagnostics carry a stable `LDX-` code, a source position, and a message. Use
+the code when searching the repository or reporting a defect; do not rely on
+wording alone.
+
+For example, assigning an integer where an enum is required is rejected with
+`LDX-0030`:
+
+<!-- doc-test: error LDX-0030 -->
+```ldx
+enum E begin A; end
+let value: I64 = E::A;
+```
+
+## 13. Practical workflow
+
+1. Start from `README.md` and this handbook.
+2. Put a small program in a `.ldx` file.
+3. Run `logicodex check file.ldx`.
+4. Fix the reported `LDX-` code and position.
+5. Compile only after checking succeeds.
+
+Every positive `ldx` block in this handbook, the README, and
+`examples/README.md` is exercised by the documentation example test. A block
+marked `<!-- doc-test: error LDX-xxxx -->` is an intentional negative case and
+must state the expected code. `<!-- doc-test: output 1 2 -->` compiles and runs the
+block and compares what it prints, with line endings written as spaces.

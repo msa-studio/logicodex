@@ -82,8 +82,8 @@
     {
       "path": "examples/README.md",
       "category": "support",
-      "bytes": 6894,
-      "sha256": "b641d59d183e92329950b8ea64afa4759d47f0f73db3658056dd01a4264c3204"
+      "bytes": 1580,
+      "sha256": "36b4e86c4624a293627f680a77d2e0d8311ae2a0363005d9831a17e8f80aa4ed"
     },
     {
       "path": "examples/freestanding/minimal.ldx",
