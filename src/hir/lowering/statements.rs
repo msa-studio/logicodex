@@ -67,6 +67,7 @@ impl<'a> LoweringContext<'a> {
         let mut start = self.lower_expr(start, start_span);
         let mut end = self.lower_expr(end, end_span);
         retype_lpe_operand(self.types, &mut start, &mut end);
+        let start_ty = start.ty.id;
         before.push(self.hold("$for_next", &mut start, span));
         before.push(self.hold("$for_end", &mut end, span));
 
@@ -78,6 +79,15 @@ impl<'a> LoweringContext<'a> {
             right: Box::new(right),
         };
         let one = ExprAst::Literal(LiteralAst::Integer(1));
+        // An enum bound is rejected at the comparison; stepping it would report the same fault twice.
+        let step = if matches!(
+            self.types.resolve(start_ty),
+            crate::types::TypeKind::Enum(_)
+        ) {
+            name("$for_next")
+        } else {
+            binary(name("$for_next"), BinaryOpAst::Add, one)
+        };
         let mut turn = vec![
             at(StmtAst::Let {
                 name: variable,
@@ -87,7 +97,7 @@ impl<'a> LoweringContext<'a> {
             }),
             at(StmtAst::Assign {
                 target: name("$for_next"),
-                value: binary(name("$for_next"), BinaryOpAst::Add, one),
+                value: step,
                 target_span: span,
                 value_span: span,
             }),

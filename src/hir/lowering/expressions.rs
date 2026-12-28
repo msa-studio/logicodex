@@ -325,7 +325,11 @@ impl<'a> LoweringContext<'a> {
             );
             CallableId(u32::MAX)
         });
-        self.check_call_argument_enum_qualifiers(callee_id, &raw_args, call_span);
+        // A tagged value lists the fields of every variant, so an argument does not
+        // stand at the place of its own field; `semantic_gate` judges it by its variant.
+        if self.types.tagged_variants(&name).is_none() {
+            self.check_call_argument_enum_qualifiers(callee_id, &raw_args, call_span);
+        }
         self.retype_call_arguments(callee_id, &mut lowered_args);
         HirExpr {
             kind: HirExprKind::Call {
@@ -510,10 +514,14 @@ impl<'a> LoweringContext<'a> {
             }
         };
 
-        let i64_id = self.types.primitive(PrimitiveType::I64);
+        let ty = if self.types.has_enum(&enum_name) {
+            self.types.enum_type(&enum_name)
+        } else {
+            self.types.primitive(PrimitiveType::I64)
+        };
         HirExpr {
             kind: HirExprKind::Literal(LiteralAst::Integer(tag)),
-            ty: TypeRef { id: i64_id },
+            ty: TypeRef { id: ty },
             span,
         }
     }

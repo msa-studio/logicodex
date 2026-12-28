@@ -1,5 +1,5 @@
 //! Module lowering entry points: programs, modules, items, tests and type resolution into HIR. Orchestrates sibling children; add new top-level item kinds here.
-use super::expressions::{i64_ref, lower_expr_ast, retype_block_returns, unit_ref};
+use super::expressions::{lower_expr_ast, retype_block_returns, unit_ref};
 use super::generics::{
     catalog_diagnostic, is_instance_symbol, reserved_prefix_diagnostic, Monomorphizer,
 };
@@ -1076,10 +1076,8 @@ impl<'a> LoweringContext<'a> {
                 if name == "Unit" {
                     unit_ref(self.types).id
                 } else if self.types.has_enum(&name) {
-                    // P0 transitional enum ABI: known enum annotations carry
-                    // scalar tag values until full TypeKind::Enum identity is
-                    // enforced end-to-end.
-                    i64_ref(self.types).id
+                    // A plain enum is its own type; it is stored as the `I64` tag.
+                    self.types.enum_type(&name)
                 } else {
                     let lowered_id = named_type_id(self.types, &name);
                     // The type of a name no pattern gives a value to is unknown by design.

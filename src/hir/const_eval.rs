@@ -178,7 +178,11 @@ impl Evaluator<'_> {
 
     fn const_expression(&mut self, expr: &HirExpr, target: TypeId) -> Option<LiteralAst> {
         let value = match &expr.kind {
-            HirExprKind::Literal(literal) if self.literal_matches_type(literal, target) => {
+            // An enum tag is a constant of its own enum only.
+            HirExprKind::Literal(literal)
+                if self.literal_matches_type(literal, target)
+                    && (expr.ty.id == target || !self.involves_enum(expr.ty.id, target)) =>
+            {
                 Some(literal.clone())
             }
             HirExprKind::Global(symbol) if self.declarations.contains_key(symbol) => {
@@ -255,9 +259,16 @@ impl Evaluator<'_> {
         Some(value)
     }
 
+    fn involves_enum(&self, left: TypeId, right: TypeId) -> bool {
+        [left, right]
+            .iter()
+            .any(|id| matches!(self.types.resolve(*id), TypeKind::Enum(_)))
+    }
+
     fn literal_matches_type(&self, literal: &LiteralAst, target: TypeId) -> bool {
         match (self.types.resolve(target), literal) {
             (TypeKind::Primitive(ty), LiteralAst::Integer(_)) => ty.int_bits().is_some(),
+            (TypeKind::Enum(_), LiteralAst::Integer(_)) => true,
             (TypeKind::Primitive(ty), LiteralAst::TypedInteger { ty: lit_ty, .. }) => ty == lit_ty,
             (TypeKind::Primitive(PrimitiveType::Bool), LiteralAst::Boolean(_)) => true,
             (TypeKind::Primitive(PrimitiveType::F64), LiteralAst::Float { ty, .. }) => {

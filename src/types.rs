@@ -443,10 +443,8 @@ impl TypeRegistry {
                         )
                     })
             }
-            TypeKind::Enum(_) => {
-                // Sprint 2.5: Enum layout not yet implemented
-                panic!("TypeRegistry::get_size for Enum not yet implemented (Sprint 2.5)")
-            }
+            // A plain enum is its tag: one `I64`.
+            TypeKind::Enum(_) => 8,
             TypeKind::Result { .. } => 8, // placeholder: monomorphized to a struct
             TypeKind::Option { .. } => 8, // placeholder: monomorphized to a struct
             TypeKind::Array { .. } => self.try_get_size(id).unwrap_or_else(|error| {
@@ -634,6 +632,28 @@ impl TypeRegistry {
             }
         }
         None
+    }
+
+    /// The type of the plain enum `name`: its own identity, stored as one `I64` tag.
+    pub fn enum_type(&mut self, name: &str) -> TypeId {
+        let existing = self
+            .enum_layouts
+            .iter()
+            .position(|layout| layout.name == name);
+        let layout = match existing {
+            Some(index) => EnumLayoutId(index as u32),
+            None => {
+                let tag_type = self.primitive_cache.i64_;
+                self.register_enum_layout(crate::types::layout::EnumLayout {
+                    name: name.to_string(),
+                    tag_type,
+                    variants: Vec::new(),
+                    total_size_bytes: 8,
+                    alignment_bytes: 8,
+                })
+            }
+        };
+        self.intern(TypeKind::Enum(layout))
     }
 
     /// Register an enum layout, returning its EnumLayoutId.

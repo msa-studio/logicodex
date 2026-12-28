@@ -359,8 +359,8 @@ impl<'a> LayoutEngine<'a> {
                 }
             }
             Some(TypeKind::Enum(_layout_id)) => {
-                // Enum: tag-only (u32) layout for now.
-                Ok((4, self.target.integer_alignment_bytes.min(4)))
+                // A plain enum is one `I64` tag.
+                Ok((8, self.target.integer_alignment_bytes.min(8)))
             }
             Some(TypeKind::Never) | Some(TypeKind::Unknown) | None => Err(layout_error(
                 span,

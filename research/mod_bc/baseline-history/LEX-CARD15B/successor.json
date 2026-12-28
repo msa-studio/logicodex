@@ -1,0 +1,142 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-CARD15B",
+  "owner_decision": "docs/governance/lex-bc-stage2-owner-decision-enum-identity-20261228.md (OD-LEX-BC-STAGE2-03 section 4: `hir` records of programs that use a plain enum may change) and OD-MOD-BC-LEX-ALIGN-01 B3",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "6b97160",
+  "hotfix_candidate_commit": "85f7227",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "corpus.json",
+    "env.json",
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {},
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "the capture test run twice from the clean committed tree 85f7227 (byte-identical); record not used, so no performance run",
+  "changed_corpus_entries": [],
+  "changed_record_count": 6,
+  "changed_record_lanes": {
+    "hir": 6
+  },
+  "changed_record_groups": {
+    "hir: a plain enum is its own type (TypeKind::Enum)": 6
+  },
+  "changed_records": [
+    {
+      "lane": "hir",
+      "path": "examples/04c_enum.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "19e16c90b73243d810dd38e1bef27d8d46d9705a1cc100f62c017d4a22eaf2f3",
+      "new_line_sha256": "1aefb13ac083d4c06687e3d076093c103cf7e6026b1c8307b272c863b66f7189",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: a plain enum is its own type (TypeKind::Enum)"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/stage_b_exit_proof.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "daf2525b06b03e7b9c1b0b7472a1f5df88af9311097afa79ad8a750028c636c3",
+      "new_line_sha256": "6d631fc17771f4051ba9e7e4049d55d8e4556335070f2b6e518ea4ed3cd24511",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: a plain enum is its own type (TypeKind::Enum)"
+    },
+    {
+      "lane": "hir",
+      "path": "examples/stage_b_exit_proof_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "a222128e7ba4e8c64c82a862866b5d06f9388e4fc7b21c970d0197f9b277e161",
+      "new_line_sha256": "af251d17824eaafe1fada6a4d90fc9f69c4744d335a90c224c3006a2648cdd1c",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: a plain enum is its own type (TypeKind::Enum)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p05_file_read_at_errors.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "d8b8ecdc84d11fa5997a4cd265e436ab8ea79243e6193ad5e5d1dab84643f902",
+      "new_line_sha256": "6f34c5d3fa33cf4fb56e6f15c0260ade94cb6b8c3fd126ec2710560986a85eaf",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: a plain enum is its own type (TypeKind::Enum)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p06_stdin_read_line_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "fcb01ba92288b905bf45e76e1c99d200ad6c01ed163dc5b5e3a01195d93c6d27",
+      "new_line_sha256": "32589de6eb9041a934361033553dd2e4328be4a7f7b2ccea85f25579e3d668e6",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: a plain enum is its own type (TypeKind::Enum)"
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/v2/struct_enum.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "old_status": "OK",
+      "new_status": "OK",
+      "old_result_class": "success",
+      "new_result_class": "success",
+      "old_line_sha256": "678a31b86665a063f0bc81f53b1bd0abe0116e4e341308b312b903692dfc06b6",
+      "new_line_sha256": "662981a83919bae29be60f0a250042723d5be2b52f551f9b032aedc9aa981171",
+      "changed_fields": [
+        "stdout"
+      ],
+      "group": "hir: a plain enum is its own type (TypeKind::Enum)"
+    }
+  ],
+  "unchanged_record_classes": "ast, tokens, ir, check, gate_check, nm, run, help: byte-identical",
+  "allowed_changed_lanes": [
+    "hir"
+  ],
+  "capture_records": 659,
+  "capture_sha256": "7d67cc1388610606384cdc7a521e257faf682fb620cbf7cc76ed726e396aa43d",
+  "cause": "Card 15b: a plain enum is typed as TypeKind::Enum instead of I64, so the normalized HIR text of programs that use an enum changes. Only the lane `hir` stdout hash and length change in these 6 programs; every other lane, including `ir` and `run`, is byte-identical. No .ldx byte changed."
+}
