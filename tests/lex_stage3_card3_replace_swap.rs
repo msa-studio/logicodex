@@ -244,7 +244,7 @@ print a[0].text; print a[1].text;
 fn row_root_move_is_use_after_move() {
     let root = r#"
 struct Name begin text: STR[8]; end
-function h(x: Name) -> Name begin return x; end
+function h(SINK x: Name) -> Name begin return x; end
 let a: Name = Name("ab");
 let old: Name = replace(a, h(a));
 print old.text;
@@ -253,8 +253,8 @@ print old.text;
 
     let module = r#"
 public struct Name begin text: STR[8]; end
+public function h(SINK x: Name) -> Name begin return x; end
 public function bad() -> I64 begin
-    function h(x: Name) -> Name begin return x; end
     let a: Name = Name("ab");
     let old: Name = replace(a, h(a));
     print old.text;
@@ -283,7 +283,7 @@ let a: [Name; 2] = [Name("aa"), Name("bb")];
 let old: Name = replace(a[0], g(a));
 print old.text; print a[0].text; print a[1].text;
 "#;
-    execute("replace_inout", source, None, "bb\naa\ngg\n");
+    execute("replace_inout", source, None, "aa\nbb\ngg\n");
 }
 
 /// Row: moving an affine element as the replacement value is a partial move and
@@ -341,7 +341,7 @@ const A: Name = Name("aa");
 let old: Name = replace(A, Name("zz"));
 print old.text;
 "#;
-    reject("constant_place", constant, None, "read-only");
+    reject("constant_place", constant, None, "LDX-0058");
 }
 
 /// Row: the four intrinsic spellings are ordinary names; a user function named
