@@ -14,7 +14,7 @@ use crate::span::{Diagnostic, DiagnosticCode, Span, Spanned};
 use std::collections::{HashMap, HashSet};
 
 impl<'a> LoweringContext<'a> {
-    /// Holds the value and then the index of a lowered long form in hidden
+    /// Holds the value and then each index of a lowered long form in hidden
     /// locals, so each runs once, in that order. A zero divisor and an
     /// out-of-range literal index are held too: they fail at run time.
     fn hold_compound_operands(
@@ -34,18 +34,41 @@ impl<'a> LoweringContext<'a> {
         if self.is_number(right.ty) && (zero_divisor || !is_literal_only(right)) {
             out.push(self.hold("$compound_value", right, span));
         }
-        if let HirExprKind::Index { base, index } = &mut target.kind {
-            let in_range = match self.types.resolve(base.ty.id) {
-                crate::types::TypeKind::Array { len, .. } => integer_literal(index)
-                    .is_some_and(|i| usize::try_from(i).is_ok_and(|i| i < *len)),
-                _ => false,
-            };
-            if self.is_number(index.ty) && !in_range {
-                out.push(self.hold("$compound_index", index, span));
-                if let HirExprKind::Index { index: read, .. } = &mut left.kind {
-                    read.clone_from(index);
+        self.hold_place_indexes(target, left, span, out);
+    }
+
+    /// Holds every index of a target place, left to right, and gives the read
+    /// of the same place the held values, so that both use one element.
+    fn hold_place_indexes(
+        &mut self,
+        target: &mut HirExpr,
+        read: &mut HirExpr,
+        span: Span,
+        out: &mut Vec<Spanned<HirStmt>>,
+    ) {
+        match (&mut target.kind, &mut read.kind) {
+            (HirExprKind::Field { base, .. }, HirExprKind::Field { base: read, .. }) => {
+                self.hold_place_indexes(base, read, span, out);
+            }
+            (
+                HirExprKind::Index { base, index },
+                HirExprKind::Index {
+                    base: read_base,
+                    index: read_index,
+                },
+            ) => {
+                self.hold_place_indexes(base, read_base, span, out);
+                let in_range = match self.types.resolve(base.ty.id) {
+                    crate::types::TypeKind::Array { len, .. } => integer_literal(index)
+                        .is_some_and(|i| usize::try_from(i).is_ok_and(|i| i < *len)),
+                    _ => false,
+                };
+                if self.is_number(index.ty) && !in_range {
+                    out.push(self.hold("$compound_index", index, span));
+                    read_index.clone_from(index);
                 }
             }
+            _ => {}
         }
     }
 
