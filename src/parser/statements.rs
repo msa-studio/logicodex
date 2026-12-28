@@ -724,13 +724,15 @@ fn writes_through_chain(mut place: &Expr) -> bool {
     while let Expr::Grouped(inner) = place {
         place = inner;
     }
+    let mut saw_chain = false;
     loop {
         match place {
             Expr::Grouped(inner) => place = inner,
             Expr::FieldAccess { base, .. } | Expr::Index { base, .. } => {
+                saw_chain = true;
                 place = base;
             }
-            _ => return !matches!(place, Expr::Variable(_)),
+            _ => return saw_chain && !matches!(place, Expr::Variable(_)),
         }
     }
 }
