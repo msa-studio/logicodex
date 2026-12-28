@@ -1,3 +1,5 @@
+> **Historical documentation (2026-12-28):** This file is retained as an archive of the earlier design/guide set. It is not the current language authority. For current behavior, read [`README.md`](../../../README.md), [`docs/HANDBOOK.md`](../../HANDBOOK.md), and [`docs/CAPABILITY_MATRIX.md`](../../CAPABILITY_MATRIX.md).
+
 > ⚠️ **NOT UPDATED — will revisit.** This document predates the current syntax/architecture and may contain stale information. Start with `docs/architecture/current-authority.md`; use `README.md` and `examples/` as current syntax evidence. Tracked under `docs/DOCUMENTATION_POLICY.md`.
 
 # Logicodex Functions And Guide

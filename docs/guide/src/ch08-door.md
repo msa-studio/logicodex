@@ -1,3 +1,5 @@
+> **Historical documentation (2026-12-28):** This file is retained as an archive of the earlier design/guide set. It is not the current language authority. For current behavior, read [`README.md`](../../../README.md), [`docs/HANDBOOK.md`](../../HANDBOOK.md), and [`docs/CAPABILITY_MATRIX.md`](../../CAPABILITY_MATRIX.md).
+
 # Chapter 8: Door — Saluran Data
 
 Door (channel) adalah mekanisme komunikasi antara actor atau shard dalam Logicodex.

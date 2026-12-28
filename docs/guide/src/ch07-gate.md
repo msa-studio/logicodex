@@ -1,3 +1,5 @@
+> **Historical documentation (2026-12-28):** This file is retained as an archive of the earlier design/guide set. It is not the current language authority. For current behavior, read [`README.md`](../../../README.md), [`docs/HANDBOOK.md`](../../HANDBOOK.md), and [`docs/CAPABILITY_MATRIX.md`](../../CAPABILITY_MATRIX.md).
+
 # Chapter 7: Gate — Keizinan Akses
 
 Gate adalah sistem keamanan Logicodex yang mengawal akses kepada sumber (rangkaian, fail, hardware).

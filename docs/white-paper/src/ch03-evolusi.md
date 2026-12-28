@@ -1,3 +1,5 @@
+> **Historical documentation (2026-12-28):** This file is retained as an archive of the earlier design/guide set. It is not the current language authority. For current behavior, read [`README.md`](../../../README.md), [`docs/HANDBOOK.md`](../../HANDBOOK.md), and [`docs/CAPABILITY_MATRIX.md`](../../CAPABILITY_MATRIX.md).
+
 # Chapter 3: Dari Compiler Core ke Sistem Platform — Sejarah v1.21 hingga v1.45
 
 > *"Logicodex bukan sekadar bahasa pengaturcaraan — ia adalah 'Hardware-Integrated Systems Platform' yang menggabungkan 6 tiang utama."*

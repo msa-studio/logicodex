@@ -6,11 +6,15 @@ MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 host
 
 **MOD-BC closed (2026-12-22):** MOD-BC is closed by `docs/governance/stage-bc-modularization-closure.json`.
 
-**LEX-BC active status (2026-12-25):** Stage 1 is accepted in PR #257 at `c6d71a0300d68ef8168a951f370346db29153f40`. Stage 2 is active under owner decision `OD-LEX-BC-STAGE2-01`, beginning with card 1. Stage 3, including P0-5, remains not authorized. This note changes authority status only; it does not authorize Stage 3, P0-4, P0-5, query work, NCL-BC or release.
-
 # Logicodex Current Authority
 
 Status: Active
+
+**LEX-BC status (2026-12-28):** Cards 1 to 16 are merged through the Stage 2
+report (PR #275, merge `bab924321b6843e7836fb2fcc70dd6222d59d1b3`). Stage 2 now
+waits for the owner's acceptance. Stage 3, P0-4, P0-5, query work, NCL-BC and
+release remain unauthorized. This note changes authority status only; it does
+not close Stage 2 or LEX-BC.
 
 ## Purpose
 
@@ -97,10 +101,10 @@ single sequence below.
 3. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
    `docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md`
 
-Stage 2 is active only under `OD-LEX-BC-STAGE2-01`. Stage 3, P0-4, P0-5,
-query work, NCL-BC and release remain unauthorized. A later card may start only
-where the owner decision permits parallel work; card 16 is the Stage 2 report
-and stop point.
+Cards 1 to 16 are merged. Stage 2 is complete as an implementation sequence
+but waits for the owner's acceptance and is not marked closed. Stage 3, P0-4,
+P0-5, query work, NCL-BC and release remain unauthorized. Card 16 is the Stage
+2 report and stop point.
 
 Do not replace this sequence with audit-backlog priority, old sprint order,
 issue numbering, or broad type-checker/diagnostics cleanup. A sequence change

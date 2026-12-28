@@ -1,3 +1,5 @@
+> **Historical documentation (2026-12-28):** This file is retained as an archive of the earlier design/guide set. It is not the current language authority. For current behavior, read [`README.md`](../../../README.md), [`docs/HANDBOOK.md`](../../HANDBOOK.md), and [`docs/CAPABILITY_MATRIX.md`](../../CAPABILITY_MATRIX.md).
+
 # Chapter 10: Kesimpulan dan Masa Depan
 
 > *"Logicodex bukan sekadar bahasa — ia adalah manifesto bahawa kod yang manusia fahami dan kod yang mesin laksanakan dengan cekap tidak perlu menjadi dunia yang berbeza."*
