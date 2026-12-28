@@ -44,7 +44,15 @@ object/executable.
 | Variables, arithmetic, booleans | Working | See `examples/01a`–`01c` |
 | Control flow | Working | if/else (`JIKA…MULA…TAMAT MELAINKAN`), while (`SELAGI`), loop (`ULANG`) + break/continue |
 | Functions & recursion | Working | `FUNGSI … MULA … PULANG …; TAMAT` |
-| Structs & enums | Working | `BENTUK` construct/field-access, `PILIHAN` variants |
+| `for`, `else if`, compound assignment | Working | `for i in 0..n` (`UNTUK i DALAM 0..n`), `+=` and the others |
+| Structs & enums | Working | `BENTUK` construct/field-access, `PILIHAN` variants that can hold values |
+| `match` | Working | `PADAN`; every variant must be covered, or a `_` arm |
+| `Option`, `Result` and `?` | Working | `Some`/`None` and `Ok`/`Err` (`ADA`/`TIADA`, `JADI`/`RALAT`) |
+| Generic functions and enums | Working | Generic structs are not available yet |
+| Function references | Working | `FN(I64) -> I64`, without capture |
+| Modules and `const` | Working | `import name;`, public functions, structs, enums and constants |
+| Fixed arrays and text | Working | `[T; N]` and `STR[N]`; no heap |
+| Diagnostics | Working | Permanent `LDX-` codes with a position; English by default, `--lang ms` for Malay |
 | Compile-time capability check | Working | `check` validates each `Service requires` gate against the standard vocabulary |
 
 All of the above are exercised by the test suite and by the check-gated programs
@@ -127,13 +135,24 @@ cargo build
 ```
 
 ### Hello (current syntax)
-PAPAR 42;
-A slightly larger, verified program (Malay canonical):
+
+<!-- doc-test: output 42 -->
+```ldx
+print 42;
+```
+
+A slightly larger program in Malay syntax:
+
+<!-- doc-test: output 7 -->
+```ldx
 FUNGSI tambah(a: I32, b: I32) -> I32 MULA
-PULANG a + b;
+    PULANG a + b;
 TAMAT
 BINA hasil: I32 = tambah(3, 4);
 PAPAR hasil;
+```
+
+The language tour is in [`docs/HANDBOOK.md`](docs/HANDBOOK.md).
 
 Most statements may end at a line ending or with `;`; `import`, `const` and
 `extern` declarations still require `;`. Blocks use `MULA … TAMAT` (or `{ … }`). See `examples/`

@@ -66,7 +66,6 @@ Status: Active
     for relative in (
         "SPECIFICATION.md",
         "docs/GAPS_ASSESSMENT.md",
-
         "docs/guide/src/title.md",
         "docs/white-paper/src/title.md",
     ):

@@ -17,64 +17,85 @@ logicodex check program.ldx
 ```
 
 A successful `check` validates parsing, lowering and semantic gates without
-linking a native executable. Use `logicodex compile program.ldx` when you want
-to build and run a native program.
+linking a native executable. `logicodex compile program.ldx -o program` builds a
+native executable; run it with `./program`.
+
+Messages are in English. Use `--lang ms` or `LOGICODEX_LANG=ms` for Malay, and
+`--lang both` for both.
+
+Every form has an English and a Malay spelling, and both give the same program.
+Malay keywords are written in upper case.
 
 ## 2. Names, types, `let` and `const`
 
-Names use lower case by convention. Types include `I64`, `I32`, `U64`, `F32`,
-`F64`, `BOOL`, `STR[N]`, fixed arrays `[T; N]`, structs, enums, `Option<T>` and
-`Result<T, E>`.
+Types are the integers `I8` to `I64` and `U8` to `U64`, `F32`, `F64`, `Bool`, text
+`STR[N]`, fixed arrays `[T; N]`, structs, enums, `Option<T>`, `Result<T, E>` and
+function references `FN(...)`. An integer literal is an `I64` unless its place or a
+suffix says otherwise (`7u8`); a decimal literal is an `F64` (`1.5f32` is an `F32`).
+`0x1F`, `1_000` and `'a'` (a `U8`) are integer literals too.
 
 ```ldx
 let count: I64 = 3;
 const LIMIT: I64 = 10;
-let ready: BOOL = count < LIMIT;
+let ready: Bool = count < LIMIT;
 let label: STR[16] = "ok";
 ```
 
 ```ldx
 BINA kira: I64 = 3;
 TETAP HAD: I64 = 10;
-BINA siap: BOOL = kira < HAD;
+BINA siap: Bool = kira < HAD;
 BINA label: STR[16] = "ok";
 ```
 
-`let` is a local binding. A binding is read-only by default; `let mut` is
-available where mutation is required. `const` declarations are compile-time
-constants and require a semicolon.
+`let` declares a variable, and it can be changed later: `count = 4` or `count += 1`.
+There is no `let mut`. `const` declares a compile-time constant at the top level of
+a file; its line ends with `;`.
 
 ## 3. Functions and parameter modes
 
-Functions declare parameter types and a return type. Ordinary parameters are
-read-only views. `INOUT` permits a caller-visible mutation; `SINK` consumes a
-value according to the ownership rules.
+| Mode | Malay | Meaning |
+|---|---|---|
+| none | none | The function reads its own copy and cannot change it (`LDX-0199`). Copy it into a `let` to change it |
+| `INOUT` | `UBAH` | The function changes the caller's variable. The argument is a whole variable; the call has no extra mark |
+| `SINK` | `AMBIL` | The function takes over the value. Owned text cannot be used by the caller afterwards |
 
+<!-- doc-test: output 6 -->
 ```ldx
 function add(a: I64, b: I64) -> I64 begin
     return a + b;
 end
-function bump(INOUT x: I64) -> I64 begin
+function bump(INOUT x: I64) begin
     x += 1;
-    return x;
 end
+let n: I64 = add(2, 3);
+bump(n);
+print n;
 ```
 
+<!-- doc-test: output 6 -->
 ```ldx
 FUNGSI tambah(a: I64, b: I64) -> I64 MULA
     PULANG a + b;
 TAMAT
-FUNGSI naik(INOUT x: I64) -> I64 MULA
+FUNGSI naik(UBAH x: I64) MULA
     x += 1;
-    PULANG x;
 TAMAT
+BINA n: I64 = tambah(2, 3);
+naik(n);
+PAPAR n;
 ```
 
 ## 4. Control flow, `for`, and `match`
 
 Blocks use `begin ... end` or Malay `MULA ... TAMAT`. A line ending can end a
-statement; `import`, `const` and `extern` still require `;`.
+statement; `import`, `const` and `extern` still require `;`. A statement goes on over
+a line ending only inside `(` or `[`.
 
+`for i in a..b` counts from `a` to `b - 1`, and `i` is read-only. `while` and `loop`
+also exist, with `break` and `continue`. `else if` needs no extra block.
+
+<!-- doc-test: output 6 -->
 ```ldx
 let sum: I64 = 0;
 for i in 1..4 begin
@@ -87,6 +108,7 @@ end else begin
 end
 ```
 
+<!-- doc-test: output 6 -->
 ```ldx
 BINA jumlah: I64 = 0;
 UNTUK i DALAM 1..4 MULA
@@ -94,11 +116,15 @@ UNTUK i DALAM 1..4 MULA
 TAMAT
 JIKA jumlah == 6 MULA
     PAPAR jumlah;
+TAMAT MELAINKAN MULA
+    PAPAR 0;
 TAMAT
 ```
 
-`match` must be exhaustive. `_` is the catch-all arm and must be last.
+`match` must cover every variant of an enum. A `match` on a number, a `Bool` or text
+needs a `_` arm. `_` is the last arm. Arms are separated by commas.
 
+<!-- doc-test: output 2 -->
 ```ldx
 enum State begin
     Ready;
@@ -110,8 +136,10 @@ function code(s: State) -> I64 begin
         State::Busy => begin return 2; end
     end
 end
+print code(State::Busy);
 ```
 
+<!-- doc-test: output 2 -->
 ```ldx
 PILIHAN Keadaan MULA
     Sedia;
@@ -123,41 +151,64 @@ FUNGSI kod(s: Keadaan) -> I64 MULA
         Keadaan::Sibuk => MULA PULANG 2; TAMAT
     TAMAT
 TAMAT
+PAPAR kod(Keadaan::Sibuk);
 ```
 
 ## 5. Structs and enums with values
 
-Struct fields are named. Enum variants may carry typed values and are unpacked
-by `match`.
+A struct value is built with its fields in order. An enum variant may carry values,
+and `match` takes them out. An enum is its own type: write `e as I64` when you need
+the number of a variant without values. A number never becomes an enum.
 
+<!-- doc-test: output 9 6 -->
 ```ldx
 struct Point begin
     x: I64;
     y: I64;
 end
+let p: Point = Point(3, 4);
+p.x = 5;
+print p.x + p.y;
 enum Shape begin
     Square(I64);
     Rect(I64, I64);
 end
+let s: Shape = Shape::Rect(2, 3);
+match s begin
+    Shape::Square(a) => begin print a * a; end,
+    Shape::Rect(a, b) => begin print a * b; end
+end
 ```
 
+<!-- doc-test: output 9 6 -->
 ```ldx
 BENTUK Titik MULA
     x: I64;
     y: I64;
 TAMAT
+BINA p: Titik = Titik(3, 4);
+p.x = 5;
+PAPAR p.x + p.y;
 PILIHAN Bentuk MULA
     Petak(I64);
     Segi(I64, I64);
+TAMAT
+BINA s: Bentuk = Bentuk::Segi(2, 3);
+PADAN s MULA
+    Bentuk::Petak(a) => MULA PAPAR a * a; TAMAT,
+    Bentuk::Segi(a, b) => MULA PAPAR a * b; TAMAT
 TAMAT
 ```
 
 ## 6. `Option`, `Result`, and `?`
 
 `Option<T>` represents `Some(value)` or `None`. `Result<T, E>` represents
-success with `Ok(value)` or failure with `Err(error)`. The `?` operator returns
-an error from the enclosing function.
+success with `Ok(value)` or failure with `Err(error)`. In Malay they are `ADA`,
+`TIADA`, `JADI` and `RALAT`. `e?` gives the success value, or returns the failure from
+the function at once. The function must return the same kind, and for `Result` the
+same error type.
 
+<!-- doc-test: output 7 -->
 ```ldx
 enum Shape begin
     Square(I64);
@@ -173,10 +224,15 @@ function area(s: Shape) -> Result<I64, IoError> begin
     end
 end
 function total() -> Result<I64, IoError> begin
-    return Ok(area(Shape::Rect(2, 3))?);
+    return Ok(area(Shape::Rect(2, 3))? + 1);
+end
+match total() begin
+    Ok(v) => begin print v; end,
+    Err(e) => begin print e as I64; end
 end
 ```
 
+<!-- doc-test: output 7 -->
 ```ldx
 PILIHAN Bentuk MULA
     Petak(I64);
@@ -192,15 +248,22 @@ FUNGSI luas(s: Bentuk) -> Result<I64, IoError> MULA
     TAMAT
 TAMAT
 FUNGSI jumlah() -> Result<I64, IoError> MULA
-    PULANG JADI(luas(Bentuk::Segi(2, 3))?);
+    PULANG JADI(luas(Bentuk::Segi(2, 3))? + 1);
+TAMAT
+PADAN jumlah() MULA
+    JADI(v) => MULA PAPAR v; TAMAT,
+    RALAT(e) => MULA PAPAR e SEBAGAI I64; TAMAT
 TAMAT
 ```
 
 ## 7. Generics and function references
 
-Generic types and functions use angle brackets. A function reference has type
-`FN(parameters) -> return` and can be passed to another function.
+Functions and enums can be generic; structs cannot be generic yet. The types are
+found from the arguments. A function reference has type `FN(parameters) -> return`
+and can be a parameter, a variable, a field, an array element or a result. Put a
+reference that is in a field into a `let` before you call it.
 
+<!-- doc-test: output 42 7 -->
 ```ldx
 function twice(x: I64) -> I64 begin
     return x * 2;
@@ -208,9 +271,14 @@ end
 function apply(f: FN(I64) -> I64, x: I64) -> I64 begin
     return f(x);
 end
-let answer: I64 = apply(twice, 21);
+function first<T>(a: T, b: T) -> T begin
+    return a;
+end
+print apply(twice, 21);
+print first(7, 8);
 ```
 
+<!-- doc-test: output 42 7 -->
 ```ldx
 FUNGSI ganda(x: I64) -> I64 MULA
     PULANG x * 2;
@@ -218,39 +286,54 @@ TAMAT
 FUNGSI guna(f: FUNGSI(I64) -> I64, x: I64) -> I64 MULA
     PULANG f(x);
 TAMAT
-BINA jawapan: I64 = guna(ganda, 21);
+FUNGSI pertama<T>(a: T, b: T) -> T MULA
+    PULANG a;
+TAMAT
+PAPAR guna(ganda, 21);
+PAPAR pertama(7, 8);
 ```
 
 ## 8. Arrays and bounded strings
 
-Fixed arrays carry their length in the type. Index reads and writes are checked
-by the normal semantic rules. Text values use an explicit fixed capacity such as
-`STR[16]`; an unbounded `STR` is not a current value type.
+A fixed array carries its length in its type, and the length may be a `const`. Every
+index is checked. An array literal needs a typed `let`. `m[1][0]` can be read, but not
+written yet.
 
+Text uses a fixed capacity in bytes, such as `STR[16]`. A plain `STR` exists, but it
+holds only a length, so it cannot be printed or compared (`LDX-0118`).
+
+<!-- doc-test: output 31 Ady -->
 ```ldx
 let xs: [I64; 3] = [10, 20, 30];
 let first: I64 = xs[0];
 xs[1] = 21;
 let name: STR[16] = "Ady";
+print first + xs[1];
+print name;
 ```
 
+<!-- doc-test: output 31 Ady -->
 ```ldx
 BINA xs: [I64; 3] = [10, 20, 30];
 BINA pertama: I64 = xs[0];
 xs[1] = 21;
 BINA nama: STR[16] = "Ady";
+PAPAR pertama + xs[1];
+PAPAR nama;
 ```
 
 ## 9. Modules
 
-An `import` declaration must end with `;`. Public functions can be called
-through the module name.
+`import math;` reads `math.ldx` beside the file. Use its `public` functions, structs,
+enums and constants through the module name. Each file imports what it uses.
 
+<!-- doc-test: output 5 -->
 ```ldx
 import math;
 print math.add(2, 3);
 ```
 
+<!-- doc-test: output 5 -->
 ```ldx
 import matematik;
 PAPAR matematik.tambah(2, 3);
@@ -261,27 +344,45 @@ present beside the root file and export the referenced function.
 
 ## 10. Actors and capabilities
 
-`spawn` and `join` execute under the actor profile. Use
-`logicodex compile --profile actor program.ldx`; the bounded actor and channel
-scope is documented in `docs/CAPABILITY_MATRIX.md`. The default `check`
-profile reports the capability requirement instead of silently enabling a
-runtime feature.
+`spawn` starts an actor on its own thread, and `join` waits for it. `check` accepts
+the program; to run it, compile with
+`logicodex compile --profile actor program.ldx -o program`. Without that profile,
+`compile` stops with an error. `docs/CAPABILITY_MATRIX.md` has the scope of actors
+and channels.
+
+<!-- doc-test: output 5 -->
+```ldx
+actor worker(n: I64) begin
+    print n;
+end
+spawn worker(5);
+join worker;
+```
+
+Reading or writing a file needs a grant when you compile, such as
+`--grant storage.read`. C functions need an explicit permission as well.
 
 ## 11. Casts and operators
 
 Casts use `as`. Integer xor is `^`; arithmetic and comparisons require compatible
 operand types.
 
+<!-- doc-test: output 4 4 -->
 ```ldx
 let bits: I64 = 5 ^ 1;
 let n: I64 = 3;
 let wide: F64 = n as F64;
+print bits;
+print (wide * 1.5) as I64;
 ```
 
+<!-- doc-test: output 4 4 -->
 ```ldx
 BINA bit: I64 = 5 ^ 1;
 BINA n: I64 = 3;
 BINA lebar: F64 = n SEBAGAI F64;
+PAPAR bit;
+PAPAR (lebar * 1.5) SEBAGAI I64;
 ```
 
 ## 12. Reading an error
@@ -310,4 +411,5 @@ let value: I64 = E::A;
 Every positive `ldx` block in this handbook, the README, and
 `examples/README.md` is exercised by the documentation example test. A block
 marked `<!-- doc-test: error LDX-xxxx -->` is an intentional negative case and
-must state the expected code.
+must state the expected code. `<!-- doc-test: output 1 2 -->` compiles and runs the
+block and compares what it prints, with line endings written as spaces.
