@@ -8,7 +8,7 @@
 The owner-approved Stage 2 sequence delivered:
 
 - **Card 1:** STR safety and activation boundary — 13 card tests.
-- **Card 2:** one-word list and ordinary words as names; its tests are carried by the shared card-3/glossary coverage.
+- **Card 2:** one-word list and ordinary words as names; its tests are in `tests/v2_dictionary_identity.rs`.
 - **Card 3:** approved Malay glossary and ordinary-word handling — 2 card tests.
 - **Card 4:** typed literals and `else if` / leftover syntax rejection — 16 tests across literals and leftovers.
 - **Card 5:** compound assignment and leftovers — 18 tests.
@@ -25,7 +25,7 @@ The owner-approved Stage 2 sequence delivered:
 - **Card 15:** typed `?`, including success/error propagation, direct/reference calls and array indexing — 32 tests.
 - **Card 15b:** plain-enum identity and tagged payload qualification — **106 executed cases** in its test target.
 
-The card-specific files contain **315 Rust `#[test]` functions** on merged main; generated case counts can be larger. Fresh targeted execution on this commit was **17 passed** for card 14, **32 passed** for card 15, and **106 passed** for card 15b. The complete suite was re-invoked from this commit; the current run exposed unrelated existing failures in `actor_boundary` and `v2_dictionary_identity` and is not represented as a full-suite PASS in this report.
+The card-specific files contain **315 Rust `#[test]` functions** on merged main; generated case counts can be larger. Fresh targeted execution on this commit was **17 passed** for card 14, **32 passed** for card 15, and **106 passed** for card 15b. A clean-worktree full-suite run at `c46238679fd277903aac9c12471a01d87cb0171c`, with a new empty `CARGO_TARGET_DIR`, `LOGICODEX_STD` and `LOGICODEX_LANG` unset, and no competing cargo/Logicodex process, produced **2,109 passed, 0 failed, 5 ignored** across 132 targets. The earlier failures were environment contamination: the shared target retained test binaries whose `CARGO_MANIFEST_DIR` pointed at a removed worktree.
 
 ## MOD-BC baseline successors
 
@@ -42,19 +42,85 @@ Successor baselines committed during Stage 2 are:
 
 Cards 1, 2, 4, 5, 6, 7, 11, 14 and 15 did not commit a successor baseline. No baseline successor is added by this report PR.
 
+## What users can write now
+
+Both programs compile and print `34`.
+
+```ldx
+enum Shape begin
+    Square(I64);
+    Rect(I64, I64);
+end
+function twice(x: I64) -> I64 begin
+    return x * 2;
+end
+function area(s: Shape) -> Result<I64, IoError> begin
+    match s begin
+        Shape::Square(a) => begin return Ok(a * a); end,
+        Shape::Rect(a, b) => begin
+            if a == 0 begin return Err(IoError::Other); end
+            return Ok(a * b);
+        end
+    end
+end
+function total(f: FN(I64) -> I64) -> Result<I64, IoError> begin
+    let sum: I64 = 0;
+    for i in 1..4 begin
+        sum += f(area(Shape::Square(i))?);
+    end
+    return Ok(sum + area(Shape::Rect(2, 3))?);
+end
+match total(twice) begin
+    Ok(v) => begin print v; end,
+    Err(e) => begin print e as I64; end
+end
+```
+
+```ldx
+PILIHAN Bentuk MULA
+    Petak(I64);
+    Segi(I64, I64);
+TAMAT
+FUNGSI ganda(x: I64) -> I64 MULA
+    PULANG x * 2;
+TAMAT
+FUNGSI luas(s: Bentuk) -> Result<I64, IoError> MULA
+    PADAN s MULA
+        Bentuk::Petak(a) => MULA PULANG JADI(a * a); TAMAT,
+        Bentuk::Segi(a, b) => MULA
+            JIKA a == 0 MULA PULANG RALAT(IoError::Other); TAMAT
+            PULANG JADI(a * b);
+        TAMAT
+    TAMAT
+TAMAT
+FUNGSI jumlah(f: FUNGSI(I64) -> I64) -> Result<I64, IoError> MULA
+    BINA j: I64 = 0;
+    UNTUK i DALAM 1..4 MULA
+        j += f(luas(Bentuk::Petak(i))?);
+    TAMAT
+    PULANG JADI(j + luas(Bentuk::Segi(2, 3))?);
+TAMAT
+PADAN jumlah(ganda) MULA
+    JADI(v) => MULA PAPAR v; TAMAT,
+    RALAT(e) => MULA PAPAR e SEBAGAI I64; TAMAT
+TAMAT
+```
+
 ## Programs newly rejected by Stage 2
 
-Write the following instead:
+| Card | Rejected | Write instead |
+|---|---|---|
+| 1 | `print`, `==`, `!=` and `match` on a `STR` value (`LDX-0118`) | a fixed size: `let s: STR[16] = "ab";` |
+| 3 | `PADAN`, `SEBALIKNYA`, `ADA`, `TIADA`, `JADI` and `RALAT` as names | another name; lower case is free |
+| 11 | a change to a parameter without `INOUT` or `SINK` (`LDX-0199`) | copy it first: `let a: I64 = a;` |
+| 12 | an enum that contains itself (`LDX-0200`) | no direct form today; hold the values in an array and refer to them by index |
+| 13 | a `match` that misses a variant (`LDX-0202`), or has no `_` on a type that is not an enum (`LDX-0203`) | the missing arm, or `_ => begin ... end` |
+| 13 | an arm after `_` (`LDX-0204`), a repeated arm (`LDX-0205`), an arm that does not fit the type (`LDX-0206`) | remove or correct the arm |
+| 15b | an integer or another enum where an enum is expected | a variant of that enum, such as `E::A` |
+| 15b | an enum where an integer is expected, also as an index or a bound | `e as I64` |
+| 15b | `77 as E`, a cast between enums, arithmetic and ordering on an enum, `==` between different enums | a `match` that returns the variant, or `e as I64` first |
 
-- **Wrong enum identity:** an integer or another enum where `E` is expected is rejected. Write the expected variant, for example `E::A`, not `D::A` or `77`.
-- **Enum used as an integer:** an enum is rejected where an integer, array index or range bound is expected. Write `e as I64` (or the required integer type).
-- **Enum casts:** `77 as E` and enum-to-enum casts are rejected. Use a `match` that returns the desired variant.
-- **Enum operators:** arithmetic, unary minus, bitwise operations, ordering, and mixed-enum equality are rejected. Use a same-enum comparison or explicitly convert through an integer where that rule permits it.
-- **Wrong `Option`/`Result` use of `?`:** `?` is rejected at top level, in a function with the wrong return family, with mismatched error types, or on a non-`Option`/non-`Result` value. Write the equivalent explicit `match` or change the enclosing function/value types consistently.
-- **Writable default parameters:** read-only/default parameter bindings cannot be assigned. Use a local variable when mutation is required.
-- **Unsupported typed literals:** an unsuffixed decimal literal is `F64`; write `1.5f32` for an `F32` value.
-- **Missing declaration terminators:** `import`, `const` and `extern` declarations require `;`.
-- **Existing Stage 2 syntax/diagnostic restrictions:** use the approved typed forms, explicit range bounds, valid chain reads, and the diagnostic locations/codes established by cards 4–15.
+Card 9 also changes output: messages are in English by default. Use `--lang ms` or `LOGICODEX_LANG=ms` for Malay, and `--lang both` for the earlier form. The CHANGELOG has the full list. The rejections of card 14 and card 15 apply only to new syntax.
 
 Representative programs were compiled and executed on `c462386` before this report was written:
 
@@ -74,7 +140,7 @@ The committed runner `research/performance/lex_bc_perf_base.py` was used without
 - baseline: `a25cafad31506e49557278e2a1b21492f06aace9`
 - merged Stage 2: `c46238679fd277903aac9c12471a01d87cb0171c`
 
-Ten alternating samples were measured. Host: Intel Xeon E5-1650 @ 3.20GHz, 12 CPUs, WSL2 kernel `6.18.58.1-microsoft-standard-WSL2`, Rust/Cargo `1.100.0`, pinned LLVM `23.1.7`, GCC/cc `13.3.0`. Raw results remain outside the repository at `/home/msastudio/perf-scratch-lex-stage2-card16-20261228/results.json`.
+Ten alternating samples were measured. Host: Intel Xeon E5-1650 @ 3.20GHz, 12 CPUs, WSL2 kernel `6.18.58.1-microsoft-standard-WSL2`, Rust/Cargo `1.100.0`, pinned LLVM `23.1.7`, GCC/cc `13.3.0`. Raw results are committed at `research/performance/lex-bc-stage2-final-20261228.json` (SHA-256 `cd2a882fa548b5c36b99bef3d61ac729f6d448f483c7d97428488d94eebb90ef`).
 
 | Workload | `a25cafad` median | merged median | delta | observation |
 |---|---:|---:|---:|---|
@@ -87,7 +153,7 @@ Ten alternating samples were measured. Host: Intel Xeon E5-1650 @ 3.20GHz, 12 CP
 | rt_struct_copy | 1.3203 s | 1.3149 s | -0.4% | faster |
 | rt_hf2 | 0.6324 s | 0.6334 s | +0.2% | slower |
 
-The runner also measured five cold builds: baseline median **54.4826 s** and merged median **not separately available from the runner's build phase**, because its committed build phase is pinned to the baseline worktree. No replacement `perf.json` was made. The compiler binary sizes were **109,900,048 bytes** at `a25cafad` and **110,221,696 bytes** at merged main.
+The runner also measured five cold builds: baseline median **54.4826 s** and merged median **not separately available from the runner's build phase**, because its committed build phase is pinned to the baseline worktree. No replacement `perf.json` was made. The cause of the current `a25cafad` `compile_generics` median of 0.26 s versus 0.80 s in the Stage 1 report is **not established** by the preserved evidence; the compiler binary sizes and measurement context differ, so the two numbers must not be treated as a causal regression comparison. The compiler binary sizes were **109,900,048 bytes** at `a25cafad` and **110,221,696 bytes** at merged main.
 
 ## Open findings rechecked on merged main
 
@@ -99,18 +165,18 @@ The following remain recorded on `c462386`; no card-16 source change repairs the
 - `None?` is still `LDX-0012` in the root file while an imported module accepts it.
 - `sleep(true)` still gives `LDX-0069` without a position.
 - A wrong argument in `spawn W(...)` still gives `LDX-0017` with internal text containing `frozen actor callable CallableId(..)` rather than naming the types.
-- `let x: F32 = 1.5` is still rejected because the literal is `F64`.
+- `let x: F32 = 1.5` is still rejected because the literal is `F64`; `1.5f32` works.
 - `import`, `const` and `extern` lines still require `;`.
 
 ## Owner decisions requested
 
 Facts only; no decision is made here:
 
-1. Whether to authorize **Stage 3 as a whole**.
-2. Whether to authorize **P0-4** (`replace` and `swap`).
-3. Whether to authorize **P0-5** (parameter views).
-4. The future of `STR` values without a length.
-5. Whether writing through element chains is authorized and how it should behave.
-6. Whether the open findings above must be fixed before NCL-BC, or may remain deferred.
+1. Whether to authorize **Stage 3**. No part of it is authorized today.
+2. Whether to authorize **P0-4** (`replace` and `swap`). Fact: an owned value, such as `STR[N]`, cannot be taken out of a field or an element today.
+3. Whether to authorize **P0-5** (parameter views). Fact: a function receives a fixed array by value or through `INOUT`, and its length is part of the type.
+4. The future of `STR` values without a length. Fact: since card 1 they cannot be printed or compared.
+5. Whether writing through element chains is authorized. Fact: `m[1][0]` can be read since card 7; `m[1][0] = v` is rejected.
+6. Whether the open findings above are fixed before NCL-BC or stay deferred.
 
 This is the final Stage 2 card report. It does not authorize Stage 3, P0-4, P0-5, NCL-BC, release, or any compiler change.
