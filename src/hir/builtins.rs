@@ -4,8 +4,8 @@ use super::*;
 /// Whether a name with no user declaration means `swap` (`true`) or `replace`.
 pub(super) fn exchange_intrinsic(name: &str) -> Option<bool> {
     match name {
-        "replace" | "ganti" => Some(false),
-        "swap" | "tukar" => Some(true),
+        "replace" => Some(false),
+        "swap" => Some(true),
         _ => None,
     }
 }

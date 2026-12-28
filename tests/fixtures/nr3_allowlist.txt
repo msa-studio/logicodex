@@ -26,6 +26,3 @@ src/semantic.rs:tulis
 src/semantic.rs:tutup
 #
 # Backpressure policy aliases accepted by `BackpressurePolicy::from_str`.
-#
-# LEX-BC card 3: Malay spelling of the `swap` intrinsic (behaviour, not prose).
-src/hir/builtins.rs:tukar

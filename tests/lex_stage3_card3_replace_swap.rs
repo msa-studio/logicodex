@@ -371,3 +371,38 @@ fn row_user_functions_keep_reserved_spellings_as_user_names() {
         assert_eq!(output, expected, "{name}");
     }
 }
+
+#[test]
+fn row_malay_names_remain_user_fields_variables_and_imported_symbols() {
+    let module = r#"
+public struct Box begin ganti: I64; tukar: I64; end
+public function run() -> I64 begin
+    let tukar: I64 = 3;
+    let b: Box = Box(4, 5);
+    return b.ganti + b.tukar + tukar;
+end
+"#;
+    execute(
+        "malay_names_module",
+        "import ops;\nprint ops.run();\n",
+        Some(module),
+        "12\n",
+    );
+}
+
+#[test]
+fn row_swap_and_tukar_function_names_collide_like_text_aliases() {
+    let source = r#"
+function swap(x: I64) -> I64 begin return x; end
+function tukar(x: I64) -> I64 begin return x; end
+print swap(1);
+"#;
+    let project = Project::new("swap_tukar_collision", &[("main.ldx", source)]);
+    let (ok, stdout, stderr) = project.compile();
+    let text = format!("{stdout}{stderr}");
+    assert!(!ok, "collision unexpectedly compiled: {text}");
+    assert!(
+        text.contains("LDX-0060"),
+        "missing duplicate diagnostic: {text}"
+    );
+}
