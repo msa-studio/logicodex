@@ -379,6 +379,11 @@ Collections:
 
 Therefore `core.collections`, `core.array`, `core.buffer`, Vec/List, and heap collections remain deferred until generic construction and round-trip semantics are implemented and contract-proven.
 
+> **Historical note (2026-12-28):** The fixed-array foundation described above
+> is now implemented and contract-tested. Keep this block as the historical
+> CPB Phase 1 record; current capability status is in `docs/CAPABILITY_MATRIX.md`
+> and the language tour in `docs/HANDBOOK.md`.
+
 High-level IO:
 
 - `PAPAR` is a statement, not a callable stdlib function.

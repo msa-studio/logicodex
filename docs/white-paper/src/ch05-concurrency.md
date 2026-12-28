@@ -1,3 +1,5 @@
+> **Historical documentation (2026-12-28):** This file is retained as an archive of the earlier design/guide set. It is not the current language authority. For current behavior, read [`README.md`](../../../README.md), [`docs/HANDBOOK.md`](../../HANDBOOK.md), and [`docs/CAPABILITY_MATRIX.md`](../../CAPABILITY_MATRIX.md).
+
 # Chapter 5: Model Concurrency — Actor + Channel + Shard + Reactor
 
 > *"Concurrency dalam Logicodex bukan tentang kelajuan — ia tentang determinisme. Kelajuan datang sebagai side effect."*

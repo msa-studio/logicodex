@@ -8,7 +8,10 @@
 **Status:** Alpha  
 **Last Updated:** 2026-05-25
 
-> **Scope:** This document is the **single specification source** for Logicodex. It defines the language, architecture, roadmap, and governance. For implementation history, see [`CHANGELOG.md`](CHANGELOG.md). For user tutorials and API reference, see [`docs/HANDBOOK.md`](docs/HANDBOOK.md). For detailed philosophical justifications, see [`docs/white-paper/`](docs/white-paper/).
+> **Historical scope:** This document is a historical specification draft. It is
+> not the current language authority. For the language that works today, read
+> [`docs/HANDBOOK.md`](docs/HANDBOOK.md) and [`README.md`](README.md). For
+> implementation history, see [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 

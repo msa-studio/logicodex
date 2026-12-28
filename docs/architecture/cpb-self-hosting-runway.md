@@ -221,7 +221,16 @@ High-level IO is `DeferredBlockedByRuntimeCapability`:
 - legacy `core.file` and `core.io_error` do not import cleanly
 - `Result<T, IoError>` is not part of the current proven Result foundation
 
+> **Historical note (2026-12-28):** `Result<T, IoError>` is now implemented in
+> the language/compiler path. This paragraph records the older CPB blocker;
+> consult `docs/HANDBOOK.md` and `docs/CAPABILITY_MATRIX.md` for current scope.
+
 CPB Phase 1 must not fake these APIs. The next valid work is to either design generic compiler/runtime capability support or keep these blockers documented until such support exists.
+
+> **Historical note (2026-12-28):** Fixed-array types, literals, reads and
+> assignments are now implemented and tested. The blocker text above is kept as
+> a dated runway record; current capability status is in
+> `docs/CAPABILITY_MATRIX.md`.
 
 ### Collections compiler foundation update
 
