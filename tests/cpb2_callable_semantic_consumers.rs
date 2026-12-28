@@ -2167,9 +2167,13 @@ fn declaration_enum_carriers_come_from_the_ast_not_frozen_metadata() {
         vec![some("Status"), None, some("OtherStatus")]
     );
     assert_eq!(f.declaration_return_enum, some("Status"));
-    // Enum erasure is unchanged: every enum-annotated parameter is still I64.
+    // Card 15b: an enum-annotated parameter has its enum's own type; the
+    // plain `I64` parameter keeps `I64`.
     let i64_ = types.primitive_ids().i64_;
-    assert!(f.params.iter().all(|param| param.ty.id == i64_));
+    let is_enum = |id| matches!(types.resolve(id), logicodex::types::TypeKind::Enum(_));
+    assert!(is_enum(f.params[0].ty.id) && is_enum(f.params[2].ty.id));
+    assert_ne!(f.params[0].ty.id, f.params[2].ty.id);
+    assert_eq!(f.params[1].ty.id, i64_);
     let rekod = struct_mut(&mut probe, "Rekod");
     assert_eq!(rekod.declaration_field_enums, vec![some("Status"), None]);
 

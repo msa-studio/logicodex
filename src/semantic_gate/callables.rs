@@ -271,7 +271,7 @@ impl SemanticContext {
         );
     }
 
-    /// BND-1 scalar set: integers, `Bool`, `F32`, `F64` (a channel handle is an
+    /// BND-1 scalar set: integers, `Bool`, `F32`, `F64`, plain enums (a channel handle is an
     /// `I64`).
     fn is_boundary_scalar(&self, id: crate::types::TypeId) -> bool {
         use crate::types::PrimitiveType as P;
@@ -279,6 +279,8 @@ impl SemanticContext {
             crate::types::TypeKind::Primitive(primitive) => {
                 !matches!(primitive, P::String | P::Unit)
             }
+            // A plain enum crosses as its `I64` tag, as before it had its own type.
+            crate::types::TypeKind::Enum(_) => true,
             _ => false,
         }
     }

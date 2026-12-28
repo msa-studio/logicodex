@@ -510,10 +510,14 @@ impl<'a> LoweringContext<'a> {
             }
         };
 
-        let i64_id = self.types.primitive(PrimitiveType::I64);
+        let ty = if self.types.has_enum(&enum_name) {
+            self.types.enum_type(&enum_name)
+        } else {
+            self.types.primitive(PrimitiveType::I64)
+        };
         HirExpr {
             kind: HirExprKind::Literal(LiteralAst::Integer(tag)),
-            ty: TypeRef { id: i64_id },
+            ty: TypeRef { id: ty },
             span,
         }
     }

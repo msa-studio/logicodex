@@ -191,7 +191,10 @@ impl SemanticContext {
             HirExprKind::Binary { left, op, right } if Self::is_integer_arithmetic_op(op) => {
                 let left_ty = self.expression_effective_type(left);
                 let right_ty = self.expression_effective_type(right);
-                if !(self.is_integer_type(left_ty) && self.is_integer_type(right_ty)) {
+                if self.is_enum_type(left_ty) || self.is_enum_type(right_ty) {
+                    // The operand is already reported; no result type follows from it.
+                    self.types.unknown()
+                } else if !(self.is_integer_type(left_ty) && self.is_integer_type(right_ty)) {
                     expr.ty.id
                 } else if self.is_literal_polymorphic(left) && !self.is_literal_polymorphic(right) {
                     right_ty
@@ -246,8 +249,10 @@ impl SemanticContext {
     }
 
     fn is_allowed_cast(&self, source: crate::types::TypeId, target: crate::types::TypeId) -> bool {
-        self.types.is_equivalent(source, target)
+        (self.types.is_equivalent(source, target) && !self.is_enum_type(source))
             || (self.is_integer_type(source) && self.is_integer_type(target))
+            // A plain enum casts to an integer type: its tag.
+            || (self.is_enum_type(source) && self.is_integer_type(target))
             // NU-3: integer -> float rounds, float -> integer saturates (NaN -> 0),
             // float -> float converts between binary32 and binary64.
             || (self.is_numeric_type(source) && self.is_numeric_type(target))
@@ -386,6 +391,10 @@ impl SemanticContext {
                     | PrimitiveType::U64
             )
         )
+    }
+
+    pub(super) fn is_enum_type(&self, id: crate::types::TypeId) -> bool {
+        matches!(self.types.resolve(id), crate::types::TypeKind::Enum(_))
     }
 
     pub(super) fn is_float_type(&self, id: crate::types::TypeId) -> bool {

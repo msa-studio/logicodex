@@ -20,6 +20,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .i8_type()
                 .ptr_type(inkwell::AddressSpace::default())
                 .into()),
+            // A plain enum is passed as its `I64` tag.
+            TypeKind::Enum(_) => Ok(self.i64_type.into()),
             other => Err(anyhow!(
                 "type {other:?} is not lowered in callable signatures; the semantic gate rejects it at the extern declaration"
             )),
