@@ -47,7 +47,11 @@ echo "---------->>> CONTRACT HASH EVIDENCE"
 python3 tools/verify_stdlib_contracts.py --emit-hashes
 
 echo "---------->>> CONTRACT ORACLE CASES"
-BIN="target/debug/logicodex"
+TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+if [[ "$TARGET_DIR" != /* ]]; then
+  TARGET_DIR="$PWD/$TARGET_DIR"
+fi
+BIN="$TARGET_DIR/debug/logicodex"
 if [ "${SKIP_CARGO:-0}" = "1" ]; then
   echo "SKIP_CARGO=1: skipping debug build"
 elif [ ! -x "$BIN" ]; then

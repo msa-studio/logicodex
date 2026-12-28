@@ -96,4 +96,6 @@ integrity:
 # Release-only build and stdlib contract gate; CI runs this in parallel with test.
 integrity-release:
 	@cargo build --release
-	@python3 tools/verify_stdlib_contracts.py --run-cases --bin target/release/logicodex
+	@TARGET_DIR="$${CARGO_TARGET_DIR:-$$(pwd)/target}"; \
+	case "$$TARGET_DIR" in /*) ;; *) TARGET_DIR="$$(pwd)/$$TARGET_DIR" ;; esac; \
+	python3 tools/verify_stdlib_contracts.py --run-cases --bin "$$TARGET_DIR/release/logicodex"

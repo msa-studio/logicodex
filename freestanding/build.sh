@@ -50,7 +50,12 @@ else
   cargo build
 fi
 
-K=target/x86_64-unknown-none/debug/logicodex-kernel
+TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+if [[ "$TARGET_DIR" != /* ]]; then
+  TARGET_DIR="$PWD/$TARGET_DIR"
+fi
+
+K="$TARGET_DIR/x86_64-unknown-none/debug/logicodex-kernel"
 objcopy -O elf32-i386 "$K" "$K.elf32"
 echo "kernel: $K.elf32"
 

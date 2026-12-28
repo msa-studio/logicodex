@@ -10,11 +10,7 @@ MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 host
 
 Status: Active
 
-**LEX-BC status (2026-12-28):** Cards 1 to 16 are merged through the Stage 2
-report (PR #275, merge `bab924321b6843e7836fb2fcc70dd6222d59d1b3`). Stage 2 now
-waits for the owner's acceptance. Stage 3, P0-4, P0-5, query work, NCL-BC and
-release remain unauthorized. This note changes authority status only; it does
-not close Stage 2 or LEX-BC.
+**LEX-BC status (2026-12-28):** Stage 2 is **CLOSED** by owner decision `OD-LEX-BC-STAGE3-01` on the accepted Stage 2 report. Stage 3 is **ACTIVE** for P0-4 only under that decision. P0-5, query work, NCL-BC, Stage C and release remain unauthorized. LEX-BC is not closed.
 
 ## Purpose
 
@@ -96,15 +92,18 @@ single sequence below.
 
 ## Active owner-locked sequence
 
-1. `LEX-BC Stage 2 — Card 1: activation and STR text safety`
-2. `LEX-BC Stage 2 — Cards 2–3: one word list; Malay glossary and ordinary words as names`
-3. `LEX-BC Stage 2 — Cards 4–16` in the owner-approved order in
-   `docs/governance/lex-bc-stage2-owner-decision-opening-20261225.md`
+1. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`
+2. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`
+3. `LEX-BC Stage 3 — Card 2: writing through a chain`
+4. `LEX-BC Stage 3 — Card 3: replace and swap` (draft until reviewer check)
+5. `LEX-BC Stage 3 — Card 4: generic structs` (draft until reviewer check)
+6. `LEX-BC Stage 3 — Card 5: integer parameters`
+7. `LEX-BC Stage 3 — Card 6: array fill`
+8. `LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`
 
-Cards 1 to 16 are merged. Stage 2 is complete as an implementation sequence
-but waits for the owner's acceptance and is not marked closed. Stage 3, P0-4,
-P0-5, query work, NCL-BC and release remain unauthorized. Card 16 is the Stage
-2 report and stop point.
+Cards 1 to 16 are merged and Stage 2 is **CLOSED**. Stage 3 is active for P0-4
+under `OD-LEX-BC-STAGE3-01`; P0-5, query work, NCL-BC, Stage C and release
+remain unauthorized. After Card 7, stop for the owner's P0-5 decision.
 
 Do not replace this sequence with audit-backlog priority, old sprint order,
 issue numbering, or broad type-checker/diagnostics cleanup. A sequence change

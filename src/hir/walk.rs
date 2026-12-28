@@ -729,7 +729,7 @@ impl Monomorphizer {
             Expr::Ok { .. } | Expr::Err { .. } | Expr::Some { .. } | Expr::None => {
                 self.walk_builtin_constructor(expr, expected)
             }
-            Expr::Try { .. } => self.walk_try(expr),
+            Expr::Try { .. } => self.walk_try(expr, expected),
             // Already typed: its operand was walked then.
             Expr::TryTyped { .. } => None,
             Expr::Send { value, .. } | Expr::TrySend { value, .. } => {
@@ -761,15 +761,20 @@ impl Monomorphizer {
     /// `Result` in a function that returns the same one with the same error
     /// type, builds what `?` does. Any other `?` stays as written: no plan is
     /// made for it and `semantic_gate` reports it. The type is the success value's.
-    fn walk_try(&mut self, expr: &mut ast::Expr) -> Option<ast::Type> {
+    fn walk_try(
+        &mut self,
+        expr: &mut ast::Expr,
+        expected: Option<&ast::Type>,
+    ) -> Option<ast::Type> {
         use ast::{BinaryOp, Expr, Type};
         let Expr::Try { mut value, span } = std::mem::replace(expr, Expr::None) else {
             return None;
         };
-        let operand = self
-            .walk_expr(&mut value, None)
-            .map(|ty| self.resolve_type(&ty));
         let returned = self.return_type.clone();
+        let operand_expected = returned.as_ref().or(expected);
+        let operand = self
+            .walk_expr(&mut value, operand_expected)
+            .map(|ty| self.resolve_type(&ty));
         let instance = |this: &Self, ty: Option<&Type>| match ty {
             Some(Type::Named(name)) => this
                 .enum_instances
