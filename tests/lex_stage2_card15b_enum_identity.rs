@@ -971,3 +971,41 @@ fn an_integer_is_not_an_imported_enum() {
 fn an_imported_enum_is_not_an_integer() {
     imported_pair("imp_to_int", "let z: I64 = x;\n", "LDX-0030", &["E"]);
 }
+
+// ---- payloads of variants that hold different enums -----------------------
+
+#[test]
+fn a_variant_payload_is_judged_by_its_own_variant() {
+    runs(
+        "payload_by_variant",
+        &with_enums(
+            "enum Q begin M(E); N(D); R(I64, D); end\n\
+function q(v: Q) -> I64 begin\n match v begin\n Q::M(a) => begin return a as I64; end,\n Q::N(a) => begin return 10 + (a as I64); end,\n Q::R(b, a) => begin return b + (a as I64); end\n end\nend\n\
+function r(x: I64) -> Result<E, D> begin\n if x == 0 begin return Err(D::Y); end\n return Ok(E::C);\nend\n\
+function s(x: I64) -> Result<E, IoError> begin\n if x == 0 begin return Err(IoError::Other); end\n return Ok(E::B);\nend\n",
+        ),
+        "print q(Q::M(E::C));\nprint q(Q::N(D::Y));\nprint q(Q::R(40, D::Y));\n\
+match r(0) begin\n Ok(v) => begin print v; end,\n Err(x) => begin print 100 + (x as I64); end\nend\n\
+match r(1) begin\n Ok(v) => begin print v; end,\n Err(x) => begin print x; end\nend\n\
+match s(0) begin\n Ok(v) => begin print v; end,\n Err(x) => begin match x begin\n IoError::Other => begin print 77; end,\n _ => begin print 0; end\n end end\nend\n",
+        "2\n11\n41\n101\n2\n77\n",
+    );
+}
+
+#[test]
+fn a_variant_of_another_enum_is_not_a_payload() {
+    for (name, body) in [
+        ("payload_first", "let v: Q = Q::M(D::X);\n"),
+        ("payload_second", "let v: Q = Q::N(E::A);\n"),
+        ("payload_err", "let v: Result<E, D> = Err(E::A);\n"),
+        ("payload_ok", "let v: Result<E, D> = Ok(D::X);\n"),
+    ] {
+        reject_with(
+            name,
+            &with_enums("enum Q begin M(E); N(D); end\n"),
+            body,
+            "LDX-0201",
+            &["E", "D"],
+        );
+    }
+}
