@@ -1,5 +1,6 @@
 //! Ownership checks: affine state, moves, borrowed params and call pass modes. Sealed child of semantic_gate. Add ownership rules here.
 use super::context::SemanticContext;
+use super::metadata::CallableSignatures;
 #[cfg(test)]
 use super::test_affine_override;
 use crate::hir::{HirExpr, HirExprKind};
@@ -224,6 +225,10 @@ impl SemanticContext {
         if matches!(place.kind, HirExprKind::Local(_)) && self.is_affine_type(place.ty.id) {
             return;
         }
+        self.report_readonly_param(place, span);
+    }
+
+    fn report_readonly_param(&mut self, place: &HirExpr, span: Span) {
         let Some(root) = self.place_root(place) else {
             return;
         };
@@ -241,6 +246,75 @@ impl SemanticContext {
         // Every instance of a generic function repeats the same write.
         if self.diagnostics[..reported].contains(&self.diagnostics[reported]) {
             self.diagnostics.pop();
+        }
+    }
+
+    /// `replace(place, value)` and `swap(a, b)`: every slot holds one valid
+    /// value before and after, so only the value of `replace` moves.
+    pub(super) fn check_exchange(
+        &mut self,
+        name: &str,
+        swap: bool,
+        args: &[HirExpr],
+        span: Span,
+        signatures: &CallableSignatures,
+    ) {
+        let [place, value] = args else {
+            for arg in args {
+                self.check_expression(arg, signatures);
+            }
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.function_argument_count_mismatch",
+                &[
+                    ("name", name.to_string()),
+                    ("expected", "2".to_string()),
+                    ("got", args.len().to_string()),
+                ],
+            );
+            return;
+        };
+        let before = self.affine_states.clone();
+        self.check_expression(place, signatures);
+        self.check_expression(value, signatures);
+        if !swap {
+            self.check_call_result_used_as_value(value, value.span, "argument", signatures);
+            if self.is_affine_type(value.ty.id) {
+                self.consume_local_source(value, None);
+            }
+        }
+        let places = if swap { args } else { &args[..1] };
+        for place in places {
+            let mut root = place;
+            while let HirExprKind::Field { base, .. } | HirExprKind::Index { base, .. } = &root.kind
+            {
+                root = base;
+            }
+            let HirExprKind::Local(local) = root.kind else {
+                self.check_assignment_target(root, root.span);
+                continue;
+            };
+            self.check_assignment_target(place, place.span);
+            self.report_readonly_param(place, place.span);
+            // The value or an index moved the root out from under the place.
+            if before.get(&local) != self.affine_states.get(&local) {
+                self.check_affine_read(local, place.span);
+            }
+        }
+        let value_ty = self.value_type_against(place.ty.id, value);
+        if !self.types_compatible(place.ty.id, value_ty)
+            && !self.report_function_ref_mismatch(value.span, place.ty.id, value_ty)
+        {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.assignment_type_mismatch",
+                &[
+                    ("expected", self.type_label(place.ty.id)),
+                    ("actual", self.type_label(value_ty)),
+                ],
+            );
         }
     }
 

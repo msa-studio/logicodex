@@ -169,7 +169,7 @@ fn row_values_are_complete_in_root_and_imported_module() {
         "complete_module",
         "import ops;\nprint ops.run();\n",
         Some(NAME_MODULE),
-        "ab\ncd\n",
+        "ab\ncd\n0\n",
     );
 
     let option = r#"
@@ -177,8 +177,8 @@ struct Name begin text: STR[8]; end
 let x: Option<Name> = Some(Name("ab"));
 let y: Option<Name> = replace(x, Some(Name("cd")));
 match y begin
-    Some(v) => print v.text;
-    None => print "none";
+    Some(v) => begin print v.text; end,
+    None => begin print "none"; end
 end
 "#;
     execute("option", option, None, "ab\n");
@@ -204,7 +204,7 @@ let a: [Name; 2] = [Name("aa"), Name("bb")];
 let old: Name = replace(a[2], Name("zz"));
 print a[0].text; print a[1].text;
 "#;
-    reject("replace_bounds", bad, None, "1001");
+    reject("replace_bounds", bad, None, "LDX-0023");
 }
 
 /// Row: swap evaluates indexes left-to-right and checks both bounds before any
@@ -235,7 +235,7 @@ let a: [Name; 2] = [Name("aa"), Name("bb")];
 swap(a[0], a[2]);
 print a[0].text; print a[1].text;
 "#;
-    reject("swap_bounds", bad, None, "1001");
+    reject("swap_bounds", bad, None, "LDX-0023");
 }
 
 /// Row: moving the root in the value expression is rejected as use-after-move;
@@ -249,7 +249,7 @@ let a: Name = Name("ab");
 let old: Name = replace(a, h(a));
 print old.text;
 "#;
-    reject("replace_root_move", root, None, "UseAfterMove");
+    reject("replace_root_move", root, None, "LDX-0021");
 
     let module = r#"
 public struct Name begin text: STR[8]; end
@@ -265,7 +265,7 @@ end
         "replace_root_move_module",
         "import ops;\nprint ops.bad();\n",
         Some(module),
-        "UseAfterMove",
+        "LDX-0021",
     );
 }
 
@@ -296,12 +296,7 @@ let a: [Name; 2] = [Name("aa"), Name("bb")];
 let old: Name = replace(a[0], a[1]);
 print old.text;
 "#;
-    reject(
-        "replace_partial_move",
-        source,
-        None,
-        "PartialMoveNotSupported",
-    );
+    reject("replace_partial_move", source, None, "LDX-0085");
 }
 
 /// Row: different types and non-place operands are rejected, and diagnostics
@@ -313,14 +308,14 @@ let a: [I64; 2] = [1, 2];
 let b: [U8; 2] = [3u8, 4u8];
 replace(a[0], b[0]);
 "#;
-    reject("replace_wrong_type", wrong, None, "TypeMismatch");
+    reject("replace_wrong_type", wrong, None, "LDX-0072");
 
     let non_place = r#"
 function f() -> I64 begin return 1; end
 let x: I64 = 2;
 swap(f(), x);
 "#;
-    reject("swap_non_place", non_place, None, "place");
+    reject("swap_non_place", non_place, None, "LDX-0027");
 }
 
 /// Row: default parameters and constants remain rejected, in root and module

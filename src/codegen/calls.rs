@@ -1,6 +1,7 @@
 //! Lowers HIR call expressions to LLVM calls. Boundary: callee resolution only; declarations live in abi and functions.
 use super::aggregates::contains_call;
 use super::*;
+use crate::hir::exchange_callable;
 
 impl<'ctx> LlvmCompiler<'ctx> {
     pub(super) fn emit_hir_call(
@@ -54,6 +55,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 last = val;
             }
             return Ok(last);
+        }
+
+        if let Some((_, swap)) = exchange_callable(&signature.name).filter(|_| builtin) {
+            return self.emit_hir_exchange(swap, args, func);
         }
 
         if builtin {

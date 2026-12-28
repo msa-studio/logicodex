@@ -1,6 +1,7 @@
 //! Callable checks: references, spawn targets, thread boundaries, channel sends and call result use. Sealed child of semantic_gate. Add callable rules here.
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
+use crate::hir::exchange_callable;
 use crate::hir::{HirBlock, HirCallableKind, HirCallableValueUse, HirExpr, HirExprKind, HirStmt};
 use crate::span::{DiagnosticCode, Span, Spanned};
 use crate::types::CallableId;
@@ -297,7 +298,11 @@ impl SemanticContext {
         };
         let frozen = signatures.get(callee);
         let name = frozen
-            .map(|signature| signature.name.clone())
+            .map(|signature| {
+                exchange_callable(&signature.name)
+                    .map_or(signature.name.as_str(), |(written, _)| written)
+                    .to_string()
+            })
             .unwrap_or_else(|| "<unknown>".to_string());
         let return_type = frozen
             .map(|signature| signature.return_type)

@@ -556,6 +556,14 @@ impl Monomorphizer {
                         );
                         return None;
                     }
+                    if let Some(swap) = self.exchange_call(&name) {
+                        let mut first = None;
+                        for arg in args.iter_mut() {
+                            let ty = self.walk_expr(arg, first.as_ref());
+                            first = first.or(ty);
+                        }
+                        return if swap { Some(unit_type()) } else { first };
+                    }
                     if let Some(result) = self.builtin_return(&name) {
                         self.walk_exprs(args);
                         return Some(result);

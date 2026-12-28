@@ -1,6 +1,22 @@
 //! Built-in names: IO error variants, match temp prefixes and builtin generic enum catalog. Constants and lookups only; no lowering logic. Add new builtins here.
 use super::*;
 
+/// Whether a name with no user declaration means `swap` (`true`) or `replace`.
+pub(super) fn exchange_intrinsic(name: &str) -> Option<bool> {
+    match name {
+        "replace" | "ganti" => Some(false),
+        "swap" | "tukar" => Some(true),
+        _ => None,
+    }
+}
+
+/// The written name and `swap` flag of a lazily defined exchange builtin,
+/// `replace#<type>`; `#` cannot be spelled in source.
+pub(crate) fn exchange_callable(name: &str) -> Option<(&str, bool)> {
+    let (written, _) = name.split_once('#')?;
+    exchange_intrinsic(written).map(|swap| (written, swap))
+}
+
 /// A12-1.3: the IO-2 variants, in declaration order.
 pub(super) const IO_ERROR: &str = "IoError";
 /// Instance name of the built-in `Result<I64, IoError>` (see `instance_name`).

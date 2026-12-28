@@ -5,6 +5,7 @@ use super::metadata::CallableSignatures;
 use super::ownership::{AffineState, AffineStates};
 use super::text::text_intrinsic_spec;
 use crate::ffi::SafetyContext;
+use crate::hir::exchange_callable;
 use crate::hir::{
     HirBlock, HirCallableKind, HirExpr, HirExprKind, HirMatchArm, HirMatchPattern, HirStmt,
     LiteralAst,
@@ -681,6 +682,15 @@ impl SemanticContext {
                 self.check_array_literal(expr, signatures);
             }
             HirExprKind::Call { callee, args } => {
+                // `replace` / `swap` check their own arguments, once.
+                let exchange = signatures
+                    .get(callee)
+                    .filter(|callable| callable.kind == HirCallableKind::Builtin)
+                    .and_then(|callable| exchange_callable(&callable.name));
+                if let Some((name, swap)) = exchange {
+                    self.check_exchange(name, swap, args, expr.span, signatures);
+                    return;
+                }
                 let before = self.diagnostics.len();
                 for arg in args {
                     self.check_expression(arg, signatures);
