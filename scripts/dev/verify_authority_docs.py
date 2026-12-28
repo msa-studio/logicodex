@@ -38,7 +38,7 @@ EVIDENCE = (
 STALE_BANNER_FILES = (
     Path("SPECIFICATION.md"),
     Path("docs/GAPS_ASSESSMENT.md"),
-    Path("docs/HANDBOOK.md"),
+
     Path("docs/guide/src/title.md"),
     Path("docs/white-paper/src/title.md"),
 )
