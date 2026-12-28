@@ -91,7 +91,7 @@ const CASES: [Case; 10] = [
         key: "declaration_used_as_value",
         code: "UnsupportedConstruct",
         target: None,
-        source: "function main() -> I64 begin\n    let x = main;\n    return 0;\nend\n",
+        source: "struct P begin x: I64; end\nfunction main() -> I64 begin\n    let x = P;\n    return 0;\nend\n",
     },
     Case {
         key: "text_array_element_unsupported",

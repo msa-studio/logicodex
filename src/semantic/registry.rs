@@ -170,7 +170,7 @@ impl<'a> TypeInspector<'a> {
                 format!("[{}; {}]", self.type_name(*element), len)
             }
             TypeKind::OwnedText { capacity } => format!("STR[{capacity}]"),
-            TypeKind::Function(_) => "fn".to_string(),
+            TypeKind::Function(_) | TypeKind::FunctionRef { .. } => "fn".to_string(),
             TypeKind::Never => "!".to_string(),
             TypeKind::Unknown => "?".to_string(),
         }
@@ -210,7 +210,9 @@ impl<'a> TypeInspector<'a> {
                 &[],
             )),
             TypeKind::Never => Err(crate::messages::data("registry.ffi_never_rejected", &[])),
-            TypeKind::Unknown => Err(crate::messages::data("registry.ffi_unknown_rejected", &[])),
+            TypeKind::Unknown | TypeKind::FunctionRef { .. } => {
+                Err(crate::messages::data("registry.ffi_unknown_rejected", &[]))
+            }
         }
     }
 

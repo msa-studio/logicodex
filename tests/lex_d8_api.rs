@@ -701,6 +701,7 @@ fn frozen_variants_still_exist() {
                 "Qualified",
                 "QualifiedGeneric",
                 "ArrayNamed",
+                "FunctionRef",
             ],
         ),
         (
@@ -785,6 +786,7 @@ fn frozen_variants_still_exist() {
                 "Option",
                 "Unit",
                 "ArrayNamed",
+                "FunctionRef",
             ],
         ),
     ];

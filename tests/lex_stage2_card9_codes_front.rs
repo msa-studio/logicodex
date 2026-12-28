@@ -221,7 +221,7 @@ fn two_unsupported_constructs_have_different_codes() {
         "decl_value",
         &[(
             "main.ldx",
-            "function main() -> I64 begin\n    let x = main;\n    return 0;\nend\n",
+            "struct P begin x: I64; end\nfunction main() -> I64 begin\n    let x = P;\n    return 0;\nend\n",
         )],
     );
     let equality = Project::new(

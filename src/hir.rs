@@ -30,6 +30,7 @@ pub(crate) use builtins::IO_RESULT_INSTANCE;
 pub(crate) use builtins::MATCH_PAYLOAD_PREFIX;
 pub use context::LoweringContext;
 pub use lowering::graph::GraphLoweringError;
+pub(crate) use model::{param_mode, pass_mode};
 pub use model::{
     AttributeAst, BinaryOpAst, BlockAst, EnumDeclAst, EnumPayloadAst, EnumVariantAst, ExprAst,
     ExternBlockAst, ExternFnAst, FieldAst, FunctionAst, HirBlock, HirCallableKind,

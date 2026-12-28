@@ -38,6 +38,8 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) fns: HashMap<String, GenericFnDef>,
     pub(in crate::hir) enums: HashMap<String, GenericEnumDef>,
     pub(in crate::hir) signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
+    /// The `FN(...)` type of every function that has no type parameters.
+    pub(in crate::hir) function_refs: HashMap<String, ast::Type>,
     pub(in crate::hir) structs: std::collections::HashSet<String>,
     /// Declared field types of every struct, for expected-type propagation.
     pub(in crate::hir) struct_fields: HashMap<String, Vec<(String, ast::Type)>>,
@@ -273,6 +275,16 @@ impl Monomorphizer {
                 let some = self.resolve_with(some, bindings);
                 self.builtin_instance_type("Option", vec![some])
             }
+            Type::FunctionRef {
+                params,
+                return_type,
+            } => Type::FunctionRef {
+                params: params
+                    .iter()
+                    .map(|(mode, ty)| (*mode, self.resolve_with(ty, bindings)))
+                    .collect(),
+                return_type: return_type.as_ref().map(|ty| inner(self, ty)),
+            },
             other => other.clone(),
         }
     }
@@ -385,6 +397,24 @@ impl Monomorphizer {
             )
             | (Type::Buffer { element: p }, Type::Buffer { element: a }) => {
                 self.unify(p, a, params, bindings)
+            }
+            (
+                Type::FunctionRef {
+                    params: pattern_params,
+                    return_type: pattern_return,
+                },
+                Type::FunctionRef {
+                    params: actual_params,
+                    return_type: actual_return,
+                },
+            ) => {
+                for ((_, p), (_, a)) in pattern_params.iter().zip(actual_params) {
+                    self.unify(p, a, params, bindings)?;
+                }
+                match (pattern_return, actual_return) {
+                    (Some(p), Some(a)) => self.unify(p, a, params, bindings),
+                    _ => Ok(()),
+                }
             }
             _ => Ok(()),
         }
@@ -640,6 +670,67 @@ impl Monomorphizer {
             Some(ty) => self.resolve_with(&ty, &bindings),
             None => ast::Type::Named("Unit".to_string()),
         })
+    }
+
+    /// A generic function used as a value takes its type arguments from the
+    /// function-reference type expected there (P0-6) and becomes the instance.
+    pub(in crate::hir) fn instantiate_function_value(
+        &mut self,
+        name: &str,
+        expected: Option<&ast::Type>,
+        expr: &mut ast::Expr,
+    ) -> Option<ast::Type> {
+        let (type_params, params, return_type) = {
+            let def = &self.fns[name];
+            (
+                def.type_params.clone(),
+                def.params.iter().map(|p| p.ty.clone()).collect::<Vec<_>>(),
+                def.return_type.clone(),
+            )
+        };
+        let mut bindings = Bindings::new();
+        if let Some(expected @ ast::Type::FunctionRef { .. }) = expected {
+            let own = ast::Type::FunctionRef {
+                params: params
+                    .into_iter()
+                    .map(|ty| (ast::ParamMode::Let, ty))
+                    .collect(),
+                return_type: return_type.map(Box::new),
+            };
+            if let Err((parameter, first, second)) =
+                self.unify(&own, expected, &type_params, &mut bindings)
+            {
+                self.error(
+                    DiagnosticCode::TypeMismatch,
+                    "hir.generic_type_mismatch",
+                    &[
+                        ("generic", name.to_string()),
+                        ("parameter", parameter),
+                        ("first", first),
+                        ("second", second),
+                    ],
+                );
+                return None;
+            }
+        }
+        let mut args = Vec::new();
+        for parameter in &type_params {
+            let Some(ty) = bindings.get(parameter) else {
+                self.error(
+                    DiagnosticCode::GenericTypeNotInferred,
+                    "hir.generic_type_not_inferred",
+                    &[
+                        ("generic", name.to_string()),
+                        ("parameter", parameter.clone()),
+                    ],
+                );
+                return None;
+            };
+            args.push(ty.clone());
+        }
+        let instance = self.request_function(name, args);
+        *expr = ast::Expr::Variable(instance);
+        expected.cloned()
     }
 
     /// Build the instance-struct constructor call for `Enum::Variant(args)`.

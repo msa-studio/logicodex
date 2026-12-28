@@ -707,6 +707,13 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
         Type::Option { some } => unsupported_type(some),
         Type::Result { ok, err } => unsupported_type(ok).or_else(|| unsupported_type(err)),
         Type::Generic { args, .. } => args.iter().find_map(unsupported_type),
+        Type::FunctionRef {
+            params,
+            return_type,
+        } => params
+            .iter()
+            .find_map(|(_, ty)| unsupported_type(ty))
+            .or_else(|| return_type.as_deref().and_then(unsupported_type)),
         // The message type is kept as source text, so match the keyword spellings.
         Type::Channel { message_type, .. } => matches!(
             message_type.as_str(),

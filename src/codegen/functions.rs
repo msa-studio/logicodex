@@ -54,26 +54,44 @@ impl<'ctx> LlvmCompiler<'ctx> {
             return Ok(*func);
         }
 
+        let modes: Vec<crate::ast::ParamMode> =
+            function.params.iter().map(|param| param.mode).collect();
+        let fn_type = self.llvm_function_type(&params, &modes, function.return_type)?;
+        let func = self.module.add_function(&function.name, fn_type, None);
+        self.hir_callable_funcs.insert(callable.0, func);
+        Ok(func)
+    }
+
+    /// The LLVM signature of a Logicodex function with these parameter modes
+    /// and types: the one ABI shared by a declaration and an indirect call.
+    pub(super) fn llvm_function_type(
+        &self,
+        params: &[TypeId],
+        modes: &[crate::ast::ParamMode],
+        return_type: crate::types::TypeRef,
+    ) -> Result<inkwell::types::FunctionType<'ctx>> {
         // 1. Determine LLVM parameter types
         let mut param_types: Vec<BasicTypeEnum<'ctx>> = Vec::new();
         // `inout` is an ABI detail: a pointer to the caller's storage. It is
         // never a HIR type.
-        for param in &function.params {
-            if param.mode == crate::ast::ParamMode::Inout {
+        for (index, id) in params.iter().enumerate() {
+            let param = crate::types::TypeRef { id: *id };
+            let mode = modes.get(index).copied().unwrap_or_default();
+            if mode == crate::ast::ParamMode::Inout {
                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
-            } else if self.array_llvm_type(param.ty)?.is_some() {
+            } else if self.array_llvm_type(param)?.is_some() {
                 // LG-001: a by-value fixed array arrives as a pointer to the
                 // caller's storage; the callee copies it in its entry block.
                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
             } else {
-                param_types.push(self.hir_type_to_llvm(param.ty)?);
+                param_types.push(self.hir_type_to_llvm(param)?);
             }
         }
 
         // 1b. Struct-return ABI (sret): a struct-returning function takes a
         // hidden leading pointer to a caller-allocated buffer, fills it, and
         // returns that pointer (as i64).
-        let sret_struct = self.resolve_struct_llvm(function.return_type)?;
+        let sret_struct = self.resolve_struct_llvm(return_type)?;
         if let Some(st) = sret_struct {
             param_types.insert(0, st.ptr_type(AddressSpace::default()).into());
         }
@@ -81,27 +99,22 @@ impl<'ctx> LlvmCompiler<'ctx> {
         // 2. Determine return type. A Unit-returning function must be an LLVM
         // `void` function (not i8) so the implicit `ret void` terminator below
         // matches the declared type and passes module verification.
-        let array_return = self.array_llvm_type(function.return_type)?;
+        let array_return = self.array_llvm_type(return_type)?;
         if array_return.is_some() {
             // LG-001: hidden destination pointer first; the function returns void.
             param_types.insert(0, self.i64_type.ptr_type(AddressSpace::default()).into());
         }
-        let is_unit_return =
-            function.return_type.id == self.unit_type_id() || array_return.is_some();
+        let is_unit_return = return_type.id == self.unit_type_id() || array_return.is_some();
         let fn_type = if is_unit_return {
             let meta_params: Vec<inkwell::types::BasicMetadataTypeEnum<'ctx>> =
                 param_types.iter().map(|t| (*t).into()).collect();
             self.context.void_type().fn_type(&meta_params, false)
         } else {
-            let ret_type = self.hir_type_to_llvm(function.return_type)?;
+            let ret_type = self.hir_type_to_llvm(return_type)?;
             self.basic_type_fn_type(ret_type, &param_types, false)?
         };
 
-        // 3. Create LLVM function and register it under its frozen identity so
-        // calls to it (incl. forward and recursive calls) resolve to it.
-        let func = self.module.add_function(&function.name, fn_type, None);
-        self.hir_callable_funcs.insert(callable.0, func);
-        Ok(func)
+        Ok(fn_type)
     }
 
     pub(super) fn emit_hir_function(

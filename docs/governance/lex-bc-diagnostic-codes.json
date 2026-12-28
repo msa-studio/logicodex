@@ -206,6 +206,9 @@
     "LDX-0203": "semantic_gate.match_missing_wildcard",
     "LDX-0204": "semantic_gate.match_arm_after_wildcard",
     "LDX-0205": "semantic_gate.match_arm_repeated",
-    "LDX-0206": "semantic_gate.match_arm_type"
+    "LDX-0206": "semantic_gate.match_arm_type",
+    "LDX-0207": "semantic_gate.function_ref_mismatch",
+    "LDX-0208": "semantic_gate.function_ref_extern",
+    "LDX-0209": "semantic_gate.function_ref_comparison"
   }
 }

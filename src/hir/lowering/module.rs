@@ -1102,6 +1102,23 @@ impl<'a> LoweringContext<'a> {
                     lowered_id
                 }
             }
+            TypeAst::FunctionRef {
+                params,
+                return_type,
+            } => {
+                let params = params
+                    .into_iter()
+                    .map(|(mode, ty)| (pass_mode(mode), self.lower_type(ty).id))
+                    .collect();
+                let return_type = match return_type {
+                    Some(ty) => self.lower_type(*ty).id,
+                    None => unit_ref(self.types).id,
+                };
+                self.types.intern(TypeKind::FunctionRef {
+                    params,
+                    return_type,
+                })
+            }
             TypeAst::Pointer(inner) => {
                 let pointee = self.lower_type(*inner);
                 self.types.intern(TypeKind::Pointer {
@@ -1534,6 +1551,16 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         generic @ (ast::Type::Generic { .. } | ast::Type::QualifiedGeneric { .. }) => {
             TypeAst::Named(generic.to_string())
         }
+        ast::Type::FunctionRef {
+            params,
+            return_type,
+        } => TypeAst::FunctionRef {
+            params: params
+                .into_iter()
+                .map(|(mode, ty)| (mode, lower_type_ast(ty)))
+                .collect(),
+            return_type: return_type.map(|ty| Box::new(lower_type_ast(*ty))),
+        },
         ast::Type::Slice { .. } | ast::Type::Buffer { .. } | ast::Type::Opaque { .. } => {
             unlowered_form("unsupported type")
         }

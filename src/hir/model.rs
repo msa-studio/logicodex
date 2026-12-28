@@ -282,6 +282,11 @@ pub enum TypeAst {
         module: Option<String>,
         name: String,
     },
+    /// Function reference type (P0-6): modes, parameter types and return type.
+    FunctionRef {
+        params: Vec<(ast::ParamMode, TypeAst)>,
+        return_type: Option<Box<TypeAst>>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -691,6 +696,18 @@ pub enum HirExprKind {
         callee: CallableId,
         args: Vec<HirExpr>,
     },
+    /// A function used as a value (P0-6). Its type is the function's signature.
+    FunctionRef {
+        callable: CallableId,
+    },
+    /// A call through a value of function-reference type; the callee runs once
+    /// before the arguments.
+    CallRef {
+        /// The local, or the array of references, as written; diagnostics only.
+        name: Option<String>,
+        callee: Box<HirExpr>,
+        args: Vec<HirExpr>,
+    },
     Field {
         base: Box<HirExpr>,
         field_index: usize,
@@ -771,4 +788,22 @@ pub enum HirExprKind {
         channel_name: String,
         timeout_ms: Box<HirExpr>,
     },
+}
+
+/// The function-reference mode of a parameter mode.
+pub(crate) fn pass_mode(mode: ast::ParamMode) -> crate::types::PassMode {
+    match mode {
+        ast::ParamMode::Let => crate::types::PassMode::Let,
+        ast::ParamMode::Inout => crate::types::PassMode::Inout,
+        ast::ParamMode::Sink => crate::types::PassMode::Sink,
+    }
+}
+
+/// The parameter mode of a function-reference mode.
+pub(crate) fn param_mode(mode: crate::types::PassMode) -> ast::ParamMode {
+    match mode {
+        crate::types::PassMode::Let => ast::ParamMode::Let,
+        crate::types::PassMode::Inout => ast::ParamMode::Inout,
+        crate::types::PassMode::Sink => ast::ParamMode::Sink,
+    }
 }

@@ -342,7 +342,9 @@ impl SemanticContext {
                         );
                     }
                     let actual = self.value_type_against(ty.id, value);
-                    if !self.types_compatible(ty.id, actual) {
+                    if !self.types_compatible(ty.id, actual)
+                        && !self.report_function_ref_mismatch(value.span, ty.id, actual)
+                    {
                         self.push_error(
                             DiagnosticCode::TypeMismatch,
                             stmt.span,
@@ -384,7 +386,9 @@ impl SemanticContext {
                     self.consume_local_source(value, None);
                 }
                 let value_ty = self.value_type_against(target.ty.id, value);
-                if !self.types_compatible(target.ty.id, value_ty) {
+                if !self.types_compatible(target.ty.id, value_ty)
+                    && !self.report_function_ref_mismatch(value.span, target.ty.id, value_ty)
+                {
                     self.push_error(
                         DiagnosticCode::TypeMismatch,
                         stmt.span,
@@ -529,7 +533,10 @@ impl SemanticContext {
                                 );
                             }
 
-                            if !unit_return_value && !self.types_compatible(expected, actual) {
+                            if !unit_return_value
+                                && !self.types_compatible(expected, actual)
+                                && !self.report_function_ref_mismatch(stmt.span, expected, actual)
+                            {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
                                     stmt.span,
@@ -634,7 +641,9 @@ impl SemanticContext {
                 let before = self.diagnostics.len();
                 self.check_expression(left, signatures);
                 self.check_expression(right, signatures);
-                self.check_binary_operator(op, left, right, expr.span);
+                if !self.report_function_ref_comparison(op, left, right, expr.span) {
+                    self.check_binary_operator(op, left, right, expr.span);
+                }
                 if self.diagnostics.len() == before {
                     self.check_equality_operand_types(op, left, right, expr.span);
                 }
@@ -727,7 +736,9 @@ impl SemanticContext {
                             );
                         }
                         let actual_ty = self.value_type_against(expected, actual);
-                        if !self.types_compatible(expected, actual_ty) {
+                        if !self.types_compatible(expected, actual_ty)
+                            && !self.report_function_ref_mismatch(actual.span, expected, actual_ty)
+                        {
                             if let Some((_, enum_name, variant_name)) = &variant {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,
@@ -819,6 +830,16 @@ impl SemanticContext {
                 if callable.kind == HirCallableKind::UserExtern {
                     self.check_frozen_extern_call(&callable, args, expr.span);
                 }
+            }
+            HirExprKind::FunctionRef { callable } => {
+                self.check_function_value(*callable, expr.span, signatures)
+            }
+            HirExprKind::CallRef { name, callee, args } => {
+                self.check_expression(callee, signatures);
+                for arg in args {
+                    self.check_expression(arg, signatures);
+                }
+                self.check_reference_call(name.as_deref(), callee, args, expr.span);
             }
             HirExprKind::Spawn {
                 actor_name,

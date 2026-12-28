@@ -256,6 +256,38 @@ impl Parser {
                 };
                 continue;
             }
+            // A call through a value (P0-6): `f(x)(y)`, `table[i](y)`. The `(`
+            // must follow on the same line, so a line break still ends the statement.
+            if matches!(expr, Expr::Call { .. } | Expr::Index { .. })
+                && self.check(TokenKind::LeftParen)
+                && self.peek().line == self.previous().line
+            {
+                let call_start = self.previous().clone();
+                self.advance(); // consume '('
+                let mut args = Vec::new();
+                let mut arg_spans = Vec::new();
+                if !self.check(TokenKind::RightParen) {
+                    loop {
+                        let arg_start = self.peek().clone();
+                        args.push(self.expression()?);
+                        let arg_end = self.previous().clone();
+                        arg_spans.push(self.span_between(&arg_start, &arg_end));
+                        if !self.matches(TokenKind::Comma) {
+                            break;
+                        }
+                    }
+                }
+                let close = self
+                    .consume(TokenKind::RightParen, "expected_rparen_after_arguments")?
+                    .clone();
+                expr = Expr::Call {
+                    callee: Box::new(expr),
+                    args,
+                    span: self.span_between(&call_start, &close),
+                    arg_spans,
+                };
+                continue;
+            }
             if !self.check(TokenKind::Dot) || self.at_range() {
                 break;
             }

@@ -95,6 +95,11 @@ impl<'a> LoweringContext<'a> {
                 ty,
                 span,
             }
+        } else if let Some(callable) = self
+            .resolve_unqualified_callable(&name)
+            .filter(|callable| self.is_function_value(*callable))
+        {
+            self.function_ref_expr(callable, span)
         } else if let Some(symbol) = self.symbols.lookup_symbol(&name) {
             HirExpr {
                 kind: HirExprKind::Global(symbol),
@@ -113,6 +118,55 @@ impl<'a> LoweringContext<'a> {
                 ty: unknown_ref(self.types),
                 span,
             }
+        }
+    }
+
+    /// Whether a callable may be named as a value: a user function or `extern`
+    /// (the gate rejects the latter). Built-ins and constructors are not values.
+    fn is_function_value(&self, callable: CallableId) -> bool {
+        matches!(
+            self.symbols.callable_policies.get(&callable),
+            Some((
+                HirCallableKind::Function | HirCallableKind::UserExtern,
+                _,
+                _
+            ))
+        )
+    }
+
+    /// The function-reference type of a callable's signature, when it is complete.
+    fn function_ref_type(&mut self, callable: CallableId) -> Option<TypeRef> {
+        let params = self.symbols.callable_params(callable)?.to_vec();
+        let modes = self.symbols.callable_param_modes.get(&callable);
+        let params = params
+            .into_iter()
+            .enumerate()
+            .map(|(index, ty)| {
+                let mode = modes.and_then(|modes| modes.get(index)).copied();
+                (pass_mode(mode.unwrap_or_default()), ty)
+            })
+            .collect();
+        let return_type = self.symbols.callable_return(callable)?;
+        Some(TypeRef {
+            id: self.types.intern(TypeKind::FunctionRef {
+                params,
+                return_type,
+            }),
+        })
+    }
+
+    pub(in crate::hir) fn function_ref_expr(
+        &mut self,
+        callable: CallableId,
+        span: Span,
+    ) -> HirExpr {
+        let ty = self
+            .function_ref_type(callable)
+            .unwrap_or_else(|| unknown_ref(self.types));
+        HirExpr {
+            kind: HirExprKind::FunctionRef { callable },
+            ty,
+            span,
         }
     }
 
@@ -203,24 +257,67 @@ impl<'a> LoweringContext<'a> {
                 self.lower_expr(arg, arg_spans.get(index).copied().unwrap_or(call_span))
             })
             .collect();
-        let callee_id = match *callee {
+        let callee = match *callee {
+            ExprAst::Variable(name) if self.is_function_ref_local(&name) => ExprAst::Variable(name),
             ExprAst::Variable(name) => {
-                self.resolve_unqualified_callable(&name).unwrap_or_else(|| {
-                    self.push_lowering_diagnostic(
-                        DiagnosticCode::UnknownFunction,
-                        call_span,
-                        "hir.function_not_found",
-                        &[("name", name.to_string())],
-                    );
-                    CallableId(u32::MAX)
-                })
+                return self.lower_named_call(name, lowered_args, raw_args, call_span)
             }
-            other => {
-                let _ = self.lower_expr(other, call_span);
-                self.push_lowering_error(call_span, "hir.dynamic_callee_unsupported", &[]);
-                CallableId(u32::MAX)
-            }
+            other => other,
         };
+        let name = written_callee(&callee);
+        let callee = self.lower_expr(callee, call_span);
+        if let TypeKind::FunctionRef {
+            params,
+            return_type,
+        } = self.types.resolve(callee.ty.id).clone()
+        {
+            for (arg, (_, param)) in lowered_args.iter_mut().zip(&params) {
+                retype_to_expected(self.types, arg, *param);
+            }
+            return HirExpr {
+                kind: HirExprKind::CallRef {
+                    name,
+                    callee: Box::new(callee),
+                    args: lowered_args,
+                },
+                ty: TypeRef { id: return_type },
+                span: call_span,
+            };
+        }
+        self.push_lowering_error(call_span, "hir.dynamic_callee_unsupported", &[]);
+        HirExpr {
+            kind: HirExprKind::Call {
+                callee: CallableId(u32::MAX),
+                args: lowered_args,
+            },
+            ty: unknown_ref(self.types),
+            span: call_span,
+        }
+    }
+
+    /// Whether `name` is a local that holds a function reference.
+    fn is_function_ref_local(&self, name: &str) -> bool {
+        self.symbols.lookup_local(name).is_some_and(|(_, ty)| {
+            matches!(self.types.resolve(ty.id), TypeKind::FunctionRef { .. })
+        })
+    }
+
+    fn lower_named_call(
+        &mut self,
+        name: String,
+        mut lowered_args: Vec<HirExpr>,
+        raw_args: Vec<ExprAst>,
+        call_span: Span,
+    ) -> HirExpr {
+        let callee_id = self.resolve_unqualified_callable(&name).unwrap_or_else(|| {
+            self.push_lowering_diagnostic(
+                DiagnosticCode::UnknownFunction,
+                call_span,
+                "hir.function_not_found",
+                &[("name", name.to_string())],
+            );
+            CallableId(u32::MAX)
+        });
         self.check_call_argument_enum_qualifiers(callee_id, &raw_args, call_span);
         self.retype_call_arguments(callee_id, &mut lowered_args);
         HirExpr {
@@ -949,5 +1046,15 @@ pub(in crate::hir) fn lower_binary_op(op: ast::BinaryOp) -> BinaryOpAst {
         ast::BinaryOp::BitXor => BinaryOpAst::BitXor,
         ast::BinaryOp::ShiftLeft => BinaryOpAst::ShiftLeft,
         ast::BinaryOp::ShiftRight => BinaryOpAst::ShiftRight,
+    }
+}
+
+/// The name a call through a value is written with: `op` in `op(1)`, `table`
+/// in `table[i](1)`. The result of another call has none.
+fn written_callee(callee: &ExprAst) -> Option<String> {
+    match callee {
+        ExprAst::Variable(name) => Some(name.clone()),
+        ExprAst::Index { base, .. } => written_callee(base),
+        _ => None,
     }
 }

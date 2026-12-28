@@ -289,8 +289,8 @@ pub struct ExternFnDecl {
     pub return_type: Option<Type>,
 }
 
-/// Parameter passing mode (M13 D7). A mode is a parameter convention, never a
-/// type: it cannot be stored, returned or placed in an aggregate.
+/// Parameter passing mode (M13 D7). A mode is a parameter convention, not a
+/// value type; it is part of a function-reference type (P0-6) only.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ParamMode {
     /// Read-only, non-movable (default).
@@ -593,6 +593,12 @@ pub enum Type {
         module: Option<String>,
         name: String,
     },
+    /// Function reference `FN(UBAH T, U) -> R` (P0-6): parameter modes, types and
+    /// return type are all part of the type.
+    FunctionRef {
+        params: Vec<(ParamMode, Type)>,
+        return_type: Option<Box<Type>>,
+    },
 }
 
 impl Type {
@@ -770,6 +776,28 @@ impl fmt::Display for Type {
                 message_type,
             } => {
                 write!(f, "Channel<{from}, {to}, {message_type}>")
+            }
+            Type::FunctionRef {
+                params,
+                return_type,
+            } => {
+                write!(f, "FN(")?;
+                for (index, (mode, ty)) in params.iter().enumerate() {
+                    if index > 0 {
+                        write!(f, ", ")?;
+                    }
+                    match mode {
+                        ParamMode::Let => {}
+                        ParamMode::Inout => write!(f, "INOUT ")?,
+                        ParamMode::Sink => write!(f, "SINK ")?,
+                    }
+                    write!(f, "{ty}")?;
+                }
+                write!(f, ")")?;
+                if let Some(return_type) = return_type {
+                    write!(f, " -> {return_type}")?;
+                }
+                Ok(())
             }
         }
     }

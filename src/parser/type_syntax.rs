@@ -113,6 +113,35 @@ impl Parser {
             }
             return Ok(Type::String);
         }
+        if self.matches(TokenKind::Fn) {
+            self.consume(TokenKind::LeftParen, "expected_lparen_after_function_name")?;
+            let mut params = Vec::new();
+            if !self.check(TokenKind::RightParen) {
+                loop {
+                    let mode = if self.matches(TokenKind::Inout) {
+                        ParamMode::Inout
+                    } else if self.matches(TokenKind::Sink) {
+                        ParamMode::Sink
+                    } else {
+                        ParamMode::Let
+                    };
+                    params.push((mode, self.parse_type()?));
+                    if !self.matches(TokenKind::Comma) {
+                        break;
+                    }
+                }
+            }
+            self.consume(TokenKind::RightParen, "expected_rparen")?;
+            let return_type = if self.matches(TokenKind::Arrow) {
+                Some(Box::new(self.parse_type()?))
+            } else {
+                None
+            };
+            return Ok(Type::FunctionRef {
+                params,
+                return_type,
+            });
+        }
         if self.matches(TokenKind::Ptr) {
             self.consume(TokenKind::Less, "expected_less_after_ptr")?;
             let inner = self.parse_type()?;

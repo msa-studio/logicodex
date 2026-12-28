@@ -175,6 +175,12 @@ fn replace_expr(expr: &mut HirExpr, literals: &Literals) {
             replace_expr(channel, literals);
             replace_expr(value, literals);
         }
+        HirExprKind::CallRef { callee, args, .. } => {
+            replace_expr(callee, literals);
+            for arg in args {
+                replace_expr(arg, literals);
+            }
+        }
         HirExprKind::Call { args, .. } | HirExprKind::Spawn { args, .. } => {
             for arg in args {
                 replace_expr(arg, literals);
@@ -200,6 +206,7 @@ fn replace_expr(expr: &mut HirExpr, literals: &Literals) {
         } => replace_expr(inner, literals),
         HirExprKind::Literal(_)
         | HirExprKind::Local(_)
+        | HirExprKind::FunctionRef { .. }
         | HirExprKind::OptionNone
         | HirExprKind::Join { .. }
         | HirExprKind::ChannelTryRecv { .. }

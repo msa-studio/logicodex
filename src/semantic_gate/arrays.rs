@@ -220,7 +220,9 @@ impl SemanticContext {
                 && !self.types.is_equivalent(expected, actual)
             {
                 self.push_implicit_integer_conversion(expected, actual, element.span);
-            } else if !self.types_compatible(expected, actual) {
+            } else if !self.types_compatible(expected, actual)
+                && !self.report_function_ref_mismatch(element.span, expected, actual)
+            {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
                     element.span,
