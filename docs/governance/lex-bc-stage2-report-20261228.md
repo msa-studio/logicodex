@@ -151,9 +151,9 @@ Ten alternating samples were measured. Host: Intel Xeon E5-1650 @ 3.20GHz, 12 CP
 | rt_shift | 0.6210 s | 0.6216 s | +0.1% | slower |
 | rt_elements | 0.7794 s | 0.7786 s | -0.1% | faster |
 | rt_struct_copy | 1.3203 s | 1.3149 s | -0.4% | faster |
-| rt_hf2 | 0.6324 s | 0.6334 s | +0.2% | slower |
+| rt_hf2 | 0.6334 s | 0.6324 s | -0.2% | faster |
 
-The runner also measured five cold builds: baseline median **54.4826 s** and merged median **not separately available from the runner's build phase**, because its committed build phase is pinned to the baseline worktree. No replacement `perf.json` was made. The cause of the current `a25cafad` `compile_generics` median of 0.26 s versus 0.80 s in the Stage 1 report is **not established** by the preserved evidence; the compiler binary sizes and measurement context differ, so the two numbers must not be treated as a causal regression comparison. The compiler binary sizes were **109,900,048 bytes** at `a25cafad` and **110,221,696 bytes** at merged main.
+The runner also measured five cold builds: baseline median **54.4826 s** and merged median **not separately available from the runner's build phase**, because its committed build phase is pinned to the baseline worktree. No replacement `perf.json` was made. The compile times cannot be compared with the Stage 1 report: its generated inputs were larger (`compile_generics` 105,808 bytes there, 26,308 bytes here), while the runtime programs are identical. The compiler binary sizes were **109,900,048 bytes** at `a25cafad` and **110,221,696 bytes** at merged main.
 
 ## Open findings rechecked on merged main
 
