@@ -614,3 +614,14 @@ fn a_u8_integer_parameter_is_rejected() {
         &["LDX-0156", "U8"],
     );
 }
+
+#[test]
+fn a_failing_constant_as_an_argument_reports_its_own_cause() {
+    let decls = |value: &str| format!("const SIZE: I64 = {value};\n");
+    reject(
+        "failing_constant",
+        (&buf_of(&decls("8 / 2"), "SIZE"), "print 1;\n"),
+        (&buf_of(&decls("8 / 0"), "SIZE"), "print 1;\n"),
+        &["Division by zero"],
+    );
+}
