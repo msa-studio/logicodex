@@ -705,6 +705,9 @@ fn frozen_variants_still_exist() {
                 "QualifiedGeneric",
                 "ArrayNamed",
                 "FunctionRef",
+                "ArrayParam",
+                "OwnedTextParam",
+                "ConstArg",
             ],
         ),
         (
