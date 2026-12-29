@@ -72,6 +72,8 @@
 
 ### Fixed
 
+- LEX-HF-8: a function-value parameter or local now hides every function with the same name, including inside generic bodies of imported modules. Before, a wrong function could be called without an error, or an importer could trigger `LDX-0123`.
+
 - LEX-BC Stage 1 upkeep (`OD-LEX-BC-CARD-01`): after DF-9, an unknown or
   private module function, or an unbacked channel operation, inside `match`
   or `Some`/`Ok`/`Err` again reports its own diagnostic instead of
