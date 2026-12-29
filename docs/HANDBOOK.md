@@ -258,10 +258,10 @@ TAMAT
 
 ## 7. Generics and function references
 
-Functions and enums can be generic; structs cannot be generic yet. The types are
-found from the arguments. A function reference has type `FN(parameters) -> return`
-and can be a parameter, a variable, a field, an array element or a result. Put a
-reference that is in a field into a `let` before you call it.
+Functions, enums and structs can be generic. The types are found from the
+arguments, or from the annotation such as `Box<I64>`. A function reference has type
+`FN(parameters) -> return` and can be a parameter, a variable, a field, an array
+element or a result. A reference in a field is called directly: `b.f(x)`.
 
 <!-- doc-test: output 42 7 -->
 ```ldx
@@ -293,11 +293,57 @@ PAPAR guna(ganda, 21);
 PAPAR pertama(7, 8);
 ```
 
+A field or element can be written through a chain such as `b.v[1] = 9`.
+`replace(place, value)` (`ganti`) stores the value and returns the old one, and
+`swap(a, b)` (`tukar`) exchanges two places.
+
+<!-- doc-test: output 42 9 1 7 9 -->
+```ldx
+struct Box<T> begin
+    v: T;
+    f: FN(I64) -> I64;
+end
+function twice(x: I64) -> I64 begin
+    return x * 2;
+end
+let xs: [I64; 2] = [1, 2];
+let b: Box<[I64; 2]> = Box(xs, twice);
+print b.f(21);
+b.v[1] = 9;
+let old: I64 = replace(b.v[0], 7);
+print b.v[1];
+print old;
+swap(b.v[0], b.v[1]);
+print b.v[1];
+print b.v[0];
+```
+
+<!-- doc-test: output 42 9 1 7 9 -->
+```ldx
+BENTUK Kotak<T> MULA
+    v: T;
+    f: FUNGSI(I64) -> I64;
+TAMAT
+FUNGSI ganda(x: I64) -> I64 MULA
+    PULANG x * 2;
+TAMAT
+BINA xs: [I64; 2] = [1, 2];
+BINA k: Kotak<[I64; 2]> = Kotak(xs, ganda);
+PAPAR k.f(21);
+k.v[1] = 9;
+BINA lama: I64 = ganti(k.v[0], 7);
+PAPAR k.v[1];
+PAPAR lama;
+tukar(k.v[0], k.v[1]);
+PAPAR k.v[1];
+PAPAR k.v[0];
+```
+
 ## 8. Arrays and bounded strings
 
 A fixed array carries its length in its type, and the length may be a `const`. Every
-index is checked. An array literal needs a typed `let`. `m[1][0]` can be read, but not
-written yet.
+index is checked. An array literal needs a typed `let`. `m[1][0]` can be read and
+written.
 
 Text uses a fixed capacity in bytes, such as `STR[16]`. A plain `STR` exists, but it
 holds only a length, so it cannot be printed or compared (`LDX-0118`).
