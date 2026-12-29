@@ -18,6 +18,12 @@ public function number<const N: I64>(INOUT s: STR[N]) -> Option<U64> begin
     return Some(value);
 end
 
+// Appends `value`, also above 9223372036854775807.
+public function append_number<const N: I64>(INOUT out: STR[N], value: U64) begin
+    if value >= 10u64 begin text_append_i64(out, (value / 10u64) as I64); end
+    text_push_byte(out, 48 + ((value % 10u64) as I64));
+end
+
 function sink_down<T, const N: I64>(INOUT a: [T; N], root: I64, n: I64, less: FN(T, T) -> Bool) begin
     let parent: I64 = root;
     let moving: Bool = true;

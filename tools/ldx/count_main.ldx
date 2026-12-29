@@ -1,6 +1,6 @@
 // OD-LEX-BC-STAGE3-02: count. Argument on stdin: file.
 // Prints `<count> <line>` for each different line, in order of first appearance.
-// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read, 6 limit.
+// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read or write, 6 limit.
 // One trailing CR per line and a BOM at file start are removed; spaces are kept
 // and an empty line is a key.
 import lines;
@@ -40,8 +40,7 @@ function main() -> I64 begin
             text_append_i64(out, count.times(seen, i));
             text_push_byte(out, 32);
             text_append(out, key);
-            text_push_byte(out, 10);
-            stdout_write(out);
+            if !lines.put(out) begin return lines.fail(lines.EXIT_READ); end
         end
         i += 1;
     end

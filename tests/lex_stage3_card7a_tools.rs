@@ -9,7 +9,7 @@
 //!
 //! | Tool | Input | Output |
 //! |---|---|---|
-//! | `sort` | one `U64` per line; optional number to find | the sorted numbers; with a number to find: its first position, from 1, or `not found` |
+//! | `sort` | one `U64` per line; optional number to find | the sorted numbers; with a number to find: `found P` or `not found` |
 //! | `count` | one text per line | each different line and how often it occurs, in order of first appearance |
 //! | `tolerance` | one decimal per line, at most 3 decimals; min; max | total, pass, fail, invalid, lowest, highest |
 //! | `bytes` | any UTF-8 text file | bytes, lines, sum modulo 256, CRC-32 |
@@ -31,7 +31,7 @@
 //! | 2 | wrong or missing argument |
 //! | 3 | file not found, or no permission |
 //! | 4 | the file is not UTF-8 text |
-//! | 5 | another read error |
+//! | 5 | another read error, or the result cannot be written |
 //! | 6 | a limit of the tool was reached |
 //! | 7 | `sort`: a line that cannot be read as a number |
 //!
@@ -54,8 +54,8 @@
 //!   if no line is valid. Lowest and highest include failed values.
 //! * `count` output is `<count> <line>`; an empty key prints the count and one
 //!   space.
-//! * `sort` is ascending; with find it prints only the first position (1-based)
-//!   or `not found`, both exit 0.
+//! * `sort` is ascending; with find it prints only `found P`, where P is the
+//!   first position (1-based), or `not found`, both exit 0.
 //! * Every line-related message includes the line number, on standard error. No
 //!   result is printed before all input has been read and checked.
 //! * CRLF, BOM and no-final-newline files are tested.
@@ -747,7 +747,7 @@ fn sort_find_prints_only_the_first_position() {
         done(
             run("sort", content, &[&find.to_string()]),
             0,
-            &format!("{at}\n"),
+            &format!("found {at}\n"),
             "present",
         );
     }
@@ -1142,4 +1142,39 @@ fn lines_is_a_shared_module_and_not_a_program() {
             .exists(),
         "lines is not a tool"
     );
+}
+
+/// A result that cannot be written is never exit 0.
+#[cfg(target_os = "linux")]
+#[test]
+fn every_program_reports_a_result_that_cannot_be_written() {
+    for (name, args) in [
+        ("sort", "in put.txt\n"),
+        ("sort", "in put.txt\n1\n"),
+        ("count", "in put.txt\n"),
+        ("tolerance", "in put.txt\n0\n5\n"),
+        ("bytes", "in put.txt\n"),
+    ] {
+        let dir = Dir::new();
+        dir.write("in put.txt", "1\n2\n");
+        let full = std::fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .expect("open /dev/full");
+        let mut child = Command::new(tool(name))
+            .current_dir(&dir.0)
+            .stdin(Stdio::piped())
+            .stdout(full)
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn");
+        let _ = child
+            .stdin
+            .take()
+            .expect("stdin")
+            .write_all(args.as_bytes());
+        let output = child.wait_with_output().expect("wait");
+        assert_eq!(output.status.code(), Some(5), "{name} {args:?}");
+        assert!(!output.stderr.is_empty(), "{name} {args:?}: no message");
+    }
 }

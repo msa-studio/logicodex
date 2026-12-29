@@ -1,6 +1,7 @@
 // OD-LEX-BC-STAGE3-02: sort. Arguments on stdin: file, optional number to find.
-// Prints the sorted numbers, or with a number its first position or `not found`.
-// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read, 6 limit, 7 line.
+// Prints the sorted numbers, or with a number `found P` or `not found`; P is its
+// first position in the sorted list, from 1.
+// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read or write, 6 limit, 7 line.
 // One trailing CR per line and a BOM at file start are removed; an empty line
 // is exit 7; a find above 18446744073709551615 is exit 2.
 import lines;
@@ -44,16 +45,23 @@ function main() -> I64 begin
     if step < 0 begin return lines.stop(step, at); end
 
     sort.sort(values, n, ascending);
+    let out: STR[64] = "";
     if finding begin
         match sort.position(values, n, wanted, ascending) begin
-            Some(p) => begin print p; end,
-            None => begin print "not found"; end
+            Some(p) => begin
+                text_copy(out, "found ");
+                text_append_i64(out, p);
+            end,
+            None => begin text_copy(out, "not found"); end
         end
+        if !lines.put(out) begin return lines.fail(lines.EXIT_READ); end
         return 0;
     end
     let i: I64 = 0;
     while i < n begin
-        print values[i];
+        text_clear(out);
+        sort.append_number(out, values[i]);
+        if !lines.put(out) begin return lines.fail(lines.EXIT_READ); end
         i += 1;
     end
     return 0;

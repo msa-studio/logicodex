@@ -1,7 +1,7 @@
 // OD-LEX-BC-STAGE3-02: tolerance. Arguments on stdin: file, minimum, maximum.
 // Prints total, pass, fail, invalid, lowest, highest.
 // Exit: 0 all pass, 1 a fail or invalid line, 2 argument, 3 not found,
-// 4 not UTF-8, 5 read, 6 limit.
+// 4 not UTF-8, 5 read or write, 6 limit.
 // One trailing CR per line and a BOM at file start are removed; an empty line
 // is invalid. A reading that overflows is exit 6; a bad limit, or minimum above
 // maximum, is exit 2. Lowest and highest include failed values.
@@ -18,17 +18,17 @@ function limit() -> Option<I64> begin
     return None;
 end
 
-function show_count(INOUT out: STR[64], n: I64) begin
+function show_count(INOUT out: STR[64], n: I64) -> Bool begin
     text_append_i64(out, n);
-    print out;
+    return lines.put(out);
 end
 
-function show_value(INOUT out: STR[64], value: Option<I64>) begin
+function show_value(INOUT out: STR[64], value: Option<I64>) -> Bool begin
     match value begin
         Some(v) => begin tolerance.append_value(out, v); end,
         None => begin text_append(out, "none"); end
     end
-    print out;
+    return lines.put(out);
 end
 
 function check(INOUT path: STR[4096], INOUT r: tolerance.Report) -> I64 begin
@@ -51,17 +51,17 @@ function check(INOUT path: STR[4096], INOUT r: tolerance.Report) -> I64 begin
     if step < 0 begin return lines.stop(step, at); end
 
     let a: STR[64] = "total ";
-    show_count(a, r.total);
+    if !show_count(a, r.total) begin return lines.fail(lines.EXIT_READ); end
     let b: STR[64] = "pass ";
-    show_count(b, r.passed);
+    if !show_count(b, r.passed) begin return lines.fail(lines.EXIT_READ); end
     let c: STR[64] = "fail ";
-    show_count(c, r.failed);
+    if !show_count(c, r.failed) begin return lines.fail(lines.EXIT_READ); end
     let d: STR[64] = "invalid ";
-    show_count(d, r.invalid);
+    if !show_count(d, r.invalid) begin return lines.fail(lines.EXIT_READ); end
     let e: STR[64] = "lowest ";
-    show_value(e, r.lowest);
+    if !show_value(e, r.lowest) begin return lines.fail(lines.EXIT_READ); end
     let f: STR[64] = "highest ";
-    show_value(f, r.highest);
+    if !show_value(f, r.highest) begin return lines.fail(lines.EXIT_READ); end
     if r.failed > 0 || r.invalid > 0 begin return 1; end
     return 0;
 end

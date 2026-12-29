@@ -1,7 +1,7 @@
 // OD-LEX-BC-STAGE3-02: bytes. Argument on stdin: file.
 // Prints bytes, lines, sum (modulo 256) and crc32 of the untouched file.
 // The file is read in parts of 4096 bytes.
-// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read.
+// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read or write.
 // Every byte is kept, BOM and CR included.
 import lines;
 import bytes;
@@ -28,15 +28,15 @@ function main() -> I64 begin
 
     let a: STR[64] = "bytes ";
     text_append_i64(a, bytes.byte_count(sums));
-    print a;
+    if !lines.put(a) begin return lines.fail(lines.EXIT_READ); end
     let b: STR[64] = "lines ";
     text_append_i64(b, bytes.line_count(sums));
-    print b;
+    if !lines.put(b) begin return lines.fail(lines.EXIT_READ); end
     let c: STR[64] = "sum ";
     text_append_i64(c, bytes.sum_mod(sums));
-    print c;
+    if !lines.put(c) begin return lines.fail(lines.EXIT_READ); end
     let d: STR[64] = "crc32 ";
     text_append_i64(d, bytes.crc32(sums) as I64);
-    print d;
+    if !lines.put(d) begin return lines.fail(lines.EXIT_READ); end
     return 0;
 end

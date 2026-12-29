@@ -5,6 +5,7 @@
 public const EXIT_ARGUMENT: I64 = 2;
 public const EXIT_NOT_FOUND: I64 = 3;
 public const EXIT_NOT_UTF8: I64 = 4;
+// A read or write error.
 public const EXIT_READ: I64 = 5;
 public const EXIT_LIMIT: I64 = 6;
 public const EXIT_NUMBER: I64 = 7;
@@ -59,7 +60,7 @@ public function fail_at(code: I64, line: I64) -> I64 begin
     if code == EXIT_ARGUMENT begin text_copy(message, "wrong or missing argument"); end
     if code == EXIT_NOT_FOUND begin text_copy(message, "file not found or no permission"); end
     if code == EXIT_NOT_UTF8 begin text_copy(message, "the file is not UTF-8 text"); end
-    if code == EXIT_READ begin text_copy(message, "cannot read the file"); end
+    if code == EXIT_READ begin text_copy(message, "cannot read the file or write the result"); end
     if code == EXIT_LIMIT begin text_copy(message, "a limit of the tool was reached"); end
     if code == EXIT_NUMBER begin text_copy(message, "not a number"); end
     if line > 0 begin
@@ -73,6 +74,19 @@ end
 
 public function fail(code: I64) -> I64 begin
     return fail_at(code, 0);
+end
+
+// Writes `text` and a line end to standard output. False: it was not written,
+// for example because the disk is full; the tool then stops with EXIT_READ.
+public function put<const N: I64>(INOUT text: STR[N]) -> Bool begin
+    let line: STR[128] = "";
+    text_append(line, text);
+    text_push_byte(line, 10);
+    match stdout_write(line) begin
+        Ok(n) => begin return true; end,
+        Err(e) => begin return false; end
+    end
+    return false;
 end
 
 // Reads the next line into `line`; `at.line` is its number.
