@@ -737,7 +737,9 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
     match ty {
         Type::Slice { .. } | Type::Buffer { .. } | Type::Opaque { .. } => Some(ty.to_string()),
         Type::Pointer(inner) => unsupported_type(inner),
-        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => unsupported_type(element),
+        Type::Array { element, .. }
+        | Type::ArrayNamed { element, .. }
+        | Type::ArrayParam { element, .. } => unsupported_type(element),
         Type::Option { some } => unsupported_type(some),
         Type::Result { ok, err } => unsupported_type(ok).or_else(|| unsupported_type(err)),
         Type::Generic { args, .. } => args.iter().find_map(unsupported_type),
@@ -767,6 +769,8 @@ fn unsupported_type(ty: &ast::Type) -> Option<String> {
         | Type::Bool
         | Type::String
         | Type::OwnedText { .. }
+        | Type::OwnedTextParam { .. }
+        | Type::ConstArg { .. }
         | Type::Named(_)
         | Type::Qualified { .. }
         | Type::QualifiedGeneric { .. } => None,
@@ -781,9 +785,9 @@ fn unresolved_qualified(ty: &ast::Type) -> Option<(&str, &str)> {
             Some((module, name))
         }
         Type::Pointer(inner) => unresolved_qualified(inner),
-        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => {
-            unresolved_qualified(element)
-        }
+        Type::Array { element, .. }
+        | Type::ArrayNamed { element, .. }
+        | Type::ArrayParam { element, .. } => unresolved_qualified(element),
         Type::Option { some } => unresolved_qualified(some),
         Type::Result { ok, err } => unresolved_qualified(ok).or_else(|| unresolved_qualified(err)),
         Type::Generic { args, .. } => args.iter().find_map(unresolved_qualified),

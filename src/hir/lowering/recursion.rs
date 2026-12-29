@@ -196,9 +196,9 @@ fn stored_parameters(known: &Monomorphizer, program: &[ast::Stmt]) -> Stored {
 fn by_value(ty: &Type, params: &[String], stored: &Stored, found: &mut Vec<String>) {
     match ty {
         Type::Named(name) if !params.contains(name) => found.push(name.clone()),
-        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => {
-            by_value(element, params, stored, found)
-        }
+        Type::Array { element, .. }
+        | Type::ArrayNamed { element, .. }
+        | Type::ArrayParam { element, .. } => by_value(element, params, stored, found),
         Type::Option { some } => by_value(some, params, stored, found),
         Type::Result { ok, err } => {
             by_value(ok, params, stored, found);

@@ -23,6 +23,7 @@ impl Parser {
             pipeline: CompilerPipeline::default(),
             file: crate::span::FileId(0),
             part_spans: Default::default(),
+            const_params: Vec::new(),
         }
     }
 

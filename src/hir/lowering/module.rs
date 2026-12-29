@@ -55,7 +55,10 @@ impl<'a> LoweringContext<'a> {
             return Err(unsupported);
         }
         let (program, test_sources, generated) = self.prepare_tests(program, selection)?;
-        let program = mono.file("", program)?;
+        self.evaluate_integer_arguments(&program, mono);
+        let program = mono
+            .file("", program)
+            .map_err(|errors| self.constant_cause(errors))?;
         self.symbols
             .match_scrutinees
             .extend(std::mem::take(&mut mono.match_scrutinees));
@@ -103,15 +106,7 @@ impl<'a> LoweringContext<'a> {
                     value,
                     is_public,
                     span,
-                } => functions.push(Spanned {
-                    node: ItemAst::Const(ConstDeclAst {
-                        name,
-                        ty: lower_type_ast(ty),
-                        value: lower_expr_ast(value),
-                        is_public,
-                    }),
-                    span,
-                }),
+                } => functions.push(const_item(name, ty, value, is_public, span)),
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
@@ -374,7 +369,10 @@ impl<'a> LoweringContext<'a> {
             return Err(unsupported);
         }
         self.claim_generic_names(module_name, &program)?;
-        program = mono.file(module_name, program)?;
+        self.evaluate_integer_arguments(&program, mono);
+        program = mono
+            .file(module_name, program)
+            .map_err(|errors| self.constant_cause(errors))?;
         self.symbols
             .match_scrutinees
             .extend(std::mem::take(&mut mono.match_scrutinees));
@@ -419,15 +417,7 @@ impl<'a> LoweringContext<'a> {
                     value,
                     is_public,
                     span,
-                } => functions.push(Spanned {
-                    node: ItemAst::Const(ConstDeclAst {
-                        name,
-                        ty: lower_type_ast(ty),
-                        value: lower_expr_ast(value),
-                        is_public,
-                    }),
-                    span,
-                }),
+                } => functions.push(const_item(name, ty, value, is_public, span)),
                 Stmt::StructDecl {
                     name, fields, span, ..
                 } => functions.push(struct_item(name, fields, span)),
@@ -1326,6 +1316,49 @@ impl<'a> LoweringContext<'a> {
         ));
     }
 
+    /// Integer arguments are compared by value, so the file's constants are
+    /// folded before monomorphization. The ordinary pre-pass reports them.
+    fn evaluate_integer_arguments(&mut self, program: &ast::Program, mono: &mut Monomorphizer) {
+        if !mono.uses_integer_parameters(program) {
+            return;
+        }
+        let items = program.statements.iter().filter_map(|stmt| match stmt {
+            ast::Stmt::Const {
+                name,
+                ty,
+                value,
+                is_public,
+                span,
+            } => Some(const_item(
+                name.clone(),
+                ty.clone(),
+                value.clone(),
+                *is_public,
+                *span,
+            )),
+            _ => None,
+        });
+        self.prepare_constants(&ModuleAst {
+            items: items.collect(),
+        });
+        for (name, (symbol, _)) in &self.symbols.constants {
+            if let Some(literal) = self.symbols.constant_literals.get(symbol) {
+                mono.const_values.insert(name.clone(), literal.clone());
+            }
+        }
+    }
+
+    /// A constant that failed to fold is why an integer argument was rejected,
+    /// so its own diagnostic replaces those of monomorphization.
+    fn constant_cause(&mut self, errors: Vec<Diagnostic>) -> Vec<Diagnostic> {
+        let reported = self.diagnostics.len();
+        self.report_constant_failures();
+        if self.diagnostics.len() == reported {
+            return errors;
+        }
+        self.diagnostics.split_off(reported)
+    }
+
     fn prepare_constants(&mut self, module: &ModuleAst) {
         let mut declarations = Vec::new();
         for item in &module.items {
@@ -1393,7 +1426,7 @@ impl<'a> LoweringContext<'a> {
     }
 }
 
-fn literal_length_text(literal: &LiteralAst) -> String {
+pub(in crate::hir) fn literal_length_text(literal: &LiteralAst) -> String {
     match literal {
         LiteralAst::Boolean(value) => value.to_string(),
         LiteralAst::String(value) => value.clone(),
@@ -1478,6 +1511,24 @@ fn named_type_id(registry: &mut TypeRegistry, name: &str) -> TypeId {
                 None => registry.unknown(),
             }
         }
+    }
+}
+
+fn const_item(
+    name: String,
+    ty: ast::Type,
+    value: ast::Expr,
+    is_public: bool,
+    span: Span,
+) -> Spanned<ItemAst> {
+    Spanned {
+        node: ItemAst::Const(ConstDeclAst {
+            name,
+            ty: lower_type_ast(ty),
+            value: lower_expr_ast(value),
+            is_public,
+        }),
+        span,
     }
 }
 
@@ -1578,6 +1629,10 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
                 .collect(),
             return_type: return_type.map(|ty| Box::new(lower_type_ast(*ty))),
         },
+        // Only a generic template has these, and no template is lowered.
+        symbolic @ (ast::Type::ArrayParam { .. }
+        | ast::Type::OwnedTextParam { .. }
+        | ast::Type::ConstArg { .. }) => TypeAst::Named(symbolic.to_string()),
         ast::Type::Slice { .. } | ast::Type::Buffer { .. } | ast::Type::Opaque { .. } => {
             unlowered_form("unsupported type")
         }

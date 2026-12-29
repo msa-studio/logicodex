@@ -173,6 +173,8 @@ pub struct Parser {
     /// Statement span to the spans the AST does not carry: a `while`
     /// condition, or the two bounds of a `for`.
     part_spans: PartSpans,
+    /// The integer parameters of the declaration being read.
+    const_params: Vec<String>,
 }
 
 #[cfg(test)]

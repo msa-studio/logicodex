@@ -536,6 +536,7 @@ impl Resolver<'_> {
             | Type::Slice { element: inner }
             | Type::Array { element: inner, .. }
             | Type::ArrayNamed { element: inner, .. }
+            | Type::ArrayParam { element: inner, .. }
             | Type::Buffer { element: inner }
             | Type::Option { some: inner } => self.private_in(inner, found),
             Type::Result { ok, err } => {
@@ -573,7 +574,7 @@ impl Resolver<'_> {
         match ty {
             Type::Named(name) => self.rename_type(name),
             Type::QualifiedGeneric { module, name, args } => {
-                args.iter_mut().for_each(|arg| self.ty(arg));
+                args.iter_mut().for_each(|arg| self.type_argument(arg));
                 if let Some(generated) = self.qualified(module, name) {
                     *ty = Type::Generic {
                         name: generated,
@@ -631,8 +632,10 @@ impl Resolver<'_> {
             }
             Type::Generic { name, args } => {
                 self.rename_type(name);
-                args.iter_mut().for_each(|arg| self.ty(arg));
+                args.iter_mut().for_each(|arg| self.type_argument(arg));
             }
+            Type::ArrayParam { element, .. } => self.ty(element),
+            Type::OwnedTextParam { .. } | Type::ConstArg { .. } => {}
             Type::I32
             | Type::I64
             | Type::U16
@@ -648,6 +651,28 @@ impl Resolver<'_> {
             | Type::OwnedText { .. }
             | Type::Opaque { .. }
             | Type::Channel { .. } => {}
+        }
+    }
+
+    /// A type argument may name a constant, for an integer parameter.
+    fn type_argument(&mut self, arg: &mut Type) {
+        let declares = |module: &str, name: &str| {
+            self.graph
+                .get(module)
+                .is_some_and(|decls| decls.consts.contains_key(name))
+        };
+        match arg {
+            Type::Qualified { module, name } if declares(module, name) => {
+                if let Some(generated) = self.qualified_constant(module, name) {
+                    *arg = Type::Named(generated);
+                }
+            }
+            Type::Named(name) if self.local_consts.contains(name) && !self.local.contains(name) => {
+                if !self.generic_body.as_ref().is_some_and(|p| p.contains(name)) {
+                    *name = mangle_symbol(self.module, name);
+                }
+            }
+            _ => self.ty(arg),
         }
     }
 
@@ -986,7 +1011,10 @@ impl Resolver<'_> {
             | Expr::TryRecv { .. }
             | Expr::Yield => {}
             Expr::Variable(name) => {
-                if self.is_bound(name) {
+                // A type parameter's name here is an integer parameter.
+                if self.is_bound(name)
+                    || self.generic_body.as_ref().is_some_and(|p| p.contains(name))
+                {
                 } else if self.local_consts.contains(name) {
                     *name = mangle_symbol(self.module, name);
                 } else if self.leaks(name, |d, n| d.consts.contains_key(n)) {

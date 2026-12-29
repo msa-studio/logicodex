@@ -107,7 +107,7 @@ impl Parser {
             .consume(TokenKind::Identifier, "expected_struct_name")?
             .lexeme
             .clone();
-        let type_params = self.type_parameter_list()?;
+        let type_params = self.type_parameter_list(true)?;
         self.consume(TokenKind::Start, "expected_block_start")?;
         self.consume_newlines();
         let mut fields = Vec::new();
@@ -129,6 +129,7 @@ impl Parser {
             self.consume_newlines();
         }
         let end = self.consume(TokenKind::End, "expected_block_end")?.clone();
+        self.const_params.clear();
         if !type_params.is_empty() {
             return Ok(Stmt::GenericStructDecl {
                 name,
@@ -152,7 +153,7 @@ impl Parser {
             .consume(TokenKind::Identifier, "expected_enum_name")?
             .clone();
         let name = name_token.lexeme.clone();
-        let type_params = self.type_parameter_list()?;
+        let type_params = self.type_parameter_list(false)?;
         if !type_params.is_empty() {
             return self.generic_enum_body(name, type_params, &start, &name_token);
         }
@@ -402,7 +403,7 @@ impl Parser {
     fn function_definition(&mut self, is_public: bool) -> Result<Stmt, ParseError> {
         let start = self.previous().clone();
         let name = self.binding_name("expected_function_name")?.lexeme.clone();
-        let type_params = self.type_parameter_list()?;
+        let type_params = self.type_parameter_list(true)?;
         self.consume(TokenKind::LeftParen, "expected_lparen_after_function_name")?;
         let mut params = Vec::new();
         if !self.check(TokenKind::RightParen) {
@@ -448,6 +449,7 @@ impl Parser {
         };
         let header_end = self.peek().clone();
         let body = self.block()?;
+        self.const_params.clear();
         let end = header_end;
         if !type_params.is_empty() {
             return Ok(Stmt::GenericFunction {

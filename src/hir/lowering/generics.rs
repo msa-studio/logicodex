@@ -1,6 +1,8 @@
 //! Generic instantiation rules: Monomorphizer state, type unification, instance naming and catalog diagnostics. Traversal lives in walk.rs; keep type decisions here.
 use crate::ast;
 use crate::hir::builtins::*;
+use crate::hir::lowering::module::literal_length_text;
+use crate::hir::LiteralAst;
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span};
 use std::collections::HashMap;
 /// GN-6: at most this many distinct instances per program.
@@ -8,6 +10,8 @@ const GENERIC_INSTANCE_LIMIT: usize = 256;
 
 pub(in crate::hir) struct GenericFnDef {
     pub(in crate::hir) type_params: Vec<String>,
+    /// The `const N: I64` members of `type_params`.
+    pub(in crate::hir) const_params: Vec<String>,
     pub(in crate::hir) params: Vec<ast::Param>,
     pub(in crate::hir) return_type: Option<ast::Type>,
     pub(in crate::hir) body: Vec<ast::Stmt>,
@@ -22,6 +26,7 @@ pub(in crate::hir) struct GenericEnumDef {
 
 pub(in crate::hir) struct GenericStructDef {
     pub(in crate::hir) type_params: Vec<String>,
+    pub(in crate::hir) const_params: Vec<String>,
     pub(in crate::hir) fields: Vec<ast::Param>,
     pub(in crate::hir) span: Span,
 }
@@ -41,6 +46,9 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) part_spans: HashMap<Span, Vec<Span>>,
     /// Declared types of the root constants, for generic argument inference.
     pub(in crate::hir) consts: HashMap<String, ast::Type>,
+    /// Values of the constants of the files lowered so far, for integer
+    /// arguments. Filled only when the program has integer parameters.
+    pub(in crate::hir) const_values: HashMap<String, LiteralAst>,
     pub(in crate::hir) fns: HashMap<String, GenericFnDef>,
     pub(in crate::hir) enums: HashMap<String, GenericEnumDef>,
     pub(in crate::hir) signatures: HashMap<String, (Vec<ast::Type>, Option<ast::Type>)>,
@@ -273,6 +281,26 @@ impl Monomorphizer {
                 element: inner(self, element),
                 len: *len,
             },
+            Type::ArrayParam { element, param } => {
+                let element = inner(self, element);
+                match bindings.get(param) {
+                    Some(Type::ConstArg { value }) => Type::Array {
+                        element,
+                        len: *value as usize,
+                    },
+                    _ => Type::ArrayParam {
+                        element,
+                        param: param.clone(),
+                    },
+                }
+            }
+            Type::OwnedTextParam { param } => match bindings.get(param) {
+                // Above `u32` stays above every text limit.
+                Some(Type::ConstArg { value }) => Type::OwnedText {
+                    capacity: u32::try_from(*value).unwrap_or(u32::MAX),
+                },
+                _ => ty.clone(),
+            },
             Type::ArrayNamed {
                 element,
                 module,
@@ -424,6 +452,30 @@ impl Monomorphizer {
                 }
                 Ok(())
             }
+            (Type::ArrayParam { element, param }, Type::Array { element: a, len }) => {
+                let value = i64::try_from(*len).unwrap_or(i64::MAX);
+                let length = Type::ConstArg { value };
+                self.unify(&Type::Named(param.clone()), &length, params, bindings)?;
+                self.unify(element, a, params, bindings)
+            }
+            (
+                Type::ArrayParam { element, param },
+                Type::ArrayNamed {
+                    element: a, name, ..
+                },
+            ) => {
+                if let Some(Ok(value)) = self.const_length(name) {
+                    let length = Type::ConstArg { value };
+                    self.unify(&Type::Named(param.clone()), &length, params, bindings)?;
+                }
+                self.unify(element, a, params, bindings)
+            }
+            (Type::OwnedTextParam { param }, Type::OwnedText { capacity }) => {
+                let length = Type::ConstArg {
+                    value: i64::from(*capacity),
+                };
+                self.unify(&Type::Named(param.clone()), &length, params, bindings)
+            }
             (Type::Pointer(p), Type::Pointer(a))
             | (Type::Slice { element: p }, Type::Slice { element: a })
             | (
@@ -524,11 +576,12 @@ impl Monomorphizer {
             );
             return None;
         }
+        let args = &self.argument_kinds(generic, &type_params, args)?;
         if self.generic_structs.contains_key(generic) {
             return Some(self.request_struct(generic, type_params, args));
         }
         let variants = self.enums[generic].variants.clone();
-        let name = match args {
+        let name = match args.as_slice() {
             [] => generic.to_string(),
             _ => instance_name(generic, args),
         };
@@ -603,6 +656,70 @@ impl Monomorphizer {
             is_public: false,
         });
         Some(name)
+    }
+
+    /// Checks each argument against the kind of its parameter. An integer
+    /// parameter takes a value, so that equal values make one instance.
+    fn argument_kinds(
+        &mut self,
+        generic: &str,
+        type_params: &[String],
+        args: &[ast::Type],
+    ) -> Option<Vec<ast::Type>> {
+        let const_params = self
+            .generic_structs
+            .get(generic)
+            .map_or_else(Vec::new, |def| def.const_params.clone());
+        let mut checked = Vec::with_capacity(args.len());
+        for (param, arg) in type_params.iter().zip(args) {
+            if const_params.contains(param) {
+                checked.push(self.integer_argument(arg)?);
+            } else if matches!(arg, ast::Type::ConstArg { .. }) {
+                self.error(
+                    DiagnosticCode::UnknownType,
+                    "hir.type_not_found",
+                    &[("name", arg.to_string())],
+                );
+                return None;
+            } else {
+                checked.push(arg.clone());
+            }
+        }
+        Some(checked)
+    }
+
+    /// The length a constant gives; `Err` is the text the diagnostic shows.
+    fn const_length(&self, name: &str) -> Option<Result<i64, String>> {
+        let literal = self.const_values.get(name)?;
+        let shown = || format!("{name} = {}", literal_length_text(literal));
+        Some(
+            crate::hir::const_eval::array_length(literal)
+                .map(|length| length as i64)
+                .map_err(|_| shown()),
+        )
+    }
+
+    fn integer_argument(&mut self, arg: &ast::Type) -> Option<ast::Type> {
+        let found = match arg {
+            ast::Type::ConstArg { value } => u32::try_from(*value)
+                .map(|_| *value)
+                .map_err(|_| value.to_string()),
+            ast::Type::Named(name) => self
+                .const_length(name)
+                .unwrap_or_else(|| Err(arg.to_string())),
+            _ => Err(arg.to_string()),
+        };
+        match found {
+            Ok(value) => Some(ast::Type::ConstArg { value }),
+            Err(length) => {
+                self.error(
+                    DiagnosticCode::LiteralOutOfRange,
+                    "hir.array_length_invalid",
+                    &[("length", length)],
+                );
+                None
+            }
+        }
     }
 
     /// The ordinary struct of one instance of a generic struct.
@@ -996,6 +1113,7 @@ fn mentions(ty: &ast::Type, params: &[String]) -> bool {
     let inner = |t: &Type| mentions(t, params);
     match ty {
         Type::Named(name) => params.contains(name),
+        Type::ArrayParam { .. } | Type::OwnedTextParam { .. } => true,
         Type::Pointer(t)
         | Type::Slice { element: t }
         | Type::Array { element: t, .. }
@@ -1017,7 +1135,9 @@ fn is_view(ty: &ast::Type) -> bool {
     use ast::Type;
     match ty {
         Type::Slice { .. } | Type::Buffer { .. } => true,
-        Type::Array { element, .. } | Type::ArrayNamed { element, .. } => is_view(element),
+        Type::Array { element, .. }
+        | Type::ArrayNamed { element, .. }
+        | Type::ArrayParam { element, .. } => is_view(element),
         _ => false,
     }
 }
