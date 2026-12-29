@@ -486,7 +486,7 @@ fn module_prints(source: &str, expected: &str) {
 
 const SORT_DECLS: &str = "import sort;\n\
 struct Item begin key: I64; tag: I64; end\n\
-function u_less(a: U64, b: U64) -> Bool begin return a < b; end\n\
+function less(a: U64, b: U64) -> Bool begin return a < b; end\n\
 function item_less(a: Item, b: Item) -> Bool begin return a.key < b.key; end\n\
 function show(p: Option<I64>) begin\n\
  match p begin Some(v) => begin print v; end, None => begin print 0; end end\n\
@@ -499,11 +499,11 @@ fn sort_module_orders_and_finds_values_above_two_to_the_63() {
     sorted.sort_unstable();
     let literals: Vec<String> = values.iter().map(|v| format!("{v}u64")).collect();
     let body = format!(
-        "let a: [U64; 5] = [{}];\nsort.sort(a, 5, u_less);\n\
+        "let a: [U64; 5] = [{}];\nsort.sort(a, 5, less);\n\
 print a[0]; print a[1]; print a[2]; print a[3]; print a[4];\n\
-show(sort.position(a, 5, {}u64, u_less));\n\
-show(sort.position(a, 5, {}u64, u_less));\n\
-show(sort.position(a, 5, 7u64, u_less));\n",
+show(sort.position(a, 5, {}u64, less));\n\
+show(sort.position(a, 5, {}u64, less));\n\
+show(sort.position(a, 5, 7u64, less));\n",
         literals.join(", "),
         1u64 << 63,
         u64::MAX
@@ -520,13 +520,13 @@ show(sort.position(a, 5, 7u64, u_less));\n",
 
 #[test]
 fn sort_module_handles_empty_one_and_a_partly_filled_array() {
-    let body = "let e: [U64; 0] = [];\nsort.sort(e, 0, u_less);\n\
-show(sort.position(e, 0, 1u64, u_less));\n\
-let one: [U64; 1] = [4u64];\nsort.sort(one, 1, u_less);\n\
-print one[0]; show(sort.position(one, 1, 4u64, u_less)); show(sort.position(one, 1, 5u64, u_less));\n\
-let part: [U64; 4] = [3u64, 2u64, 1u64, 0u64];\nsort.sort(part, 2, u_less);\n\
+    let body = "let e: [U64; 0] = [];\nsort.sort(e, 0, less);\n\
+show(sort.position(e, 0, 1u64, less));\n\
+let one: [U64; 1] = [4u64];\nsort.sort(one, 1, less);\n\
+print one[0]; show(sort.position(one, 1, 4u64, less)); show(sort.position(one, 1, 5u64, less));\n\
+let part: [U64; 4] = [3u64, 2u64, 1u64, 0u64];\nsort.sort(part, 2, less);\n\
 print part[0]; print part[1]; print part[2]; print part[3];\n\
-show(sort.position(part, 2, 1u64, u_less));\n";
+show(sort.position(part, 2, 1u64, less));\n";
     module_prints(
         &format!("{SORT_DECLS}{body}"),
         "0\n4\n1\n0\n2\n3\n1\n0\n0\n",
