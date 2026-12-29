@@ -72,6 +72,8 @@
 
 ### Fixed
 
+- LEX-HF-9: a function named like a C library function, such as `sqrt`, now runs as written. Before, a program that defined its own `sqrt` silently got the machine square root for non-negative input.
+
 - LEX-HF-8: a function-value parameter or local now hides every function with the same name, including inside generic bodies of imported modules. Before, a wrong function could be called without an error, or an importer could trigger `LDX-0123`.
 
 - LEX-BC Stage 1 upkeep (`OD-LEX-BC-CARD-01`): after DF-9, an unknown or

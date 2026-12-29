@@ -58,6 +58,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
             function.params.iter().map(|param| param.mode).collect();
         let fn_type = self.llvm_function_type(&params, &modes, function.return_type)?;
         let func = self.module.add_function(&function.name, fn_type, None);
+        // LLVM recognizes C library functions by name. A Logicodex function
+        // named `sqrt` or `abs` is the program's own code, not the C one.
+        func.add_attribute(
+            inkwell::attributes::AttributeLoc::Function,
+            self.context.create_enum_attribute(
+                inkwell::attributes::Attribute::get_named_enum_kind_id("nobuiltin"),
+                0,
+            ),
+        );
         self.hir_callable_funcs.insert(callable.0, func);
         Ok(func)
     }
