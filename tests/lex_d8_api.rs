@@ -595,6 +595,7 @@ fn frozen_variants_still_exist() {
                 "StructDecl",
                 "EnumDecl",
                 "GenericFunction",
+                "GenericStructDecl",
                 "GenericEnumDecl",
                 "UnsafeBlock",
                 "ExternBlock",

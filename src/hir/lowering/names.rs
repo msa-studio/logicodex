@@ -39,6 +39,9 @@ pub(in crate::hir) fn declared_types(program: &Program) -> ModuleDecls {
         let (name, is_public, variants) = match stmt {
             Stmt::StructDecl {
                 name, is_public, ..
+            }
+            | Stmt::GenericStructDecl {
+                name, is_public, ..
             } => (name, *is_public, None),
             Stmt::EnumDecl {
                 name,
@@ -814,6 +817,22 @@ impl Resolver<'_> {
                 }
                 self.rename_local(name);
                 self.params(fields);
+            }
+            Stmt::GenericStructDecl {
+                name,
+                params,
+                fields,
+                span,
+                is_public,
+            } => {
+                self.span = *span;
+                self.generic(params, |this| {
+                    if *is_public {
+                        this.check_exposed(name, fields.iter().map(|p| &p.ty));
+                    }
+                    this.params(fields);
+                });
+                self.rename_local(name);
             }
             Stmt::EnumDecl {
                 name,

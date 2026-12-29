@@ -1236,6 +1236,7 @@ pub fn run_native_tests(
             | ast::Stmt::TestFunction { .. }
             | ast::Stmt::Use { .. }
             | ast::Stmt::StructDecl { .. }
+            | ast::Stmt::GenericStructDecl { .. }
             | ast::Stmt::EnumDecl { .. }
             | ast::Stmt::GenericEnumDecl { .. }
             | ast::Stmt::ExternBlock { .. } => {}

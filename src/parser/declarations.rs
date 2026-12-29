@@ -107,6 +107,7 @@ impl Parser {
             .consume(TokenKind::Identifier, "expected_struct_name")?
             .lexeme
             .clone();
+        let type_params = self.type_parameter_list()?;
         self.consume(TokenKind::Start, "expected_block_start")?;
         self.consume_newlines();
         let mut fields = Vec::new();
@@ -128,6 +129,15 @@ impl Parser {
             self.consume_newlines();
         }
         let end = self.consume(TokenKind::End, "expected_block_end")?.clone();
+        if !type_params.is_empty() {
+            return Ok(Stmt::GenericStructDecl {
+                name,
+                params: type_params,
+                fields,
+                span: self.span_between(&start, &end),
+                is_public,
+            });
+        }
         Ok(Stmt::StructDecl {
             name,
             fields,

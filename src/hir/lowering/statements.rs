@@ -835,7 +835,7 @@ fn check_stmt(
     let nested_construct = match stmt {
         Stmt::Function { .. } | Stmt::GenericFunction { .. } => Some("function"),
         Stmt::TestFunction { .. } => Some("test function"),
-        Stmt::StructDecl { .. } => Some("struct"),
+        Stmt::StructDecl { .. } | Stmt::GenericStructDecl { .. } => Some("struct"),
         Stmt::EnumDecl { .. } | Stmt::GenericEnumDecl { .. } => Some("enum"),
         Stmt::Actor { .. } => Some("actor"),
         Stmt::ExternBlock { .. } => Some("extern"),
@@ -887,7 +887,7 @@ fn check_stmt(
             }
             block(body, out);
         }
-        Stmt::StructDecl { fields, .. } => {
+        Stmt::StructDecl { fields, .. } | Stmt::GenericStructDecl { fields, .. } => {
             for field in fields {
                 check_type(&field.ty, span, out);
             }
@@ -1093,6 +1093,7 @@ pub(in crate::hir) fn ast_stmt_span(stmt: &ast::Stmt) -> Span {
         | Stmt::GenericFunction { span, .. }
         | Stmt::GenericEnumDecl { span, .. }
         | Stmt::StructDecl { span, .. }
+        | Stmt::GenericStructDecl { span, .. }
         | Stmt::ExternBlock { span, .. }
         | Stmt::Actor { span, .. }
         | Stmt::Let { span, .. }
@@ -1232,6 +1233,7 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         | Stmt::Function { .. }
         | Stmt::TestFunction { .. }
         | Stmt::StructDecl { .. }
+        | Stmt::GenericStructDecl { .. }
         | Stmt::EnumDecl { .. }
         | Stmt::GenericFunction { .. }
         | Stmt::GenericEnumDecl { .. }

@@ -154,14 +154,13 @@ impl<'a> LayoutEngine<'a> {
         self.tagged_at(layout, 0, &mut Measured::new())
     }
 
-    /// An instance name carries its type arguments, and a payload field the
-    /// reserved prefix; source text can spell neither.
+    /// A payload field carries the reserved prefix, which source text cannot
+    /// spell. The name does not tell: a generic struct instance has `<` too.
     pub(crate) fn is_tagged(layout: &StructLayout) -> bool {
-        layout.name.contains('<')
-            || layout
-                .fields
-                .iter()
-                .any(|field| field.name.starts_with(crate::types::MATCH_PAYLOAD_PREFIX))
+        layout
+            .fields
+            .iter()
+            .any(|field| field.name.starts_with(crate::types::MATCH_PAYLOAD_PREFIX))
     }
 
     /// Fields the constructor of variant `tag` fills: the tag, then its values.

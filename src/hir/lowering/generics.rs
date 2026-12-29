@@ -20,6 +20,12 @@ pub(in crate::hir) struct GenericEnumDef {
     pub(in crate::hir) span: Span,
 }
 
+pub(in crate::hir) struct GenericStructDef {
+    pub(in crate::hir) type_params: Vec<String>,
+    pub(in crate::hir) fields: Vec<ast::Param>,
+    pub(in crate::hir) span: Span,
+}
+
 #[derive(Clone)]
 pub(in crate::hir) struct EnumInstance {
     pub(in crate::hir) generic: String,
@@ -55,6 +61,10 @@ pub(in crate::hir) struct Monomorphizer {
     pub(in crate::hir) opaque_param: bool,
     pub(in crate::hir) instances: std::collections::HashSet<String>,
     pub(in crate::hir) enum_instances: HashMap<String, EnumInstance>,
+    pub(in crate::hir) generic_structs: HashMap<String, GenericStructDef>,
+    /// Instance name -> (generic struct, type arguments).
+    pub(in crate::hir) struct_instances: HashMap<String, (String, Vec<ast::Type>)>,
+    /// Instance items of enums and generic structs, dependencies first.
     pub(in crate::hir) enum_items: Vec<ast::Stmt>,
     pub(in crate::hir) fn_items: Vec<ast::Stmt>,
     pub(in crate::hir) queue: std::collections::VecDeque<(String, String, Bindings)>,
@@ -191,6 +201,11 @@ impl Monomorphizer {
                 bad.push((def.span, name.clone()));
             }
         }
+        for (name, def) in &self.generic_structs {
+            if def.fields.iter().any(|f| has_bad_capacity(&f.ty)) {
+                bad.push((def.span, name.clone()));
+            }
+        }
         for (name, def) in &self.enums {
             let in_payload = def
                 .variants
@@ -231,10 +246,14 @@ impl Monomorphizer {
                 if self.is_payload_enum(name) {
                     self.request_enum(name, &[]);
                 }
-                bindings
-                    .get(name)
-                    .cloned()
-                    .unwrap_or_else(|| Type::Named(name.clone()))
+                if let Some(bound) = bindings.get(name) {
+                    return bound.clone();
+                }
+                // Named without arguments: reported as a wrong argument count.
+                if self.generic_structs.contains_key(name) {
+                    self.request_enum(name, &[]);
+                }
+                Type::Named(name.clone())
             }
             Type::Generic { name, args } => {
                 let args: Vec<Type> = args
@@ -371,9 +390,17 @@ impl Monomorphizer {
                 }
             },
             (Type::Generic { name, args }, Type::Named(instance)) => {
-                if let Some(info) = self.enum_instances.get(instance) {
-                    if &info.generic == name && info.args.len() == args.len() {
-                        for (p, a) in args.iter().zip(&info.args) {
+                let found = self
+                    .enum_instances
+                    .get(instance)
+                    .map(|info| (&info.generic, &info.args))
+                    .or_else(|| {
+                        let (generic, args) = self.struct_instances.get(instance)?;
+                        Some((generic, args))
+                    });
+                if let Some((generic, actual)) = found {
+                    if generic == name && actual.len() == args.len() {
+                        for (p, a) in args.iter().zip(actual) {
                             self.unify(p, a, params, bindings)?;
                         }
                     }
@@ -467,8 +494,16 @@ impl Monomorphizer {
         name
     }
 
+    /// The instance of a generic enum or struct.
     fn request_enum(&mut self, generic: &str, args: &[ast::Type]) -> Option<String> {
-        let Some(def) = self.enums.get(generic) else {
+        let structure = self
+            .generic_structs
+            .get(generic)
+            .map(|def| &def.type_params);
+        let Some(type_params) = structure
+            .or_else(|| self.enums.get(generic).map(|def| &def.type_params))
+            .cloned()
+        else {
             self.error(
                 DiagnosticCode::UnknownType,
                 "hir.generic_not_generic",
@@ -476,8 +511,6 @@ impl Monomorphizer {
             );
             return None;
         };
-        let type_params = def.type_params.clone();
-        let variants = def.variants.clone();
         if type_params.len() != args.len() {
             let expected = type_params.len();
             self.error(
@@ -491,6 +524,10 @@ impl Monomorphizer {
             );
             return None;
         }
+        if self.generic_structs.contains_key(generic) {
+            return Some(self.request_struct(generic, type_params, args));
+        }
+        let variants = self.enums[generic].variants.clone();
         let name = match args {
             [] => generic.to_string(),
             _ => instance_name(generic, args),
@@ -566,6 +603,36 @@ impl Monomorphizer {
             is_public: false,
         });
         Some(name)
+    }
+
+    /// The ordinary struct of one instance of a generic struct.
+    fn request_struct(
+        &mut self,
+        generic: &str,
+        type_params: Vec<String>,
+        args: &[ast::Type],
+    ) -> String {
+        let name = instance_name(generic, args);
+        if self.instances.contains(&name) || !self.reserve_instance(&name) {
+            return name;
+        }
+        self.struct_instances
+            .insert(name.clone(), (generic.to_string(), args.to_vec()));
+        let bindings: Bindings = type_params.into_iter().zip(args.iter().cloned()).collect();
+        let mut fields = self.generic_structs[generic].fields.clone();
+        for field in &mut fields {
+            field.ty = self.resolve_with(&field.ty, &bindings);
+        }
+        let typed = fields.iter().map(|f| (f.name.clone(), f.ty.clone()));
+        self.struct_fields.insert(name.clone(), typed.collect());
+        self.structs.insert(name.clone());
+        self.enum_items.push(ast::Stmt::StructDecl {
+            name: name.clone(),
+            fields,
+            span: Span::unknown(),
+            is_public: false,
+        });
+        name
     }
 
     pub(in crate::hir) fn instantiate_function(
@@ -742,6 +809,8 @@ impl Monomorphizer {
     }
 
     /// Build the instance-struct constructor call for `Enum::Variant(args)`.
+    /// For a generic struct `Name(args)` the values stay where they are and the
+    /// returned expression is the callee, the instance.
     pub(in crate::hir) fn construct(
         &mut self,
         enum_name: &str,
@@ -751,67 +820,97 @@ impl Monomorphizer {
         span: Span,
         walked: Option<Vec<Option<ast::Type>>>,
     ) -> Option<(ast::Expr, ast::Type)> {
-        let (type_params, variants) = {
-            let def = &self.enums[enum_name];
-            (def.type_params.clone(), def.variants.clone())
-        };
         self.span = span;
-        let Some(index) = variants.iter().position(|v| v.name == variant) else {
-            self.error(
-                DiagnosticCode::UnknownEnumVariant,
-                "hir.generic_unknown_variant",
-                &[
-                    ("enum_name", enum_name.to_string()),
-                    ("variant", variant.to_string()),
-                ],
-            );
-            return None;
+        let (type_params, payload, tag) = if let Some(def) = self.generic_structs.get(enum_name) {
+            let fields = def.fields.iter().map(|f| f.ty.clone()).collect();
+            (def.type_params.clone(), fields, None)
+        } else {
+            let (type_params, variants) = {
+                let def = &self.enums[enum_name];
+                (def.type_params.clone(), def.variants.clone())
+            };
+            let Some(index) = variants.iter().position(|v| v.name == variant) else {
+                self.error(
+                    DiagnosticCode::UnknownEnumVariant,
+                    "hir.generic_unknown_variant",
+                    &[
+                        ("enum_name", enum_name.to_string()),
+                        ("variant", variant.to_string()),
+                    ],
+                );
+                return None;
+            };
+            let payload = variants[index].payload.clone();
+            if args.len() != payload.len() {
+                self.error(
+                    DiagnosticCode::TypeMismatch,
+                    "hir.generic_variant_payload_arity",
+                    &[
+                        ("enum_name", enum_name.to_string()),
+                        ("variant", variant.to_string()),
+                        ("expected", payload.len().to_string()),
+                        ("found", args.len().to_string()),
+                    ],
+                );
+                return None;
+            }
+            (type_params, payload, Some(index))
         };
-        let payload = variants[index].payload.clone();
-        if args.len() != payload.len() {
-            self.error(
-                DiagnosticCode::TypeMismatch,
-                "hir.generic_variant_payload_arity",
-                &[
-                    ("enum_name", enum_name.to_string()),
-                    ("variant", variant.to_string()),
-                    ("expected", payload.len().to_string()),
-                    ("found", args.len().to_string()),
-                ],
-            );
-            return None;
-        }
         let annotated = match expected {
             Some(ast::Type::Named(name)) => self
                 .enum_instances
                 .get(name)
-                .filter(|info| info.generic == enum_name)
-                .map(|info| info.args.clone()),
+                .map(|info| (&info.generic, &info.args))
+                .or_else(|| {
+                    let (generic, args) = self.struct_instances.get(name)?;
+                    Some((generic, args))
+                })
+                .filter(|(generic, _)| *generic == enum_name)
+                .map(|(_, args)| args.clone()),
             _ => None,
         }
         .or_else(|| type_params.is_empty().then(Vec::new));
         // The annotation also types the values, so `Some(None)` and
-        // `Ok(Err(..))` resolve their inner constructors.
-        let value_expected: Vec<ast::Type> = match &annotated {
-            Some(type_args) => {
-                let bindings: Bindings = type_params
-                    .iter()
-                    .cloned()
-                    .zip(type_args.iter().cloned())
-                    .collect();
-                payload
-                    .iter()
-                    .map(|pattern| self.resolve_with(pattern, &bindings))
-                    .collect()
-            }
-            None => Vec::new(),
+        // `Ok(Err(..))` resolve their inner constructors. A struct field that
+        // names no type parameter types its value without one.
+        let value_expected: Vec<Option<ast::Type>> = {
+            let bindings: Bindings = type_params
+                .iter()
+                .cloned()
+                .zip(annotated.iter().flatten().cloned())
+                .collect();
+            payload
+                .iter()
+                .map(|pattern| {
+                    let known =
+                        annotated.is_some() || (tag.is_none() && !mentions(pattern, &type_params));
+                    known.then(|| self.resolve_with(pattern, &bindings))
+                })
+                .collect()
         };
+        // A bare `None` in a `T` field gives nothing to infer `T` from: it is
+        // typed once the other values have fixed `T`.
+        let waits: Vec<bool> = payload
+            .iter()
+            .zip(args.iter())
+            .map(|(pattern, arg)| {
+                tag.is_none()
+                    && annotated.is_none()
+                    && matches!(arg, ast::Expr::None)
+                    && matches!(pattern, ast::Type::Named(p) if type_params.contains(p))
+            })
+            .collect();
         let arg_types: Vec<Option<ast::Type>> = match walked {
             Some(types) => types,
             None => args
                 .iter_mut()
                 .enumerate()
-                .map(|(i, a)| self.walk_expr(a, value_expected.get(i)))
+                .map(|(i, a)| {
+                    if waits.get(i) == Some(&true) {
+                        return None;
+                    }
+                    self.walk_expr(a, value_expected.get(i).and_then(Option::as_ref))
+                })
                 .collect(),
         };
         self.span = span;
@@ -858,6 +957,19 @@ impl Monomorphizer {
             }
         };
         let instance = self.request_enum(enum_name, &type_args)?;
+        let Some(index) = tag else {
+            let bindings: Bindings = type_params.into_iter().zip(type_args).collect();
+            for ((arg, pattern), waits) in args.iter_mut().zip(&payload).zip(waits) {
+                if waits {
+                    let expected = self.resolve_with(pattern, &bindings);
+                    self.walk_expr(arg, Some(&expected));
+                }
+            }
+            return Some((
+                ast::Expr::Variable(instance.clone()),
+                ast::Type::Named(instance),
+            ));
+        };
         // Only the tag and the built variant's values: nothing else is evaluated.
         let mut call_args = vec![ast::Expr::Integer(index as i64)];
         call_args.append(args);
@@ -875,6 +987,28 @@ impl Monomorphizer {
             },
             ast::Type::Named(instance),
         ))
+    }
+}
+
+/// Whether `ty` names one of `params` anywhere.
+fn mentions(ty: &ast::Type, params: &[String]) -> bool {
+    use ast::Type;
+    let inner = |t: &Type| mentions(t, params);
+    match ty {
+        Type::Named(name) => params.contains(name),
+        Type::Pointer(t)
+        | Type::Slice { element: t }
+        | Type::Array { element: t, .. }
+        | Type::ArrayNamed { element: t, .. }
+        | Type::Buffer { element: t }
+        | Type::Option { some: t } => inner(t),
+        Type::Result { ok, err } => inner(ok) || inner(err),
+        Type::Generic { args, .. } => args.iter().any(inner),
+        Type::FunctionRef {
+            params: values,
+            return_type,
+        } => values.iter().any(|(_, t)| inner(t)) || return_type.as_deref().is_some_and(inner),
+        _ => false,
     }
 }
 
@@ -999,6 +1133,7 @@ impl Monomorphizer {
                     return None;
                 };
                 if self.fns.contains_key(name)
+                    || self.generic_structs.contains_key(name)
                     || self.builtin_return(name).is_some()
                     || self.exchange_call(name).is_some()
                     || self.signatures.contains_key(name)

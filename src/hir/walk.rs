@@ -1,5 +1,7 @@
 //! Monomorphization walk: monomorphize() entry and traversal of AST items. Instantiation rules live in lowering/generics.rs; keep this traversal free of type decisions.
-use super::lowering::generics::{defer_builtin_arms, GenericEnumDef, GenericFnDef, Monomorphizer};
+use super::lowering::generics::{
+    defer_builtin_arms, GenericEnumDef, GenericFnDef, GenericStructDef, Monomorphizer,
+};
 use crate::ast;
 use crate::hir::builtins::*;
 use crate::hir::HirMatchScrutinee;
@@ -176,6 +178,7 @@ impl Monomorphizer {
             | Stmt::Service { .. }
             | Stmt::TestFunction { .. }
             | Stmt::GenericFunction { .. }
+            | Stmt::GenericStructDecl { .. }
             | Stmt::GenericEnumDecl { .. } => {}
         }
         None
@@ -540,6 +543,12 @@ impl Monomorphizer {
                     return Some(return_type.map_or_else(unit_type, |ty| *ty));
                 }
                 if let Some(name) = name {
+                    if self.generic_structs.contains_key(&name) {
+                        let (instance, ty) =
+                            self.construct(&name, "", args, expected, *span, None)?;
+                        **callee = instance;
+                        return Some(ty);
+                    }
                     if self.fns.contains_key(&name) {
                         let types: Vec<Option<Type>> =
                             args.iter_mut().map(|a| self.walk_expr(a, None)).collect();
@@ -709,7 +718,9 @@ impl Monomorphizer {
                 // A generic function in an array of references is fixed by its type.
                 let element_type = match expected {
                     Some(Type::Array { element, .. } | Type::ArrayNamed { element, .. })
-                        if matches!(**element, Type::FunctionRef { .. }) =>
+                        if matches!(&**element, Type::FunctionRef { .. })
+                            || matches!(&**element, Type::Named(name)
+                                if self.struct_instances.contains_key(name)) =>
                     {
                         Some((**element).clone())
                     }
@@ -1034,6 +1045,8 @@ impl Monomorphizer {
             opaque_param: false,
             instances: Default::default(),
             enum_instances: HashMap::new(),
+            generic_structs: HashMap::new(),
+            struct_instances: HashMap::new(),
             enum_items: Vec::new(),
             fn_items: Vec::new(),
             queue: Default::default(),
@@ -1090,6 +1103,25 @@ impl Monomorphizer {
                             params,
                             return_type,
                             body,
+                            span,
+                        },
+                    );
+                }
+                Stmt::GenericStructDecl {
+                    name,
+                    params: type_params,
+                    fields,
+                    span,
+                    ..
+                } => {
+                    if self.reject_builtin_redeclaration(&name, span) {
+                        continue;
+                    }
+                    self.generic_structs.insert(
+                        name,
+                        GenericStructDef {
+                            type_params: type_params.into_iter().map(|p| p.name).collect(),
+                            fields,
                             span,
                         },
                     );

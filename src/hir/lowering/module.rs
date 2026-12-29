@@ -809,7 +809,8 @@ impl<'a> LoweringContext<'a> {
             let ItemAst::Struct(decl) = &item.node else {
                 continue;
             };
-            let instance = self.types.tagged_variants(&decl.name).is_some();
+            let instance =
+                decl.name.contains('<') || self.types.tagged_variants(&decl.name).is_some();
             if instance
                 && self.types.find_struct_by_name(&decl.name).is_none()
                 && is_acyclic(
@@ -858,6 +859,7 @@ impl<'a> LoweringContext<'a> {
         let previous = std::mem::replace(&mut self.current_module, module_name.to_string());
         for stmt in &program.statements {
             if let ast::Stmt::GenericFunction { name, span, .. }
+            | ast::Stmt::GenericStructDecl { name, span, .. }
             | ast::Stmt::GenericEnumDecl { name, span, .. } = stmt
             {
                 self.claim_type_name(name, *span);
@@ -1683,6 +1685,21 @@ fn duplicate_diagnostics(
             }
             Stmt::StructDecl { name, span, .. } => {
                 let name = name.strip_prefix(prefix).unwrap_or(name);
+                if !types.insert(name) {
+                    found.push(duplicate_diagnostic(name, *span));
+                } else {
+                    let decl = CallableDecl::Struct;
+                    repeated_callable(&mut callables, name, decl, *span, imported, &mut found);
+                }
+            }
+            Stmt::GenericStructDecl {
+                name,
+                params: type_params,
+                span,
+                ..
+            } => {
+                let name = name.strip_prefix(prefix).unwrap_or(name);
+                repeated(type_params.iter().map(|p| (&p.name, p.span)), &mut found);
                 if !types.insert(name) {
                     found.push(duplicate_diagnostic(name, *span));
                 } else {
