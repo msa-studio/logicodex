@@ -614,15 +614,12 @@ impl<'a> LoweringContext<'a> {
         fill: Span,
         span: Span,
     ) -> HirExpr {
-        let value_span = self
-            .symbols
-            .part_spans
-            .parts
-            .get(&fill)
-            .and_then(|parts| parts.first().copied())
-            .unwrap_or(span);
+        let (value_span, len_span) = match self.symbols.part_spans.parts.get(&fill) {
+            Some(parts) if parts.len() == 2 => (parts[0], parts[1]),
+            _ => (span, span),
+        };
         let value = self.lower_expr(value, value_span);
-        let len = self.fill_length(len, span);
+        let len = self.fill_length(len, len_span);
         let array_id = self.types.intern(TypeKind::Array {
             element: value.ty.id,
             len,

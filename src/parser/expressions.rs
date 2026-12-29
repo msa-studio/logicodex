@@ -634,7 +634,9 @@ impl Parser {
                 let element_end = self.previous().clone();
                 element_spans.push(self.span_between(&element_start, &element_end));
                 if elements.len() == 1 && self.matches(TokenKind::Semicolon) {
+                    let len_start = self.peek().clone();
                     let len = self.expression()?;
+                    element_spans.push(self.span_between(&len_start, self.previous()));
                     self.consume(
                         TokenKind::RightBracket,
                         "expected_rbracket_after_array_literal",

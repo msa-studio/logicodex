@@ -169,8 +169,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
             crate::hir::HirExprKind::ArrayLiteral { .. }
                 | crate::hir::HirExprKind::ArrayFill { .. }
         );
+        // A nested value is built in slot 0, so no second element is on the stack.
+        let built_in_slot = nested && len > 0;
         let (source, scalar) = if nested {
-            let held = self.create_entry_alloca_typed(func, "fill_value", element_ty);
+            let held = if built_in_slot {
+                let zero = self.i64_type.const_zero();
+                unsafe {
+                    self.builder
+                        .build_in_bounds_gep(array_ty, dst, &[zero, zero], "afill_first")?
+                }
+            } else {
+                self.create_entry_alloca_typed(func, "fill_value", element_ty)
+            };
             self.emit_hir_array_init(element_ref, held, value, func)?;
             (Some(held), None)
         } else {
@@ -189,6 +199,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         };
 
         let zero = self.i64_type.const_zero();
+        let start = self.i64_type.const_int(u64::from(built_in_slot), false);
         let preheader = self
             .builder
             .get_insert_block()
@@ -200,7 +211,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
         self.builder.position_at_end(cond_bb);
         let index = self.builder.build_phi(self.i64_type, "afill_i")?;
-        index.add_incoming(&[(&zero, preheader)]);
+        index.add_incoming(&[(&start, preheader)]);
         let index_val = index.as_basic_value().into_int_value();
         let more = self.builder.build_int_compare(
             IntPredicate::ULT,

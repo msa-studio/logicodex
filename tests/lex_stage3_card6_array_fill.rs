@@ -631,6 +631,54 @@ print x; print a[0]; print a[99999]; print y;\n",
     );
 }
 
+#[test]
+fn a_large_nested_fill_needs_no_second_element_on_the_stack() {
+    execute(
+        "large_nested",
+        "",
+        "let x: I64 = 11;\nlet a: [[I64; 600000]; 1] = [[7; 600000]; 1];\nlet y: I64 = 22;\n\
+print x; print a[0][0]; print a[0][599999]; print y;\n",
+        "11\n7\n7\n22\n",
+    );
+}
+
+#[test]
+fn a_nested_fill_value_is_evaluated_once() {
+    same(
+        "nested_once",
+        TICK,
+        "let a: [[I64; 2]; 3] = [[tick(); 2]; 3];\nlet z: [[I64; 2]; 0] = [[tick(); 2]; 0];\n\
+print a[0][0]; print a[2][1];\n",
+        &[
+            (
+                "let a: [[I64; 2]; 3] = [[tick(); 2]; 3];",
+                "let x: I64 = tick();\nlet a: [[I64; 2]; 3] = [[x, x], [x, x], [x, x]];",
+            ),
+            (
+                "let z: [[I64; 2]; 0] = [[tick(); 2]; 0];",
+                "let w: I64 = tick();\nlet z: [[I64; 2]; 0] = [];",
+            ),
+        ],
+        "99\n99\n5\n5\n",
+    );
+}
+
+#[test]
+fn a_fill_length_diagnostic_points_at_the_length() {
+    for (length, location) in [("zzz", "1:27-1:30"), ("-1", "1:23-1:25")] {
+        let value = if length == "zzz" { "12345" } else { "0" };
+        let source = format!("let a: [I64; 3] = [{value}; {length}];\nprint 1;\n");
+        let (ok, text) = Project::new("length_span", &vec![("main.ldx", source)])
+            .compile(&[])
+            .expect("compiler ends");
+        assert!(!ok, "{text}");
+        assert!(
+            text.contains(&format!("span: main.ldx:{location}\n")),
+            "{text}"
+        );
+    }
+}
+
 /// Line and byte count of the IR for a program that is compiled, not run.
 fn ir_size(name: &str, files: &Files) -> Result<(usize, usize), String> {
     let project = Project::new(name, files);
