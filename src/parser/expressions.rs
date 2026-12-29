@@ -625,6 +625,7 @@ impl Parser {
     fn array_literal_expr(&mut self) -> Result<Expr, ParseError> {
         let mut elements = Vec::new();
         let mut element_spans = Vec::new();
+        let open = self.previous().clone();
 
         if !self.check(TokenKind::RightBracket) {
             loop {
@@ -632,6 +633,22 @@ impl Parser {
                 elements.push(self.expression()?);
                 let element_end = self.previous().clone();
                 element_spans.push(self.span_between(&element_start, &element_end));
+                if elements.len() == 1 && self.matches(TokenKind::Semicolon) {
+                    let len_start = self.peek().clone();
+                    let len = self.expression()?;
+                    element_spans.push(self.span_between(&len_start, self.previous()));
+                    self.consume(
+                        TokenKind::RightBracket,
+                        "expected_rbracket_after_array_literal",
+                    )?;
+                    let span = self.span_between(&open, self.previous());
+                    self.part_spans.parts.insert(span, element_spans);
+                    return Ok(Expr::ArrayFill {
+                        value: Box::new(elements.remove(0)),
+                        len: Box::new(len),
+                        span,
+                    });
+                }
                 if !self.matches(TokenKind::Comma) {
                     break;
                 }

@@ -51,7 +51,7 @@ object/executable.
 | Generic functions, enums and structs | Working | Type arguments come from the annotation or the values; typed integer parameters (`const N: I64` / `TETAP N: I64`) size `[T; N]` and `STR[N]` |
 | Function references | Working | `FN(I64) -> I64`, without capture |
 | Modules and `const` | Working | `import name;`, public functions, structs, enums and constants |
-| Fixed arrays and text | Working | `[T; N]` and `STR[N]`; no heap |
+| Fixed arrays and text | Working | `[T; N]`, the fill `[v; N]` (`[None; N]` too) and `STR[N]`; no heap |
 | Diagnostics | Working | Permanent `LDX-` codes with a position; English by default, `--lang ms` for Malay |
 | Compile-time capability check | Working | `check` validates each `Service requires` gate against the standard vocabulary |
 

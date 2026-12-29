@@ -202,6 +202,11 @@ pub enum ExprAst {
         elements: Vec<ExprAst>,
         element_spans: Vec<Span>,
     },
+    ArrayFill {
+        value: Box<ExprAst>,
+        len: Box<ExprAst>,
+        span: Span,
+    },
     EnumVariant {
         enum_name: String,
         variant: String,
@@ -750,6 +755,10 @@ pub enum HirExprKind {
     /// Collections Foundation Stage 0: fixed array literal.
     ArrayLiteral {
         elements: Vec<HirExpr>,
+    },
+    /// `[value; N]`; `N` is the length of the array type.
+    ArrayFill {
+        value: Box<HirExpr>,
     },
     Cast {
         expr: Box<HirExpr>,

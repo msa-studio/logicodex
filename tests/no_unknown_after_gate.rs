@@ -158,6 +158,7 @@ impl Walk<'_> {
                 self.expr(types, base);
                 self.expr(types, index);
             }
+            HirExprKind::ArrayFill { value } => self.expr(types, value),
             HirExprKind::ArrayLiteral { elements } => {
                 for element in elements {
                     self.expr(types, element);

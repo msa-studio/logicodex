@@ -98,6 +98,19 @@ fn declarations_carry_visibility_variants_and_spans() {
 }
 
 #[test]
+fn an_array_fill_span_covers_the_whole_expression() {
+    let body = main_body("function main() begin\n  let a: [I64; 2] = [0; 2];\nend\n");
+    let Stmt::Let {
+        value: Expr::ArrayFill { span, .. },
+        ..
+    } = &body[0]
+    else {
+        panic!("expected an array fill, got {:?}", body[0]);
+    };
+    assert_eq!(*span, at(2, 21, 2, 27));
+}
+
+#[test]
 fn parameter_spans_cover_extern_actor_and_mode_parameters() {
     let program = parse(concat!(
         "extern \"C\" fn f(a: I64) -> I64;\n",
@@ -382,6 +395,11 @@ fn frozen_variants_still_exist() {
     assert_eq!(stmts.len(), 27);
 
     let exprs = [
+        Expr::ArrayFill {
+            value: e(),
+            len: e(),
+            span,
+        },
         Expr::Integer(0),
         Expr::TypedInteger {
             value: 0,
@@ -485,7 +503,7 @@ fn frozen_variants_still_exist() {
             span,
         },
     ];
-    assert_eq!(exprs.len(), 35);
+    assert_eq!(exprs.len(), 36);
 
     use BinaryOp::*;
     let ops = [
@@ -625,6 +643,7 @@ fn frozen_variants_still_exist() {
                 "Binary",
                 "Index",
                 "ArrayLiteral",
+                "ArrayFill",
                 "Ok",
                 "Err",
                 "Some",
@@ -765,6 +784,7 @@ fn frozen_variants_still_exist() {
                 "Field",
                 "Index",
                 "ArrayLiteral",
+                "ArrayFill",
                 "EnumVariant",
                 "ResultOk",
                 "ResultErr",

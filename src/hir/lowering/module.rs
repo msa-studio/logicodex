@@ -1275,7 +1275,7 @@ impl<'a> LoweringContext<'a> {
     }
 
     /// A failed constant is needed as a length: say why it failed, once.
-    fn report_constant_failures(&mut self) {
+    pub(super) fn report_constant_failures(&mut self) {
         use crate::hir::const_eval::ConstErrorKind;
         for error in std::mem::take(&mut self.symbols.constant_failures) {
             let (code, key) = match error.kind {

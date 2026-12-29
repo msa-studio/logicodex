@@ -402,6 +402,34 @@ PAPAR pertama + xs[1];
 PAPAR nama;
 ```
 
+`[v; N]` fills all `N` slots with `v`. `N` is a number, a constant or an integer
+parameter. `v` runs exactly once, also when `N` is 0, and each slot is its own
+copy. An owned value, such as a struct that holds `STR[N]`, cannot be copied, so it
+is rejected (`LDX-0021`, or `LDX-0070` inside a generic function). `None` is the
+exception: `[None; N]` and `[None, None]` take their type from the annotation.
+
+<!-- doc-test: output 7 9 0 -->
+```ldx
+let a: [I64; 3] = [7; 3];
+a[1] = 9;
+print a[0];
+print a[1];
+let holes: [Option<I64>; 2] = [None; 2];
+let first: Option<I64> = replace(holes[0], None);
+match first begin Some(v) => begin print v; end, None => begin print 0; end end
+```
+
+<!-- doc-test: output 7 9 0 -->
+```ldx
+BINA a: [I64; 3] = [7; 3];
+a[1] = 9;
+PAPAR a[0];
+PAPAR a[1];
+BINA kosong: [Option<I64>; 2] = [None; 2];
+BINA pertama: Option<I64> = ganti(kosong[0], None);
+PADAN pertama MULA Some(v) => MULA PAPAR v; TAMAT, None => MULA PAPAR 0; TAMAT TAMAT
+```
+
 ## 9. Modules
 
 `import math;` reads `math.ldx` beside the file. Use its `public` functions, structs,

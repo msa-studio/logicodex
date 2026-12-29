@@ -105,9 +105,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .build_in_bounds_gep(array_ty, alloca, &[zero, idx], "array_init_slot")
                     .context("array literal element gep")?
             };
-            if let crate::hir::HirExprKind::ArrayLiteral { elements: inner } = &element.kind {
-                // A nested literal initializes its slot in place.
-                self.emit_hir_array_literal_init(element_ref, slot, inner, func)?;
+            // A nested literal or fill initializes its slot in place.
+            if self.emit_hir_array_init(element_ref, slot, element, func)? {
                 continue;
             }
             let value = self.emit_hir_expr(element, func)?;
@@ -123,6 +122,128 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .context("array literal element store")?;
         }
 
+        Ok(())
+    }
+
+    /// Initializes the array at `dst` from a literal or a fill; `false` when
+    /// `value` is neither.
+    pub(super) fn emit_hir_array_init(
+        &mut self,
+        ty: crate::types::TypeRef,
+        dst: PointerValue<'ctx>,
+        value: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<bool> {
+        match &value.kind {
+            crate::hir::HirExprKind::ArrayLiteral { elements } => {
+                self.emit_hir_array_literal_init(ty, dst, elements, func)?
+            }
+            crate::hir::HirExprKind::ArrayFill { value } => {
+                self.emit_hir_array_fill(ty, dst, value, func)?
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    /// `[v; N]`: `v` runs once, also for `N = 0`, then one IR loop stores it.
+    fn emit_hir_array_fill(
+        &mut self,
+        ty: crate::types::TypeRef,
+        dst: PointerValue<'ctx>,
+        value: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        let (element_ref, len) = match self.types.as_ref().map(|types| types.resolve(ty.id)) {
+            Some(TypeKind::Array { element, len }) => {
+                (crate::types::TypeRef { id: *element }, *len)
+            }
+            _ => return Err(anyhow!("array fill used for a non-array type")),
+        };
+        let element_ty = self.aggregate_field_llvm(element_ref)?;
+        let array_ty = element_ty.array_type(len as u32);
+
+        // Either the address of the aggregate to copy, or the scalar to store.
+        let nested = matches!(
+            value.kind,
+            crate::hir::HirExprKind::ArrayLiteral { .. }
+                | crate::hir::HirExprKind::ArrayFill { .. }
+        );
+        // A nested value is built in slot 0, so no second element is on the stack.
+        let built_in_slot = nested && len > 0;
+        let (source, scalar) = if nested {
+            let held = if built_in_slot {
+                let zero = self.i64_type.const_zero();
+                unsafe {
+                    self.builder
+                        .build_in_bounds_gep(array_ty, dst, &[zero, zero], "afill_first")?
+                }
+            } else {
+                self.create_entry_alloca_typed(func, "fill_value", element_ty)
+            };
+            self.emit_hir_array_init(element_ref, held, value, func)?;
+            (Some(held), None)
+        } else {
+            let emitted = self.emit_hir_expr(value, func)?;
+            if self.aggregate_llvm_type(element_ref)?.is_some() {
+                let held = self.builder.build_int_to_ptr(
+                    emitted,
+                    self.i64_type.ptr_type(AddressSpace::default()),
+                    "fill_src",
+                )?;
+                (Some(held), None)
+            } else {
+                let emitted = self.wrap_to_width(emitted, element_ref)?;
+                (None, Some(self.narrow_for_storage(emitted, element_ref)?))
+            }
+        };
+
+        let zero = self.i64_type.const_zero();
+        let start = self.i64_type.const_int(u64::from(built_in_slot), false);
+        let preheader = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("array fill: no insertion block"))?;
+        let cond_bb = self.context.append_basic_block(func, "afill.cond");
+        let body_bb = self.context.append_basic_block(func, "afill.body");
+        let exit_bb = self.context.append_basic_block(func, "afill.exit");
+        self.builder.build_unconditional_branch(cond_bb)?;
+
+        self.builder.position_at_end(cond_bb);
+        let index = self.builder.build_phi(self.i64_type, "afill_i")?;
+        index.add_incoming(&[(&start, preheader)]);
+        let index_val = index.as_basic_value().into_int_value();
+        let more = self.builder.build_int_compare(
+            IntPredicate::ULT,
+            index_val,
+            self.i64_type.const_int(len as u64, false),
+            "afill_more",
+        )?;
+        self.builder
+            .build_conditional_branch(more, body_bb, exit_bb)?;
+
+        self.builder.position_at_end(body_bb);
+        let slot = unsafe {
+            self.builder
+                .build_in_bounds_gep(array_ty, dst, &[zero, index_val], "afill_slot")?
+        };
+        if let Some(source) = source {
+            self.emit_copy(slot, source, element_ty, "afill_v", func)?;
+        } else if let Some(scalar) = scalar {
+            self.builder.build_store(slot, scalar)?;
+        }
+        let next = self.builder.build_int_add(
+            index_val,
+            self.i64_type.const_int(1, false),
+            "afill_next",
+        )?;
+        let tail = self
+            .builder
+            .get_insert_block()
+            .ok_or_else(|| anyhow!("array fill: no insertion block"))?;
+        self.builder.build_unconditional_branch(cond_bb)?;
+        index.add_incoming(&[(&next, tail)]);
+        self.builder.position_at_end(exit_bb);
         Ok(())
     }
 
@@ -807,6 +928,7 @@ pub(super) fn contains_call(expr: &crate::hir::HirExpr) -> bool {
         K::Index { base, index } => contains_call(base) || contains_call(index),
         K::Spawn { args, .. } => args.iter().any(contains_call),
         K::ArrayLiteral { elements } => elements.iter().any(contains_call),
+        K::ArrayFill { value } => contains_call(value),
         K::ChannelCreate { capacity } => contains_call(capacity),
         K::ChannelSend { channel, value } => contains_call(channel) || contains_call(value),
         K::ChannelRecv { channel } => contains_call(channel),

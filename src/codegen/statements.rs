@@ -69,8 +69,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                             .build_ptr_to_int(storage, self.i64_type, "struct_addr")?;
                     self.builder.build_store(alloca, address)?;
                 } else if let Some(val_expr) = value {
-                    if let crate::hir::HirExprKind::ArrayLiteral { elements } = &val_expr.kind {
-                        self.emit_hir_array_literal_init(*ty, alloca, elements, func)?;
+                    if self.emit_hir_array_init(*ty, alloca, val_expr, func)? {
+                        // A literal or fill wrote the slots.
                     } else if let Some(array_ty) = self.array_llvm_type(*ty)? {
                         // LG-001: `let a: [T; N] = <array value>` copies the source.
                         let address = self.emit_hir_expr(val_expr, func)?;

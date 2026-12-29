@@ -328,7 +328,10 @@ impl SemanticContext {
                 }
                 self.check_text_array_site(ty.id, stmt.span);
                 if let Some(value) = value {
-                    if matches!(value.kind, HirExprKind::ArrayLiteral { .. }) {
+                    if matches!(
+                        value.kind,
+                        HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. }
+                    ) {
                         // The typed local initializer is the one position codegen lowers.
                         self.check_array_literal(value, signatures);
                     } else {
@@ -673,7 +676,7 @@ impl SemanticContext {
                 self.check_expression(index, signatures);
                 self.check_index_expression(base, index, expr.span);
             }
-            HirExprKind::ArrayLiteral { .. } => {
+            HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. } => {
                 // Reached only outside a typed local initializer (LG-001).
                 self.push_error(
                     DiagnosticCode::UnsupportedConstruct,

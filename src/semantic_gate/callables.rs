@@ -147,6 +147,9 @@ impl SemanticContext {
                     self.check_callable_references_in_expr(element, signatures);
                 }
             }
+            HirExprKind::ArrayFill { value } => {
+                self.check_callable_references_in_expr(value, signatures);
+            }
             HirExprKind::ChannelSend { channel, value } => {
                 self.check_callable_references_in_expr(channel, signatures);
                 self.check_callable_references_in_expr(value, signatures);

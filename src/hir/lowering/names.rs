@@ -1107,6 +1107,10 @@ impl Resolver<'_> {
                 self.expr(index);
             }
             Expr::ArrayLiteral { elements, .. } => self.exprs(elements),
+            Expr::ArrayFill { value, len, .. } => {
+                self.expr(value);
+                self.expr(len);
+            }
             Expr::MethodCall { args, .. } | Expr::Spawn { args, .. } => self.exprs(args),
             Expr::EnumVariant { enum_name, variant } => {
                 self.local_variant(enum_name, variant, Some(0))

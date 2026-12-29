@@ -166,16 +166,15 @@ impl SemanticContext {
     /// Element checks of an array literal (shared by the initializer position
     /// and the rejected positions).
     pub(super) fn check_array_literal(&mut self, expr: &HirExpr, signatures: &CallableSignatures) {
+        if let HirExprKind::ArrayFill { value } = &expr.kind {
+            self.check_array_fill(expr, value, signatures);
+            return;
+        }
         let HirExprKind::ArrayLiteral { elements } = &expr.kind else {
             return;
         };
         for element in elements {
-            // A nested literal stays inside the permitted initializer context.
-            if matches!(element.kind, HirExprKind::ArrayLiteral { .. }) {
-                self.check_array_literal(element, signatures);
-            } else {
-                self.check_expression(element, signatures);
-            }
+            self.check_array_element(element, signatures);
         }
         self.check_array_literal_elements(elements, expr.span);
         // An array literal stores its affine elements: that moves them.
@@ -184,6 +183,61 @@ impl SemanticContext {
             if self.is_affine_type(element.ty.id) {
                 self.consume_sequential(element, &mut moved);
             }
+        }
+    }
+
+    /// A nested literal stays inside the permitted initializer context.
+    fn check_array_element(&mut self, element: &HirExpr, signatures: &CallableSignatures) {
+        if matches!(
+            element.kind,
+            HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. }
+        ) {
+            self.check_array_literal(element, signatures);
+        } else {
+            self.check_expression(element, signatures);
+        }
+    }
+
+    /// A fill copies its value into every slot, so only `None` may be owned.
+    fn check_array_fill(
+        &mut self,
+        fill: &HirExpr,
+        value: &HirExpr,
+        signatures: &CallableSignatures,
+    ) {
+        self.check_array_element(value, signatures);
+        if let crate::types::TypeKind::Array { element, .. } = self.types.resolve(fill.ty.id) {
+            let element = *element;
+            // Range-checks literals against the element type.
+            self.value_type_against(element, value);
+        }
+        if self.is_affine_type(value.ty.id) && !self.is_none_value(value, signatures) {
+            self.push_error(
+                DiagnosticCode::UseAfterMove,
+                value.span,
+                "semantic_gate.aggregate_use_after_move",
+                &[],
+            );
+        }
+    }
+
+    /// `None`, or arrays of nothing else. A built variant is its constructor
+    /// called with the tag alone; `None` is tag 0 of an `Option`.
+    fn is_none_value(&self, value: &HirExpr, signatures: &CallableSignatures) -> bool {
+        match &value.kind {
+            HirExprKind::ArrayFill { value } => self.is_none_value(value, signatures),
+            HirExprKind::ArrayLiteral { elements } => elements
+                .iter()
+                .all(|element| self.is_none_value(element, signatures)),
+            HirExprKind::Call { callee, args } => signatures.get(callee).is_some_and(|callable| {
+                args.len() == 1
+                    && matches!(
+                        self.constructed_variant(callable, args),
+                        Some((_, enum_name, variant))
+                            if enum_name == "Option" && variant == "None"
+                    )
+            }),
+            _ => false,
         }
     }
 

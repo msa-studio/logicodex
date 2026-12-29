@@ -399,6 +399,13 @@ pub enum Expr {
         /// Source span for each element, parallel to `elements`.
         element_spans: Vec<Span>,
     },
+    /// `[value; len]`: `value` runs once and fills every slot.
+    ArrayFill {
+        value: Box<Expr>,
+        len: Box<Expr>,
+        /// The whole `[value; len]`.
+        span: Span,
+    },
     /// Ketuk 2: Result construction — Ok(value)
     Ok {
         value: Box<Expr>,
