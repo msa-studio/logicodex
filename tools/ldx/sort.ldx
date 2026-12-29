@@ -1,0 +1,65 @@
+// OD-LEX-BC-STAGE3-02: ascending generic sort and search with a comparator.
+// One U64 per line; above 18446744073709551615, empty or with spaces is no number.
+// `position` is the first 1-based place of an equal value.
+
+public function number<const N: I64>(INOUT s: STR[N]) -> Option<U64> begin
+    let size: I64 = text_len(s);
+    if size == 0 begin return None; end
+    let value: U64 = 0u64;
+    let i: I64 = 0;
+    while i < size begin
+        let digit: I64 = text_byte_at(s, i) - 48;
+        if digit < 0 || digit > 9 begin return None; end
+        if value > 1844674407370955161u64 begin return None; end
+        if value == 1844674407370955161u64 && digit > 5 begin return None; end
+        value = value * 10u64 + (digit as U64);
+        i += 1;
+    end
+    return Some(value);
+end
+
+function sink_down<T, const N: I64>(INOUT a: [T; N], root: I64, n: I64, less: FN(T, T) -> Bool) begin
+    let parent: I64 = root;
+    let moving: Bool = true;
+    while moving && parent * 2 + 1 < n begin
+        let child: I64 = parent * 2 + 1;
+        if child + 1 < n begin
+            if less(a[child], a[child + 1]) begin child += 1; end
+        end
+        if less(a[parent], a[child]) begin
+            swap(a[parent], a[child]);
+            parent = child;
+        end else begin
+            moving = false;
+        end
+    end
+end
+
+// Heap sort of the first `n` elements.
+public function sort<T, const N: I64>(INOUT a: [T; N], n: I64, less: FN(T, T) -> Bool) begin
+    let root: I64 = n / 2 - 1;
+    while root >= 0 begin
+        sink_down(a, root, n, less);
+        root -= 1;
+    end
+    let first: I64 = 0;
+    let last: I64 = n - 1;
+    while last > 0 begin
+        swap(a[first], a[last]);
+        sink_down(a, 0, last, less);
+        last -= 1;
+    end
+end
+
+public function position<T, const N: I64>(a: [T; N], n: I64, x: T, less: FN(T, T) -> Bool) -> Option<I64> begin
+    let low: I64 = 0;
+    let high: I64 = n;
+    while low < high begin
+        let middle: I64 = low + (high - low) / 2;
+        if less(a[middle], x) begin low = middle + 1; end else begin high = middle; end
+    end
+    if low < n begin
+        if !less(x, a[low]) begin return Some(low + 1); end
+    end
+    return None;
+end

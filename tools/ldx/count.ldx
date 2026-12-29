@@ -1,0 +1,100 @@
+// OD-LEX-BC-STAGE3-02: fixed-capacity vector and map with owned text, in order
+// of first appearance. The capacity is the length of the array given to `table`;
+// a key holds at most 64 bytes.
+
+public struct Key begin text: STR[64]; end
+public struct Table<const N: I64> begin slots: [Option<Key>; N]; counts: [I64; N]; len: I64; end
+
+public function table<const N: I64>(room: [I64; N]) -> Table<N> begin
+    let slots: [Option<Key>; N] = [None; N];
+    let counts: [I64; N] = [0; N];
+    return Table(slots, counts, 0);
+end
+
+public function size<const N: I64>(INOUT t: Table<N>) -> I64 begin return t.len; end
+
+// An owned key in a slot is read by taking it out and putting it back.
+public function copy_key<const N: I64>(INOUT t: Table<N>, i: I64, INOUT out: STR[64]) -> Bool begin
+    if i < 0 || i >= t.len begin return false; end
+    let got: Option<Key> = replace(t.slots[i], None);
+    let found: Bool = false;
+    match got begin
+        Some(k) => begin
+            text_copy(out, k.text);
+            found = true;
+            t.slots[i] = Some(k);
+        end,
+        None => begin found = false; end
+    end
+    return found;
+end
+
+public function times<const N: I64>(INOUT t: Table<N>, i: I64) -> I64 begin
+    if i < 0 || i >= t.len begin return 0; end
+    return t.counts[i];
+end
+
+function index_of<const N: I64>(INOUT t: Table<N>, INOUT wanted: STR[64]) -> I64 begin
+    let other: STR[64] = "";
+    let i: I64 = 0;
+    while i < t.len begin
+        if copy_key(t, i, other) begin
+            if text_eq(other, wanted) begin return i; end
+        end
+        i += 1;
+    end
+    return 0 - 1;
+end
+
+public function find<const N: I64>(INOUT t: Table<N>, SINK k: Key) -> Option<I64> begin
+    let wanted: STR[64] = "";
+    text_copy(wanted, k.text);
+    let i: I64 = index_of(t, wanted);
+    if i < 0 begin return None; end
+    return Some(i);
+end
+
+// Counts `k`. None: it is a new key and the table is full.
+public function insert<const N: I64>(INOUT t: Table<N>, SINK k: Key) -> Option<I64> begin
+    let wanted: STR[64] = "";
+    text_copy(wanted, k.text);
+    let i: I64 = index_of(t, wanted);
+    if i >= 0 begin
+        t.counts[i] += 1;
+        return Some(i);
+    end
+    if t.len == N begin return None; end
+    let at: I64 = t.len;
+    t.slots[at] = Some(k);
+    t.counts[at] = 1;
+    t.len += 1;
+    return Some(at);
+end
+
+public function replace_key<const N: I64>(INOUT t: Table<N>, i: I64, SINK k: Key) -> Option<Key> begin
+    if i < 0 || i >= t.len begin return None; end
+    return replace(t.slots[i], Some(k));
+end
+
+public function swap_entries<const N: I64>(INOUT t: Table<N>, i: I64, j: I64) -> Bool begin
+    if i < 0 || i >= t.len || j < 0 || j >= t.len begin return false; end
+    if i != j begin
+        swap(t.slots[i], t.slots[j]);
+        swap(t.counts[i], t.counts[j]);
+    end
+    return true;
+end
+
+// Takes entry `i` out; the later entries keep their order.
+public function remove<const N: I64>(INOUT t: Table<N>, i: I64) -> Option<Key> begin
+    if i < 0 || i >= t.len begin return None; end
+    let gone: Option<Key> = replace(t.slots[i], None);
+    let at: I64 = i;
+    while at + 1 < t.len begin
+        swap(t.slots[at], t.slots[at + 1]);
+        swap(t.counts[at], t.counts[at + 1]);
+        at += 1;
+    end
+    t.len -= 1;
+    return gone;
+end

@@ -1,0 +1,49 @@
+// OD-LEX-BC-STAGE3-02: count. Argument on stdin: file.
+// Prints `<count> <line>` for each different line, in order of first appearance.
+// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read, 6 limit.
+// One trailing CR per line and a BOM at file start are removed; spaces are kept
+// and an empty line is a key.
+import lines;
+import count;
+
+const MAX_DIFFERENT_LINES: I64 = 1000;
+const MAX_KEY_BYTES: I64 = 64;
+
+function main() -> I64 begin
+    let path: STR[4096] = "";
+    if lines.arg(path) != 1 begin return lines.fail(lines.EXIT_ARGUMENT); end
+    if !lines.no_more_args() begin return lines.fail(lines.EXIT_ARGUMENT); end
+
+    let room: [I64; MAX_DIFFERENT_LINES] = [0; MAX_DIFFERENT_LINES];
+    let seen: count.Table<MAX_DIFFERENT_LINES> = count.table(room);
+    let at: lines.Cursor = lines.cursor();
+    let chunk: STR[4096] = "";
+    let line: STR[4096] = "";
+    let step: I64 = lines.next(path, at, chunk, line);
+    while step == 1 begin
+        if text_len(line) > MAX_KEY_BYTES begin return lines.fail_at(lines.EXIT_LIMIT, at.line); end
+        let text: STR[64] = "";
+        text_copy(text, line);
+        match count.insert(seen, count.Key(text)) begin
+            Some(i) => begin end,
+            None => begin return lines.fail_at(lines.EXIT_LIMIT, at.line); end
+        end
+        step = lines.next(path, at, chunk, line);
+    end
+    if step < 0 begin return lines.stop(step, at); end
+
+    let i: I64 = 0;
+    while i < count.size(seen) begin
+        let key: STR[64] = "";
+        if count.copy_key(seen, i, key) begin
+            let out: STR[96] = "";
+            text_append_i64(out, count.times(seen, i));
+            text_push_byte(out, 32);
+            text_append(out, key);
+            text_push_byte(out, 10);
+            stdout_write(out);
+        end
+        i += 1;
+    end
+    return 0;
+end

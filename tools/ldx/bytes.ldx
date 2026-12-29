@@ -1,0 +1,40 @@
+// OD-LEX-BC-STAGE3-02: bytes, lines, sum modulo 256 and CRC-32 of a file fed
+// in parts. Every byte counts, BOM and CR included.
+
+public struct Sums begin size: I64; newlines: I64; last: I64; sum: I64; crc: U32; end
+
+public function start() -> Sums begin
+    return Sums(0, 0, 0, 0, 4294967295u32);
+end
+
+public function feed<const N: I64>(INOUT s: Sums, INOUT part: STR[N]) begin
+    let i: I64 = 0;
+    let n: I64 = text_len(part);
+    while i < n begin
+        let byte: I64 = text_byte_at(part, i);
+        if byte == 10 begin s.newlines += 1; end
+        s.last = byte;
+        s.sum = (s.sum + byte) % 256;
+        let crc: U32 = s.crc ^ (byte as U32);
+        let bit: I64 = 0;
+        while bit < 8 begin
+            crc = (crc >> 1u32) ^ (3988292384u32 & (0u32 - (crc & 1u32)));
+            bit += 1;
+        end
+        s.crc = crc;
+        i += 1;
+    end
+    s.size += n;
+end
+
+public function byte_count(s: Sums) -> I64 begin return s.size; end
+
+// An unterminated last line counts.
+public function line_count(s: Sums) -> I64 begin
+    if s.size > 0 && s.last != 10 begin return s.newlines + 1; end
+    return s.newlines;
+end
+
+public function sum_mod(s: Sums) -> I64 begin return s.sum; end
+
+public function crc32(s: Sums) -> U32 begin return s.crc ^ 4294967295u32; end
