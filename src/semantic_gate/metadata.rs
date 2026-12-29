@@ -2,6 +2,7 @@
 use super::context::SemanticContext;
 use super::io::io_intrinsic_capability;
 use super::text::text_intrinsic_spec;
+use crate::hir::exchange_callable;
 use crate::hir::{
     HirCallableKind, HirCallableSignature, HirCallableValueUse, HirItem, LoweredModule,
 };
@@ -336,6 +337,14 @@ impl SemanticContext {
                 && signature.param_modes.as_slice() == modes
         };
         use crate::ast::ParamMode;
+        if let Some((_, swap)) = exchange_callable(&signature.name) {
+            let shaped = if swap {
+                common
+            } else {
+                shape(signature.return_type, HirCallableValueUse::Value)
+            };
+            return shaped && text_intrinsic(&[]);
+        }
         match signature.name.as_str() {
             "text_len" | "array_len" => {
                 return shape(ids.i64_, HirCallableValueUse::Value) && text_intrinsic(&[])

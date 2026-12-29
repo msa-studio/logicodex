@@ -351,6 +351,84 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.emit_copy(dst, src, ty, "copy_v", func)
     }
 
+    /// Address of a `replace` / `swap` place; indexes run once and are checked.
+    fn emit_place_ptr(
+        &mut self,
+        place: &crate::hir::HirExpr,
+        ty: BasicTypeEnum<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<PointerValue<'ctx>> {
+        use crate::hir::HirExprKind;
+        // Text, structs and arrays evaluate to their address.
+        if self.text_capacity_of(place.ty.id).is_none()
+            && self.aggregate_llvm_type(place.ty)?.is_none()
+        {
+            return match &place.kind {
+                HirExprKind::Local(local) if !self.hw_decl_addrs.contains_key(&local.0) => {
+                    self.local_ptr(local.0)
+                }
+                HirExprKind::Field {
+                    base, field_index, ..
+                } => self.struct_field_ptr(base, *field_index, func),
+                HirExprKind::Index { base, index } => self.emit_hir_index_slot(base, index, func),
+                _ => Err(anyhow!("replace/swap: unsupported place")),
+            };
+        }
+        let address = self.emit_hir_expr(place, func)?;
+        Ok(self.builder.build_int_to_ptr(
+            address,
+            ty.ptr_type(AddressSpace::default()),
+            "exchange_place",
+        )?)
+    }
+
+    /// `swap` exchanges two places; `replace` stores a value and returns the
+    /// old one. Both addresses are known before any byte moves.
+    pub(super) fn emit_hir_exchange(
+        &mut self,
+        swap: bool,
+        args: &[crate::hir::HirExpr],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let [place, value] = args else {
+            return Err(anyhow!("replace/swap takes two arguments"));
+        };
+        let ty = self.aggregate_field_llvm(place.ty)?;
+        let slot = self.emit_place_ptr(place, ty, func)?;
+        let old = self.create_entry_alloca_typed(func, "exchange_old", ty);
+        if swap {
+            let other = self.emit_place_ptr(value, ty, func)?;
+            self.emit_copy(old, slot, ty, "swap_v", func)?;
+            self.emit_copy(slot, other, ty, "swap_v", func)?;
+            self.emit_copy(other, old, ty, "swap_v", func)?;
+            return Ok(self.i64_type.const_zero());
+        }
+        let in_memory = self.aggregate_llvm_type(place.ty)?.is_some();
+        if let Some(capacity) = self.text_capacity_of(place.ty.id) {
+            let new = self.new_text_storage(func, capacity, "exchange_new")?;
+            self.emit_text_into(new, capacity, value, func)?;
+            self.emit_copy(old, slot, ty, "replace_v", func)?;
+            self.emit_copy(slot, new, ty, "replace_v", func)?;
+        } else if in_memory {
+            let address = self.emit_hir_expr(value, func)?;
+            self.emit_copy(old, slot, ty, "replace_v", func)?;
+            self.emit_copy_from(slot, address, ty, func)?;
+        } else {
+            let new = self.emit_hir_expr(value, func)?;
+            let new = self.wrap_to_width(new, place.ty)?;
+            let new = self.narrow_for_storage(new, place.ty)?;
+            self.emit_copy(old, slot, ty, "replace_v", func)?;
+            self.builder.build_store(slot, new)?;
+            let loaded = self
+                .builder
+                .build_load(self.bits_storage_type(ty), old, "replaced")?;
+            return self.widen_from_storage(loaded.into_int_value(), place.ty);
+        }
+        Ok(self
+            .builder
+            .build_ptr_to_int(old, self.i64_type, "replaced_addr")?)
+    }
+
     /// OD-LEX-HF7-01 3.2: an aggregate operand that is an existing place keeps
     /// its value when a later operand of the same operation makes a call.
     pub(super) fn hold_operand(

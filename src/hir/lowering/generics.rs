@@ -315,6 +315,14 @@ impl Monomorphizer {
         ))
     }
 
+    /// `replace` / `swap` as the intrinsic: no user declaration has the name.
+    pub(in crate::hir) fn exchange_call(&self, name: &str) -> Option<bool> {
+        if self.signatures.contains_key(name) || self.structs.contains(name) {
+            return None;
+        }
+        exchange_intrinsic(name)
+    }
+
     /// The concrete instance type of a built-in generic enum.
     pub(in crate::hir) fn builtin_instance_type(
         &mut self,
@@ -992,6 +1000,7 @@ impl Monomorphizer {
                 };
                 if self.fns.contains_key(name)
                     || self.builtin_return(name).is_some()
+                    || self.exchange_call(name).is_some()
                     || self.signatures.contains_key(name)
                     || self.structs.contains(name)
                 {

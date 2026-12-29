@@ -26,6 +26,7 @@ mod model;
 mod symbols;
 mod walk;
 
+pub(crate) use builtins::exchange_callable;
 pub(crate) use builtins::IO_RESULT_INSTANCE;
 pub(crate) use builtins::MATCH_PAYLOAD_PREFIX;
 pub use context::LoweringContext;

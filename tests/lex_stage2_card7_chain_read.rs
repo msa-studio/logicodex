@@ -331,13 +331,17 @@ fn writing_through_a_call_chain_is_rejected() {
 }
 
 #[test]
-fn replace_and_swap_stay_unavailable() {
-    for (id, call) in [
-        ("replace", "replace(p.v[1], 2);"),
-        ("swap", "swap(m[1][0], m[0][0]);"),
-    ] {
-        rejected(id, DECLS, &with_setup(&format!("{call}\n")), "code: ", id);
-    }
+fn replace_and_swap_reach_element_chains() {
+    prints(
+        "replace_swap",
+        DECLS,
+        &with_setup(
+            "replace(p.v[1], 2);\nswap(m[1][0], m[0][0]);\n\
+             print p.v[0];\nprint p.v[1];\nprint p.v[2];\n\
+             print m[0][0];\nprint m[0][1];\nprint m[1][0];\nprint m[1][1];\n",
+        ),
+        "7\n2\n9\n3\n2\n1\n4\n",
+    );
 }
 
 #[test]

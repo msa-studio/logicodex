@@ -2,6 +2,7 @@
 use super::module::lower_type_ast;
 use super::statements::unlowered_form;
 use crate::ast;
+use crate::hir::builtins::exchange_intrinsic;
 use crate::hir::model::*;
 use crate::hir::{LoweringContext, SymbolId};
 use crate::span::{DiagnosticCode, Span};
@@ -316,7 +317,11 @@ impl<'a> LoweringContext<'a> {
         raw_args: Vec<ExprAst>,
         call_span: Span,
     ) -> HirExpr {
-        let callee_id = self.resolve_unqualified_callable(&name).unwrap_or_else(|| {
+        let resolved = self.resolve_unqualified_callable(&name);
+        if let (None, Some(swap)) = (resolved, exchange_intrinsic(&name)) {
+            return self.lower_exchange(name, swap, lowered_args, call_span);
+        }
+        let callee_id = resolved.unwrap_or_else(|| {
             self.push_lowering_diagnostic(
                 DiagnosticCode::UnknownFunction,
                 call_span,
@@ -342,6 +347,44 @@ impl<'a> LoweringContext<'a> {
                 .map(|id| TypeRef { id })
                 .unwrap_or_else(|| unknown_ref(self.types)),
             span: call_span,
+        }
+    }
+
+    /// One builtin per spelling and result type, defined on first use so that
+    /// no other `CallableId` moves. `semantic_gate` checks the arguments.
+    fn lower_exchange(
+        &mut self,
+        name: String,
+        swap: bool,
+        mut args: Vec<HirExpr>,
+        span: Span,
+    ) -> HirExpr {
+        if let [place, value] = args.as_mut_slice() {
+            if !swap {
+                retype_to_expected(self.types, value, place.ty.id);
+            }
+        }
+        let (return_type, value_use) = if swap {
+            let unit = self.types.primitive(PrimitiveType::Unit);
+            (unit, HirCallableValueUse::StatementOnly)
+        } else {
+            let place = args.first().map(|a| a.ty.id);
+            let ty = place.unwrap_or_else(|| self.types.primitive(PrimitiveType::I64));
+            (ty, HirCallableValueUse::Value)
+        };
+        let callee = self
+            .symbols
+            .define_callable(format!("{name}#{}", return_type.0));
+        self.symbols.set_callable_params(callee, Vec::new());
+        self.symbols.set_callable_param_enums(callee, Vec::new());
+        self.symbols.set_callable_return(callee, return_type);
+        self.symbols.set_callable_return_enum(callee, None);
+        self.symbols
+            .set_callable_policy(callee, HirCallableKind::Builtin, true, value_use);
+        HirExpr {
+            kind: HirExprKind::Call { callee, args },
+            ty: TypeRef { id: return_type },
+            span,
         }
     }
 

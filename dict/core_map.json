@@ -873,6 +873,18 @@
       "aliases": [],
       "description": "Current byte length of an owned bounded text value."
     },
+    "replace": {
+      "canonical": "replace",
+      "primary_ms": "ganti",
+      "aliases": [],
+      "description": "Store a value in a place and return the old value."
+    },
+    "swap": {
+      "canonical": "swap",
+      "primary_ms": "tukar",
+      "aliases": [],
+      "description": "Exchange the values of two places."
+    },
     "text_append": {
       "canonical": "text_append",
       "primary_ms": "teks_tambah",

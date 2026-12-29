@@ -1,5 +1,6 @@
 //! Ownership checks: affine state, moves, borrowed params and call pass modes. Sealed child of semantic_gate. Add ownership rules here.
 use super::context::SemanticContext;
+use super::metadata::CallableSignatures;
 #[cfg(test)]
 use super::test_affine_override;
 use crate::hir::{HirExpr, HirExprKind};
@@ -37,6 +38,17 @@ pub(super) type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
 enum OwnershipClass {
     Copy,
     Affine,
+}
+
+/// The expression that a chain of fields and indexes starts from.
+fn place_base(place: &HirExpr) -> &HirExpr {
+    let mut base = place;
+    while let HirExprKind::Field { base: next, .. } | HirExprKind::Index { base: next, .. } =
+        &base.kind
+    {
+        base = next;
+    }
+    base
 }
 
 impl SemanticContext {
@@ -224,6 +236,10 @@ impl SemanticContext {
         if matches!(place.kind, HirExprKind::Local(_)) && self.is_affine_type(place.ty.id) {
             return;
         }
+        self.report_readonly_param(place, span);
+    }
+
+    fn report_readonly_param(&mut self, place: &HirExpr, span: Span) {
         let Some(root) = self.place_root(place) else {
             return;
         };
@@ -241,6 +257,84 @@ impl SemanticContext {
         // Every instance of a generic function repeats the same write.
         if self.diagnostics[..reported].contains(&self.diagnostics[reported]) {
             self.diagnostics.pop();
+        }
+    }
+
+    /// A write to a part of a value needs the value: the assigned expression
+    /// or an index may not move the root. A whole local is initialized again.
+    pub(super) fn check_place_root_moved(&mut self, place: &HirExpr, before: &AffineStates) {
+        if !matches!(place.kind, HirExprKind::Local(_)) {
+            self.check_root_moved(place, before);
+        }
+    }
+
+    fn check_root_moved(&mut self, place: &HirExpr, before: &AffineStates) {
+        if let HirExprKind::Local(local) = place_base(place).kind {
+            if before.get(&local) != self.affine_states.get(&local) {
+                self.check_affine_read(local, place.span);
+            }
+        }
+    }
+
+    /// `replace(place, value)` and `swap(a, b)`: every slot holds one valid
+    /// value before and after, so only the value of `replace` moves.
+    pub(super) fn check_exchange(
+        &mut self,
+        name: &str,
+        swap: bool,
+        args: &[HirExpr],
+        span: Span,
+        signatures: &CallableSignatures,
+    ) {
+        let [place, value] = args else {
+            for arg in args {
+                self.check_expression(arg, signatures);
+            }
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.function_argument_count_mismatch",
+                &[
+                    ("name", name.to_string()),
+                    ("expected", "2".to_string()),
+                    ("got", args.len().to_string()),
+                ],
+            );
+            return;
+        };
+        let before = self.affine_states.clone();
+        self.check_expression(place, signatures);
+        self.check_expression(value, signatures);
+        if !swap {
+            self.check_call_result_used_as_value(value, value.span, "argument", signatures);
+            if self.is_affine_type(value.ty.id) {
+                self.consume_local_source(value, None);
+            }
+        }
+        let places = if swap { args } else { &args[..1] };
+        for place in places {
+            let root = place_base(place);
+            if !matches!(root.kind, HirExprKind::Local(_)) {
+                self.check_assignment_target(root, root.span);
+                continue;
+            }
+            self.check_assignment_target(place, place.span);
+            self.report_readonly_param(place, place.span);
+            self.check_root_moved(place, &before);
+        }
+        let value_ty = self.value_type_against(place.ty.id, value);
+        if !self.types_compatible(place.ty.id, value_ty)
+            && !self.report_function_ref_mismatch(value.span, place.ty.id, value_ty)
+        {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                span,
+                "semantic_gate.assignment_type_mismatch",
+                &[
+                    ("expected", self.type_label(place.ty.id)),
+                    ("actual", self.type_label(value_ty)),
+                ],
+            );
         }
     }
 
