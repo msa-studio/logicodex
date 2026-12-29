@@ -699,11 +699,28 @@ impl Monomorphizer {
         )
     }
 
+    /// Whether `name` is a declared constant or type.
+    fn declares(&self, name: &str) -> bool {
+        self.consts.contains_key(name)
+            || self.structs.contains(name)
+            || self.plain_enums.contains_key(name)
+            || self.enums.contains_key(name)
+            || self.generic_structs.contains_key(name)
+    }
+
     fn integer_argument(&mut self, arg: &ast::Type) -> Option<ast::Type> {
         let found = match arg {
             ast::Type::ConstArg { value } => u32::try_from(*value)
                 .map(|_| *value)
                 .map_err(|_| value.to_string()),
+            ast::Type::Named(name) if !self.declares(name) => {
+                self.error(
+                    DiagnosticCode::UnknownName,
+                    "hir.name_not_found",
+                    &[("name", name.clone())],
+                );
+                return None;
+            }
             ast::Type::Named(name) => self
                 .const_length(name)
                 .unwrap_or_else(|| Err(arg.to_string())),

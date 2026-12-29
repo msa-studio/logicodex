@@ -625,3 +625,76 @@ fn a_failing_constant_as_an_argument_reports_its_own_cause() {
         &["Division by zero"],
     );
 }
+
+// ---- Row: `N` is a value, not a type ----
+
+#[test]
+fn an_integer_parameter_in_a_type_position_is_rejected() {
+    // A later `<N>` is an ordinary type parameter again.
+    let decls = |body: &str| format!("{body}\nfunction id<N>(x: N) -> N begin return x; end\n");
+    let cases = [
+        (
+            "type_position_parameter",
+            "function f<const N: I64>(x: I64) -> I64 begin return x; end",
+            "function f<const N: I64>(x: N) -> I64 begin return 1; end",
+        ),
+        (
+            "type_position_result",
+            "function f<const N: I64>(x: I64) -> I64 begin return x; end",
+            "function f<const N: I64>(x: I64) -> N begin return x; end",
+        ),
+        (
+            "type_position_field",
+            "struct B<const N: I64> begin x: I64; end",
+            "struct B<const N: I64> begin x: N; end",
+        ),
+        (
+            "type_position_local",
+            "function f<const N: I64>() -> I64 begin let y: I64 = 1; return y; end",
+            "function f<const N: I64>() -> I64 begin let y: N = 1; return 1; end",
+        ),
+        (
+            "type_position_element",
+            "struct B<const N: I64> begin x: [I64; N]; end",
+            "struct B<const N: I64> begin x: [N; 2]; end",
+        ),
+        (
+            "type_position_option",
+            "struct B<const N: I64> begin x: Option<I64>; end",
+            "struct B<const N: I64> begin x: Option<N>; end",
+        ),
+    ];
+    for (name, good, bad) in cases {
+        reject(
+            name,
+            (&decls(good), "print id(1);\n"),
+            (&decls(bad), "print id(1);\n"),
+            &["LDX-0156", "found `N`"],
+        );
+    }
+}
+
+#[test]
+fn an_integer_parameter_declaration_keeps_a_constants_diagnostic() {
+    // An array constant is never valid, so the twin binds the array instead.
+    let decls = |z: &str, array: &str| {
+        format!("const Z: I64 = {z};\n{array}struct B<const N: I64> begin items: [I64; N]; end\n")
+    };
+    reject(
+        "invalid_constant_beside_integer_parameter",
+        (&decls("1", ""), "let a: [I64; Z] = [1];\nprint a[0];\n"),
+        (&decls("-1", "const A: [I64; Z] = [1];\n"), "print 1;\n"),
+        &["LDX-0129", "Array length `", "Z = -1` must be"],
+    );
+}
+
+#[test]
+fn an_unknown_name_as_an_argument_is_rejected() {
+    let decls = "const GOOD: I64 = 4;\n";
+    reject(
+        "unknown_argument",
+        (&buf_of(decls, "GOOD"), "print 1;\n"),
+        (&buf_of(decls, "MXA"), "print 1;\n"),
+        &["LDX-0122", "'MXA'"],
+    );
+}

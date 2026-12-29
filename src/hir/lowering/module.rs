@@ -1338,6 +1338,9 @@ impl<'a> LoweringContext<'a> {
             )),
             _ => None,
         });
+        // The ordinary pre-pass must find no trace of this one, or it would
+        // treat its diagnostics as already reported.
+        let saved = crate::hir::SymbolTable::clone(self.symbols);
         self.prepare_constants(&ModuleAst {
             items: items.collect(),
         });
@@ -1346,6 +1349,10 @@ impl<'a> LoweringContext<'a> {
                 mono.const_values.insert(name.clone(), literal.clone());
             }
         }
+        let failures = std::mem::take(&mut self.symbols.constant_failures);
+        *self.symbols = saved;
+        // Kept for `constant_cause`; the ordinary pre-pass replaces them.
+        self.symbols.constant_failures = failures;
     }
 
     /// A constant that failed to fold is why an integer argument was rejected,

@@ -79,6 +79,10 @@ impl Parser {
 
     fn type_argument(&mut self) -> Result<Type, ParseError> {
         if !self.check(TokenKind::Integer) {
+            // An integer parameter is a value here, not a type.
+            if self.at_const_param() {
+                return Ok(Type::Named(self.advance().lexeme.clone()));
+            }
             return self.parse_type();
         }
         let value = self.advance().integer_value();
@@ -326,7 +330,7 @@ impl Parser {
             });
         }
         // User-defined named type (struct/enum) — any bare identifier.
-        if self.check(TokenKind::Identifier) {
+        if self.check(TokenKind::Identifier) && !self.at_const_param() {
             let name = self.advance().lexeme.clone();
             if self.check(TokenKind::Dot) {
                 let mut segments = vec![name];
