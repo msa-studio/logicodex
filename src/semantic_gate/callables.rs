@@ -200,6 +200,42 @@ impl SemanticContext {
             && !signature.is_variadic
             && signature.value_use == HirCallableValueUse::StatementOnly;
         if !shape_matches {
+            // A wrong argument is the program's error: show the source types.
+            if signature.kind == HirCallableKind::Function && signature.name == actor_symbol {
+                if signature.params.len() != args.len() {
+                    self.push_error(
+                        DiagnosticCode::TypeMismatch,
+                        span,
+                        "semantic_gate.function_argument_count_mismatch",
+                        &[
+                            ("name", actor_name.to_string()),
+                            ("expected", signature.params.len().to_string()),
+                            ("got", args.len().to_string()),
+                        ],
+                    );
+                    return;
+                }
+                let mut wrong = false;
+                for (index, (expected, actual)) in signature.params.iter().zip(args).enumerate() {
+                    if *expected != actual.ty.id {
+                        wrong = true;
+                        self.push_error(
+                            DiagnosticCode::TypeMismatch,
+                            actual.span,
+                            "semantic_gate.function_argument_type_mismatch",
+                            &[
+                                ("name", actor_name.to_string()),
+                                ("position", (index + 1).to_string()),
+                                ("expected", self.type_label(*expected)),
+                                ("actual", self.type_label(actual.ty.id)),
+                            ],
+                        );
+                    }
+                }
+                if wrong {
+                    return;
+                }
+            }
             self.push_callable_metadata_error(
                 span,
                 "semantic_gate.actor_callable_shape_mismatch",

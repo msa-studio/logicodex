@@ -36,7 +36,7 @@ impl Parser {
         self
     }
 
-    pub(crate) fn take_part_spans(&mut self) -> std::collections::HashMap<Span, Vec<Span>> {
+    pub(crate) fn take_part_spans(&mut self) -> PartSpans {
         std::mem::take(&mut self.part_spans)
     }
 

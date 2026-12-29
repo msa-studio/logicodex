@@ -11,7 +11,7 @@ use crate::ast::{
     ParamMode, Program, Stmt, Type,
 };
 use crate::lexer::{LexError, Token, TokenKind};
-use crate::span::{Diagnostic, DiagnosticCode, FileId, Severity, Span};
+use crate::span::{Diagnostic, DiagnosticCode, FileId, PartSpans, Severity, Span};
 use thiserror::Error;
 
 mod cursor;
@@ -172,7 +172,7 @@ pub struct Parser {
     file: FileId,
     /// Statement span to the spans the AST does not carry: a `while`
     /// condition, or the two bounds of a `for`.
-    part_spans: std::collections::HashMap<Span, Vec<Span>>,
+    part_spans: PartSpans,
 }
 
 #[cfg(test)]

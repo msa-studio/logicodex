@@ -55,7 +55,7 @@
     },
     "hir.generic_not_generic": {
       "id": "LDX-0007",
-      "en": "Error: `{name}` is not a generic enum",
+      "en": "Error: `{name}` is not a generic type",
       "params": [
         "name"
       ],
@@ -251,6 +251,15 @@
       "id": "LDX-0214",
       "en": "Error: `?` cannot be used at the top level; use it in a function that returns `Result` or `Option`",
       "params": [],
+      "class": "U"
+    },
+    "semantic_gate.field_not_function": {
+      "id": "LDX-0215",
+      "en": "Error: Field `{field}` of type {type} is not a function",
+      "params": [
+        "field",
+        "type"
+      ],
       "class": "U"
     },
     "hir.builtin_redeclared": {

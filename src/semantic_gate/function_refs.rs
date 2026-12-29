@@ -1,7 +1,7 @@
 //! Function-reference checks (P0-6): a function used as a value, a call through one, and signature mismatches. Sealed child of semantic_gate. Add function-value rules here.
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
-use crate::hir::{BinaryOpAst, HirCallableKind, HirExpr};
+use crate::hir::{BinaryOpAst, HirCallableKind, HirExpr, HirExprKind};
 use crate::span::{DiagnosticCode, Span};
 use crate::types::{CallableId, TypeId, TypeKind};
 
@@ -98,6 +98,19 @@ impl SemanticContext {
         span: Span,
     ) {
         let TypeKind::FunctionRef { params, .. } = self.types.resolve(callee.ty.id).clone() else {
+            if let HirExprKind::Field { field_name, .. } = &callee.kind {
+                if !self.is_unknown_type(callee.ty.id) {
+                    self.push_error(
+                        DiagnosticCode::TypeMismatch,
+                        span,
+                        "semantic_gate.field_not_function",
+                        &[
+                            ("field", field_name.to_string()),
+                            ("type", self.type_label(callee.ty.id)),
+                        ],
+                    );
+                }
+            }
             return;
         };
         let name = name.map_or_else(|| self.type_label(callee.ty.id), str::to_string);

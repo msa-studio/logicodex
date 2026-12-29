@@ -701,6 +701,16 @@ impl Monomorphizer {
                 function,
                 args,
             } => {
+                if let Some(callee) = self.field_callee(module, function) {
+                    let args = std::mem::take(args);
+                    *expr = Expr::Call {
+                        callee: Box::new(callee),
+                        arg_spans: vec![self.span; args.len()],
+                        args,
+                        span: self.span,
+                    };
+                    return self.walk_expr(expr, expected);
+                }
                 // Exported types are already resolved: never resolve them again.
                 let signature = self.signatures.get(&format!("{module}.{function}"));
                 let (params, ret) = signature.cloned().unzip();
@@ -774,6 +784,26 @@ impl Monomorphizer {
             Expr::Recv { .. } => Some(Type::I64),
             Expr::Join { .. } => Some(unit_type()),
         }
+    }
+
+    /// `s.f(..)` parses like a module call. It calls through a field when no
+    /// module function has that name, `s` is a local and `f` is its field.
+    fn field_callee(&mut self, path: &str, field: &str) -> Option<ast::Expr> {
+        use ast::Expr;
+        if self.signatures.contains_key(&format!("{path}.{field}")) {
+            return None;
+        }
+        let mut parts = path.split('.').chain([field]);
+        let root = parts.next()?;
+        self.lookup(root)?;
+        let callee = parts.fold(Expr::Variable(root.to_string()), |base, field| {
+            Expr::FieldAccess {
+                base: Box::new(base),
+                field: field.to_string(),
+            }
+        });
+        // Any existing field: `semantic_gate` judges whether it holds a function.
+        self.walk_expr(&mut callee.clone(), None).map(|_| callee)
     }
 
     /// `value?`: walks the operand, then, when it is an instance of `Option` or

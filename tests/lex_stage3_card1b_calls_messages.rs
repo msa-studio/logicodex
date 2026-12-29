@@ -359,7 +359,43 @@ fn a_struct_that_contains_itself_by_value_is_still_rejected() {
     }
 }
 
+#[test]
+fn a_function_of_its_own_struct_can_recurse() {
+    execute(
+        "struct S begin f: FN(S, I64) -> I64; end\n\
+function sum(s: S, n: I64) -> I64 begin\n if n == 0 begin return 0; end\n return n + s.f(s, n - 1);\nend",
+        "let s: S = S(sum);\nprint s.f(s, 4);\n",
+        "10\n",
+    );
+}
+
 // ---- messages ---------------------------------------------------------------
+
+#[test]
+fn a_call_through_a_field_that_holds_no_function_names_the_field() {
+    for (decls, body) in [
+        (
+            "struct S begin count: I64; end",
+            "let s: S = S(1);\nprint s.count(8);\n",
+        ),
+        (
+            "struct S begin count: I64; end\nstruct T begin s: S; end",
+            "let t: T = T(S(1));\nlet n: I64 = t.s.count(8);\n",
+        ),
+        (
+            "struct B<T> begin count: T; end",
+            "let b: B<I64> = B(1);\nb.count();\n",
+        ),
+    ] {
+        one_error(decls, body, &[], "LDX-0215", |variant, _, message| {
+            message
+                == match variant.lang {
+                    "en" => "Error: Field `count` of type I64 is not a function",
+                    _ => "Ralat: Medan `count` berjenis I64 bukan fungsi",
+                }
+        });
+    }
+}
 
 #[test]
 fn sleep_with_a_wrong_argument_has_a_position() {
@@ -407,11 +443,16 @@ fn type_arguments_on_a_plain_struct_say_it_is_not_a_generic_type() {
         &[],
         "LDX-0007",
         |variant, _, message| {
-            // The module variant names the struct by its own name too.
+            // An imported module's types are shown with the module name.
+            let name = if variant.file == "ops.ldx" {
+                "ops.S"
+            } else {
+                "S"
+            };
             message
                 == match variant.lang {
-                    "en" => "Error: `S` is not a generic type",
-                    _ => "Ralat: `S` bukan jenis generik",
+                    "en" => format!("Error: `{name}` is not a generic type"),
+                    _ => format!("Ralat: `{name}` bukan jenis generik"),
                 }
         },
     );

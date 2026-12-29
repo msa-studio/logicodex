@@ -38,7 +38,7 @@ impl<'a> LoweringContext<'a> {
         selection: TestSelection,
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         let mut mono = Monomorphizer::new();
-        mono.part_spans = self.symbols.part_spans.clone();
+        mono.part_spans = self.symbols.part_spans.parts.clone();
         self.lower_root(program, selection, &mut mono)
     }
 
@@ -355,7 +355,7 @@ impl<'a> LoweringContext<'a> {
     ) -> Result<LoweredModule, Vec<Diagnostic>> {
         // A lone module has no graph, so no other file's enum names are known.
         let mut mono = Monomorphizer::new();
-        mono.part_spans = self.symbols.part_spans.clone();
+        mono.part_spans = self.symbols.part_spans.parts.clone();
         self.lower_imported(module_name, program, Default::default(), &mut mono)
     }
 
@@ -544,6 +544,16 @@ impl<'a> LoweringContext<'a> {
                     self.symbols.define_callable(decl.name.clone());
                     // Intern a struct layout so the name resolves as a type and
                     // find_struct_by_name works for construction + field access.
+                    // The empty one comes first: a field `FN(S)` names its owner.
+                    if self.types.find_struct_by_name(&decl.name).is_none() {
+                        self.types.intern_struct(crate::types::StructLayout {
+                            name: decl.name.clone(),
+                            fields: Vec::new(),
+                            total_size_bytes: 0,
+                            alignment_bytes: 8,
+                            is_packed: false,
+                        });
+                    }
                     let mut field_layouts = Vec::new();
                     for f in &decl.fields {
                         let ty = self.lower_type(f.ty.clone()).id;
@@ -563,15 +573,11 @@ impl<'a> LoweringContext<'a> {
                         alignment_bytes: 8,
                         is_packed: false,
                     };
-                    match self.types.find_struct_by_name(&decl.name) {
-                        None => {
-                            self.types.intern_struct(layout);
-                        }
-                        // A predeclared instance has no fields yet.
-                        Some((id, found)) if found.fields.is_empty() => {
+                    // A placeholder or predeclared instance has no fields yet.
+                    if let Some((id, found)) = self.types.find_struct_by_name(&decl.name) {
+                        if found.fields.is_empty() {
                             self.types.set_struct_layout(id, layout);
                         }
-                        Some(_) => {}
                     }
                 }
                 ItemAst::Enum(decl) => {

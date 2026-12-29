@@ -538,7 +538,7 @@ impl SemanticContext {
 
                             if !unit_return_value
                                 && !self.types_compatible(expected, actual)
-                                && !self.report_function_ref_mismatch(stmt.span, expected, actual)
+                                && !self.report_function_ref_mismatch(expr.span, expected, actual)
                             {
                                 self.push_error(
                                     DiagnosticCode::TypeMismatch,

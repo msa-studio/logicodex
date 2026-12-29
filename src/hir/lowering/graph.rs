@@ -45,7 +45,7 @@ impl<'a> LoweringContext<'a> {
             .map(|m| (m.name.clone(), names::declared_types(&m.program)))
             .collect();
         let mut mono = Monomorphizer::new();
-        mono.part_spans = self.symbols.part_spans.clone();
+        mono.part_spans = self.symbols.part_spans.parts.clone();
         for mut module in graph.modules {
             // A module may name another module only if it imports it itself.
             let imports: std::collections::HashSet<String> =

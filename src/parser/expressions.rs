@@ -267,8 +267,13 @@ impl Parser {
             }
             // A call through a value (P0-6): `f(x)(y)`, `table[i](y)`. The `(`
             // must follow on the same line, so a line break still ends the statement.
-            if matches!(expr, Expr::Call { .. } | Expr::Index { .. })
-                && self.check(TokenKind::LeftParen)
+            if matches!(
+                expr,
+                Expr::Call { .. }
+                    | Expr::Index { .. }
+                    | Expr::QualifiedCall { .. }
+                    | Expr::Try { .. }
+            ) && self.check(TokenKind::LeftParen)
                 && self.peek().line == self.previous().line
             {
                 let call_start = self.previous().clone();
@@ -650,7 +655,8 @@ impl Parser {
 
     /// Identifier-led expressions; the caller consumed the identifier.
     fn identifier_expr(&mut self) -> Result<Expr, ParseError> {
-        let name = self.previous().lexeme.clone();
+        let start = self.previous().clone();
+        let name = start.lexeme.clone();
         // Enum variant path: `Enum::Variant` (two `:` tokens; no `::` token).
         if self.check(TokenKind::Colon)
             && self
@@ -692,6 +698,7 @@ impl Parser {
             self.advance(); // consume '['
             let index = self.expression()?;
             self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
+            self.note_value(format!("{name}[]"), &start);
             return Ok(Expr::Index {
                 base: Box::new(Expr::Variable(name)),
                 index: Box::new(index),
@@ -700,7 +707,18 @@ impl Parser {
         if self.check(TokenKind::Dot) && !self.at_range() {
             return self.dotted_expr(name);
         }
+        self.note_value(name.clone(), &start);
         Ok(Expr::Variable(name))
+    }
+
+    /// Records that `written` stands from `start` to the last token read.
+    fn note_value(&mut self, written: String, start: &Token) {
+        let span = self.span_between(start, self.previous());
+        self.part_spans
+            .values
+            .entry(written)
+            .or_default()
+            .push(span);
     }
 
     /// `Enum::Variant` or `Enum::Variant(args)`; the caller saw the two `:`.
@@ -733,7 +751,7 @@ impl Parser {
             )?;
             let end = self.previous().clone();
             let span = self.span_between(&start, &end);
-            self.part_spans.insert(span, arg_spans);
+            self.part_spans.parts.insert(span, arg_spans);
             return Ok(Expr::EnumConstruct {
                 enum_name: name,
                 variant,
@@ -782,8 +800,9 @@ impl Parser {
                 other => return Ok(other),
             };
             let span = self.span_between(&start, self.previous());
-            if let Some(values) = inner.and_then(|inner| self.part_spans.get(&inner).cloned()) {
-                self.part_spans.insert(span, values);
+            if let Some(values) = inner.and_then(|inner| self.part_spans.parts.get(&inner).cloned())
+            {
+                self.part_spans.parts.insert(span, values);
             }
             return Ok(Expr::QualifiedEnumConstruct {
                 module: segments.join("."),
@@ -802,6 +821,7 @@ impl Parser {
                     field: field.clone(),
                 };
             }
+            self.note_value(segments.join("."), &start);
             return Ok(expr);
         }
         // A call follows: last segment is the function name; any
@@ -809,7 +829,11 @@ impl Parser {
         let function = segments.last().unwrap().clone();
         if segments.len() == 2 {
             // Single-segment base: unchanged channel-method / qualified-call.
-            return self.single_segment_method_call(name, function);
+            let call = self.single_segment_method_call(name, function)?;
+            if matches!(call, Expr::QualifiedCall { .. }) {
+                self.note_value(format!("{}()", segments.join(".")), &start);
+            }
+            return Ok(call);
         }
         // Multi-segment dotted module path, e.g. `core.math.abs_i64(...)`.
         self.consume(TokenKind::LeftParen, "expected_lparen_after_qualified_call")?;
@@ -826,6 +850,7 @@ impl Parser {
             TokenKind::RightParen,
             "expected_rparen_after_qualified_call",
         )?;
+        self.note_value(format!("{}()", segments.join(".")), &start);
         let module = segments[..segments.len() - 1].join(".");
         Ok(Expr::QualifiedCall {
             module,
