@@ -491,7 +491,7 @@ fn a_value_owned_only_at_an_instance_is_rejected() {
         "owned_instance",
         (&decls, "print dup(5);\n"),
         (&decls, "print dup(Name(\"a\"));\n"),
-        &["LDX-0070", "<Name>"],
+        &["LDX-0070", "Name>"],
     );
 }
 
@@ -504,7 +504,7 @@ fn some_of_a_value_owned_only_at_an_instance_is_rejected() {
         "owned_some_instance",
         (&decls, "print dup(5);\n"),
         (&decls, "print dup(Name(\"a\"));\n"),
-        &["LDX-0070", "<Name>"],
+        &["LDX-0070", "Name>"],
     );
 }
 

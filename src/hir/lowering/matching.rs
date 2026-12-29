@@ -88,7 +88,10 @@ pub(in crate::hir) fn lower_match(value: ast::Expr, arms: Vec<ast::MatchArm>) ->
         value_ast = split_place(value_ast, &mut holds);
     } else {
         let root = root_of(&mut value_ast);
-        if matches!(root, ExprAst::ArrayLiteral { .. }) {
+        if matches!(
+            root,
+            ExprAst::ArrayLiteral { .. } | ExprAst::ArrayFill { .. }
+        ) {
             let literal = std::mem::replace(root, ExprAst::Literal(LiteralAst::Unit));
             *root = bind("value", literal, &mut holds);
         }

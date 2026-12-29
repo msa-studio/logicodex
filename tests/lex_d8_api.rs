@@ -382,6 +382,11 @@ fn frozen_variants_still_exist() {
     assert_eq!(stmts.len(), 27);
 
     let exprs = [
+        Expr::ArrayFill {
+            value: e(),
+            length: e(),
+            value_span: span,
+        },
         Expr::Integer(0),
         Expr::TypedInteger {
             value: 0,
@@ -485,7 +490,7 @@ fn frozen_variants_still_exist() {
             span,
         },
     ];
-    assert_eq!(exprs.len(), 35);
+    assert_eq!(exprs.len(), 36);
 
     use BinaryOp::*;
     let ops = [
@@ -625,6 +630,7 @@ fn frozen_variants_still_exist() {
                 "Binary",
                 "Index",
                 "ArrayLiteral",
+                "ArrayFill",
                 "Ok",
                 "Err",
                 "Some",
@@ -765,6 +771,7 @@ fn frozen_variants_still_exist() {
                 "Field",
                 "Index",
                 "ArrayLiteral",
+                "ArrayFill",
                 "EnumVariant",
                 "ResultOk",
                 "ResultErr",

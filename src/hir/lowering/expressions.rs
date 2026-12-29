@@ -3,6 +3,7 @@ use super::module::lower_type_ast;
 use super::statements::unlowered_form;
 use crate::ast;
 use crate::hir::builtins::exchange_intrinsic;
+use crate::hir::const_eval::ConstErrorKind;
 use crate::hir::model::*;
 use crate::hir::{LoweringContext, SymbolId};
 use crate::span::{DiagnosticCode, Span};
@@ -92,6 +93,11 @@ impl<'a> LoweringContext<'a> {
                 elements,
                 element_spans,
             } => self.lower_array_literal_expr(elements, element_spans, span),
+            ExprAst::ArrayFill {
+                value,
+                length,
+                value_span,
+            } => self.lower_array_fill_expr(*value, value_span, *length, span),
             ExprAst::EnumVariant { enum_name, variant } => {
                 self.lower_enum_variant_expr(enum_name, variant, span)
             }
@@ -601,6 +607,76 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
+    fn lower_array_fill_expr(
+        &mut self,
+        value: ExprAst,
+        value_span: Span,
+        length: ExprAst,
+        span: Span,
+    ) -> HirExpr {
+        let value = self.lower_expr(value, value_span);
+        let len = self.fill_length(length, span);
+        let array_id = self.types.intern(TypeKind::Array {
+            element: value.ty.id,
+            len,
+        });
+        HirExpr {
+            kind: HirExprKind::ArrayFill {
+                value: Box::new(value),
+            },
+            ty: TypeRef { id: array_id },
+            span,
+        }
+    }
+
+    /// The `N` of `[v; N]`: a constant integer expression. 0 after an error.
+    fn fill_length(&mut self, length: ExprAst, span: Span) -> usize {
+        let shown = match &length {
+            ExprAst::Variable(name) => name.clone(),
+            _ => "...".to_string(),
+        };
+        let reported = self.diagnostics.len();
+        let value = self.lower_expr(length, span);
+        if self.diagnostics.len() > reported {
+            return 0;
+        }
+        let constant = HirConst {
+            symbol: SymbolId(u32::MAX),
+            name: String::new(),
+            ty: value.ty,
+            value,
+            is_public: false,
+        };
+        let (literals, errors) = crate::hir::const_eval::evaluate_constants(
+            self.types,
+            &[(&constant, span)],
+            &self.symbols.constant_literals,
+        );
+        let (code, shown) = match literals.get(&constant.symbol) {
+            Some(literal) if errors.is_empty() => {
+                match crate::hir::const_eval::array_length(literal) {
+                    Ok(len) => return len,
+                    Err(ConstErrorKind::ArrayLengthOutOfRange { value }) => {
+                        (DiagnosticCode::LiteralOutOfRange, value.to_string())
+                    }
+                    Err(_) => (DiagnosticCode::TypeMismatch, shown),
+                }
+            }
+            _ => (DiagnosticCode::TypeMismatch, shown),
+        };
+        // A constant that failed to fold is the cause, and has its own diagnostic.
+        self.report_constant_failures();
+        if self.diagnostics.len() == reported {
+            self.push_lowering_diagnostic(
+                code,
+                span,
+                "hir.array_length_invalid",
+                &[("length", shown)],
+            );
+        }
+        0
+    }
+
     fn lower_enum_variant_expr(
         &mut self,
         enum_name: String,
@@ -926,6 +1002,14 @@ pub(in crate::hir) fn retype_to_expected(
                 expr.ty = TypeRef { id: expected };
             }
         }
+        (HirExprKind::ArrayFill { value }, TypeKind::Array { element, len }) if matches!(registry.resolve(expr.ty.id), TypeKind::Array { len: found, .. } if found == len) =>
+        {
+            let element = *element;
+            retype_to_expected(registry, value, element);
+            if value.ty.id == element {
+                expr.ty = TypeRef { id: expected };
+            }
+        }
         _ => {}
     }
 }
@@ -1048,6 +1132,15 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
         } => ExprAst::ArrayLiteral {
             elements: elements.into_iter().map(lower_expr_ast).collect(),
             element_spans,
+        },
+        ast::Expr::ArrayFill {
+            value,
+            length,
+            value_span,
+        } => ExprAst::ArrayFill {
+            value: Box::new(lower_expr_ast(*value)),
+            length: Box::new(lower_expr_ast(*length)),
+            value_span,
         },
         ast::Expr::Grouped(inner) => lower_expr_ast(*inner),
         ast::Expr::Try { value, span } => ExprAst::Try {

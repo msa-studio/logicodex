@@ -632,6 +632,18 @@ impl Parser {
                 elements.push(self.expression()?);
                 let element_end = self.previous().clone();
                 element_spans.push(self.span_between(&element_start, &element_end));
+                if elements.len() == 1 && self.matches(TokenKind::Semicolon) {
+                    let length = self.expression()?;
+                    self.consume(
+                        TokenKind::RightBracket,
+                        "expected_rbracket_after_array_literal",
+                    )?;
+                    return Ok(Expr::ArrayFill {
+                        value: Box::new(elements.remove(0)),
+                        length: Box::new(length),
+                        value_span: element_spans[0],
+                    });
+                }
                 if !self.matches(TokenKind::Comma) {
                     break;
                 }

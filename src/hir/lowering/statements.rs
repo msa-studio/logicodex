@@ -1052,6 +1052,10 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
             check_expr(left, enums, span, out);
             check_expr(right, enums, span, out);
         }
+        Expr::ArrayFill { value, length, .. } => {
+            check_expr(value, enums, span, out);
+            check_expr(length, enums, span, out);
+        }
         Expr::Index { base, index } => {
             check_expr(base, enums, span, out);
             check_expr(index, enums, span, out);

@@ -2272,7 +2272,7 @@
     "function": "emit_hir_expr",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "HirExprKind::ArrayLiteral { .. } => Err("
+    "text_anchor": "HirExprKind::ArrayLiteral { .. } | HirEx"
    },
    "text": "array literal outside a typed local initializer reached LLVM lowering; the semantic gate rejects it",
    "class": "I",

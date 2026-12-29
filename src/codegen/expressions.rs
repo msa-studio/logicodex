@@ -60,7 +60,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 timeout_ms,
             } => self.emit_hir_channel_timeout_recv(channel_name, timeout_ms, func),
             HirExprKind::Index { base, index } => self.emit_hir_index_load(base, index, func),
-            HirExprKind::ArrayLiteral { .. } => Err(anyhow!(
+            HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. } => Err(anyhow!(
                 "array literal outside a typed local initializer reached LLVM lowering; the semantic gate rejects it"
             )),
         }

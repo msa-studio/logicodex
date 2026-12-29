@@ -756,7 +756,8 @@ impl Monomorphizer {
                     _ => None,
                 };
                 for element in elements.iter_mut() {
-                    let ty = self.walk_expr(element, element_type.as_ref());
+                    let own = self.annotated_element(element, expected);
+                    let ty = self.walk_expr(element, element_type.as_ref().or(own.as_ref()));
                     if is_untyped_literal(element) {
                         literal = literal.or(ty);
                     } else {
@@ -767,6 +768,34 @@ impl Monomorphizer {
                     element: Box::new(ty),
                     len: elements.len(),
                 })
+            }
+            Expr::ArrayFill { value, length, .. } => {
+                let element_type = match expected {
+                    Some(Type::Array { element, .. } | Type::ArrayNamed { element, .. })
+                        if matches!(&**element, Type::FunctionRef { .. })
+                            || matches!(&**element, Type::Named(name)
+                                if self.struct_instances.contains_key(name)) =>
+                    {
+                        Some((**element).clone())
+                    }
+                    _ => self.annotated_element(value, expected),
+                };
+                let ty = self.walk_expr(value, element_type.as_ref());
+                self.walk_expr(length, None);
+                let element = Box::new(ty?);
+                let len = match &**length {
+                    Expr::Integer(len) => usize::try_from(*len).ok(),
+                    Expr::TypedInteger { value, .. } => usize::try_from(*value).ok(),
+                    Expr::Variable(name) => {
+                        return Some(Type::ArrayNamed {
+                            element,
+                            module: None,
+                            name: name.clone(),
+                        })
+                    }
+                    _ => None,
+                };
+                len.map(|len| Type::Array { element, len })
             }
             Expr::MethodCall { args, .. }
             | Expr::Spawn { args, .. }
@@ -803,6 +832,28 @@ impl Monomorphizer {
             Expr::Recv { .. } => Some(Type::I64),
             Expr::Join { .. } => Some(unit_type()),
         }
+    }
+
+    /// The annotated element type, for an element that is `None` or holds one.
+    fn annotated_element(
+        &mut self,
+        element: &ast::Expr,
+        expected: Option<&ast::Type>,
+    ) -> Option<ast::Type> {
+        use ast::Type;
+        if !holds_none(element) {
+            return None;
+        }
+        let (Type::Array { element: ty, .. }
+        | Type::ArrayNamed { element: ty, .. }
+        | Type::ArrayParam { element: ty, .. }) = expected?
+        else {
+            return None;
+        };
+        let ty = self.resolve_type(ty);
+        let fits = !matches!(element, ast::Expr::None)
+            || matches!(self.builtin_generic_of(Some(&ty)), Some((found, _)) if found == "Option");
+        fits.then_some(ty)
     }
 
     /// `s.f(..)` parses like a module call. It calls through a field when no
@@ -1066,6 +1117,15 @@ fn integer_params(params: &[ast::GenericParam]) -> Vec<String> {
         .filter(|p| p.kind == ast::GenericParamKind::ConstI64)
         .map(|p| p.name.clone())
         .collect()
+}
+
+fn holds_none(expr: &ast::Expr) -> bool {
+    match expr {
+        ast::Expr::None => true,
+        ast::Expr::ArrayLiteral { elements, .. } => elements.iter().any(holds_none),
+        ast::Expr::ArrayFill { value, .. } => holds_none(value),
+        _ => false,
+    }
 }
 
 /// An integer expression with no type of its own, such as `1` or `-(2 * 3)`.

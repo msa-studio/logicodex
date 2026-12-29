@@ -343,7 +343,7 @@ impl SemanticContext {
             HirExprKind::Try { .. } => "`?` result",
             HirExprKind::Field { .. } => "field",
             HirExprKind::Index { .. } => "index",
-            HirExprKind::ArrayLiteral { .. } => "array literal",
+            HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. } => "array literal",
             HirExprKind::Cast { .. } => "cast result",
             HirExprKind::ResultOk { .. } => "Result::Ok",
             HirExprKind::ResultErr { .. } => "Result::Err",
