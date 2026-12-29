@@ -592,3 +592,25 @@ fn arithmetic_on_a_parameter_array_length_is_rejected() {
         &["LDX-0156", "`+`"],
     );
 }
+
+#[test]
+fn a_type_in_place_of_a_value_is_rejected() {
+    let decls = "const GOOD: I64 = 4;\n";
+    reject(
+        "type_argument",
+        (&buf_of(decls, "GOOD"), "print 1;\n"),
+        (&buf_of(decls, "Bool"), "print 1;\n"),
+        &["LDX-0129", "Bool"],
+    );
+}
+
+#[test]
+fn a_u8_integer_parameter_is_rejected() {
+    let decls = |ty: &str| format!("struct B<const N: {ty}> begin items: [U8; N]; end\n");
+    reject(
+        "u8_parameter",
+        (&decls("I64"), "print 1;\n"),
+        (&decls("U8"), "print 1;\n"),
+        &["LDX-0156", "U8"],
+    );
+}
