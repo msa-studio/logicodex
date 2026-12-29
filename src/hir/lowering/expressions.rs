@@ -95,9 +95,9 @@ impl<'a> LoweringContext<'a> {
             } => self.lower_array_literal_expr(elements, element_spans, span),
             ExprAst::ArrayFill {
                 value,
-                length,
-                value_span,
-            } => self.lower_array_fill_expr(*value, value_span, *length, span),
+                len,
+                span: fill,
+            } => self.lower_array_fill_expr(*value, *len, fill, span),
             ExprAst::EnumVariant { enum_name, variant } => {
                 self.lower_enum_variant_expr(enum_name, variant, span)
             }
@@ -610,12 +610,19 @@ impl<'a> LoweringContext<'a> {
     fn lower_array_fill_expr(
         &mut self,
         value: ExprAst,
-        value_span: Span,
-        length: ExprAst,
+        len: ExprAst,
+        fill: Span,
         span: Span,
     ) -> HirExpr {
+        let value_span = self
+            .symbols
+            .part_spans
+            .parts
+            .get(&fill)
+            .and_then(|parts| parts.first().copied())
+            .unwrap_or(span);
         let value = self.lower_expr(value, value_span);
-        let len = self.fill_length(length, span);
+        let len = self.fill_length(len, span);
         let array_id = self.types.intern(TypeKind::Array {
             element: value.ty.id,
             len,
@@ -1133,14 +1140,10 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             elements: elements.into_iter().map(lower_expr_ast).collect(),
             element_spans,
         },
-        ast::Expr::ArrayFill {
-            value,
-            length,
-            value_span,
-        } => ExprAst::ArrayFill {
+        ast::Expr::ArrayFill { value, len, span } => ExprAst::ArrayFill {
             value: Box::new(lower_expr_ast(*value)),
-            length: Box::new(lower_expr_ast(*length)),
-            value_span,
+            len: Box::new(lower_expr_ast(*len)),
+            span,
         },
         ast::Expr::Grouped(inner) => lower_expr_ast(*inner),
         ast::Expr::Try { value, span } => ExprAst::Try {

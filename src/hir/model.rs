@@ -204,8 +204,8 @@ pub enum ExprAst {
     },
     ArrayFill {
         value: Box<ExprAst>,
-        length: Box<ExprAst>,
-        value_span: Span,
+        len: Box<ExprAst>,
+        span: Span,
     },
     EnumVariant {
         enum_name: String,

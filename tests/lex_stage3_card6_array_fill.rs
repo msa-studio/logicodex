@@ -445,7 +445,7 @@ fn an_owned_constructor_value_is_rejected() {
         "owned_constructor",
         (&decls, "let a: [Tag; 2] = [Tag(1); 2];\nprint 1;\n"),
         (&decls, "let a: [Name; 2] = [Name(\"a\"); 2];\nprint 1;\n"),
-        &[],
+        &["LDX-0021"],
     );
 }
 
@@ -462,7 +462,7 @@ fn an_owned_local_value_is_rejected() {
             &decls,
             "let n: Name = Name(\"a\");\nlet a: [Name; 2] = [n; 2];\nprint 1;\n",
         ),
-        &[],
+        &["LDX-0021"],
     );
 }
 
@@ -478,7 +478,7 @@ fn some_of_an_owned_value_is_rejected() {
             NAME,
             "let n: Name = Name(\"a\");\nlet a: [Option<Name>; 2] = [Some(n); 2];\nprint 1;\n",
         ),
-        &[],
+        &["LDX-0021"],
     );
 }
 

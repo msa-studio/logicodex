@@ -769,7 +769,7 @@ impl Monomorphizer {
                     len: elements.len(),
                 })
             }
-            Expr::ArrayFill { value, length, .. } => {
+            Expr::ArrayFill { value, len, .. } => {
                 let element_type = match expected {
                     Some(Type::Array { element, .. } | Type::ArrayNamed { element, .. })
                         if matches!(&**element, Type::FunctionRef { .. })
@@ -781,9 +781,9 @@ impl Monomorphizer {
                     _ => self.annotated_element(value, expected),
                 };
                 let ty = self.walk_expr(value, element_type.as_ref());
-                self.walk_expr(length, None);
+                self.walk_expr(len, None);
                 let element = Box::new(ty?);
-                let len = match &**length {
+                let len = match &**len {
                     Expr::Integer(len) => usize::try_from(*len).ok(),
                     Expr::TypedInteger { value, .. } => usize::try_from(*value).ok(),
                     Expr::Variable(name) => {
