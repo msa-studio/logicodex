@@ -55,7 +55,7 @@ fn source_failure(diagnostic: span::Diagnostic, files: &[String]) -> anyhow::Err
     anyhow::Error::new(SourceDiagnostic(diagnostic, files.to_vec()))
 }
 
-type PartSpans = std::collections::HashMap<span::Span, Vec<span::Span>>;
+use crate::span::PartSpans;
 
 fn parse_source(
     source: &str,
@@ -69,7 +69,9 @@ fn parse_source(
         .with_pipeline(CompilerPipeline::Hir)
         .with_file(file);
     let program = parser.parse().map_err(|e| parser.diagnostic(&e))?;
-    Ok((program, parser.take_part_spans()))
+    let mut positions = parser.take_part_spans();
+    positions.alias_dotted(crate::module_loader::mangle_symbol);
+    Ok((program, positions))
 }
 
 fn parse_root(file: &Path, source: &str, lexicon: &Lexicon) -> Result<(ast::Program, PartSpans)> {
@@ -614,7 +616,7 @@ fn lower_with_modules(
     // The loader carries only an opaque string; the diagnostic is kept here.
     let failed = RefCell::new(None);
     let names = RefCell::new(std::mem::take(files));
-    let parts = RefCell::new(PartSpans::new());
+    let parts = RefCell::new(PartSpans::default());
     let ids = RefCell::new(HashMap::new());
     let parse = |source: &str, path: &Path| -> std::result::Result<ast::Program, String> {
         let id = if path == file {

@@ -49,6 +49,39 @@ impl Span {
     }
 }
 
+/// Positions the AST has no field for.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PartSpans {
+    /// Spans of the parts of the construct at the key.
+    pub(crate) parts: std::collections::HashMap<Span, Vec<Span>>,
+    /// Where each name, field chain, element or module call is written.
+    pub(crate) values: std::collections::HashMap<String, Vec<Span>>,
+}
+
+impl PartSpans {
+    pub(crate) fn extend(&mut self, other: PartSpans) {
+        self.parts.extend(other.parts);
+        for (written, spans) in other.values {
+            self.values.entry(written).or_default().extend(spans);
+        }
+    }
+
+    /// A dotted `module.name` is also found by the name lowering gives it.
+    pub(crate) fn alias_dotted(&mut self, generated: impl Fn(&str, &str) -> String) {
+        let aliases: Vec<_> = self
+            .values
+            .iter()
+            .filter_map(|(written, spans)| {
+                let (path, last) = written.rsplit_once('.')?;
+                Some((generated(path, last), spans.clone()))
+            })
+            .collect();
+        for (written, spans) in aliases {
+            self.values.entry(written).or_default().extend(spans);
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spanned<T> {
     pub node: T,

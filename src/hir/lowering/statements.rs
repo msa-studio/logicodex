@@ -150,6 +150,7 @@ impl<'a> LoweringContext<'a> {
     fn part_span(&self, statement: Span, index: usize) -> Option<Span> {
         self.symbols
             .part_spans
+            .parts
             .get(&statement)
             .and_then(|parts| parts.get(index).copied())
     }

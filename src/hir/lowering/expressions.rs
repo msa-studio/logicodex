@@ -12,6 +12,55 @@ use crate::types::{
 
 impl<'a> LoweringContext<'a> {
     pub(in crate::hir) fn lower_expr(&mut self, expr: ExprAst, span: Span) -> HirExpr {
+        let written = written_value(&expr);
+        let mut lowered = self.lower_expr_at(expr, span);
+        if let Some(written) = written {
+            if matches!(
+                self.types.resolve(lowered.ty.id),
+                TypeKind::FunctionRef { .. }
+            ) {
+                lowered.span = self.written_at(lowered.span, &written);
+            }
+        }
+        lowered
+    }
+
+    /// The place of `written` inside `span`, which may be the whole statement.
+    fn written_at(&mut self, span: Span, written: &str) -> Span {
+        let own = crate::module_loader::mangle_symbol(&self.current_module, "");
+        let values = &self.symbols.part_spans.values;
+        let Some(all) = values
+            .get(written)
+            .or_else(|| values.get(written.strip_prefix(&own)?))
+        else {
+            return span;
+        };
+        let start = (span.start_line, span.start_col);
+        let end = (span.end_line, span.end_col);
+        let inside: Vec<Span> = all
+            .iter()
+            .filter(|at| {
+                at.file_id == span.file_id
+                    && (at.start_line, at.start_col) >= start
+                    && (at.end_line, at.end_col) <= end
+            })
+            .copied()
+            .collect();
+        if inside.is_empty() {
+            return span;
+        }
+        // Operands are lowered in source order, so a repeated name takes turns.
+        let turn = self
+            .symbols
+            .value_turns
+            .entry((span, written.to_string()))
+            .or_default();
+        let at = inside[*turn % inside.len()];
+        *turn += 1;
+        at
+    }
+
+    fn lower_expr_at(&mut self, expr: ExprAst, span: Span) -> HirExpr {
         match expr {
             ExprAst::Literal(literal) => HirExpr {
                 ty: literal_type(self.types, &literal),
@@ -25,8 +74,14 @@ impl<'a> LoweringContext<'a> {
                 callee,
                 args,
                 span: call_span,
-                arg_spans,
-            } => self.lower_call_expr(callee, args, call_span, arg_spans),
+                mut arg_spans,
+            } => {
+                // `sleep` is not written as a call: its argument takes the statement.
+                if matches!(&*callee, ExprAst::Variable(name) if name == "logicodex_sleep") {
+                    arg_spans = vec![span];
+                }
+                self.lower_call_expr(callee, args, call_span, arg_spans)
+            }
             ExprAst::QualifiedCall {
                 module,
                 function,
@@ -289,6 +344,19 @@ impl<'a> LoweringContext<'a> {
                     args: lowered_args,
                 },
                 ty: TypeRef { id: return_type },
+                span: call_span,
+            };
+        }
+        // A known field that holds no function is `semantic_gate`'s to report.
+        if matches!(callee.kind, HirExprKind::Field { .. }) && callee.ty != unknown_ref(self.types)
+        {
+            return HirExpr {
+                kind: HirExprKind::CallRef {
+                    name,
+                    callee: Box::new(callee),
+                    args: lowered_args,
+                },
+                ty: unknown_ref(self.types),
                 span: call_span,
             };
         }
@@ -1140,6 +1208,20 @@ fn written_callee(callee: &ExprAst) -> Option<String> {
     match callee {
         ExprAst::Variable(name) => Some(name.clone()),
         ExprAst::Index { base, .. } => written_callee(base),
+        ExprAst::Field { base, field } => Some(format!("{}.{field}", written_callee(base)?)),
+        _ => None,
+    }
+}
+
+/// The key under which the parser recorded where `expr` stands.
+fn written_value(expr: &ExprAst) -> Option<String> {
+    match expr {
+        ExprAst::Variable(name) => Some(name.clone()),
+        ExprAst::Field { .. } => written_callee(expr),
+        ExprAst::Index { base, .. } => Some(format!("{}[]", written_callee(base)?)),
+        ExprAst::QualifiedCall {
+            module, function, ..
+        } => Some(format!("{module}.{function}()")),
         _ => None,
     }
 }

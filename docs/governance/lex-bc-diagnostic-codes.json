@@ -214,6 +214,7 @@
     "LDX-0211": "semantic_gate.try_function_return",
     "LDX-0212": "semantic_gate.try_kind_mismatch",
     "LDX-0213": "semantic_gate.try_error_type",
-    "LDX-0214": "semantic_gate.try_top_level"
+    "LDX-0214": "semantic_gate.try_top_level",
+    "LDX-0215": "semantic_gate.field_not_function"
   }
 }

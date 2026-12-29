@@ -401,7 +401,7 @@ impl Parser {
         self.consume(TokenKind::End, "expected_rbrace_after_match_arms")?;
         let end = self.previous().clone();
         let span = self.span_between(&start, &end);
-        self.part_spans.insert(span, vec![value_span]);
+        self.part_spans.parts.insert(span, vec![value_span]);
         Ok(Stmt::Match { value, arms, span })
     }
 
@@ -627,7 +627,7 @@ impl Parser {
         let body = self.block()?;
         let end = self.previous().clone();
         let span = self.span_between(&start, &end);
-        self.part_spans.insert(span, vec![condition_span]);
+        self.part_spans.parts.insert(span, vec![condition_span]);
         Ok(Stmt::While {
             condition,
             body,
@@ -686,7 +686,7 @@ impl Parser {
         let body = self.block()?;
         let end = self.previous().clone();
         let span = self.span_between(&start, &end);
-        self.part_spans.insert(span, vec![from_span, to_span]);
+        self.part_spans.parts.insert(span, vec![from_span, to_span]);
         Ok(Stmt::For {
             variable,
             iterable: Expr::Range {

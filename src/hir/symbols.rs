@@ -33,7 +33,9 @@ pub struct SymbolTable {
     /// Generated function name -> (module, item) that first defined it.
     pub(super) generated_names: HashMap<String, (String, String)>,
     /// `Parser::take_part_spans` of every parsed file.
-    pub(crate) part_spans: std::collections::HashMap<crate::span::Span, Vec<crate::span::Span>>,
+    pub(crate) part_spans: crate::span::PartSpans,
+    /// How often each position of a repeated name was handed out.
+    pub(super) value_turns: HashMap<(crate::span::Span, String), usize>,
     /// What the monomorphizer knows of each matched value, by the position of
     /// its `match`. A position seen with two answers stays unknown.
     pub(crate) match_scrutinees: HashMap<Span, super::HirMatchScrutinee>,
