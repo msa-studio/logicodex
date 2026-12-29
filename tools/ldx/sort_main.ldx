@@ -1,0 +1,68 @@
+// OD-LEX-BC-STAGE3-02: sort. Arguments on stdin: file, optional number to find.
+// Prints the sorted numbers, or with a number `found P` or `not found`; P is its
+// first position in the sorted list, from 1.
+// Exit: 0 done, 2 argument, 3 not found, 4 not UTF-8, 5 read or write, 6 limit, 7 line.
+// One trailing CR per line and a BOM at file start are removed; an empty line
+// is exit 7; a find above 18446744073709551615 is exit 2.
+import lines;
+import sort;
+
+const MAX_NUMBERS: I64 = 10000;
+
+function ascending(a: U64, b: U64) -> Bool begin return a < b; end
+
+function main() -> I64 begin
+    let path: STR[4096] = "";
+    if lines.arg(path) != 1 begin return lines.fail(lines.EXIT_ARGUMENT); end
+    let word: STR[64] = "";
+    let got: I64 = lines.arg(word);
+    if got < 0 begin return lines.fail(lines.EXIT_ARGUMENT); end
+    let finding: Bool = got == 1;
+    let wanted: U64 = 0u64;
+    if finding begin
+        match sort.number(word) begin
+            Some(v) => begin wanted = v; end,
+            None => begin return lines.fail(lines.EXIT_ARGUMENT); end
+        end
+        if !lines.no_more_args() begin return lines.fail(lines.EXIT_ARGUMENT); end
+    end
+
+    let values: [U64; MAX_NUMBERS] = [0u64; MAX_NUMBERS];
+    let n: I64 = 0;
+    let at: lines.Cursor = lines.cursor();
+    let chunk: STR[4096] = "";
+    let line: STR[4096] = "";
+    let step: I64 = lines.next(path, at, chunk, line);
+    while step == 1 begin
+        if n == MAX_NUMBERS begin return lines.fail_at(lines.EXIT_LIMIT, at.line); end
+        match sort.number(line) begin
+            Some(v) => begin values[n] = v; end,
+            None => begin return lines.fail_at(lines.EXIT_NUMBER, at.line); end
+        end
+        n += 1;
+        step = lines.next(path, at, chunk, line);
+    end
+    if step < 0 begin return lines.stop(step, at); end
+
+    sort.sort(values, n, ascending);
+    let out: STR[64] = "";
+    if finding begin
+        match sort.position(values, n, wanted, ascending) begin
+            Some(p) => begin
+                text_copy(out, "found ");
+                text_append_i64(out, p);
+            end,
+            None => begin text_copy(out, "not found"); end
+        end
+        if !lines.put(out) begin return lines.fail(lines.EXIT_READ); end
+        return 0;
+    end
+    let i: I64 = 0;
+    while i < n begin
+        text_clear(out);
+        sort.append_number(out, values[i]);
+        if !lines.put(out) begin return lines.fail(lines.EXIT_READ); end
+        i += 1;
+    end
+    return 0;
+end

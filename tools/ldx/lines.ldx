@@ -1,0 +1,156 @@
+// OD-LEX-BC-STAGE3-02: private shared module, not a tool; no tool logic, no API.
+// Line reading (one trailing CR and a BOM at file start removed, an unterminated
+// last line counts), argument reading and the exit codes of the tools.
+
+public const EXIT_ARGUMENT: I64 = 2;
+public const EXIT_NOT_FOUND: I64 = 3;
+public const EXIT_NOT_UTF8: I64 = 4;
+// A read or write error.
+public const EXIT_READ: I64 = 5;
+public const EXIT_LIMIT: I64 = 6;
+public const EXIT_NUMBER: I64 = 7;
+public const MAX_LINE_BYTES: I64 = 4096;
+
+public struct Cursor begin len: I64; pos: I64; offset: I64; line: I64; end
+
+public function cursor() -> Cursor begin
+    return Cursor(0, 0, 0, 0);
+end
+
+// 1: an argument was read; 0: there is none left; -1: it cannot be read.
+public function arg<const N: I64>(INOUT out: STR[N]) -> I64 begin
+    match stdin_read_line(out) begin
+        Ok(n) => begin return 1; end,
+        Err(e) => begin
+            match e begin
+                IoError::EndOfInput => begin return 0; end,
+                IoError::NotFound => begin return 0 - 1; end,
+                IoError::PermissionDenied => begin return 0 - 1; end,
+                IoError::TooLarge => begin return 0 - 1; end,
+                IoError::InvalidUtf8 => begin return 0 - 1; end,
+                IoError::Interrupted => begin return 0 - 1; end,
+                IoError::Other => begin return 0 - 1; end
+            end
+        end
+    end
+    return 0 - 1;
+end
+
+public function no_more_args() -> Bool begin
+    let rest: STR[8] = "";
+    return arg(rest) == 0;
+end
+
+public function read_code(e: IoError) -> I64 begin
+    match e begin
+        IoError::NotFound => begin return EXIT_NOT_FOUND; end,
+        IoError::PermissionDenied => begin return EXIT_NOT_FOUND; end,
+        IoError::InvalidUtf8 => begin return EXIT_NOT_UTF8; end,
+        IoError::TooLarge => begin return EXIT_READ; end,
+        IoError::EndOfInput => begin return EXIT_READ; end,
+        IoError::Interrupted => begin return EXIT_READ; end,
+        IoError::Other => begin return EXIT_READ; end
+    end
+    return EXIT_READ;
+end
+
+// Writes the message for `code` and returns `code`. Line 0 means no line.
+public function fail_at(code: I64, line: I64) -> I64 begin
+    let message: STR[96] = "";
+    if code == EXIT_ARGUMENT begin text_copy(message, "wrong or missing argument"); end
+    if code == EXIT_NOT_FOUND begin text_copy(message, "file not found or no permission"); end
+    if code == EXIT_NOT_UTF8 begin text_copy(message, "the file is not UTF-8 text"); end
+    if code == EXIT_READ begin text_copy(message, "cannot read the file or write the result"); end
+    if code == EXIT_LIMIT begin text_copy(message, "a limit of the tool was reached"); end
+    if code == EXIT_NUMBER begin text_copy(message, "not a number"); end
+    if line > 0 begin
+        text_append(message, " at line ");
+        text_append_i64(message, line);
+    end
+    text_push_byte(message, 10);
+    stderr_write(message);
+    return code;
+end
+
+public function fail(code: I64) -> I64 begin
+    return fail_at(code, 0);
+end
+
+// Writes `text` and a line end to standard output. False: it was not written,
+// for example because the disk is full; the tool then stops with EXIT_READ.
+public function put<const N: I64>(INOUT text: STR[N]) -> Bool begin
+    let line: STR[128] = "";
+    text_append(line, text);
+    text_push_byte(line, 10);
+    match stdout_write(line) begin
+        Ok(n) => begin return true; end,
+        Err(e) => begin return false; end
+    end
+    return false;
+end
+
+// Reads the next line into `line`; `at.line` is its number.
+// 1: a line; 0: end of file; below 0: the negated exit code.
+public function next(INOUT path: STR[4096], INOUT at: Cursor, INOUT chunk: STR[4096], INOUT line: STR[4096]) -> I64 begin
+    text_clear(line);
+    let started: Bool = false;
+    let complete: Bool = false;
+    while !complete begin
+        if at.pos == at.len begin
+            let first: Bool = at.offset == 0;
+            match file_read_at(path, at.offset, chunk) begin
+                Ok(n) => begin
+                    at.offset += n;
+                    at.len = n;
+                    at.pos = 0;
+                end,
+                Err(e) => begin return 0 - read_code(e); end
+            end
+            if at.len == 0 begin
+                if !started begin return 0; end
+                complete = true;
+            end
+            if first && at.len >= 3 begin
+                if text_byte_at(chunk, 0) == 239 && text_byte_at(chunk, 1) == 187 && text_byte_at(chunk, 2) == 191 begin
+                    at.pos = 3;
+                end
+            end
+        end
+        if at.pos < at.len begin
+            started = true;
+            let end_at: I64 = at.pos;
+            while end_at < at.len && text_byte_at(chunk, end_at) != 10 begin
+                end_at += 1;
+            end
+            if text_len(line) + end_at - at.pos > MAX_LINE_BYTES begin
+                at.line += 1;
+                return 0 - EXIT_LIMIT;
+            end
+            let part: STR[4096] = "";
+            text_slice(part, chunk, at.pos, end_at);
+            text_append(line, part);
+            at.pos = end_at;
+            if end_at < at.len begin
+                at.pos = end_at + 1;
+                complete = true;
+            end
+        end
+    end
+    let size: I64 = text_len(line);
+    if size > 0 begin
+        if text_byte_at(line, size - 1) == 13 begin
+            let kept: STR[4096] = "";
+            text_slice(kept, line, 0, size - 1);
+            text_copy(line, kept);
+        end
+    end
+    at.line += 1;
+    return 1;
+end
+
+// The exit for a negative result of `next`.
+public function stop(step: I64, at: Cursor) -> I64 begin
+    let code: I64 = 0 - step;
+    if code == EXIT_LIMIT begin return fail_at(code, at.line); end
+    return fail(code);
+end

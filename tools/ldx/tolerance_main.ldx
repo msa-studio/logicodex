@@ -1,0 +1,88 @@
+// OD-LEX-BC-STAGE3-02: tolerance. Arguments on stdin: file, minimum, maximum.
+// Prints total, pass, fail, invalid, lowest, highest.
+// Exit: 0 all pass, 1 a fail or invalid line, 2 argument, 3 not found,
+// 4 not UTF-8, 5 read or write, 6 limit.
+// One trailing CR per line and a BOM at file start are removed; an empty line
+// is invalid. A reading that overflows is exit 6; a bad limit, or minimum above
+// maximum, is exit 2. Lowest and highest include failed values.
+import lines;
+import tolerance;
+
+function limit() -> Option<I64> begin
+    let word: STR[64] = "";
+    if lines.arg(word) != 1 begin return None; end
+    match tolerance.parse(word) begin
+        Ok(v) => begin return Some(v); end,
+        Err(e) => begin return None; end
+    end
+    return None;
+end
+
+function show_count(INOUT out: STR[64], n: I64) -> Bool begin
+    text_append_i64(out, n);
+    return lines.put(out);
+end
+
+function show_value(INOUT out: STR[64], value: Option<I64>) -> Bool begin
+    match value begin
+        Some(v) => begin tolerance.append_value(out, v); end,
+        None => begin text_append(out, "none"); end
+    end
+    return lines.put(out);
+end
+
+function check(INOUT path: STR[4096], INOUT r: tolerance.Report) -> I64 begin
+    let at: lines.Cursor = lines.cursor();
+    let chunk: STR[4096] = "";
+    let line: STR[4096] = "";
+    let step: I64 = lines.next(path, at, chunk, line);
+    while step == 1 begin
+        match tolerance.add(r, line) begin
+            Ok(p) => begin end,
+            Err(e) => begin
+                match e begin
+                    tolerance.ParseError::Grammar => begin end,
+                    tolerance.ParseError::Overflow => begin return lines.fail_at(lines.EXIT_LIMIT, at.line); end
+                end
+            end
+        end
+        step = lines.next(path, at, chunk, line);
+    end
+    if step < 0 begin return lines.stop(step, at); end
+
+    let a: STR[64] = "total ";
+    if !show_count(a, r.total) begin return lines.fail(lines.EXIT_READ); end
+    let b: STR[64] = "pass ";
+    if !show_count(b, r.passed) begin return lines.fail(lines.EXIT_READ); end
+    let c: STR[64] = "fail ";
+    if !show_count(c, r.failed) begin return lines.fail(lines.EXIT_READ); end
+    let d: STR[64] = "invalid ";
+    if !show_count(d, r.invalid) begin return lines.fail(lines.EXIT_READ); end
+    let e: STR[64] = "lowest ";
+    if !show_value(e, r.lowest) begin return lines.fail(lines.EXIT_READ); end
+    let f: STR[64] = "highest ";
+    if !show_value(f, r.highest) begin return lines.fail(lines.EXIT_READ); end
+    if r.failed > 0 || r.invalid > 0 begin return 1; end
+    return 0;
+end
+
+function main() -> I64 begin
+    let path: STR[4096] = "";
+    if lines.arg(path) != 1 begin return lines.fail(lines.EXIT_ARGUMENT); end
+    let low: I64 = 0;
+    let high: I64 = 0;
+    match limit() begin
+        Some(v) => begin low = v; end,
+        None => begin return lines.fail(lines.EXIT_ARGUMENT); end
+    end
+    match limit() begin
+        Some(v) => begin high = v; end,
+        None => begin return lines.fail(lines.EXIT_ARGUMENT); end
+    end
+    if !lines.no_more_args() begin return lines.fail(lines.EXIT_ARGUMENT); end
+    match tolerance.start(low, high) begin
+        Some(r) => begin return check(path, r); end,
+        None => begin return lines.fail(lines.EXIT_ARGUMENT); end
+    end
+    return lines.fail(lines.EXIT_ARGUMENT);
+end

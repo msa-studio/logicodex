@@ -1,0 +1,132 @@
+// OD-LEX-BC-STAGE3-02: readings against limits, all in thousandths.
+// Grammar: optional `-`, digits, optionally a dot and 1 to 3 digits.
+
+public enum ParseError begin Grammar; Overflow; end
+
+public struct Report begin
+    low_limit: I64;
+    high_limit: I64;
+    total: I64;
+    passed: I64;
+    failed: I64;
+    invalid: I64;
+    lowest: Option<I64>;
+    highest: Option<I64>;
+end
+
+// The number of digits from `from` on.
+function digits<const N: I64>(INOUT s: STR[N], from: I64) -> I64 begin
+    let i: I64 = from;
+    while i < text_len(s) begin
+        let byte: I64 = text_byte_at(s, i);
+        if byte < 48 || byte > 57 begin return i - from; end
+        i += 1;
+    end
+    return i - from;
+end
+
+// Adds one decimal digit, keeping the sign of the reading.
+function shift_in(value: I64, digit: I64, negative: Bool) -> Result<I64, ParseError> begin
+    let low: I64 = 0 - 9223372036854775807 - 1;
+    if negative begin
+        if value < (low + digit) / 10 begin return Err(ParseError::Overflow); end
+        return Ok(value * 10 - digit);
+    end
+    if value > (9223372036854775807 - digit) / 10 begin return Err(ParseError::Overflow); end
+    return Ok(value * 10 + digit);
+end
+
+public function parse<const N: I64>(INOUT s: STR[N]) -> Result<I64, ParseError> begin
+    let size: I64 = text_len(s);
+    let negative: Bool = false;
+    let start_at: I64 = 0;
+    if size > 0 begin
+        if text_byte_at(s, 0) == 45 begin
+            negative = true;
+            start_at = 1;
+        end
+    end
+    let whole: I64 = digits(s, start_at);
+    if whole == 0 begin return Err(ParseError::Grammar); end
+    let after: I64 = start_at + whole;
+    let fraction: I64 = 0;
+    if after < size begin
+        if text_byte_at(s, after) != 46 begin return Err(ParseError::Grammar); end
+        fraction = digits(s, after + 1);
+        if fraction < 1 || fraction > 3 || after + 1 + fraction != size begin
+            return Err(ParseError::Grammar);
+        end
+    end
+    let value: I64 = 0;
+    let i: I64 = start_at;
+    while i < size begin
+        if i != after begin
+            value = shift_in(value, text_byte_at(s, i) - 48, negative)?;
+        end
+        i += 1;
+    end
+    while fraction < 3 begin
+        value = shift_in(value, 0, negative)?;
+        fraction += 1;
+    end
+    return Ok(value);
+end
+
+// None when the minimum is above the maximum.
+public function start(low: I64, high: I64) -> Option<Report> begin
+    if low > high begin return None; end
+    return Some(Report(low, high, 0, 0, 0, 0, None, None));
+end
+
+// Ok(true): passed; Ok(false): failed. A grammar error is counted as an invalid
+// line; an overflow is not counted, the caller stops.
+public function add<const N: I64>(INOUT r: Report, INOUT s: STR[N]) -> Result<Bool, ParseError> begin
+    let value: I64 = 0;
+    match parse(s) begin
+        Ok(v) => begin value = v; end,
+        Err(e) => begin
+            match e begin
+                ParseError::Grammar => begin
+                    r.total += 1;
+                    r.invalid += 1;
+                    return Err(ParseError::Grammar);
+                end,
+                ParseError::Overflow => begin return Err(ParseError::Overflow); end
+            end
+        end
+    end
+    r.total += 1;
+    match r.lowest begin
+        Some(v) => begin if value < v begin r.lowest = Some(value); end end,
+        None => begin r.lowest = Some(value); end
+    end
+    match r.highest begin
+        Some(v) => begin if value > v begin r.highest = Some(value); end end,
+        None => begin r.highest = Some(value); end
+    end
+    if value >= r.low_limit && value <= r.high_limit begin
+        r.passed += 1;
+        return Ok(true);
+    end
+    r.failed += 1;
+    return Ok(false);
+end
+
+// Appends a value in thousandths without unneeded zeros.
+public function append_value<const N: I64>(INOUT out: STR[N], value: I64) begin
+    let whole: I64 = value / 1000;
+    let part: I64 = value % 1000;
+    if value < 0 begin
+        text_push_byte(out, 45);
+        whole = 0 - whole;
+        part = 0 - part;
+    end
+    text_append_i64(out, whole);
+    if part > 0 begin text_push_byte(out, 46); end
+    let unit: I64 = 100;
+    while part > 0 begin
+        text_push_byte(out, 48 + part / unit);
+        part = part % unit;
+        unit = unit / 10;
+    end
+end
