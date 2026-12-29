@@ -1302,3 +1302,22 @@ fn concurrent_calls_do_not_disturb_each_other() {
     assert_eq!(folders.len(), 8, "each call has its own folder");
     fake.sandbox.assert_clean("concurrent calls");
 }
+
+#[test]
+fn tool_list_shows_the_limits_and_exit_codes_0_to_8() {
+    for lang in ["en", "ms"] {
+        let ran = ran_tool(&["--lang", lang, "tool", "list"]);
+        for limit in [4096, 64, 10_000, 1000] {
+            assert!(has_number(&ran.out, limit), "{lang}: {limit}\n{}", ran.out);
+        }
+        for code in 0..9 {
+            assert!(
+                ran.out
+                    .lines()
+                    .any(|l| first_word(l) == code.to_string().as_str()),
+                "{lang}: no line for exit {code}\n{}",
+                ran.out
+            );
+        }
+    }
+}

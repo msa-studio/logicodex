@@ -175,6 +175,15 @@ enum Commands {
         #[arg(long, help = "Override the embedded default dictionary")]
         dict: Option<PathBuf>,
     },
+    #[command(about = "Run a default tool: list, sort, count, tolerance or bytes")]
+    Tool {
+        #[arg(
+            value_name = "NAME_AND_ARGS",
+            trailing_var_arg = true,
+            allow_hyphen_values = true
+        )]
+        words: Vec<std::ffi::OsString>,
+    },
 }
 
 pub(crate) fn report_failure(error: &anyhow::Error) {
@@ -256,6 +265,9 @@ pub(crate) fn run() -> Result<()> {
             driver::self_check(&file, dict.as_deref(), diagnostic_language())
         }
         Some(Commands::Tokens { file, dict }) => driver::print_tokens(&file, dict.as_deref()),
+        Some(Commands::Tool { words }) => {
+            std::process::exit(driver::run_tool(&words, diagnostic_language()))
+        }
         None => {
             println!("{LOGICODEX_LOGO}\n");
             Cli::command().print_help()?;

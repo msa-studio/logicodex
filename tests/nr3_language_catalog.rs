@@ -16,6 +16,7 @@ const PR19_FILES: &[&str] = &[
     "src/cli/mod.rs",
     "src/driver.rs",
     "src/driver/render.rs",
+    "src/driver/tool.rs",
     "src/hir.rs",
     "src/hir/builtins.rs",
     "src/hir/context.rs",
