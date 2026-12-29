@@ -291,6 +291,10 @@ impl Resolver<'_> {
     /// The callee of a plain call: a struct constructor or a function. A plain
     /// function outside a generic body keeps its name for lowering to resolve.
     fn rename_callee(&self, name: &mut String) {
+        // A parameter or local that holds a function hides every function.
+        if self.is_bound(name) {
+            return;
+        }
         if self.local.contains(name) {
             return self.rename_local(name);
         }
