@@ -156,6 +156,15 @@ pub enum Stmt {
         span: Span,
         is_public: bool,
     },
+    /// Card 4: `struct name<T, ...>`. Expanded into concrete `StructDecl`
+    /// items by HIR monomorphization; never reaches lowering as-is.
+    GenericStructDecl {
+        name: String,
+        params: Vec<GenericParam>,
+        fields: Vec<Param>,
+        span: Span,
+        is_public: bool,
+    },
     /// Stage B GN-1/GN-2: `enum name<T, ...> begin Variant(T); Other; end`.
     GenericEnumDecl {
         name: String,

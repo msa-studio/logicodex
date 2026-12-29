@@ -381,16 +381,6 @@ fn malay_twin_of_a_generic_program_lowers_to_identical_hir() {
 // 8. Out-of-scope forms stay rejected (GN-1) ------------------------------------------
 
 #[test]
-fn generic_struct_is_rejected() {
-    let source = format!(
-        "struct Pair<T> begin\n    a: T;\nend\n{}",
-        main_fn("    return 0;")
-    );
-    let (ok, out) = check("generic_struct", &source);
-    assert!(!ok, "generic structs are out of scope\n{out}");
-}
-
-#[test]
 fn trait_declaration_is_rejected() {
     let source = format!("trait Show begin\nend\n{}", main_fn("    return 0;"));
     let (ok, out) = check("trait", &source);

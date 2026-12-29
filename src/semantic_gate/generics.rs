@@ -49,7 +49,9 @@ impl SemanticContext {
         for index in first..self.diagnostics.len() {
             let copied = matches!(
                 self.diagnostics[index].code,
-                DiagnosticCode::UseAfterMove | DiagnosticCode::MoveFromMaybeMovedValue
+                DiagnosticCode::UseAfterMove
+                    | DiagnosticCode::MoveFromMaybeMovedValue
+                    | DiagnosticCode::PartialMoveNotSupported
             );
             if copied {
                 let previous = &self.diagnostics[index];

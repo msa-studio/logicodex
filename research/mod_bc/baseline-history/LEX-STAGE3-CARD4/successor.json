@@ -1,0 +1,113 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "hotfix": "LEX-STAGE3-CARD4",
+  "owner_decision": "OD-MOD-BC-LEX-ALIGN-01 section B3 (documentation corpus alignment), RFC section 9",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "predecessor_successor_commit": "11e6dacc8000ad27ea09481aff18a02632e84e8e",
+  "hotfix_candidate_commit": "2ea697703e9632944fed1093d42b3d13df6f88db",
+  "hotfix_merge_commit": null,
+  "changed_members": [
+    "records.jsonl",
+    "digest.json"
+  ],
+  "unchanged_members": [
+    "corpus.json",
+    "env.json",
+    "perf.json",
+    "scripts/dev/mod_bc_baseline.sh"
+  ],
+  "changed_harness": {},
+  "harness_lock_sha256": "ecff7d7578cb0b5c4007b25186ea7099c4b417a3c2309093c0ee2ac45131f11c",
+  "capture_method": "the capture test ran twice from the clean committed Card 4 tree; both records outputs were byte-identical; only the four declared lib/core/ring_buffer.ldx records differ from the predecessor baseline",
+  "changed_corpus_entries": [],
+  "changed_record_count": 4,
+  "changed_record_lanes": {
+    "check": 3,
+    "gate_check": 1
+  },
+  "changed_record_groups": {
+    "lib/core/ring_buffer.ldx: legacy RingBuffer<T> header reaches unsupported *mut T": 4
+  },
+  "changed_records": [
+    {
+      "lane": "check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "old_line_sha256": "251a5f3709eafa23ae2420b5c35274b6a7256c3ec165ae8902405d7bc62725f8",
+      "new_line_sha256": "fb70f1fa2a592689cda99308ab71c7c553c3f6c4af514215b98aea5d45f6094b",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "lib/core/ring_buffer.ldx: legacy RingBuffer<T> header reaches unsupported *mut T"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "old_line_sha256": "4d7383f3eed8192711d0e39d0c1b89bc05f6320078460455e982d28d83ab5f18",
+      "new_line_sha256": "8579509f11919f95c85290672a9e6ad620b2a6c5b90165e394b663b86ff99e6a",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "lib/core/ring_buffer.ldx: legacy RingBuffer<T> header reaches unsupported *mut T"
+    },
+    {
+      "lane": "check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "text_rejection",
+      "new_result_class": "text_rejection",
+      "old_line_sha256": "6b9768f06b11b2b2177a7474e1a0e15c52f75afa7a27203fdd84e29d43bbfb57",
+      "new_line_sha256": "c3400f81b193a09eeffa5a60e6f298955b53c82e125d427ca4050a7e8ba0f2ea",
+      "changed_fields": [
+        "stderr",
+        "diagnostics"
+      ],
+      "group": "lib/core/ring_buffer.ldx: legacy RingBuffer<T> header reaches unsupported *mut T"
+    },
+    {
+      "lane": "gate_check",
+      "path": "lib/core/ring_buffer.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "old_status": "REJECTED",
+      "new_status": "REJECTED",
+      "old_result_class": "parse_rejection",
+      "new_result_class": "parse_rejection",
+      "old_line_sha256": "fd0e8463fbdc9ad2303e77f011e43f5815bbaf949447ea72501c80d67056ebba",
+      "new_line_sha256": "3cc21b9a92cacbbb1981d59bf94f0b240f7cba820b61fbeaba25b5821f956e63",
+      "changed_fields": [
+        "diagnostics"
+      ],
+      "group": "lib/core/ring_buffer.ldx: legacy RingBuffer<T> header reaches unsupported *mut T"
+    }
+  ],
+  "unchanged_record_classes": "ast, tokens, ir, nm, run, help: byte-identical; all other check and gate_check records byte-identical",
+  "allowed_changed_lanes": [
+    "check",
+    "gate_check"
+  ],
+  "capture_records": 659,
+  "capture_sha256": "91dd63223f48a86e1c8525f77c539108aa7ea2ea6a95cbfb3d5fc8d6a652b613",
+  "cause": "Card 4 now reads the legacy lib/core/ring_buffer.ldx struct RingBuffer<T> header and reaches the existing unsupported *mut T at line 19. The expected LDX-0156 rejection remains, with only diagnostic span and text changing from 18:18 to 19:13."
+}

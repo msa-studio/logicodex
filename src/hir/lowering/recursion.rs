@@ -1,5 +1,5 @@
 //! Enums that contain themselves by value have no fixed size: one diagnostic per cycle, before any instance is made.
-use super::generics::{GenericEnumDef, Monomorphizer};
+use super::generics::Monomorphizer;
 use crate::ast::{self, Type};
 use crate::span::DiagnosticCode;
 use std::collections::{HashMap, HashSet};
@@ -11,7 +11,7 @@ impl Monomorphizer {
     /// Reports each cycle of this file at its first declared enum, at the
     /// variant that leads back to it. A cycle of structs alone is not an enum's.
     pub(in crate::hir) fn check_enum_recursion(&mut self, program: &[ast::Stmt]) {
-        let stored = stored_parameters(&self.enums, program);
+        let stored = stored_parameters(self, program);
         // Type name -> the names stored by value by each of its variants.
         let mut graph: HashMap<&str, Vec<(Option<&ast::GenericVariant>, Vec<String>)>> =
             HashMap::new();
@@ -22,12 +22,21 @@ impl Monomorphizer {
             let (name, params, variants) = match stmt {
                 ast::Stmt::StructDecl {
                     name, fields, span, ..
+                }
+                | ast::Stmt::GenericStructDecl {
+                    name, fields, span, ..
                 } => {
+                    let params: Vec<String> = match stmt {
+                        ast::Stmt::GenericStructDecl { params, .. } => {
+                            params.iter().map(|p| p.name.clone()).collect()
+                        }
+                        _ => Vec::new(),
+                    };
                     let mut found = Vec::new();
                     let mut per_field = Vec::new();
                     for field in fields {
                         let mut held = Vec::new();
-                        by_value(&field.ty, &[], &stored, &mut held);
+                        by_value(&field.ty, &params, &stored, &mut held);
                         found.extend(held.iter().cloned());
                         per_field.push((field.name.clone(), held));
                     }
@@ -123,40 +132,49 @@ impl Monomorphizer {
     }
 }
 
-/// Imported generic enums are already known; this file's are not yet.
-fn stored_parameters(known: &HashMap<String, GenericEnumDef>, program: &[ast::Stmt]) -> Stored {
-    let mut enums: HashMap<&str, (&[String], &[ast::GenericVariant])> = known
-        .iter()
-        .map(|(name, def)| (name.as_str(), (&def.type_params[..], &def.variants[..])))
-        .collect();
-    let declared: Vec<(&str, Vec<String>, &[ast::GenericVariant])> = program
-        .iter()
-        .filter_map(|stmt| match stmt {
+/// Imported generic types are already known; this file's are not yet.
+fn stored_parameters(known: &Monomorphizer, program: &[ast::Stmt]) -> Stored {
+    // Name -> its type parameters and every type it declares a value of.
+    let mut types: HashMap<&str, (Vec<String>, Vec<&Type>)> = HashMap::new();
+    for (name, def) in &known.enums {
+        let held = def.variants.iter().flat_map(|v| &v.payload).collect();
+        types.insert(name, (def.type_params.clone(), held));
+    }
+    for (name, def) in &known.generic_structs {
+        let held = def.fields.iter().map(|f| &f.ty).collect();
+        types.insert(name, (def.type_params.clone(), held));
+    }
+    for stmt in program {
+        let (name, params, held) = match stmt {
             ast::Stmt::GenericEnumDecl {
                 name,
                 type_params,
                 variants,
                 ..
-            } => Some((
-                name.as_str(),
-                type_params.iter().map(|p| p.name.clone()).collect(),
-                &variants[..],
-            )),
-            _ => None,
-        })
-        .collect();
-    for (name, params, variants) in &declared {
-        enums.insert(name, (params, variants));
+            } => {
+                let held = variants.iter().flat_map(|v| &v.payload).collect();
+                (name, type_params, held)
+            }
+            ast::Stmt::GenericStructDecl {
+                name,
+                params,
+                fields,
+                ..
+            } => (name, params, fields.iter().map(|f| &f.ty).collect()),
+            _ => continue,
+        };
+        let params = params.iter().map(|p| p.name.clone()).collect();
+        types.insert(name, (params, held));
     }
-    let mut stored: Stored = enums
+    let mut stored: Stored = types
         .iter()
         .map(|(name, (params, _))| (name.to_string(), vec![false; params.len()]))
         .collect();
     loop {
         let mut changed = false;
-        for (name, (params, variants)) in &enums {
+        for (name, (params, held)) in &types {
             let mut found = Vec::new();
-            for ty in variants.iter().flat_map(|v| &v.payload) {
+            for ty in held {
                 by_value(ty, &[], &stored, &mut found);
             }
             for (index, param) in params.iter().enumerate() {
