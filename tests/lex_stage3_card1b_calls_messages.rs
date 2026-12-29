@@ -351,6 +351,17 @@ function apply(f: FN(S) -> I64) -> I64 begin return 2; end",
 }
 
 #[test]
+fn a_struct_with_owned_text_and_self_function_works_from_a_module() {
+    execute_with(
+        "struct S begin t: STR[8]; f: FN(S) -> I64; n: I64; end\n\
+function read(s: S) -> I64 begin return s.n; end",
+        "let s: S = S(\"hi\", read, 7);\nprint s.f(s);\n",
+        &[],
+        "7\n",
+    );
+}
+
+#[test]
 fn a_generic_struct_holds_a_function_of_itself() {
     execute(
         "struct N<T> begin f: FN(N<T>) -> T; v: T; end\n\
