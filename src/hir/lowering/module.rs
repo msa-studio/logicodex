@@ -544,8 +544,14 @@ impl<'a> LoweringContext<'a> {
                     self.symbols.define_callable(decl.name.clone());
                     // Intern a struct layout so the name resolves as a type and
                     // find_struct_by_name works for construction + field access.
-                    // The empty one comes first: a field `FN(S)` names its owner.
-                    if self.types.find_struct_by_name(&decl.name).is_none() {
+                    // A field `FN(S)` names its owner, so only that struct takes
+                    // its id before its fields; the others keep their id order.
+                    if self.types.find_struct_by_name(&decl.name).is_none()
+                        && decl
+                            .fields
+                            .iter()
+                            .any(|f| names_in_function_type(&f.ty, &decl.name, false))
+                    {
                         self.types.intern_struct(crate::types::StructLayout {
                             name: decl.name.clone(),
                             fields: Vec::new(),
@@ -573,11 +579,15 @@ impl<'a> LoweringContext<'a> {
                         alignment_bytes: 8,
                         is_packed: false,
                     };
-                    // A placeholder or predeclared instance has no fields yet.
-                    if let Some((id, found)) = self.types.find_struct_by_name(&decl.name) {
-                        if found.fields.is_empty() {
+                    match self.types.find_struct_by_name(&decl.name) {
+                        None => {
+                            self.types.intern_struct(layout);
+                        }
+                        // A predeclared struct has no fields yet.
+                        Some((id, found)) if found.fields.is_empty() => {
                             self.types.set_struct_layout(id, layout);
                         }
+                        Some(_) => {}
                     }
                 }
                 ItemAst::Enum(decl) => {
@@ -1806,4 +1816,26 @@ fn duplicate_diagnostic(name: &str, span: Span) -> Diagnostic {
         "hir.duplicate_definition",
         &[("name", name.to_string())],
     )
+}
+
+/// Whether `ty` names `target` inside a function type, at any depth.
+fn names_in_function_type(ty: &TypeAst, target: &str, inside: bool) -> bool {
+    let inner = |ty: &TypeAst| names_in_function_type(ty, target, inside);
+    match ty {
+        TypeAst::Named(name) => inside && name == target,
+        TypeAst::Pointer(ty)
+        | TypeAst::Array { element: ty, .. }
+        | TypeAst::ArrayNamed { element: ty, .. }
+        | TypeAst::Option { some: ty } => inner(ty),
+        TypeAst::Result { ok, err } => inner(ok) || inner(err),
+        TypeAst::FunctionRef {
+            params,
+            return_type,
+        } => params
+            .iter()
+            .map(|(_, ty)| ty)
+            .chain(return_type.as_deref())
+            .any(|ty| names_in_function_type(ty, target, true)),
+        TypeAst::OwnedText { .. } | TypeAst::Unit => false,
+    }
 }

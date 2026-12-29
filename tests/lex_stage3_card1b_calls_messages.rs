@@ -338,6 +338,18 @@ function read(s: S) -> I64 begin return s.n; end",
     );
 }
 
+/// `STR[N]` takes a type id of its own, next to the struct's early one.
+#[test]
+fn a_struct_with_owned_text_holds_a_function_of_itself() {
+    execute(
+        "struct S begin t: STR[8]; f: FN(S) -> I64; g: FN(FN(S) -> I64) -> I64; n: I64; end\n\
+function read(s: S) -> I64 begin return s.n; end\n\
+function apply(f: FN(S) -> I64) -> I64 begin return 2; end",
+        "let s: S = S(\"hi\", read, apply, 7);\nprint s.f(s);\nprint s.g(read);\n",
+        "7\n2\n",
+    );
+}
+
 #[test]
 fn a_generic_struct_holds_a_function_of_itself() {
     execute(
