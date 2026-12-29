@@ -339,6 +339,40 @@ PAPAR k.v[1];
 PAPAR k.v[0];
 ```
 
+A generic function or struct can also take an integer parameter, written
+`const N: I64` (Malay `TETAP N: I64`), and use it in `[T; N]` or `STR[N]`. The
+argument is an integer literal or a constant, not arithmetic such as `4 + 4`, or
+is found from the arguments or the annotation. Inside a function body `N` is an
+`I64` value, unless a local with the same name hides it.
+
+<!-- doc-test: output 3 Aina -->
+```ldx
+struct Name<const N: I64> begin
+    text: STR[N];
+end
+function length<T, const N: I64>(a: [T; N]) -> I64 begin
+    return N;
+end
+let xs: [I64; 3] = [1, 2, 3];
+let user: Name<8> = Name("Aina");
+print length(xs);
+print user.text;
+```
+
+<!-- doc-test: output 3 Aina -->
+```ldx
+BENTUK Nama<TETAP N: I64> MULA
+    teks: STR[N];
+TAMAT
+FUNGSI panjang<T, TETAP N: I64>(a: [T; N]) -> I64 MULA
+    PULANG N;
+TAMAT
+BINA xs: [I64; 3] = [1, 2, 3];
+BINA pengguna: Nama<8> = Nama("Aina");
+PAPAR panjang(xs);
+PAPAR pengguna.teks;
+```
+
 ## 8. Arrays and bounded strings
 
 A fixed array carries its length in its type, and the length may be a `const`. Every

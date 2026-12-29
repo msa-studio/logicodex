@@ -1,6 +1,8 @@
 //! Module-graph name resolution on the AST: replaces `module.Type` forms with the defining module's generated names and checks imports, privacy and public signatures. Runs before lowering; it decides no type rule.
 use super::generics::catalog_diagnostic;
-use crate::ast::{Expr, GenericParam, GenericVariant, MatchPattern, Param, Program, Stmt, Type};
+use crate::ast::{
+    Expr, GenericParam, GenericParamKind, GenericVariant, MatchPattern, Param, Program, Stmt, Type,
+};
 use crate::module_loader::mangle_symbol;
 use crate::span::{Diagnostic, DiagnosticCode, Span};
 use std::collections::{HashMap, HashSet};
@@ -112,6 +114,8 @@ pub(in crate::hir) struct Resolver<'a> {
     /// body is lowered wherever it is instantiated, so every name in it must
     /// already be the defining module's.
     generic_body: Option<HashSet<String>>,
+    /// The `const N: I64` members of `generic_body`: the names that are values.
+    integer_params: HashSet<String>,
     /// Local names in scope; a local wins over a constant or module name. The
     /// first entry is the top level, which function bodies do not see.
     scopes: Vec<HashSet<String>>,
@@ -150,6 +154,7 @@ pub(in crate::hir) fn resolve_names(
         local_consts,
         private,
         generic_body: None,
+        integer_params: HashSet::new(),
         scopes: vec![HashSet::new()],
         span: Span::unknown(),
         out: Vec::new(),
@@ -323,9 +328,15 @@ impl Resolver<'_> {
     fn generic(&mut self, params: &[GenericParam], resolve: impl FnOnce(&mut Self)) {
         if !self.module.is_empty() {
             self.generic_body = Some(params.iter().map(|p| p.name.clone()).collect());
+            self.integer_params = params
+                .iter()
+                .filter(|p| p.kind == GenericParamKind::ConstI64)
+                .map(|p| p.name.clone())
+                .collect();
         }
         resolve(self);
         self.generic_body = None;
+        self.integer_params.clear();
     }
 
     /// `module.function` that must become a plain call of the generated name: a
@@ -1011,10 +1022,8 @@ impl Resolver<'_> {
             | Expr::TryRecv { .. }
             | Expr::Yield => {}
             Expr::Variable(name) => {
-                // A type parameter's name here is an integer parameter.
-                if self.is_bound(name)
-                    || self.generic_body.as_ref().is_some_and(|p| p.contains(name))
-                {
+                // A type parameter is no value, so its name may be a constant.
+                if self.is_bound(name) || self.integer_params.contains(name) {
                 } else if self.local_consts.contains(name) {
                     *name = mangle_symbol(self.module, name);
                 } else if self.leaks(name, |d, n| d.consts.contains_key(n)) {

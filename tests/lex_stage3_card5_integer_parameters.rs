@@ -698,3 +698,12 @@ fn an_unknown_name_as_an_argument_is_rejected() {
         &["LDX-0122", "'MXA'"],
     );
 }
+
+/// In an expression a type parameter's name is not a value, so a constant with
+/// that name keeps its meaning. An integer parameter hides the constant.
+#[test]
+fn a_constant_with_the_name_of_a_type_parameter_keeps_its_meaning() {
+    let decls = "const T: I64 = 6;\nconst N: I64 = 1000;\nfunction tag<T>(x: T) -> I64 begin\n    return T;\nend\nfunction size<T, const N: I64>(a: [T; N]) -> I64 begin\n    return N;\nend\n";
+    let body = "let a: [I64; 3] = [1, 2, 3];\nprint tag(true);\nprint size(a);\n";
+    execute("constant_and_type_parameter", decls, body, "6\n3\n");
+}
