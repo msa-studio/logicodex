@@ -384,6 +384,7 @@ fn visit_expr(expr: &mut HirExpr, visit: &mut dyn FnMut(&mut HirExpr)) {
         }
         // The plan is built by lowering from the operand: only the operand is checked.
         HirExprKind::Try { value, .. } => visit_expr(value, visit),
+        HirExprKind::ArrayFill { value } => visit_expr(value, visit),
         HirExprKind::ArrayLiteral { elements } => {
             for element in elements {
                 visit_expr(element, visit);
@@ -1500,7 +1501,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
             // reaches the nested call first. ChannelTimeoutRecv is not rejected
             // by the gate (A26b4-3: unreachable from source, F-CHAN-TIMEOUT-001).
             "ChannelTrySend.value" => vec![arity, channel_unavailable("try_send")],
-            "ArrayLiteral.elements" => vec![
+            "ArrayLiteral.elements" | "ArrayFill.value" => vec![
                 (
                     DiagnosticCode::UnsupportedConstruct,
                     "Error: An array literal is only supported as the initializer of a typed local fixed array in Stage B; bind it to a typed local first",
@@ -1642,6 +1643,12 @@ fn forms_with_operand(
             }),
         ),
         (
+            "ArrayFill.value",
+            wrap(HirExprKind::ArrayFill {
+                value: Box::new(inner()),
+            }),
+        ),
+        (
             "Index.index",
             wrap(HirExprKind::Index {
                 base: Box::new(lit()),
@@ -1776,7 +1783,7 @@ fn spawn_forms(
 
 /// Every `HirExprKind` variant, numbered. Exhaustive with no wildcard: a new
 /// variant fails to compile here until it is counted and covered.
-const HIR_EXPR_VARIANTS: usize = 27;
+const HIR_EXPR_VARIANTS: usize = 28;
 fn variant_index(kind: &HirExprKind) -> usize {
     match kind {
         HirExprKind::Literal(_) => 0,
@@ -1806,6 +1813,7 @@ fn variant_index(kind: &HirExprKind) -> usize {
         HirExprKind::FunctionRef { .. } => 24,
         HirExprKind::CallRef { .. } => 25,
         HirExprKind::Try { .. } => 26,
+        HirExprKind::ArrayFill { .. } => 27,
     }
 }
 
@@ -1842,6 +1850,7 @@ fn expression_operands(kind: &HirExprKind) -> Vec<&'static str> {
         } => vec!["Field.base"],
         HirExprKind::Index { base: _, index: _ } => vec!["Index.base", "Index.index"],
         HirExprKind::ArrayLiteral { elements: _ } => vec!["ArrayLiteral.elements"],
+        HirExprKind::ArrayFill { value: _ } => vec!["ArrayFill.value"],
         HirExprKind::Cast { expr: _, target: _ } => vec!["Cast.expr"],
         HirExprKind::ResultOk { value: _ } => vec!["ResultOk.value"],
         HirExprKind::ResultErr { value: _ } => vec!["ResultErr.value"],
@@ -1941,7 +1950,7 @@ fn operand_matrices_cover_every_expression_bearing_field_of_every_variant() {
         covered, required,
         "matrix covers exactly every expression-bearing field"
     );
-    assert_eq!(required.len(), 23);
+    assert_eq!(required.len(), 24);
 }
 
 /// Every operand position used by the integrity and semantic matrices.
@@ -1959,8 +1968,8 @@ fn every_operand_case(
     cases.extend(spawn_forms(inner, base, types));
     assert_eq!(
         cases.len(),
-        24,
-        "22 operand fields + 2 spawn argument positions"
+        25,
+        "23 operand fields + 2 spawn argument positions"
     );
     cases
 }

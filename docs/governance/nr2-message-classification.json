@@ -73,8 +73,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 616,
-  "U": 196,
+  "total": 617,
+  "U": 197,
   "I": 420,
   "R": 0,
   "per_file": {
@@ -181,7 +181,7 @@
     "U": 1
    },
    "src/hir/lowering/expressions.rs": {
-    "U": 8
+    "U": 9
    },
    "src/hir/lowering/generics.rs": {
     "U": 20
@@ -6133,6 +6133,18 @@
    "text": "Error: Actor `{actor_name}` is not defined",
    "class": "U",
    "key": "hir.actor_not_defined"
+  },
+  {
+   "file": "src/hir/lowering/expressions.rs",
+   "anchor": {
+    "file": "src/hir/lowering/expressions.rs",
+    "function": "fill_length",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+   "class": "U",
+   "key": "hir.array_length_invalid"
   },
   {
    "file": "src/hir/lowering/module.rs",

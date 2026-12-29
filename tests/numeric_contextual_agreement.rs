@@ -82,6 +82,7 @@ fn collect_expr(expr: &HirExpr, path: &str, out: &mut Vec<ExpectedLpe>) {
                 collect_expr(a, &format!("{path}/arg{i}"), out);
             }
         }
+        K::ArrayFill { value } => collect_expr(value, &format!("{path}/fill"), out),
         K::ArrayLiteral { elements } => {
             for (i, a) in elements.iter().enumerate() {
                 collect_expr(a, &format!("{path}/el{i}"), out);
