@@ -23,6 +23,8 @@ impl Program {
 #[non_exhaustive]
 pub enum GenericParamKind {
     Type,
+    /// `const N: I64`.
+    ConstI64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -638,6 +640,19 @@ pub enum Type {
         params: Vec<(ParamMode, Type)>,
         return_type: Option<Box<Type>>,
     },
+    /// `[T; N]` where `N` is an integer parameter. An instance has `Array`.
+    ArrayParam {
+        element: Box<Type>,
+        param: String,
+    },
+    /// `STR[N]` where `N` is an integer parameter. An instance has `OwnedText`.
+    OwnedTextParam {
+        param: String,
+    },
+    /// An integer as a type argument, such as the `4` of `FixedVec<I64, 4>`.
+    ConstArg {
+        value: i64,
+    },
 }
 
 impl Type {
@@ -798,6 +813,9 @@ impl fmt::Display for Type {
                 }
             }
             Type::OwnedText { capacity } => write!(f, "STR[{capacity}]"),
+            Type::ArrayParam { element, param } => write!(f, "[{element}; {param}]"),
+            Type::OwnedTextParam { param } => write!(f, "STR[{param}]"),
+            Type::ConstArg { value } => write!(f, "{value}"),
             Type::Buffer { element } => write!(f, "Buffer<{element}>"),
             Type::Result { ok, err } => write!(f, "Result<{ok}, {err}>"),
             Type::Option { some } => write!(f, "Option<{some}>"),

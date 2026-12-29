@@ -3,22 +3,33 @@ use super::*;
 
 impl Parser {
     /// Optional type-parameter list `<T, U>` after a function or enum name
-    /// (GN-2). Empty when absent. Bounds, defaults and capacities are not part
-    /// of the grammar, so `<T: Copy>` stops at `:` with a parse error.
+    /// (GN-2). Empty when absent. Bounds and defaults are not part of the
+    /// grammar, so `<T: Copy>` stops at `:` with a parse error. `const N: I64`
+    /// is read only where `integers` allows it.
     pub(super) fn type_parameter_list(
         &mut self,
+        integers: bool,
     ) -> Result<Vec<crate::ast::GenericParam>, ParseError> {
         let mut params = Vec::new();
         if !self.matches(TokenKind::Less) {
             return Ok(params);
         }
         loop {
+            let integer = integers && self.matches(TokenKind::Const);
             let name_token = self
                 .consume(TokenKind::Identifier, "expected_type_parameter_name")?
                 .clone();
+            let kind = if integer {
+                self.consume(TokenKind::Colon, "expected_colon_after_parameter_name")?;
+                self.consume(TokenKind::TypeI64, "expected_type")?;
+                self.const_params.push(name_token.lexeme.clone());
+                crate::ast::GenericParamKind::ConstI64
+            } else {
+                crate::ast::GenericParamKind::Type
+            };
             params.push(crate::ast::GenericParam {
                 name: name_token.lexeme.clone(),
-                kind: crate::ast::GenericParamKind::Type,
+                kind,
                 span: self.span_between(&name_token, &name_token),
             });
             if !self.matches(TokenKind::Comma) {
@@ -27,6 +38,17 @@ impl Parser {
         }
         self.consume_type_close("expected_greater_after_type_parameters")?;
         Ok(params)
+    }
+
+    /// Whether an integer parameter of the enclosing declaration stands here,
+    /// alone: `N.x` is a module constant.
+    fn at_const_param(&self) -> bool {
+        self.check(TokenKind::Identifier)
+            && self.const_params.contains(&self.peek().lexeme)
+            && self
+                .tokens
+                .get(self.current + 1)
+                .is_none_or(|next| next.kind != TokenKind::Dot)
     }
 
     /// Consume the `>` that closes a type list. A `>>` token (as in
@@ -47,12 +69,27 @@ impl Parser {
         if !self.matches(TokenKind::Less) {
             return Ok(None);
         }
-        let mut args = vec![self.parse_type()?];
+        let mut args = vec![self.type_argument()?];
         while self.matches(TokenKind::Comma) {
-            args.push(self.parse_type()?);
+            args.push(self.type_argument()?);
         }
         self.consume_type_close("expected_greater_after_type_arguments")?;
         Ok(Some(args))
+    }
+
+    fn type_argument(&mut self) -> Result<Type, ParseError> {
+        if !self.check(TokenKind::Integer) {
+            // An integer parameter is a value here, not a type.
+            if self.at_const_param() {
+                return Ok(Type::Named(self.advance().lexeme.clone()));
+            }
+            return self.parse_type();
+        }
+        let value = self.advance().integer_value();
+        let value = value
+            .and_then(|v| i64::try_from(v).ok())
+            .unwrap_or(i64::MAX);
+        Ok(Type::ConstArg { value })
     }
 
     pub(super) fn parse_type(&mut self) -> Result<Type, ParseError> {
@@ -91,9 +128,17 @@ impl Parser {
         }
         if self.matches(TokenKind::TypeStr) {
             if self.matches(TokenKind::LeftBracket) {
-                // Owned text `STR[N]`: only an integer literal is a valid
-                // capacity; anything else is encoded as 0 and rejected by
-                // the gate (`TextCapacityInvalid`).
+                // Owned text `STR[N]`: an integer literal, or an integer
+                // parameter in scope; anything else is encoded as 0 and
+                // rejected by the gate (`TextCapacityInvalid`).
+                if self.at_const_param() {
+                    let param = self.advance().lexeme.clone();
+                    self.consume(
+                        TokenKind::RightBracket,
+                        "expected_rbracket_after_text_capacity",
+                    )?;
+                    return Ok(Type::OwnedTextParam { param });
+                }
                 let capacity = if self.check(TokenKind::Integer) {
                     let value = self.advance().integer_value();
                     value
@@ -164,7 +209,12 @@ impl Parser {
                 TokenKind::Semicolon,
                 "expected_semicolon_after_element_type",
             )?;
-            let length = if self.check(TokenKind::Integer) {
+            let length = if self.at_const_param() {
+                Type::ArrayParam {
+                    element: Box::new(element),
+                    param: self.advance().lexeme.clone(),
+                }
+            } else if self.check(TokenKind::Integer) {
                 let token = self.advance();
                 let len = token.integer_value().and_then(|v| usize::try_from(v).ok());
                 let len_text = token.lexeme.clone();
@@ -280,7 +330,7 @@ impl Parser {
             });
         }
         // User-defined named type (struct/enum) — any bare identifier.
-        if self.check(TokenKind::Identifier) {
+        if self.check(TokenKind::Identifier) && !self.at_const_param() {
             let name = self.advance().lexeme.clone();
             if self.check(TokenKind::Dot) {
                 let mut segments = vec![name];

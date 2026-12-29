@@ -48,7 +48,7 @@ object/executable.
 | Structs & enums | Working | `BENTUK` construct/field-access, `PILIHAN` variants that can hold values |
 | `match` | Working | `PADAN`; every variant must be covered, or a `_` arm |
 | `Option`, `Result` and `?` | Working | `Some`/`None` and `Ok`/`Err` (`ADA`/`TIADA`, `JADI`/`RALAT`) |
-| Generic functions, enums and structs | Working | Type arguments come from the annotation or the values |
+| Generic functions, enums and structs | Working | Type arguments come from the annotation or the values; typed integer parameters (`const N: I64` / `TETAP N: I64`) size `[T; N]` and `STR[N]` |
 | Function references | Working | `FN(I64) -> I64`, without capture |
 | Modules and `const` | Working | `import name;`, public functions, structs, enums and constants |
 | Fixed arrays and text | Working | `[T; N]` and `STR[N]`; no heap |

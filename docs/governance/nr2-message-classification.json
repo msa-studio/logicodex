@@ -73,8 +73,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 613,
-  "U": 193,
+  "total": 616,
+  "U": 196,
   "I": 420,
   "R": 0,
   "per_file": {
@@ -184,7 +184,7 @@
     "U": 8
    },
    "src/hir/lowering/generics.rs": {
-    "U": 17
+    "U": 20
    },
    "src/hir/lowering/graph.rs": {
     "I": 2
@@ -6265,6 +6265,42 @@
    "text": "Error: `{generic}` takes {expected} type arguments but {found} were given",
    "class": "U",
    "key": "hir.generic_type_argument_count"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "argument_kinds",
+    "key": "hir.type_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Type `{name}` was not found",
+   "class": "U",
+   "key": "hir.type_not_found"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "integer_argument",
+    "key": "hir.name_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Name '{name}' was not found",
+   "class": "U",
+   "key": "hir.name_not_found"
+  },
+  {
+   "file": "src/hir/lowering/generics.rs",
+   "anchor": {
+    "file": "src/hir/lowering/generics.rs",
+    "function": "integer_argument",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+   "class": "U",
+   "key": "hir.array_length_invalid"
   },
   {
    "file": "src/hir/walk.rs",

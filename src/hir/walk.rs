@@ -83,7 +83,12 @@ impl Monomorphizer {
                 if inferred.is_none() && downstream_rejected {
                     self.rejected_bindings.insert(name.clone());
                 }
-                self.define(&name, expected.or(inferred));
+                // A local of unknown type still hides an integer parameter.
+                let hides = self.subst.contains_key(&name);
+                let ty = expected
+                    .or(inferred)
+                    .or_else(|| hides.then(invalid_binding_type));
+                self.define(&name, ty);
             }
             Stmt::Print { value, .. } | Stmt::ExprStmt { value, .. } => {
                 self.walk_expr(value, None);
@@ -502,6 +507,20 @@ impl Monomorphizer {
                 Some(target.clone())
             }
             Expr::Boolean(_) => Some(Type::Bool),
+            // An integer parameter that no local hides is an `I64` constant.
+            Expr::Variable(name)
+                if self.scopes.iter().all(|scope| !scope.contains_key(name))
+                    && matches!(self.subst.get(name), Some(Type::ConstArg { .. })) =>
+            {
+                let Some(Type::ConstArg { value }) = self.subst.get(name) else {
+                    return None;
+                };
+                *expr = Expr::TypedInteger {
+                    value: i128::from(*value),
+                    ty: Type::I64,
+                };
+                Some(Type::I64)
+            }
             Expr::Variable(name) => {
                 if self.lookup(name).is_none()
                     && self
@@ -1040,6 +1059,15 @@ fn unit_type() -> ast::Type {
     ast::Type::Named("Unit".to_string())
 }
 
+/// The names of the `const N: I64` parameters.
+fn integer_params(params: &[ast::GenericParam]) -> Vec<String> {
+    params
+        .iter()
+        .filter(|p| p.kind == ast::GenericParamKind::ConstI64)
+        .map(|p| p.name.clone())
+        .collect()
+}
+
 /// An integer expression with no type of its own, such as `1` or `-(2 * 3)`.
 fn is_untyped_literal(expr: &ast::Expr) -> bool {
     use ast::Expr;
@@ -1063,6 +1091,7 @@ impl Monomorphizer {
         Monomorphizer {
             part_spans: HashMap::new(),
             consts: HashMap::new(),
+            const_values: HashMap::new(),
             fns: HashMap::new(),
             enums: builtin_generic_enums(),
             signatures: HashMap::new(),
@@ -1092,6 +1121,23 @@ impl Monomorphizer {
             unknown_bindings: HashMap::new(),
             rejected_bindings: std::collections::HashSet::new(),
         }
+    }
+
+    /// Whether integer arguments, and so constant values, are needed for
+    /// `program` or for a generic of an earlier file.
+    pub(in crate::hir) fn uses_integer_parameters(&self, program: &ast::Program) -> bool {
+        self.generic_structs
+            .values()
+            .any(|def| !def.const_params.is_empty())
+            || self.fns.values().any(|def| !def.const_params.is_empty())
+            || program.statements.iter().any(|stmt| match stmt {
+                ast::Stmt::GenericStructDecl { params, .. }
+                | ast::Stmt::GenericFunction {
+                    type_params: params,
+                    ..
+                } => !integer_params(params).is_empty(),
+                _ => false,
+            })
     }
 
     /// One file of a module graph, dependencies first and the root (`module`
@@ -1129,6 +1175,7 @@ impl Monomorphizer {
                     self.fns.insert(
                         name,
                         GenericFnDef {
+                            const_params: integer_params(&type_params),
                             type_params: type_params.into_iter().map(|p| p.name).collect(),
                             params,
                             return_type,
@@ -1150,6 +1197,7 @@ impl Monomorphizer {
                     self.generic_structs.insert(
                         name,
                         GenericStructDef {
+                            const_params: integer_params(&type_params),
                             type_params: type_params.into_iter().map(|p| p.name).collect(),
                             fields,
                             span,
