@@ -40,6 +40,17 @@ enum OwnershipClass {
     Affine,
 }
 
+/// The expression that a chain of fields and indexes starts from.
+fn place_base(place: &HirExpr) -> &HirExpr {
+    let mut base = place;
+    while let HirExprKind::Field { base: next, .. } | HirExprKind::Index { base: next, .. } =
+        &base.kind
+    {
+        base = next;
+    }
+    base
+}
+
 impl SemanticContext {
     /// Affine type, or an `Option`/`Result` instance that wraps one.
     pub(super) fn contains_affine(&self, id: crate::types::TypeId) -> bool {
@@ -249,6 +260,22 @@ impl SemanticContext {
         }
     }
 
+    /// A write to a part of a value needs the value: the assigned expression
+    /// or an index may not move the root. A whole local is initialized again.
+    pub(super) fn check_place_root_moved(&mut self, place: &HirExpr, before: &AffineStates) {
+        if !matches!(place.kind, HirExprKind::Local(_)) {
+            self.check_root_moved(place, before);
+        }
+    }
+
+    fn check_root_moved(&mut self, place: &HirExpr, before: &AffineStates) {
+        if let HirExprKind::Local(local) = place_base(place).kind {
+            if before.get(&local) != self.affine_states.get(&local) {
+                self.check_affine_read(local, place.span);
+            }
+        }
+    }
+
     /// `replace(place, value)` and `swap(a, b)`: every slot holds one valid
     /// value before and after, so only the value of `replace` moves.
     pub(super) fn check_exchange(
@@ -286,21 +313,14 @@ impl SemanticContext {
         }
         let places = if swap { args } else { &args[..1] };
         for place in places {
-            let mut root = place;
-            while let HirExprKind::Field { base, .. } | HirExprKind::Index { base, .. } = &root.kind
-            {
-                root = base;
-            }
-            let HirExprKind::Local(local) = root.kind else {
+            let root = place_base(place);
+            if !matches!(root.kind, HirExprKind::Local(_)) {
                 self.check_assignment_target(root, root.span);
                 continue;
-            };
+            }
             self.check_assignment_target(place, place.span);
             self.report_readonly_param(place, place.span);
-            // The value or an index moved the root out from under the place.
-            if before.get(&local) != self.affine_states.get(&local) {
-                self.check_affine_read(local, place.span);
-            }
+            self.check_root_moved(place, &before);
         }
         let value_ty = self.value_type_against(place.ty.id, value);
         if !self.types_compatible(place.ty.id, value_ty)

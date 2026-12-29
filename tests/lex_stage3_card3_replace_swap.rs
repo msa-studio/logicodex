@@ -1,8 +1,5 @@
-//! LEX-BC Stage 3 Card 3 RED matrix: replace/swap in English and Malay,
-//! from the root file and an imported module.
-//!
-//! These tests are intentionally written before the implementation. Every
-//! Card 3 decision-table row has an observable acceptance or rejection here.
+//! LEX-BC Stage 3 Card 3: `replace` and `swap` in English and Malay, from the
+//! root file and an imported module. Every row of the card table has a test.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -330,13 +327,13 @@ print bad(a).text;
 "#;
     reject("default_parameter", default_param, None, "LDX-0199");
 
-    let constant = r#"
-struct Name begin text: STR[8]; end
-const A: Name = Name("aa");
-let old: Name = replace(A, Name("zz"));
-print old.text;
-"#;
-    reject("constant_place", constant, None, "LDX-0058");
+    for (name, call) in [
+        ("constant_replace", "let old: I64 = replace(LIMIT, 4);\n"),
+        ("constant_swap", "swap(x, LIMIT);\n"),
+    ] {
+        let source = format!("const LIMIT: I64 = 3;\nlet x: I64 = 5;\n{call}");
+        reject(name, &source, None, "LDX-0027");
+    }
 }
 
 /// Row: the four intrinsic spellings are ordinary names; a user function named
@@ -405,4 +402,94 @@ print swap(1);
         text.contains("LDX-0060"),
         "missing duplicate diagnostic: {text}"
     );
+}
+
+/// A wrong index found at run time stops before any byte moves.
+#[test]
+fn row_run_time_bounds_stop_before_the_exchange() {
+    let decls = "function near() -> I64 begin print 1; return 0; end\nfunction far() -> I64 begin print 9; return 5; end\nlet a: [I64; 2] = [7, 8];\n";
+    for (name, call, expected) in [
+        ("swap_second", "swap(a[near()], a[far()]);", "1\n9\n"),
+        ("swap_first", "swap(a[far()], a[near()]);", "9\n"),
+        ("replace", "replace(a[far()], near());", "9\n"),
+    ] {
+        let source = format!("{decls}{call}\nprint 55;\n");
+        let project = Project::new(name, &[("main.ldx", source.as_str())]);
+        let (ok, output) = project.run();
+        assert!(!ok, "{name} must stop");
+        assert!(output.starts_with(expected), "{name}: {output}");
+        assert!(!output.contains("55"), "{name}: {output}");
+    }
+}
+
+/// Same place at run time, nested calls, a generic body, an `inout` place and
+/// narrow neighbours.
+#[test]
+fn exchanges_compose_and_keep_neighbours() {
+    let source = r#"
+struct Name begin text: STR[8]; end
+struct Box begin low: U8; name: Name; high: U8; end
+function put<T>(INOUT a: [T; 2], SINK v: T) -> T begin return replace(a[1], v); end
+function trade(INOUT b: Box, INOUT n: Name) -> I64 begin swap(b.name, n); return 0; end
+let a: [Name; 2] = [Name("aa"), Name("bb")];
+let i: I64 = 1;
+let j: I64 = 1;
+swap(a[i], a[j]);
+print a[1].text;
+let old: Name = replace(a[0], replace(a[1], Name("cc")));
+print old.text; print a[0].text; print a[1].text;
+let taken: Name = put(a, Name("dd"));
+print taken.text; print a[1].text;
+let b: Box = Box(1u8, Name("in"), 2u8);
+let n: Name = Name("out");
+let done: I64 = trade(b, n);
+print b.low; print b.name.text; print b.high; print n.text;
+let u: [U8; 3] = [1u8, 250u8, 3u8];
+print replace(u[1], 9u8); print u[0]; print u[1]; print u[2];
+"#;
+    execute(
+        "compose",
+        source,
+        None,
+        "bb\naa\nbb\ncc\ncc\ndd\n1\nout\n2\nin\n250\n1\n9\n3\n",
+    );
+}
+
+/// A write to a part of a value is rejected when the assigned expression or an
+/// index moved the value; a whole local is initialized again.
+#[test]
+fn assignment_to_a_part_of_a_moved_value_is_rejected() {
+    let decls = r#"
+struct Pack begin text: STR[8]; cells: [I64; 2]; count: U8; end
+function eat(SINK p: Pack) -> U8 begin return 1u8; end
+function slot(SINK p: Pack) -> I64 begin return 1; end
+function same(SINK p: Pack) -> Pack begin return p; end
+let c: [I64; 2] = [1, 2];
+let p: Pack = Pack("ab", c, 1u8);
+"#;
+    for (name, write) in [
+        ("value", "p.count = eat(p);\n"),
+        ("index", "p.cells[slot(p)] = 5;\n"),
+    ] {
+        reject(
+            &format!("moved_{name}"),
+            &format!("{decls}{write}"),
+            None,
+            "LDX-0021",
+        );
+    }
+    execute(
+        "initialized_again",
+        &format!("{decls}p = same(p);\np.count = p.count + 1u8;\nprint p.text; print p.count;\n"),
+        None,
+        "ab\n2\n",
+    );
+}
+
+/// A module that declares `replace` keeps it; the importer has the intrinsic.
+#[test]
+fn a_module_function_does_not_hide_the_intrinsic_in_the_importer() {
+    let module = "public function replace(a: I64, b: I64) -> I64 begin return a * 10 + b; end\npublic function run() -> I64 begin return replace(2, 3); end\n";
+    let source = "import ops;\nlet x: I64 = 5;\nprint ops.run();\nprint replace(x, 6);\nprint x;\n";
+    execute("module_name", source, Some(module), "23\n5\n6\n");
 }

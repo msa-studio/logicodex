@@ -359,11 +359,13 @@ impl SemanticContext {
                 }
             }
             HirStmt::Assign { target, value } => {
+                let before = self.affine_states.clone();
                 // A whole-local target is a (re)initialization, not a read.
                 if !matches!(target.kind, HirExprKind::Local(_)) {
                     self.check_expression(target, signatures);
                 }
                 self.check_expression(value, signatures);
+                self.check_place_root_moved(target, &before);
                 self.check_assignment_target(target, target.span);
                 self.check_param_write(target, stmt.span);
                 if let HirExprKind::Local(dest) = target.kind {
