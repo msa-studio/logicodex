@@ -116,7 +116,7 @@ end
 }
 
 #[test]
-fn cpb_slice_parameter_is_rejected_as_unsupported() {
+fn cpb_slice_parameter_is_accepted_as_v1_view() {
     let (ok, output) = run_check(
         "slice_param_syntax_probe",
         r#"
@@ -130,6 +130,9 @@ end
 "#,
     );
 
-    assert!(!ok, "expected check failure, got success\n{output}");
-    assert!(output.contains("code: UnsupportedConstruct"), "{output}");
+    assert!(
+        ok,
+        "expected V1 view parameter to check, got failure\n{output}"
+    );
+    assert!(output.contains("semantic validation succeeded"), "{output}");
 }
