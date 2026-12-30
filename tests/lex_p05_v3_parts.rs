@@ -716,6 +716,19 @@ let s: STR[8] = \"abcd\";
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
+/// LDX-0237 replaces only the errors that the part itself causes.
+#[test]
+fn a_misplaced_part_does_not_hide_other_errors() {
+    let main = "import lib;\nlet a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..3]; let c: Bool = 5;\n";
+    let lib = "public function g() -> I64 begin\n    let x: I64 = 1;\n    let y: Bool = 5;\n    return x;\nend\n";
+    for ms in LANGS {
+        let found = outcome("beside", Some(lib), main, ms);
+        let mut found = codes(&found);
+        found.sort_unstable();
+        assert_eq!(found, ["LDX-0030", "LDX-0030", "LDX-0237"], "Malay {ms}");
+    }
+}
+
 #[test]
 fn a_constant_range_outside_a_fixed_array_is_ldx_0238() {
     let mut wrong = Vec::new();
