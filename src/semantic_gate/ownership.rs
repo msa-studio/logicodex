@@ -389,6 +389,10 @@ impl SemanticContext {
                     } else {
                         self.check_param_write(arg, arg.span);
                     }
+                    // A later argument may have moved it: `f(a, eat(a))`.
+                    if !self.diagnostics.iter().any(|d| d.primary_span == arg.span) {
+                        self.check_affine_read(local, arg.span);
+                    }
                 }
                 _ => self.push_error(
                     DiagnosticCode::InoutArgumentNotLocal,
