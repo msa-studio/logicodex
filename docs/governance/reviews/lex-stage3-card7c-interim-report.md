@@ -24,17 +24,16 @@ The PR and merge data above were read from the live GitHub PR records. Card 7c d
 
 - **LEX-HF-8, PR #285, merge `bd0e5c7`:** callee resolution now lets a local or parameter holding a function hide a same-named function, including imported generic bodies. Full suite: `2,247` passed, 0 failed, 5 ignored; MOD-01 verify PASS.
 - **LEX-HF-9, PR #288, merge `5bb8780`:** user functions named like C-library functions receive `nobuiltin`; this prevents LLVM from replacing user code with builtins. Full suite: `2,284` passed, 0 failed (reviewer run on the PR head); `make integrity` PASS; `make boot-e2e` passed with serial `10 20 55 17 36`. Its successor baseline has 34 `ir/stdout` records, and is separate from Card 7b.
+- **LEX-HF-10, draft PR:** an `INOUT` argument is checked for affine ownership after earlier arguments are evaluated, so `f(a, eat(a))` is rejected with `LDX-0021` instead of using a moved value. Full suite on the draft worktree: `2,317` passed, 0 failed, 5 ignored; quick integrity PASS; MOD-01 verify PASS; boot evidence and boot-e2e PASS.
 
-## 3. Malay texts without recorded Owner approval
+## 3. Malay texts with recorded Owner approval
 
-Card 7b's 13 Malay texts are approved by the verbatim record `lex-stage3-card7b-malay-review.md`, approved 2026-12-30 09:58 MYT. The following other Stage 3 catalog texts were added or changed and have **no recorded Owner approval**; they are not marked approved.
+All Malay texts added or changed in Stage 3 up to and including Card 7b have recorded Owner approval. The approvals are the following verbatim records:
 
-| Code | Malay | English | Card |
-|---|---|---|---|
-| LDX-0007 | Ralat: `{name}` bukan jenis generik | Error: `{name}` is not a generic type | 1b |
-| LDX-0215 | Ralat: Medan `{field}` berjenis `{type}` bukan fungsi | Error: Field `{field}` of type `{type}` is not a function | 1b |
+- `docs/governance/reviews/lex-stage3-card1b-malay-review.md` — Card 1b, two texts, approved 2026-12-30 10:56 MYT.
+- `docs/governance/reviews/lex-stage3-card7b-malay-review.md` — Card 7b, thirteen texts, approved 2026-12-30 09:58 MYT.
 
-No new catalog text was added by Cards 4, 5 or 6. Card 7a's tool source comments are not catalog diagnostics. The 13 Card 7b texts are intentionally excluded from this table because their approval is recorded.
+No other Malay catalog texts were added or changed by Cards 2, 3, 4, 5, 6 or 7a.
 
 ## 4. Open findings
 

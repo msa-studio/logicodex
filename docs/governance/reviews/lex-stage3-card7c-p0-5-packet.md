@@ -79,3 +79,4 @@ A can follow B later without a change to programs that use B.
 Not A now: no workload needs it, and it holds the hardest checks. Not C: speed gives no reason to hurry, but the libraries of NCL-BC would be built around `INOUT` for functions that only read, and their interfaces would have to change later.
 
 **The Owner chooses A, B or C.**
+The Owner chose A on 2026-12-30 (OD-LEX-BC-P05-01).
