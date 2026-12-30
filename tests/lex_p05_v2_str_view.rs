@@ -363,7 +363,12 @@ function change(INOUT s: STR[16], how: I64) -> I64 begin
     if how == 2 begin text_append(s, \"€😀\"); end
     return how;
 end
-function change_field(INOUT r: R, how: I64) -> I64 begin return change(r.name, how); end
+function change_field(INOUT r: R, how: I64) -> I64 begin
+    let s: STR[16] = \"hello\";
+    let z = change(s, how);
+    r.name = s;
+    return how;
+end
 function look(t: STR[], n: I64) -> I64 begin
     let z = show(t);
     print n;
