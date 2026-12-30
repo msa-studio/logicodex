@@ -554,7 +554,7 @@ LEX-BC and NCL-BC deliverables are qualified at their own closure and count as a
 21. Confirmed correctness defects in closed stages are repaired through bounded owner-authorized fixes with targeted revalidation. Stage B stays closed, and its general audit is not reopened.
 22. Stage H is repositioned as Enterprise Engineering — Backend Independence and Measurement Infrastructure (owner directive `OD-STAGE-H-ENTERPRISE-01`, 2026-12-19). It retains LIM-3, LIM-4 and LLVM as the optimized production backend, and adds the LDX Measurement & Evidence Layer (MEL), limited to measurement and evidence generation. Placement only: implementation, architecture selection, procurement and qualification remain deferred to Stage H authorization; licensing, edition and commercial model are reserved for a separate owner decision.
 23. Read-only compiler queries are placed in a planning window after LEX-BC (`OD-TOOL-QUERY-01`, 2026-12-25). Placement only: no stage, gate or implementation is authorized.
-24. Optimization for native builds, JSON diagnostics, compiler facts and first explanations are placed after LEX-BC (`OD-COMPILER-INTERFACE-01`, 2026-12-29). Program arguments need an approved RFC. No stage or gate is added.
+24. Optimization for native builds, JSON diagnostics, compiler facts and first explanations are placed after LEX-BC (`OD-COMPILER-INTERFACE-01`, 2026-12-29). Program arguments and binary file input and output need an approved RFC. No stage or gate is added.
 
 ### 10.1 Considered and not adopted as stated
 

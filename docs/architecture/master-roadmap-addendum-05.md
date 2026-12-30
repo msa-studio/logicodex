@@ -10,10 +10,12 @@ Recorded: 2026-12-29
 ## 1. Purpose and effect
 
 This addendum records the owner-approved placement of bounded optimization and
-compiler-interface cards in a planning window after LEX-BC closes. It is a
-provenance record only. After folding, `docs/architecture/master-roadmap.md`
-remains the sole authority for long-term roadmap placement; this addendum
-creates no independent execution sequence or implementation authority.
+compiler-interface cards in a planning window after LEX-BC closes. It also
+records IO-1, binary file input and output, added by the Owner on 2026-12-30 at
+11:52 MYT after `OD-COMPILER-INTERFACE-01` was written. It is a provenance
+record only. After folding, `docs/architecture/master-roadmap.md` remains the
+sole authority for long-term roadmap placement; this addendum creates no
+independent execution sequence or implementation authority.
 
 The placement does not create a new stage, milestone, entry condition or gate.
 It authorizes no optimization, JSON diagnostic, compiler-fact, explanation or
@@ -31,9 +33,16 @@ The master roadmap now records:
 - the build manifest deferred to Stage C with `ldx-pkg`; and
 - HIR output deferred until the public HIR specification.
 
+The ARG-1 and IO-1 RFC must answer for IO-1: reading part of a file into a
+caller's `UBAH []U8`; writing from a `[]U8`; the result for end of file and for
+errors; the `storage.read` and `storage.write` grants; and what freestanding
+and WebAssembly do. Its limits are no heap and no new runtime ID; `file_read_at`
+and the other text functions keep their UTF-8 check.
+
 No current-authority, compiler, standard-library, dictionary, source, test,
 workflow, dependency, baseline, release or execution-sequence change is
-created by this placement.
+created by this placement. IO-1 remains RFC-only; no source change is
+authorized before the Owner approves that RFC.
 
 ## 3. Source provenance
 
