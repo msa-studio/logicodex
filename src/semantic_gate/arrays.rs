@@ -156,6 +156,25 @@ impl SemanticContext {
         matches!(self.types.resolve(id), crate::types::TypeKind::Slice { .. })
     }
 
+    /// A local whose inferred type is a view, or an array holding one.
+    pub(super) fn check_stored_view(&mut self, ty: crate::types::TypeId, span: crate::span::Span) {
+        let mut inner = ty;
+        let mut key = "semantic_gate.view_local";
+        while let crate::types::TypeKind::Array { element, .. } = self.types.resolve(inner) {
+            inner = *element;
+            key = "semantic_gate.view_element";
+        }
+        if self.is_view(inner) {
+            let view = self.type_label(inner);
+            self.push_error(
+                crate::span::DiagnosticCode::ViewPositionForbidden,
+                span,
+                key,
+                &[("type", view)],
+            );
+        }
+    }
+
     /// An array place, call result or view parameter: what element reads and
     /// `array_len` take.
     fn is_readable_array(&self, base: &HirExpr) -> bool {

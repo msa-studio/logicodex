@@ -100,11 +100,11 @@ single sequence below.
 6. `LEX-BC Stage 3 — Card 5: integer parameters`
 7. `LEX-BC Stage 3 — Card 6: array fill`
 8. `LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`
-9. `LEX-BC P0-5 — V1: read-only []T for whole arrays` (draft until reviewer check)
+9. `LEX-BC P0-5 — V1: read-only []T for whole arrays`
 10. `LEX-BC P0-5 — V2: read-only STR[] for whole text`
-11. `LEX-BC P0-5 — V3: checked array and text parts`
-12. `LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap`
-13. `LEX-BC P0-5 — V5: writable UBAH STR[] views`
+11. `LEX-BC P0-5 — V3: checked array and text parts` (draft until reviewer check)
+12. `LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap` (draft until reviewer check)
+13. `LEX-BC P0-5 — V5: writable UBAH STR[] views` (draft until reviewer check)
 14. `LEX-BC P0-5 — V6: workloads, tools and final report, then STOP`
 
 Cards 1 to 16 are merged and Stage 2 is **CLOSED**. Stage 3 is active for P0-4

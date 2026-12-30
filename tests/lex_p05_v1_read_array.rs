@@ -567,6 +567,24 @@ fn every_forbidden_position_has_its_own_message() {
             "[]I64",
         ),
         (
+            "inferred_local",
+            "function f(xs: []I64) -> I64 begin let s = xs; return 1; end\n",
+            "LDX-0224",
+            "[]I64",
+        ),
+        (
+            "inferred_element",
+            "function f(xs: []I64) -> I64 begin let s = [xs, xs]; return 1; end\n",
+            "LDX-0226",
+            "[]I64",
+        ),
+        (
+            "inferred_nested_fill",
+            "function f(xs: []I64) -> I64 begin let s = [[xs; 2]]; return 1; end\n",
+            "LDX-0226",
+            "[]I64",
+        ),
+        (
             "field",
             "struct S begin a: []I64; end\n",
             "LDX-0225",

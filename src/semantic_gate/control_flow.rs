@@ -327,6 +327,7 @@ impl SemanticContext {
                     self.affine_states.insert(*local, AffineState::Owned);
                 }
                 self.check_text_array_site(ty.id, stmt.span);
+                self.check_stored_view(ty.id, stmt.span);
                 if let Some(value) = value {
                     if matches!(
                         value.kind,

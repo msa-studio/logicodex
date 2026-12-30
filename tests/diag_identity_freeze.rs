@@ -755,17 +755,25 @@ fn internal_callable_metadata_integrity() {
 }
 
 #[test]
-fn internal_view_position_forbidden() {
-    let diagnostic = Diagnostic::from_catalog(
-        DiagnosticCode::ViewPositionForbidden,
-        Severity::Error,
-        "semantic_gate.view_local",
-        vec![("type", "[]I64".to_string())],
-        Span::new(FileId(0), 1, 2, 3, 4),
-    );
-    assert_eq!(
-        diagnostic.message_en(),
-        "Error: A local variable cannot have the type `[]I64`; it is allowed only for a function parameter"
+fn source_view_position_forbidden() {
+    let name = "ViewPositionForbidden";
+    let dir = scratch(name);
+    let path = dir.join("main.ldx");
+    fs::write(
+        &path,
+        main_fn(
+            "    let a: [I64; 2] = [1, 2];\n    let s = a;\n    let t: []I64 = s;\n    return 0;",
+        ),
+    )
+    .expect("write source");
+    let output = cli(&dir, &["check"], &path);
+    let text = render(&output);
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!output.status.success(), "{name}: accepted\n{text}");
+    assert!(text.contains("code: LDX-0224"), "{name}\n{text}");
+    assert!(
+        text.contains("A local variable cannot have the type `[]I64`"),
+        "{name}\n{text}"
     );
 }
 

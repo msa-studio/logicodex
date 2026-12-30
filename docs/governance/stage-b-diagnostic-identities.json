@@ -255,9 +255,8 @@
   },
   {
    "code": "ViewPositionForbidden",
-   "trigger": "internal",
-   "test": "internal_view_position_forbidden",
-   "reason": "Card V1 reserves the identity before its semantics; no source program reaches it yet.",
+   "trigger": "source",
+   "test": "source_view_position_forbidden",
    "runtime_id": null
   }
  ],

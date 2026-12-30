@@ -20,11 +20,11 @@ SEQUENCE_ITEMS = (
     "`LEX-BC Stage 3 — Card 5: integer parameters`",
     "`LEX-BC Stage 3 — Card 6: array fill`",
     "`LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`",
-    "`LEX-BC P0-5 — V1: read-only []T for whole arrays` (draft until reviewer check)",
+    "`LEX-BC P0-5 — V1: read-only []T for whole arrays`",
     "`LEX-BC P0-5 — V2: read-only STR[] for whole text`",
-    "`LEX-BC P0-5 — V3: checked array and text parts`",
-    "`LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap`",
-    "`LEX-BC P0-5 — V5: writable UBAH STR[] views`",
+    "`LEX-BC P0-5 — V3: checked array and text parts` (draft until reviewer check)",
+    "`LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap` (draft until reviewer check)",
+    "`LEX-BC P0-5 — V5: writable UBAH STR[] views` (draft until reviewer check)",
     "`LEX-BC P0-5 — V6: workloads, tools and final report, then STOP`",
 )
 POINTERS = {
