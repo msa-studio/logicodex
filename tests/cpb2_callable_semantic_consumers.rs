@@ -1488,7 +1488,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
             "Part.base" | "Part.start" | "Part.end" => vec![
                 (
                     DiagnosticCode::ViewPositionForbidden,
-                    "Error: A part [x..y] can be used only as an argument for a parameter of type []T or STR[]",
+                    "Error: A part `[x..y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
                     Span::unknown(),
                 ),
                 arity,

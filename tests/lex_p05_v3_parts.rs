@@ -1,6 +1,6 @@
 //! LEX-BC P0-5 card V3 (`OD-LEX-BC-P05-01`): parts `a[x..y]` and `t[x..y]` as
-//! read views. The LDX-0237 and LDX-0238 Malay texts are candidates: they have
-//! no Owner approval and no catalogue entry yet.
+//! read views. The LDX-0237 and LDX-0238 texts are Owner-approved in
+//! `docs/governance/reviews/lex-p05-v3-malay-review.md`.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -708,8 +708,8 @@ let s: STR[8] = \"abcd\";
             case,
             &format!("{PRE}{body}\n"),
             "LDX-0237",
-            "A part [x..y] can be used only as an argument for a parameter of type []T or STR[]",
-            "Bahagian [x..y] hanya boleh digunakan sebagai argumen untuk parameter berjenis []T atau STR[]",
+            "A part `[x..y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
+            "Bahagian `[x..y]` hanya boleh digunakan sebagai argumen untuk parameter berjenis `[]T` atau `STR[]`",
             &mut wrong,
         );
     }
@@ -737,8 +737,8 @@ fn a_constant_range_outside_a_fixed_array_is_ldx_0238() {
             case,
             &main,
             "LDX-0238",
-            &format!("The part [{start}..{end}] is not valid for length {len}"),
-            &format!("Bahagian [{start}..{end}] tidak sah untuk panjang {len}"),
+            &format!("The part `[{start}..{end}]` is not valid for length {len}"),
+            &format!("Bahagian `[{start}..{end}]` tidak sah untuk panjang {len}"),
             &mut wrong,
         );
     }
