@@ -2109,7 +2109,7 @@
     },
     "semantic_gate.view_type_argument": {
       "id": "LDX-0230",
-      "en": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+      "en": "Error: The type {type} cannot be a type argument; it is allowed only for a function parameter",
       "params": [
         "type"
       ],
@@ -2136,6 +2136,16 @@
       "en": "Error: An actor parameter cannot have the type `{type}`; send the values instead",
       "params": [
         "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.text_argument_needs_view": {
+      "id": "LDX-0236",
+      "en": "Error: Argument {position} of {name} is a text of type {actual}, but its parameter is STR; declare the parameter as STR[]",
+      "params": [
+        "name",
+        "position",
+        "actual"
       ],
       "class": "U"
     },

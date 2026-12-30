@@ -8364,7 +8364,7 @@
      "key": "semantic_gate.view_type_argument",
      "ordinal": 1
    },
-   "text": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+   "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
  },
@@ -8388,7 +8388,7 @@
      "key": "semantic_gate.view_type_argument",
      "ordinal": 1
    },
-   "text": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+   "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
  },
@@ -8424,7 +8424,7 @@
      "key": "semantic_gate.view_type_argument",
      "ordinal": 2
    },
-   "text": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+   "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
  },
@@ -8436,7 +8436,7 @@
      "key": "semantic_gate.view_type_argument",
      "ordinal": 3
    },
-   "text": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+   "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
  },
@@ -8448,7 +8448,7 @@
      "key": "semantic_gate.view_type_argument",
      "ordinal": 4
    },
-   "text": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+   "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
  },
@@ -10397,6 +10397,18 @@
      "text_anchor": "⚠️  PRIVILEGE ESCALATION detected: {}"
     },
     "text": "⚠️  PRIVILEGE ESCALATION detected: {}"
+   },
+   {
+    "file": "src/semantic_gate/control_flow.rs",
+    "anchor": {
+     "file": "src/semantic_gate/control_flow.rs",
+     "function": "check_expression",
+     "key": "semantic_gate.text_argument_needs_view",
+     "ordinal": 1
+    },
+    "text": "Error: Argument {position} of {name} is a text of type {actual}, but its parameter is STR; declare the parameter as STR[]",
+    "class": "U",
+    "key": "semantic_gate.text_argument_needs_view"
    }
   ]
  }

@@ -579,8 +579,8 @@ fn texts(code: &str, ty: &str) -> (String, String) {
             "Fungsi tidak boleh memulangkan jenis `{type}`; pulangkan nilai, atau tulis ke dalam parameter `UBAH`",
         ),
         "LDX-0230" => (
-            "The type `{type}` cannot be a type argument; use the type of its elements",
-            "Jenis `{type}` tidak boleh menjadi argumen jenis; gunakan jenis elemennya",
+            "The type {type} cannot be a type argument; it is allowed only for a function parameter",
+            "Jenis {type} tidak boleh menjadi argumen jenis; jenis ini hanya untuk parameter fungsi",
         ),
         "LDX-0231" => (
             "An `extern` function cannot use the type `{type}`",

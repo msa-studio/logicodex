@@ -746,8 +746,8 @@ fn texts(code: &str) -> (&'static str, &'static str) {
             "Fungsi tidak boleh memulangkan jenis `STR[]`; pulangkan nilai, atau tulis ke dalam parameter `UBAH`",
         ),
         "LDX-0230" => (
-            "The type `STR[]` cannot be a type argument; use the type of its elements",
-            "Jenis `STR[]` tidak boleh menjadi argumen jenis; gunakan jenis elemennya",
+            "The type STR[] cannot be a type argument; it is allowed only for a function parameter",
+            "Jenis STR[] tidak boleh menjadi argumen jenis; jenis ini hanya untuk parameter fungsi",
         ),
         "LDX-0231" => (
             "An `extern` function cannot use the type `STR[]`",
@@ -900,7 +900,6 @@ fn every_writing_built_in_rejects_a_read_view() {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// Decision 3.9. No exact text is approved, so only the suggestion is required.
 #[test]
 fn a_fixed_text_passed_to_str_suggests_a_view() {
     const PRE: &str = "\
@@ -918,13 +917,16 @@ function f(t: STR) -> I64 begin return 1; end
     ] {
         for ms in LANGS {
             let found = outcome(case, None, &format!("{PRE}{body}\n"), ms);
-            let suggests = matches!(
-                &found,
-                Outcome::Rejected(list)
-                    if list.len() == 1 && list[0].0 == "LDX-0069" && list[0].1.contains("STR[]")
-            );
-            if !suggests {
-                wrong.push(format!("{case}, Malay {ms}: {found:?}"));
+            let want = Outcome::Rejected(vec![(
+                "LDX-0236".to_string(),
+                if ms {
+                    "Ralat: Argumen 1 bagi f ialah teks STR[8], tetapi parameternya STR; isytiharkan parameter itu sebagai STR[]".to_string()
+                } else {
+                    "Error: Argument 1 of f is a text of type STR[8], but its parameter is STR; declare the parameter as STR[]".to_string()
+                },
+            )]);
+            if found != want {
+                wrong.push(format!("{case}, Malay {ms}: want {want:?}, got {found:?}"));
             }
         }
     }
