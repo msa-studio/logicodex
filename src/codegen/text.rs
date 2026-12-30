@@ -17,6 +17,15 @@ use super::*;
 pub(super) enum TextRead<'ctx> {
     Owned(PointerValue<'ctx>, u32),
     View(PointerValue<'ctx>, IntValue<'ctx>),
+    /// A part that is evaluated and not yet checked; `form_text` makes it a
+    /// view. The base is owned text (`capacity`) or a view (`len`).
+    Part {
+        base: PointerValue<'ctx>,
+        capacity: Option<u32>,
+        len: IntValue<'ctx>,
+        start: IntValue<'ctx>,
+        end: IntValue<'ctx>,
+    },
 }
 
 impl<'ctx> LlvmCompiler<'ctx> {
@@ -35,6 +44,24 @@ impl<'ctx> LlvmCompiler<'ctx> {
         expr: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<Option<TextRead<'ctx>>> {
+        if let crate::hir::HirExprKind::Part {
+            base, start, end, ..
+        } = &expr.kind
+        {
+            let zero = self.i64_type.const_zero();
+            let (base, capacity, len) = match self.text_read(base, func)? {
+                Some(TextRead::Owned(text, capacity)) => (text, Some(capacity), zero),
+                Some(TextRead::View(data, len)) => (data, None, len),
+                _ => return Err(anyhow!("[TextView] the base of a part is not a text")),
+            };
+            return Ok(Some(TextRead::Part {
+                base,
+                capacity,
+                len,
+                start: self.emit_hir_expr(start, func)?,
+                end: self.emit_hir_expr(end, func)?,
+            }));
+        }
         if self.is_text_view(expr.ty.id) {
             let (data, len) = self
                 .view_parts(expr)?
@@ -49,7 +76,48 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(Some(TextRead::Owned(text, capacity)))
     }
 
+    /// Read the current length of a part's base, check the range, and give the
+    /// view. Every other read is returned as it is.
+    pub(super) fn form_text(
+        &mut self,
+        text: TextRead<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<TextRead<'ctx>> {
+        let TextRead::Part {
+            base,
+            capacity,
+            len,
+            start,
+            end,
+        } = text
+        else {
+            return Ok(text);
+        };
+        let base = match capacity {
+            Some(capacity) => TextRead::Owned(base, capacity),
+            None => TextRead::View(base, len),
+        };
+        let len = self.read_text_len(base)?;
+        let bytes = self.read_text_bytes(base)?;
+        self.emit_text_range_guard(bytes, len, start, end, func)?;
+        let data = self.byte_at(bytes, start)?;
+        let len = self.builder.build_int_sub(end, start, "part_len")?;
+        Ok(TextRead::View(data, len))
+    }
+
     fn text_read_arg(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        index: usize,
+        func: FunctionValue<'ctx>,
+    ) -> Result<TextRead<'ctx>> {
+        let read = self.text_read_arg_unformed(name, args, index, func)?;
+        self.form_text(read, func)
+    }
+
+    /// For a built-in with a later argument: call `form_text` after it ran.
+    fn text_read_arg_unformed(
         &mut self,
         name: &str,
         args: &[crate::hir::HirExpr],
@@ -69,6 +137,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         match text {
             TextRead::Owned(ptr, capacity) => self.load_text_len(ptr, capacity),
             TextRead::View(_, len) => Ok(len),
+            TextRead::Part { .. } => Err(anyhow!("[TextView] part is read before it is formed")),
         }
     }
 
@@ -76,6 +145,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         match text {
             TextRead::Owned(ptr, capacity) => self.text_bytes_ptr(ptr, capacity),
             TextRead::View(data, _) => Ok(data),
+            TextRead::Part { .. } => Err(anyhow!("[TextView] part is read before it is formed")),
         }
     }
 
@@ -105,6 +175,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 self.byte_at(text, self.i64_type.const_int(offset, false))?
             }
             TextRead::View(data, _) => data,
+            TextRead::Part { .. } => return Err(anyhow!("[TextView] part is not formed")),
         };
         Ok((data, read))
     }
@@ -443,6 +514,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let src = self
                     .text_read(arg, func)?
                     .ok_or_else(|| anyhow!("print argument is not text"))?;
+                let src = self.form_text(src, func)?;
                 let len = self.read_text_len(src)?;
                 let src_bytes = self.read_text_bytes(src)?;
                 let line = match src {
@@ -452,6 +524,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         self.context.i8_type().array_type(capacity + 1).into(),
                     ),
                     // A view may be a literal of any length.
+                    TextRead::Part { .. } => unreachable!("print argument is formed"),
                     TextRead::View(..) => {
                         saved_stack = self
                             .call_stack_intrinsic("llvm.stacksave", &[])?
@@ -503,6 +576,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
     ) -> Result<Option<IntValue<'ctx>>> {
         match name {
             "array_len" => {
+                if matches!(args[0].kind, crate::hir::HirExprKind::Part { .. }) {
+                    let part = self.emit_array_part(&args[0], func)?;
+                    return Ok(Some(self.form_array_part(part, func)?.1));
+                }
                 if let Some((_, len)) = self.view_parts(&args[0])? {
                     return Ok(Some(len));
                 }
@@ -527,12 +604,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 // storage address (also for an `inout` parameter).
                 let dst_int = self.emit_hir_expr(&args[0], func)?;
                 let dst = self.text_ptr_from_int(dst_int, capacity)?;
-                // `text_copy` replaces the contents: it appends to the empty text.
-                let dst_len = if name == "text_copy" {
-                    self.i64_type.const_zero()
-                } else {
-                    self.load_text_len(dst, capacity)?
-                };
                 let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
                 let src = &args[1];
                 let literal = Self::string_literal_bytes(src);
@@ -543,6 +614,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         let len = self.read_text_len(text)?;
                         (len, Some(self.read_text_bytes(text)?))
                     }
+                };
+                // Read after the source: the bounds of a part may change `dst`.
+                // `text_copy` replaces the contents: it appends to the empty text.
+                let dst_len = if name == "text_copy" {
+                    self.i64_type.const_zero()
+                } else {
+                    self.load_text_len(dst, capacity)?
                 };
                 let total = self
                     .builder
@@ -625,6 +703,70 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
+    /// The range and boundary checks of `text_slice` and of a text part.
+    fn emit_text_range_guard(
+        &mut self,
+        bytes: PointerValue<'ctx>,
+        len: IntValue<'ctx>,
+        start: IntValue<'ctx>,
+        end: IntValue<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        // Unsigned compares reject negative offsets: `start <= end <= len`.
+        let end_ok = self
+            .builder
+            .build_int_compare(IntPredicate::ULE, end, len, "text_end_ok")
+            .context("text slice end compare")?;
+        let start_ok = self
+            .builder
+            .build_int_compare(IntPredicate::ULE, start, end, "text_start_ok")
+            .context("text slice start compare")?;
+        let range_ok = self
+            .builder
+            .build_and(start_ok, end_ok, "text_range_ok")
+            .context("text slice range")?;
+        self.emit_text_guard(range_ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
+        // Both ends must sit on a scalar boundary: offset == len, or the byte
+        // there is not a continuation byte. The load index is clamped so it
+        // stays inside the storage when `offset == len`.
+        let mut boundary_ok = None;
+        for offset in [start, end] {
+            let inside = self
+                .builder
+                .build_int_compare(IntPredicate::ULT, offset, len, "text_offset_inside")
+                .context("text offset compare")?;
+            let index = self
+                .builder
+                .build_select(
+                    inside,
+                    offset,
+                    self.i64_type.const_zero(),
+                    "text_offset_index",
+                )
+                .context("text offset clamp")?
+                .into_int_value();
+            let cont = self.emit_is_continuation_byte(bytes, index)?;
+            let inside_cont = self
+                .builder
+                .build_and(inside, cont, "text_offset_bad")
+                .context("text offset check")?;
+            let good = self
+                .builder
+                .build_not(inside_cont, "text_offset_good")
+                .context("text offset negate")?;
+            boundary_ok = Some(match boundary_ok {
+                Some(prev) => self
+                    .builder
+                    .build_and(prev, good, "text_boundary_ok")
+                    .context("text boundary combine")?,
+                None => good,
+            });
+        }
+        let boundary_ok = boundary_ok.expect("two offsets checked");
+        self.emit_text_guard(boundary_ok, RuntimeFailure::TextScalarBoundary, func)?;
+        Ok(())
+    }
+
     pub(super) fn text_value(
         &mut self,
         name: &str,
@@ -643,8 +785,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         args: &[crate::hir::HirExpr],
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let text = self.text_read_arg(name, args, 0, func)?;
+        let text = self.text_read_arg_unformed(name, args, 0, func)?;
         let index = self.emit_hir_expr(&args[1], func)?;
+        let text = self.form_text(text, func)?;
         let len = self.read_text_len(text)?;
         // Unsigned compare also rejects negative indices.
         let ok = self
@@ -817,63 +960,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
         let (dst, dst_cap) = self.text_value(name, args, 0, func)?;
-        let src = self.text_read_arg(name, args, 1, func)?;
+        let src = self.text_read_arg_unformed(name, args, 1, func)?;
         let start = self.emit_hir_expr(&args[2], func)?;
         let end = self.emit_hir_expr(&args[3], func)?;
+        let src = self.form_text(src, func)?;
         let src_len = self.read_text_len(src)?;
         let src_bytes = self.read_text_bytes(src)?;
-        // Unsigned compares reject negative offsets: `start <= end <= len`.
-        let end_ok = self
-            .builder
-            .build_int_compare(IntPredicate::ULE, end, src_len, "text_end_ok")
-            .context("text slice end compare")?;
-        let start_ok = self
-            .builder
-            .build_int_compare(IntPredicate::ULE, start, end, "text_start_ok")
-            .context("text slice start compare")?;
-        let range_ok = self
-            .builder
-            .build_and(start_ok, end_ok, "text_range_ok")
-            .context("text slice range")?;
-        self.emit_text_guard(range_ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
-        // Both ends must sit on a scalar boundary: offset == len, or the byte
-        // there is not a continuation byte. The load index is clamped so it
-        // stays inside the storage when `offset == len`.
-        let mut boundary_ok = None;
-        for offset in [start, end] {
-            let inside = self
-                .builder
-                .build_int_compare(IntPredicate::ULT, offset, src_len, "text_offset_inside")
-                .context("text offset compare")?;
-            let index = self
-                .builder
-                .build_select(
-                    inside,
-                    offset,
-                    self.i64_type.const_zero(),
-                    "text_offset_index",
-                )
-                .context("text offset clamp")?
-                .into_int_value();
-            let cont = self.emit_is_continuation_byte(src_bytes, index)?;
-            let inside_cont = self
-                .builder
-                .build_and(inside, cont, "text_offset_bad")
-                .context("text offset check")?;
-            let good = self
-                .builder
-                .build_not(inside_cont, "text_offset_good")
-                .context("text offset negate")?;
-            boundary_ok = Some(match boundary_ok {
-                Some(prev) => self
-                    .builder
-                    .build_and(prev, good, "text_boundary_ok")
-                    .context("text boundary combine")?,
-                None => good,
-            });
-        }
-        let boundary_ok = boundary_ok.expect("two offsets checked");
-        self.emit_text_guard(boundary_ok, RuntimeFailure::TextScalarBoundary, func)?;
+        self.emit_text_range_guard(src_bytes, src_len, start, end, func)?;
         let new_len = self
             .builder
             .build_int_sub(end, start, "text_slice_len")
@@ -1071,7 +1164,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     let capacity = (bytes.len() as u32).max(1);
                     Ok(Ok((this.emit_text_temp(capacity, expr, func)?, capacity)))
                 }
-                None if this.is_text_view(expr.ty.id) => Ok(Err(this.text_read_arg(
+                None if this.is_text_view(expr.ty.id) => Ok(Err(this.text_read_arg_unformed(
                     name,
                     std::slice::from_ref(expr),
                     0,
@@ -1096,6 +1189,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             };
             let a = read(self, a)?;
             let b = read(self, b)?;
+            let a = self.form_text(a, func)?;
+            let b = self.form_text(b, func)?;
             let len_a = self.read_text_len(a)?;
             let len_b = self.read_text_len(b)?;
             let bytes_a = self.read_text_bytes(a)?;

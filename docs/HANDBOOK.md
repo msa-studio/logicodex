@@ -103,8 +103,8 @@ capacity without copying it. The argument is a whole text: a local, a parameter,
 a struct field, a field of an array element or a text literal. A call result
 must be stored in a `let` first. Every built-in that only reads a text accepts
 the view; a built-in that writes a text rejects it (`LDX-0235`). The length is
-read when the call starts, after all arguments have run. `UBAH STR[]` and text
-parts are not available yet.
+read when the call starts, after all arguments have run. `UBAH STR[]` is not
+available yet.
 
 <!-- doc-test: output 5 -->
 ```ldx
@@ -128,8 +128,65 @@ Dalam Bahasa Melayu, parameter `t: TEKS[]` membaca teks pemanggil pada apa-apa
 kapasiti tanpa menyalinnya. Argumennya ialah seluruh teks: pemboleh ubah
 tempatan, parameter, medan struct, medan bagi elemen tatasusunan atau literal
 teks. Hasil panggilan mesti disimpan dalam `BINA` dahulu. Fungsi terbina dalam
-yang menulis teks menolak paparan ini (`LDX-0235`). `UBAH TEKS[]` dan bahagian
-teks belum disediakan.
+yang menulis teks menolak paparan ini (`LDX-0235`). `UBAH TEKS[]` belum
+disediakan.
+
+### Parts of arrays and text (`a[x..y]`)
+
+`a[x..y]` passes the elements from `x` up to, not including, `y` to a `[]T`
+parameter. `t[x..y]` passes the bytes of a text to a `STR[]` parameter or to a
+built-in that only reads a text. Nothing is copied. Both bounds are required
+`I64` values with `0 <= x <= y <= length`; `x..x` is empty. All arguments and
+bounds run from left to right first, then the ranges are checked and the call
+starts. A part outside an array stops with error 1001, outside a text with 1003,
+and a text bound inside a character with 1004. A constant range outside a fixed
+array is rejected at compile time (`LDX-0238`). A part is only an argument: it
+cannot be stored, returned or written (`LDX-0237`, `LDX-0235`). Take a part of
+a part through a view parameter; `a[1..5][0..2]` is rejected.
+
+<!-- doc-test: output 7 bc -->
+```ldx
+function total(xs: []I64) -> I64 begin
+    let sum: I64 = 0;
+    for i in 0..array_len(xs) begin sum += xs[i]; end
+    return sum;
+end
+function show(t: STR[]) begin
+    print t;
+end
+let samples: [I64; 4] = [1, 3, 4, 9];
+let name: STR[16] = "abcd";
+print total(samples[1..3]);
+show(name[1..3]);
+```
+
+<!-- doc-test: output 7 bc -->
+```ldx
+FUNGSI jumlah(xs: []I64) -> I64 MULA
+    BINA hasil: I64 = 0;
+    UNTUK i DALAM 0..array_len(xs) MULA hasil += xs[i]; TAMAT
+    PULANG hasil;
+TAMAT
+FUNGSI tunjuk(t: TEKS[]) MULA
+    PAPAR t;
+TAMAT
+BINA sampel: [I64; 4] = [1, 3, 4, 9];
+BINA nama: TEKS[16] = "abcd";
+PAPAR jumlah(sampel[1..3]);
+tunjuk(nama[1..3]);
+```
+
+Dalam Bahasa Melayu, `a[x..y]` menghantar elemen dari `x` hingga sebelum `y`
+kepada parameter `[]T`, dan `t[x..y]` menghantar bait teks kepada parameter
+`TEKS[]` atau fungsi terbina dalam yang hanya membaca teks. Tiada salinan
+dibuat. Kedua-dua had wajib berjenis `I64` dengan `0 <= x <= y <= panjang`.
+Semua argumen dan had dinilai dari kiri ke kanan dahulu, kemudian julat
+diperiksa dan panggilan bermula. Julat di luar tatasusunan berhenti dengan
+ralat 1001, di luar teks dengan 1003, dan had di tengah aksara dengan 1004.
+Julat pemalar di luar tatasusunan tetap ditolak semasa kompil (`LDX-0238`).
+Bahagian hanyalah argumen: ia tidak boleh disimpan, dipulangkan atau ditulis
+(`LDX-0237`, `LDX-0235`). Ambil bahagian daripada bahagian melalui parameter
+paparan; `a[1..5][0..2]` ditolak.
 
 <!-- doc-test: output 6 -->
 ```ldx

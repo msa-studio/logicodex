@@ -10,7 +10,7 @@ MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 host
 
 Status: Active
 
-**LEX-BC status (2026-12-30):** Stage 2 is **CLOSED** by owner decision `OD-LEX-BC-STAGE3-01` on the accepted Stage 2 report. Stage 3 is **ACTIVE** for P0-4 under that decision, and P0-5 is **ACTIVE** under `OD-LEX-BC-P05-01`, currently at card V2. Query work, NCL-BC, Stage C and release remain unauthorized. LEX-BC is not closed.
+**LEX-BC status (2026-12-30):** Stage 2 is **CLOSED** by owner decision `OD-LEX-BC-STAGE3-01` on the accepted Stage 2 report. Stage 3 is **ACTIVE** for P0-4 under that decision, and P0-5 is **ACTIVE** under `OD-LEX-BC-P05-01`, currently at card V3. Query work, NCL-BC, Stage C and release remain unauthorized. LEX-BC is not closed.
 
 ## Purpose
 

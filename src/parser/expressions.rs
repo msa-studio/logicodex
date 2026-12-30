@@ -257,7 +257,7 @@ impl Parser {
                 continue;
             }
             if self.matches(TokenKind::LeftBracket) {
-                let index = self.expression()?;
+                let index = self.index_or_range()?;
                 self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
                 expr = Expr::Index {
                     base: Box::new(expr),
@@ -323,6 +323,20 @@ impl Parser {
             };
         }
         Ok(expr)
+    }
+
+    /// Between `[` and `]`: an index, or the two bounds of a part `x..y`.
+    pub(super) fn index_or_range(&mut self) -> Result<Expr, ParseError> {
+        let start = self.expression()?;
+        if !self.at_range() {
+            return Ok(start);
+        }
+        self.advance();
+        self.advance();
+        Ok(Expr::Range {
+            start: Box::new(start),
+            end: Box::new(self.expression()?),
+        })
     }
 
     /// `..`: two adjacent dots.
@@ -713,7 +727,7 @@ impl Parser {
         // Ketuk 1: Check if followed by '[' → buffer/slice indexing
         if self.check(TokenKind::LeftBracket) {
             self.advance(); // consume '['
-            let index = self.expression()?;
+            let index = self.index_or_range()?;
             self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
             self.note_value(format!("{name}[]"), &start);
             return Ok(Expr::Index {

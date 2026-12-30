@@ -161,8 +161,22 @@ impl SemanticContext {
         self.check_text_array_backstop();
         self.resolve_declaration_value_names(module);
 
-        // A rejected `match` is read again by each of its tests.
-        if has_match {
+        // A misplaced part is the cause of whatever else its line reports.
+        const PART: &str = "semantic_gate.view_part_position";
+        let part_lines: Vec<u32> = self
+            .diagnostics
+            .iter()
+            .filter(|d| d.template() == PART)
+            .map(|d| d.primary_span.start_line)
+            .collect();
+        self.diagnostics.retain(|d| {
+            d.template() == PART
+                || d.primary_span.start_line == 0
+                || !part_lines.contains(&d.primary_span.start_line)
+        });
+        // A rejected `match` is read again by each of its tests, and a compound
+        // assignment reads the part that it writes.
+        if has_match || !part_lines.is_empty() {
             let mut seen: Vec<Diagnostic> = Vec::new();
             self.diagnostics.retain(|d| {
                 let new = !seen.contains(d);

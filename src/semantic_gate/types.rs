@@ -342,7 +342,7 @@ impl SemanticContext {
             HirExprKind::FunctionRef { .. } => "function reference",
             HirExprKind::Try { .. } => "`?` result",
             HirExprKind::Field { .. } => "field",
-            HirExprKind::Index { .. } => "index",
+            HirExprKind::Index { .. } | HirExprKind::Part { .. } => "index",
             HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. } => "array literal",
             HirExprKind::Cast { .. } => "cast result",
             HirExprKind::ResultOk { .. } => "Result::Ok",

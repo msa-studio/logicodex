@@ -74,9 +74,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 652,
+  "total": 651,
   "U": 233,
-  "I": 419,
+  "I": 418,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -139,7 +139,7 @@
     "I": 2
    },
    "src/codegen/io.rs": {
-    "I": 47
+    "I": 46
    },
    "src/codegen/memory.rs": {
     "I": 5
@@ -4320,7 +4320,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text slice end compare"
@@ -4333,7 +4333,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text slice start compare"
@@ -4346,7 +4346,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text slice range"
@@ -4359,7 +4359,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text offset compare"
@@ -4372,7 +4372,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text offset clamp"
@@ -4385,7 +4385,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text offset check"
@@ -4398,7 +4398,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text offset negate"
@@ -4411,7 +4411,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "text boundary combine"
@@ -4424,7 +4424,7 @@
    "file": "src/codegen/text.rs",
    "anchor": {
     "file": "src/codegen/text.rs",
-    "function": "emit_text_slice",
+    "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "two offsets checked"
@@ -5438,20 +5438,7 @@
    "file": "src/codegen/io.rs",
    "anchor": {
     "file": "src/codegen/io.rs",
-    "function": "emit_io_text_source",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "io literal address"
-   },
-   "text": "io literal address",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/io.rs",
-   "anchor": {
-    "file": "src/codegen/io.rs",
-    "function": "emit_io_text_source",
+    "function": "io_text_read",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "[IoIntrinsic] text argument is not owned"
@@ -5464,7 +5451,7 @@
    "file": "src/codegen/io.rs",
    "anchor": {
     "file": "src/codegen/io.rs",
-    "function": "emit_io_text_source",
+    "function": "io_text_words",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "io text address"

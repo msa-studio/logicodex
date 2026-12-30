@@ -785,3 +785,126 @@ fn writable_parts_stay_rejected() {
         rejects(&[(case, None, main)], &[code]);
     }
 }
+
+// Built-ins ---------------------------------------------------------------------
+
+#[test]
+fn every_reading_built_in_takes_a_part() {
+    let main = "\
+function use_view(v: STR[]) -> I64 begin print v[0..1]; print text_len(v[1..2]); return 0; end
+let s: STR[16] = \"abcd\";
+let d: STR[16] = \"<\";
+print s[1..3];
+print text_len(s[1..3]);
+print text_scalar_count(s[0..4]);
+print text_byte_at(s[1..3], 0);
+print text_eq(s[1..3], s[1..3]);
+print text_eq(s[0..1], s[1..2]);
+text_append(d, s[1..3]); print d;
+text_copy(d, s[2..4]); print d;
+text_slice(d, s[1..4], 1, 3); print d;
+text_copy(s, s[1..4]); print s;
+let z = use_view(s);
+let a: [I64; 4] = [1, 2, 3, 4];
+print array_len(a[1..4]);
+";
+    let want = "bc\n2\n4\n98\n1\n0\n<bc\ncd\ncd\nbcd\nb\n1\n3\n";
+    check(&[("built_ins", None, main.to_string(), ran(want))]);
+}
+
+#[test]
+fn io_built_ins_take_parts() {
+    let main = "\
+let path: STR[4096] = \"@DIR@/f.txtZZ\";
+let text: STR[16] = \"0hello1\";
+let buf: STR[16] = \"\";
+let n: I64 = text_len(path) - 2;
+match file_write_text(path[0..n], text[1..6]) begin Ok(x) => begin print x; end, Err(e) => begin print 0; end end
+print file_exists(path[0..n]);
+match file_read_text(path[0..n], buf) begin Ok(x) => begin print buf; end, Err(e) => begin print 0; end end
+match file_read_at(path[0..n], 1, buf) begin Ok(x) => begin print buf; end, Err(e) => begin print 0; end end
+match stdout_write(text[1..6]) begin Ok(x) => begin print x; end, Err(e) => begin print 0; end end
+";
+    check(&[(
+        "io",
+        None,
+        main.to_string(),
+        ran("5\n1\nhello\nello\nhello5\n"),
+    )]);
+}
+
+#[test]
+fn a_built_in_forms_a_part_after_its_later_arguments() {
+    let main = "\
+function clear(INOUT s: STR[16]) -> I64 begin text_clear(s); return 0; end
+let s: STR[16] = \"hello\";
+print text_byte_at(s[0..5], clear(s));
+";
+    check(&[("late", None, main.to_string(), failed("", 1003))]);
+}
+
+#[test]
+fn a_built_in_cannot_write_through_a_part() {
+    const PRE: &str = "let s: STR[8] = \"abcd\";\n";
+    let cases = [
+        ("clear", "text_clear(s[0..1]);"),
+        ("copy", "text_copy(s[0..1], \"x\");"),
+        ("append", "text_append(s[0..1], \"x\");"),
+        ("push", "text_push_byte(s[0..1], 65);"),
+        ("number", "text_append_i64(s[0..1], 1);"),
+        ("slice", "text_slice(s[0..1], \"ab\", 0, 1);"),
+    ]
+    .map(|(case, body)| (case, None, format!("{PRE}{body}\n")));
+    rejects(&cases, &["LDX-0235"]);
+}
+
+#[test]
+fn a_part_is_not_a_target_or_an_operand() {
+    const PRE: &str = "\
+let a: [I64; 4] = [1, 2, 3, 4];
+let b: [I64; 2] = [0, 0];
+let s: STR[8] = \"abcd\";
+";
+    let cases = [
+        ("target", "a[0..2] = b;"),
+        ("replace", "let x = replace(a[0..2], b);"),
+        ("swap", "swap(a[0..2], b);"),
+        ("equality", "print s[0..1] == \"a\";"),
+        (
+            "scrutinee",
+            "match s[0..1] begin \"a\" => begin print 1; end, _ => begin print 2; end end",
+        ),
+        ("element_of", "a[0..2][0] = 1;"),
+    ]
+    .map(|(case, body)| (case, None, format!("{PRE}{body}\n")));
+    rejects(&cases, &["LDX-0237"]);
+    // A compound assignment writes and reads the part: one error for each.
+    let main = format!("{PRE}a[0..2] += 1;\n");
+    rejects(&[("compound", None, main)], &["LDX-0237", "LDX-0237"]);
+}
+
+#[test]
+fn global_constants_are_bounds() {
+    let main = format!(
+        "{SHOW_ARRAY}const LO: I64 = 1; const HI: I64 = 3;\n\
+         let a: [I64; 4] = [1, 2, 3, 4];\nlet z = show(a[LO..HI]);\n"
+    );
+    check(&[("constants", None, main, ran(&shown_array(&[2, 3])))]);
+}
+
+#[test]
+fn text_append_reads_its_destination_after_the_bounds_ran() {
+    let main = "\
+function clear(INOUT d: STR[16]) -> I64 begin text_clear(d); return 2; end
+let d: STR[16] = \"old\";
+let s: STR[8] = \"abcd\";
+text_append(d, s[0..clear(d)]);
+print d;
+";
+    check(&[("append_order", None, main.to_string(), ran("ab\n"))]);
+}
+
+#[test]
+fn a_later_argument_cannot_move_the_root_of_a_part_in_a_built_in() {
+    owned_is_rejected("built_in_eat", "print text_byte_at(h.tag[0..1], eat(h));");
+}

@@ -519,7 +519,7 @@ pub enum Expr {
         timeout_ms: Box<Expr>,
     },
     Grouped(Box<Expr>),
-    /// Half-open `start..end`, only as the iterable of `Stmt::For`.
+    /// Half-open `start..end`: the iterable of `Stmt::For`, or the index of a part `a[x..y]`.
     Range {
         start: Box<Expr>,
         end: Box<Expr>,

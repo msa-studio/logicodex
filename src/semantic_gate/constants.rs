@@ -167,6 +167,13 @@ fn replace_expr(expr: &mut HirExpr, literals: &Literals) {
             replace_expr(left, literals);
             replace_expr(right, literals);
         }
+        HirExprKind::Part {
+            base, start, end, ..
+        } => {
+            replace_expr(base, literals);
+            replace_expr(start, literals);
+            replace_expr(end, literals);
+        }
         HirExprKind::Index { base, index } => {
             replace_expr(base, literals);
             replace_expr(index, literals);

@@ -3,6 +3,11 @@ use super::aggregates::contains_call;
 use super::*;
 use crate::hir::exchange_callable;
 
+enum PendingPart<'ctx> {
+    Array(super::aggregates::ArrayPart<'ctx>),
+    Text(super::text::TextRead<'ctx>),
+}
+
 impl<'ctx> LlvmCompiler<'ctx> {
     pub(super) fn emit_hir_call(
         &mut self,
@@ -246,6 +251,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
         // Length words of text views, filled in after every argument ran.
         let mut text_lengths = Vec::new();
+        // Parts, checked and formed after every argument ran, left to right.
+        let mut parts = Vec::new();
         for (idx, arg) in args.iter().enumerate() {
             let mode = param_modes
                 .get(idx)
@@ -264,6 +271,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             // A view is the caller's own storage and its length: no copy, so
             // nothing is held across later arguments.
+            if matches!(arg.kind, crate::hir::HirExprKind::Part { .. }) {
+                let part = if params.get(idx).is_some_and(|id| self.is_text_view(*id)) {
+                    let text = self.text_read(arg, func)?;
+                    PendingPart::Text(text.ok_or_else(|| anyhow!("part is not a text"))?)
+                } else {
+                    PendingPart::Array(self.emit_array_part(arg, func)?)
+                };
+                parts.push((llvm_args.len(), part));
+                let pointer = self.context.ptr_type(AddressSpace::default());
+                llvm_args.push(pointer.const_null().into());
+                llvm_args.push(self.i64_type.const_zero().into());
+                continue;
+            }
             if params.get(idx).is_some_and(|id| self.is_text_view(*id)) {
                 let (data, text) = self.emit_text_view_argument(arg, func)?;
                 llvm_args.push(data.into());
@@ -351,6 +371,17 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
         for (slot, text) in text_lengths {
             llvm_args[slot] = self.read_text_len(text)?.into();
+        }
+        for (slot, part) in parts {
+            let (data, len) = match part {
+                PendingPart::Array(part) => self.form_array_part(part, func)?,
+                PendingPart::Text(text) => {
+                    let text = self.form_text(text, func)?;
+                    (self.read_text_bytes(text)?, self.read_text_len(text)?)
+                }
+            };
+            llvm_args[slot] = data.into();
+            llvm_args[slot + 1] = len.into();
         }
         let label = name.as_deref().unwrap_or("call");
         let call_args = llvm_args

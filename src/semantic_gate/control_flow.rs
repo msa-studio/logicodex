@@ -677,6 +677,20 @@ impl SemanticContext {
                 self.check_expression(index, signatures);
                 self.check_index_expression(base, index, expr.span);
             }
+            // Reached only where no view is read: `check_part` is the other way.
+            HirExprKind::Part {
+                base, start, end, ..
+            } => {
+                self.push_error(
+                    DiagnosticCode::ViewPositionForbidden,
+                    expr.span,
+                    "semantic_gate.view_part_position",
+                    &[],
+                );
+                for operand in [base, start, end] {
+                    self.check_expression(operand, signatures);
+                }
+            }
             HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. } => {
                 // Reached only outside a typed local initializer (LG-001).
                 self.push_error(
@@ -697,8 +711,25 @@ impl SemanticContext {
                     self.check_exchange(name, swap, args, expr.span, signatures);
                     return;
                 }
+                let called = signatures.get(callee);
+                // A built-in that writes its argument rejects a part first.
+                let written = args.iter().enumerate().find_map(|(idx, arg)| {
+                    match (self.part_argument(called, idx, arg), &arg.kind) {
+                        (Some(false), HirExprKind::Part { root, .. }) => Some((arg.span, root)),
+                        _ => None,
+                    }
+                });
+                if let Some((span, root)) = written {
+                    self.push_error(
+                        DiagnosticCode::MoveOutOfBorrowedParam,
+                        span,
+                        "semantic_gate.view_readonly",
+                        &[("name", root.clone())],
+                    );
+                    return;
+                }
                 let before = self.diagnostics.len();
-                let params = signatures.get(callee).map_or(&[][..], |c| &c.params);
+                let params = called.map_or(&[][..], |c| &c.params);
                 let mut view_roots = Vec::new();
                 for (idx, arg) in args.iter().enumerate() {
                     let view = params.get(idx).is_some_and(|id| self.is_view(*id));
@@ -708,8 +739,13 @@ impl SemanticContext {
                     {
                         continue;
                     }
-                    self.check_expression(arg, signatures);
-                    if view {
+                    let part = self.part_argument(called, idx, arg).is_some();
+                    if part {
+                        self.check_part(arg, signatures);
+                    } else {
+                        self.check_expression(arg, signatures);
+                    }
+                    if view || part {
                         view_roots.extend(self.view_root(arg));
                     }
                 }

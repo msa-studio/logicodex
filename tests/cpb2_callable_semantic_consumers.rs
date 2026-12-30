@@ -394,6 +394,13 @@ fn visit_expr(expr: &mut HirExpr, visit: &mut dyn FnMut(&mut HirExpr)) {
             visit_expr(left, visit);
             visit_expr(right, visit);
         }
+        HirExprKind::Part {
+            base, start, end, ..
+        } => {
+            visit_expr(base, visit);
+            visit_expr(start, visit);
+            visit_expr(end, visit);
+        }
         HirExprKind::Index { base, index } => {
             visit_expr(base, visit);
             visit_expr(index, visit);
@@ -1477,6 +1484,15 @@ fn semantic_call_checks_reach_every_child_expression_form() {
             )
         };
         let expected: Vec<Expected> = match field_of(label) {
+            // A part outside a view position: the gate still reaches its operands.
+            "Part.base" | "Part.start" | "Part.end" => vec![
+                (
+                    DiagnosticCode::ViewPositionForbidden,
+                    "Error: A part [x..y] can be used only as an argument for a parameter of type []T or STR[]",
+                    Span::unknown(),
+                ),
+                arity,
+            ],
             // The form's own check also rejects an I64 base, after the call
             // check has reached the nested call.
             "Index.base" | "Index.index" => vec![
@@ -1656,6 +1672,33 @@ fn forms_with_operand(
             }),
         ),
         (
+            "Part.base",
+            wrap(HirExprKind::Part {
+                base: Box::new(inner()),
+                start: Box::new(lit()),
+                end: Box::new(lit()),
+                root: String::new(),
+            }),
+        ),
+        (
+            "Part.start",
+            wrap(HirExprKind::Part {
+                base: Box::new(lit()),
+                start: Box::new(inner()),
+                end: Box::new(lit()),
+                root: String::new(),
+            }),
+        ),
+        (
+            "Part.end",
+            wrap(HirExprKind::Part {
+                base: Box::new(lit()),
+                start: Box::new(lit()),
+                end: Box::new(inner()),
+                root: String::new(),
+            }),
+        ),
+        (
             "Index.base",
             wrap(HirExprKind::Index {
                 base: Box::new(inner()),
@@ -1783,7 +1826,7 @@ fn spawn_forms(
 
 /// Every `HirExprKind` variant, numbered. Exhaustive with no wildcard: a new
 /// variant fails to compile here until it is counted and covered.
-const HIR_EXPR_VARIANTS: usize = 28;
+const HIR_EXPR_VARIANTS: usize = 29;
 fn variant_index(kind: &HirExprKind) -> usize {
     match kind {
         HirExprKind::Literal(_) => 0,
@@ -1814,6 +1857,7 @@ fn variant_index(kind: &HirExprKind) -> usize {
         HirExprKind::CallRef { .. } => 25,
         HirExprKind::Try { .. } => 26,
         HirExprKind::ArrayFill { .. } => 27,
+        HirExprKind::Part { .. } => 28,
     }
 }
 
@@ -1849,6 +1893,12 @@ fn expression_operands(kind: &HirExprKind) -> Vec<&'static str> {
             field_name: _,
         } => vec!["Field.base"],
         HirExprKind::Index { base: _, index: _ } => vec!["Index.base", "Index.index"],
+        HirExprKind::Part {
+            base: _,
+            start: _,
+            end: _,
+            root: _,
+        } => vec!["Part.base", "Part.start", "Part.end"],
         HirExprKind::ArrayLiteral { elements: _ } => vec!["ArrayLiteral.elements"],
         HirExprKind::ArrayFill { value: _ } => vec!["ArrayFill.value"],
         HirExprKind::Cast { expr: _, target: _ } => vec!["Cast.expr"],
@@ -1950,7 +2000,7 @@ fn operand_matrices_cover_every_expression_bearing_field_of_every_variant() {
         covered, required,
         "matrix covers exactly every expression-bearing field"
     );
-    assert_eq!(required.len(), 24);
+    assert_eq!(required.len(), 27);
 }
 
 /// Every operand position used by the integrity and semantic matrices.
@@ -1968,8 +2018,8 @@ fn every_operand_case(
     cases.extend(spawn_forms(inner, base, types));
     assert_eq!(
         cases.len(),
-        25,
-        "23 operand fields + 2 spawn argument positions"
+        28,
+        "26 operand fields + 2 spawn argument positions"
     );
     cases
 }

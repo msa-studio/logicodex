@@ -197,6 +197,12 @@ pub enum ExprAst {
         base: Box<ExprAst>,
         index: Box<ExprAst>,
     },
+    /// P0-5: the part `base[start..end]`.
+    Part {
+        base: Box<ExprAst>,
+        start: Box<ExprAst>,
+        end: Box<ExprAst>,
+    },
     /// Collections Foundation Stage 0: fixed array literal, e.g. [1, 2, 3].
     ArrayLiteral {
         elements: Vec<ExprAst>,
@@ -757,6 +763,14 @@ pub enum HirExprKind {
     Index {
         base: Box<HirExpr>,
         index: Box<HirExpr>,
+    },
+    /// P0-5: the part `base[start..end]`, typed as a read view. `root` is the
+    /// name of the variable it starts from.
+    Part {
+        base: Box<HirExpr>,
+        start: Box<HirExpr>,
+        end: Box<HirExpr>,
+        root: String,
     },
     /// Collections Foundation Stage 0: fixed array literal.
     ArrayLiteral {

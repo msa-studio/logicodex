@@ -1,7 +1,9 @@
 //! Array checks: length, literal elements and constant index bounds. Sealed child of semantic_gate; callers use SemanticContext only. Add array rules here.
 use super::context::SemanticContext;
 use super::metadata::CallableSignatures;
-use crate::hir::{BinaryOpAst, HirExpr, HirExprKind, LiteralAst};
+use crate::hir::{
+    BinaryOpAst, HirCallableKind, HirCallableSignature, HirExpr, HirExprKind, LiteralAst,
+};
 use crate::messages::label;
 use crate::span::{DiagnosticCode, Span};
 
@@ -27,7 +29,7 @@ impl SemanticContext {
         if self.is_unknown_type(arg.ty.id) {
             return;
         }
-        if !self.is_readable_array(arg) {
+        if !matches!(arg.kind, HirExprKind::Part { .. }) && !self.is_readable_array(arg) {
             self.push_error(
                 DiagnosticCode::TypeMismatch,
                 arg.span,
@@ -122,6 +124,112 @@ impl SemanticContext {
             "semantic_gate.array_index_out_of_bounds",
             &[("value", value.to_string()), ("len", len.to_string())],
         );
+    }
+
+    /// A part that stands where a view is read: its base, its two `I64`
+    /// bounds and, for a fixed array, a range that is wrong already here.
+    pub(super) fn check_part(&mut self, part: &HirExpr, signatures: &CallableSignatures) {
+        use crate::types::TypeKind;
+        let HirExprKind::Part {
+            base, start, end, ..
+        } = &part.kind
+        else {
+            return;
+        };
+        self.check_expression(base, signatures);
+        let i64_type = self.types.primitive(crate::types::PrimitiveType::I64);
+        for bound in [start, end] {
+            self.check_expression(bound, signatures);
+            let actual = self.value_type_against(i64_type, bound);
+            if !self.types_compatible(i64_type, actual) {
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    part.span,
+                    "semantic_gate.array_index_not_integer",
+                    &[("index", self.type_label(actual))],
+                );
+            }
+        }
+        if self.is_unknown_type(base.ty.id) {
+            return;
+        }
+        if self.is_unknown_type(part.ty.id) {
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                part.span,
+                "semantic_gate.index_base_not_local_array",
+                &[("base", self.type_label(base.ty.id))],
+            );
+            return;
+        }
+        if let TypeKind::Array { len, .. } = *self.types.resolve(base.ty.id) {
+            if let (Some(start), Some(end)) = (
+                Self::fold_constant_index(start),
+                Self::fold_constant_index(end),
+            ) {
+                if start < 0 || start > end || end as u128 > len as u128 {
+                    self.push_error(
+                        DiagnosticCode::IndexOutOfBounds,
+                        part.span,
+                        "semantic_gate.view_part_range",
+                        &[
+                            ("start", start.to_string()),
+                            ("end", end.to_string()),
+                            ("length", len.to_string()),
+                        ],
+                    );
+                }
+                return;
+            }
+        }
+        self.check_target_runtime_failure(
+            "semantic_gate.dynamic_index_unavailable_on_target",
+            part.span,
+            &[],
+        );
+    }
+
+    /// The arguments of one call that are parts, by position: `None` when the
+    /// part is not one a view is read from there, so the ordinary check rejects
+    /// it. `Some(false)` is a built-in that would write through it.
+    pub(super) fn part_argument(
+        &self,
+        callable: Option<&HirCallableSignature>,
+        index: usize,
+        arg: &HirExpr,
+    ) -> Option<bool> {
+        if !matches!(arg.kind, HirExprKind::Part { .. }) {
+            return None;
+        }
+        let callable = callable?;
+        if callable.kind != HirCallableKind::Builtin {
+            let view = callable
+                .params
+                .get(index)
+                .is_some_and(|id| self.is_view(*id));
+            return (view && callable.kind == HirCallableKind::Function).then_some(true);
+        }
+        let text = matches!(
+            self.types.resolve(arg.ty.id),
+            crate::types::TypeKind::TextView
+        );
+        match (callable.name.as_str(), index) {
+            ("text_append" | "text_copy" | "text_slice", 0)
+            | ("text_clear" | "text_push_byte" | "text_append_i64" | "stdin_read_line", 0)
+            | ("file_read_text", 1)
+            | ("file_read_at", 2) => Some(false),
+            ("array_len", 0) => (!text).then_some(true),
+            (
+                "print" | "text_len" | "text_scalar_count" | "text_byte_at" | "text_eq"
+                | "file_exists" | "file_read_text" | "file_read_at" | "file_write_text"
+                | "stdout_write" | "stderr_write",
+                0,
+            )
+            | ("text_eq" | "text_append" | "text_copy" | "text_slice" | "file_write_text", 1) => {
+                text.then_some(true)
+            }
+            _ => None,
+        }
     }
 
     /// Fold the integer-constant index forms the HIR can express: integer

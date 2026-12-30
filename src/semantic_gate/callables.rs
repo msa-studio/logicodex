@@ -155,6 +155,13 @@ impl SemanticContext {
                 channel_name: _,
                 timeout_ms: inner,
             } => self.check_callable_references_in_expr(inner, signatures),
+            HirExprKind::Part {
+                base, start, end, ..
+            } => {
+                self.check_callable_references_in_expr(base, signatures);
+                self.check_callable_references_in_expr(start, signatures);
+                self.check_callable_references_in_expr(end, signatures);
+            }
             HirExprKind::Index { base, index } => {
                 self.check_callable_references_in_expr(base, signatures);
                 self.check_callable_references_in_expr(index, signatures);

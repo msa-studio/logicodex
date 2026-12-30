@@ -787,7 +787,7 @@ fn a_text_view_parameter_is_accepted() {
     check(&[("text", None, main.to_string(), ran("1\n"))]);
 }
 
-/// Guards that already pass: V3 and V4 forms keep the errors of today.
+/// V4 forms keep the errors of today; a stored part has its V3 error.
 #[test]
 fn writable_views_and_parts_keep_their_errors() {
     for (case, source, code) in [
@@ -799,7 +799,7 @@ fn writable_views_and_parts_keep_their_errors() {
         (
             "part",
             "let a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..3];\n",
-            "LDX-0156",
+            "LDX-0237",
         ),
     ] {
         for ms in LANGS {

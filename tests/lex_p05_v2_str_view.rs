@@ -17,7 +17,7 @@
 //! `replace` and `swap` are not text built-ins.
 //!
 //! Codes with no approved V2 text are the codes observed at `3e1281f`:
-//! LDX-0156 for a part, LDX-0098 for `UBAH STR[]` and LDX-0069 for a fixed text
+//! V3 parts (now accepted), LDX-0098 for `UBAH STR[]` and LDX-0069 for a fixed text
 //! passed to `STR`.
 //!
 //! An element of an array of `STR[N]` has no test: such an array is rejected
@@ -981,19 +981,18 @@ fn writable_text_views_and_parts_stay_rejected() {
         )],
         &["LDX-0098"],
     );
-    rejects(
-        &[
-            (
-                "part_of_local",
-                None,
-                format!("{SIZE}let s: STR[8] = \"abcd\";\nprint size(s[1..3]);\n"),
-            ),
-            (
-                "part_of_view",
-                None,
-                format!("{SIZE}function f(t: STR[]) -> I64 begin return size(t[0..1]); end\n"),
-            ),
-        ],
-        &["LDX-0156"],
-    );
+    check(&[
+        (
+            "part_of_local",
+            None,
+            format!("{SIZE}let s: STR[8] = \"abcd\";\nprint size(s[1..3]);\n"),
+            ran("2\n"),
+        ),
+        (
+            "part_of_view",
+            None,
+            format!("{SIZE}function f(t: STR[]) -> I64 begin return size(t[0..1]); end\nprint f(\"ab\");\n"),
+            ran("1\n"),
+        ),
+    ]);
 }
