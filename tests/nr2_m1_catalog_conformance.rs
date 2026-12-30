@@ -18,7 +18,11 @@ fn placeholders(text: &str) -> BTreeSet<String> {
 
 fn gate_source() -> String {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut files = vec![root.join("src/semantic_gate.rs")];
+    let mut files = vec![
+        root.join("src/semantic_gate.rs"),
+        root.join("src/hir/lowering/statements.rs"),
+        root.join("src/hir/lowering/generics.rs"),
+    ];
     let mut children: Vec<_> = std::fs::read_dir(root.join("src/semantic_gate"))
         .expect("read src/semantic_gate")
         .map(|entry| entry.expect("dir entry").path())

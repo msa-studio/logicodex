@@ -2058,6 +2058,103 @@
       "en": "detail (developer, English)",
       "params": [],
       "class": "U"
+    },
+    "semantic_gate.view_local": {
+      "id": "LDX-0224",
+      "en": "Error: A local variable cannot have the type `{type}`; it is allowed only for a function parameter",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_field": {
+      "id": "LDX-0225",
+      "en": "Error: A struct field cannot have the type `{type}`; it is allowed only for a function parameter",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_element": {
+      "id": "LDX-0226",
+      "en": "Error: An array element cannot have the type `{type}`; it is allowed only for a function parameter",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_payload": {
+      "id": "LDX-0227",
+      "en": "Error: An enum value cannot carry the type `{type}`; it is allowed only for a function parameter",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_constant": {
+      "id": "LDX-0228",
+      "en": "Error: A constant cannot have the type `{type}`; it is allowed only for a function parameter",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_return": {
+      "id": "LDX-0229",
+      "en": "Error: A function cannot return the type `{type}`; return a value, or write it into an `INOUT` parameter",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_type_argument": {
+      "id": "LDX-0230",
+      "en": "Error: The type `{type}` cannot be a type argument; use the type of its elements",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_extern": {
+      "id": "LDX-0231",
+      "en": "Error: An `extern` function cannot use the type `{type}`",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_function_value": {
+      "id": "LDX-0232",
+      "en": "Error: A function with a parameter of type `{type}` cannot be used as a value; call it directly",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_actor": {
+      "id": "LDX-0233",
+      "en": "Error: An actor parameter cannot have the type `{type}`; send the values instead",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_argument_temporary": {
+      "id": "LDX-0234",
+      "en": "Error: Argument {position} of `{name}` must be stored first, because the function reads it in place; store it in a `let`",
+      "params": [
+        "position",
+        "name"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.view_readonly": {
+      "id": "LDX-0235",
+      "en": "Error: Parameter `{name}` only reads the caller's data and cannot be changed here",
+      "params": [
+        "name"
+      ],
+      "class": "U"
     }
   },
   "labels": {

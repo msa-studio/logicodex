@@ -293,6 +293,8 @@ pub enum DiagnosticCode {
     /// LEX-BC P0-3 (DF-6): a `match` arm can never run: it follows `_` or
     /// repeats an earlier arm.
     UnreachableMatchArm,
+    /// LEX-BC P0-5: a `[]T` view written where only a function parameter may be.
+    ViewPositionForbidden,
 }
 
 impl DiagnosticCode {

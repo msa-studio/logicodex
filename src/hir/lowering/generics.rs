@@ -476,7 +476,12 @@ impl Monomorphizer {
                 };
                 self.unify(&Type::Named(param.clone()), &length, params, bindings)
             }
-            (Type::Pointer(p), Type::Pointer(a))
+            // A view parameter takes a whole array.
+            (
+                Type::Slice { element: p },
+                Type::Array { element: a, .. } | Type::ArrayNamed { element: a, .. },
+            )
+            | (Type::Pointer(p), Type::Pointer(a))
             | (Type::Slice { element: p }, Type::Slice { element: a })
             | (
                 Type::Array { element: p, .. } | Type::ArrayNamed { element: p, .. },
@@ -532,8 +537,24 @@ impl Monomorphizer {
         true
     }
 
+    /// A view is never a type argument, also when it is inferred.
+    fn reject_view_arguments(&mut self, args: &[ast::Type]) -> bool {
+        let Some(view) = args.iter().find_map(|arg| find_view(arg, None)) else {
+            return false;
+        };
+        self.error(
+            DiagnosticCode::ViewPositionForbidden,
+            "semantic_gate.view_type_argument",
+            &[("type", view.1.to_string())],
+        );
+        true
+    }
+
     fn request_function(&mut self, generic: &str, args: Vec<ast::Type>) -> String {
         let name = instance_name(generic, &args);
+        if self.reject_view_arguments(&args) {
+            return name;
+        }
         if self.instances.contains(&name) {
             return name;
         }
@@ -574,6 +595,9 @@ impl Monomorphizer {
                     ("found", args.len().to_string()),
                 ],
             );
+            return None;
+        }
+        if self.reject_view_arguments(args) {
             return None;
         }
         let args = &self.argument_kinds(generic, &type_params, args)?;
@@ -1121,6 +1145,39 @@ impl Monomorphizer {
             },
             ast::Type::Named(instance),
         ))
+    }
+}
+
+/// The first view in `ty`, and the diagnostic key of the outermost type
+/// around it; `None` as the key when `ty` is the view itself.
+pub(in crate::hir) fn find_view<'a>(
+    ty: &'a ast::Type,
+    around: Option<&'static str>,
+) -> Option<(Option<&'static str>, &'a ast::Type)> {
+    use ast::Type;
+    let within = |inner, key| find_view(inner, around.or(Some(key)));
+    match ty {
+        Type::Slice { .. } => Some((around, ty)),
+        Type::Array { element, .. }
+        | Type::ArrayNamed { element, .. }
+        | Type::ArrayParam { element, .. } => within(element, "semantic_gate.view_element"),
+        Type::Option { some } => within(some, "semantic_gate.view_type_argument"),
+        Type::Result { ok, err } => within(ok, "semantic_gate.view_type_argument")
+            .or_else(|| within(err, "semantic_gate.view_type_argument")),
+        Type::Generic { args, .. } | Type::QualifiedGeneric { args, .. } => args
+            .iter()
+            .find_map(|arg| within(arg, "semantic_gate.view_type_argument")),
+        Type::FunctionRef {
+            params,
+            return_type,
+        } => params
+            .iter()
+            .find_map(|(_, ty)| within(ty, "semantic_gate.view_function_value"))
+            .or_else(|| {
+                let ty = return_type.as_deref()?;
+                within(ty, "semantic_gate.view_return")
+            }),
+        _ => None,
     }
 }
 

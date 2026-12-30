@@ -327,6 +327,7 @@ impl SemanticContext {
                     self.affine_states.insert(*local, AffineState::Owned);
                 }
                 self.check_text_array_site(ty.id, stmt.span);
+                self.check_stored_view(ty.id, stmt.span);
                 if let Some(value) = value {
                     if matches!(
                         value.kind,
@@ -697,8 +698,18 @@ impl SemanticContext {
                     return;
                 }
                 let before = self.diagnostics.len();
-                for arg in args {
+                let params = signatures.get(callee).map_or(&[][..], |c| &c.params);
+                let mut view_roots = Vec::new();
+                for (idx, arg) in args.iter().enumerate() {
+                    let view = params.get(idx).is_some_and(|id| self.is_view(*id));
+                    // A literal for a view is reported once, as a temporary.
+                    if view && Self::is_array_literal(arg) {
+                        continue;
+                    }
                     self.check_expression(arg, signatures);
+                    if view {
+                        view_roots.extend(self.view_root(arg));
+                    }
                 }
 
                 // Callable semantics come only from frozen metadata. A plain
@@ -749,6 +760,11 @@ impl SemanticContext {
                                 "argument",
                                 signatures,
                             );
+                        }
+                        if self.is_view(expected)
+                            && self.check_view_argument(&name, idx, expected, actual)
+                        {
+                            continue;
                         }
                         let actual_ty = self.value_type_against(expected, actual);
                         if !self.types_compatible(expected, actual_ty)
@@ -837,6 +853,9 @@ impl SemanticContext {
                 if !wrong_arity {
                     self.check_call_pass_modes(&callable.param_modes, args);
                 }
+                // Views are formed after every argument ran.
+                self.check_view_roots(&view_roots);
+                self.check_view_overlap(&callable.params, &callable.param_modes, args);
 
                 // Only a frozen UserExtern has foreign-call provenance. Function,
                 // Constructor, and Builtin callables are language callables and

@@ -313,6 +313,11 @@ impl<'a> LayoutEngine<'a> {
                 self.target.pointer_size_bytes,
                 self.target.pointer_alignment_bytes,
             )),
+            // Address plus length.
+            Some(TypeKind::Slice { .. }) => Ok((
+                self.target.pointer_size_bytes * 2,
+                self.target.pointer_alignment_bytes,
+            )),
             Some(TypeKind::Result { .. }) => Ok((
                 self.target.pointer_size_bytes,
                 self.target.pointer_alignment_bytes,

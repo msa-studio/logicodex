@@ -368,6 +368,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
     ) -> Result<Option<IntValue<'ctx>>> {
         match name {
             "array_len" => {
+                if let Some((_, len)) = self.view_parts(&args[0])? {
+                    return Ok(Some(len));
+                }
                 // AR-3: the length is the compile-time constant `N`. A local is
                 // not evaluated; a computed base runs once, as an element read does.
                 let (array_ty, ..) = if matches!(args[0].kind, crate::hir::HirExprKind::Local(_)) {

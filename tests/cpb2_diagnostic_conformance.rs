@@ -435,6 +435,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::PrivateItemAccess => ElsewhereCli("tests/lex_bc_p02_modules.rs, tests/diag_identity_freeze.rs"),
         D::NonExhaustiveMatch | D::UnreachableMatchArm => ElsewhereCli("tests/lex_stage2_card13_match.rs, tests/diag_identity_freeze.rs"),
         D::UnsupportedConstruct | D::RuntimeFailureUnavailableOnTarget => ElsewhereCli("tests/diag_identity_freeze.rs, tests/diag_span_coverage.rs"),
+        D::ViewPositionForbidden => ElsewhereCli("tests/lex_p05_v1_read_array.rs, tests/diag_identity_freeze.rs"),
     }
 }
 

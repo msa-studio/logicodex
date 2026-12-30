@@ -1226,6 +1226,10 @@ impl<'a> LoweringContext<'a> {
                     len: length,
                 })
             }
+            TypeAst::Slice { element } => {
+                let element = self.lower_type(*element).id;
+                self.types.intern(TypeKind::Slice { element })
+            }
             TypeAst::OwnedText { capacity } => {
                 let id = self.types.intern(TypeKind::OwnedText { capacity });
                 if let Some(span) = self.symbols.array_length_use_span {
@@ -1640,9 +1644,11 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         symbolic @ (ast::Type::ArrayParam { .. }
         | ast::Type::OwnedTextParam { .. }
         | ast::Type::ConstArg { .. }) => TypeAst::Named(symbolic.to_string()),
-        ast::Type::Slice { .. } | ast::Type::Buffer { .. } | ast::Type::Opaque { .. } => {
-            unlowered_form("unsupported type")
-        }
+        // The position check leaves only view parameters.
+        ast::Type::Slice { element } => TypeAst::Slice {
+            element: Box::new(lower_type_ast(*element)),
+        },
+        ast::Type::Buffer { .. } | ast::Type::Opaque { .. } => unlowered_form("unsupported type"),
     }
 }
 
@@ -1888,6 +1894,7 @@ fn names_in_function_type(ty: &TypeAst, target: &str, inside: bool) -> bool {
         TypeAst::Pointer(ty)
         | TypeAst::Array { element: ty, .. }
         | TypeAst::ArrayNamed { element: ty, .. }
+        | TypeAst::Slice { element: ty }
         | TypeAst::Option { some: ty } => inner(ty),
         TypeAst::Result { ok, err } => inner(ok) || inner(err),
         TypeAst::FunctionRef {

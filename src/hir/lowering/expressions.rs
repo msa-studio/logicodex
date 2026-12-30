@@ -551,7 +551,9 @@ impl<'a> LoweringContext<'a> {
         let base = self.lower_expr(*base, span);
         let index = self.lower_expr(*index, span);
         let element_ty = match self.types.resolve(base.ty.id) {
-            TypeKind::Array { element, .. } => TypeRef { id: *element },
+            TypeKind::Array { element, .. } | TypeKind::Slice { element } => {
+                TypeRef { id: *element }
+            }
             _ => i64_ref(self.types),
         };
         HirExpr {

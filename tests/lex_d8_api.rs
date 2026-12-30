@@ -808,6 +808,7 @@ fn frozen_variants_still_exist() {
                 "Named",
                 "Pointer",
                 "Array",
+                "Slice",
                 "OwnedText",
                 "Result",
                 "Option",

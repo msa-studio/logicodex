@@ -260,6 +260,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 llvm_args.push(self.local_ptr(local.0)?.into());
                 continue;
             }
+            // A view is the caller's own storage and its length: no copy, so
+            // nothing is held across later arguments.
+            if params.get(idx).is_some_and(|id| self.is_view_type(*id)) {
+                let (data, len) = self.emit_view_argument(arg, func)?;
+                llvm_args.push(data.into());
+                llvm_args.push(len.into());
+                continue;
+            }
             let call_follows = args[idx + 1..].iter().any(contains_call);
             if let Some(array_ty) = params
                 .get(idx)

@@ -3,6 +3,7 @@ use super::expressions::{
     lower_binary_op, lower_expr_ast, retype_lpe_operand, retype_to_expected, unknown_ref,
 };
 use super::generics::catalog_diagnostic;
+use super::generics::find_view;
 use super::matching::lower_match;
 use super::module::lower_type_ast;
 use crate::ast;
@@ -807,6 +808,42 @@ fn qualified_not_found(module: &str, type_name: &str, span: Span, out: &mut Vec<
     ));
 }
 
+/// A type at a place that takes no view; `site` is the diagnostic of the place.
+fn check_placed_type(ty: &ast::Type, site: &'static str, span: Span, out: &mut Vec<Diagnostic>) {
+    if unresolved_qualified(ty).is_none() {
+        if let Some((around, view)) = find_view(ty, None) {
+            out.push(catalog_diagnostic(
+                DiagnosticCode::ViewPositionForbidden,
+                span,
+                around.unwrap_or(site),
+                &[("type", view.to_string())],
+            ));
+            return;
+        }
+    }
+    check_type(ty, span, out);
+}
+
+/// A function parameter is the one place for a read view `[]T`.
+fn check_param_type(param: &ast::Param, span: Span, out: &mut Vec<Diagnostic>) {
+    match &param.ty {
+        ast::Type::Slice { element } if param.mode == ast::ParamMode::Let => {
+            match find_view(element, Some("semantic_gate.view_element")) {
+                Some((Some(key), view)) => out.push(catalog_diagnostic(
+                    DiagnosticCode::ViewPositionForbidden,
+                    span,
+                    key,
+                    &[("type", view.to_string())],
+                )),
+                _ => check_type(element, span, out),
+            }
+        }
+        // `UBAH []T` keeps today's error until card V4.
+        ty @ ast::Type::Slice { .. } => check_type(ty, span, out),
+        ty => check_placed_type(ty, "semantic_gate.view_element", span, out),
+    }
+}
+
 fn check_type(ty: &ast::Type, span: Span, out: &mut Vec<Diagnostic>) {
     if let Some((module, name)) = unresolved_qualified(ty) {
         qualified_not_found(module, name, span, out);
@@ -879,41 +916,41 @@ fn check_stmt(
             ..
         } => {
             for param in params {
-                check_type(&param.ty, span, out);
+                check_param_type(param, span, out);
             }
             if let Some(ty) = return_type {
-                check_type(ty, span, out);
+                check_placed_type(ty, "semantic_gate.view_return", span, out);
             }
             block(body, out);
         }
         Stmt::Actor { params, body, .. } => {
             for param in params {
-                check_type(&param.ty, span, out);
+                check_placed_type(&param.ty, "semantic_gate.view_actor", span, out);
             }
             block(body, out);
         }
         Stmt::StructDecl { fields, .. } | Stmt::GenericStructDecl { fields, .. } => {
             for field in fields {
-                check_type(&field.ty, span, out);
+                check_placed_type(&field.ty, "semantic_gate.view_field", span, out);
             }
         }
         Stmt::EnumDecl { variants, .. } | Stmt::GenericEnumDecl { variants, .. } => {
             for ty in variants.iter().flat_map(|v| v.payload.iter()) {
-                check_type(ty, span, out);
+                check_placed_type(ty, "semantic_gate.view_payload", span, out);
             }
         }
         Stmt::ExternBlock { functions, .. } => {
             for function in functions {
                 for param in &function.params {
-                    check_type(&param.ty, span, out);
+                    check_placed_type(&param.ty, "semantic_gate.view_extern", span, out);
                 }
                 if let Some(ty) = &function.return_type {
-                    check_type(ty, span, out);
+                    check_placed_type(ty, "semantic_gate.view_extern", span, out);
                 }
             }
         }
         Stmt::Const { ty, value, .. } => {
-            check_type(ty, span, out);
+            check_placed_type(ty, "semantic_gate.view_constant", span, out);
             check_expr(value, enums, span, out);
         }
         Stmt::Let {
@@ -922,7 +959,7 @@ fn check_stmt(
             ..
         } => {
             if let Some(ty) = declared_type {
-                check_type(ty, span, out);
+                check_placed_type(ty, "semantic_gate.view_local", span, out);
             }
             expr(value, out);
         }

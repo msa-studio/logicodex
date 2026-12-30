@@ -60,7 +60,47 @@ a file; its line ends with `;`.
 | `INOUT` | `UBAH` | The function changes the caller's variable. The argument is a whole variable; the call has no extra mark |
 | `SINK` | `AMBIL` | The function takes over the value. Owned text cannot be used by the caller afterwards |
 
+### Read-only array views (`[]T`)
+
+A parameter such as `xs: []I64` is a read-only view of the caller's array. It does
+not copy or allocate the elements. The function can receive a whole array, a
+struct field or an array element; the view only reads the caller's storage.
+`array_len(xs)` returns its run-time length, and every `xs[i]` index is checked
+against that length. A view cannot be stored in a local or returned from a
+function. Use `INOUT`/`UBAH` when the function must change the caller's value.
+
 <!-- doc-test: output 6 -->
+```ldx
+// English: the view reads two elements and reports their sum.
+function total(xs: []I64) -> I64 begin
+    return xs[0] + xs[1];
+end
+let samples: [I64; 2] = [2, 4];
+print total(samples);
+```
+
+<!-- doc-test: output 6 -->
+```ldx
+FUNGSI jumlah(xs: []I64) -> I64 MULA
+    PULANG xs[0] + xs[1];
+TAMAT
+BINA sampel: [I64; 2] = [2, 4];
+PAPAR jumlah(sampel);
+```
+
+Dalam Bahasa Melayu, parameter seperti `xs: []I64` ialah paparan baca sahaja
+kepada tatasusunan pemanggil. Unsur tidak disalin atau diperuntukkan. Fungsi
+boleh menerima seluruh tatasusunan, medan struct atau elemen tatasusunan; ia
+hanya membaca storan pemanggil. `array_len(xs)` memulangkan panjang masa jalan,
+dan setiap indeks `xs[i]` diperiksa terhadap panjang itu. Paparan tidak boleh
+disimpan dalam pemboleh ubah tempatan atau dipulangkan oleh fungsi. Gunakan
+`UBAH`/`INOUT` apabila fungsi perlu mengubah nilai pemanggil.
+
+No new file was added under `examples/`; the executable example is kept in this
+handbook so the MOD-01 corpus is unchanged.
+
+<!-- doc-test: output 6 -->
+
 ```ldx
 function add(a: I64, b: I64) -> I64 begin
     return a + b;

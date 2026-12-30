@@ -40,7 +40,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 41] = [
+const ALL: [DiagnosticCode; 42] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -82,6 +82,7 @@ const ALL: [DiagnosticCode; 41] = [
     DiagnosticCode::PrivateItemAccess,
     DiagnosticCode::NonExhaustiveMatch,
     DiagnosticCode::UnreachableMatchArm,
+    DiagnosticCode::ViewPositionForbidden,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -127,7 +128,8 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::ShiftCountNegative
         | D::PrivateItemAccess
         | D::NonExhaustiveMatch
-        | D::UnreachableMatchArm => ALL.len(),
+        | D::UnreachableMatchArm
+        | D::ViewPositionForbidden => ALL.len(),
     }
 }
 
@@ -144,7 +146,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 41);
+    assert_eq!(exhaustive_guard(ALL[0]), 42);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -749,6 +751,29 @@ fn internal_callable_metadata_integrity() {
     assert_eq!(
         diagnostic.template(),
         "semantic_gate.callable_metadata_missing_or_inconsistent"
+    );
+}
+
+#[test]
+fn source_view_position_forbidden() {
+    let name = "ViewPositionForbidden";
+    let dir = scratch(name);
+    let path = dir.join("main.ldx");
+    fs::write(
+        &path,
+        main_fn(
+            "    let a: [I64; 2] = [1, 2];\n    let s = a;\n    let t: []I64 = s;\n    return 0;",
+        ),
+    )
+    .expect("write source");
+    let output = cli(&dir, &["check"], &path);
+    let text = render(&output);
+    let _ = fs::remove_dir_all(&dir);
+    assert!(!output.status.success(), "{name}: accepted\n{text}");
+    assert!(text.contains("code: LDX-0224"), "{name}\n{text}");
+    assert!(
+        text.contains("A local variable cannot have the type `[]I64`"),
+        "{name}\n{text}"
     );
 }
 

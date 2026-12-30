@@ -36,7 +36,9 @@ impl SemanticContext {
             );
             return;
         }
-        if let crate::types::TypeKind::Array { element, .. } = self.types.resolve(arg.ty.id) {
+        if let crate::types::TypeKind::Array { element, .. }
+        | crate::types::TypeKind::Slice { element } = self.types.resolve(arg.ty.id)
+        {
             if self.text_capacity(*element).is_some() {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
@@ -86,11 +88,14 @@ impl SemanticContext {
 
         self.check_constant_index_bounds(base, index, span);
 
-        // LG-006: an index that is not an integer literal needs the runtime bounds guard.
-        if !matches!(
-            index.kind,
-            HirExprKind::Literal(LiteralAst::Integer(_) | LiteralAst::TypedInteger { .. })
-        ) {
+        // LG-006: an index that is not an integer literal needs the runtime bounds
+        // guard, and so does every index through a view.
+        if self.is_view(base.ty.id)
+            || !matches!(
+                index.kind,
+                HirExprKind::Literal(LiteralAst::Integer(_) | LiteralAst::TypedInteger { .. })
+            )
+        {
             self.check_target_runtime_failure(
                 "semantic_gate.dynamic_index_unavailable_on_target",
                 span,
@@ -147,8 +152,35 @@ impl SemanticContext {
         }
     }
 
-    /// An array place or call result: what element reads and `array_len` take.
+    pub(super) fn is_view(&self, id: crate::types::TypeId) -> bool {
+        matches!(self.types.resolve(id), crate::types::TypeKind::Slice { .. })
+    }
+
+    /// A local whose inferred type is a view, or an array holding one.
+    pub(super) fn check_stored_view(&mut self, ty: crate::types::TypeId, span: crate::span::Span) {
+        let mut inner = ty;
+        let mut key = "semantic_gate.view_local";
+        while let crate::types::TypeKind::Array { element, .. } = self.types.resolve(inner) {
+            inner = *element;
+            key = "semantic_gate.view_element";
+        }
+        if self.is_view(inner) {
+            let view = self.type_label(inner);
+            self.push_error(
+                crate::span::DiagnosticCode::ViewPositionForbidden,
+                span,
+                key,
+                &[("type", view)],
+            );
+        }
+    }
+
+    /// An array place, call result or view parameter: what element reads and
+    /// `array_len` take.
     fn is_readable_array(&self, base: &HirExpr) -> bool {
+        if matches!(base.kind, HirExprKind::Local(_)) && self.is_view(base.ty.id) {
+            return true;
+        }
         matches!(
             base.kind,
             HirExprKind::Local(_)
