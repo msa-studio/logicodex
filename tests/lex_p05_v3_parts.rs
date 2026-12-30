@@ -779,8 +779,8 @@ function g(t: STR[]) -> I64 begin return 1; end
             case,
             &format!("{PRE}{call}\n"),
             "LDX-0234",
-            &format!("Argument 1 of `{name}` must be stored first, because the function reads it in place; store it in a `let`"),
-            &format!("Argumen 1 bagi `{name}` mesti disimpan dahulu, kerana fungsi membacanya terus di tempatnya; simpan dalam `BINA`"),
+            &format!("Argument 1 of `{name}` must be stored first, because the function uses it in place; store it in a `let`"),
+            &format!("Argumen 1 bagi `{name}` mesti disimpan dahulu, kerana fungsi menggunakannya terus di tempatnya; simpan dalam `BINA`"),
             &mut wrong,
         );
     }
