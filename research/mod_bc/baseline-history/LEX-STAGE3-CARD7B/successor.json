@@ -1,0 +1,44 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-LEX-BC-STAGE3-02; OD-MOD-BC-LEX-ALIGN-01 section B3",
+  "defect": "LEX-STAGE3-CARD7B",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "c5a6217d2ab0cad7cd7f1c6cb3eda6394933d9c2",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 1,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "help": 1
+    },
+    "targets": {
+      "native": 1
+    },
+    "changed_field": "stdout"
+  },
+  "changed_records": [
+    {
+      "lane": "help",
+      "path": "-",
+      "command_variant": "top",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "0e7ea796a4d9846a1df65dd705e4c6090b7632ae4c2952c3e03d91c8dfef9182",
+      "new_record_sha256": "8f1e1091475e33a48dabaabb00a38fec134ea141e1ba5073cc08d61aa0d2f0b1",
+      "old_stdout_sha256": "195039c40113eb685ed7aa1828062da18d43b6a05522811946ab2fd5c26915ce",
+      "new_stdout_sha256": "e667eb751f31a37deb9eac83dc52c5c4dbb16b75dfb345a5acd30a21f79b6712",
+      "reason": "LEX-STAGE3-CARD7B: add the top-level `tool` command; only the top-level help stdout changes."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true,
+    "record_change_scope": "top-level help stdout only"
+  }
+}
