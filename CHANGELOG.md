@@ -51,6 +51,8 @@
 
 ### Documentation
 
+- Owner decision `OD-COMPILER-INTERFACE-01` places bounded optimization and compiler-interface cards after LEX-BC; IO-1 adds binary file input and output to the RFC-only scope; it authorizes no stage, gate or implementation.
+
 - Owner decision `OD-TOOL-QUERY-01` places read-only compiler queries in a planning window after LEX-BC; no stage, gate or implementation is authorized.
 
 - LEX-BC RFC drafted for owner review (`docs/architecture/rfc-lex-bc.md`), with the LEX-00 inventory and `OD-LEX-BC-03` under `docs/governance/`. Proposed only: it is not approved, LEX-BC is not active and no implementation is authorized.
