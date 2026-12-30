@@ -4,7 +4,7 @@
   "defect": "LEX-STAGE3-CARD7B",
   "baseline": "research/mod_bc/baseline",
   "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
-  "harness_revision": "c5a6217d2ab0cad7cd7f1c6cb3eda6394933d9c2",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
   "summary": {
     "old_records": 659,
     "new_records": 659,
@@ -15,7 +15,7 @@
       "help": 1
     },
     "targets": {
-      "native": 1
+      "-": 1
     },
     "changed_field": "stdout"
   },
