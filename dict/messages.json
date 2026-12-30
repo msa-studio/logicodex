@@ -1943,10 +1943,9 @@
     },
     "cli.tool_usage": {
       "id": "LDX-0216",
-      "en": "usage: logicodex tool {name} {args}",
+      "en": "usage: {usage}",
       "params": [
-        "name",
-        "args"
+        "usage"
       ],
       "class": "U"
     },

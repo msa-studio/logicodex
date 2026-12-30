@@ -25,20 +25,18 @@ struct Tool {
     name: &'static str,
     module: &'static str,
     main: &'static str,
-    /// Arguments as shown in the usage line.
-    arguments: &'static str,
+    /// Catalog key of the help text; its first line is the usage line.
     help: &'static str,
     /// Byte limit of each argument; the program itself rejects further ones.
     limits: &'static [usize],
 }
 
 macro_rules! tool {
-    ($name:literal, $arguments:literal, $help:literal, $limits:expr) => {
+    ($name:literal, $help:literal, $limits:expr) => {
         Tool {
             name: $name,
             module: include_str!(concat!("../../tools/ldx/", $name, ".ldx")),
             main: include_str!(concat!("../../tools/ldx/", $name, "_main.ldx")),
-            arguments: $arguments,
             help: $help,
             limits: $limits,
         }
@@ -46,20 +44,14 @@ macro_rules! tool {
 }
 
 const TOOLS: [Tool; 4] = [
-    tool!(
-        "sort",
-        "FILE [NUMBER]",
-        "cli.tool_help_sort",
-        &[PATH_BYTES, WORD_BYTES]
-    ),
-    tool!("count", "FILE", "cli.tool_help_count", &[PATH_BYTES]),
+    tool!("sort", "cli.tool_help_sort", &[PATH_BYTES, WORD_BYTES]),
+    tool!("count", "cli.tool_help_count", &[PATH_BYTES]),
     tool!(
         "tolerance",
-        "FILE MIN MAX",
         "cli.tool_help_tolerance",
         &[PATH_BYTES, WORD_BYTES, WORD_BYTES]
     ),
-    tool!("bytes", "FILE", "cli.tool_help_bytes", &[PATH_BYTES]),
+    tool!("bytes", "cli.tool_help_bytes", &[PATH_BYTES]),
 ];
 
 /// Run `logicodex tool WORDS`; returns the process exit code.
@@ -85,14 +77,12 @@ pub fn run_tool(words: &[OsString], language: DiagnosticLanguage) -> i32 {
         return code;
     };
     if args.is_empty() {
-        return reject(
-            language,
-            "cli.tool_usage",
-            &[
-                ("name", tool.name.to_string()),
-                ("args", tool.arguments.to_string()),
-            ],
-        );
+        for language in each_language(language) {
+            let help = language.text(tool.help, &[]);
+            let usage = help.lines().next().unwrap_or_default().to_string();
+            reject(*language, "cli.tool_usage", &[("usage", usage)]);
+        }
+        return EXIT_ARGUMENT;
     }
     if let [only] = args {
         if only == "--help" || only == "-h" {
@@ -135,12 +125,18 @@ fn reject(language: DiagnosticLanguage, key: &str, fields: &[(&str, String)]) ->
     EXIT_ARGUMENT
 }
 
-/// `both` prints the Malay block, then the English block, each with its headings.
+/// `both` is Malay, then English.
+fn each_language(language: DiagnosticLanguage) -> &'static [DiagnosticLanguage] {
+    match language {
+        DiagnosticLanguage::Ms => &[DiagnosticLanguage::Ms],
+        DiagnosticLanguage::En => &[DiagnosticLanguage::En],
+        DiagnosticLanguage::Both => &[DiagnosticLanguage::Ms, DiagnosticLanguage::En],
+    }
+}
+
+/// `both` prints one block for each language, each with its headings.
 fn report(language: DiagnosticLanguage, error: &anyhow::Error) {
-    if language == DiagnosticLanguage::Both {
-        eprintln!("{}", DiagnosticLanguage::Ms.failure(error));
-        eprintln!("{}", DiagnosticLanguage::En.failure(error));
-    } else {
+    for language in each_language(language) {
         eprintln!("{}", language.failure(error));
     }
 }

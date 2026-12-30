@@ -706,6 +706,9 @@ fn a_tool_without_arguments_prints_usage_and_exits_2() {
         assert!(fake.builds().is_empty(), "{name}: built without arguments");
         fake.sandbox.assert_clean(name);
     }
+    let ms = ran_tool(&["--lang", "ms", "tool", "sort"]);
+    assert_eq!(ms.code, Some(2), "{ms:?}");
+    assert!(ms.err.contains("tool sort FAIL [NOMBOR]"), "{ms:?}");
 }
 
 #[test]

@@ -7914,7 +7914,7 @@
     "key": "cli.tool_usage",
     "ordinal": 1
    },
-   "text": "usage: logicodex tool {name} {args}",
+   "text": "usage: {usage}",
    "class": "U",
    "key": "cli.tool_usage"
   },
