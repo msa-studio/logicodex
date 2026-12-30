@@ -7,6 +7,7 @@ Amended: 2026-12-01 (Addendum 01, [`master-roadmap-addendum-01.md`](master-roadm
 Amended: 2026-12-17 (Addendum 02, LEX-BC placement, [`master-roadmap-addendum-02.md`](master-roadmap-addendum-02.md))
 Amended: 2026-12-19 (Addendum 03, Stage H Enterprise Engineering placement, [`master-roadmap-addendum-03.md`](master-roadmap-addendum-03.md))
 Amended: 2026-12-25 (Addendum 04, compiler queries placement, [`master-roadmap-addendum-04.md`](master-roadmap-addendum-04.md))
+Amended: 2026-12-29 (Addendum 05, optimization and compiler interface placement, [`master-roadmap-addendum-05.md`](master-roadmap-addendum-05.md))
 Baseline: `origin/main` at `1c51c2c` (merge of PR #117, CPB-2S and Stage A closed)
 Scope: Logicodex Community compiler, standard library, tooling and runtime profiles (Stages A–G); Stage H Enterprise Engineering placement (Addendum 03)
 
@@ -249,8 +250,14 @@ These milestones keep the Alpha 2 version convention (`0.x.y-alpha.n`). They clo
 **Compiler queries (planning window, not a milestone)**
 
 - **Goal:** people and tools can ask the compiler which diagnostics, modules, functions and features it really supports.
-- **Placement:** a read-only review after LEX-BC closes, beside preparation of the NCL-BC RFC. Each slice needs its own owner approval. This work is not an entry condition for NCL-BC or Stage C.
+- **Placement:** a read-only review after LEX-BC closes, beside preparation of the NCL-BC RFC. Slices Q1 and Q3-A are approved in `OD-COMPILER-INTERFACE-01`; every other slice needs its own owner approval. This work is not an entry condition for NCL-BC or Stage C.
 - **Rules:** `OD-TOOL-QUERY-01` section 3. Queries are read-only and optional, and reuse compiler facts. They add no second grammar, catalogue or Meaning Authority.
+
+**Optimization and compiler interface (bounded cards, not a milestone)**
+
+- **Goal:** native programs use the LLVM optimizer without a change of meaning, and tools can read compiler results as data.
+- **Placement:** after LEX-BC closes, in the order of `OD-COMPILER-INTERFACE-01`. These cards are not an entry condition for NCL-BC or Stage C.
+- **Deferred:** the build manifest goes to Stage C with `ldx-pkg`; HIR output waits for the public HIR specification.
 
 ### Stage C — C Ecosystem Integration → **Beta**
 
@@ -547,6 +554,7 @@ LEX-BC and NCL-BC deliverables are qualified at their own closure and count as a
 21. Confirmed correctness defects in closed stages are repaired through bounded owner-authorized fixes with targeted revalidation. Stage B stays closed, and its general audit is not reopened.
 22. Stage H is repositioned as Enterprise Engineering — Backend Independence and Measurement Infrastructure (owner directive `OD-STAGE-H-ENTERPRISE-01`, 2026-12-19). It retains LIM-3, LIM-4 and LLVM as the optimized production backend, and adds the LDX Measurement & Evidence Layer (MEL), limited to measurement and evidence generation. Placement only: implementation, architecture selection, procurement and qualification remain deferred to Stage H authorization; licensing, edition and commercial model are reserved for a separate owner decision.
 23. Read-only compiler queries are placed in a planning window after LEX-BC (`OD-TOOL-QUERY-01`, 2026-12-25). Placement only: no stage, gate or implementation is authorized.
+24. Optimization for native builds, JSON diagnostics, compiler facts and first explanations are placed after LEX-BC (`OD-COMPILER-INTERFACE-01`, 2026-12-29). Program arguments need an approved RFC. No stage or gate is added.
 
 ### 10.1 Considered and not adopted as stated
 
