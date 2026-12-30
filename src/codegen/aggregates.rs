@@ -276,7 +276,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<PointerValue<'ctx>> {
-        let (slot, ..) = self.emit_element_slot(base, index, func, "array_place_slot")?;
+        let (slot, ..) = self
+            .emit_element_slot(base, index, func, "array_place_slot")
+            .context("array place gep")?;
         Ok(slot)
     }
 
@@ -654,8 +656,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         value: IntValue<'ctx>,
         func: FunctionValue<'ctx>,
     ) -> Result<()> {
-        let (slot, _, element_ref) =
-            self.emit_element_slot(base, index, func, "array_assign_slot")?;
+        let (slot, _, element_ref) = self
+            .emit_element_slot(base, index, func, "array_assign_slot")
+            .context("array assign gep")?;
         let value = self.wrap_to_width(value, element_ref)?;
         let value = self.narrow_for_storage(value, element_ref)?;
         self.builder
