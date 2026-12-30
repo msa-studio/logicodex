@@ -6,27 +6,38 @@ All figures below are explicitly marked **measured** or **inferred**.
 
 - **Machine (measured):** WSL2, `Linux DESKTOP-VRBCCK7 6.18.58.1-microsoft-standard-WSL2`, x86_64; Intel Xeon E5-1650 @ 3.20 GHz, 12 logical CPUs.
 - **Build (measured):** release `target/release/logicodex`, Rust/Cargo 1.100.0, compiler LLVM 23.1.7; optimization comparison used `/usr/lib/llvm-23/bin/opt` 23.1.6 with `-passes=default<O2>`, `/usr/lib/llvm-23/bin/llc` 23.1.6 with `-O3 -relocation-model=pic`, then `cc` normal link.
-- **Runs (measured):** two wall-clock process runs per case. Compiler `compile_generics` was run ten times because its RFC comparison uses the committed ten-sample method.
+- **Runs (measured):** two wall-clock process runs per case in section 2. Sections 1 and 3 state their own method and machine.
 - **Normal build command (measured):** `logicodex compile --profile std --emit-ir -o OUT FILE`, then execute `OUT`.
 - **Optimized build command (measured):** normal build's `FILE.ll` → `opt -passes='default<O2>'` → `llc -O3 -relocation-model=pic` → `cc` with the emitted runtime assembly.
-- Process start is included in every wall-clock number. No claim is made that two samples are a confidence interval.
+- Process start is included in every wall-clock number of section 2. No claim is made that two samples are a confidence interval.
 
-## 1. `bytes` module: value and `INOUT`
+## 1. Passing a buffer: by value and by `INOUT`
 
-For 16,384 bytes, the language's `STR[N]` limit requires four 4,096-byte `bytes.feed` calls. The output was identical between normal and optimized executables in every case.
+A single process run of a small buffer mostly measures program start (about 1 ms), so each case calls the function in a loop: 20,000,000 calls for 64 bytes, 5,000,000 for 1,024 and 400,000 for 16,384; 2,000,000 for text. The function reads one byte at a changing index. All figures in this section are **measured** by the reviewer: Linux x86_64, Intel Xeon 2.30 GHz, 2 CPUs, LLVM 23.1.7 for every step, median of five runs, 1 ms start time subtracted, loop included. Nanoseconds for each call. Outputs were identical in all columns.
 
-| Buffer | Mode | Normal run 1 / 2 (s) | O2+llc run 1 / 2 (s) | Output |
-|---:|---|---:|---:|---|
-| 64 | by value | **measured** 0.001307 / 0.001246 | **measured** 0.001207 / 0.001197 | identical, `64` |
-| 64 | `INOUT` | **measured** 0.001525 / 0.001104 | **measured** 0.001201 / 0.001157 | identical, `64` |
-| 1,024 | by value | **measured** 0.001416 / 0.001204 | **measured** 0.001119 / 0.001254 | identical, `1024` |
-| 1,024 | `INOUT` | **measured** 0.001347 / 0.001176 | **measured** 0.001203 / 0.001064 | identical, `1024` |
-| 16,384 | by value | **measured** 0.001303 / 0.001137 | **measured** 0.001222 / 0.001151 | identical, `16384` |
-| 16,384 | `INOUT` | **measured** 0.001257 / 0.001221 | **measured** 0.001194 / 0.001131 | identical, `16384` |
+```text
+function pick(a: [U8; N], i: I64) -> I64 begin return a[i] as I64; end          // by value
+function pick(INOUT a: [U8; N], i: I64) -> I64 begin return a[i] as I64; end    // INOUT
+```
 
-The by-value probe uses a local copy passed to `bytes.feed`; the `INOUT` probe passes the local buffer directly. This is a direct `bytes`-module probe, not a claim about a future view ABI.
+| Buffer | Mode | Today | O2 + llc | O2 + llc, `pick` not inlined |
+|---:|---|---:|---:|---:|
+| `[U8; 64]` | by value | 28.1 | 1.1 | 2.4 |
+| `[U8; 64]` | `INOUT` | 1.2 | 0.3 | 0.6 |
+| `[U8; 1024]` | by value | 220.7 | 8.3 | 13.3 |
+| `[U8; 1024]` | `INOUT` | 1.1 | 0.3 | 0.6 |
+| `[U8; 16384]` | by value | 3,095 | 72 | 100 |
+| `[U8; 16384]` | `INOUT` | 1.3 | 0.3 | 0.6 |
+| `STR[64]` | by value | 25.9 | 0.4 | 2.0 |
+| `STR[64]` | `INOUT` | 1.3 | 0.3 | 0.6 |
+| `STR[1024]` | by value | 272.8 | 9.0 | 13.5 |
+| `STR[1024]` | `INOUT` | 1.3 | 0.3 | 0.6 |
+| `STR[4096]` | by value | 1,076 | 38 | 33 |
+| `STR[4096]` | `INOUT` | 2.1 | 0.3 | 0.6 |
 
-**Stack storage:** the IR records a text aggregate `{ i32, [N x i8] }`. The buffer payload plus length field is therefore **inferred** as `N+4` bytes before alignment: 68 bytes for 64, 1,028 for 1,024 and 4,100 for 4,096. The 16,384 case uses four 4,096-byte buffers/calls, so the payload lower bound is **inferred** as 16,400 bytes across those buffers. `Sums` is a separate five-field aggregate; its exact frame total is not claimed from this probe.
+**Stack of `pick`, from the machine code (measured):** by value 1,032 bytes for `[U8; 1024]` and 16,392 bytes for `[U8; 16384]`; `INOUT` reserves none for the buffer.
+
+`STR[N]` has a limit of 4,096 bytes, so the size 16,384 uses an array. `bytes.feed` takes its part by `INOUT`; its own work for each byte (CRC-32, eight steps) is far larger than the cost of the call.
 
 ## 2. Tool workloads
 
@@ -47,9 +58,17 @@ The public wrapper was run twice per file: **measured** 0.207224 / 0.209017 s, 0
 
 ## 3. `compile_generics` against the 2% RFC limit
 
-The committed generator `generics_sources(100)` was used: 26,308 source bytes, SHA-256 `4166097fad7597999aa48c2fe123efc1900031564dd2be11e30aa5f0744ea385`, output `9900` in all ten runs.
+The RFC compares revisions on the same host. The reviewer built the three revisions as release compilers and ran them in random order, 15 samples each (**measured**; same machine as section 1):
 
-- Current main, ten **measured** compile samples: `0.2950, 0.2934, 0.2871, 0.2892, 0.2925, 0.2967, 0.3107, 0.2902, 0.2953, 0.2933` seconds.
-- Median: **measured** `0.2933 s`; min `0.2871 s`; max `0.3107 s`.
-- Against the committed `a25cafad` median `0.2625 s`, the current median is **inferred comparison** `+11.75%`, above the RFC's 2% reference limit.
-- The comparison is a report to the Owner, not a repair or authorization for OPT-1.
+| Input | `a25cafad` | `c462386` (Stage 2) | `5315ad1` (this base) | Noise of the base revision |
+|---|---:|---:|---:|---:|
+| `generics_sources(100)`, median | 0.1028 s | 0.1077 s (+4.8%) | 0.1088 s (**+5.8%**) | 13.2% |
+| `generics_sources(400)`, median | 0.3471 s | 0.3647 s (+5.1%) | 0.3738 s (**+7.7%**) | 11.0% |
+| `generics_sources(100)`, fastest | 0.0991 s | 0.1042 s | 0.1049 s (+5.9%) | |
+| `generics_sources(400)`, fastest | 0.3383 s | 0.3568 s | 0.3601 s (+6.4%) | |
+
+The noise is above 10%, so RFC section 8.4 item 3 says to report and not to gate. Medians and fastest runs agree on a slowdown of about 6 to 8% since `a25cafad`. Most of it was present at the end of Stage 2; Stage 3 adds about 1 to 3%. It is listed for the Owner under `OD-MOD-BC-PERF-PRACTICAL-01`.
+
+On the agent's machine, ten samples of the base gave a median of 0.2933 s (**measured**). It is not compared with the committed 0.2625 s, because that number comes from another session.
+
+**Release binary (measured):** `a25cafad` 109,896,784 bytes, `c462386` 110,218,496, `5315ad1` 110,380,896: +0.4% since `a25cafad`. The limit across LEX-BC is 5%.

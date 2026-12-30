@@ -23,7 +23,7 @@ The PR and merge data above were read from the live GitHub PR records. Card 7c d
 ## 2. Repairs found during the sequence
 
 - **LEX-HF-8, PR #285, merge `bd0e5c7`:** callee resolution now lets a local or parameter holding a function hide a same-named function, including imported generic bodies. Full suite: `2,247` passed, 0 failed, 5 ignored; MOD-01 verify PASS.
-- **LEX-HF-9, PR #288, merge `5bb8780`:** user functions named like C-library functions receive `nobuiltin`; this prevents LLVM from replacing user code with builtins. Full suite: `2,281` passed, 0 failed, 5 ignored; `make integrity` PASS; `make boot-e2e` passed with serial `10 20 55 17 36`. Its successor baseline has 34 `ir/stdout` records, and is separate from Card 7b.
+- **LEX-HF-9, PR #288, merge `5bb8780`:** user functions named like C-library functions receive `nobuiltin`; this prevents LLVM from replacing user code with builtins. Full suite: `2,284` passed, 0 failed (reviewer run on the PR head); `make integrity` PASS; `make boot-e2e` passed with serial `10 20 55 17 36`. Its successor baseline has 34 `ir/stdout` records, and is separate from Card 7b.
 
 ## 3. Malay texts without recorded Owner approval
 
@@ -59,6 +59,6 @@ These findings remain facts, not repairs or Owner decisions.
 
 ## 5. Performance reference
 
-The measurements and reproducibility details are in `lex-stage3-card7c-measurements.md`. The P0-5 choices and recommendation-neutral decision packet are in `lex-stage3-card7c-p0-5-packet.md`.
+The measurements and reproducibility details are in `lex-stage3-card7c-measurements.md`. `compile_generics` is about 6 to 8% slower than `a25cafad`, with noise above 10%; most of it dates from Stage 2. The P0-5 choices and one recommendation are in `lex-stage3-card7c-p0-5-packet.md`.
 
 **Status:** Card 7c report only. Stop here for the Owner's decision; no P0-5, DGO-BC or OPT-1 work is started.

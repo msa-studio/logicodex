@@ -1,39 +1,81 @@
 # Card 7c — P0-5 decision packet
 
-**Decision status:** facts and options only. P0-5 is **not authorized** here. The Owner chooses; this packet does not choose for the Owner.
+**Status:** facts, choices and one recommendation. P0-5 is **not authorized** here. The Owner decides.
 
-## Contract from RFC `rfc-lex-bc.md` §P0-5
+## 1. What P0-5 is
 
-A view is a parameter convention over caller storage: address plus length, with no copy or allocation. `[]T` is read-only; `UBAH []T` is exclusive write access for the call. `STR[]` is the text twin. A view may be passed to another view parameter, but cannot be stored, returned, captured, sent, used as a generic argument or declared by `extern`. Copy elements are read by value; Affine elements are read in place and cannot be taken by value. `replace` and `swap` require a writable view. Every range/index is checked; aliasing writable views is rejected. Text overflow keeps runtime ID 1002; array/text range failures keep the existing IDs.
+A view is a parameter that shows a function the caller's storage: an address and a length. It copies and allocates nothing (`rfc-lex-bc.md`, P0-5).
 
-## Choices
+```text
+function sum(xs: []I64) -> I64            // read-only, any length
+function count_slash(t: STR[]) -> I64     // read-only text, any capacity
+function clear(UBAH xs: []U8) -> I64      // may write; only in choice A
 
-- **A — all P0-5.** Add read-only and writable parameter-only views for arrays and text, including checked sub-ranges, alias checks, and the RFC restrictions. This gives the broadest API and removes fixed-capacity interfaces where a view is sufficient, but has the largest ownership, ABI and bounds-check surface.
-- **B — read-only views only.** Add `[]T` and `STR[]` without `UBAH`. This removes copies for inspection/scanning APIs and avoids mutation aliasing, but does not solve in-place sort, replace, swap or writable output APIs.
-- **C — defer.** Keep fixed-size values and `INOUT` as they are. No new language or ABI risk now; callers retain copies and fixed limits.
+sum(samples);  sum(samples[0..n]);        // whole array, checked part
+```
 
-## What P0-5 would remove from the four tools
+- **Where:** parameters only. A view cannot be stored, returned, captured, sent, used as a type argument or used in `extern`.
+- **How long:** for one call.
+- **Checks:** `0 <= start <= end <= length` for a part, and every index. Failures keep the runtime IDs 1001, 1003 and 1004. A writable view may not overlap another argument of the same call.
 
-| Tool | A would remove | B would remove | What remains |
+## 2. Speed is not the reason
+
+One call that reads one byte, in nanoseconds (**measured**, `lex-stage3-card7c-measurements.md` section 1):
+
+| Parameter | Today | After O2 |
+|---|---:|---:|
+| 64 bytes by value | 28 | 1.1 |
+| 16,384 bytes by value | 3,095 | 72 |
+| 64 to 16,384 bytes by `INOUT` | 1.1 to 1.3 | 0.3 |
+
+A copy is expensive and grows with the size. `INOUT` already avoids it, today and for every size. A view would cost about the same as `INOUT` (**inferred**). `count` gets 7.8 to 9.6 times faster from O2 alone; its remaining cost is not a parameter copy, see section 4.
+
+## 3. The reason is what `INOUT` cannot do
+
+`const N: I64` (card 5) already lets one function accept every capacity. These limits remain. Each was checked with a small program on `5315ad1`:
+
+| A function that only reads | Result today |
+|---|---|
+| is called with a text or array that is a struct field | `LDX-0075`: must be a whole local variable |
+| is called with a parameter that the caller itself only reads | `LDX-0032` |
+| is called twice with the same variable, `same(s, s)` | `LDX-0074` |
+| gets a part of a buffer | no form; copy the part first |
+| promises not to change its argument | not possible; `INOUT` permits a write and the caller sees no difference |
+
+The usual way around the first four is a copy.
+
+## 4. The four tools
+
+| Tool | What a read-only view would replace | What it would not change |
+|---|---|---|
+| `sort` | `number(INOUT s)`, which only reads | `sort` and `sink_down` write; that needs choice A, or `INOUT` as today |
+| `count` | `wanted` in `index_of`, which only reads | the copy of each stored key for each comparison. The key is an owned record inside `Option`, which cannot be read in place. **P0-5 does not remove this**, nor the limits of 1,000 keys and 64 bytes |
+| `tolerance` | `digits`, `parse` and `add`, which only read the text | the limits and the decimal rules |
+| `bytes` | `feed(INOUT part)`, which only reads | the 4,096-byte parts, which come from the file API |
+
+No tool needs P0-5 to work. The table entries follow from the source (**inferred**).
+
+## 5. Choices
+
+| | **A** — all of P0-5 | **B** — read-only `[]T` and `STR[]` | **C** — defer |
 |---|---|---|---|
-| `sort` | a fixed-capacity mutable-array parameter and any caller-side staging copy when sorting caller storage; writable view still needs `UBAH` | read-only view could remove a copy for search/comparison, but not for the in-place sort | numeric limit and comparator work; B cannot make sort writable |
-| `count` | line/key staging copies where a view can be consumed directly; a fixed line-capacity interface | read-only line/key copies for lookup and comparison | 1,000-key limit and 64-byte key policy unless separately changed |
-| `tolerance` | fixed-capacity input/line copies for read-only parsing | same read-only parsing copies, with lower risk | decimal grammar, output buffers and declared line/argument limits |
-| `bytes` | the `INOUT` on `part` that only reads, plus a copy when a caller has a larger buffer; writable views are not needed by `feed` | exactly the read-only `part` improvement | 4,096-byte implementation chunks and file-I/O limits; no logical file-size limit |
+| Token classifier, path normalizer, diagnostic formatter, binary record decoder | can be proved | can be proved: they read through views and write into an `INOUT STR[N]` or a returned struct (**inferred**) | not as RFC section 5.5 defines them; the Owner must record the deferral |
+| `STR` without a size | unchanged; messages can point to `STR[]` | the same | unchanged and still limited |
+| In-place work on a part of an array | yes | no; whole arrays through `INOUT [T; N]` as today | no |
+| New checks | read, write and overlap | read and range | none |
+| Main risk | overlap of two writable parts; `replace` and `swap` through a view | a view that escapes from its call | libraries of NCL-BC are designed around `INOUT` and change later |
+| Size | 4 to 6 PRs (RFC section 8.3 table) | 3 to 4 PRs (**estimate**) | none |
 
-The “remove” statements are design consequences of the RFC and are therefore **inferred**, not claims that P0-5 has already changed the compiler.
+A can follow B later without a change to programs that use B.
 
-## Cost evidence remaining after O2
+**Cards for B:** (1) `[]T` for whole arrays; (2) `STR[]` for whole texts; (3) checked parts for both; (4) the four workloads. Card 1 must first settle whether a struct field or an array element may be passed as a view. Without it, the first row of section 3 stays. **A adds:** (5) writable views with the overlap check; (6) `replace`, `swap` and text writes through them.
 
-The direct `bytes` probes remained within approximately 0.0011–0.0013 seconds per process run, with identical output in all normal/O2 pairs; the two-run values are in the measurement report. The fixed `count` workload changed from **measured** about 6.96 s to **measured** about 0.72 s after O2 + llc, with identical output. This is the strongest measured reason to avoid deciding P0-5 from unoptimized timings alone.
+**Frozen for every choice:** no view as a value, no reference type, no lifetime, no heap, no new runtime ID, no change to accepted programs.
 
-The current `compile_generics` median is **measured** `0.2933 s`, versus the committed `a25cafad` median `0.2625 s`; the `+11.75%` comparison is **inferred** and exceeds the RFC's 2% reference. It is evidence for the Owner and is not an OPT-1 implementation.
+## 6. Recommendation
 
-## Risks and frozen items
+**B.** The four remaining workloads read; none needs a writable view. B gives read-only parameters that the compiler enforces and that work on parts, fields and shared arguments, with the smaller set of new rules. NCL-BC can then use it from its first library.
 
-- **A:** ownership and aliasing checks, range semantics, text overflow, ABI lowering and view lifetime rules are all required; no view values may leak into locals, fields, returns, captures, channels or generics.
-- **B:** lower risk than A, but writable tools remain fixed-capacity and `INOUT`-based; it may need a later A decision for sort and mutation APIs.
-- **C:** no new compiler risk, but copies, `INOUT`-only-read parameters and current fixed limits remain.
-- Frozen for all choices: no heap, no reference type, no lifetime syntax, no new runtime ID and no source change in Card 7c.
+Not A now: no workload needs it, and it holds the hardest checks. Not C: speed gives no reason to hurry, but the libraries of NCL-BC would be built around `INOUT` for functions that only read, and their interfaces would have to change later.
 
-**Recommendation:** none. The Owner decides A, B or C after reviewing the measured O2 costs and the unresolved findings.
+**The Owner chooses A, B or C.**
