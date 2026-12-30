@@ -751,8 +751,8 @@ fn texts(code: &str) -> (&'static str, &'static str) {
             "Fungsi tidak boleh memulangkan jenis `STR[]`; pulangkan nilai, atau tulis ke dalam parameter `UBAH`",
         ),
         "LDX-0230" => (
-            "The type STR[] cannot be a type argument; it is allowed only for a function parameter",
-            "Jenis STR[] tidak boleh menjadi argumen jenis; jenis ini hanya untuk parameter fungsi",
+            "The type `STR[]` cannot be a type argument; it is allowed only for a function parameter",
+            "Jenis `STR[]` tidak boleh menjadi argumen jenis; jenis ini hanya untuk parameter fungsi",
         ),
         "LDX-0231" => (
             "An `extern` function cannot use the type `STR[]`",
@@ -912,12 +912,18 @@ struct R begin name: STR[8]; end
 function f(t: STR) -> I64 begin return 1; end
 ";
     let mut wrong = Vec::new();
-    for (case, body) in [
-        ("local", "let s: STR[8] = \"a\"; print f(s);"),
-        ("field", "let r: R = R(\"a\"); print f(r.name);"),
+    for (case, actual, body) in [
+        ("local", "STR[8]", "let s: STR[8] = \"a\"; print f(s);"),
+        ("field", "STR[8]", "let r: R = R(\"a\"); print f(r.name);"),
         (
             "param",
+            "STR[8]",
             "function g(s: STR[8]) -> I64 begin return f(s); end",
+        ),
+        (
+            "view",
+            "STR[]",
+            "function g(s: STR[]) -> I64 begin return f(s); end",
         ),
     ] {
         for ms in LANGS {
@@ -925,9 +931,9 @@ function f(t: STR) -> I64 begin return 1; end
             let want = Outcome::Rejected(vec![(
                 "LDX-0236".to_string(),
                 if ms {
-                    "Ralat: Argumen 1 bagi f ialah teks STR[8], tetapi parameternya STR; isytiharkan parameter itu sebagai STR[]".to_string()
+                    format!("Ralat: Argumen 1 bagi `f` ialah teks {actual}, tetapi parameternya `STR`; isytiharkan parameter itu sebagai `STR[]`")
                 } else {
-                    "Error: Argument 1 of f is a text of type STR[8], but its parameter is STR; declare the parameter as STR[]".to_string()
+                    format!("Error: Argument 1 of `f` is a text of type {actual}, but its parameter is `STR`; declare the parameter as `STR[]`")
                 },
             )]);
             if found != want {

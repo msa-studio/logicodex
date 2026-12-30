@@ -8471,7 +8471,7 @@
      "key": "semantic_gate.text_argument_needs_view",
      "ordinal": 1
    },
-   "text": "Error: Argument {position} of {name} is a text of type {actual}, but its parameter is STR; declare the parameter as STR[]",
+   "text": "Error: Argument {position} of `{name}` is a text of type {actual}, but its parameter is `STR`; declare the parameter as `STR[]`",
    "class": "U",
    "key": "semantic_gate.text_argument_needs_view"
  }

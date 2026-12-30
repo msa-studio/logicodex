@@ -2109,7 +2109,7 @@
     },
     "semantic_gate.view_type_argument": {
       "id": "LDX-0230",
-      "en": "Error: The type {type} cannot be a type argument; it is allowed only for a function parameter",
+      "en": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
       "params": [
         "type"
       ],
@@ -2141,7 +2141,7 @@
     },
     "semantic_gate.text_argument_needs_view": {
       "id": "LDX-0236",
-      "en": "Error: Argument {position} of {name} is a text of type {actual}, but its parameter is STR; declare the parameter as STR[]",
+      "en": "Error: Argument {position} of `{name}` is a text of type {actual}, but its parameter is `STR`; declare the parameter as `STR[]`",
       "params": [
         "name",
         "position",
