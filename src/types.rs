@@ -91,6 +91,9 @@ pub enum TypeKind {
     Slice {
         element: TypeId,
     },
+    /// `STR[]` (P0-5): the type of a parameter that reads a caller's text in
+    /// place. No value of it is stored.
+    TextView,
     /// M13 D8: owned fixed-capacity text `{ len: U32, bytes: [U8; N] }`.
     OwnedText {
         capacity: u32,
@@ -450,7 +453,7 @@ impl TypeRegistry {
             }
             // A plain enum is its tag: one `I64`.
             TypeKind::Enum(_) => 8,
-            TypeKind::Slice { .. } => 16, // address plus length
+            TypeKind::Slice { .. } | TypeKind::TextView => 16, // address plus length
             TypeKind::Result { .. } => 8, // placeholder: monomorphized to a struct
             TypeKind::Option { .. } => 8, // placeholder: monomorphized to a struct
             TypeKind::Array { .. } => self.try_get_size(id).unwrap_or_else(|error| {
@@ -511,7 +514,7 @@ impl TypeRegistry {
                 // Sprint 2.5: Enum layout not yet implemented
                 panic!("TypeRegistry::get_align for Enum not yet implemented (Sprint 2.5)")
             }
-            TypeKind::Slice { .. } => 8,
+            TypeKind::Slice { .. } | TypeKind::TextView => 8,
             TypeKind::Result { .. } => 8,
             TypeKind::Option { .. } => 8,
             TypeKind::Array { element, .. } => self.get_align(*element),
@@ -706,6 +709,7 @@ impl TypeRegistry {
             }
             TypeKind::Slice { element } => format!("[]{}", self.display_name(*element)),
             TypeKind::OwnedText { capacity } => format!("STR[{capacity}]"),
+            TypeKind::TextView => "STR[]".to_string(),
             TypeKind::Function(_) => "fn".to_string(),
             TypeKind::FunctionRef {
                 params,

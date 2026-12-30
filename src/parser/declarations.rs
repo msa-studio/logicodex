@@ -427,7 +427,11 @@ impl Parser {
                 let param_token = self.binding_name("expected_parameter_name")?.clone();
                 let param_name = param_token.lexeme.clone();
                 self.consume(TokenKind::Colon, "expected_colon_after_parameter_name")?;
-                let ty = self.parse_type()?;
+                let ty = match self.parse_type()? {
+                    // A writable `STR[]` is not a view yet (P0-5 V5).
+                    Type::TextView if mode != ParamMode::Let => Type::OwnedText { capacity: 0 },
+                    ty => ty,
+                };
                 let param_end = self.previous().clone();
                 params.push(Param {
                     name: param_name,

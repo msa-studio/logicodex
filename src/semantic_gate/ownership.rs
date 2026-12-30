@@ -470,15 +470,29 @@ impl SemanticContext {
         arg: &HirExpr,
     ) -> bool {
         use crate::types::TypeKind;
-        if !Self::is_array_literal(arg) {
-            let TypeKind::Slice { element } = *self.types.resolve(expected) else {
-                return false;
+        let element = match self.types.resolve(expected) {
+            TypeKind::Slice { element } => Some(*element),
+            TypeKind::TextView => None,
+            _ => return false,
+        };
+        // A text literal is constant storage that outlives every call.
+        if element.is_none()
+            && matches!(
+                arg.kind,
+                HirExprKind::Literal(crate::hir::LiteralAst::String(_))
+            )
+        {
+            return true;
+        }
+        if element.is_none() || !Self::is_array_literal(arg) {
+            let fits = match (element, self.types.resolve(arg.ty.id)) {
+                (
+                    Some(element),
+                    TypeKind::Array { element: found, .. } | TypeKind::Slice { element: found },
+                ) => self.types.is_equivalent(element, *found),
+                (None, TypeKind::OwnedText { .. } | TypeKind::TextView) => true,
+                _ => false,
             };
-            let fits = matches!(
-                self.types.resolve(arg.ty.id),
-                TypeKind::Array { element: found, .. } | TypeKind::Slice { element: found }
-                    if self.types.is_equivalent(element, *found)
-            );
             if !fits {
                 return false;
             }

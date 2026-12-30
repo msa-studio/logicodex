@@ -128,6 +128,9 @@ impl Parser {
         }
         if self.matches(TokenKind::TypeStr) {
             if self.matches(TokenKind::LeftBracket) {
+                if self.matches(TokenKind::RightBracket) {
+                    return Ok(Type::TextView);
+                }
                 // Owned text `STR[N]`: an integer literal, or an integer
                 // parameter in scope; anything else is encoded as 0 and
                 // rejected by the gate (`TextCapacityInvalid`).

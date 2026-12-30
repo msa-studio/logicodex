@@ -780,15 +780,17 @@ fn an_owned_element_cannot_be_taken_out_of_a_view() {
     }
 }
 
-/// Guards that already pass: V2 to V4 forms keep the errors of today.
+/// V2 made this form valid.
 #[test]
-fn text_views_writable_views_and_parts_keep_their_errors() {
+fn a_text_view_parameter_is_accepted() {
+    let main = "function f(t: STR[]) -> I64 begin return 1; end\nprint f(\"a\");\n";
+    check(&[("text", None, main.to_string(), ran("1\n"))]);
+}
+
+/// Guards that already pass: V3 and V4 forms keep the errors of today.
+#[test]
+fn writable_views_and_parts_keep_their_errors() {
     for (case, source, code) in [
-        (
-            "text",
-            "function f(t: STR[]) -> I64 begin return 1; end\n",
-            "LDX-0098",
-        ),
         (
             "writable",
             "function f(INOUT xs: []I64) -> I64 begin return 1; end\n",

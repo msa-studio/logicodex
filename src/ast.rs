@@ -660,6 +660,8 @@ pub enum Type {
     ConstArg {
         value: i64,
     },
+    /// P0-5: the parameter-only read view `STR[]`.
+    TextView,
 }
 
 impl Type {
@@ -822,6 +824,7 @@ impl fmt::Display for Type {
             Type::OwnedText { capacity } => write!(f, "STR[{capacity}]"),
             Type::ArrayParam { element, param } => write!(f, "[{element}; {param}]"),
             Type::OwnedTextParam { param } => write!(f, "STR[{param}]"),
+            Type::TextView => write!(f, "STR[]"),
             Type::ConstArg { value } => write!(f, "{value}"),
             Type::Buffer { element } => write!(f, "Buffer<{element}>"),
             Type::Result { ok, err } => write!(f, "Result<{ok}, {err}>"),

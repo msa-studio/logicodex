@@ -229,6 +229,12 @@ impl SemanticContext {
         }
     }
 
+    /// Owned text or a read view of one.
+    pub(super) fn is_text(&self, id: crate::types::TypeId) -> bool {
+        self.text_capacity(id).is_some()
+            || matches!(self.types.get(id), Some(crate::types::TypeKind::TextView))
+    }
+
     pub(super) fn check_text_literal_fits(&mut self, len: usize, capacity: u32, span: Span) {
         if len > capacity as usize {
             self.push_error(
@@ -295,7 +301,7 @@ impl SemanticContext {
                         if let Some(capacity) = self.text_capacity(args[0].ty.id) {
                             self.check_text_literal_fits(text.len(), capacity, arg.span);
                         }
-                    } else if self.text_capacity(arg.ty.id).is_none() {
+                    } else if !self.is_text(arg.ty.id) {
                         self.push_error(
                             DiagnosticCode::TypeMismatch,
                             arg.span,
@@ -305,7 +311,7 @@ impl SemanticContext {
                     }
                 }
                 TextArg::Text => {
-                    if self.text_capacity(arg.ty.id).is_none() {
+                    if !self.is_text(arg.ty.id) {
                         self.push_error(
                             DiagnosticCode::TypeMismatch,
                             arg.span,
@@ -328,10 +334,7 @@ impl SemanticContext {
         ) {
             return;
         }
-        if args
-            .iter()
-            .any(|arg| self.text_capacity(arg.ty.id).is_some())
-        {
+        if args.iter().any(|arg| self.is_text(arg.ty.id)) {
             self.push_error(
                 DiagnosticCode::IoUnavailableOnTarget,
                 span,
@@ -343,7 +346,7 @@ impl SemanticContext {
 
     /// Owned text value or string literal, as accepted by `==` and `!=`.
     pub(super) fn is_text_operand(&self, expr: &HirExpr) -> bool {
-        self.text_capacity(expr.ty.id).is_some()
+        self.is_text(expr.ty.id)
             || matches!(
                 &expr.kind,
                 HirExprKind::Literal(crate::hir::LiteralAst::String(_))

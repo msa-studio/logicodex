@@ -1097,13 +1097,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .context("io literal address")?;
             return Ok((addr, self.i64_type.const_int(bytes.len() as u64, false)));
         }
-        let capacity = self.text_capacity_of(arg.ty.id).ok_or_else(|| {
+        let text = self.text_read(arg, func)?.ok_or_else(|| {
             anyhow!("[IoIntrinsic] text argument is not owned text at LLVM entry")
         })?;
-        let int = self.emit_hir_expr(arg, func)?;
-        let text = self.text_ptr_from_int(int, capacity)?;
-        let len = self.load_text_len(text, capacity)?;
-        let bytes = self.text_bytes_ptr(text, capacity)?;
+        let len = self.read_text_len(text)?;
+        let bytes = self.read_text_bytes(text)?;
         let addr = self
             .builder
             .build_ptr_to_int(bytes, self.i64_type, "io_text_addr")

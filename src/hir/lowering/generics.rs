@@ -1157,7 +1157,7 @@ pub(in crate::hir) fn find_view<'a>(
     use ast::Type;
     let within = |inner, key| find_view(inner, around.or(Some(key)));
     match ty {
-        Type::Slice { .. } => Some((around, ty)),
+        Type::Slice { .. } | Type::TextView => Some((around, ty)),
         Type::Array { element, .. }
         | Type::ArrayNamed { element, .. }
         | Type::ArrayParam { element, .. } => within(element, "semantic_gate.view_element"),
@@ -1208,7 +1208,7 @@ fn mentions(ty: &ast::Type, params: &[String]) -> bool {
 fn is_view(ty: &ast::Type) -> bool {
     use ast::Type;
     match ty {
-        Type::Slice { .. } | Type::Buffer { .. } => true,
+        Type::Slice { .. } | Type::TextView | Type::Buffer { .. } => true,
         Type::Array { element, .. }
         | Type::ArrayNamed { element, .. }
         | Type::ArrayParam { element, .. } => is_view(element),

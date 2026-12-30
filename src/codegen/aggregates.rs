@@ -284,7 +284,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     pub(super) fn is_view_type(&self, id: crate::types::TypeId) -> bool {
         let kind = self.types.as_ref().map(|types| types.resolve(id));
-        matches!(kind, Some(TypeKind::Slice { .. }))
+        matches!(kind, Some(TypeKind::Slice { .. } | TypeKind::TextView))
     }
 
     /// Data address and run-time length of the view parameter `base`; `None`

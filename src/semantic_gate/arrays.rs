@@ -153,6 +153,14 @@ impl SemanticContext {
     }
 
     pub(super) fn is_view(&self, id: crate::types::TypeId) -> bool {
+        use crate::types::TypeKind;
+        matches!(
+            self.types.resolve(id),
+            TypeKind::Slice { .. } | TypeKind::TextView
+        )
+    }
+
+    pub(super) fn is_array_view(&self, id: crate::types::TypeId) -> bool {
         matches!(self.types.resolve(id), crate::types::TypeKind::Slice { .. })
     }
 
@@ -178,7 +186,7 @@ impl SemanticContext {
     /// An array place, call result or view parameter: what element reads and
     /// `array_len` take.
     fn is_readable_array(&self, base: &HirExpr) -> bool {
-        if matches!(base.kind, HirExprKind::Local(_)) && self.is_view(base.ty.id) {
+        if matches!(base.kind, HirExprKind::Local(_)) && self.is_array_view(base.ty.id) {
             return true;
         }
         matches!(

@@ -933,6 +933,31 @@ function f(t: STR) -> I64 begin return 1; end
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
+/// A text view is not an array: it keeps the errors of `STR[N]`.
+#[test]
+fn a_text_view_is_not_an_array() {
+    let mut wrong = Vec::new();
+    for body in [
+        "return array_len(t);",
+        "let b = t[0]; return 1;",
+        "t[0] = 1; return 1;",
+    ] {
+        for ms in LANGS {
+            let run = |ty: &str| {
+                let main = format!("function f(t: {ty}) -> I64 begin {body} end\nlet z = 1;\n");
+                outcome("not_array", None, &main, ms)
+            };
+            let (fixed, view) = (run("STR[8]"), run("STR[]"));
+            if codes(&view).is_empty() || codes(&view) != codes(&fixed) {
+                wrong.push(format!(
+                    "{body}, Malay {ms}: STR[8] {fixed:?}, STR[] {view:?}"
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
 /// Guards that already pass: V3 and V5 forms keep the errors of today.
 #[test]
 fn writable_text_views_and_parts_stay_rejected() {

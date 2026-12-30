@@ -650,7 +650,7 @@ impl Resolver<'_> {
                 args.iter_mut().for_each(|arg| self.type_argument(arg));
             }
             Type::ArrayParam { element, .. } => self.ty(element),
-            Type::OwnedTextParam { .. } | Type::ConstArg { .. } => {}
+            Type::OwnedTextParam { .. } | Type::ConstArg { .. } | Type::TextView => {}
             Type::I32
             | Type::I64
             | Type::U16

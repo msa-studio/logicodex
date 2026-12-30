@@ -1230,6 +1230,7 @@ impl<'a> LoweringContext<'a> {
                 let element = self.lower_type(*element).id;
                 self.types.intern(TypeKind::Slice { element })
             }
+            TypeAst::TextView => self.types.intern(TypeKind::TextView),
             TypeAst::OwnedText { capacity } => {
                 let id = self.types.intern(TypeKind::OwnedText { capacity });
                 if let Some(span) = self.symbols.array_length_use_span {
@@ -1600,6 +1601,7 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         // Preserve semantic Result identity for diagnostics and future
         // match destructuring. Codegen currently maps this to scalar i64 ABI.
         ast::Type::OwnedText { capacity } => TypeAst::OwnedText { capacity },
+        ast::Type::TextView => TypeAst::TextView,
         ast::Type::Array { element, len } => TypeAst::Array {
             element: Box::new(lower_type_ast(*element)),
             len,
@@ -1905,6 +1907,6 @@ fn names_in_function_type(ty: &TypeAst, target: &str, inside: bool) -> bool {
             .map(|(_, ty)| ty)
             .chain(return_type.as_deref())
             .any(|ty| names_in_function_type(ty, target, true)),
-        TypeAst::OwnedText { .. } | TypeAst::Unit => false,
+        TypeAst::OwnedText { .. } | TypeAst::TextView | TypeAst::Unit => false,
     }
 }

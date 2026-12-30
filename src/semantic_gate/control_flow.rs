@@ -703,7 +703,9 @@ impl SemanticContext {
                 for (idx, arg) in args.iter().enumerate() {
                     let view = params.get(idx).is_some_and(|id| self.is_view(*id));
                     // A literal for a view is reported once, as a temporary.
-                    if view && Self::is_array_literal(arg) {
+                    if Self::is_array_literal(arg)
+                        && params.get(idx).is_some_and(|id| self.is_array_view(*id))
+                    {
                         continue;
                     }
                     self.check_expression(arg, signatures);

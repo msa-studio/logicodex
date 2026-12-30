@@ -75,8 +75,8 @@
  ],
  "counts": {
   "total": 652,
-  "U": 232,
-  "I": 420,
+  "U": 233,
+  "I": 419,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -148,7 +148,7 @@
     "I": 34
    },
    "src/codegen/text.rs": {
-    "I": 118
+    "I": 117
    },
    "src/semantic/registry.rs": {
     "U": 7
@@ -207,7 +207,7 @@
     "U": 2
    },
    "src/semantic_gate/control_flow.rs": {
-    "U": 1
+    "U": 2
    },
    "src/semantic_gate/matches.rs": {
     "U": 9
@@ -3871,19 +3871,6 @@
     "text_anchor": "print length"
    },
    "text": "print length",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/text.rs",
-   "anchor": {
-    "file": "src/codegen/text.rs",
-    "function": "emit_print_text",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "checked above"
-   },
-   "text": "checked above",
    "class": "I",
    "key": "ice"
   },
@@ -8475,6 +8462,18 @@
    "text": "Error: An `extern` function cannot use the type `{type}`",
    "class": "U",
    "key": "semantic_gate.view_extern"
+ },
+ {
+   "file": "src/semantic_gate/control_flow.rs",
+   "anchor": {
+     "file": "src/semantic_gate/control_flow.rs",
+     "function": "check_expression",
+     "key": "semantic_gate.text_argument_needs_view",
+     "ordinal": 1
+   },
+   "text": "Error: Argument {position} of {name} is a text of type {actual}, but its parameter is STR; declare the parameter as STR[]",
+   "class": "U",
+   "key": "semantic_gate.text_argument_needs_view"
  }
  ],
  "m3": {
@@ -10397,18 +10396,6 @@
      "text_anchor": "⚠️  PRIVILEGE ESCALATION detected: {}"
     },
     "text": "⚠️  PRIVILEGE ESCALATION detected: {}"
-   },
-   {
-    "file": "src/semantic_gate/control_flow.rs",
-    "anchor": {
-     "file": "src/semantic_gate/control_flow.rs",
-     "function": "check_expression",
-     "key": "semantic_gate.text_argument_needs_view",
-     "ordinal": 1
-    },
-    "text": "Error: Argument {position} of {name} is a text of type {actual}, but its parameter is STR; declare the parameter as STR[]",
-    "class": "U",
-    "key": "semantic_gate.text_argument_needs_view"
    }
   ]
  }

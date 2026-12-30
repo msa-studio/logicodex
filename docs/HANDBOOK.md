@@ -96,6 +96,41 @@ dan setiap indeks `xs[i]` diperiksa terhadap panjang itu. Paparan tidak boleh
 disimpan dalam pemboleh ubah tempatan atau dipulangkan oleh fungsi. Gunakan
 `UBAH`/`INOUT` apabila fungsi perlu mengubah nilai pemanggil.
 
+### Read-only text views (`STR[]`)
+
+A parameter `t: STR[]` (`TEKS[]` is the same) reads a caller's text of any
+capacity without copying it. The argument is a whole text: a local, a parameter,
+a struct field, a field of an array element or a text literal. A call result
+must be stored in a `let` first. Every built-in that only reads a text accepts
+the view; a built-in that writes a text rejects it (`LDX-0235`). The length is
+read when the call starts, after all arguments have run. `UBAH STR[]` and text
+parts are not available yet.
+
+<!-- doc-test: output 5 -->
+```ldx
+function size(t: STR[]) -> I64 begin
+    return text_len(t);
+end
+let name: STR[16] = "abc";
+print size(name) + size("de");
+```
+
+<!-- doc-test: output 5 -->
+```ldx
+FUNGSI panjang(t: TEKS[]) -> I64 MULA
+    PULANG text_len(t);
+TAMAT
+BINA nama: TEKS[16] = "abc";
+PAPAR panjang(nama) + panjang("de");
+```
+
+Dalam Bahasa Melayu, parameter `t: TEKS[]` membaca teks pemanggil pada apa-apa
+kapasiti tanpa menyalinnya. Argumennya ialah seluruh teks: pemboleh ubah
+tempatan, parameter, medan struct, medan bagi elemen tatasusunan atau literal
+teks. Hasil panggilan mesti disimpan dalam `BINA` dahulu. Fungsi terbina dalam
+yang menulis teks menolak paparan ini (`LDX-0235`). `UBAH TEKS[]` dan bahagian
+teks belum disediakan.
+
 <!-- doc-test: output 6 -->
 ```ldx
 function add(a: I64, b: I64) -> I64 begin

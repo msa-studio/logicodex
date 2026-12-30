@@ -223,9 +223,7 @@ impl SemanticContext {
                 }
             }
             BinaryOpAst::Eq | BinaryOpAst::NotEq => {
-                if self.text_capacity(left.ty.id).is_some()
-                    || self.text_capacity(right.ty.id).is_some()
-                {
+                if self.is_text(left.ty.id) || self.is_text(right.ty.id) {
                     // TX-8: text equality across capacities and with a literal.
                     if !(self.is_text_operand(left) && self.is_text_operand(right)) {
                         self.push_binary_operator_error(span, label::TEXT, left.ty.id, right.ty.id);
