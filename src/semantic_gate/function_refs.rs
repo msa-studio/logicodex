@@ -83,7 +83,18 @@ impl SemanticContext {
                     &[("name", name)],
                 );
             }
-            Some(_) => {}
+            Some(signature) => {
+                let view = signature.params.iter().find(|id| self.is_view(**id));
+                if let Some(view) = view {
+                    let view = self.type_label(*view);
+                    self.push_error(
+                        DiagnosticCode::ViewPositionForbidden,
+                        span,
+                        "semantic_gate.view_function_value",
+                        &[("type", view)],
+                    );
+                }
+            }
             None => self.push_missing_callable_metadata(callable, span),
         }
     }

@@ -22,6 +22,8 @@ pub struct LlvmCompiler<'ctx> {
     pub(super) declared_funcs: HashMap<String, FunctionValue<'ctx>>,
     // HIR codegen support — local allocations and callable resolution
     pub(super) hir_local_allocs: HashMap<u32, PointerValue<'ctx>>,
+    // Run-time length of each view parameter `[]T`; its alloca holds the address.
+    pub(super) view_lens: HashMap<u32, IntValue<'ctx>>,
     // Declared type of each HIR local, for fixed-width wrapping on assignment.
     pub(super) hir_local_types: HashMap<u32, crate::types::TypeRef>,
     pub(super) hir_callable_funcs: HashMap<u32, FunctionValue<'ctx>>,
@@ -80,6 +82,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             types: None,
             declared_funcs: HashMap::new(),
             hir_local_allocs: HashMap::new(),
+            view_lens: HashMap::new(),
             hir_local_types: HashMap::new(),
             hir_callable_funcs: HashMap::new(),
             hir_struct_types: HashMap::new(),

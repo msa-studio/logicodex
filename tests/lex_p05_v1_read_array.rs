@@ -14,6 +14,7 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const LANGS: [bool; 2] = [false, true];
 
@@ -75,8 +76,13 @@ enum Outcome {
 
 /// Compile `main` (and `lib.ldx` when given) and run it if it was accepted.
 fn outcome(case: &str, lib: Option<&str>, main: &str, ms: bool) -> Outcome {
-    let dir: PathBuf =
-        std::env::temp_dir().join(format!("ldx_p05v1_{case}_{ms}_{}", std::process::id()));
+    // Two tests may use one case name, so the folder is unique per call.
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir: PathBuf = std::env::temp_dir().join(format!(
+        "ldx_p05v1_{case}_{ms}_{}_{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("create test folder");
     let write = |name: &str, source: &str| {

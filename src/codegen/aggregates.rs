@@ -253,20 +253,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (array_ty, element_ty, element_ref, ptr) =
-            if matches!(base.kind, crate::hir::HirExprKind::Local(_)) {
-                self.local_array_info(base)?
-            } else {
-                self.computed_array_info(base, func)?
-            };
-        let zero = self.i64_type.const_int(0, false);
-        let idx = self.emit_hir_expr(index, func)?;
-        self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
-        let slot = unsafe {
-            self.builder
-                .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_index_slot")
-                .context("array index gep")?
-        };
+        let (slot, element_ty, element_ref) =
+            self.emit_element_slot(base, index, func, "array_index_slot")?;
         if element_ty.is_array_type() || element_ty.is_struct_type() {
             // An aggregate element is the address of its slot.
             return self
@@ -288,7 +276,86 @@ impl<'ctx> LlvmCompiler<'ctx> {
         index: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<PointerValue<'ctx>> {
-        let (array_ty, _element_ty, _element_ref, ptr) =
+        let (slot, ..) = self.emit_element_slot(base, index, func, "array_place_slot")?;
+        Ok(slot)
+    }
+
+    pub(super) fn is_view_type(&self, id: crate::types::TypeId) -> bool {
+        let kind = self.types.as_ref().map(|types| types.resolve(id));
+        matches!(kind, Some(TypeKind::Slice { .. }))
+    }
+
+    /// Data address and run-time length of the view parameter `base`; `None`
+    /// for every other expression.
+    pub(super) fn view_parts(
+        &self,
+        base: &crate::hir::HirExpr,
+    ) -> Result<Option<(PointerValue<'ctx>, IntValue<'ctx>)>> {
+        let crate::hir::HirExprKind::Local(local) = &base.kind else {
+            return Ok(None);
+        };
+        let Some(len) = self.view_lens.get(&local.0).copied() else {
+            return Ok(None);
+        };
+        let address = self
+            .builder
+            .build_load(self.i64_type, self.local_ptr(local.0)?, "view_load")?
+            .into_int_value();
+        let pointer = self.context.ptr_type(AddressSpace::default());
+        let data = self
+            .builder
+            .build_int_to_ptr(address, pointer, "view_data")?;
+        Ok(Some((data, len)))
+    }
+
+    /// The two ABI words of a view argument: a caller's view as it is, or a
+    /// whole fixed-array place with its constant length.
+    pub(super) fn emit_view_argument(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(PointerValue<'ctx>, IntValue<'ctx>)> {
+        if let Some(parts) = self.view_parts(arg)? {
+            return Ok(parts);
+        }
+        let array_ty = self
+            .array_llvm_type(arg.ty)?
+            .ok_or_else(|| anyhow!("view argument is not a fixed array"))?;
+        let address = self.emit_hir_expr(arg, func)?;
+        let data = self.int_to_array_ptr(address, array_ty)?;
+        let len = self.i64_type.const_int(u64::from(array_ty.len()), false);
+        Ok((data, len))
+    }
+
+    /// Address of `base[index]` after the bounds guard, for a fixed array or a
+    /// view, with the element's LLVM and HIR types.
+    fn emit_element_slot(
+        &mut self,
+        base: &crate::hir::HirExpr,
+        index: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+        name: &str,
+    ) -> Result<(
+        PointerValue<'ctx>,
+        BasicTypeEnum<'ctx>,
+        crate::types::TypeRef,
+    )> {
+        if let Some((data, len)) = self.view_parts(base)? {
+            let element = match self.types.as_ref().map(|types| types.resolve(base.ty.id)) {
+                Some(TypeKind::Slice { element }) => crate::types::TypeRef { id: *element },
+                _ => return Err(anyhow!("view base is not a view")),
+            };
+            let element_ty = self.aggregate_field_llvm(element)?;
+            let idx = self.emit_hir_expr(index, func)?;
+            self.emit_index_bounds_guard(idx, len, func)?;
+            let slot = unsafe {
+                self.builder
+                    .build_in_bounds_gep(element_ty, data, &[idx], name)
+                    .context("view index gep")?
+            };
+            return Ok((slot, element_ty, element));
+        }
+        let (array_ty, element_ty, element, ptr) =
             if matches!(base.kind, crate::hir::HirExprKind::Local(_)) {
                 self.local_array_info(base)?
             } else {
@@ -296,12 +363,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
             };
         let zero = self.i64_type.const_int(0, false);
         let idx = self.emit_hir_expr(index, func)?;
-        self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
-        unsafe {
+        let len = self.i64_type.const_int(u64::from(array_ty.len()), false);
+        self.emit_index_bounds_guard(idx, len, func)?;
+        let slot = unsafe {
             self.builder
-                .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_place_slot")
-                .context("array place gep")
-        }
+                .build_in_bounds_gep(array_ty, ptr, &[zero, idx], name)
+                .context("array index gep")?
+        };
+        Ok((slot, element_ty, element))
     }
 
     /// LLVM `[N x T]` type of a HIR fixed-array type; `None` for every other type.
@@ -585,20 +654,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         value: IntValue<'ctx>,
         func: FunctionValue<'ctx>,
     ) -> Result<()> {
-        let (array_ty, _element_ty, element_ref, ptr) =
-            if matches!(base.kind, crate::hir::HirExprKind::Local(_)) {
-                self.local_array_info(base)?
-            } else {
-                self.computed_array_info(base, func)?
-            };
-        let zero = self.i64_type.const_int(0, false);
-        let idx = self.emit_hir_expr(index, func)?;
-        self.emit_index_bounds_guard(idx, array_ty.len(), func)?;
-        let slot = unsafe {
-            self.builder
-                .build_in_bounds_gep(array_ty, ptr, &[zero, idx], "array_assign_slot")
-                .context("array assign gep")?
-        };
+        let (slot, _, element_ref) =
+            self.emit_element_slot(base, index, func, "array_assign_slot")?;
         let value = self.wrap_to_width(value, element_ref)?;
         let value = self.narrow_for_storage(value, element_ref)?;
         self.builder
@@ -616,7 +673,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     fn emit_index_bounds_guard(
         &mut self,
         idx: IntValue<'ctx>,
-        len: u32,
+        len: IntValue<'ctx>,
         func: FunctionValue<'ctx>,
     ) -> Result<()> {
         let idx = match idx.get_type().get_bit_width() {
@@ -631,14 +688,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 ))
             }
         };
-        if idx
-            .get_zero_extended_constant()
-            .is_some_and(|c| c < u64::from(len))
-        {
-            return Ok(());
+        // A view's length is not a constant, so it is always guarded.
+        if let (Some(idx), Some(len)) = (
+            idx.get_zero_extended_constant(),
+            len.get_zero_extended_constant(),
+        ) {
+            if idx < len {
+                return Ok(());
+            }
         }
         let failure = self.index_oob_failure_fn()?;
-        let len = self.i64_type.const_int(u64::from(len), false);
         let in_bounds = self
             .builder
             .build_int_compare(IntPredicate::ULT, idx, len, "array_in_bounds")

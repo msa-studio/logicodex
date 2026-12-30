@@ -132,7 +132,8 @@ impl SemanticContext {
             return false;
         }
         match self.types.resolve(id) {
-            crate::types::TypeKind::Array { element, .. } => {
+            crate::types::TypeKind::Array { element, .. }
+            | crate::types::TypeKind::Slice { element } => {
                 self.text_capacity(*element).is_some()
                     || self.contains_text_array_in(*element, visited)
             }

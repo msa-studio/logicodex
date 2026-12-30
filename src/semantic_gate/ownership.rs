@@ -31,6 +31,8 @@ impl AffineState {
     }
 }
 
+pub(super) type ViewRoot = (crate::hir::LocalId, AffineState, Span);
+
 pub(super) type AffineStates = HashMap<crate::hir::LocalId, AffineState>;
 
 /// Private ownership classification of a type; see `ownership_class`.
@@ -248,10 +250,16 @@ impl SemanticContext {
         }
         let name = self.symbols.param_names.get(&root).cloned();
         let reported = self.diagnostics.len();
+        // A view cannot be copied into a `let`, so it has its own advice.
+        let key = if self.is_view(place_base(place).ty.id) {
+            "semantic_gate.view_readonly"
+        } else {
+            "semantic_gate.parameter_readonly"
+        };
         self.push_error(
             DiagnosticCode::MoveOutOfBorrowedParam,
             span,
-            "semantic_gate.parameter_readonly",
+            key,
             &[("name", name.unwrap_or_else(|| format!("#{}", root.0)))],
         );
         // Every instance of a generic function repeats the same write.
@@ -312,7 +320,15 @@ impl SemanticContext {
             }
         }
         let places = if swap { args } else { &args[..1] };
+        let reported = self.diagnostics.len();
         for place in places {
+            // Both places of a `swap` through one view are one mistake.
+            if self.diagnostics[reported..]
+                .iter()
+                .any(|d| d.template() == "semantic_gate.view_readonly")
+            {
+                break;
+            }
             let root = place_base(place);
             if !matches!(root.kind, HirExprKind::Local(_)) {
                 self.check_assignment_target(root, root.span);
@@ -350,7 +366,10 @@ impl SemanticContext {
                 self.place_root(base)
             }
             HirExprKind::Index { base, .. }
-                if matches!(self.types.resolve(base.ty.id), TypeKind::Array { .. }) =>
+                if matches!(
+                    self.types.resolve(base.ty.id),
+                    TypeKind::Array { .. } | TypeKind::Slice { .. }
+                ) =>
             {
                 self.place_root(base)
             }
@@ -431,6 +450,70 @@ impl SemanticContext {
                 continue;
             }
             self.consume_sequential(arg, &mut sunk);
+        }
+    }
+
+    pub(super) fn is_array_literal(expr: &HirExpr) -> bool {
+        matches!(
+            expr.kind,
+            HirExprKind::ArrayLiteral { .. } | HirExprKind::ArrayFill { .. }
+        )
+    }
+
+    /// An argument for the view parameter `expected`. `true` when it is judged
+    /// here: it fits, or it is a temporary. Other types keep the ordinary error.
+    pub(super) fn check_view_argument(
+        &mut self,
+        name: &str,
+        index: usize,
+        expected: crate::types::TypeId,
+        arg: &HirExpr,
+    ) -> bool {
+        use crate::types::TypeKind;
+        if !Self::is_array_literal(arg) {
+            let TypeKind::Slice { element } = *self.types.resolve(expected) else {
+                return false;
+            };
+            let fits = matches!(
+                self.types.resolve(arg.ty.id),
+                TypeKind::Array { element: found, .. } | TypeKind::Slice { element: found }
+                    if self.types.is_equivalent(element, *found)
+            );
+            if !fits {
+                return false;
+            }
+            if matches!(place_base(arg).kind, HirExprKind::Local(_)) {
+                return true;
+            }
+        }
+        self.push_error(
+            DiagnosticCode::UnsupportedConstruct,
+            arg.span,
+            "semantic_gate.view_argument_temporary",
+            &[
+                ("position", (index + 1).to_string()),
+                ("name", name.to_string()),
+            ],
+        );
+        true
+    }
+
+    /// The root of a view argument and its state when the argument ran.
+    pub(super) fn view_root(&self, arg: &HirExpr) -> Option<ViewRoot> {
+        let HirExprKind::Local(local) = place_base(arg).kind else {
+            return None;
+        };
+        let state = *self.affine_states.get(&local)?;
+        Some((local, state, arg.span))
+    }
+
+    /// Every view's root is still owned when the call starts: a later argument
+    /// may not have moved it. An earlier move was reported at the argument.
+    pub(super) fn check_view_roots(&mut self, roots: &[ViewRoot]) {
+        for (local, state, span) in roots {
+            if self.affine_states.get(local) != Some(state) {
+                self.check_affine_read(*local, *span);
+            }
         }
     }
 

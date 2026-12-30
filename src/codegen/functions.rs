@@ -88,6 +88,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let mode = modes.get(index).copied().unwrap_or_default();
             if mode == crate::ast::ParamMode::Inout {
                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
+            } else if self.is_view_type(*id) {
+                // A view is two words: element address, then run-time length.
+                param_types.push(self.context.ptr_type(AddressSpace::default()).into());
+                param_types.push(self.i64_type.into());
             } else if self.array_llvm_type(param)?.is_some() {
                 // LG-001: a by-value fixed array arrives as a pointer to the
                 // caller's storage; the callee copies it in its entry block.
@@ -159,12 +163,32 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
         // 4. Clear locals from previous function
         self.hir_local_allocs.clear();
+        self.view_lens.clear();
 
         // 5. Allocate parameters as local variables
+        let mut next = param_offset as u32;
         for (idx, HirParam { local, ty, mode }) in function.params.iter().enumerate() {
             let param_val = func
-                .get_nth_param((idx + param_offset) as u32)
+                .get_nth_param(next)
                 .ok_or_else(|| anyhow!("function param {} out of range", idx))?;
+            next += 1;
+            if self.is_view_type(ty.id) {
+                let len = func
+                    .get_nth_param(next)
+                    .ok_or_else(|| anyhow!("view param {} has no length", idx))?;
+                next += 1;
+                let address = self.builder.build_ptr_to_int(
+                    param_val.into_pointer_value(),
+                    self.i64_type,
+                    "view_addr",
+                )?;
+                let slot = self.create_entry_alloca(func, &format!("param_{}", idx));
+                self.builder.build_store(slot, address)?;
+                self.hir_local_types.insert(local.0, *ty);
+                self.hir_local_allocs.insert(local.0, slot);
+                self.view_lens.insert(local.0, len.into_int_value());
+                continue;
+            }
             if *mode == crate::ast::ParamMode::Inout {
                 // The incoming pointer is the caller's alloca: bind it as this
                 // local's storage so reads and writes go through it.

@@ -296,6 +296,10 @@ pub enum TypeAst {
         element: Box<TypeAst>,
         len: usize,
     },
+    /// P0-5: the parameter-only view `[]T`.
+    Slice {
+        element: Box<TypeAst>,
+    },
     /// M13 D8: owned fixed-capacity text `STR[N]`.
     OwnedText {
         capacity: u32,
