@@ -155,7 +155,7 @@ impl SemanticContext {
             if self.is_unknown_type(arg.ty.id) {
                 continue;
             }
-            if self.text_capacity(arg.ty.id).is_none() && (*is_buffer || !literal) {
+            if !self.is_text(arg.ty.id) && (*is_buffer || !literal) {
                 self.push_error(
                     DiagnosticCode::TypeMismatch,
                     arg.span,

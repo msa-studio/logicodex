@@ -448,7 +448,8 @@ impl SemanticContext {
             TypeKind::Primitive(PrimitiveType::String)
             | TypeKind::Primitive(PrimitiveType::Bool)
             | TypeKind::Enum(_)
-            | TypeKind::OwnedText { .. } => true,
+            | TypeKind::OwnedText { .. }
+            | TypeKind::TextView => true,
             // Outside the directive's table: behaviour deliberately unchanged.
             TypeKind::Pointer { .. }
             | TypeKind::Function(_)

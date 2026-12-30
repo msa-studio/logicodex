@@ -235,6 +235,7 @@
     "LDX-0232": "semantic_gate.view_function_value",
     "LDX-0233": "semantic_gate.view_actor",
     "LDX-0234": "semantic_gate.view_argument_temporary",
-    "LDX-0235": "semantic_gate.view_readonly"
+    "LDX-0235": "semantic_gate.view_readonly",
+    "LDX-0236": "semantic_gate.text_argument_needs_view"
   }
 }

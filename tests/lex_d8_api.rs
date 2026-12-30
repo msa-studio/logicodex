@@ -727,6 +727,7 @@ fn frozen_variants_still_exist() {
                 "ArrayParam",
                 "OwnedTextParam",
                 "ConstArg",
+                "TextView",
             ],
         ),
         (
@@ -809,6 +810,7 @@ fn frozen_variants_still_exist() {
                 "Pointer",
                 "Array",
                 "Slice",
+                "TextView",
                 "OwnedText",
                 "Result",
                 "Option",

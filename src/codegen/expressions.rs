@@ -125,9 +125,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     ) -> Result<IntValue<'ctx>> {
         use crate::hir::BinaryOpAst;
         if matches!(op, BinaryOpAst::Eq | BinaryOpAst::NotEq)
-            && [left, right]
-                .iter()
-                .any(|e| self.text_capacity_of(e.ty.id).is_some())
+            && [left, right].iter().any(|e| self.is_text_type(e.ty.id))
         {
             // TX-8: text `==`/`!=` lower to the `text_eq` code.
             let eq = self.emit_text_equality("==", left, right, func)?;

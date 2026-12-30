@@ -162,13 +162,15 @@ impl SemanticContext {
             _ if *scrutinee == HirMatchScrutinee::Unknown
                 && !matches!(
                     self.types.resolve(value.ty.id),
-                    TypeKind::Primitive(_) | TypeKind::OwnedText { .. }
+                    TypeKind::Primitive(_) | TypeKind::OwnedText { .. } | TypeKind::TextView
                 ) =>
             {
                 Shape::Unknown
             }
             TypeKind::Primitive(PrimitiveType::F32 | PrimitiveType::F64) => Shape::Float,
-            TypeKind::Primitive(PrimitiveType::String) | TypeKind::OwnedText { .. } => Shape::Text,
+            TypeKind::Primitive(PrimitiveType::String)
+            | TypeKind::OwnedText { .. }
+            | TypeKind::TextView => Shape::Text,
             TypeKind::Primitive(
                 p @ (PrimitiveType::I8
                 | PrimitiveType::I16

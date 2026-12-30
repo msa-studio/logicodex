@@ -7,6 +7,23 @@ use crate::span::{DiagnosticCode, Span, Spanned};
 use crate::types::CallableId;
 
 impl SemanticContext {
+    /// LEX-BC P0-5 V2: a fixed-capacity text or a view passed to a user function whose
+    /// parameter is unsized `STR` gets the migration diagnostic for `STR[]`.
+    /// Other argument mismatches retain the shared LDX-0069 identity.
+    pub(super) fn text_argument_needs_view(
+        &self,
+        expected: crate::types::TypeId,
+        actual: crate::types::TypeId,
+    ) -> bool {
+        matches!(
+            (self.types.resolve(expected), self.types.resolve(actual)),
+            (
+                crate::types::TypeKind::Primitive(crate::types::PrimitiveType::String),
+                crate::types::TypeKind::OwnedText { .. } | crate::types::TypeKind::TextView
+            )
+        )
+    }
+
     pub(super) fn check_callable_references_in_block(
         &mut self,
         block: &HirBlock,

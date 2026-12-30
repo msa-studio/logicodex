@@ -703,7 +703,9 @@ impl SemanticContext {
                 for (idx, arg) in args.iter().enumerate() {
                     let view = params.get(idx).is_some_and(|id| self.is_view(*id));
                     // A literal for a view is reported once, as a temporary.
-                    if view && Self::is_array_literal(arg) {
+                    if Self::is_array_literal(arg)
+                        && params.get(idx).is_some_and(|id| self.is_array_view(*id))
+                    {
                         continue;
                     }
                     self.check_expression(arg, signatures);
@@ -785,17 +787,32 @@ impl SemanticContext {
                                 );
                                 continue;
                             }
-                            self.push_error(
-                                DiagnosticCode::TypeMismatch,
-                                actual.span,
-                                "semantic_gate.function_argument_type_mismatch",
-                                &[
-                                    ("name", name.to_string()),
-                                    ("position", (idx + 1).to_string()),
-                                    ("expected", self.type_label(expected)),
-                                    ("actual", self.type_label(actual_ty)),
-                                ],
-                            );
+                            if callable.kind == HirCallableKind::Function
+                                && self.text_argument_needs_view(expected, actual_ty)
+                            {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    actual.span,
+                                    "semantic_gate.text_argument_needs_view",
+                                    &[
+                                        ("name", name.to_string()),
+                                        ("position", (idx + 1).to_string()),
+                                        ("actual", self.type_label(actual_ty)),
+                                    ],
+                                );
+                            } else {
+                                self.push_error(
+                                    DiagnosticCode::TypeMismatch,
+                                    actual.span,
+                                    "semantic_gate.function_argument_type_mismatch",
+                                    &[
+                                        ("name", name.to_string()),
+                                        ("position", (idx + 1).to_string()),
+                                        ("expected", self.type_label(expected)),
+                                        ("actual", self.type_label(actual_ty)),
+                                    ],
+                                );
+                            }
                         }
                     }
                 }

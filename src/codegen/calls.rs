@@ -244,6 +244,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if let Some((buf, _)) = array_ret {
             llvm_args.push(buf.into());
         }
+        // Length words of text views, filled in after every argument ran.
+        let mut text_lengths = Vec::new();
         for (idx, arg) in args.iter().enumerate() {
             let mode = param_modes
                 .get(idx)
@@ -262,6 +264,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             // A view is the caller's own storage and its length: no copy, so
             // nothing is held across later arguments.
+            if params.get(idx).is_some_and(|id| self.is_text_view(*id)) {
+                let (data, text) = self.emit_text_view_argument(arg, func)?;
+                llvm_args.push(data.into());
+                text_lengths.push((llvm_args.len(), text));
+                llvm_args.push(self.i64_type.const_zero().into());
+                continue;
+            }
             if params.get(idx).is_some_and(|id| self.is_view_type(*id)) {
                 let (data, len) = self.emit_view_argument(arg, func)?;
                 llvm_args.push(data.into());
@@ -339,6 +348,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     _ => val.into(),
                 };
             llvm_args.push(val);
+        }
+        for (slot, text) in text_lengths {
+            llvm_args[slot] = self.read_text_len(text)?.into();
         }
         let label = name.as_deref().unwrap_or("call");
         let call_args = llvm_args

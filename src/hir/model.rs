@@ -300,6 +300,8 @@ pub enum TypeAst {
     Slice {
         element: Box<TypeAst>,
     },
+    /// P0-5: the parameter-only view `STR[]`.
+    TextView,
     /// M13 D8: owned fixed-capacity text `STR[N]`.
     OwnedText {
         capacity: u32,

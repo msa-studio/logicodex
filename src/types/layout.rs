@@ -304,6 +304,9 @@ impl<'a> LayoutEngine<'a> {
         }
     }
 
+    /// Byte offset of the text bytes in owned text storage, after the length.
+    pub(crate) const TEXT_BYTES_OFFSET: usize = 4;
+
     fn size_and_align(&self, ty: TypeId, span: Span) -> Result<(usize, usize), Diagnostic> {
         match self.types.get(ty) {
             Some(TypeKind::Primitive(primitive)) => Ok(self.primitive_size_and_align(*primitive)),
@@ -314,7 +317,7 @@ impl<'a> LayoutEngine<'a> {
                 self.target.pointer_alignment_bytes,
             )),
             // Address plus length.
-            Some(TypeKind::Slice { .. }) => Ok((
+            Some(TypeKind::Slice { .. }) | Some(TypeKind::TextView) => Ok((
                 self.target.pointer_size_bytes * 2,
                 self.target.pointer_alignment_bytes,
             )),
@@ -335,7 +338,7 @@ impl<'a> LayoutEngine<'a> {
             Some(TypeKind::OwnedText { capacity }) => {
                 let payload = crate::types::checked_array_size(1, *capacity as usize)
                     .and_then(|bytes| {
-                        crate::types::checked_array_size(1, 4)
+                        crate::types::checked_array_size(1, Self::TEXT_BYTES_OFFSET)
                             .map(|header| header.checked_add(bytes))
                     })
                     .map_err(|error| layout_overflow_diagnostic(span, &error))?;

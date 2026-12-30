@@ -11,7 +11,119 @@ use super::*;
 // IR loops, never `llvm.memcpy`, so no object gains an external `memcpy`
 // symbol and no allocator or libc call is introduced.
 // =========================================================================
+
+/// A text to read: owned storage, or the two words of a `STR[]` view.
+#[derive(Clone, Copy)]
+pub(super) enum TextRead<'ctx> {
+    Owned(PointerValue<'ctx>, u32),
+    View(PointerValue<'ctx>, IntValue<'ctx>),
+}
+
 impl<'ctx> LlvmCompiler<'ctx> {
+    pub(super) fn is_text_view(&self, id: TypeId) -> bool {
+        let kind = self.types.as_ref().map(|types| types.resolve(id));
+        matches!(kind, Some(TypeKind::TextView))
+    }
+
+    pub(super) fn is_text_type(&self, id: TypeId) -> bool {
+        self.text_capacity_of(id).is_some() || self.is_text_view(id)
+    }
+
+    /// Evaluate a text value or view parameter; `None` for every other type.
+    pub(super) fn text_read(
+        &mut self,
+        expr: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<Option<TextRead<'ctx>>> {
+        if self.is_text_view(expr.ty.id) {
+            let (data, len) = self
+                .view_parts(expr)?
+                .ok_or_else(|| anyhow!("[TextView] value is not a view parameter"))?;
+            return Ok(Some(TextRead::View(data, len)));
+        }
+        let Some(capacity) = self.text_capacity_of(expr.ty.id) else {
+            return Ok(None);
+        };
+        let int = self.emit_hir_expr(expr, func)?;
+        let text = self.text_ptr_from_int(int, capacity)?;
+        Ok(Some(TextRead::Owned(text, capacity)))
+    }
+
+    fn text_read_arg(
+        &mut self,
+        name: &str,
+        args: &[crate::hir::HirExpr],
+        index: usize,
+        func: FunctionValue<'ctx>,
+    ) -> Result<TextRead<'ctx>> {
+        let read = match args.get(index) {
+            Some(arg) => self.text_read(arg, func)?,
+            None => None,
+        };
+        read.ok_or_else(|| {
+            anyhow!("[TextIntrinsic] `{name}` argument {index} is not text at LLVM entry")
+        })
+    }
+
+    pub(super) fn read_text_len(&self, text: TextRead<'ctx>) -> Result<IntValue<'ctx>> {
+        match text {
+            TextRead::Owned(ptr, capacity) => self.load_text_len(ptr, capacity),
+            TextRead::View(_, len) => Ok(len),
+        }
+    }
+
+    pub(super) fn read_text_bytes(&self, text: TextRead<'ctx>) -> Result<PointerValue<'ctx>> {
+        match text {
+            TextRead::Owned(ptr, capacity) => self.text_bytes_ptr(ptr, capacity),
+            TextRead::View(data, _) => Ok(data),
+        }
+    }
+
+    /// The first ABI word of a `STR[]` argument, and where its length comes
+    /// from. The length of owned text is read only after every argument ran.
+    pub(super) fn emit_text_view_argument(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(PointerValue<'ctx>, TextRead<'ctx>)> {
+        if let Some(bytes) = Self::string_literal_bytes(arg) {
+            let init = self.context.const_string(bytes, false);
+            let global = self.module.add_global(init.get_type(), None, "view_text");
+            global.set_initializer(&init);
+            global.set_constant(true);
+            global.set_linkage(inkwell::module::Linkage::Private);
+            let data = global.as_pointer_value();
+            let len = self.i64_type.const_int(bytes.len() as u64, false);
+            return Ok((data, TextRead::View(data, len)));
+        }
+        let read = self
+            .text_read(arg, func)?
+            .ok_or_else(|| anyhow!("view argument is not a text"))?;
+        let data = match read {
+            TextRead::Owned(text, _) => {
+                let offset = crate::types::layout::LayoutEngine::TEXT_BYTES_OFFSET as u64;
+                self.byte_at(text, self.i64_type.const_int(offset, false))?
+            }
+            TextRead::View(data, _) => data,
+        };
+        Ok((data, read))
+    }
+
+    /// `llvm.stacksave` / `llvm.stackrestore` around a run-time sized buffer.
+    fn call_stack_intrinsic(
+        &self,
+        name: &str,
+        args: &[inkwell::values::BasicMetadataValueEnum<'ctx>],
+    ) -> Result<inkwell::values::CallSiteValue<'ctx>> {
+        let pointer = self.context.ptr_type(AddressSpace::default());
+        let decl = inkwell::intrinsics::Intrinsic::find(name)
+            .and_then(|i| i.get_declaration(&self.module, &[pointer.into()]))
+            .ok_or_else(|| anyhow!("missing LLVM intrinsic {name}"))?;
+        self.builder
+            .build_call(decl, args, "")
+            .context("stack intrinsic call")
+    }
+
     pub(super) fn text_capacity_of(&self, id: TypeId) -> Option<u32> {
         match self.types.as_ref()?.get(id)? {
             TypeKind::OwnedText { capacity } => Some(*capacity),
@@ -295,8 +407,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<Option<IntValue<'ctx>>> {
         let literal = Self::string_literal_bytes(arg).map(<[u8]>::len);
-        let capacity = self.text_capacity_of(arg.ty.id);
-        if literal.is_none() && capacity.is_none() {
+        let owned = self.is_text_type(arg.ty.id);
+        if literal.is_none() && !owned {
             return Ok(None);
         }
         let triple = inkwell::targets::TargetMachine::get_default_triple();
@@ -304,15 +416,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let policy = TargetPolicy::select(self.target, &triple);
         let hosted = policy.has_hosted_write();
         if !hosted {
-            if capacity.is_some() {
+            if owned {
                 return Err(anyhow!(
                     "print of owned text on a non-hosted-Linux-x86_64 target reached LLVM lowering; the semantic gate rejects it"
                 ));
             }
             return Ok(None);
         }
-        let (buffer, len, total) = match (literal, capacity) {
-            (Some(len), _) => {
+        let mut saved_stack = None;
+        let (buffer, len, total) = match literal {
+            Some(len) => {
                 let crate::hir::HirExprKind::Literal(crate::hir::LiteralAst::String(text)) =
                     &arg.kind
                 else {
@@ -326,16 +439,36 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let total = self.i64_type.const_int(len as u64 + 1, false);
                 (line, self.i64_type.const_int(len as u64, false), total)
             }
-            (None, Some(capacity)) => {
-                let src_int = self.emit_hir_expr(arg, func)?;
-                let src = self.text_ptr_from_int(src_int, capacity)?;
-                let len = self.load_text_len(src, capacity)?;
-                let src_bytes = self.text_bytes_ptr(src, capacity)?;
-                let line = self.create_entry_alloca_typed(
-                    func,
-                    "print_line",
-                    self.context.i8_type().array_type(capacity + 1).into(),
-                );
+            None => {
+                let src = self
+                    .text_read(arg, func)?
+                    .ok_or_else(|| anyhow!("print argument is not text"))?;
+                let len = self.read_text_len(src)?;
+                let src_bytes = self.read_text_bytes(src)?;
+                let line = match src {
+                    TextRead::Owned(_, capacity) => self.create_entry_alloca_typed(
+                        func,
+                        "print_line",
+                        self.context.i8_type().array_type(capacity + 1).into(),
+                    ),
+                    // A view may be a literal of any length.
+                    TextRead::View(..) => {
+                        saved_stack = self
+                            .call_stack_intrinsic("llvm.stacksave", &[])?
+                            .try_as_basic_value()
+                            .basic();
+                        let size = self.builder.build_int_add(
+                            len,
+                            self.i64_type.const_int(1, false),
+                            "print_size",
+                        )?;
+                        self.builder.build_array_alloca(
+                            self.context.i8_type(),
+                            size,
+                            "print_line",
+                        )?
+                    }
+                };
                 self.emit_byte_copy(line, self.i64_type.const_zero(), src_bytes, len, func)?;
                 self.builder
                     .build_store(
@@ -349,13 +482,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .context("print length")?;
                 (line, len, total)
             }
-            (None, None) => unreachable!("checked above"),
         };
         let buffer = self
             .builder
             .build_ptr_to_int(buffer, self.i64_type, "print_addr")
             .context("print address")?;
         policy.emit_print_write(self, buffer, total)?;
+        if let Some(saved) = saved_stack {
+            self.call_stack_intrinsic("llvm.stackrestore", &[saved.into()])?;
+        }
         Ok(Some(len))
     }
 
@@ -383,10 +518,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 ))
             }
             "text_len" => {
-                let capacity = self.text_arg_capacity(name, args, 0)?;
-                let text_int = self.emit_hir_expr(&args[0], func)?;
-                let text = self.text_ptr_from_int(text_int, capacity)?;
-                Ok(Some(self.load_text_len(text, capacity)?))
+                let text = self.text_read_arg(name, args, 0, func)?;
+                Ok(Some(self.read_text_len(text)?))
             }
             "text_append" | "text_copy" => {
                 let capacity = self.text_arg_capacity(name, args, 0)?;
@@ -406,11 +539,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let (src_len, src_bytes) = match literal {
                     Some(bytes) => (self.i64_type.const_int(bytes.len() as u64, false), None),
                     None => {
-                        let src_capacity = self.text_arg_capacity(name, args, 1)?;
-                        let src_int = self.emit_hir_expr(src, func)?;
-                        let ptr = self.text_ptr_from_int(src_int, src_capacity)?;
-                        let len = self.load_text_len(ptr, src_capacity)?;
-                        (len, Some(self.text_bytes_ptr(ptr, src_capacity)?))
+                        let text = self.text_read_arg(name, args, 1, func)?;
+                        let len = self.read_text_len(text)?;
+                        (len, Some(self.read_text_bytes(text)?))
                     }
                 };
                 let total = self
@@ -512,16 +643,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
         args: &[crate::hir::HirExpr],
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (text, capacity) = self.text_value(name, args, 0, func)?;
+        let text = self.text_read_arg(name, args, 0, func)?;
         let index = self.emit_hir_expr(&args[1], func)?;
-        let len = self.load_text_len(text, capacity)?;
+        let len = self.read_text_len(text)?;
         // Unsigned compare also rejects negative indices.
         let ok = self
             .builder
             .build_int_compare(IntPredicate::ULT, index, len, "text_index_ok")
             .context("text index compare")?;
         self.emit_text_guard(ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
-        let bytes = self.text_bytes_ptr(text, capacity)?;
+        let bytes = self.read_text_bytes(text)?;
         let byte = self
             .builder
             .build_load(
@@ -589,9 +720,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         args: &[crate::hir::HirExpr],
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (text, capacity) = self.text_value(name, args, 0, func)?;
-        let len = self.load_text_len(text, capacity)?;
-        let bytes = self.text_bytes_ptr(text, capacity)?;
+        let text = self.text_read_arg(name, args, 0, func)?;
+        let len = self.read_text_len(text)?;
+        let bytes = self.read_text_bytes(text)?;
         let pre = self
             .builder
             .get_insert_block()
@@ -686,11 +817,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
         let (dst, dst_cap) = self.text_value(name, args, 0, func)?;
-        let (src, src_cap) = self.text_value(name, args, 1, func)?;
+        let src = self.text_read_arg(name, args, 1, func)?;
         let start = self.emit_hir_expr(&args[2], func)?;
         let end = self.emit_hir_expr(&args[3], func)?;
-        let src_len = self.load_text_len(src, src_cap)?;
-        let src_bytes = self.text_bytes_ptr(src, src_cap)?;
+        let src_len = self.read_text_len(src)?;
+        let src_bytes = self.read_text_bytes(src)?;
         // Unsigned compares reject negative offsets: `start <= end <= len`.
         let end_ok = self
             .builder
@@ -931,29 +1062,44 @@ impl<'ctx> LlvmCompiler<'ctx> {
         right: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
+        // Owned operands stay addresses until both are evaluated.
         let mut operand = |this: &mut Self,
                            expr: &crate::hir::HirExpr|
-         -> Result<(IntValue<'ctx>, u32)> {
+         -> Result<Result<(IntValue<'ctx>, u32), TextRead<'ctx>>> {
             match Self::string_literal_bytes(expr) {
                 Some(bytes) => {
                     let capacity = (bytes.len() as u32).max(1);
-                    Ok((this.emit_text_temp(capacity, expr, func)?, capacity))
+                    Ok(Ok((this.emit_text_temp(capacity, expr, func)?, capacity)))
                 }
+                None if this.is_text_view(expr.ty.id) => Ok(Err(this.text_read_arg(
+                    name,
+                    std::slice::from_ref(expr),
+                    0,
+                    func,
+                )?)),
                 None => {
                     let capacity = this.text_arg_capacity(name, std::slice::from_ref(expr), 0)?;
-                    Ok((this.emit_hir_expr(expr, func)?, capacity))
+                    Ok(Ok((this.emit_hir_expr(expr, func)?, capacity)))
                 }
             }
         };
         {
-            let (a_int, cap_a) = operand(self, left)?;
-            let (b_int, cap_b) = operand(self, right)?;
-            let a = self.text_ptr_from_int(a_int, cap_a)?;
-            let b = self.text_ptr_from_int(b_int, cap_b)?;
-            let len_a = self.load_text_len(a, cap_a)?;
-            let len_b = self.load_text_len(b, cap_b)?;
-            let bytes_a = self.text_bytes_ptr(a, cap_a)?;
-            let bytes_b = self.text_bytes_ptr(b, cap_b)?;
+            let a = operand(self, left)?;
+            let b = operand(self, right)?;
+            let read = |this: &Self, operand| -> Result<TextRead<'ctx>> {
+                Ok(match operand {
+                    Ok((int, capacity)) => {
+                        TextRead::Owned(this.text_ptr_from_int(int, capacity)?, capacity)
+                    }
+                    Err(view) => view,
+                })
+            };
+            let a = read(self, a)?;
+            let b = read(self, b)?;
+            let len_a = self.read_text_len(a)?;
+            let len_b = self.read_text_len(b)?;
+            let bytes_a = self.read_text_bytes(a)?;
+            let bytes_b = self.read_text_bytes(b)?;
             let result = self.create_entry_alloca(func, "text_eq_result");
             self.builder
                 .build_store(result, self.i64_type.const_zero())

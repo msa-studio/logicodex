@@ -736,7 +736,9 @@ impl Enums {
 fn unsupported_type(ty: &ast::Type) -> Option<String> {
     use ast::Type;
     match ty {
-        Type::Slice { .. } | Type::Buffer { .. } | Type::Opaque { .. } => Some(ty.to_string()),
+        Type::Slice { .. } | Type::TextView | Type::Buffer { .. } | Type::Opaque { .. } => {
+            Some(ty.to_string())
+        }
         Type::Pointer(inner) => unsupported_type(inner),
         Type::Array { element, .. }
         | Type::ArrayNamed { element, .. }
@@ -838,6 +840,7 @@ fn check_param_type(param: &ast::Param, span: Span, out: &mut Vec<Diagnostic>) {
                 _ => check_type(element, span, out),
             }
         }
+        ast::Type::TextView if param.mode == ast::ParamMode::Let => {}
         // `UBAH []T` keeps today's error until card V4.
         ty @ ast::Type::Slice { .. } => check_type(ty, span, out),
         ty => check_placed_type(ty, "semantic_gate.view_element", span, out),

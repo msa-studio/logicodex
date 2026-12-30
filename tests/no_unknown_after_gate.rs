@@ -232,6 +232,7 @@ fn unknown_in(
                 | TypeKind::Struct(_)
                 | TypeKind::Enum(_)
                 | TypeKind::OwnedText { .. }
+                | TypeKind::TextView
                 | TypeKind::Never,
             ) => {}
         }
