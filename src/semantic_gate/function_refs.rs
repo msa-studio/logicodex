@@ -160,6 +160,7 @@ impl SemanticContext {
             .iter()
             .map(|(mode, _)| crate::hir::param_mode(*mode))
             .collect();
-        self.check_call_pass_modes(&modes, args);
+        let types: Vec<_> = params.iter().map(|(_, ty)| *ty).collect();
+        self.check_call_pass_modes(&types, &modes, args);
     }
 }

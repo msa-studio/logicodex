@@ -787,13 +787,10 @@ function g(t: STR[]) -> I64 begin return 1; end
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// Guard that already passes: writable views, and so writable parts, stay V4/V5.
+/// Writable text views, and so writable text parts, stay V5.
 #[test]
-fn writable_parts_stay_rejected() {
-    for (case, ty, code) in [
-        ("ubah_array", "[]I64", "LDX-0115"),
-        ("ubah_text", "STR[]", "LDX-0098"),
-    ] {
+fn writable_text_parts_stay_rejected() {
+    for (case, ty, code) in [("ubah_text", "STR[]", "LDX-0098")] {
         let main = format!("function f(INOUT v: {ty}) -> I64 begin return 1; end\n");
         rejects(&[(case, None, main)], &[code]);
     }

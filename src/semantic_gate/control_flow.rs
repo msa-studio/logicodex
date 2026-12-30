@@ -904,7 +904,7 @@ impl SemanticContext {
                 }
 
                 if !wrong_arity {
-                    self.check_call_pass_modes(&callable.param_modes, args);
+                    self.check_call_pass_modes(&callable.params, &callable.param_modes, args);
                 }
                 // Views are formed after every argument ran.
                 self.check_view_roots(&view_roots);

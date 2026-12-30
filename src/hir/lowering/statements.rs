@@ -829,7 +829,7 @@ fn check_placed_type(ty: &ast::Type, site: &'static str, span: Span, out: &mut V
 /// A function parameter is the one place for a read view `[]T`.
 fn check_param_type(param: &ast::Param, span: Span, out: &mut Vec<Diagnostic>) {
     match &param.ty {
-        ast::Type::Slice { element } if param.mode == ast::ParamMode::Let => {
+        ast::Type::Slice { element } if param.mode != ast::ParamMode::Sink => {
             match find_view(element, Some("semantic_gate.view_element")) {
                 Some((Some(key), view)) => out.push(catalog_diagnostic(
                     DiagnosticCode::ViewPositionForbidden,
@@ -841,7 +841,6 @@ fn check_param_type(param: &ast::Param, span: Span, out: &mut Vec<Diagnostic>) {
             }
         }
         ast::Type::TextView if param.mode == ast::ParamMode::Let => {}
-        // `UBAH []T` keeps today's error until card V4.
         ty @ ast::Type::Slice { .. } => check_type(ty, span, out),
         ty => check_placed_type(ty, "semantic_gate.view_element", span, out),
     }
