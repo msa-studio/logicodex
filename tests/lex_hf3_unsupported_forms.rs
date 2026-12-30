@@ -80,6 +80,7 @@ fn find<'a>(
         let v1 = key == TYPE_KEY
             && value.starts_with("[]")
             && d.code == DiagnosticCode::ViewPositionForbidden
+            && d.template().starts_with("semantic_gate.view_")
             && d.fields() == [(field, value.to_string())];
         legacy || v1
     })
@@ -107,9 +108,6 @@ type TypeCase = (&'static str, &'static str, &'static str, u32);
 fn check_types(cases: &[TypeCase]) {
     let mut wrong = Vec::new();
     for &(name, source, ty, line) in cases {
-        if name == "slice_parameter" || name == "parameter" {
-            continue; // V1 makes a read-only []T parameter valid.
-        }
         let found = lowering_diagnostics(source, None);
         let ok = find(&found, TYPE_KEY, "type", ty)
             .is_some_and(|d| is_real(d.primary_span) && d.primary_span.start_line == line);
@@ -157,12 +155,6 @@ fn slice_buffer_and_opaque_locals_are_rejected() {
 #[test]
 fn unsupported_parameter_return_field_and_payload_types_are_rejected() {
     check_types(&[
-        (
-            "slice_parameter",
-            "print 1;\nfunction f(xs: []I64) -> I64 begin\n    return 1;\nend\n",
-            "[]I64",
-            2,
-        ),
         (
             "buffer_parameter",
             "print 1;\nfunction f(b: Buffer<I64>) -> I64 begin\n    return 1;\nend\n",
@@ -282,49 +274,24 @@ fn unsupported_types_are_rejected_at_any_depth() {
 
 #[test]
 fn unused_generic_functions_are_checked_before_monomorphization() {
-    check_types(&[
-        (
-            "parameter",
-            "print 1;\nfunction f<T>(a: T, xs: []T) -> I64 begin\n    return 4;\nend\n",
-            "[]T",
-            2,
-        ),
-        (
-            "local",
-            "function f<T>(a: T) -> I64 begin\n    let s: []T = 0;\n    return 4;\nend\n",
-            "[]T",
-            2,
-        ),
-    ]);
+    check_types(&[(
+        "local",
+        "function f<T>(a: T) -> I64 begin\n    let s: []T = 0;\n    return 4;\nend\n",
+        "[]T",
+        2,
+    )]);
 }
 
 #[test]
 fn imported_module_forms_are_rejected_in_process() {
-    let cases = [
-        (
-            "public function f(xs: []I64) -> I64 begin\n    return 1;\nend\n",
-            TYPE_KEY,
-            "type",
-            "[]I64",
-        ),
-        (
-            "function f<T>(a: T, xs: []T) -> I64 begin\n    return 1;\nend\n",
-            TYPE_KEY,
-            "type",
-            "[]T",
-        ),
-        (
-            "public function f() -> I64 begin\n    use other;\n    return 1;\nend\n",
-            BLOCK_KEY,
-            "construct",
-            "use",
-        ),
-    ];
+    let cases = [(
+        "public function f() -> I64 begin\n    use other;\n    return 1;\nend\n",
+        BLOCK_KEY,
+        "construct",
+        "use",
+    )];
     let mut wrong = Vec::new();
     for (source, key, field, value) in cases {
-        if value.starts_with("[]") {
-            continue; // V1 permits read-only []T parameters in imported modules.
-        }
         let found = lowering_diagnostics(source, Some("lib"));
         if !find(&found, key, field, value).is_some_and(|d| is_real(d.primary_span)) {
             wrong.push(format!("{value}: got {:?}", summary(&found)));
@@ -571,7 +538,7 @@ fn cli(dir: &Path, args: &[&str]) -> (bool, String) {
 
 /// The probes named by the decision, verbatim, that the parser and loader accept.
 #[test]
-fn owner_named_probes_are_rejected_by_check() {
+fn owner_named_probes_are_judged_by_check() {
     const U: &str = "function u() begin\n    print 1;\nend\n";
     const MAIN3: &str = "function main() -> I64 begin\n    return 3;\nend\n";
     let in_main =
@@ -648,44 +615,45 @@ fn owner_named_probes_are_rejected_by_check() {
         let dir = project(name, &[("main.ldx", &source)]);
         let (ok, output) = cli(&dir, &["check"]);
         let _ = fs::remove_dir_all(&dir);
-        let v1_valid = matches!(
-            name,
+        // P0-5 V1 accepts `[]T` as a parameter and has a code for other places.
+        let want = match name {
             "M_slice_generic"
-                | "M_unit_forward"
-                | "E03_slice_param_unused"
-                | "E04_slice_param_used"
-        );
-        if (v1_valid && !ok) || (!v1_valid && ok) {
+            | "M_unit_forward"
+            | "E03_slice_param_unused"
+            | "E04_slice_param_used" => None,
+            "M_unit_call" => Some("code: TypeMismatch"),
+            "M_slice_field" | "Q_slice_struct" | "Q_struct_unit" => Some("code: LDX-0225"),
+            "M_slice_let" | "Q_slice_eq" | "Q_slice_let2" => Some("code: LDX-0224"),
+            _ => Some("code: UnsupportedConstruct"),
+        };
+        if ok != want.is_none() || want.is_some_and(|code| !output.contains(code)) {
             wrong.push(format!("{name}: success={ok}\n{output}"));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// P0-5 V1: a view parameter is a supported form, in an imported module too.
 #[test]
-fn imported_module_forms_are_rejected_by_check() {
-    let cases = [
+fn imported_view_parameters_are_accepted_by_check() {
+    let libraries = [
         (
             "plain",
             "public function f(xs: []I64) -> I64 begin\n    return 1;\nend\n",
-            "",
-            "",
         ),
         (
             "generic",
             "function f<T>(a: T, xs: []T) -> I64 begin\n    return 1;\nend\n",
-            "",
-            "",
         ),
     ];
     let mut wrong = Vec::new();
-    for (name, library, en, ms) in cases {
+    for (name, library) in libraries {
         let root = "import lib;\nfunction main() -> I64 begin\n    return 0;\nend\n";
         let dir = project(name, &[("main.ldx", root), ("lib.ldx", library)]);
         let (ok, output) = cli(&dir, &["check"]);
         let _ = fs::remove_dir_all(&dir);
         if !ok {
-            wrong.push(format!("{name}: success={ok}\n{output}"));
+            wrong.push(format!("{name}\n{output}"));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

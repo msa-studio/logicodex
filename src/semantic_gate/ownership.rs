@@ -517,6 +517,39 @@ impl SemanticContext {
         }
     }
 
+    /// A view of a field or element may not share its root with an `inout`
+    /// argument, which could change it during the call. A whole local is
+    /// compared in `check_call_pass_modes`.
+    pub(super) fn check_view_overlap(
+        &mut self,
+        params: &[crate::types::TypeId],
+        modes: &[crate::ast::ParamMode],
+        args: &[HirExpr],
+    ) {
+        for (idx, view) in args.iter().enumerate() {
+            let HirExprKind::Local(root) = place_base(view).kind else {
+                continue;
+            };
+            if matches!(view.kind, HirExprKind::Local(_))
+                || !params.get(idx).is_some_and(|id| self.is_view(*id))
+            {
+                continue;
+            }
+            let writer = args.iter().zip(modes).position(|(arg, mode)| {
+                *mode == crate::ast::ParamMode::Inout
+                    && matches!(arg.kind, HirExprKind::Local(local) if local == root)
+            });
+            if let Some(writer) = writer {
+                self.push_error(
+                    DiagnosticCode::InoutAliasConflict,
+                    args[idx.max(writer)].span,
+                    "semantic_gate.inout_alias_conflict",
+                    &[],
+                );
+            }
+        }
+    }
+
     /// Reading a moved aggregate local is rejected; field/index reads reach
     /// here through their base and are non-consuming.
     pub(super) fn check_affine_read(&mut self, local: crate::hir::LocalId, span: Span) {

@@ -855,6 +855,7 @@ impl SemanticContext {
                 }
                 // Views are formed after every argument ran.
                 self.check_view_roots(&view_roots);
+                self.check_view_overlap(&callable.params, &callable.param_modes, args);
 
                 // Only a frozen UserExtern has foreign-call provenance. Function,
                 // Constructor, and Builtin callables are language callables and

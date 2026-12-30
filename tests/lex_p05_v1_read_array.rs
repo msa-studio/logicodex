@@ -487,6 +487,48 @@ fn a_later_argument_cannot_move_the_root_of_a_view() {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
+/// A read view stays unchanged during the call: `inout` of its root is rejected.
+#[test]
+fn a_view_and_an_inout_argument_cannot_share_a_root() {
+    const TYPES: &str = "\
+struct S begin xs: [I64; 3]; n: I64; end
+function whole(xs: []I64, INOUT a: [I64; 3]) -> I64 begin a[0] = 9; return xs[0]; end
+function field(xs: []I64, INOUT s: S) -> I64 begin s.xs[0] = 9; return xs[0]; end
+function first(INOUT s: S, xs: []I64) -> I64 begin s.xs[0] = 9; return xs[0]; end
+function element(xs: []I64, INOUT g: [[I64; 3]; 2]) -> I64 begin g[0][0] = 9; return xs[0]; end
+function any<T>(xs: []T, INOUT s: S) -> I64 begin s.n = 9; return array_len(xs); end
+let a: [I64; 3] = [1, 2, 3];
+let b: [I64; 3] = [4, 5, 6];
+let g: [[I64; 3]; 2] = [a, b];
+let s: S = S(a, 1);
+let o: S = S(b, 2);
+";
+    let mut wrong = Vec::new();
+    for call in [
+        "whole(a, a)",
+        "field(s.xs, s)",
+        "first(s, s.xs)",
+        "element(g[1], g)",
+        "any(s.xs, s)",
+    ] {
+        for ms in LANGS {
+            let found = outcome("overlap", None, &format!("{TYPES}print {call};\n"), ms);
+            if codes(&found) != ["LDX-0074"] {
+                wrong.push(format!("{call}, Malay {ms}: {found:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    check(&[(
+        "no_overlap",
+        None,
+        format!(
+            "{TYPES}print whole(b, a); print field(o.xs, s); print field(a, s); print any(b, s);\n"
+        ),
+        ran("4\n4\n9\n3\n"),
+    )]);
+}
+
 // Diagnostics -----------------------------------------------------------------
 
 /// One diagnostic with the catalogue text of that language.
