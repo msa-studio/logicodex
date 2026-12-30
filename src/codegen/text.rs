@@ -29,6 +29,10 @@ pub(super) enum TextRead<'ctx> {
 }
 
 impl<'ctx> LlvmCompiler<'ctx> {
+    pub(super) fn is_part(expr: &crate::hir::HirExpr) -> bool {
+        matches!(expr.kind, crate::hir::HirExprKind::Part { .. })
+    }
+
     pub(super) fn is_text_view(&self, id: TypeId) -> bool {
         let kind = self.types.as_ref().map(|types| types.resolve(id));
         matches!(kind, Some(TypeKind::TextView))
@@ -604,8 +608,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 // storage address (also for an `inout` parameter).
                 let dst_int = self.emit_hir_expr(&args[0], func)?;
                 let dst = self.text_ptr_from_int(dst_int, capacity)?;
-                let dst_bytes = self.text_bytes_ptr(dst, capacity)?;
                 let src = &args[1];
+                // A part's bounds may change `dst`, so then it is read after them.
+                let early = if Self::is_part(src) {
+                    None
+                } else {
+                    Some(self.append_target(name, dst, capacity)?)
+                };
                 let literal = Self::string_literal_bytes(src);
                 let (src_len, src_bytes) = match literal {
                     Some(bytes) => (self.i64_type.const_int(bytes.len() as u64, false), None),
@@ -615,12 +624,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         (len, Some(self.read_text_bytes(text)?))
                     }
                 };
-                // Read after the source: the bounds of a part may change `dst`.
-                // `text_copy` replaces the contents: it appends to the empty text.
-                let dst_len = if name == "text_copy" {
-                    self.i64_type.const_zero()
-                } else {
-                    self.load_text_len(dst, capacity)?
+                let (dst_len, dst_bytes) = match early {
+                    Some(target) => target,
+                    None => self.append_target(name, dst, capacity)?,
                 };
                 let total = self
                     .builder
@@ -676,6 +682,22 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .map(Some),
             _ => Ok(None),
         }
+    }
+
+    /// Where `text_append` writes. `text_copy` replaces the contents: it
+    /// appends to the empty text.
+    fn append_target(
+        &self,
+        name: &str,
+        dst: PointerValue<'ctx>,
+        capacity: u32,
+    ) -> Result<(IntValue<'ctx>, PointerValue<'ctx>)> {
+        let len = if name == "text_copy" {
+            self.i64_type.const_zero()
+        } else {
+            self.load_text_len(dst, capacity)?
+        };
+        Ok((len, self.text_bytes_ptr(dst, capacity)?))
     }
 
     /// Continue in a new block only when `ok` holds; otherwise call the
