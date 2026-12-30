@@ -154,6 +154,16 @@ impl Walk<'_> {
                 field_index: _,
                 field_name: _,
             } => self.expr(types, base),
+            HirExprKind::Part {
+                base,
+                start,
+                end,
+                root: _,
+            } => {
+                self.expr(types, base);
+                self.expr(types, start);
+                self.expr(types, end);
+            }
             HirExprKind::Index { base, index } => {
                 self.expr(types, base);
                 self.expr(types, index);

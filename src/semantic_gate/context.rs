@@ -161,8 +161,21 @@ impl SemanticContext {
         self.check_text_array_backstop();
         self.resolve_declaration_value_names(module);
 
-        // A rejected `match` is read again by each of its tests.
-        if has_match {
+        // A misplaced part is the cause of the other errors of its expression
+        // or one-line statement. Errors beside it, or in another file, stay.
+        const PART: &str = "semantic_gate.view_part_position";
+        let parts: Vec<Span> = self
+            .diagnostics
+            .iter()
+            .filter(|d| d.template() == PART)
+            .map(|d| d.primary_span)
+            .collect();
+        self.diagnostics.retain(|d| {
+            d.template() == PART || !parts.iter().any(|part| same_cause(*part, d.primary_span))
+        });
+        // A rejected `match` is read again by each of its tests, and a compound
+        // assignment reads the part that it writes.
+        if has_match || !parts.is_empty() {
             let mut seen: Vec<Diagnostic> = Vec::new();
             self.diagnostics.retain(|d| {
                 let new = !seen.contains(d);
@@ -300,4 +313,18 @@ impl SemanticContext {
             span,
         ));
     }
+}
+
+/// One of two known spans of the same line lies inside the other one.
+fn same_cause(part: Span, other: Span) -> bool {
+    let one_line =
+        |span: Span| (span.start_line, span.end_line) == (part.start_line, part.start_line);
+    let inside = |inner: Span, outer: Span| {
+        outer.start_col <= inner.start_col && inner.end_col <= outer.end_col
+    };
+    part != Span::unknown()
+        && part.file_id == other.file_id
+        && one_line(part)
+        && one_line(other)
+        && (inside(part, other) || inside(other, part))
 }

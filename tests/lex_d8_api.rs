@@ -784,6 +784,7 @@ fn frozen_variants_still_exist() {
                 "QualifiedCall",
                 "Field",
                 "Index",
+                "Part",
                 "ArrayLiteral",
                 "ArrayFill",
                 "EnumVariant",

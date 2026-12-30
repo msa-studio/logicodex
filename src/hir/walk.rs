@@ -687,6 +687,10 @@ impl Monomorphizer {
             Expr::Index { base, index } => {
                 let base_ty = self.walk_expr(base, None);
                 self.walk_expr(index, None);
+                // A part has the kind of its base.
+                if matches!(**index, Expr::Range { .. }) {
+                    return base_ty;
+                }
                 match base_ty {
                     Some(
                         Type::Array { element, .. }

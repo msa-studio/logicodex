@@ -207,6 +207,27 @@ fn malay_template_file_is_complete_consistent_and_never_a_copy() {
     }
 }
 
+#[test]
+fn v3_view_part_texts_match_the_approved_review() {
+    let canon = json("dict/messages.json");
+    let ms = json("dict/lang/ms.json");
+    for (key, en, translated) in [
+        (
+            "semantic_gate.view_part_position",
+            "Error: A part `[x..y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
+            "Ralat: Bahagian `[x..y]` hanya boleh digunakan sebagai argumen untuk parameter berjenis `[]T` atau `STR[]`",
+        ),
+        (
+            "semantic_gate.view_part_range",
+            "Error: The part `[{start}..{end}]` is not valid for length {length}",
+            "Ralat: Bahagian `[{start}..{end}]` tidak sah untuk panjang {length}",
+        ),
+    ] {
+        assert_eq!(canon["messages"][key]["en"].as_str(), Some(en), "{key}: en");
+        assert_eq!(ms["messages"][key].as_str(), Some(translated), "{key}: ms");
+    }
+}
+
 const CANON_OK: &str =
     r#"{"schema_version":2,"messages":{"t.x":{"en":"b {n}","params":["n"],"class":"U"}}}"#;
 const MS_OK: &str = r#"{"schema_version":1,"language":"ms","messages":{"t.x":"a {n}"}}"#;

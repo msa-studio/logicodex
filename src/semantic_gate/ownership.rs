@@ -45,8 +45,9 @@ enum OwnershipClass {
 /// The expression that a chain of fields and indexes starts from.
 fn place_base(place: &HirExpr) -> &HirExpr {
     let mut base = place;
-    while let HirExprKind::Field { base: next, .. } | HirExprKind::Index { base: next, .. } =
-        &base.kind
+    while let HirExprKind::Field { base: next, .. }
+    | HirExprKind::Index { base: next, .. }
+    | HirExprKind::Part { base: next, .. } = &base.kind
     {
         base = next;
     }

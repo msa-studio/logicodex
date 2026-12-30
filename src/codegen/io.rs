@@ -1,4 +1,5 @@
 //! Hosted I/O intrinsic lowering: write, read, file and stdin helpers over target-selected system calls. Platform numbers come from target policy.
+use super::text::TextRead;
 use super::*;
 
 // =========================================================================
@@ -1074,13 +1075,23 @@ impl<'ctx> LlvmCompiler<'ctx> {
         })
     }
 
-    /// Address and byte length of a read-only text argument: a string literal
-    /// (copied to stack bytes) or an owned text value.
+    /// Address and byte length of a read-only text argument.
     fn emit_io_text_source(
         &mut self,
         arg: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<(IntValue<'ctx>, IntValue<'ctx>)> {
+        let text = self.io_text_read(arg, func)?;
+        self.io_text_words(arg, text, func)
+    }
+
+    /// A string literal (copied to stack bytes), an owned text value or a part
+    /// that is not formed yet.
+    fn io_text_read(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<TextRead<'ctx>> {
         if let Some(bytes) = Self::string_literal_bytes(arg) {
             let slot = self.create_entry_alloca_typed(
                 func,
@@ -1091,20 +1102,34 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .into(),
             );
             self.emit_literal_bytes(slot, self.i64_type.const_zero(), bytes)?;
-            let addr = self
-                .builder
-                .build_ptr_to_int(slot, self.i64_type, "io_literal_addr")
-                .context("io literal address")?;
-            return Ok((addr, self.i64_type.const_int(bytes.len() as u64, false)));
+            let len = self.i64_type.const_int(bytes.len() as u64, false);
+            return Ok(TextRead::View(slot, len));
         }
-        let text = self.text_read(arg, func)?.ok_or_else(|| {
-            anyhow!("[IoIntrinsic] text argument is not owned text at LLVM entry")
-        })?;
+        self.text_read(arg, func)?
+            .ok_or_else(|| anyhow!("[IoIntrinsic] text argument is not owned text at LLVM entry"))
+    }
+
+    /// Address and length of a text, forming a part first.
+    fn io_text_words(
+        &mut self,
+        arg: &crate::hir::HirExpr,
+        text: TextRead<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(IntValue<'ctx>, IntValue<'ctx>)> {
+        let text = self.form_text(text, func)?;
         let len = self.read_text_len(text)?;
         let bytes = self.read_text_bytes(text)?;
         let addr = self
             .builder
-            .build_ptr_to_int(bytes, self.i64_type, "io_text_addr")
+            .build_ptr_to_int(
+                bytes,
+                self.i64_type,
+                if Self::string_literal_bytes(arg).is_some() {
+                    "io_literal_addr"
+                } else {
+                    "io_text_addr"
+                },
+            )
             .context("io text address")?;
         Ok((addr, len))
     }
@@ -1188,8 +1213,20 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 self.io_call(helper, &[self.io_const(fd), addr, len])?
             }
             "file_write_text" => {
-                let (path, path_len) = self.emit_io_text_source(&args[0], func)?;
-                let (addr, len) = self.emit_io_text_source(&args[1], func)?;
+                // With a part, both arguments run before either one is read.
+                let ((path, path_len), (addr, len)) = if args.iter().any(Self::is_part) {
+                    let path = self.io_text_read(&args[0], func)?;
+                    let text = self.io_text_read(&args[1], func)?;
+                    (
+                        self.io_text_words(&args[0], path, func)?,
+                        self.io_text_words(&args[1], text, func)?,
+                    )
+                } else {
+                    (
+                        self.emit_io_text_source(&args[0], func)?,
+                        self.emit_io_text_source(&args[1], func)?,
+                    )
+                };
                 let helper = self.io_file_write_helper()?;
                 self.io_call(helper, &[path, path_len, addr, len])?
             }
@@ -1208,8 +1245,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 result
             }
             "file_read_at" => {
-                let (path, path_len) = self.emit_io_text_source(&args[0], func)?;
+                // A part is formed after `offset` ran.
+                let path = self.io_text_read(&args[0], func)?;
+                let early = if Self::is_part(&args[0]) {
+                    None
+                } else {
+                    Some(self.io_text_words(&args[0], path, func)?)
+                };
                 let offset = self.emit_hir_expr(&args[1], func)?;
+                let (path, path_len) = match early {
+                    Some(words) => words,
+                    None => self.io_text_words(&args[0], path, func)?,
+                };
                 let (text, capacity) = self.text_value(name, args, 2, func)?;
                 let bytes = self.text_bytes_ptr(text, capacity)?;
                 let buf = self

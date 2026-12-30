@@ -1,6 +1,15 @@
 //! Array and struct lowering: literals, indexed loads and stores, bounds guards, struct registration and constructors. Extend for new aggregate shapes.
 use super::*;
 
+/// An array part that is evaluated and not yet checked.
+pub(super) struct ArrayPart<'ctx> {
+    element: BasicTypeEnum<'ctx>,
+    data: PointerValue<'ctx>,
+    len: IntValue<'ctx>,
+    start: IntValue<'ctx>,
+    end: IntValue<'ctx>,
+}
+
 impl<'ctx> LlvmCompiler<'ctx> {
     pub(super) fn local_array_info(
         &self,
@@ -327,6 +336,78 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let data = self.int_to_array_ptr(address, array_ty)?;
         let len = self.i64_type.const_int(u64::from(array_ty.len()), false);
         Ok((data, len))
+    }
+
+    /// Evaluate the base and both bounds of an array part. Nothing is checked
+    /// yet: that happens after every argument of the call ran.
+    pub(super) fn emit_array_part(
+        &mut self,
+        part: &crate::hir::HirExpr,
+        func: FunctionValue<'ctx>,
+    ) -> Result<ArrayPart<'ctx>> {
+        let crate::hir::HirExprKind::Part {
+            base, start, end, ..
+        } = &part.kind
+        else {
+            return Err(anyhow!("view argument is not a part"));
+        };
+        let element = match self.types.as_ref().map(|types| types.resolve(part.ty.id)) {
+            Some(TypeKind::Slice { element }) => crate::types::TypeRef { id: *element },
+            _ => return Err(anyhow!("part is not an array view")),
+        };
+        let element = self.aggregate_field_llvm(element)?;
+        let (data, len) = self.emit_view_argument(base, func)?;
+        let start = self.emit_hir_expr(start, func)?;
+        let end = self.emit_hir_expr(end, func)?;
+        Ok(ArrayPart {
+            element,
+            data,
+            len,
+            start,
+            end,
+        })
+    }
+
+    /// Check `0 <= start <= end <= len` and give the two words of the view.
+    pub(super) fn form_array_part(
+        &mut self,
+        part: ArrayPart<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<(PointerValue<'ctx>, IntValue<'ctx>)> {
+        // Unsigned compares also reject negative bounds; nothing can overflow.
+        let ok = self.range_is_valid(part.start, part.end, part.len)?;
+        let failure = self.index_oob_failure_fn()?;
+        let ok_bb = self.context.append_basic_block(func, "part_ok");
+        let fail_bb = self.context.append_basic_block(func, "part_fail");
+        self.builder.build_conditional_branch(ok, ok_bb, fail_bb)?;
+        self.builder.position_at_end(fail_bb);
+        self.builder.build_call(failure, &[], "")?;
+        self.builder.build_unreachable()?;
+        self.builder.position_at_end(ok_bb);
+        let data = unsafe {
+            self.builder
+                .build_in_bounds_gep(part.element, part.data, &[part.start], "part_data")?
+        };
+        let len = self
+            .builder
+            .build_int_sub(part.end, part.start, "part_len")?;
+        Ok((data, len))
+    }
+
+    /// `i1`: `0 <= start <= end <= len`.
+    pub(super) fn range_is_valid(
+        &self,
+        start: IntValue<'ctx>,
+        end: IntValue<'ctx>,
+        len: IntValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let end_ok = self
+            .builder
+            .build_int_compare(IntPredicate::ULE, end, len, "range_end_ok")?;
+        let start_ok =
+            self.builder
+                .build_int_compare(IntPredicate::ULE, start, end, "range_start_ok")?;
+        Ok(self.builder.build_and(start_ok, end_ok, "range_ok")?)
     }
 
     /// Address of `base[index]` after the bounds guard, for a fixed array or a
@@ -988,6 +1069,9 @@ pub(super) fn contains_call(expr: &crate::hir::HirExpr) -> bool {
         | K::ChannelTrySend { value, .. } => contains_call(value),
         K::Field { base, .. } => contains_call(base),
         K::Index { base, index } => contains_call(base) || contains_call(index),
+        K::Part {
+            base, start, end, ..
+        } => contains_call(base) || contains_call(start) || contains_call(end),
         K::Spawn { args, .. } => args.iter().any(contains_call),
         K::ArrayLiteral { elements } => elements.iter().any(contains_call),
         K::ArrayFill { value } => contains_call(value),

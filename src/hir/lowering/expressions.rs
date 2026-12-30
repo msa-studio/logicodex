@@ -89,6 +89,7 @@ impl<'a> LoweringContext<'a> {
                 args,
             } => self.lower_qualified_call_expr(module, function, args, span),
             ExprAst::Index { base, index } => self.lower_index_expr(base, index, span),
+            ExprAst::Part { base, start, end } => self.lower_part_expr(base, start, end, span),
             ExprAst::ArrayLiteral {
                 elements,
                 element_spans,
@@ -562,6 +563,38 @@ impl<'a> LoweringContext<'a> {
                 index: Box::new(index),
             },
             ty: element_ty,
+            span,
+        }
+    }
+
+    fn lower_part_expr(
+        &mut self,
+        base: Box<ExprAst>,
+        start: Box<ExprAst>,
+        end: Box<ExprAst>,
+        span: Span,
+    ) -> HirExpr {
+        let root = root_name(&base);
+        let base = self.lower_expr(*base, span);
+        let start = self.lower_expr(*start, span);
+        let end = self.lower_expr(*end, span);
+        let ty = match *self.types.resolve(base.ty.id) {
+            TypeKind::Array { element, .. } | TypeKind::Slice { element } => TypeRef {
+                id: self.types.intern(TypeKind::Slice { element }),
+            },
+            TypeKind::OwnedText { .. } | TypeKind::TextView => TypeRef {
+                id: self.types.intern(TypeKind::TextView),
+            },
+            _ => unknown_ref(self.types),
+        };
+        HirExpr {
+            kind: HirExprKind::Part {
+                base: Box::new(base),
+                start: Box::new(start),
+                end: Box::new(end),
+                root,
+            },
+            ty,
             span,
         }
     }
@@ -1128,10 +1161,20 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
             op: lower_binary_op(op),
             right: Box::new(lower_expr_ast(*right)),
         },
-        ast::Expr::Index { base, index } => ExprAst::Index {
-            base: Box::new(lower_expr_ast(*base)),
-            index: Box::new(lower_expr_ast(*index)),
-        },
+        ast::Expr::Index { base, index } => {
+            let base = Box::new(lower_expr_ast(*base));
+            match *index {
+                ast::Expr::Range { start, end } => ExprAst::Part {
+                    base,
+                    start: Box::new(lower_expr_ast(*start)),
+                    end: Box::new(lower_expr_ast(*end)),
+                },
+                index => ExprAst::Index {
+                    base,
+                    index: Box::new(lower_expr_ast(index)),
+                },
+            }
+        }
         ast::Expr::ArrayLiteral {
             elements,
             element_spans,
@@ -1294,6 +1337,17 @@ pub(in crate::hir) fn lower_binary_op(op: ast::BinaryOp) -> BinaryOpAst {
         ast::BinaryOp::BitXor => BinaryOpAst::BitXor,
         ast::BinaryOp::ShiftLeft => BinaryOpAst::ShiftLeft,
         ast::BinaryOp::ShiftRight => BinaryOpAst::ShiftRight,
+    }
+}
+
+/// The variable a place starts from, as written.
+fn root_name(expr: &ExprAst) -> String {
+    match expr {
+        ExprAst::Variable(name) => name.clone(),
+        ExprAst::Field { base, .. } | ExprAst::Index { base, .. } | ExprAst::Part { base, .. } => {
+            root_name(base)
+        }
+        _ => String::new(),
     }
 }
 

@@ -179,7 +179,7 @@ impl Parser {
             TokenKind::LeftBracket,
             "expected_lbracket_after_buffer_name",
         )?;
-        let index = self.expression()?;
+        let index = self.index_or_range()?;
         self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
         self.consume(TokenKind::Assign, "expected_assign_after_index")?;
         let target_end = self.previous().clone();
