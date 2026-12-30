@@ -13,8 +13,10 @@ use crate::{
 };
 
 mod render;
+mod tool;
 
 pub use render::DiagnosticLanguage;
+pub use tool::run_tool;
 
 pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
     messages::is_catalog_failure(error)
@@ -369,6 +371,7 @@ pub fn compile(
         &runtime_asm,
         &output_path,
         &link_spec,
+        false,
     )?;
     // `logicodex test` reports per-test PASS/FAIL lines instead (A23-4).
     if test_entry.is_none() {
@@ -1315,14 +1318,7 @@ fn run_test_entries(
         } else {
             failed += 1;
             say(language, "cli.test_failed", &[("name", name.clone())]);
-            // Shell convention: a signal is reported as 128 plus its number.
-            let reported = status
-                .code()
-                .or_else(|| {
-                    std::os::unix::process::ExitStatusExt::signal(&status)
-                        .map(|signal| 128 + signal)
-                })
-                .unwrap_or(-1);
+            let reported = exit_code(status).unwrap_or(-1);
             eprintln!(
                 "{}",
                 language.text(
@@ -1333,6 +1329,13 @@ fn run_test_entries(
         }
     }
     Ok(failed)
+}
+
+/// The exit code of a program; a signal is 128 plus its number (shell convention).
+fn exit_code(status: std::process::ExitStatus) -> Option<i32> {
+    status.code().or_else(|| {
+        std::os::unix::process::ExitStatusExt::signal(&status).map(|signal| 128 + signal)
+    })
 }
 
 pub fn self_check(file: &Path, dict: Option<&Path>, language: DiagnosticLanguage) -> Result<()> {
@@ -1546,6 +1549,7 @@ fn link_executable(
     runtime_asm: &Path,
     output_path: &Path,
     spec: &LinkSpec,
+    quiet: bool,
 ) -> Result<()> {
     let linker = std::env::var("LOGICODEX_LINKER").unwrap_or_else(|_| "cc".to_string());
     let mut cmd = Command::new(&linker);
@@ -1574,12 +1578,19 @@ fn link_executable(
             cmd.get_args().collect::<Vec<_>>()
         );
     }
-    let status = cmd
-        .status()
-        .with_context(|| field_context("cli.linker_invoke_failed", "linker", &linker))?;
+    // `quiet` holds back the linker's own output unless the link fails.
+    let run = if quiet {
+        cmd.output()
+            .map(|out| (out.status, [out.stdout, out.stderr].concat()))
+    } else {
+        cmd.status().map(|status| (status, Vec::new()))
+    };
+    let (status, held) =
+        run.with_context(|| field_context("cli.linker_invoke_failed", "linker", &linker))?;
     if status.success() {
         Ok(())
     } else {
+        let _ = std::io::Write::write_all(&mut std::io::stderr(), &held);
         Err(catalog_error(
             "cli.linker_failed",
             &[

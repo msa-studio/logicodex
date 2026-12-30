@@ -159,6 +159,24 @@ Most statements may end at a line ending or with `;`; `import`, `const` and
 for one verified program per language feature — these are kept correct by the
 phase-gate test.
 
+### Default tools
+
+```bash
+printf '30\n5\n12\n' > numbers.txt
+./target/debug/logicodex tool sort numbers.txt    # 5, 12, 30 on three lines
+./target/debug/logicodex tool list
+```
+
+`tool sort|count|tolerance|bytes` runs a program written in Logicodex that is
+part of the compiler binary (hosted Linux x86_64, needs the system linker).
+Limits: `sort` 10,000 numbers; `count` 1,000 different lines of at most 64
+bytes; 4096 bytes per input line and file name; 64 bytes for a number, minimum
+or maximum. Exit codes: 0 done, 1 `tolerance` failed or invalid line, 2 argument
+or unknown tool, 3 file not found or no permission, 4 not UTF-8, 5 read or write
+error, 6 limit reached, 7 `sort` line is not a number, 8 the tool could not be
+built or started, 128 + n ended by signal n. Details are in
+[`docs/HANDBOOK.md`](docs/HANDBOOK.md) section 13.
+
 ### Targets
 
 `compile --target <native|host|freestanding|wasm>` (default `native`).

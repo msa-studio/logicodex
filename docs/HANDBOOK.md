@@ -508,7 +508,63 @@ enum E begin A; end
 let value: I64 = E::A;
 ```
 
-## 13. Practical workflow
+## 13. Default tools
+
+Four tools written in Logicodex are part of the compiler binary. They need no
+repository and no `LOGICODEX_STD`, but they are built when you call them, so
+they need the system linker, as `logicodex compile` does. Hosted Linux x86_64
+only.
+
+```bash
+printf '30\n5\n12\n' > numbers.txt
+logicodex tool sort numbers.txt        # 5, 12, 30 on three lines
+logicodex tool sort numbers.txt 30     # found 3
+printf 'pear\nfig\npear\n' > names.txt
+logicodex tool count names.txt         # 2 pear, 1 fig
+printf '9.80\n10\n10.3\n' > readings.txt
+logicodex tool tolerance readings.txt 9.80 10.20
+# total 3, pass 2, fail 1, invalid 0, lowest 9.8, highest 10.3; exit 1
+printf '123456789' > report.txt
+logicodex tool bytes report.txt        # bytes 9, lines 1, sum 221, crc32 3421780262
+```
+
+`logicodex tool` or `logicodex tool list` shows the tools.
+`logicodex tool sort --help` (or `-h`, as the only word) shows one tool.
+
+Every word after the tool name belongs to the tool, such as `-5`, `--lang` or a
+file name with a leading dash, so put global options before `tool`:
+`logicodex --lang ms tool list`. A file named `--help` is reached as `./--help`.
+
+Limits:
+
+| What | Limit |
+|---|---|
+| `FILE` argument | 4096 bytes |
+| `NUMBER`, `MIN`, `MAX` arguments | 64 bytes |
+| a line read by `sort`, `count` or `tolerance` | 4096 bytes |
+| `sort` | 10,000 numbers |
+| `count` | 1,000 different lines of at most 64 bytes |
+
+An argument cannot contain a line end.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | done; for `tolerance`, no value failed and no line was invalid |
+| 1 | done; for `tolerance`, at least one value failed or one line was invalid |
+| 2 | wrong or missing argument, or unknown tool name |
+| 3 | file not found, or no permission |
+| 4 | the file is not UTF-8 text |
+| 5 | another read or write error |
+| 6 | a limit of the tool was reached |
+| 7 | the input has a line that `sort` cannot read as a number |
+| 8 | the tool could not be built or started (linker, build, temporary folder, start, unsupported host) |
+| 128 + n | the tool was ended by signal n |
+
+The tool is built in a new private folder (mode 0700) under `TMPDIR`, which is
+removed as soon as the program has started. Limitation: if `logicodex` is killed
+during the short build, that folder may stay behind.
+
+## 14. Practical workflow
 
 1. Start from `README.md` and this handbook.
 2. Put a small program in a `.ldx` file.

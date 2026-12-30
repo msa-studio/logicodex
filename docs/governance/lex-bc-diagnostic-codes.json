@@ -215,6 +215,14 @@
     "LDX-0212": "semantic_gate.try_kind_mismatch",
     "LDX-0213": "semantic_gate.try_error_type",
     "LDX-0214": "semantic_gate.try_top_level",
-    "LDX-0215": "semantic_gate.field_not_function"
+    "LDX-0215": "semantic_gate.field_not_function",
+    "LDX-0216": "cli.tool_usage",
+    "LDX-0217": "cli.tool_unknown",
+    "LDX-0218": "cli.tool_list_extra_word",
+    "LDX-0219": "cli.tool_argument_line_end",
+    "LDX-0220": "cli.tool_argument_too_long",
+    "LDX-0221": "cli.tool_temp_failed",
+    "LDX-0222": "cli.tool_start_failed",
+    "LDX-0223": "cli.tool_unsupported_host"
   }
 }
