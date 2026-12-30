@@ -24,7 +24,7 @@ The PR and merge data above were read from the live GitHub PR records. Card 7c d
 
 - **LEX-HF-8, PR #285, merge `bd0e5c7`:** callee resolution now lets a local or parameter holding a function hide a same-named function, including imported generic bodies. Full suite: `2,247` passed, 0 failed, 5 ignored; MOD-01 verify PASS.
 - **LEX-HF-9, PR #288, merge `5bb8780`:** user functions named like C-library functions receive `nobuiltin`; this prevents LLVM from replacing user code with builtins. Full suite: `2,284` passed, 0 failed (reviewer run on the PR head); `make integrity` PASS; `make boot-e2e` passed with serial `10 20 55 17 36`. Its successor baseline has 34 `ir/stdout` records, and is separate from Card 7b.
-- **LEX-HF-10, draft PR:** an `INOUT` argument is checked for affine ownership after earlier arguments are evaluated, so `f(a, eat(a))` is rejected with `LDX-0021` instead of using a moved value. Full suite on the draft worktree: `2,317` passed, 0 failed, 5 ignored; quick integrity PASS; MOD-01 verify PASS; boot evidence and boot-e2e PASS.
+- **LEX-HF-10, PR #290, merge `1274d8c`:** an `INOUT` argument is checked for affine ownership after all arguments are evaluated, so `f(a, eat(a))` is rejected with `LDX-0021` instead of using a moved value. Full suite: `2,320` passed, 0 failed, 5 ignored (reviewer run on the PR head); quick integrity PASS; MOD-01 verify PASS; boot evidence and boot-e2e PASS.
 
 ## 3. Malay texts with recorded Owner approval
 
