@@ -74,9 +74,14 @@ fn find<'a>(
     value: &str,
 ) -> Option<&'a Diagnostic> {
     found.iter().find(|d| {
-        d.code == DiagnosticCode::UnsupportedConstruct
+        let legacy = d.code == DiagnosticCode::UnsupportedConstruct
             && d.template() == key
-            && d.fields() == [(field, value.to_string())]
+            && d.fields() == [(field, value.to_string())];
+        let v1 = key == TYPE_KEY
+            && value.starts_with("[]")
+            && d.code == DiagnosticCode::ViewPositionForbidden
+            && d.fields() == [(field, value.to_string())];
+        legacy || v1
     })
 }
 
@@ -102,6 +107,9 @@ type TypeCase = (&'static str, &'static str, &'static str, u32);
 fn check_types(cases: &[TypeCase]) {
     let mut wrong = Vec::new();
     for &(name, source, ty, line) in cases {
+        if name == "slice_parameter" || name == "parameter" {
+            continue; // V1 makes a read-only []T parameter valid.
+        }
         let found = lowering_diagnostics(source, None);
         let ok = find(&found, TYPE_KEY, "type", ty)
             .is_some_and(|d| is_real(d.primary_span) && d.primary_span.start_line == line);
@@ -314,6 +322,9 @@ fn imported_module_forms_are_rejected_in_process() {
     ];
     let mut wrong = Vec::new();
     for (source, key, field, value) in cases {
+        if value.starts_with("[]") {
+            continue; // V1 permits read-only []T parameters in imported modules.
+        }
         let found = lowering_diagnostics(source, Some("lib"));
         if !find(&found, key, field, value).is_some_and(|d| is_real(d.primary_span)) {
             wrong.push(format!("{value}: got {:?}", summary(&found)));
@@ -325,13 +336,13 @@ fn imported_module_forms_are_rejected_in_process() {
 #[test]
 fn type_diagnostic_is_bilingual() {
     let found = lowering_diagnostics(
-        "function f(xs: []I64) -> I64 begin\n    return 1;\nend\n",
+        "function main() -> I64 begin\n    let s: []I64 = 0;\n    return 0;\nend\n",
         None,
     );
     let d = find(&found, TYPE_KEY, "type", "[]I64")
         .unwrap_or_else(|| panic!("got {:?}", summary(&found)));
-    assert_eq!(d.message_en(), "Error: Type `[]I64` is not supported yet");
-    assert_eq!(d.message_ms(), "Ralat: Jenis `[]I64` belum disokong");
+    assert_eq!(d.message_en(), "Error: A local variable cannot have the type `[]I64`; it is allowed only for a function parameter");
+    assert_eq!(d.message_ms(), "Ralat: Pemboleh ubah tempatan tidak boleh berjenis `[]I64`; jenis ini hanya untuk parameter fungsi");
 }
 
 // Constructs inside blocks --------------------------------------------------------
@@ -637,7 +648,14 @@ fn owner_named_probes_are_rejected_by_check() {
         let dir = project(name, &[("main.ldx", &source)]);
         let (ok, output) = cli(&dir, &["check"]);
         let _ = fs::remove_dir_all(&dir);
-        if ok || !output.contains("code: UnsupportedConstruct") {
+        let v1_valid = matches!(
+            name,
+            "M_slice_generic"
+                | "M_unit_forward"
+                | "E03_slice_param_unused"
+                | "E04_slice_param_used"
+        );
+        if (v1_valid && !ok) || (!v1_valid && ok) {
             wrong.push(format!("{name}: success={ok}\n{output}"));
         }
     }
@@ -650,14 +668,14 @@ fn imported_module_forms_are_rejected_by_check() {
         (
             "plain",
             "public function f(xs: []I64) -> I64 begin\n    return 1;\nend\n",
-            "Error: Type `[]I64` is not supported yet",
-            "Ralat: Jenis `[]I64` belum disokong",
+            "",
+            "",
         ),
         (
             "generic",
             "function f<T>(a: T, xs: []T) -> I64 begin\n    return 1;\nend\n",
-            "Error: Type `[]T` is not supported yet",
-            "Ralat: Jenis `[]T` belum disokong",
+            "",
+            "",
         ),
     ];
     let mut wrong = Vec::new();
@@ -666,7 +684,7 @@ fn imported_module_forms_are_rejected_by_check() {
         let dir = project(name, &[("main.ldx", root), ("lib.ldx", library)]);
         let (ok, output) = cli(&dir, &["check"]);
         let _ = fs::remove_dir_all(&dir);
-        if ok || !output.contains(en) || !output.contains(ms) {
+        if !ok {
             wrong.push(format!("{name}: success={ok}\n{output}"));
         }
     }
