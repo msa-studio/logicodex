@@ -205,7 +205,9 @@ fn unknown_in(
                 pending.push(*ok);
                 pending.push(*err);
             }
-            Some(TypeKind::Array { element, .. }) => pending.push(*element),
+            Some(TypeKind::Array { element, .. }) | Some(TypeKind::Slice { element }) => {
+                pending.push(*element)
+            }
             Some(TypeKind::FunctionRef {
                 params,
                 return_type,
