@@ -89,18 +89,14 @@ PAPAR jumlah(sampel);
 ```
 
 Dalam Bahasa Melayu, parameter seperti `xs: []I64` ialah paparan baca sahaja
-kepada tatasusunan pemanggil. Unsur tidak disalin atau diperuntukkan. Fungsi
+kepada tatasusunan pemanggil. Elemen tidak disalin atau diperuntukkan. Fungsi
 boleh menerima seluruh tatasusunan, medan struct atau elemen tatasusunan; ia
 hanya membaca storan pemanggil. `array_len(xs)` memulangkan panjang masa jalan,
 dan setiap indeks `xs[i]` diperiksa terhadap panjang itu. Paparan tidak boleh
 disimpan dalam pemboleh ubah tempatan atau dipulangkan oleh fungsi. Gunakan
 `UBAH`/`INOUT` apabila fungsi perlu mengubah nilai pemanggil.
 
-No new file was added under `examples/`; the executable example is kept in this
-handbook so the MOD-01 corpus is unchanged.
-
 <!-- doc-test: output 6 -->
-
 ```ldx
 function add(a: I64, b: I64) -> I64 begin
     return a + b;
