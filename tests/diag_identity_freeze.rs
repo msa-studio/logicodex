@@ -40,7 +40,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 41] = [
+const ALL: [DiagnosticCode; 42] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -82,6 +82,7 @@ const ALL: [DiagnosticCode; 41] = [
     DiagnosticCode::PrivateItemAccess,
     DiagnosticCode::NonExhaustiveMatch,
     DiagnosticCode::UnreachableMatchArm,
+    DiagnosticCode::ViewPositionForbidden,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -127,7 +128,8 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::ShiftCountNegative
         | D::PrivateItemAccess
         | D::NonExhaustiveMatch
-        | D::UnreachableMatchArm => ALL.len(),
+        | D::UnreachableMatchArm
+        | D::ViewPositionForbidden => ALL.len(),
     }
 }
 
@@ -144,7 +146,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 41);
+    assert_eq!(exhaustive_guard(ALL[0]), 42);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -749,6 +751,21 @@ fn internal_callable_metadata_integrity() {
     assert_eq!(
         diagnostic.template(),
         "semantic_gate.callable_metadata_missing_or_inconsistent"
+    );
+}
+
+#[test]
+fn internal_view_position_forbidden() {
+    let diagnostic = Diagnostic::from_catalog(
+        DiagnosticCode::ViewPositionForbidden,
+        Severity::Error,
+        "semantic_gate.view_local",
+        vec![("type", "[]I64".to_string())],
+        Span::new(FileId(0), 1, 2, 3, 4),
+    );
+    assert_eq!(
+        diagnostic.message_en(),
+        "Error: A local variable cannot have the type `[]I64`; it is allowed only for a function parameter"
     );
 }
 

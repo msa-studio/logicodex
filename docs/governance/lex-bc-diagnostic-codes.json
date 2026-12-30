@@ -223,6 +223,18 @@
     "LDX-0220": "cli.tool_argument_too_long",
     "LDX-0221": "cli.tool_temp_failed",
     "LDX-0222": "cli.tool_start_failed",
-    "LDX-0223": "cli.tool_unsupported_host"
+    "LDX-0223": "cli.tool_unsupported_host",
+    "LDX-0224": "semantic_gate.view_local",
+    "LDX-0225": "semantic_gate.view_field",
+    "LDX-0226": "semantic_gate.view_element",
+    "LDX-0227": "semantic_gate.view_payload",
+    "LDX-0228": "semantic_gate.view_constant",
+    "LDX-0229": "semantic_gate.view_return",
+    "LDX-0230": "semantic_gate.view_type_argument",
+    "LDX-0231": "semantic_gate.view_extern",
+    "LDX-0232": "semantic_gate.view_function_value",
+    "LDX-0233": "semantic_gate.view_actor",
+    "LDX-0234": "semantic_gate.view_argument_temporary",
+    "LDX-0235": "semantic_gate.view_readonly"
   }
 }

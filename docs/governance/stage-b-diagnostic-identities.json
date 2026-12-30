@@ -252,6 +252,13 @@
    "trigger": "source",
    "test": "source_unreachable_match_arm",
    "runtime_id": null
+  },
+  {
+   "code": "ViewPositionForbidden",
+   "trigger": "internal",
+   "test": "internal_view_position_forbidden",
+   "reason": "Card V1 reserves the identity before its semantics; no source program reaches it yet.",
+   "runtime_id": null
   }
  ],
  "runtime_ids": [
