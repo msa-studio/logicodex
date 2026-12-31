@@ -369,6 +369,9 @@ impl SemanticContext {
                     self.check_expression(target, signatures);
                 }
                 self.check_expression(value, signatures);
+                if self.report_text_view_replaced(target, target.span) {
+                    return flow;
+                }
                 self.check_place_root_moved(target, &before);
                 self.check_assignment_target(target, target.span);
                 self.check_param_write(target, stmt.span);
@@ -799,8 +802,10 @@ impl SemanticContext {
                                 signatures,
                             );
                         }
+                        let writable =
+                            callable.param_modes.get(idx) == Some(&crate::ast::ParamMode::Inout);
                         if self.is_view(expected)
-                            && self.check_view_argument(&name, idx, expected, actual)
+                            && self.check_view_argument(&name, idx, expected, actual, writable)
                         {
                             continue;
                         }

@@ -271,6 +271,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 llvm_args.push(self.local_ptr(local.0)?.into());
                 continue;
             }
+            // `UBAH STR[]`: the caller's text storage and its capacity.
+            if mode == crate::ast::ParamMode::Inout
+                && params.get(idx).is_some_and(|id| self.is_text_view(*id))
+            {
+                let (data, _, capacity) = self.text_value("UBAH STR[]", args, idx, func)?;
+                llvm_args.push(data.into());
+                llvm_args.push(capacity.into());
+                continue;
+            }
             // A view is the caller's own storage and its length: no copy, so
             // nothing is held across later arguments.
             if matches!(arg.kind, crate::hir::HirExprKind::Part { .. }) {

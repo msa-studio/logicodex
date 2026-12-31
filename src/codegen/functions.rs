@@ -164,6 +164,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         // 4. Clear locals from previous function
         self.hir_local_allocs.clear();
         self.view_lens.clear();
+        self.writable_text_views.clear();
 
         // 5. Allocate parameters as local variables
         let mut next = param_offset as u32;
@@ -187,6 +188,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 self.hir_local_types.insert(local.0, *ty);
                 self.hir_local_allocs.insert(local.0, slot);
                 self.view_lens.insert(local.0, len.into_int_value());
+                if *mode == crate::ast::ParamMode::Inout && self.is_text_view(ty.id) {
+                    self.writable_text_views.insert(local.0);
+                }
                 continue;
             }
             if *mode == crate::ast::ParamMode::Inout {

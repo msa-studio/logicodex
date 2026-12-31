@@ -787,13 +787,16 @@ function g(t: STR[]) -> I64 begin return 1; end
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// Writable text views, and so writable text parts, stay V5.
+/// V5 accepts a writable text view; a part of a text still cannot be written.
 #[test]
-fn writable_text_parts_stay_rejected() {
-    for (case, ty, code) in [("ubah_text", "STR[]", "LDX-0098")] {
-        let main = format!("function f(INOUT v: {ty}) -> I64 begin return 1; end\n");
-        rejects(&[(case, None, main)], &[code]);
-    }
+fn writable_text_views_are_accepted_and_their_parts_are_not() {
+    const F: &str = "function f(INOUT v: STR[]) -> I64 begin return text_len(v); end\n\
+                     let s: STR[8] = \"abcd\";\n";
+    check(&[("ubah_text", None, format!("{F}print f(s);\n"), ran("4\n"))]);
+    rejects(
+        &[("ubah_text_part", None, format!("{F}print f(s[1..3]);\n"))],
+        &["LDX-0240"],
+    );
 }
 
 // Built-ins ---------------------------------------------------------------------

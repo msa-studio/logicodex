@@ -304,6 +304,33 @@ impl SemanticContext {
         }
     }
 
+    /// `t = ...`, `swap` and `replace` may not replace a `UBAH STR[]` view.
+    pub(super) fn report_text_view_replaced(&mut self, target: &HirExpr, span: Span) -> bool {
+        let HirExprKind::Local(local) = target.kind else {
+            return false;
+        };
+        if !matches!(
+            self.types.resolve(target.ty.id),
+            crate::types::TypeKind::TextView
+        ) || self.symbols.read_only_params.contains(&local)
+        {
+            return false;
+        }
+        let name = self.symbols.param_names.get(&local).cloned();
+        let reported = self.diagnostics.len();
+        self.push_error(
+            DiagnosticCode::TypeMismatch,
+            span,
+            "semantic_gate.view_text_replaced",
+            &[("name", name.unwrap_or_else(|| format!("#{}", local.0)))],
+        );
+        // Every instance of a generic function repeats the same write.
+        if self.diagnostics[..reported].contains(&self.diagnostics[reported]) {
+            self.diagnostics.pop();
+        }
+        true
+    }
+
     pub(super) fn check_assignment_target(&mut self, target: &HirExpr, span: Span) {
         let label = match target.kind {
             HirExprKind::Local(local) if self.symbols.read_only_locals.contains(&local) => {

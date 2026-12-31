@@ -503,15 +503,16 @@ fn an_owned_element_cannot_be_taken_out_of_a_writable_view() {
 }
 
 #[test]
-fn text_views_and_sink_views_stay_forbidden() {
+fn text_views_are_writable_and_sink_views_stay_forbidden() {
+    check(&[(
+        "inout_text",
+        None,
+        "function f(INOUT t: STR[]) -> I64 begin text_clear(t); return 0; end\n\
+         let s: STR[8] = \"ab\";\nlet z = f(s);\nprint text_len(s);\n"
+            .to_string(),
+        ran("0\n"),
+    )]);
     let cases = [
-        (
-            "inout_text",
-            None,
-            "function f(INOUT t: STR[]) -> I64 begin return 0; end\n\
-             let s: STR[8] = \"ab\";\nlet z = f(s);\n"
-                .to_string(),
-        ),
         (
             "sink_array",
             None,
@@ -527,10 +528,8 @@ fn text_views_and_sink_views_stay_forbidden() {
                 .to_string(),
         ),
     ];
-    // `UBAH STR[]` has the capacity error until V5; a `SINK` view has no form.
-    rejects(&cases[..1], &["LDX-0098", "LDX-0069"]);
-    rejects_code(&cases[1..2], "LDX-0115");
-    rejects(&cases[2..], &["LDX-0098", "LDX-0069"]);
+    // A `SINK` view has no form.
+    rejects_code(&cases, "LDX-0115");
 }
 
 /// `xs = ys` would let `xs` write where the caller gave `ys` only for reading.

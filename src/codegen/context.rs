@@ -24,6 +24,8 @@ pub struct LlvmCompiler<'ctx> {
     pub(super) hir_local_allocs: HashMap<u32, PointerValue<'ctx>>,
     // Run-time length of each view parameter `[]T`; its alloca holds the address.
     pub(super) view_lens: HashMap<u32, IntValue<'ctx>>,
+    /// `UBAH STR[]` parameters: the two words are storage address and capacity.
+    pub(super) writable_text_views: std::collections::HashSet<u32>,
     // Declared type of each HIR local, for fixed-width wrapping on assignment.
     pub(super) hir_local_types: HashMap<u32, crate::types::TypeRef>,
     pub(super) hir_callable_funcs: HashMap<u32, FunctionValue<'ctx>>,
@@ -83,6 +85,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             declared_funcs: HashMap::new(),
             hir_local_allocs: HashMap::new(),
             view_lens: HashMap::new(),
+            writable_text_views: Default::default(),
             hir_local_types: HashMap::new(),
             hir_callable_funcs: HashMap::new(),
             hir_struct_types: HashMap::new(),

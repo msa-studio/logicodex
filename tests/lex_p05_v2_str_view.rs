@@ -17,7 +17,7 @@
 //! `replace` and `swap` are not text built-ins.
 //!
 //! Codes with no approved V2 text are the codes observed at `3e1281f`:
-//! V3 parts (now accepted), LDX-0098 for `UBAH STR[]` and LDX-0069 for a fixed text
+//! V3 parts (now accepted), accepted `UBAH STR[]` (V5) and LDX-0069 for a fixed text
 //! passed to `STR`.
 //!
 //! An element of an array of `STR[N]` has no test: such an array is rejected
@@ -969,19 +969,19 @@ fn a_text_view_is_not_an_array() {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// Guards that already pass: V3 and V5 forms keep the errors of today.
+/// V3 parts and, from V5, writable text views are accepted.
 #[test]
-fn writable_text_views_and_parts_stay_rejected() {
+fn writable_text_views_and_parts_are_accepted() {
     const SIZE: &str = "function size(t: STR[]) -> I64 begin return text_len(t); end\n";
-    rejects(
-        &[(
+    check(&[
+        (
             "writable",
             None,
-            "function f(INOUT t: STR[]) -> I64 begin return 1; end\n".to_string(),
-        )],
-        &["LDX-0098"],
-    );
-    check(&[
+            "function f(INOUT t: STR[]) -> I64 begin text_append(t, \"!\"); return text_len(t); end\n\
+             let s: STR[8] = \"ab\";\nprint f(s);\nprint s;\n"
+                .to_string(),
+            ran("3\nab!\n"),
+        ),
         (
             "part_of_local",
             None,

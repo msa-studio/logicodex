@@ -429,7 +429,6 @@ impl Parser {
                 self.consume(TokenKind::Colon, "expected_colon_after_parameter_name")?;
                 let ty = match self.parse_type()? {
                     // A writable `STR[]` is not a view yet (P0-5 V5).
-                    Type::TextView if mode != ParamMode::Let => Type::OwnedText { capacity: 0 },
                     ty => ty,
                 };
                 let param_end = self.previous().clone();

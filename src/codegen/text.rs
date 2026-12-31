@@ -38,6 +38,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
         matches!(kind, Some(TypeKind::TextView))
     }
 
+    fn is_writable_text_view(&self, expr: &crate::hir::HirExpr) -> bool {
+        matches!(&expr.kind, crate::hir::HirExprKind::Local(local) if self.writable_text_views.contains(&local.0))
+    }
+
     pub(super) fn is_text_type(&self, id: TypeId) -> bool {
         self.text_capacity_of(id).is_some() || self.is_text_view(id)
     }
@@ -70,7 +74,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
             let (data, len) = self
                 .view_parts(expr)?
                 .ok_or_else(|| anyhow!("[TextView] value is not a view parameter"))?;
-            return Ok(Some(TextRead::View(data, len)));
+            // A writable view is the storage itself: its length is loaded on
+            // each read. Capacity 0 marks it, no `STR[N]` has that size.
+            return Ok(Some(if self.is_writable_text_view(expr) {
+                TextRead::Owned(data, 0)
+            } else {
+                TextRead::View(data, len)
+            }));
         }
         let Some(capacity) = self.text_capacity_of(expr.ty.id) else {
             return Ok(None);
@@ -522,14 +532,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 let len = self.read_text_len(src)?;
                 let src_bytes = self.read_text_bytes(src)?;
                 let line = match src {
-                    TextRead::Owned(_, capacity) => self.create_entry_alloca_typed(
+                    TextRead::Owned(_, capacity) if capacity > 0 => self.create_entry_alloca_typed(
                         func,
                         "print_line",
                         self.context.i8_type().array_type(capacity + 1).into(),
                     ),
                     // A view may be a literal of any length.
                     TextRead::Part { .. } => unreachable!("print argument is formed"),
-                    TextRead::View(..) => {
+                    TextRead::Owned(..) | TextRead::View(..) => {
                         saved_stack = self
                             .call_stack_intrinsic("llvm.stacksave", &[])?
                             .try_as_basic_value()
@@ -603,11 +613,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(Some(self.read_text_len(text)?))
             }
             "text_append" | "text_copy" => {
-                let capacity = self.text_arg_capacity(name, args, 0)?;
-                // `semantic_gate` guarantees a whole local; its slot holds the
-                // storage address (also for an `inout` parameter).
-                let dst_int = self.emit_hir_expr(&args[0], func)?;
-                let dst = self.text_ptr_from_int(dst_int, capacity)?;
+                // `semantic_gate` guarantees a whole local or a writable view.
+                let (dst, capacity, limit) = self.text_value(name, args, 0, func)?;
                 let src = &args[1];
                 // A part's bounds may change `dst`, so then it is read after them.
                 let early = if Self::is_part(src) {
@@ -634,12 +641,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     .context("text append total")?;
                 let fits = self
                     .builder
-                    .build_int_compare(
-                        IntPredicate::ULE,
-                        total,
-                        self.i64_type.const_int(u64::from(capacity), false),
-                        "text_fits",
-                    )
+                    .build_int_compare(IntPredicate::ULE, total, limit, "text_fits")
                     .context("text capacity compare")?;
                 let failure = self.text_capacity_failure_fn()?;
                 let ok_bb = self.context.append_basic_block(func, "text_append_ok");
@@ -666,9 +668,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(Some(self.i64_type.const_zero()))
             }
             "text_clear" => {
-                let capacity = self.text_arg_capacity(name, args, 0)?;
-                let dst_int = self.emit_hir_expr(&args[0], func)?;
-                let dst = self.text_ptr_from_int(dst_int, capacity)?;
+                let (dst, capacity, _) = self.text_value(name, args, 0, func)?;
                 self.store_text_len(dst, capacity, self.i64_type.const_zero())?;
                 Ok(Some(self.i64_type.const_zero()))
             }
@@ -789,16 +789,25 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
+    /// A text to write: its storage, the capacity of its LLVM type and the
+    /// capacity to check, which a `UBAH STR[]` view knows only at run time.
     pub(super) fn text_value(
         &mut self,
         name: &str,
         args: &[crate::hir::HirExpr],
         index: usize,
         func: FunctionValue<'ctx>,
-    ) -> Result<(PointerValue<'ctx>, u32)> {
+    ) -> Result<(PointerValue<'ctx>, u32, IntValue<'ctx>)> {
+        if let Some(arg) = args.get(index).filter(|a| self.is_writable_text_view(a)) {
+            let (data, capacity) = self
+                .view_parts(arg)?
+                .ok_or_else(|| anyhow!("[TextView] value is not a view parameter"))?;
+            return Ok((data, 0, capacity));
+        }
         let capacity = self.text_arg_capacity(name, args, index)?;
         let int = self.emit_hir_expr(&args[index], func)?;
-        Ok((self.text_ptr_from_int(int, capacity)?, capacity))
+        let limit = self.i64_type.const_int(u64::from(capacity), false);
+        Ok((self.text_ptr_from_int(int, capacity)?, capacity, limit))
     }
 
     fn emit_text_byte_at(
@@ -838,7 +847,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         args: &[crate::hir::HirExpr],
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (dst, capacity) = self.text_value(name, args, 0, func)?;
+        let (dst, capacity, limit) = self.text_value(name, args, 0, func)?;
         let value = self.emit_hir_expr(&args[1], func)?;
         // TX-7: ASCII only keeps every `STR[N]` valid UTF-8.
         let ascii = self
@@ -854,12 +863,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let len = self.load_text_len(dst, capacity)?;
         let room = self
             .builder
-            .build_int_compare(
-                IntPredicate::ULT,
-                len,
-                self.i64_type.const_int(u64::from(capacity), false),
-                "text_push_room",
-            )
+            .build_int_compare(IntPredicate::ULT, len, limit, "text_push_room")
             .context("text push capacity compare")?;
         self.emit_text_guard(room, RuntimeFailure::TextCapacityExceeded, func)?;
         let byte = self
@@ -981,7 +985,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         args: &[crate::hir::HirExpr],
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        let (dst, dst_cap) = self.text_value(name, args, 0, func)?;
+        let (dst, dst_cap, limit) = self.text_value(name, args, 0, func)?;
         let src = self.text_read_arg_unformed(name, args, 1, func)?;
         let start = self.emit_hir_expr(&args[2], func)?;
         let end = self.emit_hir_expr(&args[3], func)?;
@@ -995,12 +999,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("text slice length")?;
         let fits = self
             .builder
-            .build_int_compare(
-                IntPredicate::ULE,
-                new_len,
-                self.i64_type.const_int(u64::from(dst_cap), false),
-                "text_slice_fits",
-            )
+            .build_int_compare(IntPredicate::ULE, new_len, limit, "text_slice_fits")
             .context("text slice capacity compare")?;
         self.emit_text_guard(fits, RuntimeFailure::TextCapacityExceeded, func)?;
         let dst_bytes = self.text_bytes_ptr(dst, dst_cap)?;
@@ -1020,7 +1019,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         const MAX_DIGITS: u32 = 20;
         let i64_type = self.i64_type;
         let i8_type = self.context.i8_type();
-        let (dst, capacity) = self.text_value(name, args, 0, func)?;
+        let (dst, capacity, limit) = self.text_value(name, args, 0, func)?;
         let value = self.emit_hir_expr(&args[1], func)?;
         let negative = self
             .builder
@@ -1125,12 +1124,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("i64 total")?;
         let fits = self
             .builder
-            .build_int_compare(
-                IntPredicate::ULE,
-                total,
-                i64_type.const_int(u64::from(capacity), false),
-                "i64_fits",
-            )
+            .build_int_compare(IntPredicate::ULE, total, limit, "i64_fits")
             .context("i64 capacity compare")?;
         self.emit_text_guard(fits, RuntimeFailure::TextCapacityExceeded, func)?;
         let dst_bytes = self.text_bytes_ptr(dst, capacity)?;

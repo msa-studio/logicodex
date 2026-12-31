@@ -1232,14 +1232,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
             }
             "file_read_text" => {
                 let (path, path_len) = self.emit_io_text_source(&args[0], func)?;
-                let (text, capacity) = self.text_value(name, args, 1, func)?;
+                let (text, capacity, cap) = self.text_value(name, args, 1, func)?;
                 let bytes = self.text_bytes_ptr(text, capacity)?;
                 let buf = self
                     .builder
                     .build_ptr_to_int(bytes, self.i64_type, "io_buf_addr")
                     .context("io buffer address")?;
                 let helper = self.io_file_read_helper()?;
-                let cap = self.i64_type.const_int(u64::from(capacity), false);
                 let result = self.io_call(helper, &[path, path_len, buf, cap])?;
                 self.emit_io_buffer_length(text, capacity, result)?;
                 result
@@ -1257,27 +1256,25 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     Some(words) => words,
                     None => self.io_text_words(&args[0], path, func)?,
                 };
-                let (text, capacity) = self.text_value(name, args, 2, func)?;
+                let (text, capacity, cap) = self.text_value(name, args, 2, func)?;
                 let bytes = self.text_bytes_ptr(text, capacity)?;
                 let buf = self
                     .builder
                     .build_ptr_to_int(bytes, self.i64_type, "io_buf_addr")
                     .context("io buffer address")?;
                 let helper = self.io_file_read_at_helper()?;
-                let cap = self.i64_type.const_int(u64::from(capacity), false);
                 let result = self.io_call(helper, &[path, path_len, offset, buf, cap])?;
                 self.emit_io_buffer_length(text, capacity, result)?;
                 result
             }
             "stdin_read_line" => {
-                let (text, capacity) = self.text_value(name, args, 0, func)?;
+                let (text, capacity, cap) = self.text_value(name, args, 0, func)?;
                 let bytes = self.text_bytes_ptr(text, capacity)?;
                 let buf = self
                     .builder
                     .build_ptr_to_int(bytes, self.i64_type, "io_buf_addr")
                     .context("io buffer address")?;
                 let helper = self.io_stdin_line_helper()?;
-                let cap = self.i64_type.const_int(u64::from(capacity), false);
                 let result = self.io_call(helper, &[buf, cap])?;
                 self.emit_io_buffer_length(text, capacity, result)?;
                 result
