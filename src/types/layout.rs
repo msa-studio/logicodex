@@ -187,6 +187,30 @@ impl<'a> LayoutEngine<'a> {
         self.plain_at(layout, 0, &mut Measured::new())
     }
 
+    /// The first struct among `layouts` whose size does not fit an address.
+    pub(crate) fn oversized<'l>(
+        &self,
+        layouts: impl Iterator<Item = (Span, &'l StructLayout)>,
+    ) -> Option<Diagnostic> {
+        const LARGEST: usize = usize::MAX >> 4; // LLVM counts the size in bits
+        for (span, layout) in layouts {
+            let error = match self.resolved(layout) {
+                Ok(layout) if layout.total_size_bytes <= LARGEST => continue,
+                Ok(_) => LayoutError::SizeOverflow {
+                    operation: "struct size",
+                },
+                // Only an overflow names its operation in this field.
+                Err(error) if error.field("error").is_some() => LayoutError::SizeOverflow {
+                    operation: "struct size",
+                },
+                // Another defect of the declaration has its own check.
+                Err(_) => continue,
+            };
+            return Some(layout_overflow_diagnostic(span, &error));
+        }
+        None
+    }
+
     fn plain_at(
         &self,
         layout: &StructLayout,

@@ -74,23 +74,20 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 640,
-  "U": 233,
+  "total": 643,
+  "U": 236,
   "I": 407,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
-    "U": 54,
+    "U": 55,
     "I": 1
    },
    "src/hir/context.rs": {
     "U": 2
    },
    "src/parser.rs": {
-    "U": 8
-   },
-   "src/parser/expressions.rs": {
-    "I": 3
+    "U": 10
    },
    "src/lexer/error.rs": {
     "U": 14
@@ -105,8 +102,8 @@
     "U": 3
    },
    "src/codegen.rs": {
-    "U": 3,
-    "I": 2
+    "I": 2,
+    "U": 3
    },
    "src/codegen/context.rs": {
     "I": 6
@@ -127,7 +124,7 @@
     "I": 10
    },
    "src/codegen/aggregates.rs": {
-    "I": 48
+    "I": 51
    },
    "src/codegen/calls.rs": {
     "I": 16
@@ -197,8 +194,8 @@
     "U": 2
    },
    "src/hir/walk.rs": {
-    "U": 7,
-    "I": 1
+    "I": 1,
+    "U": 7
    },
    "src/semantic_gate/constants.rs": {
     "U": 4
@@ -1876,12 +1873,129 @@
    "file": "src/codegen/expressions.rs",
    "anchor": {
     "file": "src/codegen/expressions.rs",
+    "function": "emit_actor_runtime_call",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor runtime call"
+   },
+   "text": "actor runtime call",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_actor_runtime_call",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "{name} gives no status"
+   },
+   "text": "{name} gives no status",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_actor_runtime_call",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor runtime status"
+   },
+   "text": "actor runtime status",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
     "function": "emit_hir_spawn",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "anyhow!("
    },
    "text": "actor entry `{actor_sym}` (CallableId {}) has no LLVM declaration",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_hir_spawn",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "store actor argument"
+   },
+   "text": "store actor argument",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_word",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor argument address"
+   },
+   "text": "actor argument address",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor wrapper has no parameter"
+   },
+   "text": "actor wrapper has no parameter",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "load actor argument"
+   },
+   "text": "load actor argument",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "call actor from its wrapper"
+   },
+   "text": "call actor from its wrapper",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor wrapper return"
+   },
+   "text": "actor wrapper return",
    "class": "I",
    "key": "ice"
   },
@@ -2090,123 +2204,6 @@
     "text_anchor": "short circuit phi"
    },
    "text": "short circuit phi",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_actor_runtime_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "actor runtime call"
-   },
-   "text": "actor runtime call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_actor_runtime_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "{name} gives no status"
-   },
-   "text": "{name} gives no status",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_actor_runtime_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "actor runtime status"
-   },
-   "text": "actor runtime status",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_spawn",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "store actor argument"
-   },
-   "text": "store actor argument",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "actor_word",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "actor argument address"
-   },
-   "text": "actor argument address",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "actor_wrapper",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "actor wrapper has no parameter"
-   },
-   "text": "actor wrapper has no parameter",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "actor_wrapper",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "load actor argument"
-   },
-   "text": "load actor argument",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "actor_wrapper",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "call actor from its wrapper"
-   },
-   "text": "call actor from its wrapper",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "actor_wrapper",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "actor wrapper return"
-   },
-   "text": "actor wrapper return",
    "class": "I",
    "key": "ice"
   },
@@ -3338,6 +3335,45 @@
     "text_anchor": "struct ptr to int"
    },
    "text": "struct ptr to int",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/aggregates.rs",
+   "anchor": {
+    "file": "src/codegen/aggregates.rs",
+    "function": "emit_copy",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "struct copy call"
+   },
+   "text": "struct copy call",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/aggregates.rs",
+   "anchor": {
+    "file": "src/codegen/aggregates.rs",
+    "function": "struct_copy_fn",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "struct copy function has no parameters"
+   },
+   "text": "struct copy function has no parameters",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/aggregates.rs",
+   "anchor": {
+    "file": "src/codegen/aggregates.rs",
+    "function": "struct_copy_fn",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "struct copy end"
+   },
+   "text": "struct copy end",
    "class": "I",
    "key": "ice"
   },
@@ -5967,18 +6003,6 @@
    "file": "src/hir/lowering/expressions.rs",
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "fill_length",
-    "key": "hir.array_length_invalid",
-    "ordinal": 1
-   },
-   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
-   "class": "U",
-   "key": "hir.array_length_invalid"
-  },
-  {
-   "file": "src/hir/lowering/expressions.rs",
-   "anchor": {
-    "file": "src/hir/lowering/expressions.rs",
     "function": "resolve_actor",
     "key": "hir.actor_not_defined",
     "ordinal": 1
@@ -5986,6 +6010,18 @@
    "text": "Error: Actor `{actor_name}` is not defined",
    "class": "U",
    "key": "hir.actor_not_defined"
+  },
+  {
+   "file": "src/hir/lowering/expressions.rs",
+   "anchor": {
+    "file": "src/hir/lowering/expressions.rs",
+    "function": "fill_length",
+    "key": "hir.array_length_invalid",
+    "ordinal": 1
+   },
+   "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
+   "class": "U",
+   "key": "hir.array_length_invalid"
   },
   {
    "file": "src/hir/lowering/module.rs",
@@ -6922,6 +6958,18 @@
    "file": "src/driver.rs",
    "anchor": {
     "file": "src/driver.rs",
+    "function": "refuse_source_output",
+    "key": "cli.output_is_source",
+    "ordinal": 1
+   },
+   "text": "output file `{path}` has the name of a Logicodex source file; choose a name without .ldx",
+   "class": "U",
+   "key": "cli.output_is_source"
+  },
+  {
+   "file": "src/driver.rs",
+   "anchor": {
+    "file": "src/driver.rs",
     "function": "link_executable",
     "key": "cli.linker_invoke_failed",
     "ordinal": 1
@@ -7006,9 +7054,33 @@
    "file": "src/parser.rs",
    "anchor": {
     "file": "src/parser.rs",
+    "function": "<module>",
+    "key": "parser.nesting_too_deep",
+    "ordinal": 2
+   },
+   "text": "Nesting depth exceeds the limit of {limit}.",
+   "class": "U",
+   "key": "parser.nesting_too_deep"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
     "function": "diagnostic",
     "key": "parser.nesting_too_deep",
     "ordinal": 1
+   },
+   "text": "Nesting depth exceeds the limit of {limit}.",
+   "class": "U",
+   "key": "parser.nesting_too_deep"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "diagnostic",
+    "key": "parser.nesting_too_deep",
+    "ordinal": 2
    },
    "text": "Nesting depth exceeds the limit of {limit}.",
    "class": "U",
@@ -7037,45 +7109,6 @@
    "text": "invalid integer literal `{literal}` at {line}:{column}",
    "class": "U",
    "key": "parser.invalid_integer"
-  },
-  {
-   "file": "src/parser/expressions.rs",
-   "anchor": {
-    "file": "src/parser/expressions.rs",
-    "function": "equality",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "_ => unreachable!(),"
-   },
-   "text": "<dynamic>",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/parser/expressions.rs",
-   "anchor": {
-    "file": "src/parser/expressions.rs",
-    "function": "comparison",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "_ => unreachable!(),"
-   },
-   "text": "<dynamic>",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/parser/expressions.rs",
-   "anchor": {
-    "file": "src/parser/expressions.rs",
-    "function": "shift",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "_ => unreachable!(),"
-   },
-   "text": "<dynamic>",
-   "class": "I",
-   "key": "ice"
   },
   {
    "file": "src/semantic/registry.rs",

@@ -32,8 +32,8 @@ impl SemanticContext {
             } => self.is_literal_polymorphic(inner),
             HirExprKind::Binary { left, op, right } => {
                 Self::is_integer_arithmetic_op(op)
-                    && self.is_literal_polymorphic(left)
                     && self.is_literal_polymorphic(right)
+                    && self.is_literal_polymorphic(left)
             }
             _ => false,
         }

@@ -241,6 +241,7 @@
     "LDX-0238": "semantic_gate.view_part_range",
     "LDX-0239": "semantic_gate.view_replaced",
     "LDX-0240": "semantic_gate.view_text_part_write",
-    "LDX-0241": "semantic_gate.view_text_replaced"
+    "LDX-0241": "semantic_gate.view_text_replaced",
+    "LDX-0242": "cli.output_is_source"
   }
 }

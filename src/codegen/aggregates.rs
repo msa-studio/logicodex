@@ -10,6 +10,24 @@ pub(super) struct ArrayPart<'ctx> {
     end: IntValue<'ctx>,
 }
 
+/// Loads and stores that a struct copy may write in line; a larger one is a call.
+const MAX_INLINE_COPIES: usize = 512;
+
+/// The scalars and arrays in `ty`, counted no further than just above `limit`.
+fn inline_copies(ty: BasicTypeEnum<'_>, limit: usize) -> usize {
+    let BasicTypeEnum::StructType(struct_ty) = ty else {
+        return 1;
+    };
+    let mut count = 0;
+    for field in struct_ty.get_field_types() {
+        if count > limit {
+            break;
+        }
+        count += inline_copies(field, limit - count);
+    }
+    count
+}
+
 impl<'ctx> LlvmCompiler<'ctx> {
     pub(super) fn local_array_info(
         &self,
@@ -569,16 +587,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
         match ty {
             BasicTypeEnum::ArrayType(array_ty) => self.emit_array_copy(dst, src, array_ty, func),
             BasicTypeEnum::StructType(struct_ty) => {
-                for (i, field) in struct_ty.get_field_types().into_iter().enumerate() {
-                    let src_field =
-                        self.builder
-                            .build_struct_gep(struct_ty, src, i as u32, "scopy_src")?;
-                    let dst_field =
-                        self.builder
-                            .build_struct_gep(struct_ty, dst, i as u32, "scopy_dst")?;
-                    self.emit_copy(dst_field, src_field, field, "scopy_v", func)?;
+                if inline_copies(ty, MAX_INLINE_COPIES) > MAX_INLINE_COPIES {
+                    let copy = self.struct_copy_fn(struct_ty)?;
+                    self.builder
+                        .build_call(copy, &[dst.into(), src.into()], "")
+                        .context("struct copy call")?;
+                    return Ok(());
                 }
-                Ok(())
+                self.emit_field_copies(dst, src, struct_ty, func)
             }
             scalar => {
                 let value = self
@@ -591,6 +607,60 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 Ok(())
             }
         }
+    }
+
+    fn emit_field_copies(
+        &mut self,
+        dst: PointerValue<'ctx>,
+        src: PointerValue<'ctx>,
+        struct_ty: StructType<'ctx>,
+        func: FunctionValue<'ctx>,
+    ) -> Result<()> {
+        for (i, field) in struct_ty.get_field_types().into_iter().enumerate() {
+            let src_field = self
+                .builder
+                .build_struct_gep(struct_ty, src, i as u32, "scopy_src")?;
+            let dst_field = self
+                .builder
+                .build_struct_gep(struct_ty, dst, i as u32, "scopy_dst")?;
+            self.emit_copy(dst_field, src_field, field, "scopy_v", func)?;
+        }
+        Ok(())
+    }
+
+    /// `(dst, src)` copies one large struct. Its large fields have a function of
+    /// their own, so the code stays as small as the declarations.
+    fn struct_copy_fn(&mut self, struct_ty: StructType<'ctx>) -> Result<FunctionValue<'ctx>> {
+        if let Some((_, built)) = self.struct_copies.iter().find(|(ty, _)| *ty == struct_ty) {
+            return Ok(*built);
+        }
+        let resume = self.builder.get_insert_block();
+        let ptr = self.context.i8_type().ptr_type(AddressSpace::default());
+        let copy = self.module.add_function(
+            &format!("__ldx_copy_{}", self.struct_copies.len()),
+            self.context
+                .void_type()
+                .fn_type(&[ptr.into(), ptr.into()], false),
+            Some(inkwell::module::Linkage::Internal),
+        );
+        self.struct_copies.push((struct_ty, copy));
+        let entry = self.context.append_basic_block(copy, "entry");
+        self.builder.position_at_end(entry);
+        let [dst, src] = [0, 1].map(|index| copy.get_nth_param(index));
+        let (Some(dst), Some(src)) = (dst, src) else {
+            return Err(anyhow!("struct copy function has no parameters"));
+        };
+        self.emit_field_copies(
+            dst.into_pointer_value(),
+            src.into_pointer_value(),
+            struct_ty,
+            copy,
+        )?;
+        self.builder.build_return(None).context("struct copy end")?;
+        if let Some(block) = resume {
+            self.builder.position_at_end(block);
+        }
+        Ok(copy)
     }
 
     /// Zero a tagged instance by copying a constant: the copies of it later

@@ -6,7 +6,7 @@ use super::ValidatedHir;
 use crate::ffi::{CallableRegistry, SafetyContext};
 use crate::hir::{HirItem, HirModule, LoweredModule, SymbolTable};
 use crate::span::{Diagnostic, DiagnosticCode, Severity, Span, Spanned};
-use crate::types::TypeRegistry;
+use crate::types::{layout::LayoutEngine, TypeRegistry};
 use std::collections::HashMap;
 
 pub struct SemanticContext {
@@ -155,6 +155,7 @@ impl SemanticContext {
             }
         }
         self.check_owned_text_declarations(module);
+        self.check_struct_sizes(module);
         for item in &module.items {
             self.check_item(item, signatures);
         }
@@ -193,6 +194,20 @@ impl SemanticContext {
         } else {
             Err(self.diagnostics.clone())
         }
+    }
+
+    /// Structs that hold two of the one before outgrow an address after a few
+    /// dozen declarations.
+    fn check_struct_sizes(&mut self, module: &HirModule) {
+        let layouts = module.items.iter().filter_map(|item| match &item.node {
+            HirItem::Struct(decl) => {
+                let (_, layout) = self.types.find_struct_by_name(&decl.name)?;
+                Some((item.span, layout))
+            }
+            _ => None,
+        });
+        let oversized = LayoutEngine::native(&self.types).oversized(layouts);
+        self.diagnostics.extend(oversized);
     }
 
     /// LG-002 names travel as `#<symbol id>` placeholders (the gate never sees

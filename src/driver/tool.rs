@@ -161,10 +161,14 @@ fn print_list(language: DiagnosticLanguage, out: &mut dyn Write) {
 }
 
 /// The private temporary folder; removed on drop unless already gone.
-struct Scratch(Option<PathBuf>);
+pub(super) struct Scratch(Option<PathBuf>);
 
 impl Scratch {
-    fn new() -> anyhow::Result<Self> {
+    pub(super) fn path(&self) -> PathBuf {
+        self.0.clone().unwrap_or_default()
+    }
+
+    pub(super) fn new() -> anyhow::Result<Self> {
         let base = std::env::temp_dir();
         let mut random = [0u8; 16];
         std::fs::File::open("/dev/urandom")
@@ -226,7 +230,7 @@ fn build_and_run(tool: &Tool, input: &[u8], language: DiagnosticLanguage) -> any
     }
 
     let mut scratch = Scratch::new()?;
-    let dir = scratch.0.clone().unwrap_or_default();
+    let dir = scratch.path();
     let write = |name: String, text: &str| {
         let path = dir.join(name);
         std::fs::write(&path, text).map_err(|error| temp_failed(&path, error))

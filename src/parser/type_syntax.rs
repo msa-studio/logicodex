@@ -93,6 +93,10 @@ impl Parser {
     }
 
     pub(super) fn parse_type(&mut self) -> Result<Type, ParseError> {
+        self.nested(Self::type_form)
+    }
+
+    fn type_form(&mut self) -> Result<Type, ParseError> {
         if self.matches(TokenKind::TypeI32) {
             return Ok(Type::I32);
         }

@@ -122,7 +122,7 @@ Reproduce, minimize (`cargo fuzz tmin`), then classify. Record each as `F-FUZZ-N
 | Class | Meaning | Policy |
 |---|---|---|
 | C1 | Panic in `lexer.rs`, `parser.rs`, `hir.rs`, `semantic_gate.rs` | Fix in PR-24 only if the change stays in the panicking function or a direct helper, the input becomes an existing diagnostic (or the existing ICE path), no new diagnostic identity or catalog key, the suite stays green, and a regression reproducer plus a root test through the binary are added |
-| C2 | Stack overflow from nesting | Parser limit `MAX_NESTING_DEPTH = 128`, key `parser.nesting_too_deep` (tests: `tests/parser_nesting_limit.rs`) |
+| C2 | Stack overflow from nesting | Parser limits `MAX_NESTING_DEPTH = 128` for expressions, blocks and types, and `MAX_CHAIN_HEIGHT = 4096` for one operator or postfix chain; key `parser.nesting_too_deep`; the compiler runs on its own 512 MiB stack (tests: `tests/parser_nesting_limit.rs`, `tests/aud_compiler_inputs.rs`) |
 | C3 | Timeout / OOM | Do not fix; stop and report with reproducer and profile |
 | C4 | Crash in codegen, layout, `lib/**` or outside C1 | Stop and report; a finding about the target composition |
 

@@ -7,148 +7,112 @@ impl Parser {
     }
 
     fn logical_or(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.logical_and()?;
-        while self.matches(TokenKind::Or) {
-            let right = self.logical_and()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op: BinaryOp::Or,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::logical_and, |kind| {
+            (kind == TokenKind::Or).then_some(BinaryOp::Or)
+        })
     }
 
     fn logical_and(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.bit_or()?;
-        while self.matches(TokenKind::And) {
-            let right = self.bit_or()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op: BinaryOp::And,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::bit_or, |kind| {
+            (kind == TokenKind::And).then_some(BinaryOp::And)
+        })
     }
 
     fn bit_or(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.bit_xor()?;
-        while self.matches(TokenKind::BitOr) {
-            let right = self.bit_xor()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op: BinaryOp::BitOr,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::bit_xor, |kind| {
+            (kind == TokenKind::BitOr).then_some(BinaryOp::BitOr)
+        })
     }
 
     // Bitwise XOR binds tighter than `|` and looser than `&` (C-like):
     //   & > ^ > |
     fn bit_xor(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.bit_and()?;
-        while self.matches(TokenKind::BitXor) {
-            let right = self.bit_and()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op: BinaryOp::BitXor,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::bit_and, |kind| {
+            (kind == TokenKind::BitXor).then_some(BinaryOp::BitXor)
+        })
     }
 
     fn bit_and(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.equality()?;
-        while self.matches(TokenKind::BitAnd) {
-            let right = self.equality()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op: BinaryOp::BitAnd,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::equality, |kind| {
+            (kind == TokenKind::BitAnd).then_some(BinaryOp::BitAnd)
+        })
     }
 
     fn equality(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.comparison()?;
-        while self.matches(TokenKind::EqualEqual) || self.matches(TokenKind::BangEqual) {
-            let op = match self.previous().kind {
-                TokenKind::EqualEqual => BinaryOp::Equal,
-                TokenKind::BangEqual => BinaryOp::NotEqual,
-                _ => unreachable!(),
-            };
-            let right = self.comparison()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::comparison, |kind| match kind {
+            TokenKind::EqualEqual => Some(BinaryOp::Equal),
+            TokenKind::BangEqual => Some(BinaryOp::NotEqual),
+            _ => None,
+        })
     }
 
     fn comparison(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.shift()?;
-        while self.matches(TokenKind::Greater)
-            || self.matches(TokenKind::GreaterEqual)
-            || self.matches(TokenKind::Less)
-            || self.matches(TokenKind::LessEqual)
-        {
-            let op = match self.previous().kind {
-                TokenKind::Greater => BinaryOp::Greater,
-                TokenKind::GreaterEqual => BinaryOp::GreaterEqual,
-                TokenKind::Less => BinaryOp::Less,
-                TokenKind::LessEqual => BinaryOp::LessEqual,
-                _ => unreachable!(),
-            };
-            let right = self.shift()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::shift, |kind| match kind {
+            TokenKind::Greater => Some(BinaryOp::Greater),
+            TokenKind::GreaterEqual => Some(BinaryOp::GreaterEqual),
+            TokenKind::Less => Some(BinaryOp::Less),
+            TokenKind::LessEqual => Some(BinaryOp::LessEqual),
+            _ => None,
+        })
     }
 
     fn shift(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.term()?;
-        while self.matches(TokenKind::ShiftL) || self.matches(TokenKind::ShiftR) {
-            let op = match self.previous().kind {
-                TokenKind::ShiftL => BinaryOp::ShiftLeft,
-                TokenKind::ShiftR => BinaryOp::ShiftRight,
-                _ => unreachable!(),
-            };
-            let right = self.term()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op,
-                right: Box::new(right),
-            };
-        }
-        Ok(expr)
+        self.left_chain(Self::term, |kind| match kind {
+            TokenKind::ShiftL => Some(BinaryOp::ShiftLeft),
+            TokenKind::ShiftR => Some(BinaryOp::ShiftRight),
+            _ => None,
+        })
     }
 
     fn term(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.factor()?;
-        while self.matches(TokenKind::Plus) || self.matches(TokenKind::Minus) {
-            let op = if self.previous().kind == TokenKind::Plus {
-                BinaryOp::Add
-            } else {
-                BinaryOp::Subtract
-            };
-            let right = self.factor()?;
+        self.left_chain(Self::factor, |kind| match kind {
+            TokenKind::Plus => Some(BinaryOp::Add),
+            TokenKind::Minus => Some(BinaryOp::Subtract),
+            _ => None,
+        })
+    }
+
+    fn factor(&mut self) -> Result<Expr, ParseError> {
+        self.left_chain(Self::cast, |kind| match kind {
+            TokenKind::Star => Some(BinaryOp::Multiply),
+            TokenKind::Slash => Some(BinaryOp::Divide),
+            TokenKind::Modulo => Some(BinaryOp::Modulo),
+            _ => None,
+        })
+    }
+
+    /// `operand (op operand)*`, built to the left. Such a chain makes a tree as
+    /// deep as it is long without any nesting in the source, so its height counts.
+    fn left_chain(
+        &mut self,
+        operand: fn(&mut Self) -> Result<Expr, ParseError>,
+        operator: fn(TokenKind) -> Option<BinaryOp>,
+    ) -> Result<Expr, ParseError> {
+        let siblings = std::mem::take(&mut self.chain_height);
+        let mut expr = operand(self)?;
+        while let Some(op) = operator(self.peek().kind.clone()) {
+            self.advance();
+            let left = std::mem::take(&mut self.chain_height);
+            let right = operand(self)?;
+            self.link(left)?;
             expr = Expr::Binary {
                 left: Box::new(expr),
                 op,
                 right: Box::new(right),
             };
         }
+        self.chain_height = self.chain_height.max(siblings);
         Ok(expr)
+    }
+
+    /// One more link on a chain of height `left`; `chain_height` holds the height
+    /// of what the link added.
+    fn link(&mut self, left: usize) -> Result<(), ParseError> {
+        self.chain_height = self.chain_height.max(left) + 1;
+        if self.chain_height > MAX_CHAIN_HEIGHT {
+            return Err(ParseError::ChainTooLong);
+        }
+        Ok(())
     }
 
     pub(super) fn unary(&mut self) -> Result<Expr, ParseError> {
@@ -212,32 +176,10 @@ impl Parser {
         let mut expr = self.unary()?;
         while self.matches(TokenKind::As) {
             let target = self.parse_type()?;
+            self.link(0)?;
             expr = Expr::Cast {
                 expr: Box::new(expr),
                 target,
-            };
-        }
-        Ok(expr)
-    }
-
-    fn factor(&mut self) -> Result<Expr, ParseError> {
-        let mut expr = self.cast()?;
-        while self.matches(TokenKind::Star)
-            || self.matches(TokenKind::Slash)
-            || self.matches(TokenKind::Modulo)
-        {
-            let op = if self.previous().kind == TokenKind::Star {
-                BinaryOp::Multiply
-            } else if self.previous().kind == TokenKind::Slash {
-                BinaryOp::Divide
-            } else {
-                BinaryOp::Modulo
-            };
-            let right = self.cast()?;
-            expr = Expr::Binary {
-                left: Box::new(expr),
-                op,
-                right: Box::new(right),
             };
         }
         Ok(expr)
@@ -249,6 +191,7 @@ impl Parser {
     fn parse_postfix(&mut self, mut expr: Expr, start: Token) -> Result<Expr, ParseError> {
         loop {
             if self.matches(TokenKind::Question) {
+                self.link(0)?;
                 let mark = self.previous().clone();
                 expr = Expr::Try {
                     value: Box::new(expr),
@@ -259,6 +202,7 @@ impl Parser {
             if self.matches(TokenKind::LeftBracket) {
                 let index = self.index_or_range()?;
                 self.consume(TokenKind::RightBracket, "expected_rbracket_after_index")?;
+                self.link(0)?;
                 expr = Expr::Index {
                     base: Box::new(expr),
                     index: Box::new(index),
@@ -294,6 +238,7 @@ impl Parser {
                 let close = self
                     .consume(TokenKind::RightParen, "expected_rparen_after_arguments")?
                     .clone();
+                self.link(0)?;
                 expr = Expr::Call {
                     callee: Box::new(expr),
                     args,
@@ -317,6 +262,7 @@ impl Parser {
                     column: self.peek().column,
                 });
             }
+            self.link(0)?;
             expr = Expr::FieldAccess {
                 base: Box::new(expr),
                 field: member,
@@ -847,6 +793,7 @@ impl Parser {
         if !self.check(TokenKind::LeftParen) {
             let mut expr = Expr::Variable(segments[0].clone());
             for field in segments.iter().skip(1) {
+                self.link(0)?;
                 expr = Expr::FieldAccess {
                     base: Box::new(expr),
                     field: field.clone(),
