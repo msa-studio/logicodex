@@ -8218,7 +8218,7 @@
      "key": "semantic_gate.view_argument_temporary",
      "ordinal": 1
    },
-   "text": "Error: Argument {position} of `{name}` must be stored first, because the function reads it in place; store it in a `let`",
+   "text": "Error: Argument {position} of `{name}` must be stored first, because the function uses it in place; store it in a `let`",
    "class": "U",
    "key": "semantic_gate.view_argument_temporary"
  },

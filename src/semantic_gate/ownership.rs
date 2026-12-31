@@ -324,10 +324,10 @@ impl SemanticContext {
         let reported = self.diagnostics.len();
         for place in places {
             // Both places of a `swap` through one view are one mistake.
-            if self.diagnostics[reported..]
-                .iter()
-                .any(|d| d.template() == "semantic_gate.view_readonly")
-            {
+            if self.diagnostics[reported..].iter().any(|d| {
+                d.template() == "semantic_gate.view_readonly"
+                    || d.template() == "semantic_gate.view_replaced"
+            }) {
                 break;
             }
             let root = place_base(place);
@@ -366,7 +366,7 @@ impl SemanticContext {
             {
                 self.place_root(base)
             }
-            HirExprKind::Index { base, .. }
+            HirExprKind::Index { base, .. } | HirExprKind::Part { base, .. }
                 if matches!(
                     self.types.resolve(base.ty.id),
                     TypeKind::Array { .. } | TypeKind::Slice { .. }
@@ -385,6 +385,7 @@ impl SemanticContext {
     /// already checked, so a moved or maybe-moved `inout` source is rejected there.
     pub(super) fn check_call_pass_modes(
         &mut self,
+        params: &[crate::types::TypeId],
         modes: &[crate::ast::ParamMode],
         args: &[HirExpr],
     ) {
@@ -392,8 +393,14 @@ impl SemanticContext {
         if modes.iter().all(|mode| *mode == ParamMode::Let) {
             return;
         }
-        for (arg, mode) in args.iter().zip(modes) {
+        for (idx, (arg, mode)) in args.iter().zip(modes).enumerate() {
             if *mode != ParamMode::Inout {
+                continue;
+            }
+            // `UBAH []T` takes any place of a local: whole, field, element or
+            // part. A call result is judged as a temporary at the argument.
+            if params.get(idx).is_some_and(|id| self.is_array_view(*id)) {
+                self.check_writable_view_argument(arg);
                 continue;
             }
             match arg.kind {
@@ -451,6 +458,26 @@ impl SemanticContext {
                 continue;
             }
             self.consume_sequential(arg, &mut sunk);
+        }
+    }
+
+    /// The root of a `UBAH []T` argument must be a writable local.
+    fn check_writable_view_argument(&mut self, arg: &HirExpr) {
+        let HirExprKind::Local(root) = place_base(arg).kind else {
+            return;
+        };
+        if self.symbols.read_only_locals.contains(&root) {
+            self.push_not_writable("loop variable", arg.span);
+            return;
+        }
+        if self.affine_states.get(&root) == Some(&AffineState::Borrowed) {
+            self.push_move_out_of_borrowed(arg.span, "semantic_gate.borrowed_param_mutated");
+            return;
+        }
+        if matches!(arg.kind, HirExprKind::Local(_)) {
+            self.check_param_write(arg, arg.span);
+        } else {
+            self.report_readonly_param(arg, arg.span);
         }
     }
 
@@ -532,8 +559,10 @@ impl SemanticContext {
         }
     }
 
-    /// A view of a field or element may not share its root with an `inout`
-    /// argument, which could change it during the call. A whole local is
+    /// Two arguments that reach one root local may not both be passed by
+    /// address when one of them is written: a `UBAH` view or `INOUT` array
+    /// against a view, an `INOUT` array or the whole local. Values copied out
+    /// first (`a[0]`, `array_len(a)`) reach no root. Two whole locals are
     /// compared in `check_call_pass_modes`.
     pub(super) fn check_view_overlap(
         &mut self,
@@ -541,26 +570,38 @@ impl SemanticContext {
         modes: &[crate::ast::ParamMode],
         args: &[HirExpr],
     ) {
-        for (idx, view) in args.iter().enumerate() {
-            let HirExprKind::Local(root) = place_base(view).kind else {
+        let by_address = |this: &Self, idx: usize| {
+            matches!(args[idx].kind, HirExprKind::Local(_))
+                || modes.get(idx) == Some(&crate::ast::ParamMode::Inout)
+                || params.get(idx).is_some_and(|id| this.is_view(*id))
+        };
+        for later in 1..args.len().min(modes.len()) {
+            let HirExprKind::Local(root) = place_base(&args[later]).kind else {
                 continue;
             };
-            if matches!(view.kind, HirExprKind::Local(_))
-                || !params.get(idx).is_some_and(|id| self.is_view(*id))
-            {
-                continue;
-            }
-            let writer = args.iter().zip(modes).position(|(arg, mode)| {
-                *mode == crate::ast::ParamMode::Inout
-                    && matches!(arg.kind, HirExprKind::Local(local) if local == root)
-            });
-            if let Some(writer) = writer {
-                self.push_error(
-                    DiagnosticCode::InoutAliasConflict,
-                    args[idx.max(writer)].span,
-                    "semantic_gate.inout_alias_conflict",
-                    &[],
-                );
+            for earlier in 0..later {
+                if !matches!(place_base(&args[earlier]).kind, HirExprKind::Local(other) if other == root)
+                    || (matches!(args[earlier].kind, HirExprKind::Local(_))
+                        && matches!(args[later].kind, HirExprKind::Local(_)))
+                    || (modes[earlier] != crate::ast::ParamMode::Inout
+                        && modes[later] != crate::ast::ParamMode::Inout)
+                    || !by_address(self, earlier)
+                    || !by_address(self, later)
+                {
+                    continue;
+                }
+                let span = args[later].span;
+                if !self.diagnostics.iter().any(|d| {
+                    d.template() == "semantic_gate.inout_alias_conflict" && d.primary_span == span
+                }) {
+                    self.push_error(
+                        DiagnosticCode::InoutAliasConflict,
+                        span,
+                        "semantic_gate.inout_alias_conflict",
+                        &[],
+                    );
+                }
+                break;
             }
         }
     }

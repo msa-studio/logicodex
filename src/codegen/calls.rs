@@ -258,7 +258,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .get(idx)
                 .copied()
                 .unwrap_or(crate::ast::ParamMode::Let);
-            if mode == crate::ast::ParamMode::Inout {
+            if mode == crate::ast::ParamMode::Inout
+                && !params.get(idx).is_some_and(|id| self.is_view_type(*id))
+            {
                 // Pass the caller's own alloca; semantic_gate guarantees a whole local.
                 let crate::hir::HirExprKind::Local(local) = &arg.kind else {
                     return Err(anyhow!(

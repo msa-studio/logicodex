@@ -735,8 +735,8 @@ function pick(n: I64, xs: []I64) -> I64 begin return n; end
             case,
             &format!("{PRE}{call}\n"),
             "LDX-0234",
-            &format!("Argument {position} of `{name}` must be stored first, because the function reads it in place; store it in a `let`"),
-            &format!("Argumen {position} bagi `{name}` mesti disimpan dahulu, kerana fungsi membacanya terus di tempatnya; simpan dalam `BINA`"),
+            &format!("Argument {position} of `{name}` must be stored first, because the function uses it in place; store it in a `let`"),
+            &format!("Argumen {position} bagi `{name}` mesti disimpan dahulu, kerana fungsi menggunakannya terus di tempatnya; simpan dalam `BINA`"),
             &mut wrong,
         );
     }
@@ -787,21 +787,14 @@ fn a_text_view_parameter_is_accepted() {
     check(&[("text", None, main.to_string(), ran("1\n"))]);
 }
 
-/// V4 forms keep the errors of today; a stored part has its V3 error.
+/// A stored part has its V3 error.
 #[test]
-fn writable_views_and_parts_keep_their_errors() {
-    for (case, source, code) in [
-        (
-            "writable",
-            "function f(INOUT xs: []I64) -> I64 begin return 1; end\n",
-            "LDX-0115",
-        ),
-        (
-            "part",
-            "let a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..3];\n",
-            "LDX-0237",
-        ),
-    ] {
+fn stored_parts_keep_their_errors() {
+    for (case, source, code) in [(
+        "part",
+        "let a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..3];\n",
+        "LDX-0237",
+    )] {
         for ms in LANGS {
             let found = outcome(case, None, source, ms);
             assert_eq!(codes(&found), [code], "{case}, Malay {ms}: {found:?}");

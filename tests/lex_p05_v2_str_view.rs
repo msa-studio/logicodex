@@ -871,8 +871,8 @@ function pick(n: I64, t: STR[]) -> I64 begin return n; end
             case,
             &format!("{PRE}{call}\n"),
             "LDX-0234",
-            &format!("Argument {position} of `{name}` must be stored first, because the function reads it in place; store it in a `let`"),
-            &format!("Argumen {position} bagi `{name}` mesti disimpan dahulu, kerana fungsi membacanya terus di tempatnya; simpan dalam `BINA`"),
+            &format!("Argument {position} of `{name}` must be stored first, because the function uses it in place; store it in a `let`"),
+            &format!("Argumen {position} bagi `{name}` mesti disimpan dahulu, kerana fungsi menggunakannya terus di tempatnya; simpan dalam `BINA`"),
             &mut wrong,
         );
     }

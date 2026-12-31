@@ -2165,9 +2165,17 @@
       ],
       "class": "U"
     },
+    "semantic_gate.view_replaced": {
+      "id": "LDX-0239",
+      "en": "Error: Parameter `{name}` cannot be replaced as a whole; write its elements, for example `{name}[i]`",
+      "params": [
+        "name"
+      ],
+      "class": "U"
+    },
     "semantic_gate.view_argument_temporary": {
       "id": "LDX-0234",
-      "en": "Error: Argument {position} of `{name}` must be stored first, because the function reads it in place; store it in a `let`",
+      "en": "Error: Argument {position} of `{name}` must be stored first, because the function uses it in place; store it in a `let`",
       "params": [
         "position",
         "name"

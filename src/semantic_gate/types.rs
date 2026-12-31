@@ -309,6 +309,21 @@ impl SemanticContext {
             HirExprKind::Local(local) if self.symbols.read_only_locals.contains(&local) => {
                 "loop variable"
             }
+            // The pointer and length of a view are not storage of the caller:
+            // `xs = ys` would let `xs` write where only `ys` may read.
+            HirExprKind::Local(local)
+                if self.is_array_view(target.ty.id)
+                    && !self.symbols.read_only_params.contains(&local) =>
+            {
+                let name = self.symbols.param_names.get(&local).cloned();
+                self.push_error(
+                    DiagnosticCode::TypeMismatch,
+                    span,
+                    "semantic_gate.view_replaced",
+                    &[("name", name.unwrap_or_else(|| format!("#{}", local.0)))],
+                );
+                return;
+            }
             _ if self.is_assignment_target(target) => return,
             _ => self.assignment_target_label(target),
         };

@@ -188,6 +188,57 @@ Bahagian hanyalah argumen: ia tidak boleh disimpan, dipulangkan atau ditulis
 (`LDX-0237`, `LDX-0235`). Ambil bahagian daripada bahagian melalui parameter
 paparan; `a[1..5][0..2]` ditolak.
 
+### Writable array views (`UBAH []T` / `INOUT []T`)
+
+`INOUT xs: []T` (Malay `UBAH xs: []T`) is a writable view of the caller's
+array. It can receive a whole writable local, a struct field, an array element,
+or a checked part such as `a[1..3]`; a `UBAH []T` parameter can be passed on,
+whole or as a part. Writes through `xs[i]`, compound assignments, `replace` and
+`swap` update the caller's storage. Every index is checked against the view's
+run-time length (array failure 1001). The root must be writable: read-only
+parameters, read views, call results and overlapping arguments are rejected
+(`LDX-0199`, `LDX-0235`, `LDX-0234` and `LDX-0074`). The view itself cannot be
+replaced: `xs = ys` is `LDX-0239`. A fixed `INOUT [T; N]`
+parameter still requires a whole local. `UBAH STR[]`, stored or returned views,
+and `SINK []T` remain unavailable.
+
+<!-- doc-test: output 1 9 3 -->
+```ldx
+function set_middle(INOUT xs: []I64) begin
+    xs[0] = 9;
+end
+let values: [I64; 3] = [1, 2, 3];
+set_middle(values[1..2]);
+print values[0];
+print values[1];
+print values[2];
+```
+
+`UBAH xs: []T` (Bahasa Inggeris: `INOUT xs: []T`) ialah paparan boleh tulis
+kepada tatasusunan pemanggil. Ia boleh menerima pemboleh ubah tempatan yang
+boleh ditulis, medan struct, elemen tatasusunan atau bahagian yang diperiksa
+seperti `a[1..3]`; parameter `UBAH []T` juga boleh diteruskan seluruhnya atau
+sebagai bahagian. Tugasan melalui `xs[i]`, tugasan gabungan, `replace` dan
+`swap` mengubah storan pemanggil. Setiap indeks diperiksa terhadap panjang masa
+jalan paparan (ralat tatasusunan 1001). Akar mesti boleh ditulis: parameter baca
+sahaja, paparan baca, hasil panggilan dan argumen bertindih ditolak
+(`LDX-0199`, `LDX-0235`, `LDX-0234` dan `LDX-0074`). Paparan itu sendiri tidak
+boleh diganti: `xs = ys` ialah `LDX-0239`. Parameter tetap
+`INOUT [T; N]` masih memerlukan seluruh pemboleh ubah tempatan. `UBAH STR[]`,
+paparan yang disimpan atau dipulangkan, dan `SINK []T` masih belum tersedia.
+
+<!-- doc-test: output 1 9 3 -->
+```ldx
+FUNGSI tetapkan_tengah(UBAH xs: []I64) MULA
+    xs[0] = 9;
+TAMAT
+BINA nilai: [I64; 3] = [1, 2, 3];
+tetapkan_tengah(nilai[1..2]);
+PAPAR nilai[0];
+PAPAR nilai[1];
+PAPAR nilai[2];
+```
+
 <!-- doc-test: output 6 -->
 ```ldx
 function add(a: I64, b: I64) -> I64 begin

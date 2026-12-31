@@ -86,7 +86,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         for (index, id) in params.iter().enumerate() {
             let param = crate::types::TypeRef { id: *id };
             let mode = modes.get(index).copied().unwrap_or_default();
-            if mode == crate::ast::ParamMode::Inout {
+            if mode == crate::ast::ParamMode::Inout && !self.is_view_type(*id) {
                 param_types.push(self.i64_type.ptr_type(AddressSpace::default()).into());
             } else if self.is_view_type(*id) {
                 // A view is two words: element address, then run-time length.
