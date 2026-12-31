@@ -334,12 +334,7 @@ let z = put(a[0..2], 7);
 let y = put(b, true);
 print a[0]; print a[1]; print a[2]; print b[0]; print b[1];
 ";
-    check(&[(
-        "generic",
-        None,
-        main.to_string(),
-        ran("1\n7\n3\n0\n1\n"),
-    )]);
+    check(&[("generic", None, main.to_string(), ran("1\n7\n3\n0\n1\n"))]);
 }
 
 // Elements inside a view ------------------------------------------------------
