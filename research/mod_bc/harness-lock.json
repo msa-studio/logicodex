@@ -5,7 +5,7 @@
   "content_identity_proof": "git diff 1e84151 cc00e4b -- . ':(exclude)research/mod_bc/baseline' is empty",
   "files": {
     "research/mod_bc/corpus-spec.json": "570e6d56837cd0b1683166fd20192be9aafd5b7e74bf844e82b4359d5e9cb938",
-    "scripts/dev/install_llvm_pinned.sh": "00581fe81e2c3fae551ffaf4abb7f99064268304634c35c8d43a06066a617368",
+    "scripts/dev/install_llvm_pinned.sh": "1efad3afc033ca7ebfd86d2a6bdfd8c9c60210aa266389f2e3af2c7ef07fb6bf",
     "scripts/dev/mod_bc_baseline.sh": "80b9ef9414023cec6df96ae922d36639567e1abf134eb3577959daf793687478",
     "tests/mod_bc_equivalence.rs": "c1ceebba8241665ec8b0188276e432d2aa4950cae54cba15b79dbda905362181",
     "tests/support/mod_bc_capture.inc": "7cab55cd299def0f3d6c84e865b8df1c4ca449a91dd1f99d9e40069195729328",
@@ -63,6 +63,14 @@
         "research/mod_bc/corpus-spec.json",
         "tests/mod_bc_equivalence.rs",
         "tests/support/mod_bc_capture.inc"
+      ]
+    },
+    {
+      "pr": 0,
+      "commit": "pending",
+      "reason": "Audit repair 1 (audit of 2026-12-31, F-13; rule 2.3 of OD-MOD-BC-MOD-01B-01): the LLVM installer removes only an empty folder or its own earlier installation; the archive, its SHA-256 check and the printed exports are unchanged, and so are the corpus spec and records",
+      "files": [
+        "scripts/dev/install_llvm_pinned.sh"
       ]
     }
   ]

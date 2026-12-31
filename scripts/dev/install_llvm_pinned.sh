@@ -83,8 +83,20 @@ EXTRACT_MARKER="$PREFIX/.llvm-lock-sha256"
 if [[ -f "$EXTRACT_MARKER" ]] && [[ "$(cat "$EXTRACT_MARKER")" == "$ASSET_SHA256" ]]; then
   echo "install_llvm_pinned.sh: $PREFIX already matches the pinned SHA-256, skipping extract" >&2
 else
-  rm -rf "$PREFIX"
+  # The folder is replaced. Only an empty folder or an earlier installation of
+  # this script may be removed; the marker of an installation is its proof.
+  if [[ -L "$PREFIX" || ( -e "$PREFIX" && ! -d "$PREFIX" ) ]]; then
+    echo "install_llvm_pinned.sh: --prefix '$PREFIX' is not a folder" >&2
+    exit 1
+  fi
+  if [[ -d "$PREFIX" && ! -f "$EXTRACT_MARKER" && -n "$(ls -A -- "$PREFIX")" ]]; then
+    echo "install_llvm_pinned.sh: '$PREFIX' has files that this script did not install; choose an empty or new --prefix" >&2
+    exit 1
+  fi
+  rm -rf -- "$PREFIX"
   mkdir -p "$PREFIX"
+  # Marked before the unpacking, so that an interrupted one can be repeated.
+  echo "incomplete" > "$EXTRACT_MARKER"
   tar -xf "$ARCHIVE_PATH" -C "$PREFIX" --strip-components=1
   echo "$ASSET_SHA256" > "$EXTRACT_MARKER"
 fi
