@@ -127,7 +127,7 @@ Each tool was compiled with its own revision's compiler (`compile --profile std 
 
 | Case | Before raw ms (noise) | After raw ms (noise) | Raw delta | Before minus start | After minus start |
 |---|---:|---:|---:|---:|---:|
-| `sort`, 10,000 numbers | 20.013 (2.3%) | 20.275 (18.3%) | +1.3% | 18.827 | 19.111 |
+| `sort`, 10,000 numbers | 20.013 (2.3%) | 20.275 (18.3%) | increase 1.3% | 18.827 | 19.111 |
 | `sort` with find | 3.394 (8.2%) | 3.493 (5.4%) | +2.9% | 2.208 | 2.329 |
 | `count`, 100,000 lines, 1,000 keys | 7001.203 (1.3%) | 7333.668 (1.5%) | **+4.7%** | 7000.017 | 7332.504 |
 | `tolerance`, 100,000 lines | 12.479 (3.2%) | 12.537 (4.9%) | +0.5% | 11.293 | 11.373 |
@@ -166,7 +166,7 @@ Generator from `research/performance/lex_bc_perf_base.py`; `compile --profile st
 
 | Size | `5315ad1` ms (noise) | V6b ms (noise) | Delta |
 |---:|---:|---:|---:|
-| 100 | 250.269 (3.4%) | 251.346 (3.1%) | +1.077 ms, +0.43% |
+| 100 | 250.269 (3.4%) | 251.346 (3.1%) | increase 1.077 ms, increase 0.43% |
 | 400 | 647.855 (6.6%) | 647.755 (2.0%) | -0.099 ms, -0.02% |
 
 `a25cafad` was not timed in this session. The Card 7c report recorded about 6 to 8% slower than `a25cafad` (noise above 10%), against the RFC 8.4 limit of 2%; that item is still with the Owner.
