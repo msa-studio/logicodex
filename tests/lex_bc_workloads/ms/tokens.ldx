@@ -1,0 +1,73 @@
+// RFC 5.5 token classifier. A token is a half-open byte range of the input.
+// Every byte outside ASCII is Other and neighbours stay together, so no
+// character is ever cut.
+
+AWAM PILIHAN Kind MULA Space; Name; Number; Operator; Other; TAMAT
+
+AWAM BENTUK Token MULA kind: Kind; start: I64; stop: I64; TAMAT
+
+FUNGSI kind_of(b: U8) -> Kind MULA
+    PADAN b MULA
+        ' ' => MULA PULANG Kind::Space; TAMAT,
+        9 => MULA PULANG Kind::Space; TAMAT,
+        '_' => MULA PULANG Kind::Name; TAMAT,
+        '+' => MULA PULANG Kind::Operator; TAMAT,
+        '-' => MULA PULANG Kind::Operator; TAMAT,
+        '*' => MULA PULANG Kind::Operator; TAMAT,
+        '/' => MULA PULANG Kind::Operator; TAMAT,
+        '%' => MULA PULANG Kind::Operator; TAMAT,
+        '=' => MULA PULANG Kind::Operator; TAMAT,
+        '<' => MULA PULANG Kind::Operator; TAMAT,
+        '>' => MULA PULANG Kind::Operator; TAMAT,
+        '!' => MULA PULANG Kind::Operator; TAMAT,
+        '&' => MULA PULANG Kind::Operator; TAMAT,
+        '|' => MULA PULANG Kind::Operator; TAMAT,
+        '^' => MULA PULANG Kind::Operator; TAMAT,
+        _ => MULA
+            JIKA b >= '0' && b <= '9' MULA PULANG Kind::Number; TAMAT
+            JIKA b >= 'a' && b <= 'z' MULA PULANG Kind::Name; TAMAT
+            JIKA b >= 'A' && b <= 'Z' MULA PULANG Kind::Name; TAMAT
+            PULANG Kind::Other;
+        TAMAT
+    TAMAT
+    PULANG Kind::Other;
+TAMAT
+
+// Whether `b` belongs to the token that began with `first`.
+FUNGSI joins(first: U8, b: U8) -> BOOL MULA
+    PADAN kind_of(first) MULA
+        Kind::Space => MULA
+            PADAN kind_of(b) MULA
+                Kind::Space => MULA PULANG BENAR; TAMAT,
+                _ => MULA PULANG SALAH; TAMAT
+            TAMAT
+        TAMAT,
+        Kind::Name => MULA
+            PADAN kind_of(b) MULA
+                Kind::Name => MULA PULANG BENAR; TAMAT,
+                Kind::Number => MULA PULANG BENAR; TAMAT,
+                _ => MULA PULANG SALAH; TAMAT
+            TAMAT
+        TAMAT,
+        Kind::Number => MULA
+            PADAN kind_of(b) MULA
+                Kind::Number => MULA PULANG BENAR; TAMAT,
+                _ => MULA PULANG SALAH; TAMAT
+            TAMAT
+        TAMAT,
+        Kind::Operator => MULA PULANG SALAH; TAMAT,
+        Kind::Other => MULA PULANG first >= 128 && b >= 128; TAMAT
+    TAMAT
+    PULANG SALAH;
+TAMAT
+
+// The token at `at`, which must be below the length of `text`.
+AWAM FUNGSI next(text: TEKS[], at: I64) -> Token MULA
+    BINA first: U8 = teks_bait_pada(text, at) SEBAGAI U8;
+    BINA stop: I64 = at + 1;
+    UNTUK i DALAM at + 1..teks_panjang(text) MULA
+        JIKA !joins(first, teks_bait_pada(text, i) SEBAGAI U8) MULA HENTI; TAMAT
+        stop += 1;
+    TAMAT
+    PULANG Token(kind_of(first), at, stop);
+TAMAT

@@ -1,0 +1,123 @@
+// RFC 5.5 diagnostic formatter:
+//   file:line:column: severity[code]: message (argument)
+//   source line
+//   marker under the column
+// The column counts characters, from 1; one past the last character is allowed.
+//
+// V6a finding: a UBAH STR[] parameter cannot ask for its capacity, so the
+// caller passes it and the needed length is checked before the first write.
+
+AWAM PILIHAN Severity MULA Error; Warning; Note; TAMAT
+
+AWAM PILIHAN Argument MULA Absent; Number(I64); Name(TEKS[32]); TAMAT
+
+AWAM BENTUK Diagnostic MULA
+    severity: Severity;
+    code: TEKS[32];
+    file: TEKS[256];
+    line: I64;
+    column: I64;
+    message: TEKS[256];
+TAMAT
+
+AWAM PILIHAN FormatError MULA BadLine(I64); BadColumn(I64); BadSource; NoRoom(I64); TAMAT
+
+FUNGSI append_severity(severity: Severity, UBAH out: TEKS[]) MULA
+    PADAN severity MULA
+        Severity::Error => MULA teks_tambah(out, "error"); TAMAT,
+        Severity::Warning => MULA teks_tambah(out, "warning"); TAMAT,
+        Severity::Note => MULA teks_tambah(out, "note"); TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI severity_length(severity: Severity) -> I64 MULA
+    BINA word: TEKS[8] = "";
+    append_severity(severity, word);
+    PULANG teks_panjang(word);
+TAMAT
+
+// Characters in the decimal form, the sign included.
+FUNGSI digits(value: I64) -> I64 MULA
+    BINA count: I64 = 1;
+    JIKA value < 0 MULA count = 2; TAMAT
+    BINA rest: I64 = value / 10;
+    SELAGI rest != 0 MULA
+        count += 1;
+        rest /= 10;
+    TAMAT
+    PULANG count;
+TAMAT
+
+FUNGSI one_line(source: TEKS[]) -> BOOL MULA
+    UNTUK i DALAM 0..teks_panjang(source) MULA
+        JIKA teks_bait_pada(source, i) == 10 || teks_bait_pada(source, i) == 13 MULA PULANG SALAH; TAMAT
+    TAMAT
+    PULANG BENAR;
+TAMAT
+
+// Spaces up to the column, keeping tabs so the marker stays aligned.
+FUNGSI append_marker(source: TEKS[], column: I64, UBAH out: TEKS[]) MULA
+    BINA seen: I64 = 0;
+    BINA i: I64 = 0;
+    SELAGI seen < column - 1 MULA
+        BINA b: I64 = teks_bait_pada(source, i);
+        JIKA b < 128 || b >= 192 MULA
+            JIKA b == 9 MULA teks_tolak_bait(out, 9); TAMAT MELAINKAN MULA teks_tolak_bait(out, 32); TAMAT
+            seen += 1;
+        TAMAT
+        i += 1;
+    TAMAT
+    teks_tolak_bait(out, 94);
+TAMAT
+
+// Writes the report and returns its length. On Err, `out` is not touched.
+// `capacity` must not be larger than the capacity of `out`.
+AWAM FUNGSI format(d: Diagnostic, AMBIL argument: Argument, source: TEKS[], UBAH out: TEKS[], capacity: I64) -> Result<I64, FormatError> MULA
+    JIKA d.line < 1 MULA PULANG RALAT(FormatError::BadLine(d.line)); TAMAT
+    JIKA !one_line(source) MULA PULANG RALAT(FormatError::BadSource); TAMAT
+    JIKA d.column < 1 || d.column > teks_kiraan_skalar(source) + 1 MULA
+        PULANG RALAT(FormatError::BadColumn(d.column));
+    TAMAT
+
+    // V6a finding: matching an enum with text consumes it, so it is taken by
+    // SINK and rendered once. 40 holds " (" name or I64 ")".
+    BINA suffix: TEKS[40] = "";
+    PADAN argument MULA
+        Argument::Absent => MULA TAMAT,
+        Argument::Number(n) => MULA
+            teks_tambah(suffix, " (");
+            teks_tambah_i64(suffix, n);
+            teks_tolak_bait(suffix, 41);
+        TAMAT,
+        Argument::Name(name) => MULA
+            teks_tambah(suffix, " (");
+            teks_tambah(suffix, name);
+            teks_tolak_bait(suffix, 41);
+        TAMAT
+    TAMAT
+
+    // 10 = ':' ':' ': ' '[' ']: ' and two line ends; the marker is `column` long.
+    BINA needed: I64 = (teks_panjang(d.file) + digits(d.line) + digits(d.column)
+        + severity_length(d.severity) + teks_panjang(d.code) + teks_panjang(d.message)
+        + 10 + teks_panjang(suffix) + teks_panjang(source) + d.column);
+    JIKA needed > capacity MULA PULANG RALAT(FormatError::NoRoom(needed)); TAMAT
+
+    teks_kosong(out);
+    teks_tambah(out, d.file);
+    teks_tolak_bait(out, 58);
+    teks_tambah_i64(out, d.line);
+    teks_tolak_bait(out, 58);
+    teks_tambah_i64(out, d.column);
+    teks_tambah(out, ": ");
+    append_severity(d.severity, out);
+    teks_tolak_bait(out, 91);
+    teks_tambah(out, d.code);
+    teks_tambah(out, "]: ");
+    teks_tambah(out, d.message);
+    teks_tambah(out, suffix);
+    teks_tolak_bait(out, 10);
+    teks_tambah(out, source);
+    teks_tolak_bait(out, 10);
+    append_marker(source, d.column, out);
+    PULANG JADI(needed);
+TAMAT

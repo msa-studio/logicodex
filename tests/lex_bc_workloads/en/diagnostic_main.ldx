@@ -1,0 +1,137 @@
+// Ten input lines per case: severity, code, file, line, column, message,
+// argument kind, argument, capacity, source.
+import diagnostic;
+
+function put(text: STR[]) begin
+    match stdout_write(text) begin
+        Ok(n) => begin end,
+        Err(e) => begin end
+    end
+end
+
+function line_end() begin
+    let end_of_line: STR[8] = "";
+    text_push_byte(end_of_line, 10);
+    put(end_of_line);
+end
+
+// The next input line; the program stops with no output at the end of input.
+function read(UBAH out: STR[]) -> Bool begin
+    let line: STR[4096] = "";
+    match stdin_read_line(line) begin
+        Ok(n) => begin
+            text_copy(out, line);
+            return true;
+        end,
+        Err(e) => begin return false; end
+    end
+    return false;
+end
+
+// A decimal I64, also the smallest one.
+function number(text: STR[]) -> I64 begin
+    let negative: Bool = false;
+    let value: I64 = 0;
+    for i in 0..text_len(text) begin
+        let b: I64 = text_byte_at(text, i);
+        if b == 45 begin
+            negative = true;
+        end else begin
+            value = value * 10 - (b - 48);
+        end
+    end
+    if negative begin return value; end
+    return 0 - value;
+end
+
+function read_number(UBAH value: I64) -> Bool begin
+    let text: STR[32] = "";
+    if !read(text) begin return false; end
+    value = number(text);
+    return true;
+end
+
+function severity_of(n: I64) -> diagnostic.Severity begin
+    if n == 0 begin return diagnostic.Severity::Error; end
+    if n == 1 begin return diagnostic.Severity::Warning; end
+    return diagnostic.Severity::Note;
+end
+
+function argument_of(n: I64, value: STR[]) -> diagnostic.Argument begin
+    if n == 1 begin return diagnostic.Argument::Number(number(value)); end
+    if n == 2 begin
+        let name: STR[32] = "";
+        text_copy(name, value);
+        return diagnostic.Argument::Name(name);
+    end
+    return diagnostic.Argument::Absent;
+end
+
+function report(got: Result<I64, diagnostic.FormatError>, out: STR[]) begin
+    let row: STR[64] = "";
+    match got begin
+        Ok(length) => begin
+            text_append(row, "ok ");
+            text_append_i64(row, length);
+            put(row);
+            line_end();
+            put(out);
+            line_end();
+        end,
+        Err(why) => begin
+            match why begin
+                diagnostic.FormatError::BadLine(line) => begin
+                    text_append(row, "err line ");
+                    text_append_i64(row, line);
+                end,
+                diagnostic.FormatError::BadColumn(column) => begin
+                    text_append(row, "err column ");
+                    text_append_i64(row, column);
+                end,
+                diagnostic.FormatError::BadSource => begin text_append(row, "err source"); end,
+                diagnostic.FormatError::NoRoom(needed) => begin
+                    text_append(row, "err room ");
+                    text_append_i64(row, needed);
+                end
+            end
+            text_append(row, " [");
+            put(row);
+            put(out);
+            text_clear(row);
+            text_push_byte(row, 93);
+            put(row);
+            line_end();
+        end
+    end
+end
+
+function main() -> I64 begin
+    let severity: I64 = 0;
+    while read_number(severity) begin
+        let code: STR[32] = "";
+        let file: STR[256] = "";
+        let line: I64 = 0;
+        let column: I64 = 0;
+        let message: STR[256] = "";
+        let kind: I64 = 0;
+        let value: STR[32] = "";
+        let capacity: I64 = 0;
+        let source: STR[4096] = "";
+        if !read(code) begin return 1; end
+        if !read(file) begin return 1; end
+        if !read_number(line) begin return 1; end
+        if !read_number(column) begin return 1; end
+        if !read(message) begin return 1; end
+        if !read_number(kind) begin return 1; end
+        if !read(value) begin return 1; end
+        if !read_number(capacity) begin return 1; end
+        if !read(source) begin return 1; end
+
+        let d: diagnostic.Diagnostic = diagnostic.Diagnostic(severity_of(severity), code, file, line, column, message);
+        let argument: diagnostic.Argument = argument_of(kind, value);
+        let out: STR[4096] = "stale";
+        let got: Result<I64, diagnostic.FormatError> = diagnostic.format(d, argument, source, out, capacity);
+        report(got, out);
+    end
+    return 0;
+end

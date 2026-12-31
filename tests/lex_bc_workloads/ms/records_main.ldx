@@ -1,0 +1,117 @@
+// One buffer per line in hexadecimal, at most 512 bytes. A wrong buffer prints
+// only its error; a dot ends each case.
+GUNA records;
+
+FUNGSI put(text: TEKS[]) MULA
+    PADAN stdout_tulis(text) MULA
+        JADI(n) => MULA TAMAT,
+        RALAT(e) => MULA TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI put_line(UBAH row: TEKS[]) MULA
+    teks_tolak_bait(row, 10);
+    put(row);
+TAMAT
+
+// text_append_i64 is signed; this also writes values above 2^63.
+FUNGSI append_unsigned(UBAH out: TEKS[], value: U64) MULA
+    JIKA value >= 10u64 MULA teks_tambah_i64(out, (value / 10u64) SEBAGAI I64); TAMAT
+    teks_tolak_bait(out, 48 + ((value % 10u64) SEBAGAI I64));
+TAMAT
+
+FUNGSI hex(digit: I64) -> I64 MULA
+    JIKA digit >= 97 MULA PULANG digit - 87; TAMAT
+    PULANG digit - 48;
+TAMAT
+
+FUNGSI show_error(why: records.DecodeError) MULA
+    BINA row: TEKS[64] = "err ";
+    PADAN why MULA
+        records.DecodeError::Short(need, have) => MULA
+            teks_tambah(row, "short ");
+            teks_tambah_i64(row, need);
+            teks_tolak_bait(row, 32);
+            teks_tambah_i64(row, have);
+        TAMAT,
+        records.DecodeError::UnknownKind(kind) => MULA
+            teks_tambah(row, "kind ");
+            teks_tambah_i64(row, kind SEBAGAI I64);
+        TAMAT,
+        records.DecodeError::BadLength(kind, length) => MULA
+            teks_tambah(row, "length ");
+            teks_tambah_i64(row, kind SEBAGAI I64);
+            teks_tolak_bait(row, 32);
+            teks_tambah_i64(row, length);
+        TAMAT,
+        records.DecodeError::BadChecksum(want, found) => MULA
+            teks_tambah(row, "checksum ");
+            teks_tambah_i64(row, want SEBAGAI I64);
+            teks_tolak_bait(row, 32);
+            teks_tambah_i64(row, found SEBAGAI I64);
+        TAMAT
+    TAMAT
+    put_line(row);
+TAMAT
+
+FUNGSI show_body(body: records.Body) MULA
+    BINA row: TEKS[64] = "";
+    PADAN body MULA
+        records.Body::Number(value) => MULA
+            teks_tambah(row, "number ");
+            append_unsigned(row, value);
+        TAMAT,
+        records.Body::Pair(first, second) => MULA
+            teks_tambah(row, "pair ");
+            teks_tambah_i64(row, first SEBAGAI I64);
+            teks_tolak_bait(row, 32);
+            teks_tambah_i64(row, second SEBAGAI I64);
+        TAMAT,
+        records.Body::Group(count, total) => MULA
+            teks_tambah(row, "group ");
+            teks_tambah_i64(row, count);
+            teks_tolak_bait(row, 32);
+            teks_tambah_i64(row, total);
+        TAMAT
+    TAMAT
+    put_line(row);
+TAMAT
+
+// Only for a buffer that count_records accepted.
+FUNGSI show(bytes: []U8) MULA
+    BINA at: I64 = 0;
+    SELAGI at < tatasusunan_panjang(bytes) MULA
+        PADAN records.decode(bytes[at..tatasusunan_panjang(bytes)]) MULA
+            JADI(r) => MULA
+                show_body(r.body);
+                at += r.size;
+            TAMAT,
+            RALAT(why) => MULA
+                show_error(why);
+                HENTI;
+            TAMAT
+        TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA line: TEKS[2048] = "";
+    BINA buffer: [U8; 512] = [0u8; 512];
+    SELAGI BENAR MULA
+        PADAN stdin_baca_baris(line) MULA
+            JADI(n) => MULA TAMAT,
+            RALAT(e) => MULA PULANG 0; TAMAT
+        TAMAT
+        BINA size: I64 = teks_panjang(line) / 2;
+        UNTUK i DALAM 0..size MULA
+            buffer[i] = (hex(teks_bait_pada(line, i * 2)) * 16 + hex(teks_bait_pada(line, i * 2 + 1))) SEBAGAI U8;
+        TAMAT
+        PADAN records.count_records(buffer[0..size]) MULA
+            JADI(count) => MULA show(buffer[0..size]); TAMAT,
+            RALAT(why) => MULA show_error(why); TAMAT
+        TAMAT
+        BINA dot: TEKS[8] = ".";
+        put_line(dot);
+    TAMAT
+    PULANG 0;
+TAMAT

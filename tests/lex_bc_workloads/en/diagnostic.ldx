@@ -1,0 +1,123 @@
+// RFC 5.5 diagnostic formatter:
+//   file:line:column: severity[code]: message (argument)
+//   source line
+//   marker under the column
+// The column counts characters, from 1; one past the last character is allowed.
+//
+// V6a finding: a UBAH STR[] parameter cannot ask for its capacity, so the
+// caller passes it and the needed length is checked before the first write.
+
+public enum Severity begin Error; Warning; Note; end
+
+public enum Argument begin Absent; Number(I64); Name(STR[32]); end
+
+public struct Diagnostic begin
+    severity: Severity;
+    code: STR[32];
+    file: STR[256];
+    line: I64;
+    column: I64;
+    message: STR[256];
+end
+
+public enum FormatError begin BadLine(I64); BadColumn(I64); BadSource; NoRoom(I64); end
+
+function append_severity(severity: Severity, UBAH out: STR[]) begin
+    match severity begin
+        Severity::Error => begin text_append(out, "error"); end,
+        Severity::Warning => begin text_append(out, "warning"); end,
+        Severity::Note => begin text_append(out, "note"); end
+    end
+end
+
+function severity_length(severity: Severity) -> I64 begin
+    let word: STR[8] = "";
+    append_severity(severity, word);
+    return text_len(word);
+end
+
+// Characters in the decimal form, the sign included.
+function digits(value: I64) -> I64 begin
+    let count: I64 = 1;
+    if value < 0 begin count = 2; end
+    let rest: I64 = value / 10;
+    while rest != 0 begin
+        count += 1;
+        rest /= 10;
+    end
+    return count;
+end
+
+function one_line(source: STR[]) -> Bool begin
+    for i in 0..text_len(source) begin
+        if text_byte_at(source, i) == 10 || text_byte_at(source, i) == 13 begin return false; end
+    end
+    return true;
+end
+
+// Spaces up to the column, keeping tabs so the marker stays aligned.
+function append_marker(source: STR[], column: I64, UBAH out: STR[]) begin
+    let seen: I64 = 0;
+    let i: I64 = 0;
+    while seen < column - 1 begin
+        let b: I64 = text_byte_at(source, i);
+        if b < 128 || b >= 192 begin
+            if b == 9 begin text_push_byte(out, 9); end else begin text_push_byte(out, 32); end
+            seen += 1;
+        end
+        i += 1;
+    end
+    text_push_byte(out, 94);
+end
+
+// Writes the report and returns its length. On Err, `out` is not touched.
+// `capacity` must not be larger than the capacity of `out`.
+public function format(d: Diagnostic, SINK argument: Argument, source: STR[], UBAH out: STR[], capacity: I64) -> Result<I64, FormatError> begin
+    if d.line < 1 begin return Err(FormatError::BadLine(d.line)); end
+    if !one_line(source) begin return Err(FormatError::BadSource); end
+    if d.column < 1 || d.column > text_scalar_count(source) + 1 begin
+        return Err(FormatError::BadColumn(d.column));
+    end
+
+    // V6a finding: matching an enum with text consumes it, so it is taken by
+    // SINK and rendered once. 40 holds " (" name or I64 ")".
+    let suffix: STR[40] = "";
+    match argument begin
+        Argument::Absent => begin end,
+        Argument::Number(n) => begin
+            text_append(suffix, " (");
+            text_append_i64(suffix, n);
+            text_push_byte(suffix, 41);
+        end,
+        Argument::Name(name) => begin
+            text_append(suffix, " (");
+            text_append(suffix, name);
+            text_push_byte(suffix, 41);
+        end
+    end
+
+    // 10 = ':' ':' ': ' '[' ']: ' and two line ends; the marker is `column` long.
+    let needed: I64 = (text_len(d.file) + digits(d.line) + digits(d.column)
+        + severity_length(d.severity) + text_len(d.code) + text_len(d.message)
+        + 10 + text_len(suffix) + text_len(source) + d.column);
+    if needed > capacity begin return Err(FormatError::NoRoom(needed)); end
+
+    text_clear(out);
+    text_append(out, d.file);
+    text_push_byte(out, 58);
+    text_append_i64(out, d.line);
+    text_push_byte(out, 58);
+    text_append_i64(out, d.column);
+    text_append(out, ": ");
+    append_severity(d.severity, out);
+    text_push_byte(out, 91);
+    text_append(out, d.code);
+    text_append(out, "]: ");
+    text_append(out, d.message);
+    text_append(out, suffix);
+    text_push_byte(out, 10);
+    text_append(out, source);
+    text_push_byte(out, 10);
+    append_marker(source, d.column, out);
+    return Ok(needed);
+end

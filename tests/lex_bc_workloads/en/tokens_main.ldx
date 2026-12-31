@@ -1,0 +1,48 @@
+// One input line per case: prints every token, then a dot.
+import tokens;
+
+function put(text: STR[]) begin
+    match stdout_write(text) begin
+        Ok(n) => begin end,
+        Err(e) => begin end
+    end
+end
+
+function show(line: STR[]) begin
+    let at: I64 = 0;
+    while at < text_len(line) begin
+        let t: tokens.Token = tokens.next(line, at);
+        let row: STR[64] = "";
+        match t.kind begin
+            tokens.Kind::Space => begin text_append(row, "space "); end,
+            tokens.Kind::Name => begin text_append(row, "name "); end,
+            tokens.Kind::Number => begin text_append(row, "number "); end,
+            tokens.Kind::Operator => begin text_append(row, "operator "); end,
+            tokens.Kind::Other => begin text_append(row, "other "); end
+        end
+        text_append_i64(row, t.start);
+        text_push_byte(row, 32);
+        text_append_i64(row, t.stop);
+        text_append(row, " [");
+        put(row);
+        put(line[t.start..t.stop]);
+        let tail: STR[8] = "]";
+        text_push_byte(tail, 10);
+        put(tail);
+        at = t.stop;
+    end
+    let dot: STR[8] = ".";
+    text_push_byte(dot, 10);
+    put(dot);
+end
+
+function main() -> I64 begin
+    let line: STR[4096] = "";
+    while true begin
+        match stdin_read_line(line) begin
+            Ok(n) => begin show(line); end,
+            Err(e) => begin return 0; end
+        end
+    end
+    return 0;
+end

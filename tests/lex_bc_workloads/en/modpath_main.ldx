@@ -1,0 +1,65 @@
+// Two input lines per case: capacity, path. The path is normalized into a
+// large buffer with that capacity and into a real STR[8].
+import modpath;
+
+function put(text: STR[]) begin
+    match stdout_write(text) begin
+        Ok(n) => begin end,
+        Err(e) => begin end
+    end
+end
+
+function number(text: STR[]) -> I64 begin
+    let value: I64 = 0;
+    for i in 0..text_len(text) begin
+        value = value * 10 + (text_byte_at(text, i) - 48);
+    end
+    return value;
+end
+
+function report(got: Result<I64, modpath.PathError>, out: STR[]) begin
+    let row: STR[64] = "";
+    match got begin
+        Ok(length) => begin
+            text_append(row, "ok ");
+            text_append_i64(row, length);
+        end,
+        Err(why) => begin
+            match why begin
+                modpath.PathError::Escape => begin text_append(row, "escape"); end,
+                modpath.PathError::NoRoom(needed) => begin
+                    text_append(row, "room ");
+                    text_append_i64(row, needed);
+                end
+            end
+        end
+    end
+    text_append(row, " [");
+    put(row);
+    put(out);
+    let tail: STR[8] = "]";
+    text_push_byte(tail, 10);
+    put(tail);
+end
+
+function main() -> I64 begin
+    let limit: STR[64] = "";
+    let path: STR[4096] = "";
+    while true begin
+        match stdin_read_line(limit) begin
+            Ok(n) => begin end,
+            Err(e) => begin return 0; end
+        end
+        match stdin_read_line(path) begin
+            Ok(n) => begin end,
+            Err(e) => begin return 1; end
+        end
+        let big: STR[4096] = "stale";
+        let first: Result<I64, modpath.PathError> = modpath.normalize(path, big, number(limit));
+        report(first, big);
+        let small: STR[8] = "stale";
+        let second: Result<I64, modpath.PathError> = modpath.normalize(path, small, 8);
+        report(second, small);
+    end
+    return 0;
+end

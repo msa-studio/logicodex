@@ -1,0 +1,65 @@
+// Two input lines per case: capacity, path. The path is normalized into a
+// large buffer with that capacity and into a real STR[8].
+GUNA modpath;
+
+FUNGSI put(text: TEKS[]) MULA
+    PADAN stdout_tulis(text) MULA
+        JADI(n) => MULA TAMAT,
+        RALAT(e) => MULA TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI number(text: TEKS[]) -> I64 MULA
+    BINA value: I64 = 0;
+    UNTUK i DALAM 0..teks_panjang(text) MULA
+        value = value * 10 + (teks_bait_pada(text, i) - 48);
+    TAMAT
+    PULANG value;
+TAMAT
+
+FUNGSI report(got: Result<I64, modpath.PathError>, out: TEKS[]) MULA
+    BINA row: TEKS[64] = "";
+    PADAN got MULA
+        JADI(length) => MULA
+            teks_tambah(row, "ok ");
+            teks_tambah_i64(row, length);
+        TAMAT,
+        RALAT(why) => MULA
+            PADAN why MULA
+                modpath.PathError::Escape => MULA teks_tambah(row, "escape"); TAMAT,
+                modpath.PathError::NoRoom(needed) => MULA
+                    teks_tambah(row, "room ");
+                    teks_tambah_i64(row, needed);
+                TAMAT
+            TAMAT
+        TAMAT
+    TAMAT
+    teks_tambah(row, " [");
+    put(row);
+    put(out);
+    BINA tail: TEKS[8] = "]";
+    teks_tolak_bait(tail, 10);
+    put(tail);
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA limit: TEKS[64] = "";
+    BINA path: TEKS[4096] = "";
+    SELAGI BENAR MULA
+        PADAN stdin_baca_baris(limit) MULA
+            JADI(n) => MULA TAMAT,
+            RALAT(e) => MULA PULANG 0; TAMAT
+        TAMAT
+        PADAN stdin_baca_baris(path) MULA
+            JADI(n) => MULA TAMAT,
+            RALAT(e) => MULA PULANG 1; TAMAT
+        TAMAT
+        BINA big: TEKS[4096] = "stale";
+        BINA first: Result<I64, modpath.PathError> = modpath.normalize(path, big, number(limit));
+        report(first, big);
+        BINA small: TEKS[8] = "stale";
+        BINA second: Result<I64, modpath.PathError> = modpath.normalize(path, small, 8);
+        report(second, small);
+    TAMAT
+    PULANG 0;
+TAMAT
