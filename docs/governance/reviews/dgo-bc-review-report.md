@@ -152,13 +152,12 @@ The actual runs read 38,081 / 53,606 / 57,550 bytes. The smallest observed set t
 | Link scan | Inline Python over `git ls-files '*.md'`, fenced blocks skipped; non-living and placeholder hits excluded by hand |
 | Orientation | Three session JSONs, `dgo-orientation-{1,2,3}.json` |
 
-**Pre-final-report-edit validation** (observed on `c9966d14a6df86f611dc447886f58e6fabd541bd`, before this section was updated):
+- Final documentation/authority gates on the final report candidate: exit 0; `authority_docs_self_test=PASS`, `authority_docs_validation=PASS`, `version_reference_hygiene_self_test=PASS`, `version_reference_hygiene=PASS`, and all listed self-tests PASS. Evidence: `dgo-d1-doc-gates-49bbf89.log`.
+- Final MOD-01 verify: exit 0; `verify PASS: records.jsonl x2 identical to baseline; state unchanged`. No new baseline was created. Evidence: `dgo-d1-mod01-49bbf89.log`.
+- Final `PYTHONDONTWRITEBYTECODE=1 make integrity`: exit 0; every subgate rc=0, including `full_cargo_test rc=0`; `enumerated_test_entries=2451`; `full_integrity=PASS`. Evidence: `dgo-d1-integrity-49bbf89.log`.
+- The report is a D1 measurement/report artifact; no repair or implementation was performed.
 
-- Documentation/authority gates: exit 0; `authority_docs_self_test=PASS`, `authority_docs_validation=PASS`, `version_reference_hygiene_self_test=PASS`, `version_reference_hygiene=PASS`, and all listed self-tests PASS (`/home/msastudio/.hermes/cache/scratch/dgo-d1-doc-gates-c9966d1.log`).
-- MOD-01: exit 0; `verify PASS: records.jsonl x2 identical to baseline; state unchanged`. No new MOD-01 baseline was created (`/home/msastudio/.hermes/cache/scratch/dgo-d1-mod01-c9966d1.log`).
-- `make integrity`: exit 0; every subgate `rc=0`, including the full cargo test gate (`full_cargo_test rc=0`); `enumerated_test_entries=2451`, `full_integrity=PASS` (`/home/msastudio/.hermes/cache/scratch/dgo-d1-integrity-c9966d1.log`).
-
-The final gates are to be rerun after this report update; their results are not recorded here. Scratch files are outside the repository and are not committed evidence.
+Scratch files are outside the repository and are not committed evidence.
 
 ## 9. Deferred and stop
 
