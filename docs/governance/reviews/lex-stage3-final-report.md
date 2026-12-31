@@ -1,4 +1,6 @@
-# LEX-BC Stage 3 final report (candidate for Owner review)
+# LEX-BC Stage 3 final report
+
+**Owner decision:** accepted on 2026-12-31 by `OD-LEX-BC-CLOSE-01`, which also closes LEX-BC. The text below is the report as it was submitted, with section 3.1 added at closure.
 
 This is a report and a recommendation. It does **not** accept Stage 3 and does **not** close LEX-BC. Stage 3 remains ACTIVE until the Owner decides otherwise.
 
@@ -61,6 +63,10 @@ The `_start` linker failure (section 5) is a different finding and is **still op
 The first four tests and the vector test are in `tests/lex_bc_workloads/`; the sort and count tests are in `tests/lex_stage3_card7a_tools.rs`.
 
 RFC 5.5 sets the limit of the last two rows: the text is held in a struct, the container is filled with `[None; N]`, and an element is taken out with `replace`. `Vector<T, N>` in `tests/lex_bc_workloads/` is generic over the element and the capacity and follows that form. The direct form `FixedVec<STR[8], 4>` stays rejected with `LDX-0097` (`a_fixed_vector_of_owned_text_stays_rejected`, `tests/lex_stage3_card6_array_fill.rs`), as RFC 5.5 states. Reading an owned element in place is still not possible (section 5.1).
+
+### 3.1 Added at closure
+
+RFC section 9 also asks for a Malay twin with the same canonical HIR, and for no new undefined symbol in freestanding and WebAssembly builds. `tests/lex_bc_closure.rs` proves both: `malay_twin_has_the_same_canonical_hir`, `malay_twin_has_the_same_ir_and_output` and `freestanding_and_wasm_get_no_new_undefined_symbol`.
 
 ## 4. V6b tool changes
 

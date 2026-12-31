@@ -12,20 +12,14 @@ AUTHORITY = Path("docs/architecture/current-authority.md")
 AUTHORITY_REF = AUTHORITY.as_posix()
 SEQUENCE_HEADING = "## Active owner-locked sequence"
 SEQUENCE_ITEMS = (
-    "`LEX-BC Stage 3 — Card 1: activation, None? and build paths`",
-    "`LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`",
-    "`LEX-BC Stage 3 — Card 2: writing through a chain`",
-    "`LEX-BC Stage 3 — Card 3: replace and swap` (draft until reviewer check)",
-    "`LEX-BC Stage 3 — Card 4: generic structs` (draft until reviewer check)",
-    "`LEX-BC Stage 3 — Card 5: integer parameters`",
-    "`LEX-BC Stage 3 — Card 6: array fill`",
-    "`LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`",
-    "`LEX-BC P0-5 — V1: read-only []T for whole arrays`",
-    "`LEX-BC P0-5 — V2: read-only STR[] for whole text`",
-    "`LEX-BC P0-5 — V3: checked array and text parts` (draft until reviewer check)",
-    "`LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap` (draft until reviewer check)",
-    "`LEX-BC P0-5 — V5: writable UBAH STR[] views` (draft until reviewer check)",
-    "`LEX-BC P0-5 — V6: workloads, tools and final report, then STOP`",
+    "`DGO-BC — D1: review report` (waits for the Owner's words \"start DGO-BC\")",
+    "`DGO-BC — D2 to D4: changes that the Owner selects from the report`",
+    "`OPT-1 — O1 to O3: optimization for native builds`",
+    "`OPT-2 — O4: review only`",
+    "`LEX-BC findings — one diagnostics PR, before Q1`",
+    "`Compiler interface — C1 to C4: Q1, Q4, Q3-A and EXPLAIN-1`",
+    "`ARG-1 and IO-1 — C5: RFC only, then STOP`",
+    "`NCL-BC — N0 and N1: inventory and RFC, documents only, then STOP` (may run beside items 1 to 7)",
 )
 POINTERS = {
     Path("AGENTS.md"): AUTHORITY_REF,
@@ -118,7 +112,7 @@ def validate(root: Path) -> list[str]:
         else []
     )
     if authority and actual_sequence != expected_sequence:
-        errors.append("owner-locked sequence must be the exact three-item list")
+        errors.append("owner-locked sequence must be the exact list")
 
     for relative, reference in POINTERS.items():
         text = read(root, relative, errors)

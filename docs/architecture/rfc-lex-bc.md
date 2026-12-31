@@ -1,6 +1,6 @@
 # RFC: LEX-BC — Language Expressiveness
 
-Status: **APPROVED, STAGED — Stage 1 only.** RFC approval: `OD-LEX-BC-RFC-APPROVAL-01` (2026-12-23). Stage 1 is authorized only after PR #236 merges and the performance base is merged; Stages 2 and 3, P0-5, and all LEX-BC implementation beyond Stage 1 remain NOT AUTHORIZED.
+Status: **CLOSED** (2026-12-31, `OD-LEX-BC-CLOSE-01`). RFC approval: `OD-LEX-BC-RFC-APPROVAL-01` (2026-12-23). Stages 1, 2 and 3 are delivered, P0-5 included (`OD-LEX-BC-P05-01`). The text below is the approved design and keeps its original wording.
 Base: `main` at `82c64bc8b900b621b12cee5b0144d3bc77f1583b` (LEX-HF-7, PR #237), hosted Linux x86_64.
 Authority: `OD-LEX-BC-01`, `OD-LEX-BC-02`, `OD-LEX-00-01` (wins where records differ),
 `OD-LEX-BC-03`, `OD-LEX-HF5-STORAGE-01`, `OD-LEX-HF5-CHECK-01`, `OD-LEX-HF7-01`.

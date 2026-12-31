@@ -1,0 +1,14 @@
+struct Box<T, const N: I64> begin items: [T; N]; len: I64; end
+function length(xs: []I64) -> I64 begin return array_len(xs); end
+function room(UBAH xs: []I64) -> I64 begin return array_len(xs); end
+function size(text: STR[]) -> I64 begin return text_len(text); end
+function main() -> I64 begin
+    let values: [I64; 3] = [7; 3];
+    let box: Box<I64, 3> = Box(values, 3);
+    let old: I64 = replace(box.items[1], 9);
+    let kept: I64 = 1;
+    swap(kept, old);
+    box.items[2] = 5;
+    print length(box.items) + size("abc") + room(box.items) + box.items[1] + box.items[2] + kept + old;
+    return 0;
+end

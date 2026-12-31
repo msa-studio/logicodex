@@ -72,7 +72,7 @@ section only orients readers.
   implementation are authorized only through a separate bounded PR
   (`docs/governance/stage-b-transition-authorization.json`). Overall CPB-2
   remains open until CPB-2L closes.
-- **Inter-stage placement:** MOD-BC is closed (`docs/governance/stage-bc-modularization-closure.json`). LEX-BC and NCL-BC are placed after MOD-BC and before Stage C in section 6.1; LEX-BC is active in stages under `current-authority.md`; NCL-BC is not authorized.
+- **Inter-stage placement:** MOD-BC is closed (`docs/governance/stage-bc-modularization-closure.json`). LEX-BC and NCL-BC are placed after MOD-BC and before Stage C in section 6.1; LEX-BC is closed (`OD-LEX-BC-CLOSE-01`); NCL-BC is not authorized.
 - **Stage B design input:** `rfc-f64-typed-input-foundation.md` records an
   owner-approved F64 typed-input design contract with implementation
   authorization pending. It authorizes no implementation.
@@ -218,7 +218,7 @@ These milestones keep the Alpha 2 version convention (`0.x.y-alpha.n`). They clo
 | Order | Milestone | Status |
 |---|---|---|
 | 1 | MOD-BC: compiler modularization | Closed (`docs/governance/stage-bc-modularization-closure.json`) |
-| 2 | LEX-BC: language expressiveness | Active in stages (`OD-LEX-BC-RFC-APPROVAL-01`); see `current-authority.md` |
+| 2 | LEX-BC: language expressiveness | Closed (`OD-LEX-BC-CLOSE-01`) |
 | 3 | NCL-BC: native core library qualification | Placed (`OD-LEX-BC-01`); not authorized |
 
 **LEX-BC — Language Expressiveness**
