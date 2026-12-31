@@ -312,7 +312,8 @@ impl<'a> LayoutEngine<'a> {
             Some(TypeKind::Primitive(primitive)) => Ok(self.primitive_size_and_align(*primitive)),
             Some(TypeKind::Pointer { .. })
             | Some(TypeKind::Function(_))
-            | Some(TypeKind::FunctionRef { .. }) => Ok((
+            | Some(TypeKind::FunctionRef { .. })
+            | Some(TypeKind::Channel) => Ok((
                 self.target.pointer_size_bytes,
                 self.target.pointer_alignment_bytes,
             )),

@@ -35,13 +35,14 @@ proves the real runtime under `--profile actor` (deterministic 99 then 1), while
   Proven end-to-end and guarded by `runtime_sleep_and_yield`.
 
 - **spawn / join** — real under `--profile actor`. The actor body is lowered to a
-  callable function; SPAWN runs it on a real OS thread via `pthread_create`, and
-  JOIN waits via `pthread_join` using a handle codegen stores at spawn (ABI-1).
+  callable function; SPAWN runs it on a real OS thread via `pthread_create` with its
+  own copy of the arguments, and JOIN waits until no actor of that name runs.
   Backed by the audited `src/runtime/runtime_actor.c` (linked with `-lpthread`).
   Without `--profile actor`, programs using them still fail honestly (guard).
 - **channel_create / channel_send / channel_recv** — real **within a single
   scope** under `--profile actor`. `Channel::baru(N)` allocates an SPSC bounded
-  buffer (pthread mutex + condvar in runtime_actor.c) and returns an i64 handle;
+  buffer (pthread mutex + condvar in runtime_actor.c) and returns a `Channel`, which
+  is never an integer;
   `ch.send`/`ch.recv` are by-handle and block. Scope: SPSC, bounded, blocking
   only. **Cross-actor (Channel B.1b): Real**, via explicit capture — an actor
   declares a channel parameter and `SPAWN actor(ch)` passes the handle; codegen
@@ -74,16 +75,15 @@ bilingual diagnostic. This is the security door that exists BEFORE `lod` opens
 the external C ecosystem.
 
 **Classification (locked):**
-- **Builtin / auto-allow** — the compiler-emitted runtime ABI (`logicodex_*`:
-  spawn, spawn_ctx, join, channel_*, print_i64, yield, sleep). These are
-  Logicodex's own shims over OS primitives, backed by the audited
-  `runtime_actor.c`, never third-party C.
+- **Builtin** — the compiler-emitted runtime ABI (`logicodex_*`: spawn, spawn_ctx,
+  join, channel_*, print_i64, yield, sleep). The calls that the compiler makes itself
+  do not pass this gate. A program that declares one of these symbols as `extern "C"`
+  needs permission for it, as for any other symbol.
 - **External C** — everything else (Raylib, sqlite, openssl, curl, zlib, ...).
   Denied by default; each symbol must be opted in via `ffi.allow`.
 
-**Check order:** (1) runtime builtin -> allow; (2) symbol in `ffi.allow` ->
-allow; (3) library-level opt-in (`ffi.allow_lib`) reserved for later; (4) else
-deny.
+**Check order:** (1) symbol in `ffi.allow` -> allow; (2) library-level opt-in
+(`ffi.allow_lib`) reserved for later; (3) else deny.
 
 **Diagnostic (denied call):**
 ```

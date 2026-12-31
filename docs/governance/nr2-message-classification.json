@@ -74,9 +74,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 651,
+  "total": 640,
   "U": 233,
-  "I": 418,
+  "I": 407,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -133,7 +133,7 @@
     "I": 16
    },
    "src/codegen/expressions.rs": {
-    "I": 56
+    "I": 45
    },
    "src/codegen/failure.rs": {
     "I": 2
@@ -1889,266 +1889,6 @@
    "file": "src/codegen/expressions.rs",
    "anchor": {
     "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_spawn",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "bitcast actor entry to i8*"
-   },
-   "text": "bitcast actor entry to i8*",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_spawn",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "spawn call"
-   },
-   "text": "spawn call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "alloc actor ctx"
-   },
-   "text": "alloc actor ctx",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "ctx gep"
-   },
-   "text": "ctx gep",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "store captured handle into ctx"
-   },
-   "text": "store captured handle into ctx",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "bitcast ctx to array ptr"
-   },
-   "text": "bitcast ctx to array ptr",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "wrapper ctx gep"
-   },
-   "text": "wrapper ctx gep",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "load captured handle"
-   },
-   "text": "load captured handle",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "call real actor from wrapper"
-   },
-   "text": "call real actor from wrapper",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "wrapper ret void"
-   },
-   "text": "wrapper ret void",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "bitcast wrapper to i8*"
-   },
-   "text": "bitcast wrapper to i8*",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "bitcast ctx to i8*"
-   },
-   "text": "bitcast ctx to i8*",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_spawn_ctx_call",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "spawn_ctx call"
-   },
-   "text": "spawn_ctx call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_spawn",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "alloc actor handle slot"
-   },
-   "text": "alloc actor handle slot",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_spawn",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "store actor handle"
-   },
-   "text": "store actor handle",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_join",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "load actor handle"
-   },
-   "text": "load actor handle",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_join",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "join call"
-   },
-   "text": "join call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_channel_create",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "channel create call"
-   },
-   "text": "channel create call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_channel_send",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "send call"
-   },
-   "text": "send call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
-    "function": "emit_hir_channel_recv",
-    "key": "ice",
-    "ordinal": 1,
-    "text_anchor": "recv call"
-   },
-   "text": "recv call",
-   "class": "I",
-   "key": "ice"
-  },
-  {
-   "file": "src/codegen/expressions.rs",
-   "anchor": {
-    "file": "src/codegen/expressions.rs",
     "function": "emit_hir_channel_recv",
     "key": "ice",
     "ordinal": 1,
@@ -2350,6 +2090,123 @@
     "text_anchor": "short circuit phi"
    },
    "text": "short circuit phi",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_actor_runtime_call",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor runtime call"
+   },
+   "text": "actor runtime call",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_actor_runtime_call",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "{name} gives no status"
+   },
+   "text": "{name} gives no status",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_actor_runtime_call",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor runtime status"
+   },
+   "text": "actor runtime status",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "emit_hir_spawn",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "store actor argument"
+   },
+   "text": "store actor argument",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_word",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor argument address"
+   },
+   "text": "actor argument address",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor wrapper has no parameter"
+   },
+   "text": "actor wrapper has no parameter",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "load actor argument"
+   },
+   "text": "load actor argument",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "call actor from its wrapper"
+   },
+   "text": "call actor from its wrapper",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/expressions.rs",
+   "anchor": {
+    "file": "src/codegen/expressions.rs",
+    "function": "actor_wrapper",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "actor wrapper return"
+   },
+   "text": "actor wrapper return",
    "class": "I",
    "key": "ice"
   },
@@ -6110,18 +5967,6 @@
    "file": "src/hir/lowering/expressions.rs",
    "anchor": {
     "file": "src/hir/lowering/expressions.rs",
-    "function": "lower_spawn_expr",
-    "key": "hir.actor_not_defined",
-    "ordinal": 1
-   },
-   "text": "Error: Actor `{actor_name}` is not defined",
-   "class": "U",
-   "key": "hir.actor_not_defined"
-  },
-  {
-   "file": "src/hir/lowering/expressions.rs",
-   "anchor": {
-    "file": "src/hir/lowering/expressions.rs",
     "function": "fill_length",
     "key": "hir.array_length_invalid",
     "ordinal": 1
@@ -6129,6 +5974,18 @@
    "text": "Error: Array length `{length}` must be an integer from 0 to 4294967295",
    "class": "U",
    "key": "hir.array_length_invalid"
+  },
+  {
+   "file": "src/hir/lowering/expressions.rs",
+   "anchor": {
+    "file": "src/hir/lowering/expressions.rs",
+    "function": "resolve_actor",
+    "key": "hir.actor_not_defined",
+    "ordinal": 1
+   },
+   "text": "Error: Actor `{actor_name}` is not defined",
+   "class": "U",
+   "key": "hir.actor_not_defined"
   },
   {
    "file": "src/hir/lowering/module.rs",
@@ -8186,282 +8043,282 @@
    "class": "U",
    "key": "semantic_gate.match_arm_repeated"
   },
- {
+  {
    "file": "src/semantic_gate/ownership.rs",
    "anchor": {
-     "file": "src/semantic_gate/ownership.rs",
-     "function": "report_readonly_param",
-     "key": "semantic_gate.view_readonly",
-     "ordinal": 1
+    "file": "src/semantic_gate/ownership.rs",
+    "function": "report_readonly_param",
+    "key": "semantic_gate.view_readonly",
+    "ordinal": 1
    },
    "text": "Error: Parameter `{name}` only reads the caller's data and cannot be changed here",
    "class": "U",
    "key": "semantic_gate.view_readonly"
- },
- {
+  },
+  {
    "file": "src/semantic_gate/ownership.rs",
    "anchor": {
-     "file": "src/semantic_gate/ownership.rs",
-     "function": "check_exchange",
-     "key": "semantic_gate.view_readonly",
-     "ordinal": 1
+    "file": "src/semantic_gate/ownership.rs",
+    "function": "check_exchange",
+    "key": "semantic_gate.view_readonly",
+    "ordinal": 1
    },
    "text": "Error: Parameter `{name}` only reads the caller's data and cannot be changed here",
    "class": "U",
    "key": "semantic_gate.view_readonly"
- },
- {
+  },
+  {
    "file": "src/semantic_gate/ownership.rs",
    "anchor": {
-     "file": "src/semantic_gate/ownership.rs",
-     "function": "check_view_argument",
-     "key": "semantic_gate.view_argument_temporary",
-     "ordinal": 1
+    "file": "src/semantic_gate/ownership.rs",
+    "function": "check_view_argument",
+    "key": "semantic_gate.view_argument_temporary",
+    "ordinal": 1
    },
    "text": "Error: Argument {position} of `{name}` must be stored first, because the function uses it in place; store it in a `let`",
    "class": "U",
    "key": "semantic_gate.view_argument_temporary"
- },
- {
+  },
+  {
    "file": "src/semantic_gate/function_refs.rs",
    "anchor": {
-     "file": "src/semantic_gate/function_refs.rs",
-     "function": "check_function_value",
-     "key": "semantic_gate.view_function_value",
-     "ordinal": 1
+    "file": "src/semantic_gate/function_refs.rs",
+    "function": "check_function_value",
+    "key": "semantic_gate.view_function_value",
+    "ordinal": 1
    },
    "text": "Error: A function with a parameter of type `{type}` cannot be used as a value; call it directly",
    "class": "U",
    "key": "semantic_gate.view_function_value"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_param_type",
-     "key": "semantic_gate.view_element",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_param_type",
+    "key": "semantic_gate.view_element",
+    "ordinal": 1
    },
    "text": "Error: An array element cannot have the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_element"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_return",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_return",
+    "ordinal": 1
    },
    "text": "Error: A function cannot return the type `{type}`; return a value, or write it into an `INOUT` parameter",
    "class": "U",
    "key": "semantic_gate.view_return"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_actor",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_actor",
+    "ordinal": 1
    },
    "text": "Error: An actor parameter cannot have the type `{type}`; send the values instead",
    "class": "U",
    "key": "semantic_gate.view_actor"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_field",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_field",
+    "ordinal": 1
    },
    "text": "Error: A struct field cannot have the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_field"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_payload",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_payload",
+    "ordinal": 1
    },
    "text": "Error: An enum value cannot carry the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_payload"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_extern",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_extern",
+    "ordinal": 1
    },
    "text": "Error: An `extern` function cannot use the type `{type}`",
    "class": "U",
    "key": "semantic_gate.view_extern"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_constant",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_constant",
+    "ordinal": 1
    },
    "text": "Error: A constant cannot have the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_constant"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_local",
-     "ordinal": 1
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_local",
+    "ordinal": 1
    },
    "text": "Error: A local variable cannot have the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_local"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "reject_view_arguments",
-     "key": "semantic_gate.view_type_argument",
-     "ordinal": 1
+    "file": "src/hir/lowering/generics.rs",
+    "function": "reject_view_arguments",
+    "key": "semantic_gate.view_type_argument",
+    "ordinal": 1
    },
    "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_element",
-     "ordinal": 1
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_element",
+    "ordinal": 1
    },
    "text": "Error: An array element cannot have the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_element"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_type_argument",
-     "ordinal": 1
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_type_argument",
+    "ordinal": 1
    },
    "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_function_value",
-     "ordinal": 1
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_function_value",
+    "ordinal": 1
    },
    "text": "Error: A function with a parameter of type `{type}` cannot be used as a value; call it directly",
    "class": "U",
    "key": "semantic_gate.view_function_value"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_return",
-     "ordinal": 1
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_return",
+    "ordinal": 1
    },
    "text": "Error: A function cannot return the type `{type}`; return a value, or write it into an `INOUT` parameter",
    "class": "U",
    "key": "semantic_gate.view_return"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_type_argument",
-     "ordinal": 2
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_type_argument",
+    "ordinal": 2
    },
    "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_type_argument",
-     "ordinal": 3
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_type_argument",
+    "ordinal": 3
    },
    "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/generics.rs",
    "anchor": {
-     "file": "src/hir/lowering/generics.rs",
-     "function": "find_view",
-     "key": "semantic_gate.view_type_argument",
-     "ordinal": 4
+    "file": "src/hir/lowering/generics.rs",
+    "function": "find_view",
+    "key": "semantic_gate.view_type_argument",
+    "ordinal": 4
    },
    "text": "Error: The type `{type}` cannot be a type argument; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_type_argument"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_param_type",
-     "key": "semantic_gate.view_element",
-     "ordinal": 2
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_param_type",
+    "key": "semantic_gate.view_element",
+    "ordinal": 2
    },
    "text": "Error: An array element cannot have the type `{type}`; it is allowed only for a function parameter",
    "class": "U",
    "key": "semantic_gate.view_element"
- },
- {
+  },
+  {
    "file": "src/hir/lowering/statements.rs",
    "anchor": {
-     "file": "src/hir/lowering/statements.rs",
-     "function": "check_stmt",
-     "key": "semantic_gate.view_extern",
-     "ordinal": 2
+    "file": "src/hir/lowering/statements.rs",
+    "function": "check_stmt",
+    "key": "semantic_gate.view_extern",
+    "ordinal": 2
    },
    "text": "Error: An `extern` function cannot use the type `{type}`",
    "class": "U",
    "key": "semantic_gate.view_extern"
- },
- {
+  },
+  {
    "file": "src/semantic_gate/control_flow.rs",
    "anchor": {
-     "file": "src/semantic_gate/control_flow.rs",
-     "function": "check_expression",
-     "key": "semantic_gate.text_argument_needs_view",
-     "ordinal": 1
+    "file": "src/semantic_gate/control_flow.rs",
+    "function": "check_expression",
+    "key": "semantic_gate.text_argument_needs_view",
+    "ordinal": 1
    },
    "text": "Error: Argument {position} of `{name}` is a text of type {actual}, but its parameter is `STR`; declare the parameter as `STR[]`",
    "class": "U",
    "key": "semantic_gate.text_argument_needs_view"
- }
+  }
  ],
  "m3": {
   "authority": "docs/governance/stage-b-pr20-amendment-a20-1.md section A20-1.3 and A20-1.5",

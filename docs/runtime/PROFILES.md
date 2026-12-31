@@ -12,14 +12,14 @@ logicodex compile app.ldx --profile std      # default
 logicodex compile app.ldx --profile bare
 ```
 
-## Status (Phase D)
+## Status
 
 | Profile   | Runtime surface                          | Status            |
 |-----------|------------------------------------------|-------------------|
 | `bare`    | `print` only                             | **Real**          |
 | `std`     | `print` + `sleep` + `yield`              | **Real** (default)|
 | `safe`    | `std` + capability enforcement           | Runtime-pending   |
-| `actor`   | `std` + `spawn`/`join`/`channel`         | Runtime-pending (Phase B) |
+| `actor`   | `std` + `spawn`/`join`/`channel`         | **Real** (`--profile actor`) |
 | `service` | `std` + local reactor/health/metrics     | Runtime-pending   |
 
 "Real" means the runtime is implemented and proven end-to-end (compile → link →
@@ -53,23 +53,14 @@ exist in the codebase, but there is **no runtime enforcement** yet, so claiming
 a working `safe` profile would be dishonest. `compile --profile safe` fails early
 with that explanation.
 
-### `actor` — Runtime-pending (Phase B)
-Intended to add `spawn`/`join`/`channel` on top of `std`. The compiler already
-*code-generates* calls to the actor ABI symbols (`logicodex_spawn`, etc.), but
-**no runtime defines them**, so linking such a program would otherwise fail with
-a bare "undefined reference". Two honest guards exist:
+### `actor` — Real
+Adds `spawn`, `join` and channels on top of `std`. `--profile actor` links the audited
+C file `src/runtime/runtime_actor.c` with `-lpthread`; no Rust std runtime is linked.
+Signatures, waiting rules and failures (runtime error 1008) are in `ABI.md`; the scope
+of channels is in `docs/CAPABILITY_MATRIX.md`.
 
-1. `compile --profile actor` is rejected at the CLI with a pending message.
-2. Any program that uses `spawn`/`join`/`channel` (under any profile) is caught
-   before codegen by an HIR scan (`first_pending_actor_op`) and stopped with a
-   message pointing here.
-
-`check` still passes for such programs — they are syntactically and semantically
-valid; only the runtime is missing.
-
-Planned implementation (Phase B): a C-ABI runtime using `pthread_create`/`join`
-and a mutex+condvar channel — **not** Rust `std::thread`/`mpsc` — to preserve the
-"no Rust std runtime in generated executables" property.
+Under any other profile, a program that uses an actor or a channel passes `check`, and
+`compile` stops before code generation with a message that names `--profile actor`.
 
 ### `service` — Runtime-pending
 Intended to add a local single-node reactor with health/metrics endpoints. Not

@@ -14,9 +14,9 @@ single integer width) and `*const i8` (C strings, used for actor/channel names).
 | `logicodex_print_i64`           | `(i64) -> void`                    | **Real**          | `write(2)` syscall (runtime asm) |
 | `logicodex_sleep`               | `(i64 ms) -> i64`                  | **Real**          | `nanosleep(2)` syscall |
 | `logicodex_yield`               | `() -> i64`                        | **Real**          | `sched_yield(2)` syscall |
-| `logicodex_spawn`               | `(*const i8 entry) -> i64`         | **Real**          | `pthread_create` (runtime_actor.c) |
-| `logicodex_spawn_ctx`           | `(*const i8 entry, *const i8 ctx) -> i64` | **Real**   | captured actor; trampoline runs `entry(ctx)` (runtime_actor.c) |
-| `logicodex_join`                | `(i64 handle) -> i64`              | **Real**          | `pthread_join` (runtime_actor.c) |
+| `logicodex_spawn`               | `(ptr entry, i64* running) -> i64` | **Real**          | `pthread_create` (runtime_actor.c) |
+| `logicodex_spawn_ctx`           | `(ptr entry, ptr words, i64 size, i64* running) -> i64` | **Real** | an actor with arguments, which are copied (runtime_actor.c) |
+| `logicodex_join`                | `(i64* running) -> i64`            | **Real**          | waits for the count of the name (runtime_actor.c) |
 | `logicodex_channel_create`      | `(i64 capacity) -> i64`            | **Real (same-scope)** | `malloc` + mutex/condvar (runtime_actor.c) |
 | `logicodex_channel_send`        | `(i64 handle, i64 val) -> i64`     | **Real (same-scope)** | blocking, pthread cond (runtime_actor.c) |
 | `logicodex_channel_recv`        | `(i64 handle, i64* out) -> i64`    | **Real (same-scope)** | blocking, pthread cond (runtime_actor.c) |
@@ -45,24 +45,36 @@ Lowered from `SLEEP(expr)`.
 ### `logicodex_yield() -> i64`
 Yields the CPU via `sched_yield(2)`. Returns 0. Lowered from `YIELD()`.
 
-### `logicodex_spawn(*const i8 entry) -> i64`
+### `logicodex_spawn(entry, running) -> i64` and `logicodex_spawn_ctx(entry, words, size, running) -> i64`
 
-Starts the actor body on a new OS thread via `pthread_create(3)` and returns an
-opaque handle (the `pthread_t` reinterpreted as `i64`). `entry` is a pointer to
-the actor's lowered function `__actor_<name>` (ABI-1: a function pointer, never a
-name — the runtime does no name lookup). Bad input fails honestly with a
-provenance-tagged negative code (`LX_ERR_INVALID_ENTRY` for NULL, `LX_ERR_OS` if
-`pthread_create` fails), never UB. Backed by the audited C runtime
-`src/runtime/runtime_actor.c`, linked with `-lpthread` only under
-`--profile actor`. Lowered from `SPAWN <name>()`.
+Start the actor body on a new, detached OS thread with `pthread_create(3)`.
 
-### `logicodex_join(i64 handle) -> i64`
+- `entry` is a function pointer, never a name: `__actor_<name>` for an actor
+  without parameters, else the wrapper `__actor_<name>__ctx(words)`.
+- `words` holds one 64-bit word for each argument and `size` is its size in bytes.
+  The runtime copies it before it returns, so an actor keeps its arguments after
+  the function that spawned it has returned. The wrapper loads each argument in its
+  own type.
+- `running` is the address of a counter that the compiler owns, one global for each
+  actor name. The actor is counted before its thread exists and is counted out when
+  its body ends.
 
-Waits for the actor identified by `handle` via `pthread_join(3)`. Returns 0 on
-success, or a provenance-tagged negative code (`LX_ERR_INVALID_HANDLE` for handle
-`<= 0`, e.g. a JOIN with no prior SPAWN; `LX_ERR_OS` if `pthread_join` fails),
-never UB. Codegen owns the actor-name -> handle slot mapping, so the runtime
-never sees a name. Lowered from `JOIN <name>`.
+### `logicodex_join(running) -> i64`
+
+Waits until no actor of the name runs: every one that was started before the call,
+from any function. With none it returns at once, so a second `join` is harmless. An
+actor that joins its own name would wait for itself; that is a failure.
+
+### Failures
+
+Each function gives `0`, or a negative code that says where it failed
+(`LX_ERR_INVALID_ENTRY`, `LX_ERR_INVALID_ARG`, `LX_ERR_INVALID_HANDLE`,
+`LX_ERR_C_RUNTIME`, `LX_ERR_OS`). Compiled code checks every status. On a negative
+one the program writes `logicodex-rt:1008` to standard error and ends with exit code
+70. No program continues after a failure of the actor runtime.
+
+The runtime is the audited C file `src/runtime/runtime_actor.c`, linked with
+`-lpthread` only under `--profile actor`.
 
 ## Channel symbols (detail)
 
@@ -71,10 +83,13 @@ never sees a name. Lowered from `JOIN <name>`.
 Real **within a single scope** under `--profile actor`. `Channel::baru(N)`
 allocates an SPSC bounded ring buffer (an i64 buffer + pthread mutex + two
 condvars) and returns the channel pointer reinterpreted as an i64 handle. The
-sends block while full, recvs block while empty. Bad input fails honestly with a
-provenance code (`LX_ERR_INVALID_ARG`, `LX_ERR_INVALID_HANDLE`, `LX_ERR_C_RUNTIME`,
-`LX_ERR_OS`), never UB. Codegen owns the channel-name -> handle mapping (the
-handle lives in an ordinary variable); the runtime never sees a name. Backed by
+sends block while full, recvs block while empty. A capacity that is not positive or
+cannot be allocated stops the program (see "Failures").
+
+The runtime follows the handle as an address, so in the language it has a type of its
+own, `Channel`. The semantic gate accepts `send` and `recv` only on a `Channel`; no
+integer becomes one, and a `Channel` takes no arithmetic, cast, comparison or
+`print`. It can be passed to functions and actors, returned and stored. Backed by
 runtime_actor.c.
 
 **Scope of B.1:** SPSC, bounded, blocking, `I64` messages.
@@ -83,8 +98,8 @@ runtime_actor.c.
 channel parameter and SPAWN passes the handle:
 `ACTOR pengeluar(ch: Channel<...>) MULA ch.send(123); TAMAT` with
 `SPAWN pengeluar(ch)`. Codegen builds a ctx buffer of the captured i64 handle(s),
-emits a wrapper `__actor_<name>__ctx(i8* ctx)` that loads them and calls the real
-actor, and dispatches via `logicodex_spawn_ctx`. The capture is the i64 handle
+emits a wrapper `__actor_<name>__ctx(words)` that loads them and calls the real
+actor, and dispatches via `logicodex_spawn_ctx`. An actor takes scalars and channels
 ONLY (no general closure, object capture, or borrow model). A channel used inside
 an actor body WITHOUT being a declared parameter is still rejected at check time
 (clear diagnostic, never a silent deadlock).

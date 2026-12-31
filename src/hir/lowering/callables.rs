@@ -192,15 +192,6 @@ impl<'a> LoweringContext<'a> {
         })
     }
 
-    /// Resolve a channel variable name to an expression that evaluates to its
-    /// i64 handle. The channel was bound by `BINA ch = Channel::baru(N)`, so it
-    /// is an ordinary local holding the handle. ABI-1 by-handle: the HIR carries
-    /// the handle value, never a name. If the name is unknown (shouldn't happen
-    /// after type-check), we emit a 0 handle so the runtime reports
-    /// INVALID_HANDLE rather than producing UB.
-    ///
-    /// TODO(type-check): verify the resolved local has type Channel<_, _, I64>
-    /// (or handle-compatible). The semantic pass does not yet enforce this.
     /// Arguments flow into the callee's frozen parameter types (A26b3-2).
     pub(in crate::hir) fn retype_call_arguments(
         &mut self,
@@ -223,6 +214,8 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
+    /// The local that a channel operation names. The gate checks that it holds a
+    /// channel.
     pub(in crate::hir) fn lower_channel_ref(&mut self, name: &str, span: Span) -> HirExpr {
         if let Some((local, ty)) = self.symbols.lookup_local(name) {
             HirExpr {

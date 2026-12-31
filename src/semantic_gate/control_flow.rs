@@ -967,9 +967,13 @@ impl SemanticContext {
             | HirExprKind::ResultErr { value }
             | HirExprKind::OptionSome { value } => self.check_expression(value, signatures),
             HirExprKind::ChannelCreate { capacity } => self.check_expression(capacity, signatures),
-            HirExprKind::ChannelRecv { channel } => self.check_expression(channel, signatures),
+            HirExprKind::ChannelRecv { channel } => {
+                self.check_expression(channel, signatures);
+                self.check_channel_operand(channel);
+            }
             HirExprKind::ChannelSend { channel, value } => {
                 self.check_expression(channel, signatures);
+                self.check_channel_operand(channel);
                 self.check_expression(value, signatures);
                 let before = self.diagnostics.len();
                 self.check_thread_boundary(value, label::CHANNEL_SEND);

@@ -1231,6 +1231,7 @@ impl<'a> LoweringContext<'a> {
                 self.types.intern(TypeKind::Slice { element })
             }
             TypeAst::TextView => self.types.intern(TypeKind::TextView),
+            TypeAst::Channel => self.types.intern(TypeKind::Channel),
             TypeAst::OwnedText { capacity } => {
                 let id = self.types.intern(TypeKind::OwnedText { capacity });
                 if let Some(span) = self.symbols.array_length_use_span {
@@ -1622,11 +1623,8 @@ pub(in crate::hir) fn lower_type_ast(ty: ast::Type) -> TypeAst {
         ast::Type::Option { some } => TypeAst::Option {
             some: Box::new(lower_type_ast(*some)),
         },
-        // A Channel<From, To, Msg> handle is an i64 (ABI-1 by-handle). As an
-        // actor capture parameter type it lowers to i64 so the param matches the
-        // handle value flowing through ctx. The From/To/Msg type-level metadata
-        // is not represented at this layer yet (B.1b captures the handle only).
-        ast::Type::Channel { .. } => TypeAst::Named("i64".to_string()),
+        // The names of both ends are not represented below the AST yet.
+        ast::Type::Channel { .. } => TypeAst::Channel,
         // Monomorphization replaces every generic application; one that
         // survives names no declared generic, so it stays an unknown type.
         generic @ (ast::Type::Generic { .. } | ast::Type::QualifiedGeneric { .. }) => {
@@ -1907,6 +1905,6 @@ fn names_in_function_type(ty: &TypeAst, target: &str, inside: bool) -> bool {
             .map(|(_, ty)| ty)
             .chain(return_type.as_deref())
             .any(|ty| names_in_function_type(ty, target, true)),
-        TypeAst::OwnedText { .. } | TypeAst::TextView | TypeAst::Unit => false,
+        TypeAst::OwnedText { .. } | TypeAst::TextView | TypeAst::Channel | TypeAst::Unit => false,
     }
 }

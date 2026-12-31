@@ -51,12 +51,6 @@ pub struct LlvmCompiler<'ctx> {
     // Declared return type of the function being emitted, for fixed-width
     // wrapping of returned scalar values.
     pub(super) current_return_ty: Option<crate::types::TypeRef>,
-    // Actor handle slots (ABI-1 join-by-handle): actor name -> alloca holding
-    // the i64 handle returned by logicodex_spawn. Codegen OWNS this mapping;
-    // the C runtime never sees a name. JOIN loads the stored handle. A JOIN
-    // with no prior SPAWN finds no slot and lowers to logicodex_join(0), which
-    // the runtime rejects as INVALID_HANDLE (no UB, honest failure).
-    pub(super) actor_handles: HashMap<String, PointerValue<'ctx>>,
     // Compilation target; selects the D1 runtime failure action for guards.
     pub(super) target: CompilationTarget,
     // The next `let` allocates in the entry block (the hidden local of a `?`).
@@ -97,7 +91,6 @@ impl<'ctx> LlvmCompiler<'ctx> {
             current_sret: None,
             current_array_ret: None,
             current_return_ty: None,
-            actor_handles: HashMap::new(),
             target: CompilationTarget::Native,
             entry_alloca_next: false,
         }

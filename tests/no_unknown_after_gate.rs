@@ -243,6 +243,7 @@ fn unknown_in(
                 | TypeKind::Enum(_)
                 | TypeKind::OwnedText { .. }
                 | TypeKind::TextView
+                | TypeKind::Channel
                 | TypeKind::Never,
             ) => {}
         }

@@ -122,7 +122,7 @@ impl<'a> LoweringContext<'a> {
             // ─── Threading (A3) — lowered to HIR ───
             ExprAst::Spawn { actor_name, args } => self.lower_spawn_expr(actor_name, args, span),
             ExprAst::Join { actor_name } => HirExpr {
-                kind: HirExprKind::Join { actor_name },
+                kind: self.lower_join(actor_name, span),
                 ty: unit_ref(self.types),
                 span,
             },
@@ -836,12 +836,8 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
-    fn lower_spawn_expr(&mut self, actor_name: String, args: Vec<ExprAst>, span: Span) -> HirExpr {
-        // Copy the exact CallableId the pre-pass assigned to the actor's
-        // lowered function `__actor_<name>`; never allocate one here.
-        let actor_symbol = format!("__actor_{actor_name}");
-        let actor_callable = self
-            .resolve_unqualified_callable(&actor_symbol)
+    fn resolve_actor(&mut self, actor_name: &str, span: Span) -> CallableId {
+        self.resolve_unqualified_callable(&format!("__actor_{actor_name}"))
             .unwrap_or_else(|| {
                 self.push_lowering_diagnostic(
                     DiagnosticCode::UnknownFunction,
@@ -850,7 +846,13 @@ impl<'a> LoweringContext<'a> {
                     &[("actor_name", actor_name.to_string())],
                 );
                 CallableId(u32::MAX)
-            });
+            })
+    }
+
+    fn lower_spawn_expr(&mut self, actor_name: String, args: Vec<ExprAst>, span: Span) -> HirExpr {
+        // Copy the exact CallableId the pre-pass assigned to the actor's
+        // lowered function `__actor_<name>`; never allocate one here.
+        let actor_callable = self.resolve_actor(&actor_name, span);
         let lowered_args: Vec<_> = args
             .into_iter()
             .map(|arg| self.lower_expr(arg, span))
@@ -866,14 +868,21 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
+    /// `join` of a name that is no actor has nothing to wait for: an error.
+    fn lower_join(&mut self, actor_name: String, span: Span) -> HirExprKind {
+        self.resolve_actor(&actor_name, span);
+        HirExprKind::Join { actor_name }
+    }
+
     fn lower_channel_create_expr(&mut self, capacity: Box<ExprAst>, span: Span) -> HirExpr {
         let lowered = self.lower_expr(*capacity, span);
         HirExpr {
             kind: HirExprKind::ChannelCreate {
                 capacity: Box::new(lowered),
             },
-            // Channel::baru returns an i64 handle.
-            ty: i64_ref(self.types),
+            ty: TypeRef {
+                id: self.types.intern(TypeKind::Channel),
+            },
             span,
         }
     }

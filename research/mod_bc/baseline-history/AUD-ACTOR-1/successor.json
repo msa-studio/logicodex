@@ -1,0 +1,58 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "audit of 2026-12-31, finding F-01; OD-MOD-BC-LEX-ALIGN-01 section B3",
+  "defect": "AUD-ACTOR-1",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 2,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "hir": 2
+    },
+    "targets": {
+      "-": 2
+    },
+    "changed_field": "stdout"
+  },
+  "changed_records": [
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p04_actor_channel_option.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "91c5cbd67468a06ecdfca75702cc8d77beb923e3da38dd4e2343dd1b6a39cd1f",
+      "new_record_sha256": "3f43c1dc491199398937bc2273ce925839517e65fc832e189d914d9014b6f75d",
+      "old_stdout_sha256": "3fda7f7e980bdcebba36020ee942c1176c52f8da5984bdc884a9feaaf6e823a4",
+      "new_stdout_sha256": "072ed200479e502671728e6a73cd2e0bac4bef934510746787a95820721bc646",
+      "reason": "AUD-ACTOR-1: a channel has its own type, so the HIR text shows `Channel` instead of `i64`; only stdout changes."
+    },
+    {
+      "lane": "hir",
+      "path": "tests/fixtures/stage_b_integration/p12_actor_channel_numeric_ms.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "7769010d8a80e947e387580e59b7731d726e511f484f84c9819013ca5d430136",
+      "new_record_sha256": "9f91439a484432fcee14225f0ab44ac4af26bb4c70e0133e3958326c33816d15",
+      "old_stdout_sha256": "aa0f345046c83e33d09122c0a26b05167d1f960642c2f15e56a00920873198e3",
+      "new_stdout_sha256": "80a5986ed715d1bf08ed002d6951b69c8dc58b51d7ff3354357415c1a441517e",
+      "reason": "AUD-ACTOR-1: a channel has its own type, so the HIR text shows `Channel` instead of `i64`; only stdout changes."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true,
+    "record_change_scope": "HIR text of two channel fixtures only"
+  }
+}

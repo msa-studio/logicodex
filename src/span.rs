@@ -295,6 +295,9 @@ pub enum DiagnosticCode {
     UnreachableMatchArm,
     /// LEX-BC P0-5: a `[]T` view written where only a function parameter may be.
     ViewPositionForbidden,
+    /// The actor runtime could not start an actor, wait for one or create, fill
+    /// or empty a channel. The program stops instead of using a wrong value.
+    ActorRuntimeFailed,
 }
 
 impl DiagnosticCode {
@@ -309,6 +312,7 @@ impl DiagnosticCode {
             Self::TextInvalidByte => Some(Self::TEXT_INVALID_BYTE_RUNTIME_ID),
             Self::IntegerDivideByZero => Some(Self::INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID),
             Self::ShiftCountNegative => Some(Self::SHIFT_COUNT_NEGATIVE_RUNTIME_ID),
+            Self::ActorRuntimeFailed => Some(Self::ACTOR_RUNTIME_FAILED_RUNTIME_ID),
             _ => None,
         }
     }
@@ -333,6 +337,9 @@ impl DiagnosticCode {
 
     /// Reserved runtime identity for `ShiftCountNegative`. Never reuse or renumber.
     pub const SHIFT_COUNT_NEGATIVE_RUNTIME_ID: u32 = 1007;
+
+    /// Reserved runtime identity for `ActorRuntimeFailed`. Never reuse or renumber.
+    pub const ACTOR_RUNTIME_FAILED_RUNTIME_ID: u32 = 1008;
 }
 
 #[derive(Clone, PartialEq, Eq)]

@@ -76,6 +76,7 @@ fn integer_failures_trap_off_hosted_linux_x86_64() {
     for failure in [
         RuntimeFailure::IntegerDivideByZero,
         RuntimeFailure::ShiftCountNegative,
+        RuntimeFailure::ActorRuntime,
     ] {
         for (target, triple) in [
             (CompilationTarget::Native, "aarch64-unknown-linux-gnu"),

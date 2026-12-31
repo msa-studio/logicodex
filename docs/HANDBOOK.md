@@ -686,7 +686,10 @@ present beside the root file and export the referenced function.
 
 ## 10. Actors and capabilities
 
-`spawn` starts an actor on its own thread, and `join` waits for it. `check` accepts
+`spawn` starts an actor on its own thread, and `join` waits for every actor of that
+name that was started. An actor gets its own copy of its arguments, which are scalars
+or channels. A channel is a type of its own, not a number. If an actor cannot be
+started or a channel cannot be made, the program stops with error 1008. `check` accepts
 the program; to run it, compile with
 `logicodex compile --profile actor program.ldx -o program`. Without that profile,
 `compile` stops with an error. `docs/CAPABILITY_MATRIX.md` has the scope of actors

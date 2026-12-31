@@ -431,6 +431,7 @@ fn coverage(code: DiagnosticCode) -> Coverage {
         D::IoUnavailableOnTarget | D::IoCapabilityDenied => ElsewhereCli("tests/std_io_stage_b.rs"),
         D::AffineAcrossActorBoundary => ElsewhereCli("tests/actor_boundary.rs"),
         D::IntegerDivideByZero | D::ShiftCountNegative => ElsewhereCli("tests/lex_hf2_defined_semantics.rs, tests/diag_identity_freeze.rs"),
+        D::ActorRuntimeFailed => ElsewhereCli("tests/aud_actor_runtime.rs, tests/diag_identity_freeze.rs"),
         D::LiteralOutOfRange | D::InvalidCast => ElsewhereCli("tests/numeric_casts.rs, tests/diag_identity_freeze.rs"),
         D::PrivateItemAccess => ElsewhereCli("tests/lex_bc_p02_modules.rs, tests/diag_identity_freeze.rs"),
         D::NonExhaustiveMatch | D::UnreachableMatchArm => ElsewhereCli("tests/lex_stage2_card13_match.rs, tests/diag_identity_freeze.rs"),

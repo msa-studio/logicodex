@@ -576,7 +576,9 @@ fn spawn_resolves_the_frozen_actor_identity() {
         codegen_lowered("actor", &lowered, &types, &CallableRegistry::default(), &[]);
     let ir = std::fs::read_to_string(result.expect("actor compiles").ir_path.unwrap()).unwrap();
     assert!(
-        ir.contains("call i64 @logicodex_spawn(ptr @__actor_pekerja)"),
+        ir.contains(
+            "call i64 @logicodex_spawn(ptr @__actor_pekerja, ptr @__actor_pekerja__running)"
+        ),
         "{ir}"
     );
 }
@@ -1483,7 +1485,15 @@ fn semantic_call_checks_reach_every_child_expression_form() {
                 Span::unknown(),
             )
         };
+        // The channel operand of these cases is an I64.
+        let not_a_channel = (
+            DiagnosticCode::TypeMismatch,
+            "Error: Binding type mismatch: expected Channel, got I64",
+            Span::unknown(),
+        );
         let expected: Vec<Expected> = match field_of(label) {
+            "ChannelRecv.channel" | "ChannelSend.channel" => vec![arity, not_a_channel],
+            "ChannelSend.value" => vec![not_a_channel, arity],
             // A part outside a view position: the gate still reaches its operands.
             "Part.base" | "Part.start" | "Part.end" => vec![
                 (

@@ -39,7 +39,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 actor_callable,
                 args,
             } => self.emit_hir_spawn(actor_name, actor_callable, args, func),
-            HirExprKind::Join { actor_name } => self.emit_hir_join(actor_name),
+            HirExprKind::Join { actor_name } => self.emit_hir_join(actor_name, func),
             HirExprKind::ChannelCreate { capacity } => self.emit_hir_channel_create(capacity, func),
             HirExprKind::ChannelSend { channel, value } => {
                 self.emit_hir_channel_send(channel, value, func)
@@ -341,6 +341,51 @@ impl<'ctx> LlvmCompiler<'ctx> {
         self.wrap_to_width(value, *target)
     }
 
+    /// The count of running actors named `actor_name`, one global per name. Every
+    /// `spawn` and `join` of the name uses it, in any function and any block.
+    fn actor_count_global(&self, actor_name: &str) -> PointerValue<'ctx> {
+        let symbol = format!("__actor_{actor_name}__running");
+        let global = self.module.get_global(&symbol).unwrap_or_else(|| {
+            let global = self.module.add_global(self.i64_type, None, &symbol);
+            global.set_linkage(inkwell::module::Linkage::Internal);
+            global.set_initializer(&self.i64_type.const_zero());
+            global
+        });
+        global.as_pointer_value()
+    }
+
+    /// Calls a runtime function that gives a negative status when it fails, and
+    /// stops the program then. Gives the status.
+    fn emit_actor_runtime_call(
+        &mut self,
+        name: &str,
+        args: &[BasicValueEnum<'ctx>],
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let types: Vec<_> = args.iter().map(|arg| arg.get_type().into()).collect();
+        let runtime_fn = self.declare_runtime_func(name, self.i64_type.fn_type(&types, false));
+        let values: Vec<_> = args.iter().map(|arg| (*arg).into()).collect();
+        let status = self
+            .builder
+            .build_call(runtime_fn, &values, "actor_rt_status")
+            .context("actor runtime call")?
+            .try_as_basic_value()
+            .basic()
+            .ok_or_else(|| anyhow!("{name} gives no status"))?
+            .into_int_value();
+        let ok = self
+            .builder
+            .build_int_compare(
+                IntPredicate::SGE,
+                status,
+                self.i64_type.const_zero(),
+                "actor_rt_ok",
+            )
+            .context("actor runtime status")?;
+        self.emit_integer_guard(ok, RuntimeFailure::ActorRuntime, func)?;
+        Ok(status)
+    }
+
     fn emit_hir_spawn(
         &mut self,
         actor_name: &str,
@@ -348,21 +393,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         args: &[crate::hir::HirExpr],
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        // ABI-1: logicodex_spawn takes a *function pointer* (not a name),
-        // so the runtime can pthread_create it directly with no name
-        // lookup/table — minimal C, smallest attack surface (zero-trust).
-        // Signature: logicodex_spawn(i8* entry) -> i64.
-        //   return >= 0 : success (provenance: C-runtime / OS)
-        //   return <  0 : failure, origin encoded for the future
-        //                 error-code system (C-runtime vs OS vs semantic).
-        let i8ptr = self.context.i8_type().ptr_type(AddressSpace::default());
-        let spawn_fn = self.declare_runtime_func(
-            "logicodex_spawn",
-            self.i64_type.fn_type(&[i8ptr.into()], false),
-        );
-        // Route to the actor's lowered function by the exact CallableId
-        // the spawn node carries and take its address. The body was
-        // lowered to a real HIR function and predeclared under that id.
+        // The runtime gets a function pointer, never a name: it has nothing to
+        // look up. The body was lowered to a real HIR function and predeclared
+        // under the exact CallableId that the spawn node carries.
         let actor_sym = format!("__actor_{actor_name}");
         self.expect_frozen_function(*actor_callable, &actor_sym, None, self.unit_type_id())?;
         let actor_fn = self
@@ -375,215 +408,125 @@ impl<'ctx> LlvmCompiler<'ctx> {
                     actor_callable.0
                 )
             })?;
-        // B.1b capture: an actor with arguments captures channel
-        // handle(s). We build a ctx buffer holding the i64 handles, a
-        // small ctx-unpacking wrapper `__actor_<name>__ctx(i8* ctx)`
-        // that loads them and calls the real actor, and dispatch via
-        // logicodex_spawn_ctx(wrapper, ctx). An actor with no arguments
-        // keeps the old niladic logicodex_spawn(entry) path.
-        let call_site = if args.is_empty() {
-            let entry_ptr = actor_fn.as_global_value().as_pointer_value();
-            let entry_i8 = self
-                .builder
-                .build_bit_cast(entry_ptr, i8ptr, "actor_entry_i8")
-                .context("bitcast actor entry to i8*")?;
+        let running = self.actor_count_global(actor_name);
+        if args.is_empty() {
+            let entry = actor_fn.as_global_value().as_pointer_value();
+            return self.emit_actor_runtime_call(
+                "logicodex_spawn",
+                &[entry.into(), running.into()],
+                func,
+            );
+        }
+        // One 64-bit word per argument, in a buffer that is only read during
+        // the call: the runtime copies it before the actor starts.
+        let words_ty = self.i64_type.array_type(args.len() as u32);
+        let words =
+            self.create_entry_alloca_typed(func, &format!("__ctx_{actor_name}"), words_ty.into());
+        let mut values = Vec::with_capacity(args.len());
+        for arg in args {
+            values.push(self.emit_hir_expr(arg, func)?);
+        }
+        for (index, value) in values.into_iter().enumerate() {
+            let slot = self.actor_word(words_ty, words, index)?;
             self.builder
-                .build_call(spawn_fn, &[entry_i8.into()], "spawn_call")
-                .context("spawn call")?
-        } else {
-            self.emit_spawn_ctx_call(actor_name, actor_fn, args, i8ptr, func)?
-        };
-        let handle = match call_site.try_as_basic_value().basic() {
-            Some(BasicValueEnum::IntValue(iv)) => iv,
-            _ => self.i64_type.const_int(0, false),
-        };
-        // ABI-1 join-by-handle: store the spawn handle in a
-        // compiler-managed per-actor slot so a later JOIN can load it.
-        // The mapping actor-name -> handle lives here in codegen; the C
-        // runtime never sees a name. Reuse one slot per actor name.
-        let slot = match self.actor_handles.get(actor_name) {
-            Some(ptr) => *ptr,
-            None => {
-                let ptr = self
-                    .builder
-                    .build_alloca(self.i64_type, &format!("__handle_{actor_name}"))
-                    .context("alloc actor handle slot")?;
-                self.actor_handles.insert(actor_name.to_string(), ptr);
-                ptr
-            }
-        };
-        self.builder
-            .build_store(slot, handle)
-            .context("store actor handle")?;
-        Ok(handle)
+                .build_store(slot, value)
+                .context("store actor argument")?;
+        }
+        let types: Vec<_> = args.iter().map(|arg| arg.ty).collect();
+        let wrapper = self.actor_wrapper(actor_name, actor_fn, words_ty, &types)?;
+        let size = self.i64_type.const_int(8 * args.len() as u64, false);
+        self.emit_actor_runtime_call(
+            "logicodex_spawn_ctx",
+            &[
+                wrapper.as_global_value().as_pointer_value().into(),
+                words.into(),
+                size.into(),
+                running.into(),
+            ],
+            func,
+        )
     }
 
-    fn emit_spawn_ctx_call(
+    fn actor_word(
+        &self,
+        words_ty: inkwell::types::ArrayType<'ctx>,
+        words: PointerValue<'ctx>,
+        index: usize,
+    ) -> Result<PointerValue<'ctx>> {
+        let zero = self.i64_type.const_zero();
+        let index = self.i64_type.const_int(index as u64, false);
+        unsafe {
+            self.builder
+                .build_in_bounds_gep(words_ty, words, &[zero, index], "actor_word")
+                .context("actor argument address")
+        }
+    }
+
+    /// Builds, once per actor, `__actor_<name>__ctx(words)`: it loads every
+    /// argument in its own type and calls the actor.
+    fn actor_wrapper(
         &mut self,
         actor_name: &str,
         actor_fn: FunctionValue<'ctx>,
-        args: &[crate::hir::HirExpr],
-        i8ptr: inkwell::types::PointerType<'ctx>,
-        func: FunctionValue<'ctx>,
-    ) -> Result<inkwell::values::CallSiteValue<'ctx>> {
-        // Evaluate each captured handle argument (i64) in the
-        // CURRENT block (main's scope), before we move the builder.
-        let mut handle_vals: Vec<IntValue<'ctx>> = Vec::with_capacity(args.len());
-        for arg in args {
-            // emit_hir_expr returns the i64 channel handle directly.
-            let hv = self.emit_hir_expr(arg, func)?;
-            handle_vals.push(hv);
+        words_ty: inkwell::types::ArrayType<'ctx>,
+        types: &[crate::types::TypeRef],
+    ) -> Result<FunctionValue<'ctx>> {
+        let symbol = format!("__actor_{actor_name}__ctx");
+        if let Some(existing) = self.module.get_function(&symbol) {
+            return Ok(existing);
         }
-        let n = handle_vals.len() as u32;
-        // ctx type: an array of i64 handles. Allocate it in main's
-        // frame and fill it with the evaluated handles.
-        let arr_ty = self.i64_type.array_type(n);
-        let ctx_alloca = self
-            .builder
-            .build_alloca(arr_ty, &format!("__ctx_{actor_name}"))
-            .context("alloc actor ctx")?;
-        let i64_zero = self.i64_type.const_int(0, false);
-        for (i, hv) in handle_vals.iter().enumerate() {
-            let idx = self.i64_type.const_int(i as u64, false);
-            let slot = unsafe {
-                self.builder
-                    .build_in_bounds_gep(arr_ty, ctx_alloca, &[i64_zero, idx], "ctx_slot")
-                    .context("ctx gep")?
-            };
-            self.builder
-                .build_store(slot, *hv)
-                .context("store captured handle into ctx")?;
-        }
-        // Build (once per actor) the ctx-unpacking wrapper.
-        let wrapper_sym = format!("__actor_{actor_name}__ctx");
-        let wrapper_fn = match self.module.get_function(&wrapper_sym) {
-            Some(f) => f,
-            None => {
-                let saved_block = self.builder.get_insert_block();
-                let wrapper_ty = self.context.void_type().fn_type(&[i8ptr.into()], false);
-                let wf = self.module.add_function(&wrapper_sym, wrapper_ty, None);
-                let wentry = self.context.append_basic_block(wf, "entry");
-                self.builder.position_at_end(wentry);
-                // ctx i8* -> array pointer
-                let ctx_param = wf.get_nth_param(0).unwrap().into_pointer_value();
-                let arr_ptr = self
-                    .builder
-                    .build_bit_cast(
-                        ctx_param,
-                        arr_ty.ptr_type(AddressSpace::default()),
-                        "ctx_as_arr",
-                    )
-                    .context("bitcast ctx to array ptr")?
-                    .into_pointer_value();
-                // Load each handle and pass to the real actor fn.
-                let mut call_args: Vec<inkwell::values::BasicMetadataValueEnum<'ctx>> =
-                    Vec::with_capacity(n as usize);
-                let wzero = self.i64_type.const_int(0, false);
-                for i in 0..n {
-                    let widx = self.i64_type.const_int(i as u64, false);
-                    let slot = unsafe {
-                        self.builder
-                            .build_in_bounds_gep(arr_ty, arr_ptr, &[wzero, widx], "wctx_slot")
-                            .context("wrapper ctx gep")?
-                    };
-                    let hv = self
-                        .builder
-                        .build_load(self.i64_type, slot, "wctx_handle")
-                        .context("load captured handle")?;
-                    call_args.push(hv.into());
-                }
-                self.builder
-                    .build_call(actor_fn, &call_args, "actor_call")
-                    .context("call real actor from wrapper")?;
-                self.builder
-                    .build_return(None)
-                    .context("wrapper ret void")?;
-                // Restore builder to main's block.
-                if let Some(b) = saved_block {
-                    self.builder.position_at_end(b);
-                }
-                wf
-            }
-        };
-        // spawn_ctx(wrapper, ctx)
-        let spawn_ctx_fn = self.declare_runtime_func(
-            "logicodex_spawn_ctx",
-            self.i64_type.fn_type(&[i8ptr.into(), i8ptr.into()], false),
-        );
-        let wrapper_i8 = self
-            .builder
-            .build_bit_cast(
-                wrapper_fn.as_global_value().as_pointer_value(),
-                i8ptr,
-                "wrapper_i8",
-            )
-            .context("bitcast wrapper to i8*")?;
-        let ctx_i8 = self
-            .builder
-            .build_bit_cast(ctx_alloca, i8ptr, "ctx_i8")
-            .context("bitcast ctx to i8*")?;
-        let call_site = self
-            .builder
-            .build_call(
-                spawn_ctx_fn,
-                &[wrapper_i8.into(), ctx_i8.into()],
-                "spawn_ctx_call",
-            )
-            .context("spawn_ctx call")?;
-        Ok(call_site)
-    }
-
-    fn emit_hir_join(&mut self, actor_name: &str) -> Result<IntValue<'ctx>> {
-        // handle stored by the matching SPAWN from the compiler-managed
-        // per-actor slot. The C runtime is given a plain handle, never a
-        // name (zero-trust: no name lookup/table in C).
-        let join_fn = self.declare_runtime_func(
-            "logicodex_join",
-            self.i64_type.fn_type(&[self.i64_type.into()], false),
-        );
-        // If no SPAWN preceded this JOIN, there is no slot. Pass handle 0
-        // so the runtime returns INVALID_HANDLE — an honest failure with
-        // provenance, never UB.
-        let handle = match self.actor_handles.get(actor_name) {
-            Some(slot) => self
+        let resume = self.builder.get_insert_block();
+        let ptr = self.context.i8_type().ptr_type(AddressSpace::default());
+        let wrapper_ty = self.context.void_type().fn_type(&[ptr.into()], false);
+        let wrapper = self.module.add_function(&symbol, wrapper_ty, None);
+        let entry = self.context.append_basic_block(wrapper, "entry");
+        self.builder.position_at_end(entry);
+        let words = wrapper
+            .get_nth_param(0)
+            .ok_or_else(|| anyhow!("actor wrapper has no parameter"))?
+            .into_pointer_value();
+        let mut call_args: Vec<inkwell::values::BasicMetadataValueEnum<'ctx>> =
+            Vec::with_capacity(types.len());
+        for (index, ty) in types.iter().enumerate() {
+            let slot = self.actor_word(words_ty, words, index)?;
+            let word = self
                 .builder
-                .build_load(self.i64_type, *slot, "actor_handle")
-                .context("load actor handle")?
-                .into_int_value(),
-            None => self.i64_type.const_int(0, false),
-        };
-        let call_site = self
-            .builder
-            .build_call(join_fn, &[handle.into()], "join_call")
-            .context("join call")?;
-        match call_site.try_as_basic_value().basic() {
-            Some(BasicValueEnum::IntValue(iv)) => Ok(iv),
-            _ => Ok(self.i64_type.const_int(0, false)),
+                .build_load(self.i64_type, slot, "actor_arg")
+                .context("load actor argument")?
+                .into_int_value();
+            let narrowed = self.narrow_for_storage(word, *ty)?;
+            call_args.push(self.bits_to_abi_value(narrowed, *ty)?.into());
         }
+        self.builder
+            .build_call(actor_fn, &call_args, "actor_call")
+            .context("call actor from its wrapper")?;
+        self.builder
+            .build_return(None)
+            .context("actor wrapper return")?;
+        if let Some(block) = resume {
+            self.builder.position_at_end(block);
+        }
+        Ok(wrapper)
     }
 
+    /// `join` waits until no actor of this name runs. With none it is done at once.
+    fn emit_hir_join(
+        &mut self,
+        actor_name: &str,
+        func: FunctionValue<'ctx>,
+    ) -> Result<IntValue<'ctx>> {
+        let running = self.actor_count_global(actor_name);
+        self.emit_actor_runtime_call("logicodex_join", &[running.into()], func)
+    }
+
+    /// The runtime gives the address of the channel as the handle.
     fn emit_hir_channel_create(
         &mut self,
         capacity: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        // ABI-1: logicodex_channel_create(i64 capacity) -> i64 handle.
-        // The handle is an opaque value (a malloc'd channel struct
-        // pointer, cast to i64 by the runtime). It flows into an ordinary
-        // variable via BINA; send/recv later load it as a plain handle.
-        let create_fn = self.declare_runtime_func(
-            "logicodex_channel_create",
-            self.i64_type.fn_type(&[self.i64_type.into()], false),
-        );
-        let cap = self.emit_hir_expr(capacity, func)?;
-        let call_site = self
-            .builder
-            .build_call(create_fn, &[cap.into()], "channel_create_call")
-            .context("channel create call")?;
-        match call_site.try_as_basic_value().basic() {
-            Some(BasicValueEnum::IntValue(iv)) => Ok(iv),
-            _ => Ok(self.i64_type.const_int(0, false)),
-        }
+        let capacity = self.emit_hir_expr(capacity, func)?;
+        self.emit_actor_runtime_call("logicodex_channel_create", &[capacity.into()], func)
     }
 
     fn emit_hir_channel_send(
@@ -592,24 +535,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
         value: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        // ABI-1 by-handle: logicodex_channel_send(i64 handle, i64 value)
-        // -> i64 status. Evaluate the channel expr to its handle; the
-        // runtime never sees a name.
-        let send_fn = self.declare_runtime_func(
-            "logicodex_channel_send",
-            self.i64_type
-                .fn_type(&[self.i64_type.into(), self.i64_type.into()], false),
-        );
         let handle = self.emit_hir_expr(channel, func)?;
-        let val = self.emit_hir_expr(value, func)?;
-        let call_site = self
-            .builder
-            .build_call(send_fn, &[handle.into(), val.into()], "send_call")
-            .context("send call")?;
-        match call_site.try_as_basic_value().basic() {
-            Some(BasicValueEnum::IntValue(iv)) => Ok(iv),
-            _ => Ok(self.i64_type.const_int(0, false)),
-        }
+        let value = self.emit_hir_expr(value, func)?;
+        self.emit_actor_runtime_call(
+            "logicodex_channel_send",
+            &[handle.into(), value.into()],
+            func,
+        )
     }
 
     fn emit_hir_channel_recv(
@@ -617,31 +549,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
         channel: &crate::hir::HirExpr,
         func: FunctionValue<'ctx>,
     ) -> Result<IntValue<'ctx>> {
-        // ABI-1 by-handle: logicodex_channel_recv(i64 handle, i64* out)
-        // -> i64 status. The received value is written to a stack slot
-        // and loaded back; we return the value (B.1 keeps it simple).
-        let recv_fn = self.declare_runtime_func(
-            "logicodex_channel_recv",
-            self.i64_type.fn_type(
-                &[
-                    self.i64_type.into(),
-                    self.i64_type.ptr_type(AddressSpace::default()).into(),
-                ],
-                false,
-            ),
-        );
         let handle = self.emit_hir_expr(channel, func)?;
         // Always in the entry block: a `while` condition is emitted before its loop.
         let out_slot = self.create_entry_alloca(func, "recv_out");
-        self.builder
-            .build_call(recv_fn, &[handle.into(), out_slot.into()], "recv_call")
-            .context("recv call")?;
-        let out = self
+        self.emit_actor_runtime_call(
+            "logicodex_channel_recv",
+            &[handle.into(), out_slot.into()],
+            func,
+        )?;
+        Ok(self
             .builder
             .build_load(self.i64_type, out_slot, "recv_value")
             .context("load recv value")?
-            .into_int_value();
-        Ok(out)
+            .into_int_value())
     }
 
     fn emit_hir_channel_try_send(

@@ -66,8 +66,9 @@ use std::collections::HashSet;
 ///
 /// Classification (Chief Architect, locked):
 /// - `builtin_symbols`: the compiler-emitted runtime ABI (`logicodex_*`) only.
-///   These are Logicodex's own OS-primitive shims, not third-party C, so they
-///   are always allowed.
+///   The calls that the compiler makes never reach this gate. A program that
+///   declares one itself as `extern "C"` could pass any address to it, so that
+///   needs the same permission as any other symbol.
 /// - `allowed_symbols`: explicit user opt-in (`ffi.allow = ["sqlite3_open", ...]`).
 /// - `allowed_libraries`: reserved for library-level opt-in (`ffi.allow_lib`),
 ///   wired later; symbol-level is enough for the MVP.
@@ -126,13 +127,10 @@ impl CapabilityPolicy {
         self.allowed_symbols.insert(symbol.into());
     }
 
-    /// Check order: (1) runtime builtin -> allow; (2) symbol explicitly allowed
-    /// -> allow; (3) library explicitly allowed (reserved) -> allow; (4) else
-    /// deny (when default_deny). Symbol-level is authoritative for the MVP.
+    /// Check order: (1) symbol explicitly allowed -> allow; (2) library
+    /// explicitly allowed (reserved) -> allow; (3) else deny (when default_deny).
+    /// Symbol-level is authoritative for the MVP.
     pub fn is_symbol_allowed(&self, symbol: &str) -> bool {
-        if self.builtin_symbols.contains(symbol) {
-            return true;
-        }
         if self.allowed_symbols.contains(symbol) {
             return true;
         }
@@ -324,13 +322,14 @@ mod capability_tests {
     }
 
     #[test]
-    fn runtime_builtins_always_allowed() {
-        // Compiler-emitted runtime ABI (logicodex_*) is always allowed; it is
-        // Logicodex's own shim, not third-party C.
+    fn runtime_builtins_need_permission_as_extern_c() {
+        // The runtime ABI (logicodex_*) is listed, but a program that declares one
+        // of its symbols has no permission for it.
         let policy = CapabilityPolicy::with_runtime_builtins();
-        assert!(policy.is_symbol_allowed("logicodex_spawn"));
-        assert!(policy.is_symbol_allowed("logicodex_channel_send"));
-        assert!(policy.is_symbol_allowed("logicodex_join"));
+        for symbol in CapabilityPolicy::RUNTIME_BUILTINS {
+            assert!(policy.builtin_symbols.contains(*symbol));
+            assert!(!policy.is_symbol_allowed(symbol), "{symbol}");
+        }
     }
 
     #[test]
