@@ -197,7 +197,8 @@ whole or as a part. Writes through `xs[i]`, compound assignments, `replace` and
 `swap` update the caller's storage. Every index is checked against the view's
 run-time length (array failure 1001). The root must be writable: read-only
 parameters, read views, call results and overlapping arguments are rejected
-(`LDX-0199`, `LDX-0235`, `LDX-0234` and `LDX-0074`). A fixed `INOUT [T; N]`
+(`LDX-0199`, `LDX-0235`, `LDX-0234` and `LDX-0074`). The view itself cannot be
+replaced: `xs = ys` is `LDX-0239`. A fixed `INOUT [T; N]`
 parameter still requires a whole local. `UBAH STR[]`, stored or returned views,
 and `SINK []T` remain unavailable.
 
@@ -221,7 +222,8 @@ sebagai bahagian. Tugasan melalui `xs[i]`, tugasan gabungan, `replace` dan
 `swap` mengubah storan pemanggil. Setiap indeks diperiksa terhadap panjang masa
 jalan paparan (ralat tatasusunan 1001). Akar mesti boleh ditulis: parameter baca
 sahaja, paparan baca, hasil panggilan dan argumen bertindih ditolak
-(`LDX-0199`, `LDX-0235`, `LDX-0234` dan `LDX-0074`). Parameter tetap
+(`LDX-0199`, `LDX-0235`, `LDX-0234` dan `LDX-0074`). Paparan itu sendiri tidak
+boleh diganti: `xs = ys` ialah `LDX-0239`. Parameter tetap
 `INOUT [T; N]` masih memerlukan seluruh pemboleh ubah tempatan. `UBAH STR[]`,
 paparan yang disimpan atau dipulangkan, dan `SINK []T` masih belum tersedia.
 

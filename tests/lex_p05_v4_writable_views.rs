@@ -195,20 +195,6 @@ fn rejects_code(cases: &[(&str, Option<&str>, String)], want: &str) {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// Every program must be rejected, whatever the code.
-fn rejects_any(cases: &[(&str, Option<&str>, String)]) {
-    let mut wrong = Vec::new();
-    for (case, lib, main) in cases {
-        for ms in LANGS {
-            let found = outcome(case, *lib, main, ms);
-            if codes(&found).is_empty() {
-                wrong.push(format!("{case}, Malay {ms}: accepted, got {found:?}"));
-            }
-        }
-    }
-    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
-}
-
 fn lines(values: &[i64]) -> String {
     values.iter().map(|v| format!("{v}\n")).collect()
 }
@@ -541,7 +527,42 @@ fn text_views_and_sink_views_stay_forbidden() {
                 .to_string(),
         ),
     ];
-    rejects_any(&cases);
+    // `UBAH STR[]` has the capacity error until V5; a `SINK` view has no form.
+    rejects(&cases[..1], &["LDX-0098", "LDX-0069"]);
+    rejects_code(&cases[1..2], "LDX-0115");
+    rejects(&cases[2..], &["LDX-0098", "LDX-0069"]);
+}
+
+/// `xs = ys` would let `xs` write where the caller gave `ys` only for reading.
+#[test]
+fn a_writable_view_cannot_be_replaced_as_a_whole() {
+    const PRE: &str = "\
+struct K begin t: STR[8]; end
+";
+    let mut wrong = Vec::new();
+    for (case, body) in [
+        ("read", "function f(INOUT xs: []I64, ys: []I64) -> I64 begin xs = ys; xs[0] = 9; return 1; end"),
+        ("write", "function f(INOUT xs: []I64, INOUT ys: []I64) -> I64 begin xs = ys; return 1; end"),
+        ("swap", "function f(INOUT xs: []I64, INOUT ys: []I64) -> I64 begin swap(xs, ys); return 1; end"),
+        ("swap_read", "function f(INOUT xs: []I64, ys: []I64) -> I64 begin swap(xs, ys); return 1; end"),
+        ("owned", "function f(INOUT xs: []K, ys: []K) -> I64 begin replace(xs, ys); return 1; end"),
+        ("generic", "function f<T>(INOUT xs: []T, ys: []T) -> I64 begin xs = ys; return 1; end\nlet a: [I64; 1] = [1]; let b: [I64; 1] = [2]; print f(a, b);"),
+    ] {
+        for ms in LANGS {
+            let text = if ms {
+                "Parameter `xs` tidak boleh diganti seluruhnya; tulis elemennya, contohnya `xs[i]`"
+            } else {
+                "Parameter `xs` cannot be replaced as a whole; write its elements, for example `xs[i]`"
+            };
+            let found = outcome(case, None, &format!("{PRE}{body}\n"), ms);
+            let ok = matches!(&found, Outcome::Rejected(list)
+                if codes(&found) == ["LDX-0239"] && list[0].1.ends_with(text));
+            if !ok {
+                wrong.push(format!("{case}, Malay {ms}: {found:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
 // Order and failed ranges -----------------------------------------------------

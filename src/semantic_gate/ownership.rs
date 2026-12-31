@@ -324,10 +324,10 @@ impl SemanticContext {
         let reported = self.diagnostics.len();
         for place in places {
             // Both places of a `swap` through one view are one mistake.
-            if self.diagnostics[reported..]
-                .iter()
-                .any(|d| d.template() == "semantic_gate.view_readonly")
-            {
+            if self.diagnostics[reported..].iter().any(|d| {
+                d.template() == "semantic_gate.view_readonly"
+                    || d.template() == "semantic_gate.view_replaced"
+            }) {
                 break;
             }
             let root = place_base(place);
