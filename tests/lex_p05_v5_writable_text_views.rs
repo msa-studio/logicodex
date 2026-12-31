@@ -274,8 +274,8 @@ fn v5_point_2_writable_text_view_cannot_be_replaced() {
             case,
             &source,
             "LDX-0241",
-            "Error: Parameter `t` cannot be assigned as a whole; use text_copy(t, ...)",
-            "Ralat: Parameter `t` tidak boleh diberi nilai seluruhnya; guna teks_salin(t, ...)",
+            "Error: Parameter `t` cannot be assigned as a whole; use `text_copy(t, ...)`",
+            "Ralat: Parameter `t` tidak boleh diberi nilai seluruhnya; guna `teks_salin(t, ...)`",
         );
     }
     require_runs(

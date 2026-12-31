@@ -276,7 +276,7 @@
     "semantic_gate.view_part_range": "Ralat: Bahagian `[{start}..{end}]` tidak sah untuk panjang {length}",
     "semantic_gate.view_replaced": "Ralat: Parameter `{name}` tidak boleh diganti seluruhnya; tulis elemennya, contohnya `{name}[i]`",
     "semantic_gate.view_text_part_write": "Ralat: Bahagian teks tidak boleh ditulis; hantar seluruh teks itu",
-    "semantic_gate.view_text_replaced": "Ralat: Parameter `{name}` tidak boleh diberi nilai seluruhnya; guna teks_salin({name}, ...)",
+    "semantic_gate.view_text_replaced": "Ralat: Parameter `{name}` tidak boleh diberi nilai seluruhnya; guna `teks_salin({name}, ...)`",
     "semantic_gate.view_argument_temporary": "Ralat: Argumen {position} bagi `{name}` mesti disimpan dahulu, kerana fungsi menggunakannya terus di tempatnya; simpan dalam `BINA`",
     "semantic_gate.view_readonly": "Ralat: Parameter `{name}` hanya membaca data pemanggil dan tidak boleh diubah di sini"
   },

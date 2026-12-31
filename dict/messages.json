@@ -2181,7 +2181,7 @@
     },
     "semantic_gate.view_text_replaced": {
       "id": "LDX-0241",
-      "en": "Error: Parameter `{name}` cannot be assigned as a whole; use text_copy({name}, ...)",
+      "en": "Error: Parameter `{name}` cannot be assigned as a whole; use `text_copy({name}, ...)`",
       "params": [
         "name"
       ],
