@@ -840,8 +840,8 @@ fn check_param_type(param: &ast::Param, span: Span, out: &mut Vec<Diagnostic>) {
                 _ => check_type(element, span, out),
             }
         }
-        ast::Type::TextView if param.mode == ast::ParamMode::Let => {}
-        ty @ ast::Type::Slice { .. } => check_type(ty, span, out),
+        ast::Type::TextView if param.mode != ast::ParamMode::Sink => {}
+        ty @ (ast::Type::Slice { .. } | ast::Type::TextView) => check_type(ty, span, out),
         ty => check_placed_type(ty, "semantic_gate.view_element", span, out),
     }
 }

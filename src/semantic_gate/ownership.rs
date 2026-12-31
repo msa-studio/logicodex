@@ -314,6 +314,13 @@ impl SemanticContext {
         let before = self.affine_states.clone();
         self.check_expression(place, signatures);
         self.check_expression(value, signatures);
+        let replaced = if swap { &args[..] } else { &args[..1] };
+        if replaced
+            .iter()
+            .any(|p| self.report_text_view_replaced(p, p.span))
+        {
+            return;
+        }
         if !swap {
             self.check_call_result_used_as_value(value, value.span, "argument", signatures);
             if self.is_affine_type(value.ty.id) {
@@ -397,10 +404,10 @@ impl SemanticContext {
             if *mode != ParamMode::Inout {
                 continue;
             }
-            // `UBAH []T` takes any place of a local: whole, field, element or
-            // part. A call result is judged as a temporary at the argument.
-            if params.get(idx).is_some_and(|id| self.is_array_view(*id)) {
-                self.check_writable_view_argument(arg);
+            // A `UBAH` view takes any place of a local: whole, field, element
+            // or (arrays only) part. A call result is judged as a temporary.
+            if let Some(&param) = params.get(idx).filter(|id| self.is_view(**id)) {
+                self.check_writable_view_argument(param, arg);
                 continue;
             }
             match arg.kind {
@@ -461,8 +468,28 @@ impl SemanticContext {
         }
     }
 
-    /// The root of a `UBAH []T` argument must be a writable local.
-    fn check_writable_view_argument(&mut self, arg: &HirExpr) {
+    /// The root of a `UBAH` view argument must be a writable local.
+    fn check_writable_view_argument(&mut self, param: crate::types::TypeId, arg: &HirExpr) {
+        // A wrong type for `UBAH STR[]` is already reported.
+        if !self.is_array_view(param) && !self.is_text(arg.ty.id) {
+            return;
+        }
+        // The length of a text is in its storage, so a part cannot be written.
+        if matches!(arg.kind, HirExprKind::Part { .. })
+            && !self.is_array_view(param)
+            && matches!(
+                self.types.resolve(arg.ty.id),
+                crate::types::TypeKind::TextView
+            )
+        {
+            self.push_error(
+                DiagnosticCode::ViewPositionForbidden,
+                arg.span,
+                "semantic_gate.view_text_part_write",
+                &[],
+            );
+            return;
+        }
         let HirExprKind::Local(root) = place_base(arg).kind else {
             return;
         };
@@ -496,6 +523,7 @@ impl SemanticContext {
         index: usize,
         expected: crate::types::TypeId,
         arg: &HirExpr,
+        writable: bool,
     ) -> bool {
         use crate::types::TypeKind;
         let element = match self.types.resolve(expected) {
@@ -505,6 +533,7 @@ impl SemanticContext {
         };
         // A text literal is constant storage that outlives every call.
         if element.is_none()
+            && !writable
             && matches!(
                 arg.kind,
                 HirExprKind::Literal(crate::hir::LiteralAst::String(_))
@@ -512,7 +541,13 @@ impl SemanticContext {
         {
             return true;
         }
-        if element.is_none() || !Self::is_array_literal(arg) {
+        let text_literal = matches!(
+            arg.kind,
+            HirExprKind::Literal(crate::hir::LiteralAst::String(_))
+        );
+        if element.is_none() && text_literal {
+            // Only a writable view reaches here: a literal is a temporary.
+        } else if element.is_none() || !Self::is_array_literal(arg) {
             let fits = match (element, self.types.resolve(arg.ty.id)) {
                 (
                     Some(element),

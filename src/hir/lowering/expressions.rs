@@ -444,7 +444,12 @@ impl<'a> LoweringContext<'a> {
             (unit, HirCallableValueUse::StatementOnly)
         } else {
             let place = args.first().map(|a| a.ty.id);
-            let ty = place.unwrap_or_else(|| self.types.primitive(PrimitiveType::I64));
+            let mut ty = place.unwrap_or_else(|| self.types.primitive(PrimitiveType::I64));
+            // `semantic_gate` rejects replacing a text view; typing the result
+            // as the new value adds no second mismatch.
+            if let (Some(TypeKind::TextView), Some(value)) = (self.types.get(ty), args.get(1)) {
+                ty = value.ty.id;
+            }
             (ty, HirCallableValueUse::Value)
         };
         let callee = self

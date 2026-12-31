@@ -103,8 +103,8 @@ capacity without copying it. The argument is a whole text: a local, a parameter,
 a struct field, a field of an array element or a text literal. A call result
 must be stored in a `let` first. Every built-in that only reads a text accepts
 the view; a built-in that writes a text rejects it (`LDX-0235`). The length is
-read when the call starts, after all arguments have run. `UBAH STR[]` is not
-available yet.
+read when the call starts, after all arguments have run. To write, use
+`UBAH STR[]` (below).
 
 <!-- doc-test: output 5 -->
 ```ldx
@@ -128,8 +128,8 @@ Dalam Bahasa Melayu, parameter `t: TEKS[]` membaca teks pemanggil pada apa-apa
 kapasiti tanpa menyalinnya. Argumennya ialah seluruh teks: pemboleh ubah
 tempatan, parameter, medan struct, medan bagi elemen tatasusunan atau literal
 teks. Hasil panggilan mesti disimpan dalam `BINA` dahulu. Fungsi terbina dalam
-yang menulis teks menolak paparan ini (`LDX-0235`). `UBAH TEKS[]` belum
-disediakan.
+yang menulis teks menolak paparan ini (`LDX-0235`). Untuk menulis, gunakan
+`UBAH TEKS[]` (di bawah).
 
 ### Parts of arrays and text (`a[x..y]`)
 
@@ -199,8 +199,8 @@ run-time length (array failure 1001). The root must be writable: read-only
 parameters, read views, call results and overlapping arguments are rejected
 (`LDX-0199`, `LDX-0235`, `LDX-0234` and `LDX-0074`). The view itself cannot be
 replaced: `xs = ys` is `LDX-0239`. A fixed `INOUT [T; N]`
-parameter still requires a whole local. `UBAH STR[]`, stored or returned views,
-and `SINK []T` remain unavailable.
+parameter still requires a whole local. Stored or returned views and `SINK []T`
+remain unavailable.
 
 <!-- doc-test: output 1 9 3 -->
 ```ldx
@@ -224,8 +224,8 @@ jalan paparan (ralat tatasusunan 1001). Akar mesti boleh ditulis: parameter baca
 sahaja, paparan baca, hasil panggilan dan argumen bertindih ditolak
 (`LDX-0199`, `LDX-0235`, `LDX-0234` dan `LDX-0074`). Paparan itu sendiri tidak
 boleh diganti: `xs = ys` ialah `LDX-0239`. Parameter tetap
-`INOUT [T; N]` masih memerlukan seluruh pemboleh ubah tempatan. `UBAH STR[]`,
-paparan yang disimpan atau dipulangkan, dan `SINK []T` masih belum tersedia.
+`INOUT [T; N]` masih memerlukan seluruh pemboleh ubah tempatan. Paparan yang
+disimpan atau dipulangkan, dan `SINK []T` masih belum tersedia.
 
 <!-- doc-test: output 1 9 3 -->
 ```ldx
@@ -238,6 +238,61 @@ PAPAR nilai[0];
 PAPAR nilai[1];
 PAPAR nilai[2];
 ```
+
+### Writable text views (`UBAH STR[]` / `INOUT STR[]`)
+
+`INOUT t: STR[]` (Malay `UBAH t: TEKS[]`) writes text into the caller's
+storage, up to the caller's capacity. It can receive a whole writable local, a
+struct field, a text field of an array element, an `INOUT STR[N]` parameter or
+a writable view parameter. Every built-in that writes a text accepts it and
+fails as it does for `STR[N]`; the capacity is checked at run time. It can be
+passed on as `UBAH STR[]`, or as `STR[]`, whole or as a part.
+
+A part cannot be written (`LDX-0240`). The view cannot be assigned, swapped or
+replaced as a whole (`LDX-0241`); use `text_copy`. Literals and call results
+(`LDX-0234`), read-only parameters, `STR[]` views (`LDX-0235`) and overlapping
+arguments of one root (`LDX-0074`) are rejected. `INOUT STR[N]` still needs a
+whole local, and a built-in cannot write a field directly (`LDX-0075`).
+
+<!-- doc-test: output usr/lib -->
+```ldx
+function path(INOUT out: STR[], dir: STR[], name: STR[]) -> I64 begin
+    text_copy(out, dir);
+    text_append(out, "/");
+    text_append(out, name);
+    return text_len(out);
+end
+let p: STR[32] = "";
+let n: I64 = path(p, "usr", "lib");
+print p;
+```
+
+<!-- doc-test: output usr/lib -->
+```ldx
+FUNGSI laluan(UBAH keluar: TEKS[], folder: TEKS[], nama: TEKS[]) -> I64 MULA
+    teks_salin(keluar, folder);
+    teks_tambah(keluar, "/");
+    teks_tambah(keluar, nama);
+    PULANG teks_panjang(keluar);
+TAMAT
+BINA p: TEKS[32] = "";
+BINA n: I64 = laluan(p, "usr", "lib");
+PAPAR p;
+```
+
+Dalam Bahasa Melayu, `UBAH t: TEKS[]` menulis teks ke dalam storan pemanggil,
+sehingga kapasiti pemanggil. Ia menerima pemboleh ubah tempatan yang boleh
+ditulis, medan struct, medan teks bagi elemen tatasusunan, parameter
+`UBAH TEKS[N]` atau parameter paparan boleh tulis. Setiap fungsi terbina dalam
+yang menulis teks menerimanya dan gagal sama seperti bagi `TEKS[N]`; kapasiti
+diperiksa semasa program berjalan. Ia boleh diteruskan sebagai `UBAH TEKS[]`,
+atau sebagai `TEKS[]`, seluruhnya atau sebahagian. Bahagian teks tidak boleh
+ditulis (`LDX-0240`). Paparan itu tidak boleh diberi nilai, ditukar atau
+diganti seluruhnya (`LDX-0241`); gunakan `teks_salin`. Literal dan hasil
+panggilan (`LDX-0234`), parameter baca sahaja, paparan `TEKS[]` (`LDX-0235`)
+dan argumen bertindih bagi satu akar (`LDX-0074`) ditolak. `UBAH TEKS[N]` masih
+memerlukan seluruh pemboleh ubah tempatan, dan fungsi terbina dalam tidak boleh
+menulis medan secara terus (`LDX-0075`).
 
 <!-- doc-test: output 6 -->
 ```ldx
