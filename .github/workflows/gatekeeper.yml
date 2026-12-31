@@ -42,8 +42,9 @@ concurrency:
 env:
   # Label taxonomy — synchronized with the active governance authority
   PHASE_LABELS: "phase-1,phase-2,v1.50.x,v2.0-vision,architecture-change,rfc-approved"
-  # Architecture-sensitive surfaces requiring focused review
-  ARCH_SENSITIVE_FILES: "src/main.rs,src/ast.rs,src/hir.rs,src/semantic.rs,src/semantic_gate.rs,src/codegen.rs,src/types.rs"
+  # Architecture-sensitive surfaces requiring focused review.
+  # An entry that ends in "/" covers every file below that folder.
+  ARCH_SENSITIVE_FILES: "src/main.rs,src/ast.rs,src/hir.rs,src/hir/,src/semantic.rs,src/semantic/,src/semantic_gate.rs,src/semantic_gate/,src/codegen.rs,src/codegen/,src/types.rs,src/types/,src/runtime/"
   # Files that count as documentation
   DOCS_PATHS: "docs/,AGENTS.md,README.md,SPECIFICATION.md,ROADMAP.md,ROADMAP_v2.md,CHANGELOG.md,CONTRIBUTING.md,.roadmap/"
   # Maximum lines changed before RFC is required
@@ -464,10 +465,13 @@ jobs:
           for file in "${SENSITIVE[@]}"; do
             file=$(echo "$file" | xargs)
 
-            if echo "$CHANGED_FILES" | grep -qx "$file"; then
-              SENSITIVE_COUNT=$((SENSITIVE_COUNT + 1))
-              SENSITIVE_CHANGED="${SENSITIVE_CHANGED}${file}\n"
-            fi
+            while IFS= read -r changed; do
+              [ -n "$changed" ] || continue
+              if [ "$changed" = "$file" ] || { [ "${file%/}" != "$file" ] && [ "${changed#"$file"}" != "$changed" ]; }; then
+                SENSITIVE_COUNT=$((SENSITIVE_COUNT + 1))
+                SENSITIVE_CHANGED="${SENSITIVE_CHANGED}${changed}\n"
+              fi
+            done <<< "$CHANGED_FILES"
           done
 
           echo "sensitive_count=${SENSITIVE_COUNT}" >> "$GITHUB_OUTPUT"

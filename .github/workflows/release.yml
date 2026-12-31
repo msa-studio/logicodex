@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libzstd-dev pkg-config
+          sudo apt-get install -y libzstd-dev libxml2-dev pkg-config
           exports="$(bash scripts/dev/install_llvm_pinned.sh --prefix "$RUNNER_TEMP/llvm")"
           llvm_config=
           while IFS= read -r line; do

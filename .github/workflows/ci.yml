@@ -72,6 +72,13 @@ jobs:
           grep -Fq 'evaluate_size_gate.py --self-test' scripts/dev/verify_architecture_change_control.sh
           grep -Fq 'verify_fuzz_lock_parity.py --self-test' scripts/dev/verify_architecture_change_control.sh
           grep -Fq 'evaluate_size_gate.py' .github/workflows/gatekeeper.yml
+      - name: Verify that no one-line workflow step hides a failure in a pipe
+        run: |
+          set -euo pipefail
+          if grep -nE '^[[:space:]]*(- )?run:[[:space:]]+[^|>[:space:]].*[^|][|][^|]' .github/workflows/*.yml; then
+            echo "a one-line step with a pipe reports only its last command; use 'run: |' with 'set -euo pipefail'" >&2
+            exit 1
+          fi
       - name: Verify policy evaluators
         run: |
           python3 -B scripts/dev/evaluate_policy_summary.py --self-test
@@ -102,7 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libzstd-dev pkg-config
+          sudo apt-get install -y libzstd-dev libxml2-dev pkg-config
           exports="$(bash scripts/dev/install_llvm_pinned.sh --prefix "$RUNNER_TEMP/llvm")"
           llvm_config=
           while IFS= read -r line; do
@@ -156,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libzstd-dev pkg-config
+          sudo apt-get install -y libzstd-dev libxml2-dev pkg-config
           exports="$(bash scripts/dev/install_llvm_pinned.sh --prefix "$RUNNER_TEMP/llvm")"
           llvm_config=
           while IFS= read -r line; do
@@ -186,13 +193,38 @@ jobs:
             target/
           key: ${{ runner.os }}-ubuntu24.04-llvm-${{ hashFiles('toolchain/llvm.lock.json') }}-rust1.100.0-cargo-${{ hashFiles('**/Cargo.lock') }}
       - name: Run full test suite
-        run: cargo test 2>&1 | tee test-output.log
+        # Without pipefail the step takes the status of `tee` and cannot fail.
+        run: |
+          set -euo pipefail
+          cargo test 2>&1 | tee test-output.log
       - name: Upload test log
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: test-output-log
           path: test-output.log
+
+  advisories:
+    name: Dependency advisories (RustSec)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Cache cargo-audit
+        uses: actions/cache@v5
+        with:
+          path: ~/cargo-audit
+          key: ${{ runner.os }}-cargo-audit-0.23.0
+      - name: Audit every lock file
+        run: |
+          set -euo pipefail
+          [[ -x ~/cargo-audit/bin/cargo-audit ]] || cargo install cargo-audit --version 0.23.0 --locked --root ~/cargo-audit
+          for lock in Cargo.lock fuzz/Cargo.lock freestanding/Cargo.lock; do
+            ~/cargo-audit/bin/cargo-audit audit --deny unsound --file "$lock"
+          done
 
   release-build:
     name: Release build + contract cases
@@ -210,7 +242,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libzstd-dev pkg-config
+          sudo apt-get install -y libzstd-dev libxml2-dev pkg-config
           exports="$(bash scripts/dev/install_llvm_pinned.sh --prefix "$RUNNER_TEMP/llvm")"
           llvm_config=
           while IFS= read -r line; do
@@ -260,7 +292,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libzstd-dev pkg-config qemu-system-x86 binutils
+          sudo apt-get install -y libzstd-dev libxml2-dev pkg-config qemu-system-x86 binutils
           exports="$(bash scripts/dev/install_llvm_pinned.sh --prefix "$RUNNER_TEMP/llvm")"
           llvm_config=
           while IFS= read -r line; do
@@ -321,7 +353,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y libzstd-dev pkg-config
+          sudo apt-get install -y libzstd-dev libxml2-dev pkg-config
           exports="$(bash scripts/dev/install_llvm_pinned.sh --prefix "$RUNNER_TEMP/llvm")"
           llvm_config=
           while IFS= read -r line; do

@@ -12,6 +12,12 @@
 >
 > **SEMUA RANCANGAN TERTANGGUH SELESAI — HANYA H1 (BY DESIGN) YANG TINGGAL**
 >
+> **Correction (2026-12-31, audit F-12):** the ticks above record work of v1.36 to v1.41
+> on an architecture that is retired. They do not describe the current compiler. The
+> network and sharded runtime (B1-B6, C1-C5) is not part of Logicodex today: `src/net`
+> is in `research/quarantine/net/` and is not compiled. For what works now, see
+> `README.md` and `docs/CAPABILITY_MATRIX.md`.
+>
 > Dokumen ini menyenaraikan semua TODO, stub, placeholder, dan kerja tertangguh
 > yang ditemui dalam kod Logicodex.
 

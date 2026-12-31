@@ -979,8 +979,8 @@ def run_release_workflow_self_test() -> None:
             ),
             (
                 "linux_apt_llvm_dev_reintroduced",
-                "sudo apt-get install -y libzstd-dev pkg-config\n",
-                "sudo apt-get install -y libzstd-dev pkg-config llvm-23-dev\n",
+                "sudo apt-get install -y libzstd-dev libxml2-dev pkg-config\n",
+                "sudo apt-get install -y libzstd-dev libxml2-dev pkg-config llvm-23-dev\n",
                 "live LLVM install text 'llvm-23-dev'",
             ),
             (

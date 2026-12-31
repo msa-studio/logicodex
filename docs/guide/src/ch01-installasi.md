@@ -62,7 +62,7 @@ curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key \
 echo 'deb [signed-by=/etc/apt/keyrings/llvm-snapshot.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main' \
   | sudo tee /etc/apt/sources.list.d/llvm23.list
 sudo apt-get update
-sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev pkg-config
+sudo apt-get install -y llvm-23-dev libclang-23-dev libpolly-23-dev libzstd-dev libxml2-dev pkg-config
 
 # macOS (garis major LLVM 23; patch tidak dijamin sama dengan Linux)
 brew install llvm
