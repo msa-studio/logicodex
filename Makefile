@@ -45,7 +45,7 @@ install:
 dev-setup:
 	@echo "Installing development dependencies..."
 	@echo "Toolchain: Rust 1.100.0 (rust-toolchain.toml) + the LLVM pinned in toolchain/llvm.lock.json"
-	@echo "Linux x86_64: sudo apt-get install -y libzstd-dev pkg-config, then"
+	@echo "Linux x86_64: sudo apt-get install -y libzstd-dev libxml2-dev pkg-config, then"
 	@echo "  eval \"\$$(scripts/dev/install_llvm_pinned.sh)\"   # exports LLVM_SYS_231_PREFIX, LLVM_CONFIG_PATH, RUSTFLAGS"
 	@echo "macOS: brew install llvm (LLVM 23 major line; export LLVM_SYS_231_PREFIX=\$$(brew --prefix llvm))"
 

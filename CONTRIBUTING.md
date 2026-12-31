@@ -8,7 +8,7 @@ Logicodex is implemented in Rust and uses LLVM through the `inkwell` crate. `rus
 
 ```bash
 rustup toolchain install 1.100.0 --component rustfmt,clippy
-sudo apt-get install -y libzstd-dev pkg-config
+sudo apt-get install -y libzstd-dev libxml2-dev pkg-config
 eval "$(scripts/dev/install_llvm_pinned.sh)"
 cargo check --locked
 cargo test --locked

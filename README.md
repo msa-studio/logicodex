@@ -119,8 +119,9 @@ issue links remain in `ROADMAP_v2.md` as provenance only.
 ## Quick start
 
 ```bash
-# Linux x86_64: install the pinned LLVM and export its llvm-sys variables
-# (details in CONTRIBUTING.md; macOS: see CONTRIBUTING.md)
+# Linux x86_64: install the system packages and the pinned LLVM, and export its
+# llvm-sys variables (details in CONTRIBUTING.md; macOS: see CONTRIBUTING.md)
+sudo apt-get install -y build-essential libzstd-dev libxml2-dev pkg-config
 eval "$(scripts/dev/install_llvm_pinned.sh)"
 
 # Build the compiler
