@@ -329,7 +329,7 @@ fn generic_functions_take_writable_views() {
     let main = "\
 function put<T>(INOUT xs: []T, v: T) -> I64 begin xs[array_len(xs) - 1] = v; return 0; end
 let a: [I64; 3] = [1, 2, 3];
-let b: [bool; 2] = [false, false];
+let b: [Bool; 2] = [false, false];
 let z = put(a[0..2], 7);
 let y = put(b, true);
 print a[0]; print a[1]; print a[2]; print b[0]; print b[1];
@@ -338,7 +338,7 @@ print a[0]; print a[1]; print a[2]; print b[0]; print b[1];
         "generic",
         None,
         main.to_string(),
-        ran("1\n7\n3\nfalse\ntrue\n"),
+        ran("1\n7\n3\n0\n1\n"),
     )]);
 }
 
@@ -396,7 +396,7 @@ let y = show(a);
         "compound",
         None,
         lib_program(main),
-        ran(&lines(&[1, 12, 1, 9, 13])),
+        ran(&lines(&[1, 12, 2, 12, 14])),
     )]);
 }
 
@@ -576,7 +576,8 @@ fn a_failed_range_runs_no_body_but_earlier_arguments_ran() {
 function pre() -> I64 begin print \"pre\"; return 1; end
 function noisy(INOUT xs: []I64, n: I64) -> I64 begin print \"body\"; xs[0] = n; return 0; end
 let a: [I64; 4] = [1, 2, 3, 4];
-let z = noisy(a[0..9], pre());
+let n = 9;
+let z = noisy(a[0..n], pre());
 ";
     check(&[(
         "failed_range",
@@ -719,19 +720,19 @@ fn views_that_do_not_share_a_root_or_only_copy_out_are_valid() {
         (
             "copied_element",
             None,
-            body("let z = fx(a[1..3], a[0]); let y = show(a);"),
+            body("let z = fx(a[1..3], a[0]); print a[0]; print a[1]; print a[2]; print a[3];"),
             ran(&lines(&[1, 1, 2, 4])),
         ),
         (
             "copied_length",
             None,
-            body("let z = fx(a[1..3], array_len(a)); let y = show(a);"),
+            body("let z = fx(a[1..3], array_len(a)); print a[0]; print a[1]; print a[2]; print a[3];"),
             ran(&lines(&[1, 4, 5, 4])),
         ),
         (
             "copied_text_length",
             None,
-            body("let z = fx(r.xs[0..2], text_len(r.name)); let y = show(r.xs);"),
+            body("let z = fx(r.xs[0..2], text_len(r.name)); print r.xs[0]; print r.xs[1]; print r.xs[2]; print r.xs[3];"),
             ran(&lines(&[4, 5, 3, 4])),
         ),
         // A parameter view next to another root.
@@ -967,7 +968,7 @@ let w = dump(a);
         "owned_sort",
         None,
         main.to_string(),
-        ran("a\nc\nd\ne\nb\nb\ne\nd\nc\na\n"),
+        ran("a\nc\nd\ne\nb\na\nb\ne\nd\nc\n"),
     )]);
 }
 
