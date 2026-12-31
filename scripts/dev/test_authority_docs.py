@@ -32,20 +32,14 @@ Status: Active
 - `phase-1`
 ## SSM-D4 transition gate
 ## Active owner-locked sequence
-1. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`
-2. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`
-3. `LEX-BC Stage 3 — Card 2: writing through a chain`
-4. `LEX-BC Stage 3 — Card 3: replace and swap` (draft until reviewer check)
-5. `LEX-BC Stage 3 — Card 4: generic structs` (draft until reviewer check)
-6. `LEX-BC Stage 3 — Card 5: integer parameters`
-7. `LEX-BC Stage 3 — Card 6: array fill`
-8. `LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`
-9. `LEX-BC P0-5 — V1: read-only []T for whole arrays`
-10. `LEX-BC P0-5 — V2: read-only STR[] for whole text`
-11. `LEX-BC P0-5 — V3: checked array and text parts` (draft until reviewer check)
-12. `LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap` (draft until reviewer check)
-13. `LEX-BC P0-5 — V5: writable UBAH STR[] views` (draft until reviewer check)
-14. `LEX-BC P0-5 — V6: workloads, tools and final report, then STOP`
+1. `DGO-BC — D1: review report` (waits for the Owner's words "start DGO-BC")
+2. `DGO-BC — D2 to D4: changes that the Owner selects from the report`
+3. `OPT-1 — O1 to O3: optimization for native builds`
+4. `OPT-2 — O4: review only`
+5. `LEX-BC findings — one diagnostics PR, before Q1`
+6. `Compiler interface — C1 to C4: Q1, Q4, Q3-A and EXPLAIN-1`
+7. `ARG-1 and IO-1 — C5: RFC only, then STOP`
+8. `NCL-BC — N0 and N1: inventory and RFC, documents only, then STOP` (may run beside items 1 to 7)
 ## Residual debt disposition
 ## Subordinate evidence records
 ## Update rule
@@ -133,10 +127,10 @@ def main() -> int:
         authority = root / ACTIVE
         authority.write_text(
             authority.read_text().replace(
-                "1. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`\n"
-                "2. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`",
-                "1. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`\n"
-                "2. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`",
+                "3. `OPT-1 — O1 to O3: optimization for native builds`\n"
+                "4. `OPT-2 — O4: review only`",
+                "3. `OPT-2 — O4: review only`\n"
+                "4. `OPT-1 — O1 to O3: optimization for native builds`",
             )
         )
         fails("reordered_sequence", root, "owner-locked sequence must be the exact")

@@ -10,7 +10,7 @@ MEM-B, CPB-3 and Stage B are **CLOSED** for the owner-approved Linux x86_64 host
 
 Status: Active
 
-**LEX-BC status (2026-12-31):** Stage 2 is **CLOSED** by owner decision `OD-LEX-BC-STAGE3-01` on the accepted Stage 2 report. Stage 3 is **ACTIVE** for P0-4 under that decision, and P0-5 is **ACTIVE** under `OD-LEX-BC-P05-01`, currently at card V6 (V6a, the exit workloads, is merged; V6b, the tools and the [Stage 3 final report](../governance/reviews/lex-stage3-final-report.md), is implemented in this candidate and awaits Owner review). Query work, NCL-BC, Stage C and release remain unauthorized. LEX-BC is not closed.
+**LEX-BC closed (2026-12-31):** Stage 3 and LEX-BC are **CLOSED** by owner decision `OD-LEX-BC-CLOSE-01` ([decision](../governance/lex-bc-closure-owner-decision-20261231.md), [final report](../governance/reviews/lex-stage3-final-report.md)). The work before Stage C follows `OD-POST-LEX-PLAN-01` ([decision](../governance/post-lex-bc-plan-owner-decision-20261231.md)). NCL-BC code, Stage C and release remain unauthorized.
 
 ## Purpose
 
@@ -92,25 +92,19 @@ single sequence below.
 
 ## Active owner-locked sequence
 
-1. `LEX-BC Stage 3 — Card 1: activation, None? and build paths`
-2. `LEX-BC Stage 3 — Card 1b: calls through fields, self reference and messages`
-3. `LEX-BC Stage 3 — Card 2: writing through a chain`
-4. `LEX-BC Stage 3 — Card 3: replace and swap` (draft until reviewer check)
-5. `LEX-BC Stage 3 — Card 4: generic structs` (draft until reviewer check)
-6. `LEX-BC Stage 3 — Card 5: integer parameters`
-7. `LEX-BC Stage 3 — Card 6: array fill`
-8. `LEX-BC Stage 3 — Card 7: proof programs, interim report and P0-5 decision packet, then STOP`
-9. `LEX-BC P0-5 — V1: read-only []T for whole arrays`
-10. `LEX-BC P0-5 — V2: read-only STR[] for whole text`
-11. `LEX-BC P0-5 — V3: checked array and text parts` (draft until reviewer check)
-12. `LEX-BC P0-5 — V4: writable UBAH []T views, parts, replace, swap and overlap` (draft until reviewer check)
-13. `LEX-BC P0-5 — V5: writable UBAH STR[] views` (draft until reviewer check)
-14. `LEX-BC P0-5 — V6: workloads, tools and final report, then STOP`
+1. `DGO-BC — D1: review report` (waits for the Owner's words "start DGO-BC")
+2. `DGO-BC — D2 to D4: changes that the Owner selects from the report`
+3. `OPT-1 — O1 to O3: optimization for native builds`
+4. `OPT-2 — O4: review only`
+5. `LEX-BC findings — one diagnostics PR, before Q1`
+6. `Compiler interface — C1 to C4: Q1, Q4, Q3-A and EXPLAIN-1`
+7. `ARG-1 and IO-1 — C5: RFC only, then STOP`
+8. `NCL-BC — N0 and N1: inventory and RFC, documents only, then STOP` (may run beside items 1 to 7)
 
-Cards 1 to 16 are merged and Stage 2 is **CLOSED**. Stage 3 is active for P0-4
-under `OD-LEX-BC-STAGE3-01`; P0-5 is active under `OD-LEX-BC-P05-01` from V1
-through V6. Query work, NCL-BC, Stage C and release remain unauthorized. After
-V6, stop for the owner's Stage 3 decision.
+The sequence follows `OD-POST-LEX-PLAN-01`. If the D1 report shows that the
+selected work needs more than three PRs, OPT-1 comes before item 2.
+One code card is active at a time. The code of ARG-1, IO-1 and NCL-BC, Stage C and
+a release remain unauthorized.
 
 Do not replace this sequence with audit-backlog priority, old sprint order,
 issue numbering, or broad type-checker/diagnostics cleanup. A sequence change
