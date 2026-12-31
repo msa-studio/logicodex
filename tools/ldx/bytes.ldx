@@ -7,7 +7,7 @@ public function start() -> Sums begin
     return Sums(0, 0, 0, 0, 4294967295u32);
 end
 
-public function feed<const N: I64>(INOUT s: Sums, INOUT part: STR[N]) begin
+public function feed(INOUT s: Sums, part: STR[]) begin
     let i: I64 = 0;
     let n: I64 = text_len(part);
     while i < n begin

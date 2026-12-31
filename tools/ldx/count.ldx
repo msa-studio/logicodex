@@ -34,7 +34,7 @@ public function times<const N: I64>(INOUT t: Table<N>, i: I64) -> I64 begin
     return t.counts[i];
 end
 
-function index_of<const N: I64>(INOUT t: Table<N>, INOUT wanted: STR[64]) -> I64 begin
+function index_of<const N: I64>(INOUT t: Table<N>, wanted: STR[]) -> I64 begin
     let other: STR[64] = "";
     let i: I64 = 0;
     while i < t.len begin

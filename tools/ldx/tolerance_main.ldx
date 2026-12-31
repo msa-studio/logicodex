@@ -31,7 +31,7 @@ function show_value(INOUT out: STR[64], value: Option<I64>) -> Bool begin
     return lines.put(out);
 end
 
-function check(INOUT path: STR[4096], INOUT r: tolerance.Report) -> I64 begin
+function check(path: STR[], INOUT r: tolerance.Report) -> I64 begin
     let at: lines.Cursor = lines.cursor();
     let chunk: STR[4096] = "";
     let line: STR[4096] = "";

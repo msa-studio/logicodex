@@ -15,7 +15,7 @@ public struct Report begin
 end
 
 // The number of digits from `from` on.
-function digits<const N: I64>(INOUT s: STR[N], from: I64) -> I64 begin
+function digits(s: STR[], from: I64) -> I64 begin
     let i: I64 = from;
     while i < text_len(s) begin
         let byte: I64 = text_byte_at(s, i);
@@ -36,7 +36,7 @@ function shift_in(value: I64, digit: I64, negative: Bool) -> Result<I64, ParseEr
     return Ok(value * 10 + digit);
 end
 
-public function parse<const N: I64>(INOUT s: STR[N]) -> Result<I64, ParseError> begin
+public function parse(s: STR[]) -> Result<I64, ParseError> begin
     let size: I64 = text_len(s);
     let negative: Bool = false;
     let start_at: I64 = 0;
@@ -80,7 +80,7 @@ end
 
 // Ok(true): passed; Ok(false): failed. A grammar error is counted as an invalid
 // line; an overflow is not counted, the caller stops.
-public function add<const N: I64>(INOUT r: Report, INOUT s: STR[N]) -> Result<Bool, ParseError> begin
+public function add(INOUT r: Report, s: STR[]) -> Result<Bool, ParseError> begin
     let value: I64 = 0;
     match parse(s) begin
         Ok(v) => begin value = v; end,
