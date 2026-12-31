@@ -1,0 +1,117 @@
+// One buffer per line in hexadecimal, at most 512 bytes. A wrong buffer prints
+// only its error; a dot ends each case.
+import records;
+
+function put(text: STR[]) begin
+    match stdout_write(text) begin
+        Ok(n) => begin end,
+        Err(e) => begin end
+    end
+end
+
+function put_line(UBAH row: STR[]) begin
+    text_push_byte(row, 10);
+    put(row);
+end
+
+// text_append_i64 is signed; this also writes values above 2^63.
+function append_unsigned(UBAH out: STR[], value: U64) begin
+    if value >= 10u64 begin text_append_i64(out, (value / 10u64) as I64); end
+    text_push_byte(out, 48 + ((value % 10u64) as I64));
+end
+
+function hex(digit: I64) -> I64 begin
+    if digit >= 97 begin return digit - 87; end
+    return digit - 48;
+end
+
+function show_error(why: records.DecodeError) begin
+    let row: STR[64] = "err ";
+    match why begin
+        records.DecodeError::Short(need, have) => begin
+            text_append(row, "short ");
+            text_append_i64(row, need);
+            text_push_byte(row, 32);
+            text_append_i64(row, have);
+        end,
+        records.DecodeError::UnknownKind(kind) => begin
+            text_append(row, "kind ");
+            text_append_i64(row, kind as I64);
+        end,
+        records.DecodeError::BadLength(kind, length) => begin
+            text_append(row, "length ");
+            text_append_i64(row, kind as I64);
+            text_push_byte(row, 32);
+            text_append_i64(row, length);
+        end,
+        records.DecodeError::BadChecksum(want, found) => begin
+            text_append(row, "checksum ");
+            text_append_i64(row, want as I64);
+            text_push_byte(row, 32);
+            text_append_i64(row, found as I64);
+        end
+    end
+    put_line(row);
+end
+
+function show_body(body: records.Body) begin
+    let row: STR[64] = "";
+    match body begin
+        records.Body::Number(value) => begin
+            text_append(row, "number ");
+            append_unsigned(row, value);
+        end,
+        records.Body::Pair(first, second) => begin
+            text_append(row, "pair ");
+            text_append_i64(row, first as I64);
+            text_push_byte(row, 32);
+            text_append_i64(row, second as I64);
+        end,
+        records.Body::Group(count, total) => begin
+            text_append(row, "group ");
+            text_append_i64(row, count);
+            text_push_byte(row, 32);
+            text_append_i64(row, total);
+        end
+    end
+    put_line(row);
+end
+
+// Only for a buffer that count_records accepted.
+function show(bytes: []U8) begin
+    let at: I64 = 0;
+    while at < array_len(bytes) begin
+        match records.decode(bytes[at..array_len(bytes)]) begin
+            Ok(r) => begin
+                show_body(r.body);
+                at += r.size;
+            end,
+            Err(why) => begin
+                show_error(why);
+                break;
+            end
+        end
+    end
+end
+
+function main() -> I64 begin
+    let line: STR[2048] = "";
+    let buffer: [U8; 512] = [0u8; 512];
+    while true begin
+        match stdin_read_line(line) begin
+            Ok(n) => begin end,
+            Err(e) => begin return 0; end
+        end
+        let size: I64 = text_len(line) / 2;
+        for i in 0..size begin
+            buffer[i] = (hex(text_byte_at(line, i * 2)) * 16 + hex(text_byte_at(line, i * 2 + 1))) as U8;
+        end
+        match records.count_records(buffer[0..size]) begin
+            Ok(count) => begin show(buffer[0..size]); end,
+            Err(why) => begin show_error(why); end
+        end
+        let dot: STR[8] = ".";
+        put_line(dot);
+    end
+    return 0;
+end

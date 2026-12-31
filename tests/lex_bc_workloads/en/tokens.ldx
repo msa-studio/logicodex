@@ -1,0 +1,73 @@
+// RFC 5.5 token classifier. A token is a half-open byte range of the input.
+// Every byte outside ASCII is Other and neighbours stay together, so no
+// character is ever cut.
+
+public enum Kind begin Space; Name; Number; Operator; Other; end
+
+public struct Token begin kind: Kind; start: I64; stop: I64; end
+
+function kind_of(b: U8) -> Kind begin
+    match b begin
+        ' ' => begin return Kind::Space; end,
+        9 => begin return Kind::Space; end,
+        '_' => begin return Kind::Name; end,
+        '+' => begin return Kind::Operator; end,
+        '-' => begin return Kind::Operator; end,
+        '*' => begin return Kind::Operator; end,
+        '/' => begin return Kind::Operator; end,
+        '%' => begin return Kind::Operator; end,
+        '=' => begin return Kind::Operator; end,
+        '<' => begin return Kind::Operator; end,
+        '>' => begin return Kind::Operator; end,
+        '!' => begin return Kind::Operator; end,
+        '&' => begin return Kind::Operator; end,
+        '|' => begin return Kind::Operator; end,
+        '^' => begin return Kind::Operator; end,
+        _ => begin
+            if b >= '0' && b <= '9' begin return Kind::Number; end
+            if b >= 'a' && b <= 'z' begin return Kind::Name; end
+            if b >= 'A' && b <= 'Z' begin return Kind::Name; end
+            return Kind::Other;
+        end
+    end
+    return Kind::Other;
+end
+
+// Whether `b` belongs to the token that began with `first`.
+function joins(first: U8, b: U8) -> Bool begin
+    match kind_of(first) begin
+        Kind::Space => begin
+            match kind_of(b) begin
+                Kind::Space => begin return true; end,
+                _ => begin return false; end
+            end
+        end,
+        Kind::Name => begin
+            match kind_of(b) begin
+                Kind::Name => begin return true; end,
+                Kind::Number => begin return true; end,
+                _ => begin return false; end
+            end
+        end,
+        Kind::Number => begin
+            match kind_of(b) begin
+                Kind::Number => begin return true; end,
+                _ => begin return false; end
+            end
+        end,
+        Kind::Operator => begin return false; end,
+        Kind::Other => begin return first >= 128 && b >= 128; end
+    end
+    return false;
+end
+
+// The token at `at`, which must be below the length of `text`.
+public function next(text: STR[], at: I64) -> Token begin
+    let first: U8 = text_byte_at(text, at) as U8;
+    let stop: I64 = at + 1;
+    for i in at + 1..text_len(text) begin
+        if !joins(first, text_byte_at(text, i) as U8) begin break; end
+        stop += 1;
+    end
+    return Token(kind_of(first), at, stop);
+end

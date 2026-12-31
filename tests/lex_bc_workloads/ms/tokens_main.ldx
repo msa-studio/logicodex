@@ -1,0 +1,48 @@
+// One input line per case: prints every token, then a dot.
+GUNA tokens;
+
+FUNGSI put(text: TEKS[]) MULA
+    PADAN stdout_tulis(text) MULA
+        JADI(n) => MULA TAMAT,
+        RALAT(e) => MULA TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI show(line: TEKS[]) MULA
+    BINA at: I64 = 0;
+    SELAGI at < teks_panjang(line) MULA
+        BINA t: tokens.Token = tokens.next(line, at);
+        BINA row: TEKS[64] = "";
+        PADAN t.kind MULA
+            tokens.Kind::Space => MULA teks_tambah(row, "space "); TAMAT,
+            tokens.Kind::Name => MULA teks_tambah(row, "name "); TAMAT,
+            tokens.Kind::Number => MULA teks_tambah(row, "number "); TAMAT,
+            tokens.Kind::Operator => MULA teks_tambah(row, "operator "); TAMAT,
+            tokens.Kind::Other => MULA teks_tambah(row, "other "); TAMAT
+        TAMAT
+        teks_tambah_i64(row, t.start);
+        teks_tolak_bait(row, 32);
+        teks_tambah_i64(row, t.stop);
+        teks_tambah(row, " [");
+        put(row);
+        put(line[t.start..t.stop]);
+        BINA tail: TEKS[8] = "]";
+        teks_tolak_bait(tail, 10);
+        put(tail);
+        at = t.stop;
+    TAMAT
+    BINA dot: TEKS[8] = ".";
+    teks_tolak_bait(dot, 10);
+    put(dot);
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA line: TEKS[4096] = "";
+    SELAGI BENAR MULA
+        PADAN stdin_baca_baris(line) MULA
+            JADI(n) => MULA show(line); TAMAT,
+            RALAT(e) => MULA PULANG 0; TAMAT
+        TAMAT
+    TAMAT
+    PULANG 0;
+TAMAT

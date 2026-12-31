@@ -1,0 +1,137 @@
+// Ten input lines per case: severity, code, file, line, column, message,
+// argument kind, argument, capacity, source.
+GUNA diagnostic;
+
+FUNGSI put(text: TEKS[]) MULA
+    PADAN stdout_tulis(text) MULA
+        JADI(n) => MULA TAMAT,
+        RALAT(e) => MULA TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI line_end() MULA
+    BINA end_of_line: TEKS[8] = "";
+    teks_tolak_bait(end_of_line, 10);
+    put(end_of_line);
+TAMAT
+
+// The next input line; the program stops with no output at the end of input.
+FUNGSI read(UBAH out: TEKS[]) -> BOOL MULA
+    BINA line: TEKS[4096] = "";
+    PADAN stdin_baca_baris(line) MULA
+        JADI(n) => MULA
+            teks_salin(out, line);
+            PULANG BENAR;
+        TAMAT,
+        RALAT(e) => MULA PULANG SALAH; TAMAT
+    TAMAT
+    PULANG SALAH;
+TAMAT
+
+// A decimal I64, also the smallest one.
+FUNGSI number(text: TEKS[]) -> I64 MULA
+    BINA negative: BOOL = SALAH;
+    BINA value: I64 = 0;
+    UNTUK i DALAM 0..teks_panjang(text) MULA
+        BINA b: I64 = teks_bait_pada(text, i);
+        JIKA b == 45 MULA
+            negative = BENAR;
+        TAMAT MELAINKAN MULA
+            value = value * 10 - (b - 48);
+        TAMAT
+    TAMAT
+    JIKA negative MULA PULANG value; TAMAT
+    PULANG 0 - value;
+TAMAT
+
+FUNGSI read_number(UBAH value: I64) -> BOOL MULA
+    BINA text: TEKS[32] = "";
+    JIKA !read(text) MULA PULANG SALAH; TAMAT
+    value = number(text);
+    PULANG BENAR;
+TAMAT
+
+FUNGSI severity_of(n: I64) -> diagnostic.Severity MULA
+    JIKA n == 0 MULA PULANG diagnostic.Severity::Error; TAMAT
+    JIKA n == 1 MULA PULANG diagnostic.Severity::Warning; TAMAT
+    PULANG diagnostic.Severity::Note;
+TAMAT
+
+FUNGSI argument_of(n: I64, value: TEKS[]) -> diagnostic.Argument MULA
+    JIKA n == 1 MULA PULANG diagnostic.Argument::Number(number(value)); TAMAT
+    JIKA n == 2 MULA
+        BINA name: TEKS[32] = "";
+        teks_salin(name, value);
+        PULANG diagnostic.Argument::Name(name);
+    TAMAT
+    PULANG diagnostic.Argument::Absent;
+TAMAT
+
+FUNGSI report(got: Result<I64, diagnostic.FormatError>, out: TEKS[]) MULA
+    BINA row: TEKS[64] = "";
+    PADAN got MULA
+        JADI(length) => MULA
+            teks_tambah(row, "ok ");
+            teks_tambah_i64(row, length);
+            put(row);
+            line_end();
+            put(out);
+            line_end();
+        TAMAT,
+        RALAT(why) => MULA
+            PADAN why MULA
+                diagnostic.FormatError::BadLine(line) => MULA
+                    teks_tambah(row, "err line ");
+                    teks_tambah_i64(row, line);
+                TAMAT,
+                diagnostic.FormatError::BadColumn(column) => MULA
+                    teks_tambah(row, "err column ");
+                    teks_tambah_i64(row, column);
+                TAMAT,
+                diagnostic.FormatError::BadSource => MULA teks_tambah(row, "err source"); TAMAT,
+                diagnostic.FormatError::NoRoom(needed) => MULA
+                    teks_tambah(row, "err room ");
+                    teks_tambah_i64(row, needed);
+                TAMAT
+            TAMAT
+            teks_tambah(row, " [");
+            put(row);
+            put(out);
+            teks_kosong(row);
+            teks_tolak_bait(row, 93);
+            put(row);
+            line_end();
+        TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA severity: I64 = 0;
+    SELAGI read_number(severity) MULA
+        BINA code: TEKS[32] = "";
+        BINA file: TEKS[256] = "";
+        BINA line: I64 = 0;
+        BINA column: I64 = 0;
+        BINA message: TEKS[256] = "";
+        BINA kind: I64 = 0;
+        BINA value: TEKS[32] = "";
+        BINA capacity: I64 = 0;
+        BINA source: TEKS[4096] = "";
+        JIKA !read(code) MULA PULANG 1; TAMAT
+        JIKA !read(file) MULA PULANG 1; TAMAT
+        JIKA !read_number(line) MULA PULANG 1; TAMAT
+        JIKA !read_number(column) MULA PULANG 1; TAMAT
+        JIKA !read(message) MULA PULANG 1; TAMAT
+        JIKA !read_number(kind) MULA PULANG 1; TAMAT
+        JIKA !read(value) MULA PULANG 1; TAMAT
+        JIKA !read_number(capacity) MULA PULANG 1; TAMAT
+        JIKA !read(source) MULA PULANG 1; TAMAT
+
+        BINA d: diagnostic.Diagnostic = diagnostic.Diagnostic(severity_of(severity), code, file, line, column, message);
+        BINA argument: diagnostic.Argument = argument_of(kind, value);
+        BINA out: TEKS[4096] = "stale";
+        BINA got: Result<I64, diagnostic.FormatError> = diagnostic.format(d, argument, source, out, capacity);
+        report(got, out);
+    TAMAT
+    PULANG 0;
+TAMAT

@@ -1,0 +1,111 @@
+// RFC 5.5 module path normalizer: drops empty and '.' segments and applies
+// '..'. The result is relative to the root, so a leading '/' is dropped.
+//
+// V6a finding: a UBAH STR[] parameter cannot ask for its capacity, so the
+// caller passes it and the needed length is checked before the first write.
+
+AWAM PILIHAN PathError MULA Escape; NoRoom(I64); TAMAT
+
+PILIHAN Segment MULA Skip; Up; Name; TAMAT
+
+BENTUK Range MULA start: I64; stop: I64; TAMAT
+
+// V6a finding: text_eq takes no literal, so the dots are compared as bytes.
+FUNGSI classify(segment: TEKS[]) -> Segment MULA
+    BINA size: I64 = teks_panjang(segment);
+    JIKA size == 0 MULA PULANG Segment::Skip; TAMAT
+    JIKA size > 2 MULA PULANG Segment::Name; TAMAT
+    UNTUK i DALAM 0..size MULA
+        JIKA teks_bait_pada(segment, i) != 46 MULA PULANG Segment::Name; TAMAT
+    TAMAT
+    JIKA size == 1 MULA PULANG Segment::Skip; TAMAT
+    PULANG Segment::Up;
+TAMAT
+
+// The segment that starts at `start`; it stops at the next '/' or the end.
+FUNGSI segment_at(path: TEKS[], start: I64) -> Range MULA
+    BINA stop: I64 = start;
+    UNTUK i DALAM start..teks_panjang(path) MULA
+        JIKA teks_bait_pada(path, i) == 47 MULA HENTI; TAMAT
+        stop += 1;
+    TAMAT
+    PULANG Range(start, stop);
+TAMAT
+
+// Whether some '..' climbs above the root.
+FUNGSI escapes(path: TEKS[]) -> BOOL MULA
+    BINA depth: I64 = 0;
+    BINA at: I64 = 0;
+    SELAGI at < teks_panjang(path) MULA
+        BINA s: Range = segment_at(path, at);
+        PADAN classify(path[s.start..s.stop]) MULA
+            Segment::Skip => MULA TAMAT,
+            Segment::Up => MULA
+                JIKA depth == 0 MULA PULANG BENAR; TAMAT
+                depth -= 1;
+            TAMAT,
+            Segment::Name => MULA depth += 1; TAMAT
+        TAMAT
+        at = s.stop + 1;
+    TAMAT
+    PULANG SALAH;
+TAMAT
+
+// Whether a later '..' removes the name that stops at `stop`.
+FUNGSI removed(path: TEKS[], stop: I64) -> BOOL MULA
+    BINA depth: I64 = 0;
+    BINA at: I64 = stop + 1;
+    SELAGI at < teks_panjang(path) MULA
+        BINA s: Range = segment_at(path, at);
+        PADAN classify(path[s.start..s.stop]) MULA
+            Segment::Skip => MULA TAMAT,
+            Segment::Up => MULA
+                JIKA depth == 0 MULA PULANG BENAR; TAMAT
+                depth -= 1;
+            TAMAT,
+            Segment::Name => MULA depth += 1; TAMAT
+        TAMAT
+        at = s.stop + 1;
+    TAMAT
+    PULANG SALAH;
+TAMAT
+
+// The first name at or after `from` that stays; empty at the end of the path.
+FUNGSI kept(path: TEKS[], from: I64) -> Range MULA
+    BINA at: I64 = from;
+    SELAGI at < teks_panjang(path) MULA
+        BINA s: Range = segment_at(path, at);
+        PADAN classify(path[s.start..s.stop]) MULA
+            Segment::Name => MULA
+                JIKA !removed(path, s.stop) MULA PULANG s; TAMAT
+            TAMAT,
+            _ => MULA TAMAT
+        TAMAT
+        at = s.stop + 1;
+    TAMAT
+    PULANG Range(at, at);
+TAMAT
+
+// Writes the normal form of `path` and returns its length. On Err, `out` is
+// empty. `capacity` must not be larger than the capacity of `out`.
+AWAM FUNGSI normalize(path: TEKS[], UBAH out: TEKS[], capacity: I64) -> Result<I64, PathError> MULA
+    teks_kosong(out);
+    JIKA escapes(path) MULA PULANG RALAT(PathError::Escape); TAMAT
+
+    BINA needed: I64 = 0;
+    BINA s: Range = kept(path, 0);
+    SELAGI s.stop > s.start MULA
+        JIKA needed > 0 MULA needed += 1; TAMAT
+        needed += s.stop - s.start;
+        s = kept(path, s.stop + 1);
+    TAMAT
+    JIKA needed > capacity MULA PULANG RALAT(PathError::NoRoom(needed)); TAMAT
+
+    s = kept(path, 0);
+    SELAGI s.stop > s.start MULA
+        JIKA teks_panjang(out) > 0 MULA teks_tolak_bait(out, 47); TAMAT
+        teks_tambah(out, path[s.start..s.stop]);
+        s = kept(path, s.stop + 1);
+    TAMAT
+    PULANG JADI(needed);
+TAMAT
