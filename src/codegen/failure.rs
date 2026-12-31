@@ -13,6 +13,7 @@ pub(super) enum RuntimeFailure {
     TextInvalidByte,
     IntegerDivideByZero,
     ShiftCountNegative,
+    ActorRuntime,
 }
 
 impl RuntimeFailure {
@@ -25,6 +26,7 @@ impl RuntimeFailure {
             Self::TextInvalidByte => crate::span::DiagnosticCode::TextInvalidByte,
             Self::IntegerDivideByZero => crate::span::DiagnosticCode::IntegerDivideByZero,
             Self::ShiftCountNegative => crate::span::DiagnosticCode::ShiftCountNegative,
+            Self::ActorRuntime => crate::span::DiagnosticCode::ActorRuntimeFailed,
         }
     }
 
@@ -37,6 +39,7 @@ impl RuntimeFailure {
             Self::TextInvalidByte => "__logicodex_text_invalid_byte",
             Self::IntegerDivideByZero => "__logicodex_integer_divide_by_zero",
             Self::ShiftCountNegative => "__logicodex_shift_count_negative",
+            Self::ActorRuntime => "__logicodex_actor_runtime",
         }
     }
 
@@ -49,6 +52,7 @@ impl RuntimeFailure {
             Self::TextInvalidByte => "ldx_text_invalid_byte_record",
             Self::IntegerDivideByZero => "ldx_integer_divide_by_zero_record",
             Self::ShiftCountNegative => "ldx_shift_count_negative_record",
+            Self::ActorRuntime => "ldx_actor_runtime_record",
         }
     }
 
@@ -62,6 +66,7 @@ impl RuntimeFailure {
             Self::TextInvalidByte => ("text byte", "text_push_byte"),
             Self::IntegerDivideByZero => ("integer division", "integer `/` or `%`"),
             Self::ShiftCountNegative => ("shift count", "integer shift"),
+            Self::ActorRuntime => ("actor runtime", "actors and channels"),
         }
     }
 }
@@ -73,7 +78,7 @@ pub fn index_oob_emergency_record() -> String {
     runtime_emergency_record(crate::span::DiagnosticCode::IndexOutOfBounds)
 }
 
-/// D1 minimum emergency record for a runtime failure code (`1001`..`1007`).
+/// D1 minimum emergency record for a runtime failure code (`1001`..`1008`).
 pub fn runtime_emergency_record(code: crate::span::DiagnosticCode) -> String {
     format!(
         "logicodex-rt:{}\n",

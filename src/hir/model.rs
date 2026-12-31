@@ -308,6 +308,8 @@ pub enum TypeAst {
     },
     /// P0-5: the parameter-only view `STR[]`.
     TextView,
+    /// `Channel<From, To, I64>`; the names of both ends are not kept.
+    Channel,
     /// M13 D8: owned fixed-capacity text `STR[N]`.
     OwnedText {
         capacity: u32,

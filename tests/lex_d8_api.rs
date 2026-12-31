@@ -812,6 +812,7 @@ fn frozen_variants_still_exist() {
                 "Array",
                 "Slice",
                 "TextView",
+                "Channel",
                 "OwnedText",
                 "Result",
                 "Option",

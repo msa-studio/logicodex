@@ -304,6 +304,26 @@ impl SemanticContext {
         }
     }
 
+    /// The runtime follows a channel handle as an address, so `send` and `recv`
+    /// need a value of the channel type; an `I64` is never one.
+    pub(super) fn check_channel_operand(&mut self, channel: &HirExpr) {
+        let actual = channel.ty.id;
+        if !matches!(self.types.resolve(actual), crate::types::TypeKind::Channel)
+            && !self.is_unknown_type(actual)
+        {
+            let expected = self.types.intern(crate::types::TypeKind::Channel);
+            self.push_error(
+                DiagnosticCode::TypeMismatch,
+                channel.span,
+                "semantic_gate.binding_type_mismatch",
+                &[
+                    ("expected", self.type_label(expected)),
+                    ("actual", self.type_label(actual)),
+                ],
+            );
+        }
+    }
+
     /// A26b4-1: Stage B channels carry `I64` only (runtime ABI is `int64`), so a
     /// sent value must have exactly type `I64`; Rule A lets a literal take it.
     pub(super) fn check_channel_send_value(&mut self, value: &HirExpr) {
@@ -335,8 +355,7 @@ impl SemanticContext {
         );
     }
 
-    /// BND-1 scalar set: integers, `Bool`, `F32`, `F64`, plain enums (a channel handle is an
-    /// `I64`).
+    /// BND-1 scalar set: integers, `Bool`, `F32`, `F64`, plain enums, channels.
     fn is_boundary_scalar(&self, id: crate::types::TypeId) -> bool {
         use crate::types::PrimitiveType as P;
         match self.types.resolve(id) {
@@ -344,7 +363,7 @@ impl SemanticContext {
                 !matches!(primitive, P::String | P::Unit)
             }
             // A plain enum crosses as its `I64` tag, as before it had its own type.
-            crate::types::TypeKind::Enum(_) => true,
+            crate::types::TypeKind::Enum(_) | crate::types::TypeKind::Channel => true,
             _ => false,
         }
     }

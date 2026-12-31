@@ -389,7 +389,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
     }
 
     /// Continue only when `ok`; otherwise take the runtime failure action.
-    fn emit_integer_guard(
+    pub(super) fn emit_integer_guard(
         &mut self,
         ok: IntValue<'ctx>,
         failure: RuntimeFailure,

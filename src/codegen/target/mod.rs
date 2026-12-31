@@ -138,12 +138,14 @@ pub(in crate::codegen) fn runtime_failure_action(
 ) -> Result<IndexFailureAction> {
     let (what, feature) = failure.unsupported_subject();
     let hosted_linux = TargetPolicy::select(target, native_triple) == TargetPolicy::LinuxX86_64;
-    let integer = matches!(
+    let traps_elsewhere = matches!(
         failure,
-        RuntimeFailure::IntegerDivideByZero | RuntimeFailure::ShiftCountNegative
+        RuntimeFailure::IntegerDivideByZero
+            | RuntimeFailure::ShiftCountNegative
+            | RuntimeFailure::ActorRuntime
     );
     // S-5: programs that divide or shift stay accepted everywhere, so these trap.
-    if integer && !hosted_linux {
+    if traps_elsewhere && !hosted_linux {
         return Ok(IndexFailureAction::Trap);
     }
     match target {

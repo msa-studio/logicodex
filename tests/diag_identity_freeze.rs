@@ -40,7 +40,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 42] = [
+const ALL: [DiagnosticCode; 43] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -83,6 +83,7 @@ const ALL: [DiagnosticCode; 42] = [
     DiagnosticCode::NonExhaustiveMatch,
     DiagnosticCode::UnreachableMatchArm,
     DiagnosticCode::ViewPositionForbidden,
+    DiagnosticCode::ActorRuntimeFailed,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -129,7 +130,8 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::PrivateItemAccess
         | D::NonExhaustiveMatch
         | D::UnreachableMatchArm
-        | D::ViewPositionForbidden => ALL.len(),
+        | D::ViewPositionForbidden
+        | D::ActorRuntimeFailed => ALL.len(),
     }
 }
 
@@ -146,7 +148,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 42);
+    assert_eq!(exhaustive_guard(ALL[0]), 43);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -278,6 +280,10 @@ fn hosted_linux_x86_64() -> bool {
 /// registered runtime ID of `code`. Runtime failures only exist on the hosted
 /// Linux x86_64 target, so other hosts skip (as the PR-12..PR-18 suites do).
 fn runs_with_runtime_id(source: &str, code: DiagnosticCode) {
+    runs_with_runtime_id_on("std", source, code);
+}
+
+fn runs_with_runtime_id_on(profile: &str, source: &str, code: DiagnosticCode) {
     if !hosted_linux_x86_64() {
         return;
     }
@@ -288,7 +294,13 @@ fn runs_with_runtime_id(source: &str, code: DiagnosticCode) {
     fs::write(&path, source).expect("write source");
     let built = cli(
         &dir,
-        &["compile", "-o", dir.join("prog").to_str().unwrap()],
+        &[
+            "compile",
+            "--profile",
+            profile,
+            "-o",
+            dir.join("prog").to_str().unwrap(),
+        ],
         &path,
     );
     assert!(built.status.success(), "{name}: {}", render(&built));
@@ -562,6 +574,15 @@ fn source_shift_count_negative() {
 }
 
 #[test]
+fn source_actor_runtime_failed() {
+    runs_with_runtime_id_on(
+        "actor",
+        &main_fn("    let ch = Channel::baru(0);\n    return 0;"),
+        DiagnosticCode::ActorRuntimeFailed,
+    );
+}
+
+#[test]
 fn source_generic_type_not_inferred() {
     check_rejects(
         &format!(
@@ -818,6 +839,11 @@ fn runtime_ids_are_exact_and_never_reused() {
             DiagnosticCode::ShiftCountNegative,
             DiagnosticCode::SHIFT_COUNT_NEGATIVE_RUNTIME_ID,
         ),
+        (
+            1008,
+            DiagnosticCode::ActorRuntimeFailed,
+            DiagnosticCode::ACTOR_RUNTIME_FAILED_RUNTIME_ID,
+        ),
     ];
     let listed = registry["runtime_ids"].as_array().expect("runtime_ids");
     assert_eq!(listed.len(), expected.len());
@@ -976,6 +1002,9 @@ fn exercise(entry: (&str, &str)) {
         ("DiagnosticCode", "SHIFT_COUNT_NEGATIVE_RUNTIME_ID") => {
             assert_eq!(DiagnosticCode::SHIFT_COUNT_NEGATIVE_RUNTIME_ID, 1007)
         }
+        ("DiagnosticCode", "ACTOR_RUNTIME_FAILED_RUNTIME_ID") => {
+            assert_eq!(DiagnosticCode::ACTOR_RUNTIME_FAILED_RUNTIME_ID, 1008)
+        }
         ("Severity", "Error") => assert_ne!(Severity::Error, Severity::Info),
         ("Severity", "Warning") => assert_ne!(Severity::Warning, Severity::Error),
         ("Severity", "Info") => assert_ne!(Severity::Info, Severity::Error),
@@ -1020,6 +1049,7 @@ const EXERCISED: &[(&str, &str)] = &[
     ("DiagnosticCode", "TEXT_INVALID_BYTE_RUNTIME_ID"),
     ("DiagnosticCode", "INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID"),
     ("DiagnosticCode", "SHIFT_COUNT_NEGATIVE_RUNTIME_ID"),
+    ("DiagnosticCode", "ACTOR_RUNTIME_FAILED_RUNTIME_ID"),
     ("Severity", "Error"),
     ("Severity", "Warning"),
     ("Severity", "Info"),

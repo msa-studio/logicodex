@@ -406,6 +406,7 @@ fn first_pending_actor_op(module: &hir::HirModule) -> Option<&'static str> {
                 Some("spawn")
             }
             Join { .. } => Some("join"),
+            ChannelCreate { .. } => Some("channel create"),
             ChannelSend { .. } => Some("channel send"),
             ChannelRecv { .. } => Some("channel recv"),
             ChannelTrySend { .. } => Some("channel try_send"),

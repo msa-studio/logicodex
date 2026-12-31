@@ -19,7 +19,9 @@
  *
  * ERROR PROVENANCE (for the future Logicodex error-code system):
  *   Return values encode WHERE a failure originated so callers / the future
- *   error-code mapper can classify it. Negative = failure.
+ *   error-code mapper can classify it. Negative = failure. Compiled code checks
+ *   every status and stops the program with `logicodex-rt:1008` when it is
+ *   negative, so no program continues after a failure here.
  *     >= 0                : success
  *     LX_ERR_C_RUNTIME    : failure inside this C runtime (e.g. bad args)
  *     LX_ERR_OS           : failure from the OS/pthread layer (errno-backed)
@@ -43,19 +45,13 @@
 #define LX_ERR_C_RUNTIME      (-101) /* origin: this C runtime (generic)     */
 #define LX_ERR_OS             (-102) /* origin: OS/pthread (pthread_* failed) */
 #define LX_ERR_INVALID_ENTRY  (-103) /* origin: C runtime — spawn(NULL)      */
-#define LX_ERR_INVALID_HANDLE (-104) /* origin: C runtime — join(<=0)        */
+#define LX_ERR_INVALID_HANDLE (-104) /* origin: C runtime — bad channel or counter */
 #define LX_ERR_INVALID_ARG    (-105) /* origin: C runtime — bad arg (capacity/out) */
 
-/* Opaque actor handle. ABI-1 PLATFORM ASSUMPTION (Linux x86_64): a pthread_t
- * fits in an int64_t and is reinterpreted as this handle. The static assert
- * makes a violating platform fail to compile rather than silently truncate.
- * A future portable design may replace this with an opaque numeric actor-id +
- * a runtime id->pthread_t table (deferred: adds global state/locking). */
-typedef int64_t lx_actor_handle;
-
-_Static_assert(sizeof(pthread_t) <= sizeof(int64_t),
-               "pthread_t does not fit in int64_t (ABI-1 Linux x86_64 "
-               "assumption violated; an opaque handle table would be required)");
+/* The number of running actors with one name. The compiler owns one such global
+ * for each actor name and gives its address to spawn and join; the runtime never
+ * sees a name. It is only read and written with lx_actors_lock held. */
+typedef int64_t lx_actor_count;
 
 /* Channel handle = a malloc'd channel struct pointer reinterpreted as i64.
  * This static assert guarantees the pointer fits the handle width. */
@@ -67,17 +63,24 @@ _Static_assert(sizeof(void *) <= sizeof(int64_t),
  * needs no knowledge of names, signatures, or program structure. */
 typedef void (*lx_actor_entry)(void);
 
-/* A captured actor entry takes one opaque context pointer: `void __actor_<name>
- * (void* ctx)`. The ctx holds the captured i64 channel handle(s); codegen owns
- * its layout. The runtime only forwards the pointer — it never inspects it. */
-typedef void (*lx_actor_entry_ctx)(void *ctx);
+/* An actor with arguments takes a pointer to them, one 64-bit word each. The
+ * compiler makes this function; the runtime never reads the words. */
+typedef void (*lx_actor_entry_ctx)(void *words);
 
-/* Bundle passed to the ctx trampoline: which function to run and the context to
- * hand it. Heap-allocated by spawn_ctx, freed by the trampoline once consumed. */
+/* What a new thread needs. It lives on the heap with its own copy of the
+ * arguments, because the function that spawned the actor can return first. */
 typedef struct {
-    lx_actor_entry_ctx entry;
-    void *ctx;
-} lx_spawn_ctx_arg;
+    lx_actor_entry entry;         /* set for an actor without arguments */
+    lx_actor_entry_ctx entry_ctx; /* set for an actor with arguments    */
+    lx_actor_count *running;
+    int64_t words[];
+} lx_actor_start;
+
+static pthread_mutex_t lx_actors_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t lx_actor_ended = PTHREAD_COND_INITIALIZER;
+
+/* The counter of the actor that this thread runs; NULL in the main thread. */
+static __thread lx_actor_count *lx_own_count = NULL;
 
 /* Trace helper — no-op unless LOGICODEX_RUNTIME_TRACE is set. Checked once. */
 static int lx_trace_enabled(void) {
@@ -88,115 +91,114 @@ static int lx_trace_enabled(void) {
     return cached;
 }
 
-/* pthread's start_routine signature is `void *(*)(void *)`. We adapt the
- * Logicodex niladic entry through a tiny trampoline so the C runtime stays
- * the only place that knows about pthread's calling convention. */
-static void *lx_actor_trampoline(void *arg) {
-    lx_actor_entry entry = (lx_actor_entry)arg;
-    if (entry != NULL) {
-        entry();
+static void lx_actor_finished(lx_actor_count *running) {
+    pthread_mutex_lock(&lx_actors_lock);
+    *running -= 1;
+    pthread_cond_broadcast(&lx_actor_ended);
+    pthread_mutex_unlock(&lx_actors_lock);
+}
+
+static void *lx_actor_main(void *arg) {
+    lx_actor_start *start = (lx_actor_start *)arg;
+    lx_actor_count *running = start->running;
+    lx_own_count = running;
+    if (start->entry_ctx != NULL) {
+        start->entry_ctx(start->words);
+    } else {
+        start->entry();
     }
+    free(start);
+    lx_actor_finished(running);
     return NULL;
 }
 
-/* Trampoline for captured actors: unpacks {entry, ctx}, frees the bundle, then
- * runs entry(ctx). The ctx itself is owned by the spawning code (codegen), not
- * freed here. */
-static void *lx_actor_trampoline_ctx(void *arg) {
-    lx_spawn_ctx_arg *bundle = (lx_spawn_ctx_arg *)arg;
-    lx_actor_entry_ctx entry = bundle->entry;
-    void *ctx = bundle->ctx;
-    free(bundle);
-    if (entry != NULL) {
-        entry(ctx);
+/* Starts a detached thread: nothing is left to release when the actor ends. The
+ * actor is counted before its thread exists, so a join after this call waits. */
+static int64_t lx_start(lx_actor_start *start) {
+    lx_actor_count *running = start->running;
+    pthread_attr_t attr;
+    if (pthread_attr_init(&attr) != 0) {
+        free(start);
+        return LX_ERR_OS;
     }
-    return NULL;
-}
-
-/* logicodex_spawn(entry) -> i64
- *   entry : pointer to a `void (*)(void)` actor function (ABI-1).
- *   return: >= 0  an opaque actor handle (the pthread_t reinterpreted),
- *           < 0   a provenance-coded error (LX_ERR_*).
- *
- * NOTE: returning the thread handle as i64 keeps join simple and avoids a
- * global table (zero-trust: no shared mutable registry to corrupt). */
-lx_actor_handle logicodex_spawn(void *entry) {
-    if (entry == NULL) {
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] spawn: NULL entry -> INVALID_ENTRY\n");
-        return LX_ERR_INVALID_ENTRY; /* provenance: C runtime */
+    int rc = pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    if (rc == 0) {
+        pthread_mutex_lock(&lx_actors_lock);
+        *running += 1;
+        pthread_mutex_unlock(&lx_actors_lock);
+        pthread_t tid;
+        rc = pthread_create(&tid, &attr, lx_actor_main, start);
+        if (rc != 0) {
+            lx_actor_finished(running);
+        }
     }
-    pthread_t tid;
-    int rc = pthread_create(&tid, NULL, lx_actor_trampoline, entry);
+    pthread_attr_destroy(&attr);
     if (rc != 0) {
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] spawn: pthread_create rc=%d -> OS error\n", rc);
-        return LX_ERR_OS; /* provenance: OS/pthread */
+        free(start);
     }
     if (lx_trace_enabled())
-        fprintf(stderr, "[lx-rt] spawn: started actor, handle=%lu\n",
-                (unsigned long)tid);
-    /* Reinterpret the opaque pthread_t as the handle (see _Static_assert). */
-    return (lx_actor_handle)tid;
+        fprintf(stderr, "[lx-rt] spawn: rc=%d\n", rc);
+    return rc == 0 ? 0 : LX_ERR_OS;
 }
 
-/* logicodex_spawn_ctx(entry, ctx) -> i64
- *   entry : pointer to a `void (*)(void* ctx)` actor function (B.1b capture).
- *   ctx   : opaque context pointer (codegen-owned; holds captured i64 handles).
- *   return: same as logicodex_spawn (>= 0 handle, < 0 LX_ERR_*).
- *
- * Used for actors WITH captured parameters. Niladic actors keep using
- * logicodex_spawn. The runtime forwards ctx unchanged; it never reads it. */
-lx_actor_handle logicodex_spawn_ctx(void *entry, void *ctx) {
-    if (entry == NULL) {
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] spawn_ctx: NULL entry -> INVALID_ENTRY\n");
-        return LX_ERR_INVALID_ENTRY; /* provenance: C runtime */
+/* logicodex_spawn(entry, running) -> i64
+ *   entry   : a `void (*)(void)` actor function.
+ *   running : the counter of this actor name.
+ *   return  : 0, or a provenance-coded error (LX_ERR_*). */
+int64_t logicodex_spawn(void *entry, lx_actor_count *running) {
+    if (entry == NULL || running == NULL) {
+        return LX_ERR_INVALID_ENTRY;
     }
-    lx_spawn_ctx_arg *bundle = (lx_spawn_ctx_arg *)malloc(sizeof(lx_spawn_ctx_arg));
-    if (bundle == NULL) {
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] spawn_ctx: malloc failed -> C_RUNTIME\n");
-        return LX_ERR_C_RUNTIME; /* provenance: C runtime */
+    lx_actor_start *start = (lx_actor_start *)calloc(1, sizeof(lx_actor_start));
+    if (start == NULL) {
+        return LX_ERR_C_RUNTIME;
     }
-    bundle->entry = (lx_actor_entry_ctx)entry;
-    bundle->ctx = ctx;
-    pthread_t tid;
-    int rc = pthread_create(&tid, NULL, lx_actor_trampoline_ctx, bundle);
-    if (rc != 0) {
-        free(bundle);
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] spawn_ctx: pthread_create rc=%d -> OS error\n", rc);
-        return LX_ERR_OS; /* provenance: OS/pthread */
-    }
-    if (lx_trace_enabled())
-        fprintf(stderr, "[lx-rt] spawn_ctx: started actor, handle=%lu ctx=%p\n",
-                (unsigned long)tid, ctx);
-    return (lx_actor_handle)tid;
+    start->entry = (lx_actor_entry)entry;
+    start->running = running;
+    return lx_start(start);
 }
 
-/* logicodex_join(handle) -> i64
- *   handle: a value previously returned by logicodex_spawn (>= 0).
- *   return: 0 on success, or a provenance-coded error (LX_ERR_*). */
-int64_t logicodex_join(lx_actor_handle handle) {
-    /* join(0) and join(negative) are invalid: 0 is never a valid returned
-     * handle in practice and negatives are error codes. No UB — fail cleanly. */
-    if (handle <= 0) {
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] join: invalid handle %ld -> INVALID_HANDLE\n",
-                    (long)handle);
-        return LX_ERR_INVALID_HANDLE; /* provenance: C runtime */
+/* logicodex_spawn_ctx(entry, words, size, running) -> i64
+ *   entry : a `void (*)(void *words)` actor function.
+ *   words : the arguments; read only during this call.
+ *   size  : their size in bytes. */
+int64_t logicodex_spawn_ctx(void *entry, const void *words, int64_t size,
+                            lx_actor_count *running) {
+    if (entry == NULL || running == NULL) {
+        return LX_ERR_INVALID_ENTRY;
     }
-    pthread_t tid = (pthread_t)(uintptr_t)handle;
-    int rc = pthread_join(tid, NULL);
-    if (rc != 0) {
-        if (lx_trace_enabled())
-            fprintf(stderr, "[lx-rt] join: pthread_join rc=%d -> OS error\n", rc);
-        return LX_ERR_OS; /* provenance: OS/pthread */
+    if (words == NULL || size <= 0
+        || (uint64_t)size > SIZE_MAX - sizeof(lx_actor_start)) {
+        return LX_ERR_INVALID_ARG;
     }
+    lx_actor_start *start =
+        (lx_actor_start *)malloc(sizeof(lx_actor_start) + (size_t)size);
+    if (start == NULL) {
+        return LX_ERR_C_RUNTIME;
+    }
+    start->entry = NULL;
+    start->entry_ctx = (lx_actor_entry_ctx)entry;
+    start->running = running;
+    memcpy(start->words, words, (size_t)size);
+    return lx_start(start);
+}
+
+/* logicodex_join(running) -> i64
+ *   Waits until no actor with this counter runs; with none it returns at once.
+ *   An actor that waits for its own name would wait for itself: an error. */
+int64_t logicodex_join(lx_actor_count *running) {
+    if (running == NULL || running == lx_own_count) {
+        if (lx_trace_enabled())
+            fprintf(stderr, "[lx-rt] join: an actor waits for itself\n");
+        return LX_ERR_INVALID_HANDLE;
+    }
+    pthread_mutex_lock(&lx_actors_lock);
+    while (*running > 0) {
+        pthread_cond_wait(&lx_actor_ended, &lx_actors_lock);
+    }
+    pthread_mutex_unlock(&lx_actors_lock);
     if (lx_trace_enabled())
-        fprintf(stderr, "[lx-rt] join: actor handle=%lu joined\n",
-                (unsigned long)tid);
+        fprintf(stderr, "[lx-rt] join: done\n");
     return 0;
 }
 
@@ -214,8 +216,9 @@ int64_t logicodex_join(lx_actor_handle handle) {
  * than a small leak at exit, so it is deferred until a real close/drop design.
  *
  * HANDLE: the channel pointer is reinterpreted as an i64 handle (see the
- * _Static_assert above). The runtime never sees a channel name — codegen owns
- * the name->handle mapping (a channel handle lives in an ordinary variable).
+ * _Static_assert above). The runtime never sees a channel name — a
+ * channel lives in an ordinary variable of the type Channel, which the
+ * compiler never lets an integer become.
  *
  * BOUNDARY: this code may only malloc + use pthread mutex/condvar + an i64
  * buffer. No file/network/exec.

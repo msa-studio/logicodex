@@ -819,7 +819,11 @@ impl Monomorphizer {
             }
             Expr::ChannelCreate { capacity } => {
                 self.walk_expr(capacity, None);
-                Some(Type::I64)
+                Some(Type::Channel {
+                    from: "Sender".to_string(),
+                    to: "Receiver".to_string(),
+                    message_type: "I64".to_string(),
+                })
             }
             Expr::Sleep { duration_ms } => {
                 self.walk_expr(duration_ms, None);

@@ -258,6 +258,12 @@
    "trigger": "source",
    "test": "source_view_position_forbidden",
    "runtime_id": null
+  },
+  {
+   "code": "ActorRuntimeFailed",
+   "trigger": "source",
+   "test": "source_actor_runtime_failed",
+   "runtime_id": 1008
   }
  ],
  "runtime_ids": [
@@ -295,6 +301,11 @@
    "id": 1007,
    "code": "ShiftCountNegative",
    "constant": "SHIFT_COUNT_NEGATIVE_RUNTIME_ID"
+  },
+  {
+   "id": 1008,
+   "code": "ActorRuntimeFailed",
+   "constant": "ACTOR_RUNTIME_FAILED_RUNTIME_ID"
   }
  ],
  "builtin_types": [
@@ -469,6 +480,11 @@
   {
    "type": "DiagnosticCode",
    "item": "SHIFT_COUNT_NEGATIVE_RUNTIME_ID",
+   "kind": "const"
+  },
+  {
+   "type": "DiagnosticCode",
+   "item": "ACTOR_RUNTIME_FAILED_RUNTIME_ID",
    "kind": "const"
   },
   {

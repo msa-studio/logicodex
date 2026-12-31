@@ -104,8 +104,11 @@ type is in `tests/numeric_contextual_width.rs`.
 ## Channel typing (A26b4-1)
 
 Stage B channels carry `I64` messages only (runtime ABI is `int64`). F-CHAN-TYPE-001
-is closed by `P0-CHAN-01..07`; residual R-CHAN-1 (the handle is an untyped `I64`)
-stays accepted until a channel `TypeKind` exists (Stage C).
+is closed by `P0-CHAN-01..07`. Residual R-CHAN-1 (the handle was an untyped `I64`) was
+accepted on the reason that a wrong value gives `INVALID_HANDLE`. The audit of
+2026-12-31 (F-01) showed that this is false for a positive value, so the acceptance is
+withdrawn. A channel now has its own `TypeKind`; `tests/aud_actor_runtime.rs` proves
+that no integer becomes one.
 
 | Operation | Rejecting layer | Key |
 |---|---|---|

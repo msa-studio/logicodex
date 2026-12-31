@@ -265,10 +265,9 @@ fn scalar_values_are_accepted_at_the_spawn_boundary() {
 /// A26b4-1: a channel send carries `I64` only (the handle is an `I64`).
 #[test]
 fn only_i64_values_are_accepted_at_the_send_boundary() {
-    for value in [&I64, &HANDLE] {
-        assert_accepted(Boundary::Send, value);
-    }
-    for value in [&I32, &BOOL, &F32, &F64, &OPTION_I64, &RESULT_I64] {
+    assert_accepted(Boundary::Send, &I64);
+    // A channel is a type of its own: a message is never one.
+    for value in [&I32, &BOOL, &F32, &F64, &OPTION_I64, &RESULT_I64, &HANDLE] {
         let source = program(Boundary::Send, value);
         let (accepted, text) = check("send_non_i64", &source);
         assert!(!accepted, "{}: accepted\n{text}", value.ty);
