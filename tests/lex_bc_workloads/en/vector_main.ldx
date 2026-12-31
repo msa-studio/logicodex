@@ -1,0 +1,62 @@
+// One operation per line on a vector of four words: `+word` push, `-i` remove,
+// `=iword` put, `~ij` exchange, `.` empty the vector from the front.
+import vector;
+
+struct Word begin text: STR[16]; end
+
+function line_out(text: STR[]) begin
+    let row: STR[32] = "";
+    text_append(row, text);
+    text_push_byte(row, 10);
+    match stdout_write(row) begin
+        Ok(n) => begin end,
+        Err(e) => begin end
+    end
+end
+
+function show_flag(done: Bool) begin
+    if done begin line_out("yes"); end else begin line_out("no"); end
+end
+
+// The word in brackets, or `none`.
+function show(SINK w: Option<Word>) begin
+    match w begin
+        Some(x) => begin
+            let row: STR[24] = "[";
+            text_append(row, x.text);
+            text_push_byte(row, 93);
+            line_out(row);
+        end,
+        None => begin line_out("none"); end
+    end
+end
+
+function word(text: STR[]) -> Word begin
+    let copy: STR[16] = "";
+    text_copy(copy, text);
+    return Word(copy);
+end
+
+function main() -> I64 begin
+    let slots: [Option<Word>; 4] = [None; 4];
+    let v: vector.Vector<Word, 4> = vector.Vector(slots, 0);
+    let line: STR[64] = "";
+    while true begin
+        match stdin_read_line(line) begin
+            Ok(n) => begin end,
+            Err(e) => begin return 0; end
+        end
+        let size: I64 = text_len(line);
+        match text_byte_at(line, 0) begin
+            43 => begin show_flag(vector.push(v, word(line[1..size]))); end,
+            45 => begin show(vector.remove(v, text_byte_at(line, 1) - 48)); end,
+            61 => begin show(vector.put(v, text_byte_at(line, 1) - 48, word(line[2..size]))); end,
+            126 => begin show_flag(vector.exchange(v, text_byte_at(line, 1) - 48, text_byte_at(line, 2) - 48)); end,
+            _ => begin
+                while v.len > 0 begin show(vector.remove(v, 0)); end
+                line_out(".");
+            end
+        end
+    end
+    return 0;
+end

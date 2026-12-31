@@ -1,4 +1,5 @@
-//! LEX-BC P0-5 V6a: the four RFC 5.5 exit workloads.
+//! LEX-BC P0-5 V6: RFC 5.5 exit workloads (V6a), and the fixed-capacity vector
+//! with owned text (V6b). Sort and the map are in `lex_stage3_card7a_tools.rs`.
 //!
 //! Each workload is a module plus a small main in `en/` and `ms/`, built once
 //! per language through the normal import path. One run reads every case from
@@ -16,6 +17,8 @@ mod diagnostic;
 mod path;
 #[path = "lex_bc_workloads/tokens.inc"]
 mod tokens;
+#[path = "lex_bc_workloads/vector.inc"]
+mod vector;
 
 pub const SEED: u64 = 0x6c64_785f_7636_6121;
 pub const GENERATED: usize = 400;

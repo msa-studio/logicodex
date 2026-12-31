@@ -1,0 +1,37 @@
+// RFC 5.5 fixed-capacity vector for any element type, owned text included. The
+// text is held in a struct, as RFC 5.5 states: an array of STR[N] is LDX-0097.
+
+public struct Vector<T, const N: I64> begin slots: [Option<T>; N]; len: I64; end
+
+// False: the vector is full and `x` is dropped.
+public function push<T, const N: I64>(INOUT v: Vector<T, N>, SINK x: T) -> Bool begin
+    if v.len == N begin return false; end
+    v.slots[v.len] = Some(x);
+    v.len += 1;
+    return true;
+end
+
+// Puts `x` in place of element `i` and gives the old one back.
+public function put<T, const N: I64>(INOUT v: Vector<T, N>, i: I64, SINK x: T) -> Option<T> begin
+    if i < 0 || i >= v.len begin return None; end
+    return replace(v.slots[i], Some(x));
+end
+
+public function exchange<T, const N: I64>(INOUT v: Vector<T, N>, i: I64, j: I64) -> Bool begin
+    if i < 0 || i >= v.len || j < 0 || j >= v.len begin return false; end
+    if i != j begin swap(v.slots[i], v.slots[j]); end
+    return true;
+end
+
+// Takes element `i` out; the later elements keep their order.
+public function remove<T, const N: I64>(INOUT v: Vector<T, N>, i: I64) -> Option<T> begin
+    if i < 0 || i >= v.len begin return None; end
+    let gone: Option<T> = replace(v.slots[i], None);
+    let at: I64 = i;
+    while at + 1 < v.len begin
+        swap(v.slots[at], v.slots[at + 1]);
+        at += 1;
+    end
+    v.len -= 1;
+    return gone;
+end

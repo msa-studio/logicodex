@@ -78,7 +78,7 @@ end
 
 // Writes `text` and a line end to standard output. False: it was not written,
 // for example because the disk is full; the tool then stops with EXIT_READ.
-public function put<const N: I64>(INOUT text: STR[N]) -> Bool begin
+public function put(text: STR[]) -> Bool begin
     let line: STR[128] = "";
     text_append(line, text);
     text_push_byte(line, 10);
@@ -91,7 +91,7 @@ end
 
 // Reads the next line into `line`; `at.line` is its number.
 // 1: a line; 0: end of file; below 0: the negated exit code.
-public function next(INOUT path: STR[4096], INOUT at: Cursor, INOUT chunk: STR[4096], INOUT line: STR[4096]) -> I64 begin
+public function next(path: STR[], INOUT at: Cursor, INOUT chunk: STR[4096], INOUT line: STR[4096]) -> I64 begin
     text_clear(line);
     let started: Bool = false;
     let complete: Bool = false;

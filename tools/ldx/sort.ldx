@@ -2,7 +2,7 @@
 // One U64 per line; above 18446744073709551615, empty or with spaces is no number.
 // `position` is the first 1-based place of an equal value.
 
-public function number<const N: I64>(INOUT s: STR[N]) -> Option<U64> begin
+public function number(s: STR[]) -> Option<U64> begin
     let size: I64 = text_len(s);
     if size == 0 begin return None; end
     let value: U64 = 0u64;
@@ -24,7 +24,7 @@ public function append_number<const N: I64>(INOUT out: STR[N], value: U64) begin
     text_push_byte(out, 48 + ((value % 10u64) as I64));
 end
 
-function sink_down<T, const N: I64>(INOUT a: [T; N], root: I64, n: I64, less: FN(T, T) -> Bool) begin
+function sink_down<T>(UBAH a: []T, root: I64, n: I64, less: FN(T, T) -> Bool) begin
     let parent: I64 = root;
     let moving: Bool = true;
     while moving && parent * 2 + 1 < n begin
@@ -42,7 +42,7 @@ function sink_down<T, const N: I64>(INOUT a: [T; N], root: I64, n: I64, less: FN
 end
 
 // Heap sort of the first `n` elements.
-public function sort<T, const N: I64>(INOUT a: [T; N], n: I64, less: FN(T, T) -> Bool) begin
+public function sort<T>(UBAH a: []T, n: I64, less: FN(T, T) -> Bool) begin
     let root: I64 = n / 2 - 1;
     while root >= 0 begin
         sink_down(a, root, n, less);
@@ -57,7 +57,7 @@ public function sort<T, const N: I64>(INOUT a: [T; N], n: I64, less: FN(T, T) ->
     end
 end
 
-public function position<T, const N: I64>(a: [T; N], n: I64, x: T, less: FN(T, T) -> Bool) -> Option<I64> begin
+public function position<T>(a: []T, n: I64, x: T, less: FN(T, T) -> Bool) -> Option<I64> begin
     let low: I64 = 0;
     let high: I64 = n;
     while low < high begin
