@@ -66,8 +66,8 @@
       ]
     },
     {
-      "pr": 0,
-      "commit": "pending",
+      "pr": 302,
+      "commit": "eeb87c68b0e6491a7e318deca104e7a16a6a8da8",
       "reason": "Audit repair 1 (audit of 2026-12-31, F-13; rule 2.3 of OD-MOD-BC-MOD-01B-01): the LLVM installer removes only an empty folder or its own earlier installation; the archive, its SHA-256 check and the printed exports are unchanged, and so are the corpus spec and records",
       "files": [
         "scripts/dev/install_llvm_pinned.sh"
