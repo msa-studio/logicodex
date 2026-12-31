@@ -111,5 +111,8 @@ logicodex_sleep:
     xor %rax, %rax         # return 0
     leave
     ret
+
+    # Without this note the linker gives the whole program an executable stack.
+    .section .note.GNU-stack,"",@progbits
 "#
 }
