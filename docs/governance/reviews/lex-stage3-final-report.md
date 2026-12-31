@@ -9,11 +9,11 @@ This is a report and a recommendation. It does **not** accept Stage 3 and does *
 | Base (`main`) | `1e18f9fe418660acff3fe77846493614d0ed0704` (PR #298) |
 | V6b source candidate | `632a534baaaf63e2f9c7358259d3076369edbefd` (`refactor(tools)`), after `b49d947` (tests) |
 | Report | written on top of the source candidate, in a documentation-only change |
-| V6b PR | PR: pending (this candidate; number will be added after opening) |
+| V6b PR | #299 |
 
 ## 2. Cards and PRs
 
-PR state and merge commits were read from GitHub (`gh pr view`); all listed PRs are merged.
+PR state and merge commits were read from GitHub (`gh pr view`); all listed PRs except #299 (V6b, this PR) are merged.
 
 | Card | PR | Merge | Result |
 |---|---|---|---|
@@ -33,7 +33,7 @@ PR state and merge commits were read from GitHub (`gh pr view`); all listed PRs 
 | V4 | #295 | `2e48e5c` | writable array views `UBAH []T` |
 | V5 | #296 | `9313173` | writable text views `UBAH STR[]` |
 | V6a | #297 | `5d42828` | RFC 5.5 exit workloads |
-| V6b | PR: pending (this candidate; number will be added after opening) | — | tools use views; this report |
+| V6b | #299 | this PR | tools use views; this report |
 
 Repairs found during the sequence:
 
@@ -55,15 +55,16 @@ The `_start` linker failure (section 5) is a different finding and is **still op
 | Diagnostic formatter | `diagnostic_formatter_matches_model` | proven |
 | Binary record decoder | `binary_decoder_matches_model` | proven |
 | Generic sort and search | `sort_module_orders_and_finds_values_above_two_to_the_63`, `sort_module_handles_empty_one_and_a_partly_filled_array`, `sort_module_orders_a_user_struct_with_equal_keys` | proven |
-| Fixed-capacity vector and map with owned text | `count_module_insert_find_and_capacity`, `count_module_replace_remove_and_swap`, `count_module_rejects_use_after_move` | **partial** |
+| Fixed-capacity vector with owned text | `fixed_vector_of_owned_text_matches_model` | proven, in the form that RFC 5.5 sets |
+| Fixed-capacity map with owned text | `count_module_insert_find_and_capacity`, `count_module_replace_remove_and_swap`, `count_module_rejects_use_after_move` | proven, in the form that RFC 5.5 sets |
 
-The first four tests are in `tests/lex_bc_workloads/`; the sort and count tests are in `tests/lex_stage3_card7a_tools.rs`.
+The first four tests and the vector test are in `tests/lex_bc_workloads/`; the sort and count tests are in `tests/lex_stage3_card7a_tools.rs`.
 
-`FixedVec<STR[8], 4>` remains rejected with `LDX-0097` (`a_fixed_vector_of_owned_text_stays_rejected`, `tests/lex_stage3_card6_array_fill.rs`). RFC 5.5 states that limit. The `count` table proves fixed-capacity keyed storage of owned text; it is **not** a proof of a generic vector.
+RFC 5.5 sets the limit of the last two rows: the text is held in a struct, the container is filled with `[None; N]`, and an element is taken out with `replace`. `Vector<T, N>` in `tests/lex_bc_workloads/` is generic over the element and the capacity and follows that form. The direct form `FixedVec<STR[8], 4>` stays rejected with `LDX-0097` (`a_fixed_vector_of_owned_text_stays_rejected`, `tests/lex_stage3_card6_array_fill.rs`), as RFC 5.5 states. Reading an owned element in place is still not possible (section 5.1).
 
 ## 4. V6b tool changes
 
-Only signatures changed, in six files under `tools/ldx/`, plus two new tests. No compiler (`src/`), dictionary (`dict/`) or MOD-01 file changed.
+Only signatures changed, in six files under `tools/ldx/`, plus new tests. No compiler (`src/`), dictionary (`dict/`) or MOD-01 file changed.
 
 | Function | Change |
 |---|---|
@@ -76,7 +77,7 @@ Only signatures changed, in six files under `tools/ldx/`, plus two new tests. No
 
 Functions that write keep `UBAH`/`INOUT`. `SINK` stays for consumed values.
 
-New tests: `tool_modules_read_literals_and_parts` and `sort_module_sorts_a_part_of_a_struct_field`.
+New tests: `tool_modules_read_literals_and_parts` and `sort_module_sorts_a_part_of_a_struct_field`. The reviewer added the vector workload (section 3) in English and Malay.
 
 ## 5. Open findings
 
@@ -95,7 +96,7 @@ Re-checked with a release compiler built from `632a534`.
 | Second diagnostic for `Ph<4294967300>` | checked, **not reproduced**: two simple forms gave only `LDX-0129`. The historical finding is kept |
 | Files that are not UTF-8 cannot be read | reproduced with the `bytes` tool, exit 4 |
 | No real program arguments | carried over; not probed |
-| `count` is slow without optimization passes | about 7.3 s for 100,000 lines and 1,000 keys (section 6.1); no optimized comparison in this session |
+| `count` is slow without optimization passes | about 7.3 s for 100,000 lines and 1,000 keys (section 6.1); with LLVM `default<O2>` the same tool runs about 11 times faster (section 6.5). OPT-1 covers this |
 | A user function named `_start` fails only in the linker | reproduced, `multiple definition of '_start'`; **open** |
 
 ### 5.2 V6a findings
@@ -134,8 +135,8 @@ Each tool was compiled with its own revision's compiler (`compile --profile std 
 | `bytes`, 16 KiB | 1.166 (13.3%) | 1.147 (14.9%) | -1.6% | -0.020 | -0.017 |
 | `bytes`, 4 MiB | 1.145 (14.0%) | 1.131 (14.1%) | -1.3% | -0.040 | -0.033 |
 
-- **`count` is slower by 332 ms.** This is above the noise of both sides (fastest runs: 6.984 s and 7.324 s). The cause was not isolated.
-- **The `bytes` rows are not a throughput measurement.** Both inputs are deliberately not UTF-8; both revisions reject them with exit 4, so only start and rejection are timed. The speed of `bytes.feed` with a view was **not measured**.
+- **`count` is slower by 332 ms.** This is above the noise of both sides (fastest runs: 6.984 s and 7.324 s). Section 6.5 isolates the cause.
+- **The `bytes` rows are not a throughput measurement.** Both inputs are deliberately not UTF-8; both revisions reject them with exit 4, so only start and rejection are timed. Section 6.5 has the throughput on valid text.
 - Exit codes match between revisions, and the standard output hash of the first timed run matches for every case. Standard error was not compared in this session.
 
 Input SHA-256:
@@ -183,6 +184,23 @@ The RFC 8.4 reference is 109,647,776 bytes (MOD-BC record); growth above 5% acro
 
 V6b is +0.49% over `a25cafad` and +0.05% over `5315ad1`.
 
+### 6.5 Reviewer measurements: `count` and `bytes`
+
+Measured by the reviewer on another host (Linux x86_64, 2 CPUs, `taskset -c 1`), alternating the variants. The tool sources at `5315ad1` and `1e18f9f` are identical. Inputs: `count`, 30,000 lines and 1,000 keys; `bytes`, 500,000 lines of 7 letters.
+
+| Compiler | Tool source | `count`, user time | `count`, user time after `default<O2>` | `bytes`, wall time |
+|---|---|---:|---:|---:|
+| `5315ad1` | before V6b | 1,244 ms (wall) | — | 64.0 ms |
+| V6b | before V6b | 1,240 ms | 114.6 ms | 63.8 ms |
+| V6b | V6b | 1,340 ms (+8.1%) | 117.4 ms (+2.4%) | 65.6 ms (+2.4%) |
+| V6b | V6b, `index_of` with `INOUT STR[64]` | 1,275 ms (+2.8%) | 116.1 ms (+1.3%) | — |
+
+- The compiler did not become slower. The difference comes from the V6b signatures, mainly `count.index_of`.
+- It is not more work. For 4,000 lines the program executes 2,465.7 million instructions with V6b and 2,467.7 million before (cachegrind), 0.08% fewer. With O2 it is 276.2 against 278.2 million.
+- The same number of instructions taking longer points to the placement of code or data on the processor. That is an inference; it was not measured directly.
+- The signature is kept. After O2 the difference is 2.4%, close to the noise.
+- Output, exit code and standard error of the tools before and after V6b were equal in 1,800 random runs (`count`, `bytes`, `sort`, `tolerance`), errors included.
+
 ## 7. Validation facts
 
 - `main` at `1e18f9f`: 2,440 tests, 0 failures, and MOD-01 verify PASS (Owner-supplied; PR #298 records the same).
@@ -191,6 +209,7 @@ V6b is +0.49% over `a25cafad` and +0.05% over `5315ad1`.
 - V6b candidate, MOD-01 (`bash scripts/dev/mod_bc_baseline.sh verify`, log named for `e171d86`): PASS; records identical to the baseline twice, state unchanged.
 - V6b candidate, quick gate (`make quick`): exit 0; every listed gate passed, `quick_integrity=PASS`. A full `make integrity` result is not claimed.
 - `b79eeb4`, after `e171d86`, changes only this report.
+- With the vector workload of the reviewer: full suite 2,443 passed, 0 failed; MOD-01 verify PASS.
 - These are facts about the V6b candidate before PR creation. They do not constitute Owner acceptance or LEX-BC closure.
 
 ## Recommendation
@@ -198,5 +217,5 @@ V6b is +0.49% over `a25cafad` and +0.05% over `5315ad1`.
 A recommendation only; the decision is the Owner's.
 
 1. Review V6b as a tool-signature change. The focused tests pass and no measured view call is near the 2x limit. Require the full gates on the final candidate before merge.
-2. Before deciding on Stage 3, look at the `count` slowdown of 4.7%. One way is to time `count` built from `1e18f9f` and V6b sources with the same compiler, which separates the signature change from earlier compiler changes.
-3. If Stage 3 is accepted, record explicitly that the vector and map workload is proven only in part (`LDX-0097`), and what happens to the open findings in section 5 and the `compile_generics` item.
+2. The `count` slowdown is explained in section 6.5 and does not need a repair before the Stage 3 decision. OPT-1 is the measure that changes the speed of this tool.
+3. If Stage 3 is accepted, record what happens to the open findings in section 5 and to the `compile_generics` item in section 6.3.

@@ -1,0 +1,62 @@
+// One operation per line on a vector of four words: `+word` push, `-i` remove,
+// `=iword` put, `~ij` exchange, `.` empty the vector from the front.
+GUNA vector;
+
+BENTUK Word MULA text: TEKS[16]; TAMAT
+
+FUNGSI line_out(text: TEKS[]) MULA
+    BINA row: TEKS[32] = "";
+    teks_tambah(row, text);
+    teks_tolak_bait(row, 10);
+    PADAN stdout_tulis(row) MULA
+        JADI(n) => MULA TAMAT,
+        RALAT(e) => MULA TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI show_flag(done: BOOL) MULA
+    JIKA done MULA line_out("yes"); TAMAT MELAINKAN MULA line_out("no"); TAMAT
+TAMAT
+
+// The word in brackets, or `none`.
+FUNGSI show(AMBIL w: Option<Word>) MULA
+    PADAN w MULA
+        ADA(x) => MULA
+            BINA row: TEKS[24] = "[";
+            teks_tambah(row, x.text);
+            teks_tolak_bait(row, 93);
+            line_out(row);
+        TAMAT,
+        TIADA => MULA line_out("none"); TAMAT
+    TAMAT
+TAMAT
+
+FUNGSI word(text: TEKS[]) -> Word MULA
+    BINA copy: TEKS[16] = "";
+    teks_salin(copy, text);
+    PULANG Word(copy);
+TAMAT
+
+FUNGSI main() -> I64 MULA
+    BINA slots: [Option<Word>; 4] = [TIADA; 4];
+    BINA v: vector.Vector<Word, 4> = vector.Vector(slots, 0);
+    BINA line: TEKS[64] = "";
+    SELAGI BENAR MULA
+        PADAN stdin_baca_baris(line) MULA
+            JADI(n) => MULA TAMAT,
+            RALAT(e) => MULA PULANG 0; TAMAT
+        TAMAT
+        BINA size: I64 = teks_panjang(line);
+        PADAN teks_bait_pada(line, 0) MULA
+            43 => MULA show_flag(vector.push(v, word(line[1..size]))); TAMAT,
+            45 => MULA show(vector.remove(v, teks_bait_pada(line, 1) - 48)); TAMAT,
+            61 => MULA show(vector.put(v, teks_bait_pada(line, 1) - 48, word(line[2..size]))); TAMAT,
+            126 => MULA show_flag(vector.exchange(v, teks_bait_pada(line, 1) - 48, teks_bait_pada(line, 2) - 48)); TAMAT,
+            _ => MULA
+                SELAGI v.len > 0 MULA show(vector.remove(v, 0)); TAMAT
+                line_out(".");
+            TAMAT
+        TAMAT
+    TAMAT
+    PULANG 0;
+TAMAT

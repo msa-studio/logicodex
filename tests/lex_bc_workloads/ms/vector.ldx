@@ -1,0 +1,37 @@
+// RFC 5.5 fixed-capacity vector for any element type, owned text included. The
+// text is held in a struct, as RFC 5.5 states: an array of STR[N] is LDX-0097.
+
+AWAM BENTUK Vector<T, TETAP N: I64> MULA slots: [Option<T>; N]; len: I64; TAMAT
+
+// False: the vector is full and `x` is dropped.
+AWAM FUNGSI push<T, TETAP N: I64>(UBAH v: Vector<T, N>, AMBIL x: T) -> BOOL MULA
+    JIKA v.len == N MULA PULANG SALAH; TAMAT
+    v.slots[v.len] = ADA(x);
+    v.len += 1;
+    PULANG BENAR;
+TAMAT
+
+// Puts `x` in place of element `i` and gives the old one back.
+AWAM FUNGSI put<T, TETAP N: I64>(UBAH v: Vector<T, N>, i: I64, AMBIL x: T) -> Option<T> MULA
+    JIKA i < 0 || i >= v.len MULA PULANG TIADA; TAMAT
+    PULANG ganti(v.slots[i], ADA(x));
+TAMAT
+
+AWAM FUNGSI exchange<T, TETAP N: I64>(UBAH v: Vector<T, N>, i: I64, j: I64) -> BOOL MULA
+    JIKA i < 0 || i >= v.len || j < 0 || j >= v.len MULA PULANG SALAH; TAMAT
+    JIKA i != j MULA tukar(v.slots[i], v.slots[j]); TAMAT
+    PULANG BENAR;
+TAMAT
+
+// Takes element `i` out; the later elements keep their order.
+AWAM FUNGSI remove<T, TETAP N: I64>(UBAH v: Vector<T, N>, i: I64) -> Option<T> MULA
+    JIKA i < 0 || i >= v.len MULA PULANG TIADA; TAMAT
+    BINA gone: Option<T> = ganti(v.slots[i], TIADA);
+    BINA at: I64 = i;
+    SELAGI at + 1 < v.len MULA
+        tukar(v.slots[at], v.slots[at + 1]);
+        at += 1;
+    TAMAT
+    v.len -= 1;
+    PULANG gone;
+TAMAT
