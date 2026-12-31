@@ -1,11 +1,11 @@
 # DGO-BC D1 review report
 
-Date: 2026-12-31
+Date: 2027-01-01
 
 | Item | Value |
 |---|---|
-| Review commit | `bfd3fe381b629452142ddd40cb3ffb3641c8e79a` (main before the D1 work-order commit) |
-| Candidate commit | `7b3561c971df11e648947d2cced41b993da96483` (adds only `docs/governance/dgo-bc-work-order.md`, 431 lines) |
+| Measured main commit | `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0` (merged audit repair PR #305) |
+| Report candidate parent | `07d0ce470e6020ede876141f77813e2778a16901` (rebased D1 report before this reconciliation) |
 | Scope | Card D1 only. This report gives no implementation authority |
 
 ## 1. Orientation answer key
@@ -57,11 +57,11 @@ Do not invent paths or bytes. Do not summarize files you did not open. The paren
 
 ## 3. Documentation drift (section 15.3 leads)
 
-The files are identical at both commits apart from the added work order.
+The files are identical at both measured commits apart from the added work order and the post-D1 audit-repair changes now present on main; the D1 documentation findings below were rerun against `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0`.
 
 | # | Lead | Result |
 |---|---|---|
-| 1 | Three status notes above the `current-authority.md` heading; sequence item 1 says D1 waits for the start words | **Confirmed current drift.** The work order records D1 as started. Line 3 calls MOD-BC next; line 7 says it is closed |
+| 1 | Three status notes above the `current-authority.md` heading; sequence item 1 says D1 waits for the start words | **Confirmed current drift.** At measured main `a341761`, `current-authority.md` lines 1–7 still contain the historical Stage B/MOD-BC notes, while the active sequence is lines 93–96. The work order records D1 as started. |
 | 2 | `NOT CLOSED` / "remain" wording in lines 113–262 | **Confirmed search-visible stale wording.** Much of it is explicitly marked historical or superseded; not every occurrence is an active contradiction |
 | 3 | Active sequence copied into `current-authority.md`, `verify_authority_docs.py` and `test_authority_docs.py` | **Confirmed:** 767 bytes, three copies |
 | 4 | `core-trust-state.md` lines 64 and 98: slice types rejected | **Wording/context ambiguity**, not a confirmed semantic contradiction. It is a library qualification statement, not proof that accepted parameter views are rejected. The unqualified wording should say which positions it means |
@@ -73,7 +73,20 @@ Other observations:
 
 - `OD-POST-LEX-PLAN-01` section 5 says `current-authority.md` changes when a card starts, but D1 may not change it. The Owner should say which PR records the start (found by orientation run 2, checked against both texts).
 - A broad scan found other LEX-BC active/not-active wording only in historical or owner-decision records. Deferred, not treated as active drift.
-- Coverage: D1 checked these leads and relative links. A full Markdown read of `README.md`, `AGENTS.md` and `docs/` was completed from HEAD `7b3561c971df11e648947d2cced41b993da96483` (336 tracked Markdown files / 2,903,786 bytes; this report is untracked and excluded from this inventory). It was a read/inventory pass, not proof that every historical statement is current. The inline link scan and broad active-status grep remain the substantive searches; they identified no new active contradiction beyond those listed. Documented code examples were not run.
+- Coverage: D1 checked these leads and relative links. A full Markdown read of `README.md`, `AGENTS.md` and `docs/` was rerun against measured main `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0` (389 tracked Markdown files / 3,398,878 bytes; this report is untracked and excluded from this inventory). It was a read/inventory pass, not proof that every historical statement is current. The inline link scan and broad active-status grep remain the substantive searches; they identified no new active contradiction beyond those listed. Documented code examples were not run.
+
+## 3.5 Audit-repair reconciliation
+
+The DGO-BC report was rechecked against measured main commit `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0`, which includes audit repair PR #305 and its predecessors. The source changes do not authorize D2 or alter the D1 recommendation process, but they do close the following independent audit findings:
+
+| Finding | Status on measured main | Evidence |
+|---|---|---|
+| F-01, F-02, F-04, F-05, F-06, F-10 — actor/channel semantics and runtime | **CLOSED** | PR #304; actor, channel and runtime changes are present on measured main |
+| F-03, F-11, F-12, F-13 — CI failure propagation, RustSec and dependency/harness repairs | **CLOSED** | PR #302; required CI and dependency checks are present on measured main |
+| F-07, F-08 — source-output safety, parser chains/types, layout and compiler input hardening | **CLOSED** | PR #305; `src/driver.rs`, `src/parser*.rs`, `src/types/layout.rs`, codegen and `tests/aud_compiler_inputs.rs` are in the measured tree |
+| F-09 — stack overflow without a diagnostic | **OPEN / DEFERRED** | Remains a card of its own beside OPT-1; no repair was started |
+
+Accordingly, any earlier DGO-BC wording that treated actor/channel, parser, layout or driver behavior as an unverified audit finding is superseded: those findings are closed by the cited PRs. The DGO-BC documentation drift findings, measurements and ranked recommendations remain D1 report findings and are not silently closed by the audit repair.
 
 ## 4. Governance effectiveness
 
@@ -88,12 +101,12 @@ Other observations:
 
 ### 5.1 Successor baselines (`research/mod_bc/baseline-history`)
 
-| Measure | `257bfbf` | `bfd3fe3` | Change |
+| Measure | `257bfbf` | `a341761` (PR #305 merged) | Change |
 |---|---:|---:|---:|
-| Files | 84 | 126 | +42 |
-| Checkout bytes | 11,890,897 | 18,091,335 | +6,200,438 (+52.1%) |
-| Unique bytes (uncompressed) | 11,368,290 | 14,545,823 | +3,177,533 (+27.9%) |
-| Folder blobs packed | 171,234 | 206,658 | +35,424 |
+| Files | 84 | 133 | +49 |
+| Checkout bytes | 11,890,897 | 19,117,816 | +7,226,919 (+60.8%) |
+| Unique bytes (uncompressed) | 11,368,290 | 15,073,455 | +3,705,165 (+32.6%) |
+| Folder blobs packed | 171,234 | 197,621 | +26,387 |
 
 - Packed size depends on the clone and is not a per-commit attribution. Whole-repository `size-pack` in this clone is 5.79 MiB, with a further 133.62 MiB of loose objects, so it is not the total clone cost.
 - The manual workflow (keep `perf.json`, archive the predecessor's five files, digests) was not rerun or changed. Only storage was measured. A capture/verify script is a proposal.
@@ -146,15 +159,15 @@ The actual runs read 38,081 / 53,606 / 57,550 bytes. The smallest observed set t
 
 | Check | Command or source |
 |---|---|
-| Commits and scope | `git rev-parse HEAD`; `git diff --stat bfd3fe3 HEAD`; `sha256sum` of the work order (`ae4750a5…415c2d`, matches) |
-| Sizes and counts | `dgo-measurements.json` (measurement script output, scratch directory); rechecked with `git ls-tree -r -l`, `wc -c`, `git count-objects -vH` |
+| Commits and scope | `git rev-parse HEAD`; `git diff --stat a341761864de7b5e3ac0d7d0669cbc025ee5a6f0 HEAD`; `sha256sum` of the work order (`ae4750a5…415c2d`, matches) |
+| Sizes and counts | `dgo-measurements-a341.json` (measurement script output for measured main `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0`, scratch directory); rechecked with `git ls-tree -r -l`, `wc -c`, `git count-objects -vH` |
 | Packed folder size | `git ls-tree -r <commit> research/mod_bc/baseline-history \| awk '{print $3}' \| sort -u \| git pack-objects --stdout -q \| wc -c` |
 | Link scan | Inline Python over `git ls-files '*.md'`, fenced blocks skipped; non-living and placeholder hits excluded by hand |
 | Orientation | Three session JSONs, `dgo-orientation-{1,2,3}.json` |
 
 - Final documentation/authority gates on the final report candidate: exit 0; `authority_docs_self_test=PASS`, `authority_docs_validation=PASS`, `version_reference_hygiene_self_test=PASS`, `version_reference_hygiene=PASS`, and all listed self-tests PASS. Evidence: `dgo-d1-doc-gates-49bbf89.log`.
 - Final MOD-01 verify: exit 0; `verify PASS: records.jsonl x2 identical to baseline; state unchanged`. No new baseline was created. Evidence: `dgo-d1-mod01-49bbf89.log`.
-- Final `PYTHONDONTWRITEBYTECODE=1 make integrity`: exit 0; every subgate rc=0, including `full_cargo_test rc=0`; `enumerated_test_entries=2451`; `full_integrity=PASS`. Evidence: `dgo-d1-integrity-49bbf89.log`.
+- Final `PYTHONDONTWRITEBYTECODE=1 make integrity`: exit 0; every subgate rc=0, including `full_cargo_test rc=0`; `enumerated_test_entries=2471`; `full_integrity=PASS`. Evidence: `dgo-d1-integrity-49bbf89.log`.
 - The report is a D1 measurement/report artifact; no repair or implementation was performed.
 
 Scratch files are outside the repository and are not committed evidence.
