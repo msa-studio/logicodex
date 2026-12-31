@@ -187,7 +187,11 @@ V6b is +0.49% over `a25cafad` and +0.05% over `5315ad1`.
 
 - `main` at `1e18f9f`: 2,440 tests, 0 failures, and MOD-01 verify PASS (Owner-supplied; PR #298 records the same).
 - V6b at `632a534`, focused: `lex_stage3_card7a_tools` 38 passed, `lex_stage3_card7b_tool` 32 passed, `driver::tool` 2 passed; 0 failed.
-- The final full-suite count, MOD-01 verify and integrity result for this candidate are **not claimed here**; they are run after the documentation change.
+- V6b candidate, full suite (`cargo test --no-fail-fast`, log named for `e171d86`): exit 0; 2,442 passed, 0 failed, 5 ignored across 152 result lines.
+- V6b candidate, MOD-01 (`bash scripts/dev/mod_bc_baseline.sh verify`, log named for `e171d86`): PASS; records identical to the baseline twice, state unchanged.
+- V6b candidate, quick gate (`make quick`): exit 0; every listed gate passed, `quick_integrity=PASS`. A full `make integrity` result is not claimed.
+- `b79eeb4`, after `e171d86`, changes only this report.
+- These are facts about the V6b candidate before PR creation. They do not constitute Owner acceptance or LEX-BC closure.
 
 ## Recommendation
 
