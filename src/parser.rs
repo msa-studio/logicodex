@@ -37,6 +37,10 @@ impl Default for CompilerPipeline {
 /// same tree inside the 8 MB main-thread stack, including debug builds.
 pub(crate) const MAX_NESTING_DEPTH: usize = 128;
 
+/// Operators in one unparenthesized chain, `a + b + c + ...` or `a.b.c...`. The
+/// tree is that deep and every later phase walks it, on the stack that `main` gives.
+pub(crate) const MAX_CHAIN_HEIGHT: usize = 4096;
+
 // Here, not in the lexer, which does not depend on `span`.
 impl LexError {
     /// The diagnostic of this error. A dictionary error has no source
@@ -77,6 +81,8 @@ pub enum ParseError {
     },
     #[error("{}", crate::messages::data("parser.nesting_too_deep", &[("limit", MAX_NESTING_DEPTH.to_string())]))]
     NestingTooDeep,
+    #[error("{}", crate::messages::data("parser.nesting_too_deep", &[("limit", MAX_CHAIN_HEIGHT.to_string())]))]
+    ChainTooLong,
     #[error("{}", crate::messages::data("parser.invalid_integer", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     InvalidInteger {
         literal: String,
@@ -130,6 +136,13 @@ impl ParseError {
                 at.column,
                 &at.lexeme,
             ),
+            Self::ChainTooLong => (
+                "parser.nesting_too_deep",
+                vec![("limit", MAX_CHAIN_HEIGHT.to_string())],
+                at.line,
+                at.column,
+                &at.lexeme,
+            ),
             Self::InvalidInteger {
                 literal,
                 line,
@@ -168,6 +181,9 @@ pub struct Parser {
     current: usize,
     critical_depth: usize,
     nesting_depth: usize,
+    /// Height of the longest operator or postfix chain read since the enclosing
+    /// chain last took it (see `left_chain`).
+    chain_height: usize,
     pipeline: CompilerPipeline,
     file: FileId,
     /// Statement span to the spans the AST does not carry: a `while`

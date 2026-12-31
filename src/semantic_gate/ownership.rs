@@ -5,7 +5,7 @@ use super::metadata::CallableSignatures;
 use super::test_affine_override;
 use crate::hir::{HirExpr, HirExprKind};
 use crate::span::{DiagnosticCode, Span};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Affine ownership state of an aggregate (`Struct` / `Array`) local.
 /// M13 Stage 1 candidate: tracked per `LocalId`, reset per function and per run.
@@ -92,17 +92,29 @@ impl SemanticContext {
     /// affinity from their fields/elements, so that once a type can be affine,
     /// containing structs and arrays become affine without further changes here.
     fn ownership_class(&self, id: crate::types::TypeId) -> OwnershipClass {
-        match self.types.resolve(id) {
+        self.ownership_class_at(id, &mut HashSet::new())
+    }
+
+    /// `copy` holds the types already found to be `Copy`: structs that share a
+    /// field type form a graph with exponentially many paths.
+    fn ownership_class_at(
+        &self,
+        id: crate::types::TypeId,
+        copy: &mut HashSet<crate::types::TypeId>,
+    ) -> OwnershipClass {
+        if copy.contains(&id) {
+            return OwnershipClass::Copy;
+        }
+        let class = match self.types.resolve(id) {
             crate::types::TypeKind::Struct(layout) => {
                 #[cfg(test)]
                 if test_affine_override::is_active() {
                     return OwnershipClass::Affine;
                 }
                 let affine_field = self.types.get_struct_layout(*layout).is_some_and(|layout| {
-                    layout
-                        .fields
-                        .iter()
-                        .any(|field| self.ownership_class(field.ty) == OwnershipClass::Affine)
+                    layout.fields.iter().any(|field| {
+                        self.ownership_class_at(field.ty, copy) == OwnershipClass::Affine
+                    })
                 });
                 if affine_field {
                     OwnershipClass::Affine
@@ -115,12 +127,16 @@ impl SemanticContext {
                 if test_affine_override::is_active() {
                     return OwnershipClass::Affine;
                 }
-                self.ownership_class(*element)
+                self.ownership_class_at(*element, copy)
             }
             // D8: owned text is the first affine leaf type.
             crate::types::TypeKind::OwnedText { .. } => OwnershipClass::Affine,
             _ => OwnershipClass::Copy,
+        };
+        if class == OwnershipClass::Copy {
+            copy.insert(id);
         }
+        class
     }
 
     /// Join two branch-end states over the locals known before the branch.

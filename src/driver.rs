@@ -279,6 +279,8 @@ pub fn compile(
         output_path.with_extension("o")
     };
 
+    refuse_source_output(&output_path)?;
+
     // Compile through the HIR pipeline (CallableRegistry-backed).
     let artifact = compile_pipeline(
         file,
@@ -341,24 +343,24 @@ pub fn compile(
         return Ok(());
     }
 
-    let runtime_asm = output_path.with_extension("runtime.s");
+    // The runtime sources go to a private folder, never beside the user's files.
+    let scratch = tool::Scratch::new()?;
+    let runtime_asm = scratch.path().join("runtime.s");
     fs::write(&runtime_asm, os::runtime_assembly())
         .with_context(|| path_context("cli.write_runtime_assembly_failed", &runtime_asm))?;
     // Build the link spec from the runtime profile. bare/std need nothing extra.
     // actor needs the audited pthread runtime (runtime_actor.c) + -lpthread,
     // both Logicodex-decided (runtime_libs channel), never user-requested.
     let mut link_spec = LinkSpec::default();
-    let mut _actor_rt_tmp: Option<PathBuf> = None;
     if profile == Profile::Actor {
         // runtime_actor.c is a fixed, audited artifact embedded in the compiler
-        // binary (include_str!), written to a temp file next to the output so cc
-        // can compile+link it. The user cannot substitute or inject this C.
-        let rt_src = output_path.with_extension("runtime_actor.c");
+        // binary (include_str!), written to the private folder so cc can
+        // compile+link it. The user cannot substitute or inject this C.
+        let rt_src = scratch.path().join("runtime_actor.c");
         fs::write(&rt_src, include_str!("runtime/runtime_actor.c"))
             .with_context(|| path_context("cli.write_actor_runtime_failed", &rt_src))?;
-        link_spec.extra_sources.push(rt_src.clone());
+        link_spec.extra_sources.push(rt_src);
         link_spec.runtime_libs.push("pthread".to_string());
-        _actor_rt_tmp = Some(rt_src);
     }
     // lod Stage 0: pull external C libraries to link from logicodex.toml
     // ([dependencies.c.*].link). These go in the user_libs channel (explicit,
@@ -1487,6 +1489,20 @@ fn ensure_ldx_source(file: &Path) -> Result<()> {
     } else {
         Err(path_error("cli.source_extension_required", file))
     }
+}
+
+/// An output named `*.ldx`, also through a link, would replace a source file.
+fn refuse_source_output(output: &Path) -> Result<()> {
+    let target = output
+        .canonicalize()
+        .unwrap_or_else(|_| output.to_path_buf());
+    if [output, &target]
+        .iter()
+        .any(|path| path.extension().is_some_and(|ext| ext == "ldx"))
+    {
+        return Err(path_error("cli.output_is_source", output));
+    }
+    Ok(())
 }
 
 fn default_output(file: &Path, object_only: bool) -> PathBuf {

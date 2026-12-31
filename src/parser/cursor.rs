@@ -20,6 +20,7 @@ impl Parser {
             current: 0,
             critical_depth: 0,
             nesting_depth: 0,
+            chain_height: 0,
             pipeline: CompilerPipeline::default(),
             file: crate::span::FileId(0),
             part_spans: Default::default(),

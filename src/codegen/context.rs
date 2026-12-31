@@ -20,6 +20,10 @@ pub struct LlvmCompiler<'ctx> {
     pub(super) callables: Option<CallableRegistry>,
     pub(super) types: Option<TypeRegistry>,
     pub(super) declared_funcs: HashMap<String, FunctionValue<'ctx>>,
+    /// LLVM type of each struct already built: a struct can hold the same one twice.
+    pub(super) struct_types: std::cell::RefCell<HashMap<TypeId, StructType<'ctx>>>,
+    /// Copy function of each struct type that is too large to copy in line.
+    pub(super) struct_copies: Vec<(StructType<'ctx>, FunctionValue<'ctx>)>,
     // HIR codegen support — local allocations and callable resolution
     pub(super) hir_local_allocs: HashMap<u32, PointerValue<'ctx>>,
     // Run-time length of each view parameter `[]T`; its alloca holds the address.
@@ -77,6 +81,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
             callables: None,
             types: None,
             declared_funcs: HashMap::new(),
+            struct_types: Default::default(),
+            struct_copies: Vec::new(),
             hir_local_allocs: HashMap::new(),
             view_lens: HashMap::new(),
             writable_text_views: Default::default(),

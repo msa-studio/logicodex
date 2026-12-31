@@ -1614,6 +1614,14 @@
       ],
       "class": "U"
     },
+    "cli.output_is_source": {
+      "id": "LDX-0242",
+      "en": "output file `{path}` has the name of a Logicodex source file; choose a name without .ldx",
+      "params": [
+        "path"
+      ],
+      "class": "U"
+    },
     "cli.compile_test_only_file": {
       "id": "LDX-0178",
       "en": "this file defines test functions but no `main`; it is a test file, not a program. Run its tests with `logicodex test`.",

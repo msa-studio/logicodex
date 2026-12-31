@@ -115,10 +115,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if let Some(capacity) = self.text_capacity_of(ty.id) {
             return Ok(Some(self.text_struct_type(capacity)));
         }
-        match self.struct_layout(ty.id)? {
-            Some(layout) => self.struct_llvm_type(&layout).map(Some),
-            None => Ok(None),
+        if let Some(built) = self.struct_types.borrow().get(&ty.id) {
+            return Ok(Some(*built));
         }
+        let Some(layout) = self.struct_layout(ty.id)? else {
+            return Ok(None);
+        };
+        let built = self.struct_llvm_type(&layout)?;
+        self.struct_types.borrow_mut().insert(ty.id, built);
+        Ok(Some(built))
     }
 
     /// Whether a HIR type is `U8..U64`, which selects the unsigned instructions.

@@ -196,7 +196,11 @@ impl SemanticContext {
                     self.types.unknown()
                 } else if !(self.is_integer_type(left_ty) && self.is_integer_type(right_ty)) {
                     expr.ty.id
-                } else if self.is_literal_polymorphic(left) && !self.is_literal_polymorphic(right) {
+                } else if left_ty != right_ty
+                    // The right side first: chains grow to the left.
+                    && !self.is_literal_polymorphic(right)
+                    && self.is_literal_polymorphic(left)
+                {
                     right_ty
                 } else {
                     left_ty
