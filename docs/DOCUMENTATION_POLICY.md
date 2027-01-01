@@ -87,9 +87,12 @@ A change may not be marked release-ready unless:
 - `examples/*.ldx` are checked by the `shipped_examples_pass_semantic_check`
   phase-gate test — they are the canonical, always-correct code reference. Docs
   should point at them.
-- A future `tools/check-doc-samples` may extract fenced `ldx` blocks from
-  Authoritative docs and run `check` on each; until it exists, sample currency is
-  a manual review item on every doc-affecting change.
+- `tests/documentation_examples.rs` extracts every fenced `ldx` block from
+  `README.md`, `docs/HANDBOOK.md` and `examples/README.md` and runs `check` on
+  each; a block marked `doc-test: error LDX-xxxx` must emit that code, and a block
+  marked `doc-test: output ...` is also compiled and run on Linux x86_64 and its
+  output compared. Every other document is still checked by hand: sample
+  currency is a manual review item on every doc-affecting change.
 
 ## Triage backlog (initial)
 

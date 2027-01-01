@@ -6,7 +6,7 @@
 
 ## Rujukan Utama
 
-1. **Logicodex Language White Paper (v1.21 Baseline)** — [`WHITE_PAPER.md`](../../WHITE_PAPER.md) di root repositori
+1. **Logicodex Language White Paper (v1.21 Baseline)** — [`WHITE_PAPER_v121.md`](../../archive/WHITE_PAPER_v121.md) dalam arkib repositori
    - Mohamad Supardi Abdul (2026). *Dual-Syntax, Context-Aware, LLVM-Backed Compiler Research*. Dokumen spesifikasi baseline formal yang menjadi asas kepada semua pembangunan v1.21–v1.45.
 
 2. **The LLVM Compiler Infrastructure Project** — https://llvm.org/
