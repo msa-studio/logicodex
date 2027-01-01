@@ -61,8 +61,11 @@ The compiler has proven the first fixed-array subset:
 `core.array` is `ContractVerified` for a narrow surface only: it exports
 `index_in_bounds_i64`, and its contract documents the fixed-array bounds rule.
 This does not make `core.slice`, `Vec`, `List`, heap collections, or dynamic
-buffers production-ready. Slice types such as `[]I64` are rejected
-(`UnsupportedConstruct`).
+buffers production-ready. A view type such as `[]I64` is accepted only as a
+function parameter (read-only, or `UBAH`/`INOUT` to write through it). It is
+rejected as a local, struct field, array element, enum payload, constant, return
+type, type argument, `extern` parameter, actor parameter, and a function value
+or `FN(...)` type that has a view parameter (`LDX-0224` to `LDX-0233`).
 
 ## LegacySourceOnly
 
@@ -95,8 +98,9 @@ stdlib APIs unless migrated to the contract-backed pattern.
 
 ### `core.slice`
 
-`core.slice` remains unclaimed: slice types are rejected. `core.array` is no
-longer blocked; see the fixed-array entry above.
+`core.slice` remains unclaimed: no slice library exists. The view type `[]T` is
+accepted as a function parameter and rejected in the other positions (see the
+fixed-array entry above). `core.array` is no longer blocked.
 
 ### `core.string`
 
