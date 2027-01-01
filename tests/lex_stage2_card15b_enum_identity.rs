@@ -347,7 +347,7 @@ fn an_enum_in_a_generic_function() {
 fn an_enum_in_an_extern_signature_and_an_actor_argument() {
     accept_forms(
         "extern",
-        &with_enums("extern function ext(e: E) -> E;\n"),
+        &with_enums("extern function ext(e: E) -> I64;\n"),
         "let e: E = E::B;\n",
         2,
     );

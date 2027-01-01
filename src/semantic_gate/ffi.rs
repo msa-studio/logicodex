@@ -14,7 +14,8 @@ impl SemanticContext {
                     || matches!(primitive, P::Bool | P::F32 | P::F64 | P::Unit)
             }
             crate::types::TypeKind::Pointer { .. } => true,
-            // A plain enum is passed as its `I64` tag.
+            // A plain enum argument is passed as its `I64` tag. An enum result
+            // is rejected where the signature is checked.
             crate::types::TypeKind::Enum(_) => true,
             _ => false,
         }
