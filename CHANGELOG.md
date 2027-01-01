@@ -3,6 +3,7 @@
 
 ### Internal
 
+- **C functions** (found in card O1): an `I8`, `I16`, `U8`, `U16` or `BOOL` argument of an `extern` function is now extended before the call. C code made by Clang reads such an argument as 32 bits, and got a wrong value before (200 instead of -56). C code made by GCC was not affected.
 - **Hardware variables** (`HARDWARE name: T = ADDRESS n`, found in card O1, `OD-HW-ACCESS-01`): each access in the source now reaches the device once, in the width of its type; before, a write to a `U8` register wrote 8 bytes, and accesses outside `HW_ZONE` or to array elements could disappear. A hardware variable can be used only inside `HW_ZONE` (`LDX-0244`), has an integer type or an array of integers (`LDX-0243`), and can only be read or assigned (`LDX-0245`). A `match` on one reads it once.
 - DGO-BC closed (`OD-DGO-BC-CLOSE-01`): one report, one documentation repair and one script. No saving of tokens or time is claimed. An accepted residual now needs a test or a measurement of its reason. `O1` is the active card.
 - DGO-BC D3 (`OD-DGO-BC-SELECT-01`): `scripts/dev/mod_bc_successor.py` (`compare`, `write`, `check`; stdlib only) does the by-hand steps of `OD-MOD-BC-LEX-ALIGN-01` section B3 with refusals and rollback, and `check AUD-ACTOR-1` passes against the real baseline; its self-test runs in the quick and full integrity gates; the report gains an `After` section; no `src`, baseline, locked file or CI change; the list waits for the Owner's closure of DGO-BC.

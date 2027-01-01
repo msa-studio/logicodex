@@ -1,5 +1,6 @@
 //! Extern and runtime function declarations plus ABI bit-width conversion between storage and working values. Extend here for new calling-convention rules.
 use super::*;
+use inkwell::attributes::{Attribute, AttributeLoc};
 
 impl<'ctx> LlvmCompiler<'ctx> {
     /// Declare an extern function in the LLVM module (or retrieve existing declaration).
@@ -23,8 +24,34 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let func =
             self.module
                 .add_function(name, fn_type, Some(inkwell::module::Linkage::External));
+        self.extend_narrow_arguments(func, &signature.params);
         self.declared_funcs.insert(name.clone(), func);
         Ok(func)
+    }
+
+    /// C code may read a narrow integer argument as a 32-bit register (code
+    /// made by Clang does), so the caller extends it. A result gets no such
+    /// attribute: not every C compiler extends it, and the working value is
+    /// extended here anyway.
+    fn extend_narrow_arguments(&self, func: FunctionValue<'ctx>, params: &[TypeId]) {
+        let Some(types) = self.types.as_ref() else {
+            return;
+        };
+        for (at, param) in params.iter().enumerate() {
+            let TypeKind::Primitive(primitive) = types.resolve(*param) else {
+                continue;
+            };
+            let extension = match primitive {
+                PrimitiveType::Bool | PrimitiveType::U8 | PrimitiveType::U16 => "zeroext",
+                PrimitiveType::I8 | PrimitiveType::I16 => "signext",
+                _ => continue,
+            };
+            let kind = Attribute::get_named_enum_kind_id(extension);
+            func.add_attribute(
+                AttributeLoc::Param(at as u32),
+                self.context.create_enum_attribute(kind, 0),
+            );
+        }
     }
 
     /// Declare a runtime function (for threading primitives).
