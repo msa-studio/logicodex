@@ -177,3 +177,28 @@ Scratch files are outside the repository and are not committed evidence.
 
 - Deferred: all repairs and R1–R4; example verification; CI time and PR review burden baselines; historical wording; MOD-01 corpus files.
 - **Stop here.** The Owner selects the changes. D2 to D4 are not authorized and OPT-1 does not start yet.
+
+## After
+
+Added by D3 (`OD-DGO-BC-SELECT-01` section 4). Measured on the D3 working tree, base `bf07496`.
+
+### Orientation prompt: NOT MEASURED
+
+The section 2 prompt was **not rerun**. The three comparable runs need the same model (`claude-sonnet-5-6`), a fresh clone, and session JSON for duration and tokens; this D3 session has none of these, and a run from inside it would not be comparable. No files, bytes, tokens, time or error value is reported for "after", and no improvement is claimed. The old values in section 2 stay the only orientation measurements. The Owner or reviewer must run the unchanged prompt three times against the merged tree if the comparison is wanted. The section 1 answer key does not apply to the new list, which has no `ACTIVE` line: the expected active-card answer is now "none; waiting for the Owner's closure of DGO-BC", next card O1.
+
+### Authority file and status change
+
+| Measure | Before (`a341761`) | After (D3 tree) |
+|---|---|---|
+| `docs/architecture/current-authority.md`, bytes (`wc -c`) | 20,652 | 10,963 (`wc -c` on this tree; D2 left 10,990) |
+| Files that hold the text of a card | 3 (report section 4) | 1 (`current-authority.md`); the gate checks form and authority |
+
+D3 itself moved the `D3` line out and added `Waiting for the Owner: closure of DGO-BC`. Files touched by a status change: `current-authority.md` plus one `CHANGELOG.md` line, as this PR shows; the three-file figure is from report section 4, not remeasured.
+
+### Successor script: steps by hand
+
+Before, from `OD-MOD-BC-LEX-ALIGN-01` section B3, as done for `AUD-ACTOR-1`: run two captures and compare them; list changed, added and removed records; write the reasons into `successor.json`; copy five members into a history folder; write `SHA256SUMS`; write the new members and `digest.json`; restore on error. Each was a manual step (7 listed here). After: `compare`, `write <ID> --decision <ID> --reasons <file>` and `check <ID>` (3 commands). No time was measured and none is claimed.
+
+Evidence of function, no compiler used: `scripts/dev/test_mod_bc_successor.py` (13 tests after the review, green; red run before implementation saved outside the repository). `python3 -B scripts/dev/mod_bc_successor.py check AUD-ACTOR-1` against the real baseline: `check AUD-ACTOR-1: OK (2 changed, 0 added, 0 removed declared exactly)`, exit 0. `compare` with the real compiler: exit 0, two captures identical, 0 changed / 0 added / 0 removed, 2m07s (one run, not a benchmark). `write` with the real compiler: the reviewer went back to the predecessor of `AUD-ACTOR-1` in a scratch clone and ran it there. It took one reason line and one command, and the five baseline members that it wrote are byte-identical to the ones made by hand.
+
+Known limit: `check LEX-HF-9` fails. That folder has the same schema name, but its `SHA256SUMS` does not list `successor.json` and its record hashes were made in another way. Its 34 output hashes are correct. The folder is history and stays as it is.
