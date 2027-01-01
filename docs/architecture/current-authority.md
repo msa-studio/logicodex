@@ -87,8 +87,8 @@ single sequence below.
 Only copy; `verify_authority_docs.py` checks form and authority,
 not wording.
 
-1. `O1` | ACTIVE | table of the promises given to LLVM | `OD-POST-LEX-PLAN-01`
-2. `O2`, `O3` | NEXT | optimization for native builds | `OD-POST-LEX-PLAN-01`
+1. `O2` | ACTIVE | optimization for native builds | `OD-POST-LEX-PLAN-01`
+2. `O3` | NEXT | optimization evidence and follow-up | `OD-POST-LEX-PLAN-01`
 3. `F-09` | NEXT | diagnostic for a full stack | `OD-AUDIT-20261231-01`
 4. `O4` | NEXT | OPT-2, review only | `OD-POST-LEX-PLAN-01`
 5. `DIAG-1` | NEXT | one diagnostics PR for the LEX-BC findings | `OD-DGO-BC-SELECT-01`
