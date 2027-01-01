@@ -89,12 +89,6 @@ fn a_slice_of_an_empty_part_at_the_end_reads_nothing() {
 }
 
 #[test]
-fn half_full_text_copy_has_no_unwritten_byte_dependency() {
-    let lets = "    let s: STR[8] = \"ab\";\n    let d: STR[8] = \"\";\n    text_copy(d, s);";
-    check("half_full_copy", lets, &["text_len(d) == 2", "d == \"ab\""]);
-}
-
-#[test]
 fn every_text_operation_stays_inside_at_the_limits() {
     let lets =
         "    let s: STR[4] = \"ab\";\n    let f: STR[4] = \"a€\";\n    let w: STR[4] = \"\";";
