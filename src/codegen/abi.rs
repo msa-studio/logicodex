@@ -64,6 +64,13 @@ impl<'ctx> LlvmCompiler<'ctx> {
         if let Some(func) = self.declared_funcs.get(name) {
             return *func;
         }
+        // The linker finds this one by its name: a function of the program that
+        // has the same name gets another.
+        for own in self.hir_callable_funcs.values() {
+            if own.get_name().to_bytes() == name.as_bytes() {
+                own.as_global_value().set_name(&format!("{name}.own"));
+            }
+        }
         let func =
             self.module
                 .add_function(name, fn_type, Some(inkwell::module::Linkage::External));

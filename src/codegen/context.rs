@@ -24,6 +24,11 @@ pub struct LlvmCompiler<'ctx> {
     pub(super) struct_types: std::cell::RefCell<HashMap<TypeId, StructType<'ctx>>>,
     /// Copy function of each struct type that is too large to copy in line.
     pub(super) struct_copies: Vec<(StructType<'ctx>, FunctionValue<'ctx>)>,
+    /// What the compiler itself adds to the module. It is found here and never by
+    /// its name: a program may use the same name, and LLVM then changes this one.
+    pub(super) failure_fns: HashMap<&'static str, FunctionValue<'ctx>>,
+    pub(super) actor_wrappers: HashMap<String, FunctionValue<'ctx>>,
+    pub(super) actor_counts: HashMap<String, PointerValue<'ctx>>,
     // HIR codegen support — local allocations and callable resolution
     pub(super) hir_local_allocs: HashMap<u32, PointerValue<'ctx>>,
     // Run-time length of each view parameter `[]T`; its alloca holds the address.
@@ -83,6 +88,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
             declared_funcs: HashMap::new(),
             struct_types: Default::default(),
             struct_copies: Vec::new(),
+            failure_fns: HashMap::new(),
+            actor_wrappers: HashMap::new(),
+            actor_counts: HashMap::new(),
             hir_local_allocs: HashMap::new(),
             view_lens: HashMap::new(),
             writable_text_views: Default::default(),

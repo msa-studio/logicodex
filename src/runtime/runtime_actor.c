@@ -82,9 +82,10 @@ static pthread_cond_t lx_actor_ended = PTHREAD_COND_INITIALIZER;
 /* The counter of the actor that this thread runs; NULL in the main thread. */
 static __thread lx_actor_count *lx_own_count = NULL;
 
-/* Trace helper — no-op unless LOGICODEX_RUNTIME_TRACE is set. Checked once. */
+/* Trace helper — no-op unless LOGICODEX_RUNTIME_TRACE is set. Atomic, because
+ * any actor can be the first to ask; each of them stores the same answer. */
 static int lx_trace_enabled(void) {
-    static int cached = -1;
+    static _Atomic int cached = -1;
     if (cached == -1) {
         cached = getenv("LOGICODEX_RUNTIME_TRACE") != NULL ? 1 : 0;
     }

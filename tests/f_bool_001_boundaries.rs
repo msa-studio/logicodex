@@ -64,7 +64,7 @@ fn bool_return_true_and_false_drive_branches() {
     let src = "function flag(b: I64) -> Bool begin\n    if b > 0 begin\n        return true;\n    end\n    return false;\nend\nfunction main() -> I64 begin\n    if flag(1) begin\n        if flag(0) begin\n            return 1;\n        end\n        return 42;\n    end\n    return 2;\nend\n";
     let (ir, code) = run_native("return", src);
     assert_eq!(code, 42);
-    assert!(ir.contains("define i1 @flag("), "{ir}");
+    assert!(ir.contains("define internal i1 @flag("), "{ir}");
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn bool_parameter_with_literals_and_computed_comparison() {
     let (ir, code) = run_native("param", src);
     // 10 + 6 + 40 + 24 - 123 = -43 wraps in the exit status; compare mod 256.
     assert_eq!(code, (-43i32).rem_euclid(256));
-    assert!(ir.contains("define i64 @pick(i1 "), "{ir}");
+    assert!(ir.contains("define internal i64 @pick(i1 "), "{ir}");
 }
 
 #[test]
@@ -269,7 +269,7 @@ fn matrix_return() {
         let (ir, code) = run_native(&format!("m_ret_{}", t.name), &src);
         assert_eq!(code, 42, "{} return", t.name);
         assert!(
-            ir.contains(&format!("define {} @r(", t.ir)),
+            ir.contains(&format!("define internal {} @r(", t.ir)),
             "{}\n{ir}",
             t.name
         );

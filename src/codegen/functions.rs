@@ -344,6 +344,15 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
+    /// Every function of the program but the entry point gets internal linkage.
+    pub(super) fn hide_own_functions(&mut self) {
+        for func in self.hir_callable_funcs.values() {
+            if func.count_basic_blocks() > 0 && func.get_name().to_bytes() != b"main" {
+                func.set_linkage(inkwell::module::Linkage::Internal);
+            }
+        }
+    }
+
     /// Declare a HIR extern function in the LLVM module.
     pub(super) fn emit_hir_extern_function(
         &mut self,

@@ -3,6 +3,7 @@
 
 ### Internal
 
+- **Function names** (found in card O1): a function of a program no longer replaces a function with the same name in the compiler's output, the actor runtime or the C library. Before, `__logicodex_index_oob` turned off the array bounds check, `__actor_<name>__ctx` ran instead of an actor, and `malloc` stopped an actor program with a memory fault. In a linked native program only `main` is visible now; `--object-only` keeps its symbols.
 - **Text** (found in card O1): `text_slice` and a part `[x..y]` of an empty text no longer read one byte outside it. The byte was not used, so results were correct. Successor MOD-01 baseline `OPT-O1-A5`: one IR record shows the new branch.
 - An `extern` function can no longer return an enum (`LDX-0063`, `OD-FFI-ENUM-01`): C can return a number that is no variant, and a `match` then took its last arm in silence. Return an integer and choose the variant with a `match`.
 - **C functions** (found in card O1): an `I8`, `I16`, `U8`, `U16` or `BOOL` argument of an `extern` function is now extended before the call. C code made by Clang reads such an argument as 32 bits, and got a wrong value before (200 instead of -56). C code made by GCC was not affected.
