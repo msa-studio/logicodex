@@ -1,0 +1,9 @@
+function main() -> I64 begin
+    HARDWARE reg: I64 = ADDRESS 4096;
+    reg = 1;
+    reg = 2;
+    reg = 3;
+    let a: I64 = reg;
+    let b: I64 = reg;
+    return a + b;
+end
