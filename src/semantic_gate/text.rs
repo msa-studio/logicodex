@@ -100,6 +100,15 @@ impl SemanticContext {
                 .iter()
                 .copied()
                 .find(|ty| !self.is_extern_signature_type(*ty))
+                .or_else(|| {
+                    // C can return a number that is no variant. A `match` would
+                    // take its last arm in silence, so C returns an integer.
+                    matches!(
+                        self.types.resolve(ext.return_type),
+                        crate::types::TypeKind::Enum(_)
+                    )
+                    .then_some(ext.return_type)
+                })
             {
                 self.push_error(
                     DiagnosticCode::FfiBoundaryViolation,

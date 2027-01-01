@@ -119,3 +119,30 @@ fn narrow_arguments_reach_c_code_of_the_pinned_clang() {
     let prefix = std::env::var("LLVM_SYS_231_PREFIX").expect("LLVM_SYS_231_PREFIX is set");
     check("clang", &PathBuf::from(prefix).join("bin/clang"));
 }
+
+/// C can return a number that is no variant, so an enum is no result type.
+#[test]
+fn an_extern_result_is_not_an_enum() {
+    let dir = std::env::temp_dir().join(format!("ldx_o1_ffi_enum_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create test folder");
+    let check = |signature: &str| {
+        let source = format!("enum E begin A; B; end\nextern function ext{signature};\n");
+        std::fs::write(dir.join("p.ldx"), source).expect("write source");
+        let output = Command::new(env!("CARGO_BIN_EXE_logicodex"))
+            .args(["check", "p.ldx"])
+            .current_dir(&dir)
+            .output()
+            .expect("run compiler");
+        let text = [output.stdout, output.stderr].concat();
+        (
+            output.status.success(),
+            String::from_utf8_lossy(&text).into_owned(),
+        )
+    };
+    let (ok, text) = check("(x: I64) -> E");
+    assert!(!ok && text.contains("code: LDX-0063"), "{text}");
+    assert!(text.contains("`ext`") && text.contains("type E"), "{text}");
+    let (ok, text) = check("(e: E) -> I64");
+    assert!(ok, "{text}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

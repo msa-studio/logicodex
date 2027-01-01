@@ -69,6 +69,11 @@ proves the real runtime under `--profile actor` (deterministic 99 then 1), while
 
 ## FFI Capability Policy (zero-trust, default deny)
 
+An `extern` function cannot return an enum, because C can return a number that is no
+variant (`OD-FFI-ENUM-01`). Let it return an integer, and choose the variant with a
+`match` that also handles an unknown number. An enum argument is passed as a 64-bit
+integer, so the C parameter is an `int64_t`.
+
 The FFI capability gate is **Real**: every `extern "C"` symbol a program calls
 must be explicitly permitted, or the call is rejected at check time with a clear
 bilingual diagnostic. This is the security door that exists BEFORE `lod` opens

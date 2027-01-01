@@ -3,6 +3,7 @@
 
 ### Internal
 
+- An `extern` function can no longer return an enum (`LDX-0063`, `OD-FFI-ENUM-01`): C can return a number that is no variant, and a `match` then took its last arm in silence. Return an integer and choose the variant with a `match`.
 - **C functions** (found in card O1): an `I8`, `I16`, `U8`, `U16` or `BOOL` argument of an `extern` function is now extended before the call. C code made by Clang reads such an argument as 32 bits, and got a wrong value before (200 instead of -56). C code made by GCC was not affected.
 - **Hardware variables** (`HARDWARE name: T = ADDRESS n`, found in card O1, `OD-HW-ACCESS-01`): each access in the source now reaches the device once, in the width of its type; before, a write to a `U8` register wrote 8 bytes, and accesses outside `HW_ZONE` or to array elements could disappear. A hardware variable can be used only inside `HW_ZONE` (`LDX-0244`), has an integer type or an array of integers (`LDX-0243`), and can only be read or assigned (`LDX-0245`). A `match` on one reads it once.
 - DGO-BC closed (`OD-DGO-BC-CLOSE-01`): one report, one documentation repair and one script. No saving of tokens or time is claimed. An accepted residual now needs a test or a measurement of its reason. `O1` is the active card.
