@@ -73,7 +73,7 @@ Other observations:
 
 - `OD-POST-LEX-PLAN-01` section 5 says `current-authority.md` changes when a card starts, but D1 may not change it. The Owner should say which PR records the start (found by orientation run 2, checked against both texts).
 - A broad scan found other LEX-BC active/not-active wording only in historical or owner-decision records. Deferred, not treated as active drift.
-- Coverage: D1 checked these leads and relative links. A full Markdown read of `README.md`, `AGENTS.md` and `docs/` was rerun against measured main `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0` (389 tracked Markdown files / 3,398,878 bytes; this report is untracked and excluded from this inventory). It was a read/inventory pass, not proof that every historical statement is current. The inline link scan and broad active-status grep remain the substantive searches; they identified no new active contradiction beyond those listed. Documented code examples were not run.
+- Coverage: D1 checked these leads and relative links. A full Markdown read of `README.md`, `AGENTS.md` and `docs/` was rerun against measured main `a341761864de7b5e3ac0d7d0669cbc025ee5a6f0` (387 tracked Markdown files / 3,369,444 bytes in the whole repository, without the work order and this report). It was a read/inventory pass, not proof that every historical statement is current. The inline link scan and broad active-status grep remain the substantive searches; they identified no new active contradiction beyond those listed. Documented code examples were not run.
 
 ## 3.5 Audit-repair reconciliation
 
@@ -108,7 +108,7 @@ Accordingly, any earlier DGO-BC wording that treated actor/channel, parser, layo
 | Unique bytes (uncompressed) | 11,368,290 | 15,073,455 | +3,705,165 (+32.6%) |
 | Folder blobs packed | 171,234 | 197,621 | +26,387 |
 
-- Packed size depends on the clone and is not a per-commit attribution. Whole-repository `size-pack` in this clone is 5.79 MiB, with a further 133.62 MiB of loose objects, so it is not the total clone cost.
+- Packed size depends on the clone: the reviewer measured 172,318 and 258,422 bytes with the same command. It is not a per-commit attribution. Whole-repository `size-pack` in this clone is 5.79 MiB, with a further 133.62 MiB of loose objects, so it is not the total clone cost.
 - The manual workflow (keep `perf.json`, archive the predecessor's five files, digests) was not rerun or changed. Only storage was measured. A capture/verify script is a proposal.
 
 ### 5.2 Status sequence
@@ -139,7 +139,7 @@ The actual runs read 38,081 / 53,606 / 57,550 bytes. The smallest observed set t
 |---|---|---|---|---|---:|---|
 | R1 | One canonical active-sequence source or generation, with one exact verifier/test projection. The source stays under `current-authority.md`, not a new register | Measured: 1,534 duplicate bytes; removes the three-file edit surface | Medium: stale generated output | `current-authority.md`, `verify_authority_docs.py`, `test_authority_docs.py`, plus a generator if used | 1 | Triplicate maintenance continues |
 | R2 | Generated read-only orientation index from current authority, work order and decision references | Estimate: 40–60% off the 94,353-byte set. **That is 38–57 KB, what runs already read**, so measure against actual runs | Low/medium: stale index; needs a CI freshness check | New generator, index, CI check, a pointer in `AGENTS.md` | 1 | Repeated orientation reading continues |
-| R3 | Baseline evidence manifest/capture helper **pilot**, no migration | Measured growth it targets: +6.20 MB checkout, +3.18 MB unique; only +35 KB packed. Saving itself unmeasured | Medium/high: reconstruction; fail-closed and byte-for-byte proof required | New script, test, pilot manifest under `research/mod_bc` | 1 | Assurance and archives preserved; checkout and review growth continue |
+| R3 | Baseline evidence manifest/capture helper **pilot**, no migration | Measured growth it targets: +7.23 MB checkout, +3.71 MB unique; only +26 KB packed. Saving itself unmeasured | Medium/high: reconstruction; fail-closed and byte-for-byte proof required | New script, test, pilot manifest under `research/mod_bc` | 1 | Assurance and archives preserved; checkout and review growth continue |
 | R4 | Generated Malay review candidate file from the dictionary | 214 lines / 2,971 bytes measured; time saving unmeasured, likely low. Not material on current evidence | Low if Owner approval stays gated on exact bytes | New generator and output file | 1, only if review volume justifies | Manual review and backtick-loss risk remain |
 
 **Confirmed findings, deferred repairs (not done in D1):** leads 1, 2, 4, 5, 6, the two links and the section 5 conflict. If selected, one focused documentation PR.
@@ -165,6 +165,7 @@ The actual runs read 38,081 / 53,606 / 57,550 bytes. The smallest observed set t
 | Link scan | Inline Python over `git ls-files '*.md'`, fenced blocks skipped; non-living and placeholder hits excluded by hand |
 | Orientation | Three session JSONs, `dgo-orientation-{1,2,3}.json` |
 
+- The three log names below carry `49bbf89`, the head before the rebase. The reviewer ran `make integrity` and MOD-01 `verify` again on `9961a14` (base `a341761`): PASS, with the same 2,471 entries.
 - Final documentation/authority gates on the final report candidate: exit 0; `authority_docs_self_test=PASS`, `authority_docs_validation=PASS`, `version_reference_hygiene_self_test=PASS`, `version_reference_hygiene=PASS`, and all listed self-tests PASS. Evidence: `dgo-d1-doc-gates-49bbf89.log`.
 - Final MOD-01 verify: exit 0; `verify PASS: records.jsonl x2 identical to baseline; state unchanged`. No new baseline was created. Evidence: `dgo-d1-mod01-49bbf89.log`.
 - Final `PYTHONDONTWRITEBYTECODE=1 make integrity`: exit 0; every subgate rc=0, including `full_cargo_test rc=0`; `enumerated_test_entries=2471`; `full_integrity=PASS`. Evidence: `dgo-d1-integrity-49bbf89.log`.
