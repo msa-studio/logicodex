@@ -333,7 +333,7 @@ fn mode_flows_ast_to_hir_and_callable_metadata_without_a_pointer_type() {
 fn inout_is_an_abi_pointer_only() {
     let (ir, _) = compile_and_run("abi_inout", BUMP_EN);
     assert!(
-        ir.contains("define void @bump(ptr %0, i64 %1)"),
+        ir.contains("define internal void @bump(ptr %0, i64 %1)"),
         "inout parameter must be a pointer, by-value parameter an i64:\n{ir}"
     );
     let (let_ir, _) = compile_and_run(
@@ -341,7 +341,7 @@ fn inout_is_an_abi_pointer_only() {
         "function bump(n: I64, by: I64) begin\nend\nfunction main() -> I64 begin\n    let x: I64 = 40;\n    bump(x, 2);\n    return x;\nend\n",
     );
     assert!(
-        let_ir.contains("define void @bump(i64 %0, i64 %1)"),
+        let_ir.contains("define internal void @bump(i64 %0, i64 %1)"),
         "default mode must stay by value:\n{let_ir}"
     );
     // The caller passes the address of its own alloca, not a copy of the value.

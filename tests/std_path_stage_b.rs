@@ -247,7 +247,7 @@ fn path_is_absolute_returns_bool() {
     assert_eq!(code, 0);
     assert_eq!(stdout.trim(), "7");
     assert!(
-        ir.contains("define i1 @__ldx_mod_std_path__path_is_absolute("),
+        ir.contains("define internal i1 @__ldx_mod_std_path__path_is_absolute("),
         "{ir}"
     );
 }
