@@ -184,25 +184,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
         )
     }
 
-    /// LLVM type a local is stored as. Hardware (MMIO) registers keep their
-    /// i64 access width.
+    /// LLVM type a local is stored as. A hardware variable has the width of its
+    /// type too: a wider access would reach the registers beside it.
     pub(super) fn local_storage_type(&self, local_id: u32) -> BasicTypeEnum<'ctx> {
-        if !self.hw_decl_addrs.contains_key(&local_id) {
-            if self
-                .hir_local_types
-                .get(&local_id)
-                .is_some_and(|ty| self.is_bool_type(*ty))
-            {
-                return self.bool_type.into();
-            }
-            if let Some(prim) = self
-                .hir_local_types
-                .get(&local_id)
-                .and_then(|ty| self.narrow_int_primitive(*ty))
-            {
-                if let Ok(int_ty) = self.int_llvm_type(prim) {
-                    return int_ty.into();
-                }
+        let ty = self.hir_local_types.get(&local_id).copied();
+        if ty.is_some_and(|ty| self.is_bool_type(ty)) {
+            return self.bool_type.into();
+        }
+        if let Some(prim) = ty.and_then(|ty| self.narrow_int_primitive(ty)) {
+            if let Ok(int_ty) = self.int_llvm_type(prim) {
+                return int_ty.into();
             }
         }
         self.i64_type.into()

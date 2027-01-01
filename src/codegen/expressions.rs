@@ -104,8 +104,9 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
         let name = format!("local_{}", local_id.0);
         let storage_ty = self.local_storage_type(local_id.0);
-        let loaded = if self.hw_zone_depth > 0 {
-            self.emit_mmio_volatile_read(storage_ty, ptr, &name)?
+        let align = self.hardware_alignment(expr, storage_ty.into_int_type());
+        let loaded = if align.is_some() || self.hw_zone_depth > 0 {
+            self.emit_mmio_volatile_read(storage_ty, ptr, &name, align)?
         } else {
             self.builder
                 .build_load(storage_ty, ptr, &name)

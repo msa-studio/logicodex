@@ -24,6 +24,7 @@ mod control_flow;
 mod ffi;
 mod function_refs;
 mod generics;
+mod hardware;
 mod io;
 mod matches;
 mod metadata;

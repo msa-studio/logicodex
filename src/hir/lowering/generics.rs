@@ -92,6 +92,8 @@ pub(in crate::hir) struct Monomorphizer {
     /// lowering/semantic diagnostic. Do not replace that diagnostic with a
     /// generic inference error when the name is matched later.
     pub(in crate::hir) rejected_bindings: std::collections::HashSet<String>,
+    /// Names that are hardware variables somewhere in the program.
+    pub(in crate::hir) hardware_names: std::collections::HashSet<String>,
 }
 
 /// A generic instance of an imported module: a generated name with type

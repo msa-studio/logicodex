@@ -174,8 +174,15 @@ impl Monomorphizer {
                 self.walk_expr(value, None);
             }
             Stmt::Match { value, arms, span } => return self.walk_match(value, arms, *span),
+            // A hardware variable is a local like any other to the code after it.
+            Stmt::HardwareDecl { name, ty, span, .. } => {
+                self.span = *span;
+                *ty = self.resolve_type(ty);
+                self.reject_reserved_name(name);
+                self.define(name, Some(ty.clone()));
+                self.hardware_names.insert(name.clone());
+            }
             Stmt::Use { .. }
-            | Stmt::HardwareDecl { .. }
             | Stmt::Break { .. }
             | Stmt::Continue { .. }
             | Stmt::EnumDecl { .. }
@@ -187,6 +194,22 @@ impl Monomorphizer {
             | Stmt::GenericEnumDecl { .. } => {}
         }
         None
+    }
+
+    /// A hardware variable or one of its elements. By name: where another local
+    /// hides it, a kept value is only one copy more.
+    fn is_hardware(&self, place: &ast::Expr) -> bool {
+        match place {
+            ast::Expr::Variable(name) => {
+                self.hardware_names.contains(name)
+                    && self.lookup(name).is_some_and(|ty| is_integer(&ty))
+            }
+            ast::Expr::Index { base, .. } => {
+                matches!(&**base, ast::Expr::Variable(name) if self.hardware_names.contains(name)
+                    && matches!(self.lookup(name), Some(ast::Type::Array { element, .. }) if is_integer(&element)))
+            }
+            _ => false,
+        }
     }
 
     fn walk_match(
@@ -218,6 +241,15 @@ impl Monomorphizer {
         let scrutinee = self.walk_expr(value, None).map(|ty| self.resolve_type(&ty));
         self.unknown_match_diagnostic(value, scrutinee.is_none());
         self.record_match_scrutinee(match_span, scrutinee.as_ref());
+        // A `match` reads a device once. A variable is a place that each arm
+        // tests again; a cast to its own type is a value, which is kept.
+        if let Some(ty) = scrutinee.as_ref().filter(|_| self.is_hardware(value)) {
+            let read = std::mem::replace(value, ast::Expr::None);
+            *value = ast::Expr::Cast {
+                expr: Box::new(read),
+                target: ty.clone(),
+            };
+        }
         if self.rejected_downstream(value) {
             defer_builtin_arms(arms, scrutinee == Some(ast::Type::Bool));
             self.match_scrutinees
@@ -1188,6 +1220,7 @@ impl Monomorphizer {
             diagnostics: Vec::new(),
             unknown_bindings: HashMap::new(),
             rejected_bindings: std::collections::HashSet::new(),
+            hardware_names: std::collections::HashSet::new(),
         }
     }
 
@@ -1477,4 +1510,9 @@ fn named_types<'a>(ty: &'a ast::Type, found: &mut Vec<&'a str>) {
 
 fn invalid_binding_type() -> ast::Type {
     ast::Type::Named(INVALID_BINDING_TYPE.to_string())
+}
+
+fn is_integer(ty: &ast::Type) -> bool {
+    use ast::Type::{I16, I32, I64, I8, U16, U32, U64, U8};
+    matches!(ty, I8 | I16 | I32 | I64 | U8 | U16 | U32 | U64)
 }

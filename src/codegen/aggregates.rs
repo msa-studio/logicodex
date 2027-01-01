@@ -289,10 +289,18 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 .build_ptr_to_int(slot, self.i64_type, "array_element_addr")
                 .context("array element address");
         }
-        let loaded = self
-            .builder
-            .build_load(self.bits_storage_type(element_ty), slot, "array_index_load")
-            .context("array index load")?;
+        let storage_ty = self.bits_storage_type(element_ty);
+        let align = match storage_ty {
+            BasicTypeEnum::IntType(int) => self.hardware_alignment(base, int),
+            _ => None,
+        };
+        let loaded = if align.is_some() {
+            self.emit_mmio_volatile_read(storage_ty, slot, "array_index_load", align)?
+        } else {
+            self.builder
+                .build_load(storage_ty, slot, "array_index_load")
+                .context("array index load")?
+        };
         self.widen_from_storage(loaded.into_int_value(), element_ref)
     }
 
@@ -812,6 +820,10 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("array assign gep")?;
         let value = self.wrap_to_width(value, element_ref)?;
         let value = self.narrow_for_storage(value, element_ref)?;
+        let align = self.hardware_alignment(base, value.get_type());
+        if align.is_some() {
+            return self.emit_mmio_volatile_write(slot, value.into(), align);
+        }
         self.builder
             .build_store(slot, value)
             .context("array assign store")?;

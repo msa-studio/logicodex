@@ -279,7 +279,10 @@
     "semantic_gate.view_text_part_write": "Ralat: Bahagian teks tidak boleh ditulis; hantar seluruh teks itu",
     "semantic_gate.view_text_replaced": "Ralat: Parameter `{name}` tidak boleh diberi nilai seluruhnya; guna `teks_salin({name}, ...)`",
     "semantic_gate.view_argument_temporary": "Ralat: Argumen {position} bagi `{name}` mesti disimpan dahulu, kerana fungsi menggunakannya terus di tempatnya; simpan dalam `BINA`",
-    "semantic_gate.view_readonly": "Ralat: Parameter `{name}` hanya membaca data pemanggil dan tidak boleh diubah di sini"
+    "semantic_gate.view_readonly": "Ralat: Parameter `{name}` hanya membaca data pemanggil dan tidak boleh diubah di sini",
+    "semantic_gate.hardware_type": "Ralat: Pemboleh ubah perkakasan tidak boleh berjenis `{type}`; guna jenis integer atau tatasusunan integer",
+    "semantic_gate.hardware_outside_zone": "Ralat: Pemboleh ubah perkakasan hanya boleh digunakan di dalam blok `ZON_PERKAKASAN MULA ... TAMAT;`",
+    "semantic_gate.hardware_place": "Ralat: Pemboleh ubah perkakasan hanya boleh dibaca atau diberi nilai di sini; salin nilainya ke dalam pemboleh ubah lain dahulu"
   },
   "labels": {
     "actor_capture": "tangkapan aktor",

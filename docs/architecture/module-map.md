@@ -155,6 +155,7 @@ Subsystem tests: inline `src/semantic_gate/tests.rs` (33 `#[test]`); `tests/sema
 | `semantic_gate/arrays.rs` | Array length, literal elements, constant index bounds | `pub(super)` only | Array rules |
 | `semantic_gate/text.rs` | Owned text declarations, text arrays, capacity, text intrinsic specs | `pub(super)` only | Text rules |
 | `semantic_gate/generics.rs` | Generic instance payload flow and affine copy rules | `pub(super)` only | Generic rules |
+| `semantic_gate/hardware.rs` | Hardware variables: types, zone and accesses | `pub(super)` only | Hardware rules |
 | `semantic_gate/ffi.rs` | Extern signature types and call safety through the FFI gatekeeper | `pub(super)` only; depends on `crate::ffi` | FFI rules |
 | `semantic_gate/io.rs` | IO gate: capabilities, grants, target classes, IO intrinsic arguments | `pub enum TargetClass`, `pub struct IoGrants`, `pub struct IoGate`, `pub enum IoCapability`, `pub enum IoGateViolation`, `pub fn io_intrinsic_capability`, `IoGate::deny_all` (re-exported; used by `driver` and tests) | New IO intrinsics |
 | `semantic_gate/metadata.rs` | Callable metadata integrity: builtin and canonical-constructor signatures | `pub(super)` only | New builtin signature rules |

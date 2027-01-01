@@ -54,11 +54,29 @@ impl<'ctx> LlvmCompiler<'ctx> {
         r
     }
 
-    /// volatile store for MMIO (used when hw_zone_depth > 0).
+    /// The alignment of one access of `ty` to the hardware variable `place`, or
+    /// to an element of it; `None` for every other place. A hardware access is
+    /// volatile wherever it stands: the device sees each one.
+    pub(super) fn hardware_alignment(
+        &self,
+        place: &crate::hir::HirExpr,
+        ty: inkwell::types::IntType<'ctx>,
+    ) -> Option<u32> {
+        let crate::hir::HirExprKind::Local(local) = &place.kind else {
+            return None;
+        };
+        let address = *self.hw_decl_addrs.get(&local.0)?;
+        let bytes = ty.get_bit_width() / 8;
+        // The address may be odd; an alignment that it does not have is a lie.
+        Some(bytes.min(1 << address.trailing_zeros().min(3)))
+    }
+
+    /// volatile store for MMIO.
     pub(super) fn emit_mmio_volatile_write(
         &self,
         ptr: PointerValue<'ctx>,
         val: BasicValueEnum<'ctx>,
+        align: Option<u32>,
     ) -> Result<()> {
         let store = self
             .builder
@@ -67,24 +85,35 @@ impl<'ctx> LlvmCompiler<'ctx> {
         store
             .set_volatile(true)
             .map_err(|_| anyhow!("failed to set store volatile"))?;
+        if let Some(align) = align {
+            store
+                .set_alignment(align)
+                .map_err(|_| anyhow!("failed to set store alignment"))?;
+        }
         Ok(())
     }
 
-    /// volatile load for MMIO (used when hw_zone_depth > 0).
+    /// volatile load for MMIO.
     pub(super) fn emit_mmio_volatile_read(
         &self,
         ty: BasicTypeEnum<'ctx>,
         ptr: PointerValue<'ctx>,
         name: &str,
+        align: Option<u32>,
     ) -> Result<BasicValueEnum<'ctx>> {
         let val = self
             .builder
             .build_load(ty, ptr, name)
             .context("mmio volatile load")?;
-        val.as_instruction_value()
-            .ok_or_else(|| anyhow!("load produced no instruction"))?
-            .set_volatile(true)
+        let load = val
+            .as_instruction_value()
+            .ok_or_else(|| anyhow!("load produced no instruction"))?;
+        load.set_volatile(true)
             .map_err(|_| anyhow!("failed to set load volatile"))?;
+        if let Some(align) = align {
+            load.set_alignment(align)
+                .map_err(|_| anyhow!("failed to set load alignment"))?;
+        }
         Ok(val)
     }
 }
