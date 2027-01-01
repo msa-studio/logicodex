@@ -87,15 +87,14 @@ single sequence below.
 Only copy; `verify_authority_docs.py` checks form and authority,
 not wording.
 
-Waiting for the Owner: closure of DGO-BC
-
-1. `O1`, `O2`, `O3` | NEXT | optimization for native builds | `OD-POST-LEX-PLAN-01`
-2. `F-09` | NEXT | diagnostic for a full stack | `OD-AUDIT-20261231-01`
-3. `O4` | NEXT | OPT-2, review only | `OD-POST-LEX-PLAN-01`
-4. `DIAG-1` | NEXT | one diagnostics PR for the LEX-BC findings | `OD-DGO-BC-SELECT-01`
-5. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
-6. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
-7. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
+1. `O1` | ACTIVE | table of the promises given to LLVM | `OD-POST-LEX-PLAN-01`
+2. `O2`, `O3` | NEXT | optimization for native builds | `OD-POST-LEX-PLAN-01`
+3. `F-09` | NEXT | diagnostic for a full stack | `OD-AUDIT-20261231-01`
+4. `O4` | NEXT | OPT-2, review only | `OD-POST-LEX-PLAN-01`
+5. `DIAG-1` | NEXT | one diagnostics PR for the LEX-BC findings | `OD-DGO-BC-SELECT-01`
+6. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
+7. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
+8. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
 
 Status change: the PR that completes a card removes it from its line and marks
 the next authorized card `ACTIVE`; a line with no card left is removed; no
@@ -121,6 +120,7 @@ stays deferred. History: [archive](../archive/current-authority-history-20270101
 | Stage B (MEM-B, CPB-3) | CLOSED, `OD-STAGE-B-FINAL-ACCEPTANCE-01`: [record](../governance/stage-b-memory-track-closure.json). [Plan](../governance/stage-b-master-decisions-and-pr-plan.md) rule 8: push/merge needs owner instruction. LLVM `23.1.x` is accepted; pin `toolchain/llvm.lock.json` ([reset](../governance/stage-b-owner-decision-od-stage-b-technical-acceptance-reset-01.md)) |
 | MOD-BC | CLOSED: [record](../governance/stage-bc-modularization-closure.json) |
 | LEX-BC | CLOSED, `OD-LEX-BC-CLOSE-01`: [decision](../governance/lex-bc-closure-owner-decision-20261231.md) |
+| DGO-BC | CLOSED, `OD-DGO-BC-CLOSE-01`: [decision](../governance/dgo-bc-closure-owner-decision-20270101.md) |
 | Stage B decision register | IN FORCE: [register](../governance/stage-b-decisions-final.json); D4 `SUPERSEDED` |
 | Diagnostic identity registry | IN FORCE: [registry](../governance/stage-b-diagnostic-identities.json), enforced by `tests/diag_identity_freeze.rs` |
 | Naming rule NR-2 | IN FORCE: [NR-2](../governance/naming-rule-nr2-message-catalog.md) |
