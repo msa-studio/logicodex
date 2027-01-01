@@ -37,6 +37,7 @@ ACTIVE_RUNTIME_SURFACES = (
     "src/semantic_gate/control_flow.rs",
     "src/semantic_gate/ffi.rs",
     "src/semantic_gate/generics.rs",
+    "src/semantic_gate/hardware.rs",
     "src/semantic_gate/io.rs",
     "src/semantic_gate/metadata.rs",
     "src/semantic_gate/numerics.rs",

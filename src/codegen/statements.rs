@@ -163,17 +163,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
                         let val = match self.hir_local_types.get(&local_id.0).copied() {
                             Some(lty) => {
                                 let wrapped = self.wrap_to_width(val, lty)?;
-                                if self.hw_decl_addrs.contains_key(&local_id.0) {
-                                    wrapped
-                                } else {
-                                    self.narrow_for_storage(wrapped, lty)?
-                                }
+                                self.narrow_for_storage(wrapped, lty)?
                             }
                             None => val,
                         };
                         let ptr = self.local_ptr(local_id.0)?;
-                        if self.hw_zone_depth > 0 {
-                            self.emit_mmio_volatile_write(ptr, val.into())?;
+                        let align = self.hardware_alignment(target, val.get_type());
+                        if align.is_some() || self.hw_zone_depth > 0 {
+                            self.emit_mmio_volatile_write(ptr, val.into(), align)?;
                         } else {
                             self.builder
                                 .build_store(ptr, val)
@@ -261,7 +258,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             HirStmt::HardwareZone(block) => self.emit_hardware_zone(block, func),
             HirStmt::HardwareDecl { local, ty, address } => {
                 // MMIO register: address-backed (no alloca). local_ptr resolves
-                // it to inttoptr(address); reads/writes are volatile in a zone.
+                // it to inttoptr(address); every read and write is volatile.
                 self.hw_decl_addrs.insert(local.0, *address);
                 self.hir_local_types.insert(local.0, *ty);
                 Ok(())

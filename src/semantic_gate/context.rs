@@ -159,6 +159,7 @@ impl SemanticContext {
         for item in &module.items {
             self.check_item(item, signatures);
         }
+        self.check_hardware(module, signatures);
         self.check_text_array_backstop();
         self.resolve_declaration_value_names(module);
 

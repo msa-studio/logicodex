@@ -2211,6 +2211,26 @@
         "name"
       ],
       "class": "U"
+    },
+    "semantic_gate.hardware_type": {
+      "id": "LDX-0243",
+      "en": "Error: A hardware variable cannot have the type `{type}`; use an integer type or an array of integers",
+      "params": [
+        "type"
+      ],
+      "class": "U"
+    },
+    "semantic_gate.hardware_outside_zone": {
+      "id": "LDX-0244",
+      "en": "Error: A hardware variable can be used only inside a block `HW_ZONE begin ... end;`",
+      "params": [],
+      "class": "U"
+    },
+    "semantic_gate.hardware_place": {
+      "id": "LDX-0245",
+      "en": "Error: A hardware variable can only be read or assigned here; copy its value into another variable first",
+      "params": [],
+      "class": "U"
     }
   },
   "labels": {
