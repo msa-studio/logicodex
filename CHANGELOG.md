@@ -3,6 +3,7 @@
 
 ### Internal
 
+- DGO-BC closed (`OD-DGO-BC-CLOSE-01`): one report, one documentation repair and one script. No saving of tokens or time is claimed. An accepted residual now needs a test or a measurement of its reason. `O1` is the active card.
 - DGO-BC D3 (`OD-DGO-BC-SELECT-01`): `scripts/dev/mod_bc_successor.py` (`compare`, `write`, `check`; stdlib only) does the by-hand steps of `OD-MOD-BC-LEX-ALIGN-01` section B3 with refusals and rollback, and `check AUD-ACTOR-1` passes against the real baseline; its self-test runs in the quick and full integrity gates; the report gains an `After` section; no `src`, baseline, locked file or CI change; the list waits for the Owner's closure of DGO-BC.
 - DGO-BC D2 (`OD-DGO-BC-SELECT-01`): `current-authority.md` is 10,990 bytes (was 20,652), its closed-stage history moved word for word to `docs/archive/current-authority-history-20270101.md`, and the active sequence now has one source that `verify_authority_docs.py` checks by form and authority, with seven negative self-tests; README note order, `[]T` wording in `core-trust-state.md`, the documentation-example policy and two white-paper links repaired. Documents and the verifier only; no compiler, dictionary, tool or MOD-01 change.
 - Owner decision `OD-AUDIT-20261231-01`: the choices of audit repairs 1 to 3 are approved; F-09 becomes a card beside OPT-1; a move of the LLVM pin inside 23.1.x needs no new decision when its checks pass.
