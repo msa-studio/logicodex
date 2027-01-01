@@ -49,7 +49,8 @@ def capture(root, out):
                             "--test", "mod_bc_equivalence", "--", "--ignored", "mod_bc_capture"],
                            cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
     if r.returncode:
-        raise Refused(f"capture failed rc={r.returncode} (log {out / 'capture.log'})")
+        tail = "\n".join((out / "capture.log").read_text(errors="replace").splitlines()[-40:])
+        raise Refused(f"capture failed rc={r.returncode}\n{tail}")
 
 
 def load(d):
@@ -73,7 +74,10 @@ def diff(old, new):
     ch = [entry(n[k][1], old_record_sha256=o[k][0], new_record_sha256=n[k][0],
                 changed=sorted(f for f in set(o[k][1]) | set(n[k][1]) if o[k][1].get(f) != n[k][1].get(f)))
           for k in o if k in n and o[k][0] != n[k][0]]
-    return ch, [entry(n[k][1]) for k in n if k not in o], [entry(o[k][1]) for k in o if k not in n]
+    if [k for k in o if k in n] != [k for k in n if k in o]:
+        raise Refused("the order of the records changed")
+    return (ch, [entry(n[k][1], new_record_sha256=n[k][0]) for k in n if k not in o],
+            [entry(o[k][1], old_record_sha256=o[k][0]) for k in o if k not in n])
 
 
 def show(ch, add, rem):
@@ -93,6 +97,12 @@ def two_captures(root, tmp):
         if (outs[0] / m).read_bytes() != (outs[1] / m).read_bytes():
             raise Refused(f"the two captures differ in {m}")
     return outs[0]
+
+
+def history(root, ident):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", ident):
+        raise Refused(f"not a valid ID: {ident!r}")
+    return root / "research/mod_bc/baseline-history" / ident
 
 
 def git_dirty(root):
@@ -116,7 +126,7 @@ def cover(rows, reasons):
 
 
 def write(root, a):
-    base, hist = root / "research/mod_bc/baseline", root / f"research/mod_bc/baseline-history/{a.id}"
+    base, hist = root / "research/mod_bc/baseline", history(root, a.id)
     if hist.exists():
         raise Refused(f"history folder exists: {a.id}")
     if git_dirty(root):
@@ -135,6 +145,9 @@ def write(root, a):
         ch, add, rem = diff(base, new)
         show(ch, add, rem)
         cover([ch, add, rem], reasons)
+        drift = {k: v for k, v in drift.items() if (new / f"{k}.json").read_bytes() != old[f"{k}.json"]}
+        if not (ch or add or rem or drift):
+            raise Refused("nothing changed; a successor is not needed")
         env = json.loads((new / "env.json").read_text())
         lanes = {}
         for e in ch + add + rem:
@@ -149,8 +162,8 @@ def write(root, a):
         if drift:
             succ["drift"] = drift
         try:
+            undo.append(lambda: [shutil.rmtree(d, True) for d in (stage, hist)])
             stage.mkdir()
-            undo.append(lambda: shutil.rmtree(stage, True))
             for m in MEMBERS:
                 (stage / m).write_bytes(old[m])
             (stage / "successor.json").write_text(json.dumps(succ, indent=2) + "\n")
@@ -158,7 +171,6 @@ def write(root, a):
             (stage / "SHA256SUMS").write_text("".join(f"{sha((stage / f).read_bytes())}  {f}\n" for f in files))
             FAULT("staged")
             os.rename(stage, hist)
-            undo[-1] = lambda: shutil.rmtree(hist, True)
             FAULT("history")
             stage_new = Path(tmp) / "members"; stage_new.mkdir()
             for m in ("corpus.json", "env.json", "records.jsonl", "perf.json"):
@@ -180,7 +192,7 @@ def write(root, a):
 
 
 def check(root, a):
-    hist = root / f"research/mod_bc/baseline-history/{a.id}"
+    hist = history(root, a.id)
     succ = Path(a.successor) if a.successor else root / "research/mod_bc/baseline"
     try:
         decl = json.loads((hist / "successor.json").read_text())
@@ -199,9 +211,12 @@ def check(root, a):
     for d in (hist, succ):
         if digest(d) != (d / "digest.json").read_text():
             errs.append(f"digest.json does not match members in {d}")
+    for k in ("corpus", "env", "perf"):
+        if (hist / f"{k}.json").read_bytes() != (succ / f"{k}.json").read_bytes() and k not in decl.get("drift", {}):
+            errs.append(f"{k}.json differs and successor.json does not declare it")
     ch, add, rem = diff(hist, succ)
     sig = lambda rows, *x: sorted(json.dumps([e[f] for f in KEY] + [e.get(f) for f in x]) for e in rows)  # noqa: E731
-    for name, got, more in (("changed", ch, ("old_record_sha256", "new_record_sha256")), ("added", add, ()), ("removed", rem, ())):
+    for name, got, more in (("changed", ch, ("old_record_sha256", "new_record_sha256")), ("added", add, ("new_record_sha256",)), ("removed", rem, ("old_record_sha256",))):
         d = decl[f"{name}_records"]
         if sig(got, *more) != sig(d, *more):
             errs.append(f"{name} records differ from what successor.json declares ({len(got)} actual, {len(d)} declared)")
@@ -233,7 +248,10 @@ def main(argv):
             write(root, a)
         else:
             with tempfile.TemporaryDirectory() as tmp:
-                show(*diff(root / "research/mod_bc/baseline", two_captures(root, tmp)))
+                base, new = root / "research/mod_bc/baseline", two_captures(root, tmp)
+                for m in ("corpus.json", "env.json"):
+                    print(f"{m}: {'same' if (base / m).read_bytes() == (new / m).read_bytes() else 'differs'}")
+                show(*diff(base, new))
         return 0
     except Refused as e:
         print(f"refused: {e}", file=sys.stderr)

@@ -123,6 +123,46 @@ class Fake(unittest.TestCase):
         self.assertEqual(self.write()[0], 1)  # existing ID
         self.assertEqual(self.git("status", "--porcelain"), "")
 
+    def test_write_refuses_bad_id_and_empty_change(self):
+        for bad in ("../T-1", "a/b", ".", "..", "T 1"):
+            self.assertEqual(self.write(id=bad)[0], 1, bad); self.assertTrue(self.clean(), bad)
+            self.assertEqual(self.run_cli("check", bad)[0], 1, bad)
+        self.reasons.write_text("[]")
+        self.records = BASE
+        rc, out = self.write()
+        self.assertEqual(rc, 1); self.assertIn("nothing changed", out)
+        self.records = [BASE[1], BASE[0], BASE[2]]  # same records, other order
+        for args in (["compare"], ["write", "T-1", "--decision", "OD-T", "--reasons", str(self.reasons)]):
+            rc, out = self.run_cli(*args)
+            self.assertEqual(rc, 1); self.assertIn("order", out)
+        self.assertTrue(self.clean())
+
+    def test_compare_reports_member_drift(self):
+        self.env = '{"harness_revision": "%s", "x": 1}\n' % ("b" * 40)
+        self.assertIn("env.json: differs", self.run_cli("compare")[1])
+
+    def test_check_detects_undeclared_member_change(self):
+        self.assertEqual(self.write()[0], 0)
+        b = self.root / "research/mod_bc/baseline"
+        for name in ("env.json", "corpus.json", "perf.json"):
+            old = (b / name).read_text()
+            (b / name).write_text('{"other": 1}\n'); (b / "digest.json").write_text(ms.digest(b))
+            rc, out = self.run_cli("check", "T-1")
+            self.assertEqual(rc, 1, name); self.assertIn(name, out)
+            (b / name).write_text(old); (b / "digest.json").write_text(ms.digest(b))
+        self.assertEqual(self.run_cli("check", "T-1")[0], 0)
+
+    def test_check_detects_changed_content_of_added_record(self):
+        self.records = BASE + [rec("hir", "n.ldx")]
+        self.reasons.write_text(json.dumps([{"lane": "hir", "path": "n.ldx", "reason": "new"}]))
+        self.assertEqual(self.write()[0], 0)
+        self.assertEqual(self.run_cli("check", "T-1")[0], 0)
+        b = self.root / "research/mod_bc/baseline"
+        (b / "records.jsonl").write_text("\n".join(BASE + [rec("hir", "n.ldx", "other")]) + "\n")
+        (b / "digest.json").write_text(ms.digest(b))
+        rc, out = self.run_cli("check", "T-1")
+        self.assertEqual(rc, 1); self.assertIn("added", out)
+
     def test_declared_drift_recorded(self):
         self.env = '{"harness_revision": "%s", "x": 1}\n' % ("b" * 40)
         rc, out = self.write("--allow-env-drift", "--drift-reason", "llvm move")
