@@ -764,4 +764,97 @@ mod tests {
         assert!(accepted);
         assert_eq!(made, 2, "one construction for each accepted match");
     }
+
+    const MATCHES: &str = r#"enum E begin A; B; C; end
+enum G<T> begin V(T); N; end
+function plain(e: E) -> I64 begin
+    match e begin
+        E::A => begin return 1; end,
+        E::B => begin return 2; end,
+        E::C => begin return 3; end
+    end
+end
+function rest(e: E) -> I64 begin
+    match e begin
+        E::B => begin return 1; end,
+        _ => begin return 2; end
+    end
+end
+function make(n: I64) -> E begin
+    if n == 0 begin return E::A; end
+    return E::C;
+end
+function called(n: I64) -> I64 begin
+    match make(n) begin
+        E::A => begin return 1; end,
+        E::B => begin return 2; end,
+        E::C => begin return 3; end
+    end
+end
+function optional(o: Option<I64>) -> I64 begin
+    match o begin
+        Some(x) => begin return x; end,
+        None => begin return 0; end
+    end
+end
+function result(r: Result<I64, I64>) -> I64 begin
+    match r begin
+        Ok(x) => begin return x; end,
+        Err(e) => begin return 0 - e; end
+    end
+end
+function payload(g: G<I64>) -> I64 begin
+    match g begin
+        G::V(x) => begin return x; end,
+        G::N => begin return 7; end
+    end
+end
+function number(n: I64) -> I64 begin
+    match n * 2 begin
+        2 => begin return 1; end,
+        4 => begin return 2; end,
+        _ => begin return 3; end
+    end
+end
+function word(t: STR[]) -> I64 begin
+    match t begin
+        "a" => begin return 1; end,
+        _ => begin return 2; end
+    end
+end
+"#;
+
+    /// OPT-1 card O1, row A10: code generation puts an `unreachable` in the place
+    /// of a missing `else`. It may do so only behind the constant `true`; a value
+    /// of the program, such as an enum tag, never decides about it.
+    #[test]
+    fn a_branch_without_else_is_taken_by_a_constant() {
+        let (lowered, types) = lower(&main_of(MATCHES, ""));
+        let validated = validate_lowered_module_for_codegen(
+            lowered,
+            types,
+            CallableRegistry::default(),
+            CapabilityPolicy::with_runtime_builtins(),
+            IoGate::deny_all(),
+        )
+        .expect("every match is accepted");
+        let module = &validated.lowered().module;
+        let without_else = |constant: bool| {
+            move |stmt: &HirStmt| {
+                let HirStmt::If {
+                    condition,
+                    else_branch: None,
+                    control_origin: HirControlOrigin::LoweredExhaustiveMatch,
+                    ..
+                } = stmt
+                else {
+                    return false;
+                };
+                let literal = HirExprKind::Literal(LiteralAst::Boolean(true));
+                (condition.kind == literal) == constant
+            }
+        };
+        assert!(any_in(module, &without_else(true)), "no such branch at all");
+        assert!(!any_in(module, &without_else(false)), "a value decides");
+    }
 }
