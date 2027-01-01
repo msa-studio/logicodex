@@ -87,14 +87,15 @@ single sequence below.
 Only copy; `verify_authority_docs.py` checks form and authority,
 not wording.
 
-1. `D3` | ACTIVE | successor-baseline script | `OD-DGO-BC-SELECT-01`
-2. `O1`, `O2`, `O3` | NEXT | optimization for native builds | `OD-POST-LEX-PLAN-01`
-3. `F-09` | NEXT | diagnostic for a full stack | `OD-AUDIT-20261231-01`
-4. `O4` | NEXT | OPT-2, review only | `OD-POST-LEX-PLAN-01`
-5. `DIAG-1` | NEXT | one diagnostics PR for the LEX-BC findings | `OD-DGO-BC-SELECT-01`
-6. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
-7. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
-8. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
+Waiting for the Owner: closure of DGO-BC
+
+1. `O1`, `O2`, `O3` | NEXT | optimization for native builds | `OD-POST-LEX-PLAN-01`
+2. `F-09` | NEXT | diagnostic for a full stack | `OD-AUDIT-20261231-01`
+3. `O4` | NEXT | OPT-2, review only | `OD-POST-LEX-PLAN-01`
+4. `DIAG-1` | NEXT | one diagnostics PR for the LEX-BC findings | `OD-DGO-BC-SELECT-01`
+5. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
+6. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
+7. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
 
 Status change: the PR that completes a card removes it from its line and marks
 the next authorized card `ACTIVE`; a line with no card left is removed; no

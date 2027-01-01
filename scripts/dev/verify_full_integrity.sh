@@ -109,6 +109,10 @@ run_gate \
   python3 -B scripts/dev/test_code_lifecycle.py
 
 run_gate \
+  mod_bc_successor_self_test \
+  python3 -B scripts/dev/test_mod_bc_successor.py
+
+run_gate \
   code_lifecycle \
   python3 -B scripts/dev/verify_code_lifecycle.py
 
