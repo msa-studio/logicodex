@@ -74,9 +74,9 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 643,
+  "total": 645,
   "U": 236,
-  "I": 407,
+  "I": 409,
   "R": 0,
   "per_file": {
    "src/driver.rs": {
@@ -145,7 +145,7 @@
     "I": 34
    },
    "src/codegen/text.rs": {
-    "I": 117
+    "I": 119
    },
    "src/semantic/registry.rs": {
     "U": 7
@@ -4268,9 +4268,9 @@
     "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "text offset clamp"
+    "text_anchor": "text offset outside a block"
    },
-   "text": "text offset clamp",
+   "text": "text offset outside a block",
    "class": "I",
    "key": "ice"
   },
@@ -4281,9 +4281,9 @@
     "function": "emit_text_range_guard",
     "key": "ice",
     "ordinal": 1,
-    "text_anchor": "text offset check"
+    "text_anchor": "text offset branch"
    },
-   "text": "text offset check",
+   "text": "text offset branch",
    "class": "I",
    "key": "ice"
   },
@@ -4297,6 +4297,32 @@
     "text_anchor": "text offset negate"
    },
    "text": "text offset negate",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/text.rs",
+   "anchor": {
+    "file": "src/codegen/text.rs",
+    "function": "emit_text_range_guard",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "text offset join"
+   },
+   "text": "text offset join",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen/text.rs",
+   "anchor": {
+    "file": "src/codegen/text.rs",
+    "function": "emit_text_range_guard",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "text offset phi"
+   },
+   "text": "text offset phi",
    "class": "I",
    "key": "ice"
   },

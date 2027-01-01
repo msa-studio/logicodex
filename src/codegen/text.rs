@@ -749,33 +749,39 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .context("text slice range")?;
         self.emit_text_guard(range_ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
         // Both ends must sit on a scalar boundary: offset == len, or the byte
-        // there is not a continuation byte. The load index is clamped so it
-        // stays inside the storage when `offset == len`.
+        // there is not a continuation byte. At offset == len there may be no
+        // byte at all, so the load has a block of its own.
         let mut boundary_ok = None;
         for offset in [start, end] {
             let inside = self
                 .builder
                 .build_int_compare(IntPredicate::ULT, offset, len, "text_offset_inside")
                 .context("text offset compare")?;
-            let index = self
+            let pre = self
                 .builder
-                .build_select(
-                    inside,
-                    offset,
-                    self.i64_type.const_zero(),
-                    "text_offset_index",
-                )
-                .context("text offset clamp")?
-                .into_int_value();
-            let cont = self.emit_is_continuation_byte(bytes, index)?;
-            let inside_cont = self
+                .get_insert_block()
+                .ok_or_else(|| anyhow!("text offset outside a block"))?;
+            let look = self.context.append_basic_block(func, "text_offset_look");
+            let done = self.context.append_basic_block(func, "text_offset_done");
+            self.builder
+                .build_conditional_branch(inside, look, done)
+                .context("text offset branch")?;
+            self.builder.position_at_end(look);
+            let cont = self.emit_is_continuation_byte(bytes, offset)?;
+            let lead = self
                 .builder
-                .build_and(inside, cont, "text_offset_bad")
-                .context("text offset check")?;
+                .build_not(cont, "text_offset_lead")
+                .context("text offset negate")?;
+            self.builder
+                .build_unconditional_branch(done)
+                .context("text offset join")?;
+            self.builder.position_at_end(done);
             let good = self
                 .builder
-                .build_not(inside_cont, "text_offset_good")
-                .context("text offset negate")?;
+                .build_phi(self.bool_type, "text_offset_good")
+                .context("text offset phi")?;
+            good.add_incoming(&[(&self.bool_type.const_int(1, false), pre), (&lead, look)]);
+            let good = good.as_basic_value().into_int_value();
             boundary_ok = Some(match boundary_ok {
                 Some(prev) => self
                     .builder
