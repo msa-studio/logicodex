@@ -1,0 +1,40 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-POST-LEX-PLAN-01",
+  "defect": "OPT-O1-A5",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 1,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "ir": 1
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "ir",
+      "path": "tests/fixtures/stage_b_integration/p07_std_path_text.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "c989a94f2c194208721ac3c489f27c20075c22f53aec2b4b848b3eb322fd71fa",
+      "new_record_sha256": "dffcc2c54ef95742f27b9a96d825f6c9d7396d68eaf2a8fe834f8854e406afcd",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "O1, row A5: the boundary byte is loaded in a block of its own, so an offset equal to the length reads nothing"
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  }
+}
