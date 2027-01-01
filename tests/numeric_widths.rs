@@ -90,7 +90,7 @@ fn pin_i64_signature_and_local_stay_i64() {
     let (ir, code) = run_native("pin_i64", source);
     assert_eq!(code, 9);
     let id = extract_function(&ir, "id");
-    assert!(id.contains("define i64 @id(i64 %0)"), "{id}");
+    assert!(id.contains("define internal i64 @id(i64 %0)"), "{id}");
     assert!(id.contains("alloca i64"), "{id}");
 }
 
@@ -129,7 +129,7 @@ fn every_width_lowers_to_its_llvm_integer_type_in_signature_and_local() {
         let (ir, _) = run_native(&format!("sig_{ty}"), &source);
         let id = extract_function(&ir, "id");
         assert!(
-            id.contains(&format!("define i{bits} @id(i{bits} %0)")),
+            id.contains(&format!("define internal i{bits} @id(i{bits} %0)")),
             "{ty}: signature not i{bits}\n{id}"
         );
         assert!(
@@ -138,7 +138,7 @@ fn every_width_lowers_to_its_llvm_integer_type_in_signature_and_local() {
         );
         if bits < 64 {
             assert!(
-                !id.contains("alloca i64") && !id.contains("define i64"),
+                !id.contains("alloca i64") && !id.contains("define internal i64"),
                 "{ty}: i64 leaked into narrow function\n{id}"
             );
         }
@@ -163,7 +163,7 @@ fn mixed_width_parameters_keep_their_own_widths() {
     assert_eq!(code, 3);
     let mix = extract_function(&ir, "mix");
     assert!(
-        mix.contains("define i32 @mix(i8 %0, i16 %1, i32 %2, i64 %3)"),
+        mix.contains("define internal i32 @mix(i8 %0, i16 %1, i32 %2, i64 %3)"),
         "{mix}"
     );
 }

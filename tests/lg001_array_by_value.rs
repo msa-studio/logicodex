@@ -401,24 +401,29 @@ fn ir_pins_hidden_destination_pointer_signatures_and_call_sites() {
     let source = "function bump(AMBIL xs: [I64; 3]) -> I64 begin\n    xs[0] = 100;\n    return xs[0] + xs[2];\nend\nfunction make() -> [I64; 3] begin\n    let r: [I64; 3] = [4, 5, 6];\n    return r;\nend\nfunction mix(k: I64, AMBIL xs: [I64; 2]) -> [I64; 2] begin\n    xs[0] = k;\n    return xs;\nend\nfunction main() -> I64 begin\n    let a: [I64; 3] = [1, 2, 3];\n    let q: [I64; 3] = make();\n    let m: [I64; 2] = [8, 9];\n    let n: [I64; 2] = mix(7, m);\n    return bump(a) + q[0] + n[0];\nend\n";
     for target in [None, Some("freestanding"), Some("wasm")] {
         let label = target.unwrap_or("native");
+        // Only a linked native program hides its functions.
+        let define = match target {
+            None => "define internal",
+            Some(_) => "define",
+        };
         let ir = emit_ir("abi_pin", source, target);
 
         // Array parameter: one `ptr`, no aggregate by value; scalar return.
         let bump = define_line(&ir, "bump");
         assert!(
-            bump.starts_with("define i64 @bump(ptr %0)"),
+            bump.starts_with(&format!("{define} i64 @bump(ptr %0)")),
             "{label}: {bump}"
         );
         // Array return: void, hidden destination pointer first.
         let make = define_line(&ir, "make");
         assert!(
-            make.starts_with("define void @make(ptr %0)"),
+            make.starts_with(&format!("{define} void @make(ptr %0)")),
             "{label}: {make}"
         );
         // Hidden destination precedes the declared parameters, which keep their order.
         let mix = define_line(&ir, "mix");
         assert!(
-            mix.starts_with("define void @mix(ptr %0, i64 %1, ptr %2)"),
+            mix.starts_with(&format!("{define} void @mix(ptr %0, i64 %1, ptr %2)")),
             "{label}: {mix}"
         );
         for line in [bump, make, mix] {

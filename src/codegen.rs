@@ -65,6 +65,9 @@ pub struct CodegenOptions {
     pub emit_ir: bool,
     pub secure: bool,
     pub target: CompilationTarget,
+    /// The object becomes a native program at once: no other object may see its
+    /// functions, so one named `malloc` does not replace the C function.
+    pub linked: bool,
 }
 
 pub struct CodegenArtifact {
@@ -231,6 +234,9 @@ pub fn compile_validated(
 
     if matches!(options.target, CompilationTarget::Native) {
         compiler.wrap_native_entry_point()?;
+        if options.linked {
+            compiler.hide_own_functions();
+        }
     }
 
     // Class I (A19-2 1.3): invalid IR for a checked program is a compiler defect,

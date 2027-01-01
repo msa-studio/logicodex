@@ -900,6 +900,7 @@ fn compile_pipeline(
             emit_ir,
             secure: false,
             target,
+            linked: matches!(target, CompilationTarget::Native) && !object_only,
         },
     )
 }

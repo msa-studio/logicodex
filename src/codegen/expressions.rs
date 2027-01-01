@@ -344,15 +344,17 @@ impl<'ctx> LlvmCompiler<'ctx> {
 
     /// The count of running actors named `actor_name`, one global per name. Every
     /// `spawn` and `join` of the name uses it, in any function and any block.
-    fn actor_count_global(&self, actor_name: &str) -> PointerValue<'ctx> {
+    fn actor_count_global(&mut self, actor_name: &str) -> PointerValue<'ctx> {
+        if let Some(existing) = self.actor_counts.get(actor_name) {
+            return *existing;
+        }
         let symbol = format!("__actor_{actor_name}__running");
-        let global = self.module.get_global(&symbol).unwrap_or_else(|| {
-            let global = self.module.add_global(self.i64_type, None, &symbol);
-            global.set_linkage(inkwell::module::Linkage::Internal);
-            global.set_initializer(&self.i64_type.const_zero());
-            global
-        });
-        global.as_pointer_value()
+        let global = self.module.add_global(self.i64_type, None, &symbol);
+        global.set_linkage(inkwell::module::Linkage::Internal);
+        global.set_initializer(&self.i64_type.const_zero());
+        let count = global.as_pointer_value();
+        self.actor_counts.insert(actor_name.to_string(), count);
+        count
     }
 
     /// Calls a runtime function that gives a negative status when it fails, and
@@ -473,13 +475,14 @@ impl<'ctx> LlvmCompiler<'ctx> {
         types: &[crate::types::TypeRef],
     ) -> Result<FunctionValue<'ctx>> {
         let symbol = format!("__actor_{actor_name}__ctx");
-        if let Some(existing) = self.module.get_function(&symbol) {
-            return Ok(existing);
+        if let Some(existing) = self.actor_wrappers.get(actor_name) {
+            return Ok(*existing);
         }
         let resume = self.builder.get_insert_block();
         let ptr = self.context.i8_type().ptr_type(AddressSpace::default());
         let wrapper_ty = self.context.void_type().fn_type(&[ptr.into()], false);
         let wrapper = self.module.add_function(&symbol, wrapper_ty, None);
+        self.actor_wrappers.insert(actor_name.to_string(), wrapper);
         let entry = self.context.append_basic_block(wrapper, "entry");
         self.builder.position_at_end(entry);
         let words = wrapper

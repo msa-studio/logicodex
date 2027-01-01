@@ -102,6 +102,7 @@ fn options(name: &str) -> CodegenOptions {
         emit_ir: true,
         secure: false,
         target: CompilationTarget::Native,
+        linked: false,
     }
 }
 

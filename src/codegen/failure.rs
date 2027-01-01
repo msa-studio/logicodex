@@ -124,8 +124,8 @@ impl<'ctx> LlvmCompiler<'ctx> {
         failure: RuntimeFailure,
         native_triple: &str,
     ) -> Result<FunctionValue<'ctx>> {
-        if let Some(existing) = self.module.get_function(failure.function_name()) {
-            return Ok(existing);
+        if let Some(existing) = self.failure_fns.get(failure.function_name()) {
+            return Ok(*existing);
         }
         runtime_failure_action(self.target, native_triple, failure)?;
         let policy = TargetPolicy::select(self.target, native_triple);
@@ -137,6 +137,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             void_ty.fn_type(&[], false),
             Some(inkwell::module::Linkage::Internal),
         );
+        self.failure_fns.insert(failure.function_name(), func);
         for name in ["noreturn", "cold", "nounwind"] {
             func.add_attribute(
                 inkwell::attributes::AttributeLoc::Function,
