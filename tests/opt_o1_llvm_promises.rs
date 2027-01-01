@@ -445,7 +445,7 @@ end
 "#,
     ),
     (
-        "p11_endless_volatile_free",
+        "p11_finite_volatile_free",
         0,
         "loop without mustprogress",
         r#"function main() -> I64 begin
@@ -660,8 +660,43 @@ probe_tests! {
     probe_p08_index_wide => "p08_index_wide",
     probe_p09_index_neg => "p09_index_neg",
     probe_p10_enum_match => "p10_enum_match",
-    probe_p11_endless_loop => "p11_endless_volatile_free",
+    probe_p11_finite_volatile_free => "p11_finite_volatile_free",
     probe_p12_own_fn_names => "p12_own_fn_names",
+}
+
+#[test]
+fn probe_b12_real_endless_loop_is_time_bounded() {
+    let dir = scratch_dir("p11_real_endless");
+    let src = dir.join("p11_real_endless.ldx");
+    fs::write(
+        &src,
+        "function main() -> I64 begin\n    while true begin\n        print 1;\n    end\n    return 0;\nend\n",
+    )
+    .unwrap();
+    let exe = dir.join("p11_real_endless");
+    let build = compile_emit_ir(&src, &exe, &dir);
+    assert_eq!(build.code, Some(0), "compile failed: {}", build.stderr);
+    let out = fs::File::create(dir.join("out")).unwrap();
+    let err = fs::File::create(dir.join("err")).unwrap();
+    let mut child = Command::new(&exe)
+        .stdout(out)
+        .stderr(err)
+        .spawn()
+        .expect("start endless loop");
+    let started = Instant::now();
+    while child.try_wait().unwrap().is_none() && started.elapsed() < Duration::from_millis(250) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let timed_out = child.try_wait().unwrap().is_none();
+    if timed_out {
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
+    let _ = fs::remove_dir_all(&dir);
+    assert!(
+        timed_out,
+        "the B12 loop terminated instead of remaining endless"
+    );
 }
 
 #[test]
