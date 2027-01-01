@@ -1,0 +1,304 @@
+# LLVM promises table (OPT-1, card O1)
+
+**Date:** 2027-01-01
+**Base:** `4904ab48a4cd133c2488e9b111b548e9ca890e62`
+**Work order:** [`docs/governance/opt-1-o1-work-order.md`](../governance/opt-1-o1-work-order.md), section 3
+**Status of this file:** first O1 checkpoint. Table only. No test, repair or source change is part of it.
+
+Authority is not changed by this file. `current-authority.md` stays the entry point.
+
+## 1. How to read this table
+
+- One row for each place, or for one helper that all callers use. Functions are named, not lines.
+- **Result** is one of: `KEEP`, `REPAIR`, `REMOVE` (decided), or `PENDING` / `OPEN` (not decided).
+  - `PENDING (KEEP?)` / `PENDING (REPAIR?)`: the evidence read so far points that way, but the
+    work order needs the test at the limit and the `opt -passes='default<O2>'` + `llc` run. Neither exists yet.
+  - `OPEN`: a needed fact is missing. The missing evidence is named in the row. Nothing is guessed.
+  - No row is `KEEP` yet, because no row has its O1 test. Only what was measured is written as measured.
+- **Evidence** says `BASE pNN` when a baseline probe (section 2) ran on the unmodified build and
+  matched the source-defined expectation. A baseline match is **not** an O2 result.
+- Promise classes are split in two layers, see section 3.
+
+## 2. Evidence used
+
+All evidence was produced on the unmodified build at the base commit, with the pinned LLVM
+(`LLVM_SYS_231_PREFIX=~/.local/logicodex-llvm-pinned`, 23.1.7). Files are under
+`/home/msastudio/.hermes/cache/scratch/opt-o1-baseline/` (outside the repository, scratch).
+
+| Item | Result |
+|---|---|
+| Build (`build.log`) | `cargo build` finished; 43 warnings in the library, none about promises |
+| Probes `p01`..`p12` (`baseline-results.txt`) | 12 of 12 exit code as expected. No wrong result, no memory error |
+| `opt -passes='verify,lint'` over the 12 emitted `.ll` (`opt-verify-lint.txt`) | all `rc=0`. Findings: see section 7 |
+| Source site counts (`promise-counts-by-class-file.txt`, `promise-sites-by-fn.txt`) | re-counted on the live tree at this commit; equal (section 5) |
+| Emitted-IR token scan (`ir-token-scan.txt`) | see section 4 |
+
+Probe list and expected exit code: `p01_div_min` 0, `p02_div_zero` 70 (`logicodex-rt:1006`),
+`p03_shifts` 0, `p04_shift_neg` 70 (`1007`), `p05_float_int` 0, `p06_index_last` 0,
+`p07_index_len` 70 (`1001`), `p08_index_wide` 70 (`1001`), `p09_index_neg` 70 (`1001`),
+`p10_enum_match` 7, `p11_endless_volatile_free` 0, `p12_own_fn_names` 0.
+
+Not yet done, so no row relies on it: the `default<O2>` run of any probe; the corpus and
+examples lint; any sanitizer; any per-class limit program other than the twelve above.
+
+## 3. Two layers: what the builder writes, and what is in the `.ll`
+
+1. **Source builder (this table, Part A and B).** What `src/codegen.rs`, `src/codegen/**` and
+   `src/codegen/target/**` (without `tests.rs`) ask inkwell to build. This is what a reviewer can change.
+2. **Post-backend emitted IR.** `compile_to_object` in `src/codegen.rs` calls
+   `target_machine.write_to_file(...)` first and `module.print_to_file(...)` for `--emit-ir` after it.
+   The backend is built at `OptimizationLevel::Aggressive` for object and freestanding targets and
+   `Default` for wasm (`build_target_machine_with_arch` in `src/os/target.rs`). The printed `.ll`
+   therefore is **not** what the builder wrote. It already contains things the builder never asked for:
+   - `nuw nsw` on `shl` (observed: `p06`..`p09`, 2 each; text `%2 = shl nuw nsw i64 %acopy_i, 3`);
+   - `align N` on every `load`, `store` and `alloca` (observed in all twelve probes, 3 to 31 each);
+   - a `target datalayout` line (observed in the probes; the builder has no `set_data_layout` or `set_triple`).
+
+   The builder has no `nsw`, `nuw`, `exact`, `align` setter or datalayout call (grep at this commit: 0).
+   So these are **not** source promises. They are the backend's own conclusions, printed late.
+   Any O2 harness that feeds the printed `.ll` to `opt` feeds a module the backend already changed.
+   Whether to feed the printed `.ll` or an IR printed before `write_to_file` is a harness decision
+   that belongs to the O1 test commit, and to O2 for the ordering of `--emit-ir`. It is noted here only.
+
+## 4. Emitted-IR token scan, per probe
+
+From `ir-token-scan.txt`. `attrs` are the attribute groups found. These are `.ll` counts (layer 2).
+
+| Probe | inbounds | unreachable | align | nsw | volatile | asm | attribute groups (count) |
+|---|---|---|---|---|---|---|---|
+| p01_div_min | 0 | 4 | 31 | 0 | 0 | 3 | cold 2, nobuiltin 4, noreturn 2, nounwind 2 |
+| p02_div_zero | 0 | 2 | 12 | 0 | 0 | 3 | cold 2, nobuiltin 3, noreturn 2, nounwind 2 |
+| p03_shifts | 0 | 3 | 21 | 0 | 0 | 3 | cold 2, nobuiltin 4, noreturn 2, nounwind 2 |
+| p04_shift_neg | 0 | 2 | 12 | 0 | 0 | 3 | cold 2, nobuiltin 3, noreturn 2, nounwind 2 |
+| p05_float_int | 0 | 0 | 16 | 0 | 0 | 0 | nobuiltin 4, nounwind 3 (word count; see note) |
+| p06_index_last | 3 | 2 | 17 | 2 | 0 | 3 | cold 2, nobuiltin 3, noreturn 2, nounwind 2 |
+| p07_index_len | 3 | 2 | 17 | 2 | 0 | 3 | same as p06 |
+| p08_index_wide | 3 | 2 | 17 | 2 | 0 | 3 | same as p06 |
+| p09_index_neg | 3 | 2 | 17 | 2 | 0 | 3 | same as p06 |
+| p10_enum_match | 0 | 0 | 3 | 0 | 0 | 0 | nobuiltin 2 |
+| p11_endless_volatile_free | 0 | 0 | 5 | 0 | 2 | 0 | nobuiltin 2 |
+| p12_own_fn_names | 0 | 0 | 6 | 0 | 0 | 0 | nobuiltin 4 |
+
+Reading notes, not conclusions:
+
+- `p05_float_int` has `nounwind` 3 and no `noreturn` or `cold`. Read in its `.ll`: two comment lines
+  `; Function Attrs: ... nounwind ...` and one group `attributes #1 = { nocallback nocreateundeforpoison
+  nofree nosync nounwind speculatable willreturn memory(none) }` on the declarations
+  `@llvm.fptosi.sat.i64.f64` and `@llvm.fptoui.sat.i8.f64`. These are LLVM's own intrinsic attributes, not
+  builder attributes (see row A12a). The token scan counts words, so comments count too.
+- `p11_endless_volatile_free` has `volatile` 2 but its program has no device access: the program is
+  a counted loop of 1,000,000 turns with no hardware zone. Read in its `.ll`: the two tokens are the
+  module name in `; ModuleID = 'p11_endless_volatile_free'` and `source_filename`. No volatile
+  instruction (row A18a). The probe is **not** an endless loop; it does not test B12 (row B12).
+- `p10_enum_match` has no `unreachable` in its `.ll`. It does not reach the `LoweredExhaustiveMatch`
+  `unreachable` of row A10. It is evidence only for a valid tag.
+
+## 5. Discovered counts (source builder, layer 1)
+
+Live count on the tree at this commit (`grep -c` over `src/codegen.rs`, `src/codegen/**`,
+`src/codegen/target/**`, without `tests.rs`), equal to the baseline scan. These are the
+numbers the guard manifest in section 8 carries.
+
+| Class (token) | Total | By file |
+|---|---|---|
+| `inbounds` (`build_in_bounds_gep`) | 11 | `aggregates.rs` 8, `types.rs` 1, `text.rs` 1, `expressions.rs` 1 |
+| `unreachable` (`build_unreachable`) | 9 | `control_flow.rs` 2, `aggregates.rs` 2, `text.rs` 2, `failure.rs` 1, `numerics.rs` 1, `functions.rs` 1 |
+| attribute create (`create_enum_attribute`) | 2 | `failure.rs` 1, `functions.rs` 1 |
+| attribute add (`add_attribute`) | 2 | `failure.rs` 1, `functions.rs` 1 |
+| constant global (`set_constant`) | 2 | `text.rs` 1, `aggregates.rs` 1 |
+| global add (`add_global`) | 3 | `text.rs` 1, `aggregates.rs` 1, `expressions.rs` 1 |
+| volatile (`set_volatile`) | 2 | `memory.rs` 2 |
+| inline asm (`create_inline_asm`) | 5 | `target/linux_x86_64.rs` 5 |
+| int to pointer (`build_int_to_ptr`) | 13 | `aggregates.rs` 5, `statements.rs` 2, `text.rs` 2, `io.rs` 1, `calls.rs` 1, `context.rs` 1, `expressions.rs` 1 |
+| pointer to int (`build_ptr_to_int`) | 31 | `io.rs` 9, `aggregates.rs` 6, `statements.rs` 4, `calls.rs` 2, `text.rs` 2, `functions.rs` 3, `expressions.rs` 3, `target/linux_x86_64.rs` 2 |
+| signed div / rem | 1 / 1 | `numerics.rs` |
+| unsigned div / rem | 2 / 2 | `numerics.rs` 1 each, `text.rs` 1 each |
+| shifts (`build_left_shift` / `build_right_shift`) | 1 / 2 | left: `numerics.rs`; right: `numerics.rs` 1, `io.rs` 1 |
+| float to int (`llvm.fptosi.sat` / `llvm.fptoui.sat`) | 1 / 1 | `numerics.rs` (`lower_numeric_cast`) |
+| `nobuiltin` | 1 | `functions.rs` (`declare_hir_function`) |
+| struct GEP (`build_struct_gep`, not `inbounds`-named, see B13) | 7 | `text.rs` 2, `aggregates.rs` 4, `types.rs` 1 |
+| Zero sites (must stay 0 until a row exists) | 0 | `build_memcpy`, `build_memmove`, `build_memset`, `nsw`, `nuw`, `exact`, `mustprogress`, `willreturn`, `noalias`, `nonnull`, `noundef`, `dereferenceable`, `set_alignment`, fast-math flags, `build_gep` (non-inbounds), `set_data_layout`, `set_triple` |
+
+The `build_struct_gep` live count (`aggregates.rs` 4, `text.rs` 2, `types.rs` 1 = 7) was re-run and
+equals `promise-sites-by-fn.txt`.
+
+## 6. The table
+
+Columns: **ID**, **File · function**, **Promise**, **Reason / enforcing check (from source)**,
+**Evidence / test**, **Result**. "Test needed" means no test exists yet and the work order requires one
+(`tests/opt_o1_llvm_promises.rs`, not in this commit).
+
+### Part A: promises written in the code (layer 1)
+
+#### A-inbounds: `inbounds` address
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A1 | `aggregates.rs` · `emit_element_slot` (array and view), guard `emit_index_bounds_guard` | Element `[0, idx]` / `[idx]` lies inside the object | Guard comes first: index widened to i64, then unsigned `idx < len`, else the failure function. A constant index skips the guard only when `idx < len`. | BASE `p06` (last index, exit 0), `p07` (`idx == len`, exit 70, `1001`), `p08` (index wider than 32 bits, exit 70), `p09` (negative, exit 70). Test needed: zero-length view; O2 run. | PENDING (KEEP?) |
+| A2 | `aggregates.rs` · `form_array_part` | `gep start` is at most `len` (`[x..y]`) | `range_is_valid` (`end <= len`, `start <= end`, unsigned) runs before the GEP; a failing range goes to an `unreachable`-terminated failure block. `start == len` is a legal one past the end and the part has length 0. | No probe for `[x..y]` yet. Test needed: `[len..len]`, `[0..0]` on an empty view, negative start. | OPEN: no probe ran a part; the `range_is_valid` logic was read, not run |
+| A3 | `aggregates.rs` · `emit_hir_array_literal_init`, `emit_hir_array_fill`, `emit_array_copy` | Loop index is below the constant length | Loop bound `ult i, len` with a constant length; literal init requires `elements.len() == len` (read, not checked by a test). | BASE `p06`..`p09` contain the array literal init and one copy (`acopy_i` in `.ll`). Test needed: fill and copy of length 0 and 1. | PENDING (KEEP?) |
+| A4 | `aggregates.rs` · `emit_hir_index_store` and the exchange places (`emit_hir_exchange`) | Same as A1 | Said to go through `emit_element_slot`. **Not read line by line in this checkpoint.** | none | OPEN: needs a read of each caller path |
+| A5 | `text.rs` · `byte_at` | Index is below the text buffer | The code comment says it is "bounded by the capacity guards emitted by callers". That is a claim, not a reason. The callers (`emit_byte_copy`, `emit_text_byte_at`, `emit_text_push_byte`, `emit_text_equality`, `io_load_byte`, `io.rs` callers) have **not** been audited. Sub-rows A5.1..A5.n to be added with the audit. | none. Test needed: push at capacity, append that fills exactly, zero-capacity text. | OPEN: caller guard audit missing |
+| A6 | `types.rs` · `field_ptr` (tagged layout) | Byte offset from `LayoutEngine` is inside the storage | Offset is `layout.fields[i].offset_bytes`. The reason would be "storage size >= max offset + size" from `LayoutEngine`. Not shown by a test in this checkpoint. | `tests/lex_stage2_card12_tagged_layout.rs` is named by the plan; not run or read here. | OPEN: invariant test missing |
+| A7 | `expressions.rs` · `actor_word` | Word index is below `words_ty` | `words_ty` is built from the same `args.len()`; the index is a compile-time constant. | none. Test needed: a compile-time assertion or an actor with 0 and 1 arguments. | PENDING (KEEP?) |
+
+#### A-unreachable: `unreachable`
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A8 | guard sites: `numerics.rs` · `emit_integer_guard`; `aggregates.rs` · `emit_index_bounds_guard`, `form_array_part`; `text.rs` · `emit_text_guard`, `emit_text_intrinsic` | The call before `unreachable` never returns | Each goes to a function made by `runtime_failure_fn_for`, which ends in an exit syscall (x86_64 Linux) or `llvm.trap` (freestanding); an unsupported target is a build error. | BASE: division by zero (`p02`), negative shift (`p04`), index (`p07`..`p09`) all exit 70 with the matching `logicodex-rt:NNNN`. Not run: text capacity guard, `emit_text_intrinsic`, wasm target, freestanding target. | PENDING (KEEP?) for exit-70 kinds run; OPEN for text guards and wasm / freestanding |
+| A9 | `failure.rs` · `runtime_failure_fn_for` | After the exit syscall nothing runs | The inline asm is not marked as noreturn to LLVM. The function is `noreturn` only by attribute and by the `unreachable` after the asm. The reason is the kernel: `exit_group` does not return. True on hosted x86_64 Linux. On freestanding the body follows `llvm.trap`. | BASE: exit 70 seen for every failure kind run. | PENDING (KEEP?) |
+| A10 | `control_flow.rs` · `emit_hir_if` (the `LoweredExhaustiveMatch` else branch) | The tag has no other value | **No runtime check found** before the `unreachable`. A tag that comes from an `extern` call, a file or a device address could hold an invalid value. | BASE `p10` is a valid tag only and its `.ll` has no `unreachable` (section 4). It does not test this row. Limit program needed: an enum tag from bytes, if the language allows one. Whether the language allows one: **not established**. | OPEN: no evidence either way; candidate REPAIR |
+| A11 | `control_flow.rs` · `emit_hir_if` (dead merge), `functions.rs` · `emit_hir_function` (function-end block) | The block has no predecessor | LLVM use-list of the block is empty when `unreachable` is placed (read). Phis and blocks reachable only from dead blocks not re-read. | none. Test needed: `if` and `else` both returning, inside a loop. | PENDING (KEEP?) |
+
+#### A-attr: function attributes
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A12 | `failure.rs` · `runtime_failure_fn_for` | `noreturn`, `cold`, `nounwind` on the failure functions | Body is the exit syscall or trap; the functions are `Internal`. | BASE: `.ll` shows `attributes #1 = { cold noreturn nounwind }` on `@__logicodex_index_oob` (`p06`). | PENDING (KEEP?) |
+| A12a | `nounwind` etc. on `llvm.fptosi.sat` / `llvm.fptoui.sat` declarations in `p05_float_int.ll` | Intrinsic declarations carry LLVM's own attribute group (`nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)`) | Added by LLVM when the intrinsic is declared (`lower_numeric_cast` asks for the intrinsic by name). The builder has only the two attribute sites A12 and A13. These are LLVM facts about its own intrinsics, and the row records that `willreturn` and `memory(none)` in the `.ll` are not ours. | BASE `p05` `.ll` read (`declare ... #1`). | PENDING (KEEP: not ours) |
+| A13 | `functions.rs` · `declare_hir_function` | `nobuiltin` on every own function | Set on every function made here. **Not** set on compiler-generated functions: `__ldx_copy_N` (`struct_copy_fn`), `__ldx_io_*`, `__actor_*__ctx`, the `__logicodex_*` failure functions, the `main` wrapper. Their names do not collide with the C library names (read; not tested). | BASE `p12_own_fn_names` (user function names that look like library functions; exit 0). `.ll` of `p12` has 4 `nobuiltin`. Test needed: user `fn memcpy`, `fn strlen`, `fn abs`, `fn sqrt`, run at O2; and a list of the generated names. | PENDING (KEEP?) |
+| A14 | `abi.rs` · `declare_extern_func`, `declare_runtime_func`; `context.rs` · `new` (`logicodex_print_i64`) | Extern and runtime declarations carry no `nounwind`, `noreturn` or `cold` | None are set by the builder (attribute sites are only A12 and A13), so none can be wrong. | Guard: attribute count stays 2 sites (section 8). | PENDING (KEEP) after guard |
+
+#### A-const: constant globals
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A15 | `aggregates.rs` · `emit_zeroed` (`tagged_zero`, private constant) | Nothing writes to it; its address is not compared | Used only as a copy source (read). A private constant may be merged by LLVM, so two copies may share one address. | none. Test needed: read the callers for an address comparison or store. | OPEN: callers not read for address use |
+| A16 | `text.rs` · `emit_text_view_argument` (`view_text`) | A text literal passed as a view is never written | The reason would be a gate rule that a `STR[]` parameter is read only. The rule is **not named** in this checkpoint. | none. Test needed: a writable text view must never point at a literal. | OPEN: gate rule not identified |
+| A17 | `target/linux_x86_64.rs` · `emit_failure_body` (record string) | The failure record is never written | Passed only to the write syscall (read). | none | PENDING (KEEP?) |
+| A17a | `expressions.rs` · `actor_count_global` (`add_global`, not constant) | The running counter of an actor is a normal global, not constant | It is not marked constant, so no constant promise. Thread promise is B10. | none | PENDING (KEEP?) |
+
+#### A-volatile: volatile access
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A18 | `memory.rs` · `emit_mmio_volatile_write`, `emit_mmio_volatile_read`; `context.rs` · `local_ptr` (`inttoptr` for `hw_decl_addrs`) | Every device access is volatile, in source order, once | The two helpers hold both `set_volatile` sites. **Open:** `statements.rs` (`emit_hir_stmt`) and `expressions.rs` use `build_load` and `build_store` directly. Whether a load or store inside `hw_zone_depth > 0`, or to a `hw_decl_addrs` local, can bypass the helpers is **not shown**. | none. Test needed: volatile op count equals source accesses, including compound assignment and a read in a condition. | OPEN: coverage not shown; candidate REPAIR |
+| A18a | `p11_endless_volatile_free.ll`, 2 `volatile` tokens | No volatile instruction for a program with no device access | The two tokens are the module name and `source_filename` (`p11_endless_volatile_free`), not instructions (`.ll` lines 1 and 2). | BASE `p11` `.ll` read. Scan note: a word scan over `.ll` must match instructions, not names; the guard must not count `volatile` in a module name. | PENDING (KEEP: scan artifact) |
+
+#### A-asm: inline assembly
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A19 | `target/linux_x86_64.rs` · `emit_failure_body` (`rt_sigprocmask`, `write`, `exit_group`) | Constraints, clobbers and memory are correct | `create_inline_asm(..., side_effects=true, align_stack=false, dialect=None, can_throw=false)`; outputs `={ax}`, inputs `ax, di, si, dx, r10`, clobbers `~{rcx},~{r11},~{memory},~{dirflag},~{fpsr},~{flags}` (read). The sigprocmask mask is a stack `alloca` whose address is passed as an integer; `~{memory}` is what covers it. | BASE: exit 70 and the stderr record for 5 failure probes. `.ll` asm count 3 each. Test needed: result of the syscall under O2; 5-argument case. | PENDING (KEEP?) |
+| A19a | `target/linux_x86_64.rs` · `emit_syscall_helper_body`, `emit_print_write` | Syscall helper uses the right registers | 4 params use `ax,di,si,dx`, 5 add `r10`; a 6-argument call is not possible (read). `align_stack=false`: no call is made from the asm. | none | PENDING (KEEP?) |
+
+#### A-misc: `nsw`, `nuw`, `exact`, parameter attributes, `align`
+
+| ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|
+| A20 | whole `src/codegen*` | The builder emits no `nsw`, `nuw`, `exact`, parameter attribute, `align` setter or fast-math flag | Grep: 0 sites for all (section 5). | Guard asserts 0. The post-backend `.ll` does contain `nuw nsw` and `align` (section 3). They are LLVM's conclusions, not builder promises. | PENDING (KEEP: none) after guard |
+| A20a | post-backend `.ll` (layer 2) | LLVM's own `nuw nsw` on `shl` in the printed `.ll` are correct | Not a builder promise. Origin: `llc` at `Aggressive` (observed after `write_to_file`). Correct by construction of the backend pass; the row is here so no one reads them as source promises. | BASE `p06`..`p09`: 2 each. | PENDING (KEEP: not ours) |
+
+### Part B: promises nobody wrote (LLVM assumes in silence)
+
+| ID | Class | File · function | LLVM assumes | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|---|
+| B1 | Division and remainder | `numerics.rs` · `emit_int_div_rem`; `text.rs` · `emit_text_append_i64` (constant divisor 10) | Divisor not zero, and not `MIN / -1` | A literal `-1` is lowered to negate, so no `sdiv`. A literal non-zero divisor has no guard. Any other divisor: zero check, then a select that divides by 1 when the divisor is -1, then a select for the quotient. Unsigned: zero check only. The working value is i64 and is wrapped to the narrow width after. | BASE `p01` (`I64` and `I8` `MIN / -1`, `MIN % -1`, exit 0), `p02` (divisor 0, exit 70 `1006`). Test needed: i16 and i32, `0 / -1`; O2 run. | PENDING (KEEP?) |
+| B2 | Shifts | `numerics.rs` · `emit_int_shift`; `io.rs` · `io_file_read_at_helper` (constant shift 1) | Amount smaller than the width | In-range literal: plain shift. Otherwise a sign check and a select so the amount is saturated before the shift. The shift is on the i64 working value, so amount < 64 holds there; narrow types use `int_width`. | BASE `p03` (shifts up to width, exit 0), `p04` (negative amount, exit 70 `1007`). Test needed: width-1, width, width+1, 63, 64 at each width; O2 run. | PENDING (KEEP?) |
+| B3 | Float to integer | `numerics.rs` · `lower_numeric_cast` / `emit_float_cast` | Value fits the integer | Uses `llvm.fptosi.sat` and `llvm.fptoui.sat`, which do not give poison; then sext or zext to i64. | BASE `p05` (exit 0; probe: `f64 as I64` of 1e24 and NaN, `f64 as U8` of 256.0 and negative, checked against the saturating result). Test needed: NaN, ±inf, 2^63, -2^63-1, 256.0 to u8, at each width; O2 run. | PENDING (KEEP?) |
+| B4 | Memory copy | `aggregates.rs` · `emit_array_copy`, `emit_copy`, `emit_field_copies`, `struct_copy_fn` (`__ldx_copy_N`) | No overlap, if LLVM turns a loop into `memcpy` | The builder emits no `memcpy`, `memmove` or `memset` (0 sites). Copies are loops and per-field load and store with no `noalias`. LLVM's loop-idiom pass must prove no overlap itself. The risk is the copy direction for an overlap case: `a = a`, `INOUT`, `swap` of one place. | none. Test needed: self-assign of a struct, an array, a nested array; `swap(a[i], a[i])`; O2 run. | OPEN: no probe ran |
+| B5 | Load of unwritten memory | `text.rs` · `new_text_storage` (sets only `len`); `aggregates.rs` · struct and array init, `emit_zeroed` | Loaded bytes were written | Tagged values are zero-filled from a constant, so padding reads are defined. Text buffers and partly filled arrays are **not** zero-filled. Copying a text copies bytes beyond `len`. It matters only if a result depends on them. | none. Test needed: copy of a half-full text, `Option` with `None`, compare, print. | OPEN: no probe ran; largest risk in Part B |
+| B6 | Bool and enum tags | `expressions.rs` · `emit_hir_local`, `emit_hir_field`; `aggregates.rs` tag loads; A10 | Stored value is valid | No `range`, `noundef` or `nonnull` is emitted (0 sites). Bool storage is narrowed with a truncation, so any byte is a valid `i1`. The enum-match `unreachable` (A10) is the one sink. | BASE `p10` valid tag only. Test needed: out-of-range tag. | OPEN (follows A10) |
+| B7 | Alignment | `aggregates.rs` · `int_to_array_ptr`, `emit_copy_from`; `text.rs` · `text_ptr_from_int`; `statements.rs`, `expressions.rs` (`build_int_to_ptr`); `context.rs` · `local_ptr` (MMIO); `expressions.rs` · actor wrapper word loads | An access without an `align` set by us has the natural alignment of its type | The builder sets no `align` (0 sites). The `.ll` has `align` everywhere because the backend adds it (section 3). For addresses from the program's own `alloca`, alignment is the allocator's. MMIO addresses are fixed by the source and their alignment is **not checked**; `io` buffers and actor words (`malloc`'d, word pointer is `i8`) are not shown. | none. Test needed: MMIO at an odd address; a text field inside a struct; a `[]T` part starting at an odd element. | OPEN: no evidence for MMIO, io, actor words |
+| B8 | Integer to pointer and back | `calls.rs`, `aggregates.rs` (`view_parts`, `emit_place_ptr`, `emit_copy_from`), `statements.rs`, `expressions.rs`, `io.rs` (`io_byte_ptr`), `text.rs` | The address still names the same object | Addresses are passed as `i64` (`ptrtoint` and `inttoptr`): 31 and 13 sites. A `[]T` view is `(ptrtoint data, len)`, part arithmetic runs on the pointer before conversion (read for `form_array_part`). Under LLVM's provenance rules `inttoptr` may alias any object whose address escaped. Whether every `ptrtoint` escapes in every path is **not shown**. | none. Test needed: a part `[x..y]` passed to a callee that writes through it, then the caller reads; at O2. | OPEN |
+| B9 | Calls | `abi.rs` · `declare_extern_func`; `ffi.rs` (runtime list, `CallableRegistry`); `runtime_actor.c`; `os/linux.rs` asm | The declared signature equals the real one | Externs come from the registry. Runtime assembly and C prototypes are matched by hand (for example `int64_t logicodex_spawn_ctx(void*, const void*, int64_t, ...)`, and the comment `# logicodex_sleep(ms: i64) -> i64`). No test compares them. | none. Test needed: read each declaration in the emitted IR and compare to the C prototype and the asm comment. | OPEN: candidate REPAIR (drift test) |
+| B10 | Threads | `runtime_actor.c` (`lx_actors_lock`, `lx_own_count` `__thread`); `expressions.rs` · `actor_count_global` (`__actor_<name>__running`, `Internal` i64); channels | No data race | The running count is a plain global written by `logicodex_spawn` and `logicodex_join` under `lx_actors_lock`. **Open:** whether generated code reads it without the lock; program globals shared by actors not read. | none. ThreadSanitizer not run. | OPEN |
+| B11 | Stack memory | `calls.rs` · `emit_hir_call` (sret and array return buffers); `functions.rs` (`param_struct_addr`, `sret_ret`); `statements.rs` · `emit_hir_stmt` (`Let`) | No address is used after its function returns | Returns go through a caller-provided buffer (sret). Entry-block `alloca`s live as long as the function. `Let` allocas inside a loop are entry-block `alloca`s (no stack growth, read in `emit_hir_stmt`); outside a loop they are placed in place. Returning an address of a callee local: the gate should refuse it; the rule is **not named** here. | none. Test needed: return a struct that holds a text; reference to a local array. Run with ASan where possible. | OPEN |
+| B12 | Endless loops | `control_flow.rs` · `emit_hir_while`; all `src/codegen` | Loops may not finish (no `mustprogress`) | No `mustprogress` or `willreturn` (0 sites). | BASE `p11` is **not** an endless loop (1,000,000 turns, exit 0), so it is no evidence. Test needed: `while true {}` with a visible side effect that stays alive at O2 (time-boxed). | PENDING (KEEP?) on the 0-site count; OPEN for the test |
+
+### New classes found by this search
+
+| ID | Class | File · function | LLVM assumes | Reason / enforcing check | Evidence / test | Result |
+|---|---|---|---|---|---|---|
+| B13 | Data layout vs `LayoutEngine` | `os/target.rs` · `llvm23_contract::X86_64_DATA_LAYOUT`; `types/layout.rs`; `types.rs` · `field_ptr`; struct GEP sites (`text.rs` 2, `aggregates.rs` 4, `types.rs` 1) | LLVM's struct layout equals `LayoutEngine`'s | Untagged structs use struct GEPs (LLVM's layout), tagged values use `LayoutEngine` byte offsets. They must agree. The builder calls neither `set_data_layout` nor `set_triple`; the printed `.ll` carries a datalayout (observed) that the backend set. Whether the IR had a datalayout while the builder was running: **not shown**. | `.ll` datalayout is `e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128` in the probes. Comparison against `X86_64_DATA_LAYOUT` not made here. | OPEN |
+| B14 | Float semantics | `numerics.rs` | No fast-math: `fadd`, `fmul` are strict | None emitted (0 sites). | Guard asserts 0. | PENDING (KEEP) after guard |
+| B15 | Freestanding and wasm objects | `codegen/target/freestanding.rs`, `wasm.rs` | Objects stay byte-identical | `llvm.trap`; wasm fails closed (read). Required only if a repair changes them. | Hash before and after (boot gates). Not run. | OPEN (no repair yet) |
+| B16 | Printed IR is post-backend | `codegen.rs` · `compile_to_object` | The printed `.ll` is what the builder built | It is not. `write_to_file` runs first at `Aggressive`; `print_to_file` runs after (section 3). | Observed `nuw nsw`, `align`, datalayout in the printed `.ll`. | PENDING (KEEP: documented; decision on harness input for the test commit; ordering is O2) |
+| B17 | Toolchain drift | pinned LLVM vs `/usr/lib/llvm-23` vs `/usr/bin` | The same `opt`, `llc`, `clang` everywhere | Pinned 23.1.7 in `~/.local/logicodex-llvm-pinned` (from `toolchain/llvm.lock.json`); `/usr/lib/llvm-23` is 23.1.6; `opt` on `PATH` is 18.1.3. A harness must use `LLVM_SYS_231_PREFIX` only and fail if missing. | per plan; not re-measured in this checkpoint. | PENDING (process rule for the test commit) |
+
+## 7. `opt -passes='verify,lint'` findings
+
+Run on the 12 probe `.ll` files only. Examples and corpus are **not** yet covered. Each finding is listed.
+
+| Probe | Finding | Explanation | Result |
+|---|---|---|---|
+| p01_div_min (2), p03_shifts (2) | `Pessimization: Static alloca outside of entry block` for `%local_6`, `%local_7` (`p01`) and `%local_4`, `%local_5` (`p03`), all `alloca i8` | In `statements.rs` · `emit_hir_stmt` (`Let`) a local outside a loop gets `build_alloca` in the current block; inside a loop or for a `?` temp it goes to the entry block. It is an optimizer pessimization, not a wrong-result promise, and not a promise class in this table. No change proposed here. | PENDING (KEEP: explained) |
+| all other 8 probes | none | `verify` and `lint` returned rc=0 | — |
+
+## 8. Guard manifest design
+
+The guard test (next commit, `tests/opt_o1_llvm_promises.rs`) parses one fenced block of this file
+and compares it to a scan of the source tree. It fails both ways: a new site with no entry, and an entry
+with no site. The block below is the design and is filled from section 5. It has no effect until the
+test exists. Format: `class | file | count | row-ids`.
+
+```text
+# llvm-promises guard manifest v0 (design; counts from live grep at 4904ab48)
+inbounds      | aggregates.rs                | 8 | A1,A2,A3
+inbounds      | types.rs                     | 1 | A6
+inbounds      | text.rs                      | 1 | A5
+inbounds      | expressions.rs               | 1 | A7
+unreachable   | control_flow.rs              | 2 | A10,A11
+unreachable   | aggregates.rs                | 2 | A2,A8
+unreachable   | text.rs                      | 2 | A8
+unreachable   | failure.rs                   | 1 | A9
+unreachable   | numerics.rs                  | 1 | A8
+unreachable   | functions.rs                 | 1 | A11
+attr_create   | failure.rs                   | 1 | A12
+attr_create   | functions.rs                 | 1 | A13
+attr_add      | failure.rs                   | 1 | A12
+attr_add      | functions.rs                 | 1 | A13
+const_global  | text.rs                      | 1 | A16
+const_global  | aggregates.rs                | 1 | A15
+add_global    | text.rs                      | 1 | A16
+add_global    | aggregates.rs                | 1 | A15
+add_global    | expressions.rs               | 1 | A17a
+volatile      | memory.rs                    | 2 | A18
+inline_asm    | target/linux_x86_64.rs       | 5 | A19,A19a
+int_to_ptr    | aggregates.rs                | 5 | B8
+int_to_ptr    | statements.rs                | 2 | B8
+int_to_ptr    | text.rs                      | 2 | B8
+int_to_ptr    | io.rs                        | 1 | B8
+int_to_ptr    | calls.rs                     | 1 | B8
+int_to_ptr    | context.rs                   | 1 | B7,B8
+int_to_ptr    | expressions.rs               | 1 | B8
+ptr_to_int    | io.rs                        | 9 | B8
+ptr_to_int    | aggregates.rs                | 6 | B8
+ptr_to_int    | statements.rs                | 4 | B8
+ptr_to_int    | calls.rs                     | 2 | B8
+ptr_to_int    | text.rs                      | 2 | B8
+ptr_to_int    | functions.rs                 | 3 | B8
+ptr_to_int    | expressions.rs               | 3 | B8
+ptr_to_int    | target/linux_x86_64.rs       | 2 | A19,B8
+div           | numerics.rs                  | 2 | B1
+div           | text.rs                      | 1 | B1
+rem           | numerics.rs                  | 2 | B1
+rem           | text.rs                      | 1 | B1
+shift         | numerics.rs                  | 2 | B2
+shift         | io.rs                        | 1 | B2
+float_to_int  | numerics.rs                  | 2 | B3
+nobuiltin     | functions.rs                 | 1 | A13
+struct_gep    | aggregates.rs                | 4 | B13
+struct_gep    | text.rs                      | 2 | B13
+struct_gep    | types.rs                     | 1 | B13
+zero_sites    | (all files)                  | 0 | A20,B4,B6,B12,B14
+```
+
+Notes on the manifest:
+
+- `div` / `rem` counts are signed plus unsigned per file (`numerics.rs`: one signed and one unsigned each).
+- `zero_sites` lists the tokens of the last row of section 5. The guard asserts each stays 0 until a row exists.
+- An emitted-IR guard is separate: count `inbounds`, `unreachable`, `nsw`, `nuw`, `exact`, `align`,
+  `volatile`, `asm sideeffect`, `constant`, and attribute groups over the examples and the corpus, and fail on any
+  kind or attribute that has no row. `nsw`, `nuw` and `align` in the printed `.ll` are layer 2 (A20a, B16) and are allowed
+  by name; their absence of a builder site is the source-side assertion.
+- Red and green of the guard are shown with the test commit, not here.
+
+## 9. Summary of this checkpoint
+
+- Rows: Part A 25 (A1..A20 plus A12a, A17a, A18a, A19a, A20a), Part B 12 (B1..B12), new classes 5 (B13..B17).
+- Decided `KEEP` / `REPAIR` / `REMOVE`: **none**. This is deliberate: no row has its test yet.
+- Measured on the unmodified build: 12 of 12 probes matched the source-defined exit code; no wrong result, no memory error, so no stop condition of work order section 8 was met.
+- Rows that carry a REPAIR candidate and are OPEN on evidence: A10 (with B6), A18, B5, B7, B9, B13.
+- Rows whose own evidence is missing, not the promise: A2, A4, A5, A6, A15, A16, B4, B8, B10, B11, B15.
