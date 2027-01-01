@@ -68,6 +68,7 @@ const CLASSES: &[(&str, &[&str])] = &[
     ("float_to_int", &["llvm.fptosi.sat", "llvm.fptoui.sat"]),
     ("nobuiltin", &["nobuiltin"]),
     ("struct_gep", &["build_struct_gep"]),
+    ("set_alignment", &["set_alignment"]),
 ];
 
 /// Tokens that must not appear at all until a table row exists (manifest `zero_sites`).
@@ -84,7 +85,6 @@ const ZERO_SITES: &[&str] = &[
     "nonnull",
     "noundef",
     "dereferenceable",
-    "set_alignment",
     "fast_math",
     "build_gep",
     "set_data_layout",
