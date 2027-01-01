@@ -154,9 +154,10 @@ Columns: **ID**, **File · function**, **Promise**, **Reason / enforcing check (
 | ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
 |---|---|---|---|---|---|
 | A12 | `failure.rs` · `runtime_failure_fn_for` | `noreturn`, `cold`, `nounwind` on the failure functions | Body is the exit syscall or trap; the functions are `Internal`. | BASE: `.ll` shows `attributes #1 = { cold noreturn nounwind }` on `@__logicodex_index_oob` (`p06`). | KEEP — test evidence required |
-| A12a | `nounwind` etc. on `llvm.fptosi.sat` / `llvm.fptoui.sat` declarations in `p05_float_int.ll` | Intrinsic declarations carry LLVM's own attribute group (`nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)`) | Added by LLVM when the intrinsic is declared (`lower_numeric_cast` asks for the intrinsic by name). The builder has only the two attribute sites A12 and A13. These are LLVM facts about its own intrinsics, and the row records that `willreturn` and `memory(none)` in the `.ll` are not ours. | BASE `p05` `.ll` read (`declare ... #1`). | KEEP — not ours |
+| A12a | `nounwind` etc. on `llvm.fptosi.sat` / `llvm.fptoui.sat` declarations in `p05_float_int.ll` | Intrinsic declarations carry LLVM's own attribute group (`nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)`) | Added by LLVM when the intrinsic is declared (`lower_numeric_cast` asks for the intrinsic by name). The builder's explicit attribute sites are A12, A13 and A13a. These are LLVM facts about its own intrinsics, and the row records that `willreturn` and `memory(none)` in the `.ll` are not ours. | BASE `p05` `.ll` read (`declare ... #1`). | KEEP — not ours |
 | A13 | `functions.rs` · `declare_hir_function` | `nobuiltin` on every own function | Set on every function made here. **Not** set on compiler-generated functions: `__ldx_copy_N` (`struct_copy_fn`), `__ldx_io_*`, `__actor_*__ctx`, the `__logicodex_*` failure functions, the `main` wrapper. Their names do not collide with the C library names (read; not tested). | BASE `p12_own_fn_names` (user function names that look like library functions; exit 0). `.ll` of `p12` has 4 `nobuiltin`. Test needed: user `fn memcpy`, `fn strlen`, `fn abs`, `fn sqrt`, run at O2; and a list of the generated names. | KEEP — test evidence required |
-| A14 | `abi.rs` · `declare_extern_func`, `declare_runtime_func`; `context.rs` · `new` (`logicodex_print_i64`) | Extern and runtime declarations carry no `nounwind`, `noreturn` or `cold` | None are set by the builder (attribute sites are only A12 and A13), so none can be wrong. | Guard: attribute count stays 2 sites (section 8). | KEEP — test evidence required |
+| A13a | `abi.rs` · `extend_narrow_arguments` | Narrow integer extern parameters carry the C ABI extension attribute | `BOOL`, `U8`, `U16` get `zeroext`; `I8`, `I16` get `signext`. The attribute is attached only to the corresponding parameter declaration; results deliberately get no extension attribute. | `tests/o1_extern_arguments.rs`: `t_i8`, `t_i16`, `t_u8`, `t_u16`, `t_bool`, mixed `t_many`, and return-width cases under the system compiler and pinned Clang. | **REPAIR — merged PR #311** |
+| A14 | `abi.rs` · `declare_extern_func`, `declare_runtime_func`; `context.rs` · `new` (`logicodex_print_i64`) | Extern and runtime declarations carry no `nounwind`, `noreturn` or `cold` | None are set by the builder (attribute sites are A12, A13 and A13a); the narrow-argument `zeroext` / `signext` parameter attributes are the explicit exception recorded in A13a. | Guard: attribute sites are enumerated in section 8. | KEEP — test evidence required |
 
 #### A-const: constant globals
 
@@ -185,7 +186,7 @@ Columns: **ID**, **File · function**, **Promise**, **Reason / enforcing check (
 
 | ID | File · function | Promise | Reason / enforcing check | Evidence / test | Result |
 |---|---|---|---|---|---|
-| A20 | whole `src/codegen*` | The builder emits no `nsw`, `nuw`, `exact`, parameter attribute, `align` setter or fast-math flag | Grep: 0 sites for all (section 5). | Guard asserts 0. The post-backend `.ll` does contain `nuw nsw` and `align` (section 3). They are LLVM's conclusions, not builder promises. | KEEP — no builder sites; guard evidence required |
+| A20 | whole `src/codegen*` | The builder emits no `nsw`, `nuw`, `exact`, `align` setter or fast-math flag | Grep: 0 sites for all (section 5). Narrow extern parameter attributes are recorded separately in A13a. | Guard asserts 0 for these tokens. The post-backend `.ll` does contain `nuw nsw` and `align` (section 3). They are LLVM's conclusions, not builder promises. | KEEP — no builder sites; guard evidence required |
 | A20a | post-backend `.ll` (layer 2) | LLVM's own `nuw nsw` on `shl` in the printed `.ll` are correct | Not a builder promise. Origin: `llc` at `Aggressive` (observed after `write_to_file`). Correct by construction of the backend pass; the row is here so no one reads them as source promises. | BASE `p06`..`p09`: 2 each. | KEEP — not ours |
 
 ### Part B: promises nobody wrote (LLVM assumes in silence)
@@ -245,8 +246,10 @@ unreachable   | numerics.rs                  | 1 | A8
 unreachable   | functions.rs                 | 1 | A11
 attr_create   | failure.rs                   | 1 | A12
 attr_create   | functions.rs                 | 1 | A13
+attr_create   | abi.rs                      | 1 | A13a
 attr_add      | failure.rs                   | 1 | A12
 attr_add      | functions.rs                 | 1 | A13
+attr_add      | abi.rs                      | 1 | A13a
 const_global  | text.rs                      | 1 | A16
 const_global  | aggregates.rs                | 1 | A15
 add_global    | text.rs                      | 1 | A16
@@ -295,7 +298,7 @@ Notes on the manifest:
 
 ## 9. Summary of this checkpoint
 
-- Rows: Part A 25 (A1..A20 plus A12a, A17a, A18a, A19a, A20a), Part B 12 (B1..B12), new classes 5 (B13..B17).
+- Rows: Part A 26 (A1..A20 plus A12a, A13a, A17a, A18a, A19a, A20a), Part B 12 (B1..B12), new classes 5 (B13..B17).
 - Decided `KEEP` / `REPAIR` / `REMOVE`: **A4, A5, A6, A10, A15, A16, A18, B5, B6, B7 (hardware subset: PR #309), B8, B9, B10, B11 and B13 are REPAIR; all other rows are KEEP.**
 - Measured on the unmodified build: 12 of 12 probes matched the source-defined exit code; no wrong result, no memory error, so no stop condition of work order section 8 was met. The O1 hardware repair was then authorized by the Owner and merged as PR #309 before this rebase.
 - Rows with a REPAIR decision: A4, A5, A6, A10, A15, A16, A18, B5, B6, B7 (hardware subset: PR #309), B8, B9, B10, B11, B13. All remaining rows are KEEP; tests and O2 differential evidence are the next checkpoint after review.
