@@ -670,33 +670,77 @@ fn probe_b12_real_endless_loop_is_time_bounded() {
     let src = dir.join("p11_real_endless.ldx");
     fs::write(
         &src,
-        "function main() -> I64 begin\n    while true begin\n        print 1;\n    end\n    return 0;\nend\n",
+        "function main() -> I64 begin\n    let x: I64 = 1;\n    while x == 1 begin\n    end\n    return 5;\nend\n",
     )
     .unwrap();
     let exe = dir.join("p11_real_endless");
     let build = compile_emit_ir(&src, &exe, &dir);
     assert_eq!(build.code, Some(0), "compile failed: {}", build.stderr);
-    let out = fs::File::create(dir.join("out")).unwrap();
-    let err = fs::File::create(dir.join("err")).unwrap();
-    let mut child = Command::new(&exe)
-        .stdout(out)
-        .stderr(err)
-        .spawn()
-        .expect("start endless loop");
-    let started = Instant::now();
-    while child.try_wait().unwrap().is_none() && started.elapsed() < Duration::from_millis(250) {
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    let timed_out = child.try_wait().unwrap().is_none();
-    if timed_out {
-        child.kill().unwrap();
-        child.wait().unwrap();
-    }
-    let _ = fs::remove_dir_all(&dir);
-    assert!(
-        timed_out,
-        "the B12 loop terminated instead of remaining endless"
+
+    let stays_running = |program: &Path| {
+        let mut child = Command::new(program)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("start endless loop");
+        let started = Instant::now();
+        while child.try_wait().unwrap().is_none() && started.elapsed() < Duration::from_millis(250)
+        {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let timed_out = child.try_wait().unwrap().is_none();
+        if timed_out {
+            child.kill().unwrap();
+            child.wait().unwrap();
+        }
+        timed_out
+    };
+    assert!(stays_running(&exe), "baseline endless loop terminated");
+
+    let opt = pinned_tool("opt");
+    let llc = pinned_tool("llc");
+    let ll = dir.join("p11_real_endless.ll");
+    let o2_ll = dir.join("p11_real_endless.o2.ll");
+    let o2_obj = dir.join("p11_real_endless.o2.o");
+    let o2_exe = dir.join("p11_real_endless.o2");
+    let step = run_bounded(
+        Command::new(&opt)
+            .args(["-passes=default<O2>", "-S"])
+            .arg(&ll)
+            .arg("-o")
+            .arg(&o2_ll),
+        &dir,
+        TOOL_TIMEOUT,
     );
+    assert_eq!(step.code, Some(0), "opt failed: {}", step.stderr);
+    let step = run_bounded(
+        Command::new(&llc)
+            .args(["-filetype=obj", "-relocation-model=pic"])
+            .arg(&o2_ll)
+            .arg("-o")
+            .arg(&o2_obj),
+        &dir,
+        TOOL_TIMEOUT,
+    );
+    assert_eq!(step.code, Some(0), "llc failed: {}", step.stderr);
+    let runtime = dir.join("runtime.s");
+    fs::write(&runtime, logicodex::os::runtime_assembly()).unwrap();
+    let linker = std::env::var("LOGICODEX_LINKER").unwrap_or_else(|_| "cc".to_string());
+    let step = run_bounded(
+        Command::new(linker)
+            .arg(&o2_obj)
+            .arg(&runtime)
+            .arg("-o")
+            .arg(&o2_exe),
+        &dir,
+        TOOL_TIMEOUT,
+    );
+    assert_eq!(step.code, Some(0), "link failed: {}", step.stderr);
+    assert!(
+        stays_running(&o2_exe),
+        "default<O2> endless loop terminated"
+    );
+    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
