@@ -225,6 +225,7 @@ def main() -> int:
         "check1_form_and_numbers",
         [
             ("no_pipes", {"fixture": {"lines": "1. `ZQ1` ACTIVE invented work\n"}}),
+            ("not_a_card_id", {"fixture": {"lines": lines[0].replace("`ZQ1`", "`Cards`")}}),
             ("no_backticks", {"fixture": {"lines": "1. ZQ1 | ACTIVE | w | " + one + "\n"}}),
             (
                 "numbers_skip",
@@ -251,6 +252,7 @@ def main() -> int:
             ("none_without_waiting", {"fixture": {"lines": lines[1]}}),
             ("two_active", {"fixture": {"lines": lines[0] + lines[1].replace("NEXT", "ACTIVE")}}),
             ("active_not_first", {"fixture": {"lines": lines[1].replace("2.", "1.", 1) + lines[0].replace("1.", "2.", 1)}}),
+            ("active_and_waiting", {"fixture": {"lines": lines[0] + waiting}}),
             ("waiting_line_without_reason", {"fixture": {"lines": "Waiting for the Owner:\n" + lines[1].replace("2.", "1.", 1)}}),
         ],
         "sequence ACTIVE",
@@ -286,6 +288,7 @@ def main() -> int:
         [
             ("absent", {"put": {"docs/governance/invented-one.md": decision("OD-TEST-ONE-01", "ZQ1 and ZQ2 only.")}}),
             ("prefix_of_longer_word", {"put": {"docs/governance/invented-one.md": decision("OD-TEST-ONE-01", "ZQ1 ZQ2 ZQ30.")}}),
+            ("part_of_hyphenated_name", {"put": {"docs/governance/invented-one.md": decision("OD-TEST-ONE-01", "ZQ1 ZQ2 ZQ3-A.")}}),
             ("named_in_other_decision", {"fixture": {"lines": lines[0] + lines[1].replace("`ZQ2`, `ZQ3`", "`ZQ2`, `YQ-7`")}}),
         ],
         "sequence card",

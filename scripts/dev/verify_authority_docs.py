@@ -15,6 +15,7 @@ SEQUENCE_STATES = ("ACTIVE", "NEXT", "DOCUMENTS")
 SEQUENCE_LINE = re.compile(
     r"^(\d+)\. (`[^`|]+`(?:, `[^`|]+`)*) \| ([^|]+?) \| ([^|`]+?) \| `([^`|]+)`$"
 )
+CARD_ID = re.compile(r"[A-Z]+-?\d+")
 SEQUENCE_ITEM = re.compile(r"^(?:\d|[-*+]\s)|\|")
 WAITING_LINE = re.compile(r"^Waiting for the Owner: \S")
 DECISION_DECLARATION = re.compile(r"^\*\*Decision ID:\*\* `([^`]+)`", re.MULTILINE)
@@ -114,6 +115,8 @@ def sequence_errors(root: Path, authority: str) -> list[str]:
     seen: dict[str, int] = {}
     for position, cards, _state, decision in parsed:
         for card in cards:
+            if not CARD_ID.fullmatch(card):
+                errors.append(f"sequence form: line {position}: {card!r} is not a card ID such as `D3` or `F-09`")
             if card in seen:
                 errors.append(f"sequence duplicate card: {card} in lines {seen[card]} and {position}")
             seen.setdefault(card, position)
@@ -126,7 +129,7 @@ def sequence_errors(root: Path, authority: str) -> list[str]:
             continue
         text = files[0].read_text(encoding="utf-8")
         for card in cards:
-            if not re.search(rf"(?<![\w-]){re.escape(card)}(?!\w)", text):
+            if not re.search(rf"(?<![\w-]){re.escape(card)}(?![\w-])", text):
                 errors.append(
                     f"sequence card: {card} does not appear as a whole word in "
                     f"{files[0].relative_to(root).as_posix()} ({decision})"
@@ -139,6 +142,8 @@ def sequence_errors(root: Path, authority: str) -> list[str]:
                 "sequence ACTIVE: exactly one line may be ACTIVE and it must be the first "
                 f"(ACTIVE lines: {active})"
             )
+        if waiting:
+            errors.append("sequence ACTIVE: an ACTIVE line and a 'Waiting for the Owner' line exclude each other")
     elif not waiting:
         errors.append(
             "sequence ACTIVE: no ACTIVE line and no 'Waiting for the Owner: <reason>' line"
