@@ -310,7 +310,7 @@ function main() -> I64 begin
 end
 "#,
         stdout: r#""#,
-        stderr: r#"Error: penurunan HIR gagal: / HIR lowering failed:
+        stderr: r#"Error: Program ini mempunyai ralat: / The program has errors:
 code: LDX-0096
 span: main.ldx:1:1-3:4
 Ralat: Struct `R` mengandungi medan rekursif by-value `x` / Error: Struct `R` contains recursive by-value field `x`

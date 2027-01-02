@@ -175,7 +175,7 @@ fn actor_spawn_check_passes_but_compile_is_pending() {
     );
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(
-        stderr.contains("runtime not available") && stderr.contains("spawn"),
+        stderr.contains("`spawn`") && stderr.contains("add `--profile actor`"),
         "expected honest actor-pending message, got:\n{stderr}"
     );
 }
@@ -250,7 +250,7 @@ fn channel_cross_actor_fails_with_clear_diagnostic() {
     let (code, out) = check("channel_cross_actor", src);
     assert_ne!(code, 0, "cross-actor channel use must fail check");
     assert!(
-        out.contains("Cross-actor channel capture is not implemented"),
+        out.contains("is declared outside this actor; pass it to the actor as an argument"),
         "expected a clear cross-actor diagnostic, got:\n{out}"
     );
 }

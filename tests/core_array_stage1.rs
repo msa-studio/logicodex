@@ -152,7 +152,7 @@ fn pin_text_element_arrays_stay_rejected_at_codegen() {
     let (ok, out, _) = compile("pin_text_array", source);
     assert!(!ok, "{out}");
     assert!(
-        out.contains("Arrays of owned text (STR[N]) are not supported in Stage B"),
+        out.contains("An array cannot hold STR[N] directly"),
         "{out}"
     );
 }

@@ -85,7 +85,7 @@ fn array_literal_expression_does_not_silently_lower_to_zero() {
     );
 
     assert!(
-        output.contains("only supported as the initializer"),
+        output.contains("can only start a local variable"),
         "expected unsupported-path wording, got:\n{output}"
     );
 }

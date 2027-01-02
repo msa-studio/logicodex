@@ -468,6 +468,43 @@ impl<'a> LoweringContext<'a> {
         }
     }
 
+    /// `s.f(..)` with a local `s` is no module call: the message for the first name
+    /// on the way that is no field. A channel keeps the message about functions.
+    fn field_problem(
+        &self,
+        path: &str,
+        last: &str,
+    ) -> Option<(&'static str, Vec<(&'static str, String)>)> {
+        let mut names = path.split('.');
+        let (_, local) = self.symbols.lookup_local(names.next()?)?;
+        let mut ty = local.id;
+        for name in names.chain([last]) {
+            let base = self.types.display_name(ty);
+            let layout = match self.types.resolve(ty) {
+                TypeKind::Struct(layout) => layout,
+                TypeKind::Channel => return None,
+                _ if ty == unknown_ref(self.types).id => return None,
+                _ => {
+                    return Some((
+                        "semantic_gate.field_access_base_not_struct",
+                        vec![("base", base)],
+                    ))
+                }
+            };
+            let fields = &self.types.get_struct_layout(*layout)?.fields;
+            match fields.iter().find(|field| field.name == name) {
+                Some(field) => ty = field.ty,
+                None => {
+                    return Some((
+                        "semantic_gate.struct_field_not_found",
+                        vec![("field", name.to_string()), ("base", base)],
+                    ))
+                }
+            }
+        }
+        None
+    }
+
     fn lower_qualified_call_expr(
         &mut self,
         module: String,
@@ -510,6 +547,10 @@ impl<'a> LoweringContext<'a> {
             };
         }
         let callee_id = looked_up.unwrap_or_else(|| {
+            if let Some((key, fields)) = self.field_problem(&module, &function) {
+                self.push_lowering_diagnostic(DiagnosticCode::UnknownFunction, span, key, &fields);
+                return CallableId(u32::MAX);
+            }
             self.push_lowering_diagnostic(
                 DiagnosticCode::UnknownFunction,
                 span,

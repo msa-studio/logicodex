@@ -350,6 +350,12 @@ impl SourceNames {
 
     /// Replace every generated module name inside `text`.
     pub(crate) fn show(&self, text: &str) -> String {
+        // Statements that are lowered into a call of a runtime function.
+        match text {
+            "logicodex_sleep" => return "sleep".to_string(),
+            "logicodex_yield" => return "yield".to_string(),
+            _ => {}
+        }
         // An actor body is lowered into a function of this name.
         let text = text.strip_prefix("__actor_").unwrap_or(text);
         let prefix = format!("{}mod_", crate::module_loader::RESERVED_PREFIX);

@@ -193,7 +193,9 @@ fn one_diagnostic(name: &str, files: &[(&str, &str)], text: &str) {
     let messages = stderr
         .lines()
         .filter(|line| line.starts_with("Error: "))
-        .filter(|line| !line.starts_with("Error: code:") && !line.contains("HIR lowering failed"))
+        .filter(|line| {
+            !line.starts_with("Error: code:") && !line.contains("The program has errors:")
+        })
         .count();
     assert_eq!(messages, 1, "{name}: {stderr}");
 }

@@ -456,17 +456,17 @@ fn imported_module_error_is_printed_once_under_a_selected_heading() {
     for (lang, heading, message) in [
         (
             "en",
-            "Error: HIR lowering failed:",
+            "Error: The program has errors:",
             "Error: Name 'nope' was not found",
         ),
         (
             "ms",
-            "Ralat: penurunan HIR gagal:",
+            "Ralat: Program ini mempunyai ralat:",
             "Ralat: Nama 'nope' tidak ditemui",
         ),
         (
             "both",
-            "Error: penurunan HIR gagal: / HIR lowering failed:",
+            "Error: Program ini mempunyai ralat: / The program has errors:",
             "Ralat: Nama 'nope' tidak ditemui / Error: Name 'nope' was not found",
         ),
     ] {

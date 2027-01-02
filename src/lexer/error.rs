@@ -15,8 +15,6 @@ pub enum LexError {
     },
     #[error("{}", crate::messages::data("lexer.unknown_identity", &[("identity", .0.clone())]))]
     UnknownIdentity(String),
-    #[error("{}", crate::messages::data("lexer.identifier_alias_collision", &[("alias", .alias.clone())]))]
-    IdentifierAliasCollision { alias: String },
     #[error("{}", crate::messages::data("lexer.dictionary_conflict", &[("path", .path.clone()), ("spelling", .spelling.clone()), ("existing", .existing.clone()), ("requested", .requested.clone())]))]
     DictionaryConflict {
         path: String,
@@ -82,10 +80,6 @@ impl LexError {
             Self::UnknownIdentity(identity) => (
                 "lexer.unknown_identity",
                 vec![("identity", identity.clone())],
-            ),
-            Self::IdentifierAliasCollision { alias } => (
-                "lexer.identifier_alias_collision",
-                vec![("alias", alias.clone())],
             ),
             Self::DictionaryConflict {
                 path,

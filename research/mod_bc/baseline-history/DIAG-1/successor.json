@@ -1,0 +1,453 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-DGO-BC-SELECT-01",
+  "defect": "DIAG-1",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 28,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "check": 27,
+      "gate_check": 1
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "74798d15f37534a0b29dbbdecabbe91545124dc1cb88efc7ef9459314f47ecb9",
+      "new_record_sha256": "f3418f4bf354ea49abb3aabf8ebcc832e8f79a6e2b87fc6d161bd7643ad1d55d",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "b0301318260696eac0d8529dd9915e093aeb2d0556fac24bcdd171f2a29c8d78",
+      "new_record_sha256": "4a94f762dd75bb165c639311091023c003fa452c0e30fce6785aefca7f6cf279",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/actor_undef.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "eb8e08554c22086113d7e26130608215cc02c87a1f1c566629a5c5238c73f78f",
+      "new_record_sha256": "4a20466fefedfd9c572ca2f4ebdacde456294d7a45ec50df6069407c2db64555",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "2dd495684e34aa81f8d778791dcd7906e829849a86945fa7e30b1b53dafdf80c",
+      "new_record_sha256": "afeaeca648f81123e0c40192cb947ef5021b4972ae2e039b4b8d22a510610a3f",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading changed, and LDX-0114 now says to pass the channel to the actor as an argument."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "45dec83a0d4ceebecac87226e70521685a5c41a245aea2fba8e20a30b2de0192",
+      "new_record_sha256": "2a542f807ddb111a4ab2f6e6408f7a1c050827eb6e800ce569c9135c5ac64640",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading changed, and LDX-0114 now says to pass the channel to the actor as an argument."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "3cea9b6e114c2e520e2dce9961a57f9b4f8f6f2773d59e71eb4446076b02c873",
+      "new_record_sha256": "03022b239825750c36fcf9b779fc7d63c3ef422c4bf19cd73be3155fd637bac9",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading changed, and LDX-0114 now says to pass the channel to the actor as an argument."
+    },
+    {
+      "lane": "gate_check",
+      "path": "tests/fixtures/nr3_m2/chan_cross.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "f72efa5bbb3666c628a6b4acb7d96c3c2ef24c5f53a17c4f59ceb3238c4e3975",
+      "new_record_sha256": "18683faa3f0015a8f3363ee79e2b198f938bb78a1b84cf7a15b9743aa17d15fc",
+      "changed": [
+        "diagnostics"
+      ],
+      "reason": "DIAG-1: the heading changed, and LDX-0114 now says to pass the channel to the actor as an argument."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "f61ee511184321d841f2ec2bd1104132bd72794c0993549202681218bfc6a00e",
+      "new_record_sha256": "d0d0f12fd9ec9fc5e3ce710d097c9df2dfea9a547e1c0eebc662f7224a48660e",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "98882f4edb6aa8a0e9d1d1724223d580694fd3ddecd69f4d8a61ef391e426d83",
+      "new_record_sha256": "1e4c2bfc5c29d758e0b48ebf66af7e2da9248c0391b67988df00832c0d90bd01",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_call.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "c8ccc731a7c021a12477f39f30ef9a01722ab1b254bb8751aa8b7f28a30602ec",
+      "new_record_sha256": "b48984ff60b07805ee5b35c06e561ecb19544bcfd83434f3d20c21446bd9cd0f",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "4db9909d84852b8d1094780b7461192b9206bbbd806518e2b8a47d329b6933fd",
+      "new_record_sha256": "6d9ddf49aa7439c8d54e5c596a4fab0de81569b4ac9b7d592bb5578ad0df4fc9",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "c48d4f90369d38899c519d23aa4084719de05ad9fa62dfce621f4156e3ad3852",
+      "new_record_sha256": "b7f06b07f17e5f4d8e6f1d4be3e88021b24f3b594b6a844f7f32c88428aac143",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/enum_mm.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "6232480a6a5a1acf3c482fe45c6b59f149f05695f53af4635def8e76fdf04ba9",
+      "new_record_sha256": "6258fc0ac8fd7f1b11620392169752aef5c37528a1e690083580110165025857",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "49bcc49b07834d3ce02c8b78d31327807a0bf1fc31d4919984284d5ed481633b",
+      "new_record_sha256": "ca2cde492cdfe7b1eef4a673929dd049bf519e41bfb20bf628ae8d06c1fa920b",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "490f6a5c9a00b40e61abce5c8a2ca999087419c8b63e18aae7bd8183bb36e71e",
+      "new_record_sha256": "fa1467e6b8c5187513766c6dbbaf97687b76b4b7a359189dad5cf85a87c275b7",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/func_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "b4859452847ebaa5845a1918a93911be98c3d582943247951226eb322c0d8520",
+      "new_record_sha256": "9d83e187aa2bec096d1705bfab96849580f48e73aca02323d50875f215bc8175",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/name_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "31351040d695ee43a8a13af4681dc0acc4f98231ff8001a6fe8b5d25d83ebf8f",
+      "new_record_sha256": "2661067f218efacdb53cf6776854109523e7148e0635e1ff9e457910b8f1e979",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/name_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "ca8a06add2776a37ad0b3a38f0b42de79d9e548817de0eb020bf48bf6dd4c555",
+      "new_record_sha256": "cc2869c2ec48e043965b77506940aee65d7bd570bc7c18015dacf3ba11c5fa37",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/name_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "19b1cac96faaccebe32dabf081d85789aa479abdfa52f6451f2c54772c8eac08",
+      "new_record_sha256": "c96ba4e3f6dbf5e8d5459895d226744d250228508679b47353f724132155a331",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/reserved.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "f7000f50ab166fdd4da55f75f3911cb66c32180b064e33d7d31ba42242ad7767",
+      "new_record_sha256": "e2d746c0972a0c6d242bda23bb7a34ec78cab9562f43e14a07d7508d442e6923",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/reserved.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "46fbdb07ce1086b451269e24062dedcc5de33778ae34e867562ff845a81e8424",
+      "new_record_sha256": "7ece850ba91d533bb287faf0040dbf3941c4a923681cb697d191068b4ea24f03",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/reserved.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "3ba4f1e3d870f75cb6fbcae45ecc6163afb9e94335b69063e9d39de31005d96e",
+      "new_record_sha256": "710a069557664363159566b06329bd475dfdc2179b77f176fe65c077eb2715ea",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/type_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "49a48a735f2bebc6be53460ae5e199a1f61587a759d064e75693757d6029aa64",
+      "new_record_sha256": "4f1dec3196ae5c2fe2d04906a878fbe5bcd524df424446e053c6720a5d04e435",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/type_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "d839ec130fac7c410be3a8af77819d18560e04dd99b995f32e5b2e0735fecb0d",
+      "new_record_sha256": "d3185896aafac501298fde041c229238e6f871fcd0062c90814c4fa24915967e",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/type_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "30f746620cf3037501a0167b0281d12955a7dd5a0c89809af6c58853ed88a3e0",
+      "new_record_sha256": "7f670dc460beb4028b4e8e767da8a85b81bb684bbacba9867319607c897c8fdb",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "2da25ecd34bac0188efd1afc524fc881164e3ab1a57ac368c19f1f850fb5aeec",
+      "new_record_sha256": "7c989b6423f422613be80a220d83cd4cb37ae755a0cba1cdf7bd2271c87b9a5a",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "69bfb833d915ee4e0ffe724757731bba95093b2872a5e372f5c70ecbc5486d89",
+      "new_record_sha256": "d55f24a8297ad921c5ec7ace2ec489084addb36e7e59c73467d06e519d184954",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    },
+    {
+      "lane": "check",
+      "path": "tests/fixtures/nr3_m2/variant_nf.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "6f4cafe4c8aaeb46b3b2ca4b4bb459c2982570755473bdb0af11f48e4d2a8941",
+      "new_record_sha256": "5536afe6c681482ae5760365d84af556d26fded594ad04c665ce7d70a425fd65",
+      "changed": [
+        "stderr"
+      ],
+      "reason": "DIAG-1: the heading before the diagnostics is now 'The program has errors:' (Malay: 'Program ini mempunyai ralat:')."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  },
+  "drift": {
+    "corpus": "DIAG-1 changes the expected outputs in tests/fixtures/nr3_m2.",
+    "env": "DIAG-1 changes the expected outputs in tests/fixtures/nr3_m2."
+  }
+}
