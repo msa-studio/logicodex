@@ -1,0 +1,27 @@
+{
+  "schema": "mod-bc-digest-v1",
+  "newline": "LF",
+  "members": [
+    {
+      "file": "corpus.json",
+      "bytes": 495001,
+      "sha256": "913f596897544c5c29363e089dcf52fc29685b5c3d5ea4ade90fcc806f41295c"
+    },
+    {
+      "file": "env.json",
+      "bytes": 454,
+      "sha256": "b807df317f99450b3167d7a8909281bda374bcb11d0bb281df91c311d4ec465f"
+    },
+    {
+      "file": "records.jsonl",
+      "bytes": 524058,
+      "sha256": "b288394dcbe008f6e6c2c7b78fa597ee2122195bdadcc3beb8de3eec14b36180"
+    },
+    {
+      "file": "perf.json",
+      "bytes": 3394,
+      "sha256": "09cfbb0e6e04db22a6e531f6b7002281fd8f7c47871a556a38c921af41589b5f"
+    }
+  ],
+  "baseline_record_sha256": "1861c2da347cef4c5b58748ea30de0e1fbf5564613bcad4eb29984ea74094d45"
+}

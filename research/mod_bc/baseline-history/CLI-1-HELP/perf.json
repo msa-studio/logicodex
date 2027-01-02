@@ -1,0 +1,175 @@
+{
+  "schema": "mod-bc-perf-v1",
+  "status": "OK",
+  "profile": "release",
+  "target_dir": "<SCRATCH>/target",
+  "command": "timeout --kill-after=5s 300s cargo build --release --bin logicodex",
+  "unit_command": "<SCRATCH>/target/release/logicodex --lang both compile --target native --profile std -o <SCRATCH>/bin/<stable-basename> <repo-relative-source>",
+  "host": {
+    "cpu": "Intel(R) Xeon(R) CPU E5-1650 0 @ 3.20GHz",
+    "cores": "12",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "arch": "x86_64"
+  },
+  "toolchain": {
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "llvm": "23.1.7"
+  },
+  "builds": {
+    "cold_seconds": "77.18",
+    "warm_seconds": "0.17",
+    "invalidated_incremental_seconds": "69.64"
+  },
+  "release_binary_bytes": 109647776,
+  "units": [
+    {
+      "path": "examples/00_sanity.ldx",
+      "samples": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.01
+    },
+    {
+      "path": "examples/01b_arithmetic.ldx",
+      "samples": [
+        0.02,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.02
+    },
+    {
+      "path": "examples/02a_if_then_else.ldx",
+      "samples": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.01
+    },
+    {
+      "path": "examples/03a_functions.ldx",
+      "samples": [
+        0.01,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.01
+    },
+    {
+      "path": "examples/04a_struct.ldx",
+      "samples": [
+        0.02,
+        0.01,
+        0.01,
+        0.01,
+        0.01
+      ],
+      "median": 0.01,
+      "min": 0.01,
+      "max": 0.02
+    },
+    {
+      "path": "examples/05_comprehensive.ldx",
+      "samples": [
+        0.02,
+        0.01,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.01,
+      "max": 0.02
+    },
+    {
+      "path": "examples/freestanding/minimal.ldx",
+      "samples": [
+        0.03,
+        0.02,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.02,
+      "max": 0.03
+    },
+    {
+      "path": "tests/fixtures/stage_b_integration/p02_text_fixed_arrays_struct_copy.ldx",
+      "samples": [
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.01
+      ],
+      "median": 0.02,
+      "min": 0.01,
+      "max": 0.02
+    },
+    {
+      "path": "tests/fixtures/stage_b_integration/p10_freestanding_option_numeric.ldx",
+      "samples": [
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.02,
+      "max": 0.02
+    },
+    {
+      "path": "tests/fixtures/v2/control_flow.ldx",
+      "samples": [
+        0.02,
+        0.02,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.02,
+      "max": 0.02
+    },
+    {
+      "path": "tests/fixtures/v2/functions.ldx",
+      "samples": [
+        0.04,
+        0.01,
+        0.02,
+        0.02,
+        0.02
+      ],
+      "median": 0.02,
+      "min": 0.01,
+      "max": 0.04
+    }
+  ],
+  "tolerance": {
+    "absolute_seconds": 0.25,
+    "relative": 0.1,
+    "min_samples": 5
+  }
+}
