@@ -17,6 +17,23 @@ pub enum LexError {
     UnknownIdentity(String),
     #[error("{}", crate::messages::data("lexer.identifier_alias_collision", &[("alias", .alias.clone())]))]
     IdentifierAliasCollision { alias: String },
+    #[error("{messages}")]
+    DictionaryConflicts { messages: String },
+    #[error("{}", crate::messages::data("lexer.dictionary_spelling", &[("path", .path.clone()), ("spelling", .spelling.clone())]))]
+    DictionarySpelling { path: String, spelling: String },
+    #[error("{}", crate::messages::data("lexer.dictionary_conflict", &[("path", .path.clone()), ("spelling", .spelling.clone()), ("existing", .existing.clone()), ("requested", .requested.clone())]))]
+    DictionaryConflict {
+        path: String,
+        spelling: String,
+        existing: String,
+        requested: String,
+    },
+    #[error("{}", crate::messages::data("lexer.dictionary_target", &[("path", .path.clone()), ("spelling", .spelling.clone()), ("requested", .requested.clone())]))]
+    DictionaryTarget {
+        path: String,
+        spelling: String,
+        requested: String,
+    },
     #[error("{}", crate::messages::data("lexer.unexpected_character", &[("ch", .ch.to_string()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     UnexpectedCharacter {
         ch: char,
@@ -60,6 +77,45 @@ impl LexError {
             Self::IdentifierAliasCollision { alias } => (
                 "lexer.identifier_alias_collision",
                 vec![("alias", alias.clone())],
+            ),
+            Self::DictionaryConflicts { messages } => (
+                "lexer.dictionary_conflict",
+                vec![
+                    ("path", String::new()),
+                    ("spelling", messages.clone()),
+                    ("existing", String::new()),
+                    ("requested", String::new()),
+                ],
+            ),
+            Self::DictionarySpelling { path, spelling } => (
+                "lexer.dictionary_spelling",
+                vec![("path", path.clone()), ("spelling", spelling.clone())],
+            ),
+            Self::DictionaryConflict {
+                path,
+                spelling,
+                existing,
+                requested,
+            } => (
+                "lexer.dictionary_conflict",
+                vec![
+                    ("path", path.clone()),
+                    ("spelling", spelling.clone()),
+                    ("existing", existing.clone()),
+                    ("requested", requested.clone()),
+                ],
+            ),
+            Self::DictionaryTarget {
+                path,
+                spelling,
+                requested,
+            } => (
+                "lexer.dictionary_target",
+                vec![
+                    ("path", path.clone()),
+                    ("spelling", spelling.clone()),
+                    ("requested", requested.clone()),
+                ],
             ),
             Self::UnexpectedCharacter { ch, line, column } => (
                 "lexer.unexpected_character",

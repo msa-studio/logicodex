@@ -61,6 +61,9 @@ impl DiagnosticLanguage {
         }
         for cause in error.chain() {
             if let Some(lex) = cause.downcast_ref::<LexError>() {
+                if matches!(lex, LexError::DictionaryConflicts { .. }) {
+                    continue;
+                }
                 let (key, fields) = lex.parts();
                 text = text.replacen(&cause.to_string(), &self.text(key, &fields), 1);
             }
