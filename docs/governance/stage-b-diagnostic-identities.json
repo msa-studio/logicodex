@@ -803,6 +803,12 @@
    "superseded_by": "cli.hir_lowering_frame",
    "retired_by": "LEX-BC-10",
    "reason": "The imported-module Debug dump was removed by LEX-BC Stage 2 Card 10; imported modules use the same frame and diagnostics as the root. Code LDX-0169 is not reused."
+  },
+  {
+   "key": "lexer.identifier_alias_collision",
+   "superseded_by": null,
+   "retired_by": "DIAG-1",
+   "reason": "SYN-1 reports every conflict of a dictionary with lexer.dictionary_conflict (LDX-0246), which was added after this freeze. Code LDX-0152 is not reused."
   }
  ]
 }

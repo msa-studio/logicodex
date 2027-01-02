@@ -1480,7 +1480,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
                 DiagnosticCode::UnsupportedConstruct,
                 Box::leak(
                     format!(
-                        "Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"
+                        "Error: channel operation `{op}` is not available; use `send` and `recv`"
                     )
                     .into_boxed_str(),
                 ),
@@ -1532,7 +1532,7 @@ fn semantic_call_checks_reach_every_child_expression_form() {
             "ArrayLiteral.elements" | "ArrayFill.value" => vec![
                 (
                     DiagnosticCode::UnsupportedConstruct,
-                    "Error: An array literal is only supported as the initializer of a typed local fixed array in Stage B; bind it to a typed local first",
+                    "Error: An array literal can only start a local variable with an array type; put it in a `let` first",
                     Span::unknown(),
                 ),
                 arity,
@@ -2112,7 +2112,7 @@ fn operand_free_forms_carry_no_callable_reference() {
                 &diagnostics,
                 &[(
                     DiagnosticCode::UnsupportedConstruct,
-                    "Error: channel operation `try_recv` has no runtime backend in Stage B; use blocking send and receive",
+                    "Error: channel operation `try_recv` is not available; use `send` and `recv`",
                     Span::unknown(),
                 )],
             );

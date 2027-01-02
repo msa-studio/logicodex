@@ -1,4 +1,4 @@
-Error: penurunan HIR gagal: / HIR lowering failed:
+Error: Program ini mempunyai ralat: / The program has errors:
 code: LDX-0131
 span: main.ldx:2:5-2:20
 Ralat: Aktor nosuch tidak ditakrifkan / Error: Actor `nosuch` is not defined

@@ -282,7 +282,7 @@ fn text_arrays_are_still_rejected_by_the_gate() {
     assert!(!output.status.success(), "{text}");
     assert!(text.contains("code: UnsupportedConstruct"), "{text}");
     assert!(
-        text.contains("Arrays of owned text (STR[N]) are not supported in Stage B"),
+        text.contains("An array cannot hold STR[N] directly"),
         "{text}"
     );
 }
@@ -307,7 +307,7 @@ fn nested_literal_in_typed_initializer_passes_the_gate_but_other_positions_stay_
         let text = render(&output);
         assert!(!output.status.success(), "{text}");
         assert!(
-            text.contains("An array literal is only supported as the initializer of a typed local fixed array"),
+            text.contains("An array literal can only start a local variable with an array type"),
             "{text}"
         );
     }
@@ -504,7 +504,7 @@ fn deeply_nested_text_arrays_are_rejected_at_any_depth() {
         let _ = fs::remove_dir_all(&dir);
         assert!(!output.status.success(), "depth {depth}: {text}");
         assert!(
-            text.contains("Arrays of owned text (STR[N]) are not supported in Stage B"),
+            text.contains("An array cannot hold STR[N] directly"),
             "depth {depth}: {text}"
         );
     }

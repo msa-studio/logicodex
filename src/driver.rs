@@ -809,12 +809,10 @@ fn compile_pipeline(
         return Err(catalog_error("cli.compile_test_only_file", &[]));
     }
 
-    // Actor/channel runtime is reserved for Phase B (pthread-based). The HIR is
-    // lowered and codegen can emit calls to logicodex_spawn/join/channel_*, but
-    // those symbols have no runtime definition yet, so linking would fail with a
-    // bare "undefined reference". Detect this here and stop with an honest,
-    // actionable message instead. `check` does NOT run this — the program is
-    // syntactically and semantically valid; only its runtime is missing.
+    // The actor runtime is linked only for the profile `actor`. Without it, calls
+    // to logicodex_spawn/join/channel_* would fail in the linker with a bare
+    // "undefined reference", so stop here and name the profile. `check` does not
+    // run this: the program is valid.
     if profile != Profile::Actor {
         if let Some(op) = first_pending_actor_op(&lowered.module) {
             return Err(catalog_error(

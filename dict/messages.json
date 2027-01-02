@@ -302,7 +302,7 @@
     },
     "semantic_gate.affine_array_by_value_unsupported": {
       "id": "LDX-0019",
-      "en": "Error: Fixed array type {type} contains owned values and cannot be passed or returned by value in Stage B; pass it with UBAH/INOUT",
+      "en": "Error: Fixed array type {type} contains owned values and cannot be passed or returned by value; pass it with UBAH/INOUT",
       "params": [
         "type"
       ],
@@ -310,13 +310,13 @@
     },
     "semantic_gate.aggregate_maybe_moved": {
       "id": "LDX-0020",
-      "en": "Error: Aggregate value may have been moved on some control-flow paths",
+      "en": "Error: This value may have been moved already on one of the paths to this point",
       "params": [],
       "class": "U"
     },
     "semantic_gate.aggregate_use_after_move": {
       "id": "LDX-0021",
-      "en": "Error: Aggregate value used after move",
+      "en": "Error: This value was moved earlier and cannot be used here; use the variable that holds it now",
       "params": [],
       "class": "U"
     },
@@ -355,7 +355,7 @@
     },
     "semantic_gate.array_literal_position_unsupported": {
       "id": "LDX-0026",
-      "en": "Error: An array literal is only supported as the initializer of a typed local fixed array in Stage B; bind it to a typed local first",
+      "en": "Error: An array literal can only start a local variable with an array type; put it in a `let` first",
       "params": [],
       "class": "U"
     },
@@ -400,25 +400,25 @@
     },
     "semantic_gate.borrowed_param_moved_out": {
       "id": "LDX-0031",
-      "en": "Error: Affine `let`/`inout` parameter cannot be moved out",
+      "en": "Error: This function does not own the parameter, so it cannot move it; take it with SINK",
       "params": [],
       "class": "U"
     },
     "semantic_gate.borrowed_param_mutated": {
       "id": "LDX-0032",
-      "en": "Error: Affine `let`/`inout` parameter cannot be mutated",
+      "en": "Error: This parameter is read-only; take it with UBAH/INOUT to change it",
       "params": [],
       "class": "U"
     },
     "semantic_gate.borrowed_param_reassigned": {
       "id": "LDX-0033",
-      "en": "Error: Affine `let`/`inout` parameter cannot be reassigned",
+      "en": "Error: This parameter is read-only and cannot get a new value; take it with UBAH/INOUT",
       "params": [],
       "class": "U"
     },
     "semantic_gate.borrowed_param_returned": {
       "id": "LDX-0034",
-      "en": "Error: Affine `let`/`inout` parameter cannot be returned",
+      "en": "Error: This function does not own the parameter, so it cannot return it; take it with SINK",
       "params": [],
       "class": "U"
     },
@@ -573,7 +573,7 @@
     },
     "semantic_gate.color_constructor_literal_only": {
       "id": "LDX-0053",
-      "en": "Error: Color(r, g, b, a) requires four integer literals in 0..=255 in Stage B",
+      "en": "Error: Color(r, g, b, a) requires four integer literals in 0..=255",
       "params": [],
       "class": "U"
     },
@@ -588,7 +588,7 @@
     },
     "semantic_gate.declaration_used_as_value": {
       "id": "LDX-0055",
-      "en": "Error: `{name}` names a declaration, not a value, and cannot be used as a value in Stage B",
+      "en": "Error: `{name}` names a declaration, not a value, and cannot be used as a value",
       "params": [
         "name"
       ],
@@ -621,7 +621,7 @@
     },
     "semantic_gate.extern_owned_text_type": {
       "id": "LDX-0062",
-      "en": "Error: Extern function '{name}' cannot use owned text types (STR[N]) in Stage B",
+      "en": "Error: Extern function '{name}' cannot use owned text types (STR[N])",
       "params": [
         "name"
       ],
@@ -629,7 +629,7 @@
     },
     "semantic_gate.extern_signature_type_unsupported": {
       "id": "LDX-0063",
-      "en": "Error: extern `{name}` uses type {type}, which the FFI boundary does not support in Stage B; extern signatures allow only Bool, integer, F32, F64 and pointer types",
+      "en": "Error: extern `{name}` uses type {type}, which cannot be passed to C; extern signatures allow only Bool, integer, F32, F64 and pointer types",
       "params": [
         "name",
         "type"
@@ -696,7 +696,7 @@
     },
     "semantic_gate.generic_affine_copy": {
       "id": "LDX-0070",
-      "en": "Error: Generic body `{generic}` copies `T` at affine instance `{instance}`",
+      "en": "Error: `{generic}` copies a value of type `T`, but `{instance}` uses a type that cannot be copied",
       "params": [
         "generic",
         "instance"
@@ -705,7 +705,7 @@
     },
     "semantic_gate.channel_operation_unavailable": {
       "id": "LDX-0071",
-      "en": "Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive",
+      "en": "Error: channel operation `{op}` is not available; use `send` and `recv`",
       "params": [
         "op"
       ],
@@ -830,7 +830,7 @@
     },
     "semantic_gate.partial_move_not_supported": {
       "id": "LDX-0085",
-      "en": "Error: Affine field or element cannot be moved out of an aggregate",
+      "en": "Error: One field or element that owns its value cannot be moved out alone; move the whole value, or copy the text with `text_copy`",
       "params": [],
       "class": "U"
     },
@@ -913,7 +913,7 @@
     },
     "semantic_gate.struct_name_reserved": {
       "id": "LDX-0095",
-      "en": "Error: Struct name `{name}` is reserved for a built-in Raylib type in Stage B; choose another name",
+      "en": "Error: Struct name `{name}` is reserved for a built-in Raylib type; choose another name",
       "params": [
         "name"
       ],
@@ -930,7 +930,7 @@
     },
     "semantic_gate.text_array_element_unsupported": {
       "id": "LDX-0097",
-      "en": "Error: Arrays of owned text (STR[N]) are not supported in Stage B",
+      "en": "Error: An array cannot hold STR[N] directly; put the text in a struct and make an array of that struct",
       "params": [],
       "class": "U"
     },
@@ -1084,7 +1084,7 @@
     },
     "hir.cross_actor_channel_capture": {
       "id": "LDX-0114",
-      "en": "Cross-actor channel capture is not implemented yet. Channel '{name}' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).",
+      "en": "Error: Channel `{name}` is declared outside this actor; pass it to the actor as an argument",
       "params": [
         "name"
       ],
@@ -1141,7 +1141,7 @@
     },
     "hir.channel_message_type_unsupported": {
       "id": "LDX-0121",
-      "en": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
+      "en": "Error: a channel cannot carry {type}; channels carry I64 messages only",
       "params": [
         "type"
       ],
@@ -1342,7 +1342,7 @@
     },
     "registry.ffi_owned_text_rejected": {
       "id": "LDX-0146",
-      "en": "Owned text types (STR[N]) cannot cross FFI in Stage B",
+      "en": "Owned text types (STR[N]) cannot be passed to C",
       "params": [],
       "class": "U"
     },
@@ -1390,7 +1390,7 @@
       "params": [
         "alias"
       ],
-      "class": "U"
+      "class": "retired"
     },
     "lexer.dictionary_conflict": {
       "id": "LDX-0246",
@@ -1575,13 +1575,13 @@
       "class": "retired"
     },
     "cli.hir_lowering_frame": {
-      "en": "HIR lowering failed:",
+      "en": "The program has errors:",
       "params": [],
       "class": "U"
     },
     "cli.actor_runtime_unavailable": {
       "id": "LDX-0170",
-      "en": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
+      "en": "this program uses `{op}`; actors and channels need the actor profile: add `--profile actor` to the compile command",
       "params": [
         "op"
       ],

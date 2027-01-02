@@ -117,7 +117,7 @@ end
     let _ = fs::remove_file(&path);
     assert!(!check_ok, "array_return_literal: {check_output}");
     assert!(
-        check_output.contains("only supported as the initializer"),
+        check_output.contains("can only start a local variable"),
         "array_return_literal: {check_output}"
     );
 

@@ -68,7 +68,7 @@ fn non_i64_message_annotation_is_rejected_on_let() {
         assert_eq!(codes(&text), vec!["UnsupportedConstruct"], "{msg}\n{text}");
         assert!(
             text.contains(&format!(
-                "Error: channel message type {msg} is not supported in Stage B; channels carry I64 messages only"
+                "Error: a channel cannot carry {msg}; channels carry I64 messages only"
             )),
             "{msg}\n{text}"
         );
@@ -81,7 +81,7 @@ fn non_i64_message_annotation_is_rejected_on_actor_param() {
     let (ok, text) = check(source);
     assert!(!ok, "{text}");
     assert_eq!(codes(&text), vec!["UnsupportedConstruct"], "{text}");
-    assert!(text.contains("channel message type F64"), "{text}");
+    assert!(text.contains("a channel cannot carry F64"), "{text}");
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn try_send_and_try_recv_are_rejected() {
         assert_eq!(codes(&text), vec!["UnsupportedConstruct"], "{op}\n{text}");
         assert!(
             text.contains(&format!(
-                "Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"
+                "Error: channel operation `{op}` is not available; use `send` and `recv`"
             )),
             "{op}\n{text}"
         );

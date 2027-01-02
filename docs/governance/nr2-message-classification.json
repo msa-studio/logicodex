@@ -90,7 +90,7 @@
     "U": 10
    },
    "src/lexer/error.rs": {
-    "U": 20
+    "U": 18
    },
    "src/lexer/scanner.rs": {
     "I": 1
@@ -179,7 +179,7 @@
     "U": 1
    },
    "src/hir/lowering/expressions.rs": {
-    "U": 9
+    "U": 11
    },
    "src/hir/lowering/generics.rs": {
     "U": 28
@@ -5877,7 +5877,7 @@
     "key": "hir.channel_message_type_unsupported",
     "ordinal": 1
    },
-   "text": "Error: channel message type {type} is not supported in Stage B; channels carry I64 messages only",
+   "text": "Error: a channel cannot carry {type}; channels carry I64 messages only",
    "class": "U",
    "key": "hir.channel_message_type_unsupported"
   },
@@ -5950,7 +5950,7 @@
     "key": "hir.cross_actor_channel_capture",
     "ordinal": 1
    },
-   "text": "Cross-actor channel capture is not implemented yet. Channel '{name}' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).",
+   "text": "Error: Channel `{name}` is declared outside this actor; pass it to the actor as an argument",
    "class": "U",
    "key": "hir.cross_actor_channel_capture"
   },
@@ -5989,6 +5989,30 @@
    "text": "Error: Dynamic callee expressions are not supported yet",
    "class": "U",
    "key": "hir.dynamic_callee_unsupported"
+  },
+  {
+   "file": "src/hir/lowering/expressions.rs",
+   "anchor": {
+    "file": "src/hir/lowering/expressions.rs",
+    "function": "field_problem",
+    "key": "semantic_gate.field_access_base_not_struct",
+    "ordinal": 1
+   },
+   "text": "Error: Field access base must be a struct, got {base}",
+   "class": "U",
+   "key": "semantic_gate.field_access_base_not_struct"
+  },
+  {
+   "file": "src/hir/lowering/expressions.rs",
+   "anchor": {
+    "file": "src/hir/lowering/expressions.rs",
+    "function": "field_problem",
+    "key": "semantic_gate.struct_field_not_found",
+    "ordinal": 1
+   },
+   "text": "Error: Struct field `{field}` was not found on {base}",
+   "class": "U",
+   "key": "semantic_gate.struct_field_not_found"
   },
   {
    "file": "src/hir/lowering/expressions.rs",
@@ -6464,30 +6488,6 @@
    "anchor": {
     "file": "src/lexer/error.rs",
     "function": "<module>",
-    "key": "lexer.identifier_alias_collision",
-    "ordinal": 1
-   },
-   "text": "identifier alias `{alias}` collides with a keyword",
-   "class": "U",
-   "key": "lexer.identifier_alias_collision"
-  },
-  {
-   "file": "src/lexer/error.rs",
-   "anchor": {
-    "file": "src/lexer/error.rs",
-    "function": "parts",
-    "key": "lexer.identifier_alias_collision",
-    "ordinal": 1
-   },
-   "text": "identifier alias `{alias}` collides with a keyword",
-   "class": "U",
-   "key": "lexer.identifier_alias_collision"
-  },
-  {
-   "file": "src/lexer/error.rs",
-   "anchor": {
-    "file": "src/lexer/error.rs",
-    "function": "<module>",
     "key": "lexer.dictionary_conflict",
     "ordinal": 1
    },
@@ -6732,7 +6732,7 @@
     "key": "cli.hir_lowering_frame",
     "ordinal": 1
    },
-   "text": "HIR lowering failed:",
+   "text": "The program has errors:",
    "class": "U",
    "key": "cli.hir_lowering_frame"
   },
@@ -6833,7 +6833,7 @@
     "key": "cli.actor_runtime_unavailable",
     "ordinal": 1
    },
-   "text": "actor/channel runtime not available yet: this program uses `{op}`, which is parsed and code-generated but has no runtime backend in this build (reserved for Phase B, pthread-based). It type-checks (`check` passes), but cannot be linked into a runnable executable. See docs/runtime/PROFILES.md (actor profile: runtime-pending).",
+   "text": "this program uses `{op}`; actors and channels need the actor profile: add `--profile actor` to the compile command",
    "class": "U",
    "key": "cli.actor_runtime_unavailable"
   },
@@ -7277,7 +7277,7 @@
     "key": "registry.ffi_owned_text_rejected",
     "ordinal": 1
    },
-   "text": "Owned text types (STR[N]) cannot cross FFI in Stage B",
+   "text": "Owned text types (STR[N]) cannot be passed to C",
    "class": "U",
    "key": "registry.ffi_owned_text_rejected"
   },
@@ -7498,7 +7498,7 @@
     "key": "semantic_gate.declaration_used_as_value",
     "ordinal": 1
    },
-   "text": "Error: `{name}` names a declaration, not a value, and cannot be used as a value in Stage B",
+   "text": "Error: `{name}` names a declaration, not a value, and cannot be used as a value",
    "class": "U",
    "key": "semantic_gate.declaration_used_as_value"
   },

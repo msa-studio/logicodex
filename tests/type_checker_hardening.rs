@@ -476,7 +476,7 @@ end
             || output.contains("Struct field type is unknown")
             || output.contains("Type `MissingType` was not found")
             || output.contains("Jenis `MissingType` tidak ditemui")
-            || output.contains("HIR lowering failed"),
+            || output.contains("The program has errors:"),
         "expected unknown/missing struct field type diagnostic, got:\n{output}"
     );
 }
@@ -501,7 +501,7 @@ end
             || output.contains("Unknown struct field type")
             || output.contains("Type `Node` was not found")
             || output.contains("Jenis `Node` tidak ditemui")
-            || output.contains("HIR lowering failed"),
+            || output.contains("The program has errors:"),
         "expected recursive/unknown/missing struct field diagnostic, got:\n{output}"
     );
 }
@@ -536,7 +536,7 @@ end
     assert!(
         output.contains("Enum variant `MissingEnum::MissingVariant` was not found")
             || output.contains("Varian enum `MissingEnum::MissingVariant` tidak ditemui")
-            || output.contains("HIR lowering failed"),
+            || output.contains("The program has errors:"),
         "expected unknown enum variant diagnostic, got:\n{output}"
     );
 }
@@ -725,7 +725,7 @@ end
     assert!(
         output.contains("Enum variant `MissingEnum::Ready` was not found")
             || output.contains("Varian enum `MissingEnum::Ready` tidak ditemui")
-            || output.contains("HIR lowering failed"),
+            || output.contains("The program has errors:"),
         "expected wrong enum qualifier diagnostic, got:\n{output}"
     );
 }
@@ -744,7 +744,7 @@ end
     assert!(
         output.contains("Type `MissingType` was not found")
             || output.contains("Jenis `MissingType` tidak ditemui")
-            || output.contains("HIR lowering failed"),
+            || output.contains("The program has errors:"),
         "expected missing type diagnostic, got:\n{output}"
     );
 }

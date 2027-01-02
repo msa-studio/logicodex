@@ -519,7 +519,7 @@ fn df9_unbacked_channel_ops_keep_base_gate_diagnostic() {
             };
             assert_eq!(
                 render(&output).trim_end(),
-                format!("code: UnsupportedConstruct\nspan: {file}:{span}\nRalat: operasi saluran `{op}` tiada backend masa larian dalam Stage B; gunakan hantar dan terima yang menyekat / Error: channel operation `{op}` has no runtime backend in Stage B; use blocking send and receive"),
+                format!("code: UnsupportedConstruct\nspan: {file}:{span}\nRalat: operasi saluran `{op}` tidak tersedia; gunakan `send` dan `recv` / Error: channel operation `{op}` is not available; use `send` and `recv`"),
                 "{form}: {tail}"
             );
         }

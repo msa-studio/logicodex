@@ -1,4 +1,4 @@
-Error: penurunan HIR gagal: / HIR lowering failed:
+Error: Program ini mempunyai ralat: / The program has errors:
 code: LDX-0114
 span: main.ldx:3:5-3:17
-Ralat: penangkapan saluran rentas-aktor belum disokong. Saluran 'ch' tidak wujud dalam skop ini (mungkin diisytihar di luar aktor). Guna saluran skop-sama sahaja, atau tunggu B.1b (actor capture). / Cross-actor channel capture is not implemented yet. Channel 'ch' is not in scope here (likely declared outside the actor). Use a same-scope channel only, or wait for B.1b (actor capture).
+Ralat: Saluran `ch` diisytiharkan di luar actor ini; hantar saluran itu kepada actor sebagai argumen / Error: Channel `ch` is declared outside this actor; pass it to the actor as an argument
