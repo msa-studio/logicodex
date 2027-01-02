@@ -234,6 +234,12 @@ fn invalid_spellings_are_refused_with_dictionary_spelling_messages() {
         ("empty", small_token("IF", ""), "print 1 @ 2;\n", ""),
         ("space", small_token("IF", "ka lau"), "print 1;\n", "ka lau"),
         ("digit_start", small_token("IF", "9x"), "print 1;\n", "9x"),
+        (
+            "new_symbol",
+            small_token("PLUS", "@"),
+            "print 5 @ 3;\n",
+            "@",
+        ),
     ];
     for (name, dict, source, spelling) in cases {
         let dir = project(name);
@@ -342,12 +348,6 @@ fn same_target_spellings_are_accepted() {
             "plus_same",
             small_token("PLUS", "+"),
             "print 5 + 3;\n",
-            "8\n",
-        ),
-        (
-            "plus_new_symbol",
-            small_token("PLUS", "@"),
-            "print 5 @ 3;\n",
             "8\n",
         ),
         ("ok_same", small_token("OK", "Ok"), "print 1;\n", "1\n"),
