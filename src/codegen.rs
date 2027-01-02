@@ -268,9 +268,14 @@ pub fn compile_validated(
     };
     // Hosted native only: the passes run on a clone, so that `--emit-ir` still
     // prints the module that had none.
-    let optimized = if matches!(options.target, CompilationTarget::Native) {
+    let optimize_native = matches!(options.target, CompilationTarget::Native)
+        && (options.linked || !has_llvm_helper_collision(&compiler.module));
+    let optimized = if optimize_native {
         let clone = compiler.module.clone();
         set_module_target_facts(&clone, &target_machine);
+        if options.linked {
+            rename_internal_functions_for_optimization(&clone);
+        }
         clone
             .run_passes("default<O2>", &target_machine, PassBuilderOptions::create())
             .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
@@ -321,6 +326,32 @@ fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
             ("os_error", os_error.to_string()),
         ],
     ))
+}
+
+const LLVM_HELPER_NAMES: &[&str] = &["memcpy", "memmove", "memset", "memcmp", "bcmp", "strlen"];
+
+fn rename_internal_functions_for_optimization(module: &Module<'_>) {
+    let names: Vec<String> = module
+        .get_functions()
+        .filter(|function| {
+            function.get_linkage() == inkwell::module::Linkage::Internal
+                && function.get_name().to_bytes() != b"main"
+        })
+        .map(|function| String::from_utf8_lossy(function.get_name().to_bytes()).into_owned())
+        .collect();
+    for name in names {
+        if let Some(function) = module.get_function(&name) {
+            function.as_global_value().set_name(&format!("{name}.ldx"));
+        }
+    }
+}
+
+fn has_llvm_helper_collision(module: &Module<'_>) -> bool {
+    LLVM_HELPER_NAMES.iter().any(|name| {
+        module
+            .get_function(name)
+            .is_some_and(|function| function.count_basic_blocks() > 0)
+    })
 }
 
 #[cfg(test)]
