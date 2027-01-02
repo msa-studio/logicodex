@@ -13,9 +13,11 @@ use crate::{
 };
 
 mod render;
+mod report;
 mod tool;
 
 pub use render::DiagnosticLanguage;
+pub use report::Output;
 pub use tool::run_tool;
 
 pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
@@ -27,6 +29,7 @@ pub fn is_catalog_failure(error: &anyhow::Error) -> bool {
 }
 
 use render::{format_diagnostic, format_diagnostics};
+use report::Steps;
 
 use anyhow::{Context, Result};
 
@@ -138,22 +141,34 @@ impl Profile {
         }
     }
 
-    /// Profiles whose runtime is not yet implemented return the catalog key of
-    /// their message. bare/std are fully real today; the rest are reserved with
-    /// honest status.
-    fn pending_message(self) -> Option<&'static str> {
+    fn name(self) -> &'static str {
+        match self {
+            Profile::Bare => "bare",
+            Profile::Std => "std",
+            Profile::Safe => "safe",
+            Profile::Actor => "actor",
+            Profile::Service => "service",
+        }
+    }
+
+    /// Refuse a profile whose runtime is not implemented yet, before any file is
+    /// read. `compile` and `check --profile` share this and `refuse_by_profile`.
+    fn refuse_pending(self) -> Result<()> {
         match self {
             // bare/std: real today. actor: real now too — the pthread runtime
             // (runtime_actor.c) provides spawn/join. safe/service remain pending.
-            Profile::Bare | Profile::Std | Profile::Actor => None,
-            Profile::Safe => Some("cli.profile_safe_not_implemented"),
-            Profile::Service => Some("cli.profile_service_not_implemented"),
+            Profile::Bare | Profile::Std | Profile::Actor => Ok(()),
+            Profile::Safe => Err(catalog_error("cli.profile_safe_not_implemented", &[])),
+            Profile::Service => Err(catalog_error("cli.profile_service_not_implemented", &[])),
         }
     }
 }
 
-fn say(language: DiagnosticLanguage, key: &str, fields: &[(&str, String)]) {
-    println!("{}", language.text(key, fields));
+/// A status line on stdout; `--quiet` leaves it out.
+fn say(output: Output, key: &str, fields: &[(&str, String)]) {
+    if !output.quiet {
+        println!("{}", output.language.text(key, fields));
+    }
 }
 
 fn shown(path: &Path) -> String {
@@ -263,16 +278,47 @@ pub fn compile(
     profile: Profile,
     grant: &[String],
     test_entry: Option<usize>,
-    language: DiagnosticLanguage,
+    report: Output,
 ) -> Result<()> {
-    ensure_ldx_source(file)?;
-    // Profiles whose runtime is not implemented yet fail early with an honest,
-    // actionable message (consistent with the actor/channel compile guard).
-    // bare/std proceed normally.
-    if let Some(message) = profile.pending_message() {
-        return Err(catalog_error(message, &[]));
-    }
     let target = CompilationTarget::parse(target_name)?;
+    let mut steps = Steps::new(report.timings);
+    let result = compile_steps(
+        file,
+        output,
+        dict,
+        emit_ir,
+        object_only,
+        no_optimize,
+        secure,
+        target,
+        profile,
+        grant,
+        test_entry,
+        report,
+        &mut steps,
+    );
+    steps.print(target, Some(profile), report.language);
+    result
+}
+
+fn compile_steps(
+    file: &Path,
+    output: Option<PathBuf>,
+    dict: Option<&Path>,
+    emit_ir: bool,
+    object_only: bool,
+    no_optimize: bool,
+    secure: bool,
+    target: CompilationTarget,
+    profile: Profile,
+    grant: &[String],
+    test_entry: Option<usize>,
+    report: Output,
+    steps: &mut Steps,
+) -> Result<()> {
+    steps.start("cli.timing_front");
+    ensure_ldx_source(file)?;
+    profile.refuse_pending()?;
     let output_path = output.unwrap_or_else(|| default_output(file, object_only));
     let object_path = if object_only {
         output_path.clone()
@@ -294,27 +340,28 @@ pub fn compile(
         profile,
         grant,
         test_entry,
-        language,
+        report.language,
+        steps,
     )?;
     if let Some(ir_path) = artifact.ir_path.as_ref() {
-        say(language, "cli.llvm_ir_written", &[("path", shown(ir_path))]);
+        say(report, "cli.llvm_ir_written", &[("path", shown(ir_path))]);
     }
 
     if object_only {
         say(
-            language,
+            report,
             "cli.object_written",
             &[("path", shown(&artifact.object_path))],
         );
         if secure {
-            write_security_attestation_plan(&output_path, language)?;
+            write_security_attestation_plan(&output_path, report)?;
         }
         if target.is_freestanding() {
-            write_freestanding_plan(&output_path, language)?;
+            write_freestanding_plan(&output_path, report)?;
         }
         if target.is_wasm() {
             say(
-                language,
+                report,
                 "cli.wasm_linkable_written",
                 &[("path", shown(&artifact.object_path))],
             );
@@ -324,13 +371,13 @@ pub fn compile(
 
     if target.is_freestanding() {
         say(
-            language,
+            report,
             "cli.freestanding_object_written",
             &[("path", shown(&artifact.object_path))],
         );
-        write_freestanding_plan(&output_path, language)?;
+        write_freestanding_plan(&output_path, report)?;
         if secure {
-            write_security_attestation_plan(&output_path, language)?;
+            write_security_attestation_plan(&output_path, report)?;
         }
         return Ok(());
     }
@@ -338,13 +385,14 @@ pub fn compile(
     // WASM target — emit .wasm via LLVM wasm32-unknown-unknown backend
     if target.is_wasm() {
         let path = [("path", shown(&artifact.object_path))];
-        say(language, "cli.wasm_written", &path);
+        say(report, "cli.wasm_written", &path);
         let triple = [("triple", target.llvm_triple().to_string())]; // wasm32-unknown-unknown
-        say(language, "cli.wasm_triple", &triple);
-        say(language, "cli.wasm_usage", &path);
+        say(report, "cli.wasm_triple", &triple);
+        say(report, "cli.wasm_usage", &path);
         return Ok(());
     }
 
+    steps.start("cli.timing_link");
     // The runtime sources go to a private folder, never beside the user's files.
     let scratch = tool::Scratch::new()?;
     let runtime_asm = scratch.path().join("runtime.s");
@@ -377,16 +425,17 @@ pub fn compile(
         &link_spec,
         false,
     )?;
+    steps.end();
     // `logicodex test` reports per-test PASS/FAIL lines instead (A23-4).
     if test_entry.is_none() {
         say(
-            language,
+            report,
             "cli.executable_written",
             &[("path", shown(&output_path))],
         );
     }
     if secure {
-        write_security_attestation_plan(&output_path, language)?;
+        write_security_attestation_plan(&output_path, report)?;
     }
     Ok(())
 }
@@ -750,6 +799,41 @@ fn module_loading_error(
     }
 }
 
+/// Lowering drops `service`, so its name is read before the AST is consumed.
+fn service_name(program: &ast::Program) -> Option<String> {
+    program.statements.iter().find_map(|stmt| match stmt {
+        ast::Stmt::Service { name, .. } => Some(name.clone()),
+        _ => None,
+    })
+}
+
+/// Refuse a valid program that the runtime of `profile` cannot run.
+fn refuse_by_profile(
+    profile: Profile,
+    module: &hir::HirModule,
+    service: Option<String>,
+) -> Result<()> {
+    // The actor runtime is linked only for the profile `actor`. Without it, calls
+    // to logicodex_spawn/join/channel_* would fail in the linker with a bare
+    // "undefined reference", so stop here and name the profile.
+    if profile != Profile::Actor {
+        if let Some(op) = first_pending_actor_op(module) {
+            return Err(catalog_error(
+                "cli.actor_runtime_unavailable",
+                &[("op", op.to_string())],
+            ));
+        }
+    }
+    // OD-LEX-HF3-FORMS-01 2.1: no service runtime in any output form.
+    if let Some(service) = service {
+        return Err(catalog_error(
+            "cli.service_runtime_unavailable",
+            &[("service", service)],
+        ));
+    }
+    Ok(())
+}
+
 fn compile_pipeline(
     file: &Path,
     dict: Option<&Path>,
@@ -762,6 +846,7 @@ fn compile_pipeline(
     grant: &[String],
     test_entry: Option<usize>,
     language: DiagnosticLanguage,
+    steps: &mut Steps,
 ) -> Result<codegen::CodegenArtifact> {
     // Step 1: Parse source to AST
     let source =
@@ -770,11 +855,7 @@ fn compile_pipeline(
     let (program, part_spans) = parse_root(file, &source, &lexicon)?;
     let mut files = vec![root_name(file)];
     // HIR lowering + semantic_gate perform validation (the legacy Analyzer was retired).
-    // Lowering drops `service`, so its name is read before the AST is consumed.
-    let service = program.statements.iter().find_map(|stmt| match stmt {
-        ast::Stmt::Service { name, .. } => Some(name.clone()),
-        _ => None,
-    });
+    let service = service_name(&program);
 
     // Step 2: Set up TypeRegistry with Raylib struct types
     let mut types = types::TypeRegistry::new();
@@ -809,26 +890,7 @@ fn compile_pipeline(
         return Err(catalog_error("cli.compile_test_only_file", &[]));
     }
 
-    // The actor runtime is linked only for the profile `actor`. Without it, calls
-    // to logicodex_spawn/join/channel_* would fail in the linker with a bare
-    // "undefined reference", so stop here and name the profile. `check` does not
-    // run this: the program is valid.
-    if profile != Profile::Actor {
-        if let Some(op) = first_pending_actor_op(&lowered.module) {
-            return Err(catalog_error(
-                "cli.actor_runtime_unavailable",
-                &[("op", op.to_string())],
-            ));
-        }
-    }
-
-    // OD-LEX-HF3-FORMS-01 2.1: no service runtime in any output form.
-    if let Some(service) = service {
-        return Err(catalog_error(
-            "cli.service_runtime_unavailable",
-            &[("service", service)],
-        ));
-    }
+    refuse_by_profile(profile, &lowered.module, service)?;
 
     // Step 4: Set up CallableRegistry with Raylib functions
     let mut callables = ffi::CallableRegistry::default();
@@ -893,7 +955,8 @@ fn compile_pipeline(
     }
 
     // Step 6: validated HIR artifact → LLVM object.
-    codegen::compile_validated(
+    steps.start("cli.timing_code");
+    let artifact = codegen::compile_validated(
         validated,
         object_path,
         &CodegenOptions {
@@ -903,8 +966,11 @@ fn compile_pipeline(
             target,
             linked: matches!(target, CompilationTarget::Native) && !object_only,
             no_optimize,
+            timed: steps.timed(),
         },
-    )
+    )?;
+    steps.end_code(artifact.passes);
+    Ok(artifact)
 }
 
 /// Check if a function name is a Raylib function.
@@ -970,45 +1036,29 @@ fn is_raylib_function(name: &str) -> bool {
     RAYLIB_FUNCTIONS.contains(&name)
 }
 
-fn write_security_attestation_plan(output_path: &Path, language: DiagnosticLanguage) -> Result<()> {
+fn write_security_attestation_plan(output_path: &Path, report: Output) -> Result<()> {
     let mut plan_path = output_path.to_path_buf();
     plan_path.set_extension("security.md");
 
-    // Compute a simple module integrity hash (placeholder for SHA-256)
-    // In production, this would compute a cryptographic hash of the .text section
-    let module_hash = compute_module_hash(output_path);
-
     let content = format!(
-        "# Logicodex Runtime Memory Integrity Verification Plan\n\nTarget artifact: `{}`\nModule hash (placeholder): `{:x}`\n\nSecurity roadmap: current Cargo release authority and practical severity model.\n\nThe `--secure` compilation path computes a module integrity hash and records the security roadmap. Historical implementation note: basic hash folding remains a placeholder for SHA-256.\n\nMemory integrity plan: `{:?}`\n\n## Verification Steps\n1. Recompile with `--secure` flag\n2. Compare module hash against known-good value\n3. Hash mismatch → fail-stop (hosted: process termination, freestanding: halt)\n",
+        "# Logicodex Runtime Memory Integrity Plan\n\n\
+         No integrity check is done. This file is a plan.\n\n\
+         Target artifact: `{}`\n\n\
+         Planned design: `{:?}`\n",
         output_path.display(),
-        module_hash,
         MemoryIntegrityPlan::hardened_default()
     );
     fs::write(&plan_path, content)
         .with_context(|| path_context("cli.write_security_plan_failed", &plan_path))?;
     say(
-        language,
+        report,
         "cli.security_plan_written",
-        &[
-            ("path", shown(&plan_path)),
-            ("hash", format!("{module_hash:x}")),
-        ],
+        &[("path", shown(&plan_path))],
     );
     Ok(())
 }
 
-/// Compute a simple module integrity hash.
-/// Placeholder — production would use SHA-256 over the .text section.
-fn compute_module_hash(path: &Path) -> u64 {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-    let mut hasher = DefaultHasher::new();
-    path.hash(&mut hasher);
-    // In production: read the compiled binary and hash its contents
-    hasher.finish()
-}
-
-fn write_freestanding_plan(output_path: &Path, language: DiagnosticLanguage) -> Result<()> {
+fn write_freestanding_plan(output_path: &Path, report: Output) -> Result<()> {
     let mut plan_path = output_path.to_path_buf();
     plan_path.set_extension("freestanding.md");
     let access_plan = PhysicalMemoryAccessPlan::freestanding_default();
@@ -1052,7 +1102,7 @@ fn write_freestanding_plan(output_path: &Path, language: DiagnosticLanguage) -> 
     fs::write(&plan_path, content)
         .with_context(|| path_context("cli.write_freestanding_plan_failed", &plan_path))?;
     say(
-        language,
+        report,
         "cli.freestanding_plan_written",
         &[
             ("path", shown(&plan_path)),
@@ -1149,15 +1199,39 @@ fn lowered_defines_main(module: &hir::HirModule) -> bool {
         .any(|item| matches!(&item.node, hir::HirItem::Function(f) if f.name == "main"))
 }
 
+/// Report one run of `validate_file` for `logicodex check`.
+pub fn report_check(
+    file: &Path,
+    target: CompilationTarget,
+    profile: Option<Profile>,
+    report: Output,
+    validate: impl FnOnce() -> Result<hir::LoweredModule>,
+) -> Result<()> {
+    let mut steps = Steps::new(report.timings);
+    steps.start("cli.timing_front");
+    let result = validate();
+    if result.is_ok() {
+        steps.end();
+        say(report, "cli.check_succeeded", &[("path", shown(file))]);
+    }
+    steps.print(target, profile, report.language);
+    result.map(|_| ())
+}
+
 /// Returns the lowered artifact so `logicodex test` can read its test metadata;
 /// `check` ignores it.
+/// With a profile it also refuses what `compile` refuses because of that profile.
 pub fn validate_file(
     file: &Path,
     dict: Option<&Path>,
     target: CompilationTarget,
     grant: &[String],
+    profile: Option<Profile>,
     language: DiagnosticLanguage,
 ) -> Result<hir::LoweredModule> {
+    if let Some(profile) = profile {
+        profile.refuse_pending()?;
+    }
     // Full validation: parse -> lower (AST->HIR) -> semantic_gate.
     // This is `check`'s validation pass (the legacy Analyzer was retired).
     let source =
@@ -1168,6 +1242,7 @@ pub fn validate_file(
 
     // Compile-time capability check (tier2 Capability Fabric vocabulary).
     validate_capabilities(&program, language)?;
+    let service = service_name(&program);
 
     let mut types = types::TypeRegistry::new();
     let (raylib_type_ids, _raylib_struct_ids) = ffi::raylib::register_raylib_types(&mut types);
@@ -1193,6 +1268,10 @@ pub fn validate_file(
             language,
         )?
     };
+
+    if let Some(profile) = profile {
+        refuse_by_profile(profile, &lowered.module, service)?;
+    }
 
     let mut callables = ffi::CallableRegistry::default();
     ffi::raylib::register_raylib_functions(&mut types, &mut callables, &raylib_type_ids);
@@ -1256,7 +1335,7 @@ pub fn run_native_tests(
     }
 
     // Type-check every test (and everything they use) before running any.
-    let lowered = validate_file(file, dict, target, grant, language)?;
+    let lowered = validate_file(file, dict, target, grant, None, language)?;
     let names: Vec<String> = lowered
         .tests
         .iter()
@@ -1270,7 +1349,7 @@ pub fn run_native_tests(
     let _ = fs::remove_dir_all(&scratch);
     let failed = outcome?;
     say(
-        language,
+        language.into(),
         "cli.test_summary",
         &[
             ("total", names.len().to_string()),
@@ -1312,7 +1391,7 @@ fn run_test_entries(
             Profile::Std,
             grant,
             Some(index),
-            language,
+            language.into(),
         )?;
         let status = std::process::Command::new(&exe)
             .status()
@@ -1321,10 +1400,18 @@ fn run_test_entries(
         // process that does not exit 0 (including a runtime failure such as 70
         // or a signal) is a failed test; the run continues with the next one.
         if status.code() == Some(0) {
-            say(language, "cli.test_passed", &[("name", name.clone())]);
+            say(
+                language.into(),
+                "cli.test_passed",
+                &[("name", name.clone())],
+            );
         } else {
             failed += 1;
-            say(language, "cli.test_failed", &[("name", name.clone())]);
+            say(
+                language.into(),
+                "cli.test_failed",
+                &[("name", name.clone())],
+            );
             let reported = exit_code(status).unwrap_or(-1);
             eprintln!(
                 "{}",
@@ -1349,7 +1436,7 @@ pub fn self_check(file: &Path, dict: Option<&Path>, language: DiagnosticLanguage
     parse_and_analyze(file, dict)?;
     run_subsystem_self_check(language)?;
     say(
-        language,
+        language.into(),
         "cli.self_check_succeeded",
         &[("path", shown(file))],
     );

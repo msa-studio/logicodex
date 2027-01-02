@@ -72,11 +72,15 @@ pub struct CodegenOptions {
     pub linked: bool,
     /// Keep the pre-O2 native object path; freestanding and wasm ignore it.
     pub no_optimize: bool,
+    /// Measure the time of the passes for `--timings`.
+    pub timed: bool,
 }
 
 pub struct CodegenArtifact {
     pub object_path: std::path::PathBuf,
     pub ir_path: Option<std::path::PathBuf>,
+    /// The passes ran. The time is zero unless it was asked for.
+    pub passes: Option<std::time::Duration>,
 }
 
 /// Process status of the D1 hosted failure action (Linux x86_64).
@@ -285,7 +289,9 @@ pub fn compile_validated(
     if let Some(clone) = prepared.as_ref().filter(|_| freestanding) {
         keep_to_kernel_rules(&context, clone);
     }
+    let mut passes = None;
     if let Some(clone) = prepared.as_ref().filter(|_| optimize) {
+        let start = options.timed.then(std::time::Instant::now);
         set_module_target_facts(clone, &target_machine);
         if options.linked {
             rename_internal_functions_for_optimization(clone);
@@ -294,6 +300,7 @@ pub fn compile_validated(
             .run_passes("default<O2>", &target_machine, PassBuilderOptions::create())
             .and_then(|()| clone.verify())
             .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
+        passes = Some(start.map_or_else(Default::default, |start| start.elapsed()));
     }
     if let Some(clone) = prepared.as_ref().filter(|_| hosted) {
         touch_each_stack_page(&context, clone);
@@ -327,6 +334,7 @@ pub fn compile_validated(
     Ok(CodegenArtifact {
         object_path: object_path.to_path_buf(),
         ir_path,
+        passes,
     })
 }
 

@@ -89,6 +89,9 @@
 - **Commit**: `741c55b`
 - **Perubahan**: compute_module_hash(): simple folding hash (placeholder SHA-256).
   Security plan kini include computed hash value.
+- **Pembetulan 2027-01-02 (`CLI-1`)**: hash itu dibuat daripada laluan fail, bukan
+  kandungannya, jadi ia telah dibuang. `--secure` hanya menulis pelan; tiada semakan
+  integriti dibuat.
 
 ### ✅ G2. Freestanding Target (--target freestanding) — **SELESAI 2026-05-25 (v1.38)**
 - **Commit**: `741c55b`

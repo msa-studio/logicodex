@@ -381,7 +381,7 @@ pub fn failure_classes(output: &str) -> Vec<String> {
         .as_object()
         .expect("messages object")
         .keys()
-        .filter(|key| !key.starts_with("cli.label_") && renders_key(output, key))
+        .filter(|key| !is_short_label(key) && renders_key(output, key))
         .cloned()
         .collect();
     classes.extend(
@@ -395,13 +395,19 @@ pub fn failure_classes(output: &str) -> Vec<String> {
     classes
 }
 
-/// Every class-U catalog key.
+/// Headings and the words of `--timings`, such as "Error" and "code". They are no
+/// failure, and other messages contain them.
+fn is_short_label(key: &str) -> bool {
+    key.starts_with("cli.label_") || key.starts_with("cli.timing_")
+}
+
+/// Every class-U catalog key that is a message of its own.
 pub fn class_u_keys() -> Vec<String> {
     catalogs().en["messages"]
         .as_object()
         .expect("messages object")
         .iter()
-        .filter(|(_, v)| v["class"] == "U")
+        .filter(|(key, v)| v["class"] == "U" && !is_short_label(key))
         .map(|(k, _)| k.clone())
         .collect()
 }

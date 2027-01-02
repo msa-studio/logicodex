@@ -202,8 +202,9 @@ Tests: inline `driver.rs::io_gate_tests`; about 99 `CARGO_BIN_EXE` uses under `t
 
 | Path | Responsibility | Allowed dependencies | Interfaces kept (reason) | Extension point |
 |---|---|---|---|---|
-| `driver.rs` | Orchestrates parse, lowering, gate, codegen, link; owns profile and diagnostic policy | subsystem set above | `pub enum Profile` (+`Profile::parse`), `pub fn compile`, `validate_file`, `run_native_tests`, `self_check`, `print_tokens`, `is_catalog_failure`; `pub use render::DiagnosticLanguage` (consumed by `src/cli/mod.rs` and tests) | New pipeline stage wiring; profile policy |
+| `driver.rs` | Orchestrates parse, lowering, gate, codegen, link; owns profile and diagnostic policy | subsystem set above | `pub enum Profile` (+`Profile::parse`), `pub fn compile`, `report_check`, `validate_file`, `run_native_tests`, `self_check`, `print_tokens`, `is_catalog_failure`; `pub use render::DiagnosticLanguage`, `report::Output` (consumed by `src/cli/mod.rs` and tests) | New pipeline stage wiring; profile policy |
 | `driver/render.rs` | Language selection and span-aware formatting of catalog diagnostics | `messages`, `span` (observed) | `pub enum DiagnosticLanguage`, `DiagnosticLanguage::parse` | New output languages |
+| `driver/report.rs` | Output options of `compile` and `check`; time of each step for `--timings` | `os` | `pub struct Output` | New steps |
 
 ### cli
 

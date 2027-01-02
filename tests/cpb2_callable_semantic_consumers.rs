@@ -104,6 +104,7 @@ fn options(name: &str) -> CodegenOptions {
         target: CompilationTarget::Native,
         linked: false,
         no_optimize: false,
+        timed: false,
     }
 }
 

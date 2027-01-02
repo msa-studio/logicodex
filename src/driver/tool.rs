@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 
 use super::{
     catalog_error, compile_pipeline, exit_code, link_executable, target_class_for_triple,
-    CompilationTarget, DiagnosticLanguage, LinkSpec, Profile,
+    CompilationTarget, DiagnosticLanguage, LinkSpec, Profile, Steps,
 };
 use crate::{os, semantic_gate};
 
@@ -254,6 +254,7 @@ fn build_and_run(tool: &Tool, input: &[u8], language: DiagnosticLanguage) -> any
         &["console".to_string(), "storage.read".to_string()],
         None,
         language,
+        &mut Steps::new(false),
     )?;
     link_executable(
         &object,

@@ -87,10 +87,9 @@ single sequence below.
 Only copy; `verify_authority_docs.py` checks form and authority,
 not wording.
 
-1. `CLI-1` | ACTIVE | quiet output, timings, profile check | `OD-CLI-01`
-2. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
-3. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
-4. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
+1. `C1`, `C2`, `C3`, `C4` | ACTIVE | compiler interface | `OD-POST-LEX-PLAN-01`
+2. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
+3. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
 
 Status change: the PR that completes a card removes it from its line and marks
 the next authorized card `ACTIVE`; a line with no card left is removed; no
