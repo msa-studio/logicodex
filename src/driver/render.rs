@@ -60,12 +60,10 @@ impl DiagnosticLanguage {
             text = text.replacen(&catalog.to_string(), &self.catalog_error(catalog), 1);
         }
         for cause in error.chain() {
-            if let Some(lex) = cause.downcast_ref::<LexError>() {
-                if matches!(lex, LexError::DictionaryConflicts { .. }) {
-                    continue;
-                }
-                let (key, fields) = lex.parts();
-                text = text.replacen(&cause.to_string(), &self.text(key, &fields), 1);
+            let lex = cause.downcast_ref::<LexError>();
+            for error in lex.map_or(&[][..], LexError::each) {
+                let (key, fields) = error.parts();
+                text = text.replacen(&error.to_string(), &self.text(key, &fields), 1);
             }
         }
         if self == Self::Ms {

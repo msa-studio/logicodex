@@ -406,7 +406,7 @@ fn duplicate_json_keys_have_the_same_parse_message_in_both_orders() {
             let text = output_text(&output);
             assert!(!output.status.success(), "duplicate key accepted: {text}");
             assert!(
-                text.contains("dictionary") && text.contains("duplicate"),
+                text.contains("failed to parse dictionary") && text.contains("duplicate key `"),
                 "wrong duplicate message: {text}"
             );
             if let Some(previous) = &expected {
@@ -539,4 +539,114 @@ fn accepted_full_copy_old_format_empty_dictionary_and_normal_variable() {
         &variable_path,
         "7\n",
     );
+}
+
+/// The first lines of a failure, without the file name of the dictionary.
+fn problems(dir: &Path, name: &str, dict: &Value, language: &str) -> Vec<String> {
+    let path = write_dict(dir, name, dict);
+    let src = source_path(dir, "print 1;\n");
+    let output = Command::new(bin())
+        .args(["--lang", language, "check", src.to_str().unwrap()])
+        .args(["--dict", path.to_str().unwrap()])
+        .output()
+        .expect("spawn logicodex check");
+    assert!(!output.status.success(), "{name}: {}", output_text(&output));
+    let prefix = format!(" {}: ", path.display());
+    String::from_utf8_lossy(&output.stderr)
+        .lines()
+        .filter_map(|line| line.split_once(&prefix))
+        .map(|(_, problem)| problem.to_owned())
+        .collect()
+}
+
+#[test]
+fn problems_of_every_kind_are_reported_together_and_in_order() {
+    let dir = project("every_kind");
+    let dict = json!({
+        "tokens": {
+            "PLUS": {"expert": "@", "primary_ms": "?"},
+            "LET": {"expert": "if", "primary_ms": "9x"},
+            "IF": {"expert": "text_len", "primary_ms": "ka lau"}
+        },
+        "identifiers": {"q": {"canonical": "nope", "primary_ms": "nama"}}
+    });
+    let first = problems(&dir, "dict.json", &dict, "en");
+    let spellings: Vec<&str> = first
+        .iter()
+        .map(|line| line.split('`').nth(1).unwrap())
+        .collect();
+    assert_eq!(
+        spellings,
+        ["9x", "?", "@", "if", "ka lau", "nama", "text_len"]
+    );
+    for _ in 0..5 {
+        assert_eq!(problems(&dir, "dict.json", &dict, "en"), first);
+    }
+}
+
+#[test]
+fn a_keyword_cannot_take_any_spelling_of_a_built_in_name() {
+    let dir = project("keyword_takes_name");
+    for (spelling, name) in [
+        ("teks_panjang", "text_len"),
+        ("UNTUK", "for"),
+        ("for", "for"),
+        ("ADA", "Some"),
+        ("Some", "Some"),
+    ] {
+        let found = problems(&dir, "dict.json", &small_token("IF", spelling), "en");
+        assert_eq!(
+            found,
+            [format!(
+                "`{spelling}` already means {name}, so it cannot mean IF; choose a spelling that is not used yet"
+            )]
+        );
+    }
+}
+
+#[test]
+fn one_spelling_for_two_keywords_is_refused_in_both_formats_and_orders() {
+    let dir = project("two_keywords");
+    let word = |s: &str| json!({"expert": s, "primary_ms": s});
+    let dicts = [
+        json!({"tokens": {"IF": word("zz"), "LET": word("zz")}}),
+        json!({"tokens": [{"identity": "IF", "lexemes": ["zz"]}, {"identity": "LET", "lexemes": ["zz"]}]}),
+        json!({"tokens": [{"identity": "LET", "lexemes": ["zz"]}, {"identity": "IF", "lexemes": ["zz"]}]}),
+    ];
+    for dict in dicts {
+        assert_eq!(
+            problems(&dir, "dict.json", &dict, "en"),
+            ["`zz` already means IF, so it cannot mean LET; choose a spelling that is not used yet"]
+        );
+    }
+    let raw = r#"{"tokens":{"LET":{"expert":"zz","primary_ms":"zz"},"IF":{"expert":"zz","primary_ms":"zz"}}}"#;
+    let path = write_raw_dict(&dir, "reverse.json", raw);
+    let expected = expected_conflict(&path, "zz", "IF", "LET");
+    assert_refused(&dir, "print 1;\n", &path, "reverse", &expected, true);
+}
+
+#[test]
+fn every_problem_is_shown_in_malay() {
+    let dir = project("malay");
+    let dict = json!({
+        "tokens": {"LET": {"expert": "if", "primary_ms": "9x"}},
+        "identifiers": {"q": {"canonical": "nope", "primary_ms": "nama"}}
+    });
+    assert_eq!(
+        problems(&dir, "dict.json", &dict, "ms"),
+        [
+            "`9x` bukan perkataan yang sah; mulakan dengan huruf atau `_`, kemudian guna huruf, digit dan `_` sahaja",
+            "`if` sudah bermaksud IF, jadi ia tidak boleh bermaksud LET; pilih ejaan yang belum digunakan",
+            "`nama` menunjuk kepada `nope`, yang tiada dalam bahasa ini",
+        ]
+    );
+}
+
+/// The scanner reads only ASCII words, so other letters would never match.
+#[test]
+fn a_letter_that_the_scanner_does_not_read_is_refused() {
+    let dir = project("other_letters");
+    let found = problems(&dir, "dict.json", &small_token("IF", "jikalé"), "en");
+    assert_eq!(found.len(), 1);
+    assert!(found[0].starts_with("`jikalé` is not a word"), "{found:?}");
 }

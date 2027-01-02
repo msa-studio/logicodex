@@ -575,37 +575,27 @@ fn repository_ldx_token_stream_is_identical_for_embedded_and_file_dictionary() {
     }
 }
 
+/// `OD-SYNTAX-01`: a user dictionary adds words; it does not change one.
 #[test]
-fn overlay_keyword_replaces_embedded_identifier_alias() {
-    let dir = scratch_dir("reverse_collision");
+fn overlay_cannot_change_an_embedded_word() {
+    let dir = scratch_dir("changed_word");
     let dict = dir.join("collision.json");
-    fs::write(
-        &dict,
-        r#"{"schema_version":"2","tokens":{"PRINT":{"expert":"teks_panjang","primary_ms":"teks_panjang","aliases":[]}}}"#,
-    )
-    .expect("write keyword overlay");
-    let lexicon = Lexicon::from_path(&dict).expect("keyword overlay loads");
-    let tokens = Lexer::new("teks_panjang", &lexicon)
-        .tokenize()
-        .expect("keyword overlay lexes");
-    assert_eq!(tokens[0].kind, TokenKind::Print);
-}
-
-#[test]
-fn overlay_identifier_replaces_embedded_keyword() {
-    let dir = scratch_dir("forward_collision");
-    let dict = dir.join("collision.json");
-    fs::write(
-        &dict,
-        r#"{"schema_version":"2","tokens":{},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"UJI","aliases":[]}}}"#,
-    )
-    .expect("write identifier overlay");
-    let lexicon = Lexicon::from_path(&dict).expect("identifier overlay loads");
-    let tokens = Lexer::new("UJI", &lexicon)
-        .tokenize()
-        .expect("identifier overlay lexes");
-    assert_eq!(tokens[0].kind, TokenKind::Identifier);
-    assert_eq!(tokens[0].lexeme, "text_len");
+    for (word, overlay) in [
+        (
+            "teks_panjang",
+            r#"{"tokens":{"PRINT":{"expert":"teks_panjang","primary_ms":"teks_panjang"}}}"#,
+        ),
+        (
+            "UJI",
+            r#"{"tokens":{},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"UJI"}}}"#,
+        ),
+    ] {
+        fs::write(&dict, overlay).expect("write overlay");
+        let error = Lexicon::from_path(&dict).expect_err("a changed word must fail");
+        let text = error.to_string();
+        assert!(text.contains("lexer.dictionary_conflict"), "{text}");
+        assert!(text.contains(word), "{text}");
+    }
 }
 
 #[test]

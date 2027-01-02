@@ -74,8 +74,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 645,
-  "U": 236,
+  "total": 651,
+  "U": 242,
   "I": 409,
   "R": 0,
   "per_file": {
@@ -90,7 +90,7 @@
     "U": 10
    },
    "src/lexer/error.rs": {
-    "U": 14
+    "U": 20
    },
    "src/lexer/scanner.rs": {
     "I": 1
@@ -6482,6 +6482,78 @@
    "text": "identifier alias `{alias}` collides with a keyword",
    "class": "U",
    "key": "lexer.identifier_alias_collision"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "<module>",
+    "key": "lexer.dictionary_conflict",
+    "ordinal": 1
+   },
+   "text": "dictionary {path}: `{spelling}` already means {existing}, so it cannot mean {requested}; choose a spelling that is not used yet",
+   "class": "U",
+   "key": "lexer.dictionary_conflict"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.dictionary_conflict",
+    "ordinal": 1
+   },
+   "text": "dictionary {path}: `{spelling}` already means {existing}, so it cannot mean {requested}; choose a spelling that is not used yet",
+   "class": "U",
+   "key": "lexer.dictionary_conflict"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "<module>",
+    "key": "lexer.dictionary_spelling",
+    "ordinal": 1
+   },
+   "text": "dictionary {path}: `{spelling}` is not a word; begin with a letter or `_`, then use only letters, digits and `_`",
+   "class": "U",
+   "key": "lexer.dictionary_spelling"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.dictionary_spelling",
+    "ordinal": 1
+   },
+   "text": "dictionary {path}: `{spelling}` is not a word; begin with a letter or `_`, then use only letters, digits and `_`",
+   "class": "U",
+   "key": "lexer.dictionary_spelling"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "<module>",
+    "key": "lexer.dictionary_target",
+    "ordinal": 1
+   },
+   "text": "dictionary {path}: `{spelling}` points to `{requested}`, which the language does not have",
+   "class": "U",
+   "key": "lexer.dictionary_target"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "parts",
+    "key": "lexer.dictionary_target",
+    "ordinal": 1
+   },
+   "text": "dictionary {path}: `{spelling}` points to `{requested}`, which the language does not have",
+   "class": "U",
+   "key": "lexer.dictionary_target"
   },
   {
    "file": "src/lexer/error.rs",

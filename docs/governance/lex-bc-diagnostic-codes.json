@@ -245,6 +245,9 @@
     "LDX-0242": "cli.output_is_source",
     "LDX-0243": "semantic_gate.hardware_type",
     "LDX-0244": "semantic_gate.hardware_outside_zone",
-    "LDX-0245": "semantic_gate.hardware_place"
+    "LDX-0245": "semantic_gate.hardware_place",
+    "LDX-0246": "lexer.dictionary_conflict",
+    "LDX-0247": "lexer.dictionary_spelling",
+    "LDX-0248": "lexer.dictionary_target"
   }
 }

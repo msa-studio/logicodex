@@ -238,7 +238,7 @@ fn alias_colliding_with_a_keyword_fails_lexicon_load() {
     fs::write(&path, json.to_string()).expect("write dictionary");
     let err = Lexicon::from_path(&path).expect_err("collision must fail");
     assert!(
-        err.to_string().contains("lexer.identifier_alias_collision"),
+        err.to_string().contains("lexer.dictionary_conflict"),
         "{err}"
     );
     let _ = fs::remove_dir_all(&dir);
