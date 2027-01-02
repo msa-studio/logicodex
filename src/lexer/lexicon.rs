@@ -207,8 +207,13 @@ impl Lexicon {
         for (identity, spellings) in map.tokens.0 {
             let kind = TokenKind::try_from(identity.as_str())?;
             for spelling in spellings {
-                // The parser never used `C`; dictionaries that still list it must load.
-                if kind != TokenKind::CInterop || spelling != "C" {
+                // The parser never used `C`, and `xor` took the place of `^`;
+                // dictionaries that still list them must load.
+                let gone = matches!(
+                    (kind, spelling.as_str()),
+                    (TokenKind::CInterop, "C") | (TokenKind::BitXor, "^")
+                );
+                if !gone {
                     entries.push((spelling, Target::Token(kind)));
                 }
             }

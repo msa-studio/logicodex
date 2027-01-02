@@ -1432,6 +1432,18 @@
       ],
       "class": "U"
     },
+    "lexer.xor_sign": {
+      "id": "LDX-0250",
+      "en": "`^` is not an operator; write `xor` for bitwise XOR",
+      "params": [],
+      "class": "U"
+    },
+    "lexer.xor_assign_sign": {
+      "id": "LDX-0251",
+      "en": "`^=` is not an operator; write `x = x xor y`",
+      "params": [],
+      "class": "U"
+    },
     "lexer.integer_overflow": {
       "id": "LDX-0154",
       "en": "integer literal `{literal}` at {line}:{column} does not fit in i64",
@@ -1489,6 +1501,14 @@
         "literal",
         "line",
         "column"
+      ],
+      "class": "U"
+    },
+    "parser.word_as_name": {
+      "id": "LDX-0252",
+      "en": "`{word}` is a word of the language, so it cannot be a name; choose another name",
+      "params": [
+        "word"
       ],
       "class": "U"
     },

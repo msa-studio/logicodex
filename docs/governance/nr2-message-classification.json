@@ -74,8 +74,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 653,
-  "U": 244,
+  "total": 657,
+  "U": 248,
   "I": 409,
   "R": 0,
   "per_file": {
@@ -87,10 +87,10 @@
     "U": 2
    },
    "src/parser.rs": {
-    "U": 12
+    "U": 14
    },
    "src/lexer/error.rs": {
-    "U": 18
+    "U": 20
    },
    "src/lexer/scanner.rs": {
     "I": 1
@@ -6628,6 +6628,30 @@
    "key": "lexer.unterminated_string"
   },
   {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "xor_sign_key",
+    "key": "lexer.xor_assign_sign",
+    "ordinal": 1
+   },
+   "text": "`^=` is not an operator; write `x = x xor y`",
+   "class": "U",
+   "key": "lexer.xor_assign_sign"
+  },
+  {
+   "file": "src/lexer/error.rs",
+   "anchor": {
+    "file": "src/lexer/error.rs",
+    "function": "xor_sign_key",
+    "key": "lexer.xor_sign",
+    "ordinal": 1
+   },
+   "text": "`^` is not an operator; write `xor` for bitwise XOR",
+   "class": "U",
+   "key": "lexer.xor_sign"
+  },
+  {
    "file": "src/lexer/scanner.rs",
    "anchor": {
     "file": "src/lexer/scanner.rs",
@@ -7244,6 +7268,30 @@
    "text": "`..` needs to say where it ends: write `..<` to stop before the end, or `..=` to include the end",
    "class": "U",
    "key": "parser.range_end"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "<module>",
+    "key": "parser.word_as_name",
+    "ordinal": 1
+   },
+   "text": "`{word}` is a word of the language, so it cannot be a name; choose another name",
+   "class": "U",
+   "key": "parser.word_as_name"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "diagnostic",
+    "key": "parser.word_as_name",
+    "ordinal": 1
+   },
+   "text": "`{word}` is a word of the language, so it cannot be a name; choose another name",
+   "class": "U",
+   "key": "parser.word_as_name"
   },
   {
    "file": "src/semantic/registry.rs",

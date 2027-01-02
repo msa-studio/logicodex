@@ -422,7 +422,8 @@
       "primary_ms": "DAN",
       "aliases": [
         "AND",
-        "dan"
+        "dan",
+        "and"
       ],
       "description": "Historical provenance: Executable logical AND operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -432,7 +433,8 @@
       "primary_ms": "ATAU",
       "aliases": [
         "OR",
-        "atau"
+        "atau",
+        "or"
       ],
       "description": "Historical provenance: Executable logical OR operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -798,17 +800,23 @@
       "aliases": []
     },
     "BIT_XOR": {
-      "expert": "bit_xor",
+      "expert": "xor",
       "primary_ms": "XOR_BIT",
       "aliases": [
-        "^",
-        "BIT_XOR"
+        "bit_xor",
+        "BIT_XOR",
+        "XOR"
       ]
     },
     "BANG": {
       "expert": "!",
       "primary_ms": "!",
-      "aliases": []
+      "aliases": [
+        "not",
+        "NOT",
+        "BUKAN",
+        "bukan"
+      ]
     },
     "LEFT_BRACKET": {
       "expert": "[",
@@ -923,8 +931,10 @@
     },
     "text_push_byte": {
       "canonical": "text_push_byte",
-      "primary_ms": "teks_tolak_bait",
-      "aliases": [],
+      "primary_ms": "teks_tambah_bait",
+      "aliases": [
+        "teks_tolak_bait"
+      ],
       "description": "Append one ASCII byte (0-127) to an owned bounded text value."
     },
     "text_append_i64": {

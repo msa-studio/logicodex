@@ -66,7 +66,8 @@ fn codes(name: &str, source: &str) -> Vec<String> {
     }
 }
 
-const OPERATORS: [&str; 10] = ["+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>"];
+/// `xor` has no short form (`OD-SYNTAX-01`).
+const OPERATORS: [&str; 9] = ["+", "-", "*", "/", "%", "&", "|", "<<", ">>"];
 
 #[test]
 fn every_operator_matches_its_long_form() {
@@ -255,7 +256,7 @@ FUNGSI val() -> I64 MULA PAPAR(\"val\"); PULANG 5; TAMAT\n";
 fn malay_root_file() {
     let source = format!(
         "{MALAY_TRACE}BINA a: [I64; 3] = [10, 20, 30];\na[idx()] += val();\nPAPAR a[1];\n\
-BINA x: I64 = 12;\nx <<= 2;\nx >>= 1;\nx |= 1;\nx &= 29;\nx ^= 3;\nPAPAR x;\n"
+BINA x: I64 = 12;\nx <<= 2;\nx >>= 1;\nx |= 1;\nx &= 29;\nx = x xor 3;\nPAPAR x;\n"
     );
     assert_eq!(stdout("malay", &source, None), "val\nidx\n25\n26\n");
 }

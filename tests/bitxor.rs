@@ -1,4 +1,4 @@
-//! BitXor `^` operator: full lex -> parse -> codegen -> run proof.
+//! BitXor `xor` operator: full lex -> parse -> codegen -> run proof.
 //!
 //! Acceptance: 5^3=6, 8^1=9, 7^7=0; precedence & > ^ > | (C-like); composes
 //! with shifts (mini xorshift). Integer operator only.
@@ -53,36 +53,36 @@ fn run_main(src: &str) -> String {
 
 #[test]
 fn bitxor_basic_values() {
-    let out = run_main("PAPAR 5 ^ 3;\nPAPAR 8 ^ 1;\nPAPAR 7 ^ 7;\n");
+    let out = run_main("PAPAR 5 xor 3;\nPAPAR 8 xor 1;\nPAPAR 7 xor 7;\n");
     let got: Vec<&str> = out.split_whitespace().collect();
     assert_eq!(got, vec!["6", "9", "0"], "5^3=6, 8^1=9, 7^7=0");
 }
 
-// `^` binds tighter than `|`: 1 | 2 ^ 3 == 1 | (2 ^ 3) == 1. Left-assoc same
+// `xor` binds tighter than `|`: 1 | 2 xor 3 == 1 | (2 xor 3) == 1. Left-assoc same
 // level would give (1|2)^3 == 0, so 1 proves the precedence.
 #[test]
 fn bitxor_tighter_than_bitor() {
-    let out = run_main("PAPAR 1 | 2 ^ 3;\n");
+    let out = run_main("PAPAR 1 | 2 xor 3;\n");
     assert_eq!(out.split_whitespace().next(), Some("1"), "^ tighter than |");
 }
 
-// `&` binds tighter than `^`: 6 ^ 2 & 3 == 6 ^ (2 & 3) == 4. Left-assoc same
+// `&` binds tighter than `xor`: 6 xor 2 & 3 == 6 xor (2 & 3) == 4. Left-assoc same
 // level would give (6^2)&3 == 0, so 4 proves the precedence.
 #[test]
 fn bitand_tighter_than_bitxor() {
-    let out = run_main("PAPAR 6 ^ 2 & 3;\n");
+    let out = run_main("PAPAR 6 xor 2 & 3;\n");
     assert_eq!(out.split_whitespace().next(), Some("4"), "& tighter than ^");
 }
 
-// Mini xorshift proves `^` composes with shifts. Shift binds tighter than `^`,
+// Mini xorshift proves `xor` composes with shifts. Shift binds tighter than `xor`,
 // so the parens are redundant but kept for clarity.
 #[test]
 fn bitxor_xorshift_composes_with_shifts() {
     let out = run_main(
         "let x: I64 = 1;\n\
-         x = x ^ (x << 13);\n\
-         x = x ^ (x >> 7);\n\
-         x = x ^ (x << 17);\n\
+         x = x xor (x << 13);\n\
+         x = x xor (x >> 7);\n\
+         x = x xor (x << 17);\n\
          PAPAR x;\n",
     );
     assert_eq!(

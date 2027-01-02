@@ -770,12 +770,51 @@ Reading or writing a file needs a grant when you compile, such as
 
 ## 11. Casts and operators
 
-Casts use `as`. Integer xor is `^`; arithmetic and comparisons require compatible
-operand types.
+Casts use `as`. Arithmetic and comparisons require compatible operand types.
+
+| Meaning | Words | Sign |
+|---|---|---|
+| Logical and | `and`, `AND`, `dan`, `DAN` | `&&` |
+| Logical or | `or`, `OR`, `atau`, `ATAU` | `\|\|` |
+| Logical not | `not`, `NOT`, `bukan`, `BUKAN` | `!` |
+| Bitwise xor | `xor`, `XOR`, `bit_xor`, `BIT_XOR`, `XOR_BIT` | none |
+
+A word has exactly the meaning and the strength of its sign. So `not` binds to the
+value directly behind it, as `!` does: `not a == b` is read as `(not a) == b`. With
+numbers that is a type error; write `not (a == b)` or `a != b`. `xor` works on
+integers, binds tighter than `|` and looser than `&`, and has no short form: write
+`x = x xor y`. For two `Bool` values, `a != b` is the exclusive or.
+
+Earlier versions wrote `^`, which many people read as a power. It is now an error that
+names `xor` (`LDX-0250`, `LDX-0251`). When the place on the left calls a function, take
+its value once: `let i: I64 = next(); a[i] = a[i] xor y;`.
+
+These words cannot be names (`LDX-0252`).
+
+The Malay name of `text_push_byte` is `teks_tambah_bait`; `teks_tolak_bait` also works.
+
+Dalam Bahasa Melayu: perkataan mempunyai maksud dan kekuatan yang sama seperti
+tandanya. `bukan a == b` dibaca sebagai `(bukan a) == b`; untuk nombor, tulis
+`bukan (a == b)` atau `a != b`. `xor` ialah XOR bit bagi integer; `^` tidak lagi
+digunakan. Perkataan ini tidak boleh menjadi nama.
+
+<!-- doc-test: output 1 -->
+```ldx
+let age: I64 = 20;
+let member: Bool = false;
+if age >= 18 and not member or age > 60 begin print 1; end
+```
+
+<!-- doc-test: output 1 -->
+```ldx
+BINA umur: I64 = 20;
+BINA ahli: Bool = palsu;
+JIKA umur >= 18 dan bukan ahli atau umur > 60 MULA PAPAR 1; TAMAT
+```
 
 <!-- doc-test: output 4 4 -->
 ```ldx
-let bits: I64 = 5 ^ 1;
+let bits: I64 = 5 xor 1;
 let n: I64 = 3;
 let wide: F64 = n as F64;
 print bits;
@@ -784,7 +823,7 @@ print (wide * 1.5) as I64;
 
 <!-- doc-test: output 4 4 -->
 ```ldx
-BINA bit: I64 = 5 ^ 1;
+BINA bit: I64 = 5 xor 1;
 BINA n: I64 = 3;
 BINA lebar: F64 = n SEBAGAI F64;
 PAPAR bit;

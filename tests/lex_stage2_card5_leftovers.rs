@@ -132,7 +132,7 @@ const MALAY: [(&str, &str, &str); 3] = [
 #[test]
 fn constructor_names_cannot_be_declared() {
     for module in [false, true] {
-        for (label, context, template) in ENGLISH.into_iter().chain(MALAY) {
+        for (label, _, template) in ENGLISH.into_iter().chain(MALAY) {
             for name in ["Some", "None", "ADA", "TIADA"] {
                 let source = template.replace("NAME", name);
                 let id = format!("decl_{label}");
@@ -142,7 +142,10 @@ fn constructor_names_cannot_be_declared() {
                     build(&id, &format!("{source}print 1;\n"), None)
                 };
                 let stderr = result.expect_err(&format!("accepted (module={module}): {source}"));
-                assert!(stderr.contains(context), "{source}{stderr}");
+                assert!(
+                    stderr.contains("so it cannot be a name"),
+                    "{source}{stderr}"
+                );
             }
         }
     }

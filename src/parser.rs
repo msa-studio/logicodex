@@ -89,6 +89,13 @@ pub enum ParseError {
         line: usize,
         column: usize,
     },
+    /// A word of the language stands where a name is declared or expected.
+    #[error("{}", crate::messages::data("parser.word_as_name", &[("word", .word.clone())]))]
+    WordAsName {
+        word: String,
+        line: usize,
+        column: usize,
+    },
     /// `..` without `<` or `=` directly behind it.
     #[error("{}", crate::messages::data("parser.range_end", &[]))]
     RangeEnd { line: usize, column: usize },
@@ -160,6 +167,13 @@ impl ParseError {
                 *line,
                 *column,
                 literal.as_str(),
+            ),
+            Self::WordAsName { word, line, column } => (
+                "parser.word_as_name",
+                vec![("word", word.clone())],
+                *line,
+                *column,
+                word.as_str(),
             ),
             Self::RangeEnd { line, column } => {
                 ("parser.range_end", Vec::new(), *line, *column, "..")

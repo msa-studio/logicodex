@@ -147,7 +147,7 @@ StatusCode enum / module constants
 extern-in-modules        (Module System Stage 1)
 cross-module struct / enum / type / const
 lod-based stdlib resolution
-core.bits                (blocked until BitXor `^` lands + bitwise audit)
+core.bits                (blocked until BitXor lands + bitwise audit)
 core.rand                (pure Logicodex xorshift — belongs in core, later)
 ```
 

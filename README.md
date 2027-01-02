@@ -72,7 +72,7 @@ These are **runtime-profile** work per the doctrine — labelled, not pretended:
 - Freestanding x86_64 **boots in QEMU** (multiboot1 -> long-mode -> serial -> clean exit); runtime in shared crate `logicodex-os`. All 4 freestanding gaps closed: IDT-256+32 handlers, panic->UART, SSE2, MMIO codegen complete (`ZON_PERKAKASAN` + `HW reg: ty = ALAMAT n;` -> volatile load/store to inttoptr(address)). **End-to-end `.ldx` -> bootable kernel works:** a `.ldx` program compiles to a freestanding object, links with the `logicodex-os` runtime, and boots in QEMU running its own code (CI-guarded via `make boot-e2e`; tested with structs, recursion, functions, if/else, nested loops). Deferred: full crt0 (zero-BSS/.data, trigger-based)
 - Network reactor / sharded runtime (`src/net` is quarantined in `research/quarantine/net/`, not compiled)
 - Raylib FFI is not wired into the HIR path
-- Float support is limited to `F32`/`F64` literals, explicit casts, and same-type arithmetic and comparisons (#165, #175); no libm or implicit int/float conversion. `^` is integer xor.
+- Float support is limited to `F32`/`F64` literals, explicit casts, and same-type arithmetic and comparisons (#165, #175); no libm or implicit int/float conversion. `xor` is integer xor.
 - `utama` is not an entry point (F-ENTRY-002): use `main` or top-level statements, which synthesize `main`. `examples/poc/03-native/hello_native.ldx` still defines only `utama`; it is rewritten in a separate change
 
 ## Testing

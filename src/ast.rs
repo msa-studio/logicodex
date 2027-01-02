@@ -775,7 +775,7 @@ impl fmt::Display for BinaryOp {
             BinaryOp::Or => "||",
             BinaryOp::BitAnd => "&",
             BinaryOp::BitOr => "|",
-            BinaryOp::BitXor => "^",
+            BinaryOp::BitXor => "xor",
             BinaryOp::ShiftLeft => "<<",
             BinaryOp::ShiftRight => ">>",
         };

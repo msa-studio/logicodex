@@ -132,12 +132,16 @@ TAMAT
                   | <call_expr>
                   | <field_access>
                   | <array_index>
+                  | <unary_expr>
                   | "(" <expr> ")"
 
 <binary_expr>   ::= <expr> <bin_op> <expr>
 <bin_op>        ::= "+" | "-" | "*" | "/" | "%"
                   | "==" | "!=" | "<" | ">" | "<=" | ">="
-                  | "&&" | "||"
+                  | "&&" | "dan" | "and" | "||" | "atau" | "or"
+                  | "&" | "|" | "xor" | "<<" | ">>"
+
+<unary_expr>    ::= ("!" | "bukan" | "not" | "-") <expr>
 
 <call_expr>     ::= <identifier> "(" <arg_list>? ")"
 <arg_list>      ::= <expr> ("," <expr>)*

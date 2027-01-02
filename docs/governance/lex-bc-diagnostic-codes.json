@@ -249,6 +249,9 @@
     "LDX-0246": "lexer.dictionary_conflict",
     "LDX-0247": "lexer.dictionary_spelling",
     "LDX-0248": "lexer.dictionary_target",
-    "LDX-0249": "parser.range_end"
+    "LDX-0249": "parser.range_end",
+    "LDX-0250": "lexer.xor_sign",
+    "LDX-0251": "lexer.xor_assign_sign",
+    "LDX-0252": "parser.word_as_name"
   }
 }

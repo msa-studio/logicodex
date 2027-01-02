@@ -1,0 +1,204 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-SYNTAX-01",
+  "defect": "SYN-3",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 11,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "check": 6,
+      "gate_check": 2,
+      "ast": 1,
+      "hir": 1,
+      "tokens": 1
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "cd7af0c4679869c59d125cd9a11a2c5ebca0f0151bcbcc680f3e14803fc0c289",
+      "new_record_sha256": "61561846a5cb60724029943a42a160c5b360b5fa92467489af1b8ab7739f369d",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "1381311afb4467b3cf9967ea12342c2da3f4cc2e7d4a84fa4afaeee14071884a",
+      "new_record_sha256": "29c7a24dd08d8876ff5eb8c02e1d2c4e149048ff51dc9fd96099d6ab4f28a2fe",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "78e6126fbb7c308759eabdbafdcce670615f0b5c91d512eb439c6c3e87a593e3",
+      "new_record_sha256": "3f2a43090c0d377ef3ef29459914ff1c8848b1f135dbdf599350500f4682b9c0",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "gate_check",
+      "path": "examples/poc/01-calculator/calc_expert.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "bcf562e706abe6200ad22ab75d62c3df339ec7d881624396dec811d94af23508",
+      "new_record_sha256": "579a3ef8e6bbc63fc8cb3d4b16a6d96aec6c2c3904a2a59965ed464f72cc0845",
+      "changed": [
+        "diagnostics"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "a56dd55ecf933b16ff1b4cc23f3044680ba4f0bc097f8f9aae1847f975e3cda1",
+      "new_record_sha256": "9e07424dbac27adc78418e8f208352c3e3cfca3021371d16e98da0730ee1451c",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "en",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "88ff32c27b3d1e7591a005302b7dbd45c16f011cec3b32240a32a17ed341eeb3",
+      "new_record_sha256": "649ec038b204b672a1c991f3194aab61e9ebd8e57df8a26c473998b3d42e8c0f",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "ms",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "53c8e8951f6f44f63bc2e92388d583c47926bed845a105eb0c783e9167ad3936",
+      "new_record_sha256": "595edc491eb58ec7b3c93b8786ace04bf04e128fb2e03add74c1c44555d6c358",
+      "changed": [
+        "diagnostics",
+        "stderr"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "gate_check",
+      "path": "examples/poc/01-calculator/calc_malay.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "native",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "833d36fcb9573a61286b8e33b1bdf5f87bc946f61cd3a6df34f98bf9bb99f561",
+      "new_record_sha256": "dcc98a60095c0ddf3f651910e8218aaaafd53cfd5c345466970cbdd31490a632",
+      "changed": [
+        "diagnostics"
+      ],
+      "reason": "SYN-3: this old program is still refused at the same place; the message now says that a word of the language cannot be a name (LDX-0252)."
+    },
+    {
+      "lane": "ast",
+      "path": "lib/core/bits.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "c7e70e617448a48e418eecaaf483606eb16fb75002a3ab036e13023058da307a",
+      "new_record_sha256": "4d2c54cb65a3803785e7e7ebd11623f04606246f32e7e1838a3bec46675cad4b",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "SYN-3: this file writes `xor` and not `^`; only positions in the printed tree change."
+    },
+    {
+      "lane": "hir",
+      "path": "lib/core/bits.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "9f52b7714961e6ef645843f26b4d347678dc5c7b3a86eec0df98172217b5b4c6",
+      "new_record_sha256": "91d2c069924575105bef3e909ade4f75216e08815ed06b1e16059df18374c9b7",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "SYN-3: this file writes `xor` and not `^`; only positions in the printed tree change."
+    },
+    {
+      "lane": "tokens",
+      "path": "lib/core/bits.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "4a69146d7fe9ed105a65bd1982e39ec2aee0fec46890942e2033fed5ea2bbe5f",
+      "new_record_sha256": "37c6d62a51cb102a516df6938f28276cc932af852cc118ac8b191c3b0241f1b1",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "SYN-3: this file writes `xor` and not `^`, so the text and the position of its tokens change."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  },
+  "drift": {
+    "corpus": "SYN-3 writes xor and not ^ in programs of the corpus.",
+    "env": "SYN-3 writes xor and not ^ in programs of the corpus."
+  }
+}

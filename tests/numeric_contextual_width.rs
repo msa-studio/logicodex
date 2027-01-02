@@ -331,7 +331,7 @@ fn float_context_is_not_converted() {
 #[test]
 fn every_binary_operator_requires_one_integer_type() {
     for op in [
-        "+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>", "==", "!=", "<", "<=", ">", ">=",
+        "+", "-", "*", "/", "%", "&", "|", "xor", "<<", ">>", "==", "!=", "<", "<=", ">", ">=",
     ] {
         reject(
             &format!(

@@ -354,10 +354,12 @@ seek	Seek
 dan	And
 DAN	And
 AND	And
+and	And
 ||	Or
 atau	Or
 ATAU	Or
 OR	Or
+or	Or
 bit_dan	BitAnd
 DAN_BIT	BitAnd
 &	BitAnd
@@ -368,7 +370,8 @@ ATAU_BIT	BitOr
 BIT_OR	BitOr
 bit_xor	BitXor
 XOR_BIT	BitXor
-^	BitXor
+xor	BitXor
+XOR	BitXor
 BIT_XOR	BitXor
 <<	ShiftL
 anjak_kiri	ShiftL
@@ -384,6 +387,10 @@ SHIFT_R	ShiftR
 <	Less
 ==	EqualEqual
 !	Bang
+not	Bang
+NOT	Bang
+bukan	Bang
+BUKAN	Bang
 !=	BangEqual
 (	LeftParen
 )	RightParen

@@ -16,5 +16,6 @@ mod token;
 
 pub use error::LexError;
 pub use lexicon::Lexicon;
+pub(crate) use scanner::is_word;
 pub use scanner::Lexer;
 pub use token::{Token, TokenKind};

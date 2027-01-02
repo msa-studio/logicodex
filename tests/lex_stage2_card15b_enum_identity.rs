@@ -816,7 +816,7 @@ rejected!(
 rejected!(negate_enum, "", "print -e;\n", "LDX-0104", ["E"]);
 rejected!(bit_and_enum, "", "print e & 1;\n", "LDX-0029", ["E"]);
 rejected!(bit_or_enums, "", "print e | e;\n", "LDX-0029", ["E"]);
-rejected!(bit_xor_enum, "", "print e ^ 1;\n", "LDX-0029", ["E"]);
+rejected!(bit_xor_enum, "", "print e xor 1;\n", "LDX-0029", ["E"]);
 rejected!(shift_enum, "", "print e << 1;\n", "LDX-0029", ["E"]);
 rejected!(order_two_enums, "", "print e < e;\n", "LDX-0029", ["E"]);
 rejected!(order_enum_and_int, "", "print e <= n;\n", "LDX-0029", ["E"]);

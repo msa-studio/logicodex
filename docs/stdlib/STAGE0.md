@@ -61,7 +61,7 @@ A hard aborting assert needs `std` (profile-gated exit/panic) and is deferred to
 - **Std-root resolution** (Option C): `core.*` / `std.*` resolve against the std
   root — `$LOGICODEX_STD`, then `<compiler-dir>/lib`, then `./lib`. Every other
   module stays filesystem-relative.
-- **BitXor `^` operator** (related gap-fix): completes the bitwise set
+- **BitXor `^` operator** (related gap-fix; written `xor` since `SYN-3`): completes the bitwise set
   (`& | << >>` plus now `^`). C-like precedence `& > ^ > |`. Operator only — no
   `core.bits`, no `^=`, no bool xor. This unblocks future `core.bits` / `core.rand`.
 

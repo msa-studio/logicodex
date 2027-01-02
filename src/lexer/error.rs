@@ -39,6 +39,13 @@ pub enum LexError {
         line: usize,
         column: usize,
     },
+    /// `^` or `^=`, which `xor` replaced.
+    #[error("{}", crate::messages::data(xor_sign_key(*.assign), &[]))]
+    XorSign {
+        assign: bool,
+        line: usize,
+        column: usize,
+    },
     #[error("{}", crate::messages::data("lexer.integer_overflow", &[("literal", .literal.clone()), ("line", .line.to_string()), ("column", .column.to_string())]))]
     IntegerOverflow {
         literal: String,
@@ -116,6 +123,7 @@ impl LexError {
                 "lexer.unexpected_character",
                 with("ch", ch.to_string(), line, column),
             ),
+            Self::XorSign { assign, .. } => (xor_sign_key(*assign), Vec::new()),
             Self::IntegerOverflow {
                 literal,
                 line,
@@ -135,6 +143,11 @@ impl LexError {
         match self {
             Self::UnexpectedCharacter { line, column, .. }
             | Self::UnterminatedString { line, column } => Some((*line, *column, 1)),
+            Self::XorSign {
+                assign,
+                line,
+                column,
+            } => Some((*line, *column, if *assign { 2 } else { 1 })),
             Self::IntegerOverflow {
                 literal,
                 line,
@@ -142,5 +155,13 @@ impl LexError {
             } => Some((*line, *column, literal.chars().count())),
             _ => None,
         }
+    }
+}
+
+fn xor_sign_key(assign: bool) -> &'static str {
+    if assign {
+        "lexer.xor_assign_sign"
+    } else {
+        "lexer.xor_sign"
     }
 }
