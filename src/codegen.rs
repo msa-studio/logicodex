@@ -281,6 +281,7 @@ pub fn compile_validated(
         }
         clone
             .run_passes("default<O2>", &target_machine, PassBuilderOptions::create())
+            .and_then(|()| clone.verify())
             .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
         Some(clone)
     } else {
