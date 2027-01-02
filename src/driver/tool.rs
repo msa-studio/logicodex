@@ -248,6 +248,7 @@ fn build_and_run(tool: &Tool, input: &[u8], language: DiagnosticLanguage) -> any
         &object,
         false,
         false,
+        false,
         CompilationTarget::Native,
         Profile::Std,
         &["console".to_string(), "storage.read".to_string()],

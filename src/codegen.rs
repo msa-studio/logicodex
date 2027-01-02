@@ -70,6 +70,7 @@ pub struct CodegenOptions {
     /// The object becomes a native program at once: no other object may see its
     /// functions, so one named `malloc` does not replace the C function.
     pub linked: bool,
+    pub no_optimize: bool,
 }
 
 pub struct CodegenArtifact {
@@ -269,6 +270,7 @@ pub fn compile_validated(
     // Hosted native only: the passes run on a clone, so that `--emit-ir` still
     // prints the module that had none.
     let optimize_native = matches!(options.target, CompilationTarget::Native)
+        && !options.no_optimize
         && (options.linked || !has_llvm_helper_collision(&compiler.module));
     let optimized = if optimize_native {
         let clone = compiler.module.clone();
