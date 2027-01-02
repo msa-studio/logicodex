@@ -256,12 +256,6 @@ fn target_conflicts_are_refused_with_dictionary_conflict_messages() {
             "text_clear",
         ),
         (
-            "text_clear_teks",
-            small_identifier("text_clear", "teks_panjang"),
-            "teks_panjang",
-            "text_clear",
-        ),
-        (
             "text_clear_for",
             small_identifier("text_clear", "for"),
             "for",
@@ -286,6 +280,12 @@ fn target_conflicts_are_refused_with_dictionary_conflict_messages() {
             "text_clear",
         ),
         (
+            "text_clear_teks",
+            small_identifier("text_clear", "teks_panjang"),
+            "teks_panjang",
+            "text_clear",
+        ),
+        (
             "text_clear_ok",
             small_identifier("text_clear", "Ok"),
             "Ok",
@@ -301,7 +301,14 @@ fn target_conflicts_are_refused_with_dictionary_conflict_messages() {
     for (name, dict, spelling, requested) in cases {
         let dir = project(name);
         let path = write_dict(&dir, "dict.json", &dict);
-        let expected = expected_conflict(&path, spelling, spelling, requested);
+        let existing = if name == "text_clear_teks" {
+            "text_len"
+        } else if name == "text_clear_ok" || name == "text_clear_err" {
+            name.strip_prefix("text_clear_").unwrap()
+        } else {
+            spelling
+        };
+        let expected = expected_conflict(&path, spelling, existing, requested);
         assert_refused(&dir, "print 1;\n", &path, name, &expected, true);
     }
 }
@@ -335,6 +342,12 @@ fn same_target_spellings_are_accepted() {
             "plus_same",
             small_token("PLUS", "+"),
             "print 5 + 3;\n",
+            "8\n",
+        ),
+        (
+            "plus_new_symbol",
+            small_token("PLUS", "@"),
+            "print 5 @ 3;\n",
             "8\n",
         ),
         ("ok_same", small_token("OK", "Ok"), "print 1;\n", "1\n"),
@@ -405,6 +418,42 @@ fn duplicate_json_keys_have_the_same_parse_message_in_both_orders() {
 }
 
 #[test]
+fn one_spelling_with_two_targets_has_the_same_conflict_in_both_orders() {
+    let dir = project("same_spelling_two_targets");
+    let first = write_raw_dict(
+        &dir,
+        "first.json",
+        r#"{"tokens":{},"identifiers":{"text_clear":{"canonical":"text_clear","primary_ms":"sama","aliases":[]},"text_len":{"canonical":"text_len","primary_ms":"text_len","aliases":["sama"]}}}"#,
+    );
+    let second = write_raw_dict(
+        &dir,
+        "second.json",
+        r#"{"tokens":{},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"text_len","aliases":["sama"]},"text_clear":{"canonical":"text_clear","primary_ms":"sama","aliases":[]}}}"#,
+    );
+    let src = source_path(&dir, "print 1;\n");
+    for path in [first, second] {
+        let expected = format!(
+            "dictionary {}: `sama` already means text_clear, so it cannot mean text_len; choose a spelling that is not used yet",
+            path.display()
+        );
+        let mut previous = None;
+        for _ in 0..5 {
+            let output = invoke("check", &dir, &src, &path);
+            let text = output_text(&output);
+            assert!(!output.status.success(), "two targets accepted: {text}");
+            assert!(text.contains(&expected), "wrong two-target message: {text}");
+            if let Some(previous) = &previous {
+                assert_eq!(
+                    previous, &text,
+                    "two-target diagnostic changed with map order"
+                );
+            }
+            previous = Some(text);
+        }
+    }
+}
+
+#[test]
 fn several_conflicts_are_reported_sorted_by_spelling() {
     let dir = project("several_conflicts");
     let dict = json!({
@@ -428,9 +477,14 @@ fn several_conflicts_are_reported_sorted_by_spelling() {
             let output = invoke(command, &dir, &src, &path);
             let text = output_text(&output);
             assert!(!output.status.success(), "conflicts accepted: {text}");
+            let normalized = text
+                .lines()
+                .map(str::trim_start)
+                .collect::<Vec<_>>()
+                .join("\n");
             assert!(
-                text.contains(&expected),
-                "conflicts were not sorted or complete:\n{text}"
+                normalized.contains(&expected),
+                "conflicts were not sorted or complete:\n{normalized}"
             );
             if command == "compile" {
                 assert!(!dir.join("main").exists(), "compile left an executable");
