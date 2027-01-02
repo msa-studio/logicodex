@@ -7,7 +7,7 @@ Compile-time differences are measurements, not a repair authorization.
 
 ## Machine and method
 
-- Commit: `1dd8257f9a5e31e83f521c8022f6686384165394`
+- Commit: `099c9ac4e428747821ad5ec756c09d545c5e97ef`
 - Processor: Intel(R) Xeon(R) CPU E5-1650 0 @ 3.20GHz
 - Cores: 12
 - System: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
@@ -19,41 +19,41 @@ Compile-time differences are measurements, not a repair authorization.
 
 | Group | Program | compile plain / O2 (ms) | size plain / O2 (bytes) | run plain / O2 | result |
 |---|---|---:|---:|---|---|
-| tools | `tool-sort` | 189.937 / 273.577 | 25640 / 24800 | 20.766 ms [20.102, 21.456] / 19.146 ms [18.926, 19.745] | exit 0, sha `b060500be109` | 
-| tools | `tool-count` | 193.795 / 271.233 | 25616 / 24752 | 7075.021 ms [6800.711, 7155.732] / 592.695 ms [567.336, 597.985] | exit 0, sha `822e20872e37` | 
-| tools | `tool-tolerance` | 195.026 / 284.015 | 25808 / 24832 | 20.869 ms [20.650, 21.497] / 14.434 ms [14.210, 15.001] | exit 0, sha `66fecbbf3756` | 
-| tools | `tool-bytes` | 180.751 / 239.868 | 25544 / 20400 | 123.241 ms [120.954, 125.435] / 42.718 ms [40.264, 43.269] | exit 0, sha `b3a55c120446` | 
-| workloads | `workload-diagnostic` | 188.279 / 321.393 | 25096 / 20336 | 10.437 ms [9.950, 11.890] / 10.459 ms [9.997, 12.414] | exit 0, sha `40d8a033d650` | 
-| workloads | `workload-modpath` | 167.789 / 217.821 | 20856 / 20512 | 10.709 ms [10.124, 12.610] / 10.568 ms [9.020, 12.633] | exit 0, sha `662aa2b89368` | 
-| workloads | `workload-records` | 198.441 / 269.463 | 25192 / 20496 | 10.183 ms [9.961, 10.885] / 10.197 ms [9.927, 11.290] | exit 0, sha `c33159d9a511` | 
-| workloads | `workload-tokens` | 150.272 / 187.574 | 16568 / 16272 | 10.188 ms [9.819, 10.398] / 10.076 ms [9.887, 10.442] | exit 0, sha `2e8474db092c` | 
-| workloads | `workload-vector` | 155.707 / 198.031 | 20856 / 16368 | 9.964 ms [9.845, 10.688] / 10.013 ms [9.875, 10.424] | exit 0, sha `f3a97f615344` | 
-| examples | `example-00_sanity.ldx` | 119.000 / 121.005 | 15984 / 15944 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-01a_variables.ldx` | 121.320 / 122.089 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-01b_arithmetic.ldx` | 125.066 / 122.865 | 16048 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-01c_boolean.ldx` | 123.492 / 124.394 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-02a_if_then_else.ldx` | 121.753 / 122.343 | 15992 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-02b_while_loop.ldx` | 121.278 / 122.983 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-02c_loop_break_continue.ldx` | 122.039 / 125.788 | 16000 / 15960 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-03a_functions.ldx` | 122.772 / 123.256 | 16016 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-03b_recursion.ldx` | 121.983 / 123.009 | 16024 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-04a_struct.ldx` | 121.444 / 122.139 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-04b_bitwise.ldx` | 121.533 / 123.143 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-04c_enum.ldx` | 121.578 / 121.282 | 15984 / 15944 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-05_comprehensive.ldx` | 122.061 / 124.314 | 16024 / 15952 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-stage_b_exit_proof.ldx` | 174.054 / 244.130 | 20752 / 20376 | not run (compile/size only) | exit 0, sha `-` | 
-| examples | `example-stage_b_exit_proof_ms.ldx` | 174.466 / 246.358 | 20752 / 20384 | not run (compile/size only) | exit 0, sha `-` | 
-| small loops | `loop-array_loop` | 123.035 / 123.892 | 15992 / 15952 | 10.465 ms [10.216, 11.030] / 10.326 ms [10.155, 10.643] | exit 0, sha `79d155fde3a4` | 
-| small loops | `loop-match_loop` | 123.839 / 128.127 | 15976 / 15952 | 10.424 ms [10.097, 10.748] / 10.451 ms [10.063, 10.594] | exit 0, sha `2086f51c2ebf` | 
-| small loops | `loop-recursion_frame` | 123.143 / 113.715 | 15984 / 15952 | 10.303 ms [10.082, 10.629] / 10.367 ms [10.100, 10.865] | exit 0, sha `62025e93a690` | 
-| small loops | `loop-struct_copies` | 121.323 / 123.369 | 15984 / 15952 | 10.469 ms [10.115, 10.665] / 10.326 ms [10.033, 10.992] | exit 0, sha `70b0f3c79d67` | 
-| small loops | `loop-text_building` | 127.594 / 128.738 | 16056 / 16008 | 10.323 ms [9.581, 10.741] / 10.390 ms [10.127, 10.786] | exit 0, sha `5abb0662afce` | 
+| tools | `tool-sort` | 194.077 / 279.642 | 25640 / 24800 | 21.025 ms [20.491, 21.760] / 19.883 ms [19.313, 20.506] | exit 0, sha `b060500be109` |
+| tools | `tool-count` | 198.622 / 270.902 | 25616 / 24752 | 6914.266 ms [6802.811, 7370.048] / 576.482 ms [564.380, 625.192] | exit 0, sha `822e20872e37` |
+| tools | `tool-tolerance` | 196.474 / 276.049 | 25808 / 24832 | 20.382 ms [20.099, 20.737] / 14.140 ms [13.776, 14.653] | exit 0, sha `66fecbbf3756` |
+| tools | `tool-bytes` | 175.584 / 235.667 | 25544 / 20400 | 122.120 ms [119.363, 130.764] / 41.624 ms [39.947, 44.427] | exit 0, sha `b3a55c120446` |
+| workloads | `workload-diagnostic` | 193.612 / 305.830 | 25096 / 20336 | 10.485 ms [10.247, 10.965] / 10.649 ms [10.346, 11.203] | exit 0, sha `40d8a033d650` |
+| workloads | `workload-modpath` | 163.917 / 220.430 | 20856 / 20512 | 10.546 ms [10.344, 10.814] / 10.457 ms [10.228, 11.168] | exit 0, sha `662aa2b89368` |
+| workloads | `workload-records` | 204.342 / 280.655 | 25192 / 20496 | 10.451 ms [10.082, 11.123] / 10.506 ms [10.167, 10.942] | exit 0, sha `c33159d9a511` |
+| workloads | `workload-tokens` | 153.056 / 196.015 | 16568 / 16272 | 10.404 ms [10.087, 10.723] / 10.440 ms [10.245, 11.051] | exit 0, sha `2e8474db092c` |
+| workloads | `workload-vector` | 161.286 / 203.725 | 20856 / 16368 | 10.369 ms [10.164, 10.754] / 10.444 ms [10.187, 10.834] | exit 0, sha `f3a97f615344` |
+| examples | `example-00_sanity.ldx` | 121.403 / 116.956 | 15984 / 15944 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-01a_variables.ldx` | 122.501 / 116.987 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-01b_arithmetic.ldx` | 126.272 / 124.568 | 16048 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-01c_boolean.ldx` | 121.205 / 122.117 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-02a_if_then_else.ldx` | 122.724 / 117.178 | 15992 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-02b_while_loop.ldx` | 123.867 / 113.558 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-02c_loop_break_continue.ldx` | 124.819 / 126.802 | 16000 / 15960 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-03a_functions.ldx` | 113.383 / 114.743 | 16016 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-03b_recursion.ldx` | 122.594 / 124.888 | 16024 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-04a_struct.ldx` | 122.895 / 120.186 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-04b_bitwise.ldx` | 118.586 / 122.904 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-04c_enum.ldx` | 121.984 / 115.075 | 15984 / 15944 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-05_comprehensive.ldx` | 117.768 / 124.506 | 16024 / 15952 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-stage_b_exit_proof.ldx` | 178.749 / 256.647 | 20752 / 20376 | not run (compile/size only) | exit 0, sha `-` |
+| examples | `example-stage_b_exit_proof_ms.ldx` | 170.730 / 238.436 | 20752 / 20384 | not run (compile/size only) | exit 0, sha `-` |
+| small loops | `loop-array_loop` | 119.250 / 116.829 | 15992 / 15952 | 9.797 ms [9.638, 10.382] / 9.755 ms [9.573, 10.355] | exit 0, sha `79d155fde3a4` |
+| small loops | `loop-match_loop` | 111.493 / 123.110 | 15976 / 15952 | 9.845 ms [9.670, 10.165] / 9.876 ms [9.702, 10.215] | exit 0, sha `2086f51c2ebf` |
+| small loops | `loop-recursion_frame` | 120.636 / 118.481 | 15984 / 15952 | 9.951 ms [9.803, 10.329] / 9.825 ms [9.648, 10.170] | exit 0, sha `62025e93a690` |
+| small loops | `loop-struct_copies` | 106.921 / 117.763 | 15984 / 15952 | 9.815 ms [9.566, 10.167] / 9.773 ms [9.589, 10.175] | exit 0, sha `70b0f3c79d67` |
+| small loops | `loop-text_building` | 121.150 / 118.456 | 16056 / 16008 | 9.946 ms [9.592, 10.351] / 9.809 ms [9.653, 10.556] | exit 0, sha `5abb0662afce` |
 
 ## Deep recursion
 
 - Stack soft limit during measurement: 8192 KiB.
-- Frame-after-call recursion: plain `130889`, O2 `at least 1024000` maximum observed working depth.
-- Loop-convertible recursion: plain `523812`, O2 `at least 1024000` maximum observed working depth.
+- Frame-after-call recursion: plain `130896`, O2 `at least 1024000` maximum observed working depth.
+- Loop-convertible recursion: plain `523875`, O2 `at least 1024000` maximum observed working depth.
 - These are facts for F-09 only; O3 does not repair deep recursion.
 
 ## OD-COMPILER-INTERFACE-01 section 3 fixed points
@@ -66,7 +66,7 @@ Compile-time differences are measurements, not a repair authorization.
 
 ## Open points and residuals
 
-- Compile-time limit review: `workload-diagnostic` +133.1 ms median.
+- Compile-time limit review: `workload-diagnostic` +112.2 ms median.
 - Runtime improvement was not universal: the table contains the complete measured rows, including rows whose A/B spreads overlap or whose O2 median is not lower.
 - Deep recursion remains open for F-09 and is not repaired here.
 - The report includes compile and size for examples because they terminate immediately; runtime timing is not useful for those programs.
