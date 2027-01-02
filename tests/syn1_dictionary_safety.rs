@@ -209,7 +209,7 @@ fn small_dictionary_conflicts_are_refused_with_messages() {
             "print 1;\n",
             "text_len",
             "text_len",
-            "if",
+            "IF",
         ),
         (
             "text_clear_text_len",
