@@ -93,6 +93,47 @@ function main() -> I64 begin
 end
 "#;
 
+/// Several actors, full and empty channels, and `sleep`.
+const ACTORS: &str = r#"actor make(ch: Channel<Sender, Receiver, I64>, from: I64, yes: Bool) begin
+    for i in 0..50 begin ch.send(from + i); end
+    sleep(5);
+    if yes begin ch.send(1000); end
+end
+actor relay(a: Channel<Sender, Receiver, I64>, b: Channel<Sender, Receiver, I64>) begin
+    for i in 0..51 begin
+        let v: I64 = a.recv();
+        b.send(v * 2);
+    end
+end
+let a: Channel<Sender, Receiver, I64> = Channel::baru(3);
+let b: Channel<Sender, Receiver, I64> = Channel::baru(1);
+spawn relay(a, b);
+spawn make(a, 1, true);
+let sum: I64 = 0;
+for i in 0..51 begin sum += b.recv(); end
+join make;
+join relay;
+print sum;
+"#;
+
+/// Files, standard output, and text that the kernel wrote.
+const FILES: &str = r#"function code(r: Result<I64, IoError>) -> I64 begin
+    match r begin
+        Ok(n) => begin return n; end,
+        Err(e) => begin return 100; end
+    end
+end
+let path: STR[16] = "f.txt";
+let b: STR[16] = "old old";
+print code(file_write_text(path, "abc€ef"));
+print code(file_read_text(path, b));
+print b;
+print code(file_read_at(path, 6, b));
+print b;
+print code(file_read_text("none", b));
+print code(stdout_write("end"));
+"#;
+
 /// One program for each runtime failure.
 const FAILURES: [(&str, &str, &str); 8] = [
     ("1001", "std", "function f(a: [I64; 3], i: I64) -> I64 begin return a[i]; end\nlet a: [I64; 3] = [1, 2, 3];\nprint f(a, 3);\n"),
@@ -277,6 +318,40 @@ fn a_call_that_llvm_adds_reaches_the_c_function() {
     let output = run(&dir.join("object"));
     let _ = std::fs::remove_dir_all(&dir);
     assert!(output == expected, "{output:?}\n{expected:?}");
+}
+
+#[test]
+fn actors_and_files_are_the_same() {
+    let dir = folder("effects");
+    let actors = equal(&dir, "actors", ACTORS, &["--profile", "actor"]);
+    let grants = [
+        "--grant",
+        "storage.read",
+        "--grant",
+        "storage.write",
+        "--grant",
+        "console",
+    ];
+    let files = equal(&dir, "files", FILES, &grants);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(String::from_utf8_lossy(&actors.stdout), "4550\n");
+    let expected = "8\n8\nabc€ef\n2\nef\n100\nend3\n";
+    assert_eq!(String::from_utf8_lossy(&files.stdout), expected);
+}
+
+/// The passes add nothing that depends on the folder or on the run.
+#[test]
+fn two_builds_in_different_folders_are_identical() {
+    let build_in = |name: &str| {
+        let dir = folder(name);
+        let source = dir.join("p.ldx");
+        std::fs::write(&source, HELPERS.replace("memcpy", "copy")).expect("write source");
+        build(&source, &dir.join("p"), &[]);
+        let bytes = std::fs::read(dir.join("p")).expect("read program");
+        let _ = std::fs::remove_dir_all(&dir);
+        bytes
+    };
+    assert!(build_in("first") == build_in("second_and_longer"));
 }
 
 /// Without such a name, an object is optimized like a program.
