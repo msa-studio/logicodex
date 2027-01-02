@@ -1,72 +1,82 @@
 # OPT-1 O3 measurement report
 
-O3 measures the native `default<O2>` pipeline against `--no-optimize`; it does not change compiler source.
-The measured programs produced equal stdout, stderr and exit codes in both builds.
-Runtime results below are medians with the observed minimum and maximum; no factor is stated when the difference is smaller than the two spreads.
-Compile-time differences are measurements, not a repair authorization.
+- Faster with the passes: `tool-sort` (1.1 times faster), `tool-count` (12.2 times faster), `tool-tolerance` (2.3 times faster), `tool-bytes` (3.5 times faster), `loop-array_loop` (5.8 times faster), `loop-match_loop` (2.0 times faster), `loop-recursion` (1.7 times faster), `loop-struct_copies` (8.1 times faster), `loop-text_building` (1.4 times faster).
+- Slower with the passes: none.
+- No difference that is larger than the spread: 5 of 14 timed programs.
+- Compile time: at most 113 ms more, in `workload-diagnostic`; the limit is 100 ms.
+- Executables that became larger: loop-array_loop. Output, error text and exit code were equal everywhere.
 
 ## Machine and method
 
-- Commit: `099c9ac4e428747821ad5ec756c09d545c5e97ef`
+- Commit: `7140ea0601db8056c509f50d75ef4c260b82f6ab`
 - Processor: Intel(R) Xeon(R) CPU E5-1650 0 @ 3.20GHz
 - Cores: 12
 - System: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
 - Compiler: `target/release/logicodex`; LLVM 23.1.7
-- Method: one warm-up, then 15 A/B turns; release compiler; isolated temporary outputs; no process pinning.
+- Method: one warm-up, then 15 turns (plain, O2, plain, O2), for each compilation and for each run; release compiler; no process pinning. Times are wall clock and contain the start of the process.
 - Repeat command: `python3 scripts/dev/opt_measure.py`
 
 ## Measurements
 
-| Group | Program | compile plain / O2 (ms) | size plain / O2 (bytes) | run plain / O2 | result |
-|---|---|---:|---:|---|---|
-| tools | `tool-sort` | 194.077 / 279.642 | 25640 / 24800 | 21.025 ms [20.491, 21.760] / 19.883 ms [19.313, 20.506] | exit 0, sha `b060500be109` |
-| tools | `tool-count` | 198.622 / 270.902 | 25616 / 24752 | 6914.266 ms [6802.811, 7370.048] / 576.482 ms [564.380, 625.192] | exit 0, sha `822e20872e37` |
-| tools | `tool-tolerance` | 196.474 / 276.049 | 25808 / 24832 | 20.382 ms [20.099, 20.737] / 14.140 ms [13.776, 14.653] | exit 0, sha `66fecbbf3756` |
-| tools | `tool-bytes` | 175.584 / 235.667 | 25544 / 20400 | 122.120 ms [119.363, 130.764] / 41.624 ms [39.947, 44.427] | exit 0, sha `b3a55c120446` |
-| workloads | `workload-diagnostic` | 193.612 / 305.830 | 25096 / 20336 | 10.485 ms [10.247, 10.965] / 10.649 ms [10.346, 11.203] | exit 0, sha `40d8a033d650` |
-| workloads | `workload-modpath` | 163.917 / 220.430 | 20856 / 20512 | 10.546 ms [10.344, 10.814] / 10.457 ms [10.228, 11.168] | exit 0, sha `662aa2b89368` |
-| workloads | `workload-records` | 204.342 / 280.655 | 25192 / 20496 | 10.451 ms [10.082, 11.123] / 10.506 ms [10.167, 10.942] | exit 0, sha `c33159d9a511` |
-| workloads | `workload-tokens` | 153.056 / 196.015 | 16568 / 16272 | 10.404 ms [10.087, 10.723] / 10.440 ms [10.245, 11.051] | exit 0, sha `2e8474db092c` |
-| workloads | `workload-vector` | 161.286 / 203.725 | 20856 / 16368 | 10.369 ms [10.164, 10.754] / 10.444 ms [10.187, 10.834] | exit 0, sha `f3a97f615344` |
-| examples | `example-00_sanity.ldx` | 121.403 / 116.956 | 15984 / 15944 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-01a_variables.ldx` | 122.501 / 116.987 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-01b_arithmetic.ldx` | 126.272 / 124.568 | 16048 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-01c_boolean.ldx` | 121.205 / 122.117 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-02a_if_then_else.ldx` | 122.724 / 117.178 | 15992 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-02b_while_loop.ldx` | 123.867 / 113.558 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-02c_loop_break_continue.ldx` | 124.819 / 126.802 | 16000 / 15960 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-03a_functions.ldx` | 113.383 / 114.743 | 16016 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-03b_recursion.ldx` | 122.594 / 124.888 | 16024 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-04a_struct.ldx` | 122.895 / 120.186 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-04b_bitwise.ldx` | 118.586 / 122.904 | 15984 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-04c_enum.ldx` | 121.984 / 115.075 | 15984 / 15944 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-05_comprehensive.ldx` | 117.768 / 124.506 | 16024 / 15952 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-stage_b_exit_proof.ldx` | 178.749 / 256.647 | 20752 / 20376 | not run (compile/size only) | exit 0, sha `-` |
-| examples | `example-stage_b_exit_proof_ms.ldx` | 170.730 / 238.436 | 20752 / 20384 | not run (compile/size only) | exit 0, sha `-` |
-| small loops | `loop-array_loop` | 119.250 / 116.829 | 15992 / 15952 | 9.797 ms [9.638, 10.382] / 9.755 ms [9.573, 10.355] | exit 0, sha `79d155fde3a4` |
-| small loops | `loop-match_loop` | 111.493 / 123.110 | 15976 / 15952 | 9.845 ms [9.670, 10.165] / 9.876 ms [9.702, 10.215] | exit 0, sha `2086f51c2ebf` |
-| small loops | `loop-recursion_frame` | 120.636 / 118.481 | 15984 / 15952 | 9.951 ms [9.803, 10.329] / 9.825 ms [9.648, 10.170] | exit 0, sha `62025e93a690` |
-| small loops | `loop-struct_copies` | 106.921 / 117.763 | 15984 / 15952 | 9.815 ms [9.566, 10.167] / 9.773 ms [9.589, 10.175] | exit 0, sha `70b0f3c79d67` |
-| small loops | `loop-text_building` | 121.150 / 118.456 | 16056 / 16008 | 9.946 ms [9.592, 10.351] / 9.809 ms [9.653, 10.556] | exit 0, sha `5abb0662afce` |
+Milliseconds: median [smallest, largest]. Sizes in bytes.
+
+| Group | Program | Compile plain | Compile O2 | Added | Size plain | Size O2 | Run plain | Run O2 | Change |
+|---|---|---|---|---:|---:|---:|---|---|---|
+| tools | `tool-sort` | 184.9 [183.5, 237.7] | 266.2 [263.6, 285.5] | 81.4 | 25640 | 24800 | 10.8 [10.5, 11.0] | 9.5 [9.0, 9.9] | 1.1 times faster |
+| tools | `tool-count` | 187.2 [184.9, 189.4] | 261.5 [258.2, 265.3] | 74.3 | 25616 | 24752 | 6939.8 [6778.7, 7353.1] | 567.5 [551.3, 602.0] | 12.2 times faster |
+| tools | `tool-tolerance` | 198.2 [196.7, 203.7] | 279.3 [276.1, 283.6] | 81.1 | 25808 | 24832 | 11.4 [11.1, 11.7] | 5.1 [4.9, 5.2] | 2.3 times faster |
+| tools | `tool-bytes` | 182.8 [181.0, 190.1] | 241.4 [236.7, 263.2] | 58.5 | 25544 | 20400 | 110.3 [108.7, 119.3] | 31.1 [30.3, 32.6] | 3.5 times faster |
+| workloads | `workload-diagnostic` | 196.9 [182.9, 201.8] | 310.4 [287.6, 325.2] | 113.5 | 25096 | 20336 | 1.0 [1.0, 1.2] | 1.0 [1.0, 1.1] | no difference |
+| workloads | `workload-modpath` | 155.9 [146.5, 156.9] | 209.7 [207.5, 211.8] | 53.8 | 20856 | 20512 | 1.0 [1.0, 1.1] | 1.0 [1.0, 1.1] | no difference |
+| workloads | `workload-records` | 193.9 [192.3, 198.0] | 270.6 [267.6, 272.0] | 76.7 | 25192 | 20496 | 1.0 [1.0, 1.1] | 1.0 [1.0, 1.1] | no difference |
+| workloads | `workload-tokens` | 150.4 [144.8, 156.9] | 190.1 [183.0, 195.7] | 39.7 | 16568 | 16272 | 1.0 [1.0, 1.2] | 1.0 [1.0, 1.1] | no difference |
+| workloads | `workload-vector` | 158.0 [156.1, 166.2] | 200.8 [197.1, 212.7] | 42.8 | 20856 | 16368 | 1.1 [1.0, 1.2] | 1.1 [1.0, 1.1] | no difference |
+| examples | `example-00_sanity.ldx` | 125.5 [113.8, 128.6] | 124.7 [116.4, 131.5] | -0.8 | 15984 | 15944 | not timed | not timed | - |
+| examples | `example-01a_variables.ldx` | 121.8 [116.3, 126.4] | 122.0 [116.4, 131.7] | 0.3 | 15984 | 15952 | not timed | not timed | - |
+| examples | `example-01b_arithmetic.ldx` | 123.8 [116.8, 148.6] | 122.0 [113.9, 139.9] | -1.8 | 16048 | 15952 | not timed | not timed | - |
+| examples | `example-01c_boolean.ldx` | 121.7 [114.5, 128.6] | 121.2 [111.8, 125.7] | -0.5 | 15984 | 15952 | not timed | not timed | - |
+| examples | `example-02a_if_then_else.ldx` | 121.0 [111.1, 122.8] | 121.6 [115.6, 123.4] | 0.6 | 15992 | 15952 | not timed | not timed | - |
+| examples | `example-02b_while_loop.ldx` | 121.0 [119.2, 124.9] | 121.7 [114.5, 123.6] | 0.8 | 15984 | 15952 | not timed | not timed | - |
+| examples | `example-02c_loop_break_continue.ldx` | 121.5 [119.5, 131.1] | 123.4 [122.4, 131.2] | 1.9 | 16000 | 15960 | not timed | not timed | - |
+| examples | `example-03a_functions.ldx` | 120.8 [120.2, 125.0] | 122.1 [119.7, 123.5] | 1.3 | 16016 | 15952 | not timed | not timed | - |
+| examples | `example-03b_recursion.ldx` | 121.2 [112.4, 124.4] | 123.3 [114.1, 127.5] | 2.1 | 16024 | 15952 | not timed | not timed | - |
+| examples | `example-04a_struct.ldx` | 120.5 [112.2, 122.7] | 121.4 [111.7, 122.9] | 0.8 | 15984 | 15952 | not timed | not timed | - |
+| examples | `example-04b_bitwise.ldx` | 119.2 [112.3, 127.2] | 118.6 [112.2, 122.6] | -0.5 | 15984 | 15952 | not timed | not timed | - |
+| examples | `example-04c_enum.ldx` | 118.8 [117.1, 123.9] | 119.1 [109.1, 127.3] | 0.3 | 15984 | 15944 | not timed | not timed | - |
+| examples | `example-05_comprehensive.ldx` | 119.1 [112.9, 121.2] | 120.0 [118.5, 121.3] | 0.9 | 16024 | 15952 | not timed | not timed | - |
+| examples | `example-stage_b_exit_proof.ldx` | 170.9 [168.5, 174.1] | 245.5 [242.0, 255.3] | 74.5 | 20752 | 20376 | not timed | not timed | - |
+| examples | `example-stage_b_exit_proof_ms.ldx` | 173.4 [171.9, 178.5] | 250.7 [248.5, 258.6] | 77.3 | 20752 | 20384 | not timed | not timed | - |
+| small loops | `loop-array_loop` | 125.2 [124.7, 128.5] | 129.5 [127.7, 131.2] | 4.2 | 15992 | 16064 | 163.4 [157.1, 167.8] | 28.0 [26.7, 28.5] | 5.8 times faster |
+| small loops | `loop-match_loop` | 120.0 [118.5, 121.4] | 122.2 [120.8, 123.3] | 2.2 | 15976 | 15952 | 244.2 [241.4, 249.0] | 122.9 [121.6, 125.7] | 2.0 times faster |
+| small loops | `loop-recursion` | 119.7 [117.4, 125.7] | 121.8 [120.9, 132.6] | 2.1 | 15984 | 15984 | 79.2 [77.2, 83.0] | 47.2 [46.8, 48.6] | 1.7 times faster |
+| small loops | `loop-struct_copies` | 130.2 [128.8, 132.2] | 134.1 [132.2, 135.8] | 4.0 | 16024 | 15952 | 172.1 [169.9, 182.8] | 21.4 [21.2, 22.3] | 8.1 times faster |
+| small loops | `loop-text_building` | 133.5 [124.1, 135.2] | 135.8 [125.7, 137.3] | 2.3 | 16160 | 16120 | 163.8 [153.2, 167.2] | 118.8 [111.4, 133.8] | 1.4 times faster |
 
 ## Deep recursion
 
 - Stack soft limit during measurement: 8192 KiB.
-- Frame-after-call recursion: plain `130896`, O2 `at least 1024000` maximum observed working depth.
-- Loop-convertible recursion: plain `523875`, O2 `at least 1024000` maximum observed working depth.
+- Frame-after-call recursion: plain `87262`, O2 `87267` maximum observed working depth.
+- Loop-convertible recursion: plain `523497`, O2 `at least 1024000` maximum observed working depth.
 - These are facts for F-09 only; O3 does not repair deep recursion.
 
 ## OD-COMPILER-INTERFACE-01 section 3 fixed points
 
-- Native default pipeline: `tests/opt_o2_native.rs` and the tool/workload rows above.
-- `--no-optimize` compatibility: every runtime row is built and run in both modes.
-- `--emit-ir` identity: O2 test suite covers byte identity; O3 does not alter it.
-- Freestanding/WebAssembly: O2 gate covers unchanged objects; O3 is out of scope.
-- Speed: this report measures named programs only; no blanket claim is made.
+| Point | Shown by |
+|---|---|
+| One switch, no levels, no fast-math | `tests/opt_o1_llvm_promises.rs` (`zero_sites`); help record of MOD-01 |
+| Passes in process, module verified again after them | `src/codegen.rs`, `compile_validated` |
+| `--emit-ir` is the same with and without the passes | `tests/opt_o2_native.rs::repository_programs_keep_their_result_and_their_ir`; MOD-01 lane `ir` |
+| Freestanding and WebAssembly objects do not change | `freestanding_and_wasm_objects_do_not_change` |
+| Same output and exit code for all programs | the first test above; every row of this report |
+| Every runtime stop, both ways | `runtime_failures_are_the_same` (1001 to 1008) |
+| Volatile access stays in number and order | `tests/o1_hardware_access.rs` |
+| Actors, channels, `sleep`, files | `actors_and_files_are_the_same` |
+| Own functions with names of C functions | `a_call_that_llvm_adds_reaches_the_c_function`, `tests/o1_symbol_names.rs` |
+| Endless loops and deep recursion | `an_endless_loop_without_an_effect_stays`; section above |
+| Two builds in different folders are identical | `two_builds_in_different_folders_are_identical` |
 
 ## Open points and residuals
 
-- Compile-time limit review: `workload-diagnostic` +112.2 ms median.
-- Runtime improvement was not universal: the table contains the complete measured rows, including rows whose A/B spreads overlap or whose O2 median is not lower.
+- Above the limit of 100 ms: `workload-diagnostic` +113.5 ms.
 - Deep recursion remains open for F-09 and is not repaired here.
 - The report includes compile and size for examples because they terminate immediately; runtime timing is not useful for those programs.
