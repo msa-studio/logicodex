@@ -15,7 +15,7 @@ FUNGSI classify(segment: TEKS[]) -> Segment MULA
     BINA size: I64 = teks_panjang(segment);
     JIKA size == 0 MULA PULANG Segment::Skip; TAMAT
     JIKA size > 2 MULA PULANG Segment::Name; TAMAT
-    UNTUK i DALAM 0..size MULA
+    UNTUK i DALAM 0..<size MULA
         JIKA teks_bait_pada(segment, i) != 46 MULA PULANG Segment::Name; TAMAT
     TAMAT
     JIKA size == 1 MULA PULANG Segment::Skip; TAMAT
@@ -25,7 +25,7 @@ TAMAT
 // The segment that starts at `start`; it stops at the next '/' or the end.
 FUNGSI segment_at(path: TEKS[], start: I64) -> Range MULA
     BINA stop: I64 = start;
-    UNTUK i DALAM start..teks_panjang(path) MULA
+    UNTUK i DALAM start..<teks_panjang(path) MULA
         JIKA teks_bait_pada(path, i) == 47 MULA HENTI; TAMAT
         stop += 1;
     TAMAT
@@ -38,7 +38,7 @@ FUNGSI escapes(path: TEKS[]) -> BOOL MULA
     BINA at: I64 = 0;
     SELAGI at < teks_panjang(path) MULA
         BINA s: Range = segment_at(path, at);
-        PADAN classify(path[s.start..s.stop]) MULA
+        PADAN classify(path[s.start..<s.stop]) MULA
             Segment::Skip => MULA TAMAT,
             Segment::Up => MULA
                 JIKA depth == 0 MULA PULANG BENAR; TAMAT
@@ -57,7 +57,7 @@ FUNGSI removed(path: TEKS[], stop: I64) -> BOOL MULA
     BINA at: I64 = stop + 1;
     SELAGI at < teks_panjang(path) MULA
         BINA s: Range = segment_at(path, at);
-        PADAN classify(path[s.start..s.stop]) MULA
+        PADAN classify(path[s.start..<s.stop]) MULA
             Segment::Skip => MULA TAMAT,
             Segment::Up => MULA
                 JIKA depth == 0 MULA PULANG BENAR; TAMAT
@@ -75,7 +75,7 @@ FUNGSI kept(path: TEKS[], from: I64) -> Range MULA
     BINA at: I64 = from;
     SELAGI at < teks_panjang(path) MULA
         BINA s: Range = segment_at(path, at);
-        PADAN classify(path[s.start..s.stop]) MULA
+        PADAN classify(path[s.start..<s.stop]) MULA
             Segment::Name => MULA
                 JIKA !removed(path, s.stop) MULA PULANG s; TAMAT
             TAMAT,
@@ -104,7 +104,7 @@ AWAM FUNGSI normalize(path: TEKS[], UBAH out: TEKS[], capacity: I64) -> Result<I
     s = kept(path, 0);
     SELAGI s.stop > s.start MULA
         JIKA teks_panjang(out) > 0 MULA teks_tolak_bait(out, 47); TAMAT
-        teks_tambah(out, path[s.start..s.stop]);
+        teks_tambah(out, path[s.start..<s.stop]);
         s = kept(path, s.stop + 1);
     TAMAT
     PULANG JADI(needed);

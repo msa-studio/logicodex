@@ -116,7 +116,7 @@ PAPAR nombor[0]    -- 1
 PAPAR nombor[4]    -- 5
 
 -- Slice (rujuk sebahagian array)
-BINA sebahagian SEBAGAI &[I32] = &nombor[1..4]  -- [2, 3, 4]
+BINA sebahagian SEBAGAI &[I32] = &nombor[1..<4]  -- [2, 3, 4]
 ```
 
 ---
@@ -208,7 +208,7 @@ GUNA_JENIS Option
 -- Fungsi yang mungkin tiada nilai
 FUNGSI cari_indeks(arr: &[I32], target: I32) -> Option<I32>
 MULA
-    UNTUK i DALAM 0..arr.panjang()
+    UNTUK i DALAM 0..<arr.panjang()
         JIKA arr[i] == target
             PULANG Option::Some(i SEBAGAI I32)
         TAMAT_JIKA

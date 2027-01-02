@@ -21,7 +21,7 @@ public struct Record begin size: I64; body: Body; end
 // At most eight bytes.
 function unsigned(bytes: []U8) -> U64 begin
     let value: U64 = 0u64;
-    for i in 0..array_len(bytes) begin
+    for i in 0..<array_len(bytes) begin
         value = (value << 8u64) | (bytes[i] as U64);
     end
     return value;
@@ -35,7 +35,7 @@ end
 // The payload length, checked against what the kind allows.
 function payload_length(bytes: []U8) -> Result<I64, DecodeError> begin
     let header: I64 = need(bytes, 3)?;
-    let length: I64 = unsigned(bytes[1..header]) as I64;
+    let length: I64 = unsigned(bytes[1..<header]) as I64;
     match bytes[0] begin
         1 => begin
             if length != 8 begin return Err(DecodeError::BadLength(bytes[0], length)); end
@@ -52,7 +52,7 @@ end
 function checksum(bytes: []U8) -> Result<I64, DecodeError> begin
     let last: I64 = array_len(bytes) - 1;
     let sum: I64 = 0;
-    for i in 0..last begin
+    for i in 0..<last begin
         sum = (sum + (bytes[i] as I64)) % 256;
     end
     if sum != bytes[last] as I64 begin
@@ -82,8 +82,8 @@ function group(bytes: []U8) -> Result<Body, DecodeError> begin
     let count: I64 = 0;
     let total: I64 = 0;
     while at < array_len(bytes) begin
-        let width: I64 = part_width(bytes[at..array_len(bytes)])?;
-        total += unsigned(bytes[at + 2..at + 2 + width]) as I64;
+        let width: I64 = part_width(bytes[at..<array_len(bytes)])?;
+        total += unsigned(bytes[at + 2..<at + 2 + width]) as I64;
         count += 1;
         at += 2 + width;
     end
@@ -94,16 +94,16 @@ end
 public function decode(bytes: []U8) -> Result<Record, DecodeError> begin
     let length: I64 = payload_length(bytes)?;
     let size: I64 = need(bytes, 3 + length + 1)?;
-    let sum: I64 = checksum(bytes[0..size])?;
+    let sum: I64 = checksum(bytes[0..<size])?;
     if bytes[0] == 1u8 begin
-        return Ok(Record(size, Body::Number(unsigned(bytes[3..11]))));
+        return Ok(Record(size, Body::Number(unsigned(bytes[3..<11]))));
     end
     if bytes[0] == 2u8 begin
-        let first: U16 = unsigned(bytes[3..5]) as U16;
-        let second: U32 = unsigned(bytes[5..9]) as U32;
+        let first: U16 = unsigned(bytes[3..<5]) as U16;
+        let second: U32 = unsigned(bytes[5..<9]) as U32;
         return Ok(Record(size, Body::Pair(first, second)));
     end
-    let body: Body = group(bytes[3..3 + length])?;
+    let body: Body = group(bytes[3..<3 + length])?;
     return Ok(Record(size, body));
 end
 
@@ -112,7 +112,7 @@ public function count_records(bytes: []U8) -> Result<I64, DecodeError> begin
     let at: I64 = 0;
     let count: I64 = 0;
     while count == 0 || at < array_len(bytes) begin
-        let r: Record = decode(bytes[at..array_len(bytes)])?;
+        let r: Record = decode(bytes[at..<array_len(bytes)])?;
         at += r.size;
         count += 1;
     end

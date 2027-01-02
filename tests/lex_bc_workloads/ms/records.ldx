@@ -21,7 +21,7 @@ AWAM BENTUK Record MULA size: I64; body: Body; TAMAT
 // At most eight bytes.
 FUNGSI unsigned(bytes: []U8) -> U64 MULA
     BINA value: U64 = 0u64;
-    UNTUK i DALAM 0..tatasusunan_panjang(bytes) MULA
+    UNTUK i DALAM 0..<tatasusunan_panjang(bytes) MULA
         value = (value << 8u64) | (bytes[i] SEBAGAI U64);
     TAMAT
     PULANG value;
@@ -35,7 +35,7 @@ TAMAT
 // The payload length, checked against what the kind allows.
 FUNGSI payload_length(bytes: []U8) -> Result<I64, DecodeError> MULA
     BINA header: I64 = need(bytes, 3)?;
-    BINA length: I64 = unsigned(bytes[1..header]) SEBAGAI I64;
+    BINA length: I64 = unsigned(bytes[1..<header]) SEBAGAI I64;
     PADAN bytes[0] MULA
         1 => MULA
             JIKA length != 8 MULA PULANG RALAT(DecodeError::BadLength(bytes[0], length)); TAMAT
@@ -52,7 +52,7 @@ TAMAT
 FUNGSI checksum(bytes: []U8) -> Result<I64, DecodeError> MULA
     BINA last: I64 = tatasusunan_panjang(bytes) - 1;
     BINA sum: I64 = 0;
-    UNTUK i DALAM 0..last MULA
+    UNTUK i DALAM 0..<last MULA
         sum = (sum + (bytes[i] SEBAGAI I64)) % 256;
     TAMAT
     JIKA sum != bytes[last] SEBAGAI I64 MULA
@@ -82,8 +82,8 @@ FUNGSI group(bytes: []U8) -> Result<Body, DecodeError> MULA
     BINA count: I64 = 0;
     BINA total: I64 = 0;
     SELAGI at < tatasusunan_panjang(bytes) MULA
-        BINA width: I64 = part_width(bytes[at..tatasusunan_panjang(bytes)])?;
-        total += unsigned(bytes[at + 2..at + 2 + width]) SEBAGAI I64;
+        BINA width: I64 = part_width(bytes[at..<tatasusunan_panjang(bytes)])?;
+        total += unsigned(bytes[at + 2..<at + 2 + width]) SEBAGAI I64;
         count += 1;
         at += 2 + width;
     TAMAT
@@ -94,16 +94,16 @@ TAMAT
 AWAM FUNGSI decode(bytes: []U8) -> Result<Record, DecodeError> MULA
     BINA length: I64 = payload_length(bytes)?;
     BINA size: I64 = need(bytes, 3 + length + 1)?;
-    BINA sum: I64 = checksum(bytes[0..size])?;
+    BINA sum: I64 = checksum(bytes[0..<size])?;
     JIKA bytes[0] == 1u8 MULA
-        PULANG JADI(Record(size, Body::Number(unsigned(bytes[3..11]))));
+        PULANG JADI(Record(size, Body::Number(unsigned(bytes[3..<11]))));
     TAMAT
     JIKA bytes[0] == 2u8 MULA
-        BINA first: U16 = unsigned(bytes[3..5]) SEBAGAI U16;
-        BINA second: U32 = unsigned(bytes[5..9]) SEBAGAI U32;
+        BINA first: U16 = unsigned(bytes[3..<5]) SEBAGAI U16;
+        BINA second: U32 = unsigned(bytes[5..<9]) SEBAGAI U32;
         PULANG JADI(Record(size, Body::Pair(first, second)));
     TAMAT
-    BINA body: Body = group(bytes[3..3 + length])?;
+    BINA body: Body = group(bytes[3..<3 + length])?;
     PULANG JADI(Record(size, body));
 TAMAT
 
@@ -112,7 +112,7 @@ AWAM FUNGSI count_records(bytes: []U8) -> Result<I64, DecodeError> MULA
     BINA at: I64 = 0;
     BINA count: I64 = 0;
     SELAGI count == 0 || at < tatasusunan_panjang(bytes) MULA
-        BINA r: Record = decode(bytes[at..tatasusunan_panjang(bytes)])?;
+        BINA r: Record = decode(bytes[at..<tatasusunan_panjang(bytes)])?;
         at += r.size;
         count += 1;
     TAMAT

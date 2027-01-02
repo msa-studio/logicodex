@@ -61,5 +61,5 @@ function isi(b: *mut Buffer<f32>, nilai: f32) {
 // Membuat slice daripada sub-julat buffer [mula..akhir).
 // Julat mestilah sah: 0 <= mula < akhir <= kapasiti
 function sub(b: Buffer<f32>, mula: i32, akhir: i32) -> []f32 {
-    return b[mula..akhir]   // compiler intrinsic
+    return b[mula..<akhir]   // compiler intrinsic
 }

@@ -131,7 +131,11 @@ impl SemanticContext {
     pub(super) fn check_part(&mut self, part: &HirExpr, signatures: &CallableSignatures) {
         use crate::types::TypeKind;
         let HirExprKind::Part {
-            base, start, end, ..
+            base,
+            start,
+            end,
+            inclusive,
+            ..
         } = &part.kind
         else {
             return;
@@ -167,13 +171,20 @@ impl SemanticContext {
                 Self::fold_constant_index(start),
                 Self::fold_constant_index(end),
             ) {
-                if start < 0 || start > end || end as u128 > len as u128 {
+                let outside = if *inclusive {
+                    end as u128 >= len as u128
+                } else {
+                    end as u128 > len as u128
+                };
+                if start < 0 || start > end || outside {
+                    let sign = if *inclusive { "=" } else { "<" };
                     self.push_error(
                         DiagnosticCode::IndexOutOfBounds,
                         part.span,
                         "semantic_gate.view_part_range",
                         &[
                             ("start", start.to_string()),
+                            ("sign", sign.to_string()),
                             ("end", end.to_string()),
                             ("length", len.to_string()),
                         ],

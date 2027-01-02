@@ -82,8 +82,8 @@
     {
       "path": "examples/README.md",
       "category": "support",
-      "bytes": 1580,
-      "sha256": "36b4e86c4624a293627f680a77d2e0d8311ae2a0363005d9831a17e8f80aa4ed"
+      "bytes": 1582,
+      "sha256": "cef524a273de2a368a13c77a5fc64a16df25e756277adfc99338da7ac1e99346"
     },
     {
       "path": "examples/freestanding/minimal.ldx",
@@ -268,8 +268,8 @@
     {
       "path": "lib/core/memori.ldx",
       "category": "lib-core",
-      "bytes": 2042,
-      "sha256": "45238cdcdf1a406171f4c5d12c6cc347599b6a1e5ef568f8a1ab7c9d1968c8cc"
+      "bytes": 2043,
+      "sha256": "a59bb8952d2b4a16b0b4e4757d017356ddf364baaf9aa753c8dda7cfcabc6853"
     },
     {
       "path": "lib/core/option.ldx",

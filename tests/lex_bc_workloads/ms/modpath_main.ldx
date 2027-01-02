@@ -11,7 +11,7 @@ TAMAT
 
 FUNGSI number(text: TEKS[]) -> I64 MULA
     BINA value: I64 = 0;
-    UNTUK i DALAM 0..teks_panjang(text) MULA
+    UNTUK i DALAM 0..<teks_panjang(text) MULA
         value = value * 10 + (teks_bait_pada(text, i) - 48);
     TAMAT
     PULANG value;

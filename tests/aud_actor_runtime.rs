@@ -133,7 +133,7 @@ fn a_channel_takes_no_arithmetic_and_becomes_no_integer() {
         "let a: [I64; 2] = [1, ch];",
         "let a: [I64; 2] = [1, 2];\nprint a[ch];",
         "print 0 - ch;",
-        "for i in 0..ch begin print i; end",
+        "for i in 0..<ch begin print i; end",
     ] {
         rejects(&format!("{CHANNEL}{line}\n"), "Error");
     }
@@ -162,8 +162,8 @@ fn an_actor_keeps_its_arguments_after_the_function_returns() {
     let source = "actor w(n: I64, m: I64) begin sleep(1); print n * 1000 + m; end\n\
 function go(n: I64) begin spawn w(n, n + 500); end\n\
 function burn(n: I64) -> I64 begin\n    let xs: [I64; 64] = [999; 64];\n    let s: I64 = 0;\n\
-    for i in 0..64 begin s += xs[i]; end\n    return s + n;\nend\n\
-let t: I64 = 0;\nfor i in 1..40 begin go(i); t += burn(i); end\njoin w;\nprint t;\n";
+    for i in 0..<64 begin s += xs[i]; end\n    return s + n;\nend\n\
+let t: I64 = 0;\nfor i in 1..<40 begin go(i); t += burn(i); end\njoin w;\nprint t;\n";
     let dir = build(source);
     let total: i64 = (1..40).map(|i| 999 * 64 + i).sum();
     for _ in 0..10 {

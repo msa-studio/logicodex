@@ -1,0 +1,44 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-SYNTAX-01",
+  "defect": "SYN-2",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 1,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "tokens": 1
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "tokens",
+      "path": "lib/core/memori.ldx",
+      "command_variant": "default",
+      "language": "both",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "bc98e436ee1bc3f5cd19f523f9b25bb40d924e603907dbbdf54718406c157983",
+      "new_record_sha256": "72cb815f4a5ef63299e4f7128217d2a841f12380326c23dcf9c6b3d137ec1f80",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "SYN-2: the range in this file is written `..<` and not `..`, so its tokens have one more sign."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  },
+  "drift": {
+    "corpus": "SYN-2 moves the programs of the corpus from .. to ..<.",
+    "env": "SYN-2 moves the programs of the corpus from .. to ..<."
+  }
+}

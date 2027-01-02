@@ -727,14 +727,14 @@ rejected!(
 rejected!(
     enum_as_range_end,
     "",
-    "for i in 0..e begin print i; end\n",
+    "for i in 0..<e begin print i; end\n",
     "LDX-0029",
     ["E"]
 );
 rejected!(
     enum_as_range_start,
     "",
-    "for i in e..3 begin print i; end\n",
+    "for i in e..<3 begin print i; end\n",
     "LDX-0029",
     ["E"]
 );

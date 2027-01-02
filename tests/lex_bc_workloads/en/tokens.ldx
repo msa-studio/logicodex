@@ -65,7 +65,7 @@ end
 public function next(text: STR[], at: I64) -> Token begin
     let first: U8 = text_byte_at(text, at) as U8;
     let stop: I64 = at + 1;
-    for i in at + 1..text_len(text) begin
+    for i in at + 1..<text_len(text) begin
         if !joins(first, text_byte_at(text, i) as U8) begin break; end
         stop += 1;
     end

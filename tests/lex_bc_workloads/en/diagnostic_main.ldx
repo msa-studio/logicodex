@@ -32,7 +32,7 @@ end
 function number(text: STR[]) -> I64 begin
     let negative: Bool = false;
     let value: I64 = 0;
-    for i in 0..text_len(text) begin
+    for i in 0..<text_len(text) begin
         let b: I64 = text_byte_at(text, i);
         if b == 45 begin
             negative = true;

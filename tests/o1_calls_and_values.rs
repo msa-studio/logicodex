@@ -59,8 +59,8 @@ function main() -> I64 begin
     text_append_i64(t, 0);
     if t != "0" begin return 11; end
     let d: STR[8] = "x€y";
-    if same(d[1..4], "€") == false begin return 12; end
-    if same(d[5..5], "") == false begin return 13; end
+    if same(d[1..<4], "€") == false begin return 12; end
+    if same(d[5..<5], "") == false begin return 13; end
     let f: [I64; 12] = [divide(3, 2); 12];
     let r: R = R(d, f);
     let c: R = r;

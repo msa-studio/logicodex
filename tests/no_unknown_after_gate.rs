@@ -158,6 +158,7 @@ impl Walk<'_> {
                 base,
                 start,
                 end,
+                inclusive: _,
                 root: _,
             } => {
                 self.expr(types, base);

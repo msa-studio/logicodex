@@ -706,7 +706,7 @@ impl Monomorphizer {
                     _ => left_ty,
                 }
             }
-            Expr::Range { start, end } => {
+            Expr::Range { start, end, .. } => {
                 let start_ty = self.walk_expr(start, None);
                 let end_ty = self.walk_expr(end, start_ty.as_ref());
                 if is_untyped_literal(start) {

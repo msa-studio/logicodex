@@ -725,7 +725,7 @@ fn tool_modules_read_literals_and_parts() {
     let body = "import tolerance;\nimport sort;\nimport bytes;\nimport lines;\n\
 match tolerance.parse(\"1.5\") begin Ok(v) => begin print v; end, Err(e) => begin print \"bad\"; end end\n\
 let s: STR[8] = \"x42y\";\n\
-match sort.number(s[1..3]) begin Some(v) => begin print v; end, None => begin print \"none\"; end end\n\
+match sort.number(s[1..<3]) begin Some(v) => begin print v; end, None => begin print \"none\"; end end\n\
 let b: bytes.Sums = bytes.start();\n\
 bytes.feed(b, \"123456789\");\nprint bytes.crc32(b);\n\
 let z: Bool = lines.put(\"ok\");\n";
@@ -736,9 +736,9 @@ let z: Bool = lines.put(\"ok\");\n";
 fn sort_module_sorts_a_part_of_a_struct_field() {
     let body = "struct Hold begin a: [U64; 4]; end\n\
 let v: [U64; 4] = [4u64, 3u64, 2u64, 1u64];\nlet h: Hold = Hold(v);\n\
-sort.sort(h.a[1..4], 3, less);\n\
+sort.sort(h.a[1..<4], 3, less);\n\
 print h.a[0]; print h.a[1]; print h.a[2]; print h.a[3];\n\
-show(sort.position(h.a[1..4], 3, 2u64, less));\n";
+show(sort.position(h.a[1..<4], 3, 2u64, less));\n";
     module_prints(&format!("{SORT_DECLS}{body}"), "4\n1\n2\n3\n2\n");
 }
 

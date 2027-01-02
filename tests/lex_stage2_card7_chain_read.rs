@@ -260,7 +260,7 @@ function tick() -> [I64; 2] begin print(100); let w: [I64; 2] = [5, 6]; return w
     prints(
         "bound",
         &decls,
-        &with_setup("for i in m[0][1]..tick()[0] begin print(i); end\n"),
+        &with_setup("for i in m[0][1]..<tick()[0] begin print(i); end\n"),
         "100\n2\n3\n4\n",
     );
     prints(
@@ -284,7 +284,7 @@ match p.v[2] begin\n9 => begin print(90); end,\n_ => begin print(0); end\nend\n"
         "compound",
         &decls,
         &with_setup(
-            "let s: I64 = 0;\nfor i in 0..2 begin s += m[1][i]; end\nprint(s);\n\
+            "let s: I64 = 0;\nfor i in 0..<2 begin s += m[1][i]; end\nprint(s);\n\
 s += tick()[1];\nprint(s);\ns += geo.make().v[0];\nprint(s);\n",
         ),
         "7\n100\n13\n24\n",

@@ -25,7 +25,7 @@ function show(line: STR[]) begin
         text_append_i64(row, t.stop);
         text_append(row, " [");
         put(row);
-        put(line[t.start..t.stop]);
+        put(line[t.start..<t.stop]);
         let tail: STR[8] = "]";
         text_push_byte(tail, 10);
         put(tail);

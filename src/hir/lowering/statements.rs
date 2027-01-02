@@ -77,11 +77,17 @@ impl<'a> LoweringContext<'a> {
     /// `while next < end { let i = next; next = next + 1; body }`. The step
     /// runs before the body, so `continue` advances, and only while
     /// `next < end`, so it cannot overflow.
+    ///
+    /// With `inclusive` the last value is `end` itself, which can be the largest
+    /// one of its type. So no value behind it is formed:
+    /// `more = next <= end;
+    /// while more { let i = next; more = next < end; if more { next = next + 1; } body }`.
     fn lower_for(
         &mut self,
         variable: String,
         start: ExprAst,
         end: ExprAst,
+        inclusive: bool,
         body: BlockAst,
         span: Span,
         before: &mut Vec<Spanned<HirStmt>>,
@@ -92,6 +98,8 @@ impl<'a> LoweringContext<'a> {
         let mut end = self.lower_expr(end, end_span);
         retype_lpe_operand(self.types, &mut start, &mut end);
         let start_ty = start.ty.id;
+        // Wrong bounds take the other form, which reports them once.
+        let inclusive = inclusive && start.ty == end.ty && self.is_number(start.ty);
         before.push(self.hold("$for_next", &mut start, span));
         before.push(self.hold("$for_end", &mut end, span));
 
@@ -112,29 +120,51 @@ impl<'a> LoweringContext<'a> {
         } else {
             binary(name("$for_next"), BinaryOpAst::Add, one)
         };
-        let mut turn = vec![
-            at(StmtAst::Let {
-                name: variable,
-                ty: None,
-                value: Some(name("$for_next")),
-                initializer_span: span,
-            }),
+        let assign = |target, value| {
             at(StmtAst::Assign {
-                target: name("$for_next"),
-                value: step,
+                target: name(target),
+                value,
                 target_span: span,
                 value_span: span,
-            }),
-        ];
+            })
+        };
+        let below = |op| binary(name("$for_next"), op, name("$for_end"));
+        let mut turn = vec![at(StmtAst::Let {
+            name: variable,
+            ty: None,
+            value: Some(name("$for_next")),
+            initializer_span: span,
+        })];
+        if inclusive {
+            turn.push(assign("$for_more", below(BinaryOpAst::Lt)));
+            turn.push(at(StmtAst::If {
+                condition: name("$for_more"),
+                condition_span: span,
+                then_branch: BlockAst {
+                    statements: vec![assign("$for_next", step)],
+                },
+                else_branch: None,
+                control_origin: HirControlOrigin::Plain,
+            }));
+        } else {
+            turn.push(assign("$for_next", step));
+        }
         turn.extend(body.statements);
-        // A bound type mismatch is reported at `start..end`.
+        // A bound type mismatch is reported at the whole range.
         let bounds = Span {
             end_line: end_span.end_line,
             end_col: end_span.end_col,
             ..start_span
         };
+        let condition = if inclusive {
+            let mut more = self.lower_expr(below(BinaryOpAst::Lte), bounds);
+            before.push(self.hold("$for_more", &mut more, span));
+            name("$for_more")
+        } else {
+            below(BinaryOpAst::Lt)
+        };
         at(StmtAst::While {
-            condition: binary(name("$for_next"), BinaryOpAst::Lt, name("$for_end")),
+            condition,
             condition_span: bounds,
             body: BlockAst {
                 statements: vec![at(StmtAst::If {
@@ -291,9 +321,10 @@ impl<'a> LoweringContext<'a> {
                 variable,
                 start,
                 end,
+                inclusive,
                 body,
             } => {
-                let long = self.lower_for(variable, start, end, body, span, before);
+                let long = self.lower_for(variable, start, end, inclusive, body, span, before);
                 return self.lower_statement(long, before);
             }
             StmtAst::Break => HirStmt::Break { target_depth: 0 },
@@ -1087,6 +1118,7 @@ fn check_expr(expr: &ast::Expr, enums: &Enums, span: Span, out: &mut Vec<Diagnos
         | Expr::Range {
             start: left,
             end: right,
+            ..
         } => {
             check_expr(left, enums, span, out);
             check_expr(right, enums, span, out);
@@ -1291,13 +1323,19 @@ pub(in crate::hir) fn lower_stmt_ast(stmt: ast::Stmt) -> StmtAst {
         Stmt::Match { value, arms, .. } => lower_match(value, arms),
         Stmt::For {
             variable,
-            iterable: ast::Expr::Range { start, end },
+            iterable:
+                ast::Expr::Range {
+                    start,
+                    end,
+                    inclusive,
+                },
             body,
             ..
         } => StmtAst::For {
             variable,
             start: lower_expr_ast(*start),
             end: lower_expr_ast(*end),
+            inclusive,
             body: BlockAst {
                 statements: body.into_iter().map(lower_spanned_stmt).collect(),
             },

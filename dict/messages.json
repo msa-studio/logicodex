@@ -1492,6 +1492,12 @@
       ],
       "class": "U"
     },
+    "parser.range_end": {
+      "id": "LDX-0249",
+      "en": "`..` needs to say where it ends: write `..<` to stop before the end, or `..=` to include the end",
+      "params": [],
+      "class": "U"
+    },
     "parser.nesting_too_deep": {
       "id": "LDX-0159",
       "en": "Nesting depth exceeds the limit of {limit}.",
@@ -2189,15 +2195,16 @@
     },
     "semantic_gate.view_part_position": {
       "id": "LDX-0237",
-      "en": "Error: A part `[x..y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
+      "en": "Error: A part `[x..<y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
       "params": [],
       "class": "U"
     },
     "semantic_gate.view_part_range": {
       "id": "LDX-0238",
-      "en": "Error: The part `[{start}..{end}]` is not valid for length {length}",
+      "en": "Error: The part `[{start}..{sign}{end}]` is not valid for length {length}",
       "params": [
         "start",
+        "sign",
         "end",
         "length"
       ],
@@ -2625,7 +2632,7 @@
       "en": "loop variable"
     },
     "expected_range_in_loop": {
-      "en": "'..' in the loop range"
+      "en": "'..<' or '..=' in the loop range"
     },
     "expected_type_parameter_name": {
       "en": "type parameter name"

@@ -163,7 +163,7 @@ def deep_program(tmp: Path, name: str, body: str) -> Path:
         f"{body}\n"
         "function number(text: STR[]) -> I64 begin\n"
         "    let value: I64 = 0;\n"
-        "    for i in 0..text_len(text) begin value = value * 10 + text_byte_at(text, i) - 48; end\n"
+        "    for i in 0..<text_len(text) begin value = value * 10 + text_byte_at(text, i) - 48; end\n"
         "    return value;\n"
         "end\n"
         "function main() -> I64 begin\n"

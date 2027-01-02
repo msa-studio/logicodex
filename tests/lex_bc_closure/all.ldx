@@ -10,12 +10,12 @@ function zero(s: Step) -> I64 begin return 0; end
 
 function sum(xs: []I64) -> I64 begin
     let total: I64 = 0;
-    for i in 0..array_len(xs) begin total += xs[i]; end
+    for i in 0..<array_len(xs) begin total += xs[i]; end
     return total;
 end
 
 function raise(UBAH xs: []I64, by: I64) begin
-    for i in 0..array_len(xs) begin xs[i] += by; end
+    for i in 0..<array_len(xs) begin xs[i] += by; end
 end
 
 function size(text: STR[]) -> I64 begin return text_len(text); end
@@ -45,16 +45,16 @@ function main() -> I64 begin
     box.items[2] += 1;
     let old: I64 = replace(box.items[3], 9);
     swap(box.items[0], box.items[3]);
-    raise(box.items[1..3], 10);
+    raise(box.items[1..<3], 10);
     print old;
     print sum(box.items);
-    print sum(box.items[1..3]);
+    print sum(box.items[1..<3]);
 
     let slots: [Option<Word>; 2] = [None; 2];
     let words: Box<Option<Word>, 2> = Box(slots, 0);
     let text: STR[8] = "ab";
     mark(text);
-    print size(text[1..3]);
+    print size(text[1..<3]);
     words.items[words.len] = Some(Word(text));
     words.len += 1;
     match replace(words.items[0], None) begin

@@ -22,7 +22,7 @@ structs, enums, arrays, modules, and runtime-profile features.
 | Variable declaration | `let` | `BINA` | works |
 | Functions | `function ... begin ... end` | `FUNGSI ... MULA ... TAMAT` | works |
 | If / while / loop | `if`, `while`, `loop` | `JIKA`, `SELAGI`, `ULANG` | works |
-| `for` range | `for i in 1..4` | `UNTUK i DALAM 1..4` | works |
+| `for` range | `for i in 1..<4` | `UNTUK i DALAM 1..<4` | works |
 | Structs | `struct` | `BENTUK` | works |
 | Enums | `enum` | `PILIHAN` | works |
 | Match | `match` | `PADAN` | works |

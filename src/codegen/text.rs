@@ -25,6 +25,7 @@ pub(super) enum TextRead<'ctx> {
         len: IntValue<'ctx>,
         start: IntValue<'ctx>,
         end: IntValue<'ctx>,
+        inclusive: bool,
     },
 }
 
@@ -53,7 +54,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<Option<TextRead<'ctx>>> {
         if let crate::hir::HirExprKind::Part {
-            base, start, end, ..
+            base,
+            start,
+            end,
+            inclusive,
+            ..
         } = &expr.kind
         {
             let zero = self.i64_type.const_zero();
@@ -68,6 +73,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
                 len,
                 start: self.emit_hir_expr(start, func)?,
                 end: self.emit_hir_expr(end, func)?,
+                inclusive: *inclusive,
             }));
         }
         if self.is_text_view(expr.ty.id) {
@@ -103,6 +109,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             len,
             start,
             end,
+            inclusive,
         } = text
         else {
             return Ok(text);
@@ -113,7 +120,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         };
         let len = self.read_text_len(base)?;
         let bytes = self.read_text_bytes(base)?;
-        self.emit_text_range_guard(bytes, len, start, end, func)?;
+        let end = self.emit_text_range_guard(bytes, len, start, end, inclusive, func)?;
         let data = self.byte_at(bytes, start)?;
         let len = self.builder.build_int_sub(end, start, "part_len")?;
         Ok(TextRead::View(data, len))
@@ -725,19 +732,27 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    /// The range and boundary checks of `text_slice` and of a text part.
+    /// The range and boundary checks of `text_slice` and of a text part. Gives the
+    /// first offset behind the range, which differs from `end` when that is included.
     fn emit_text_range_guard(
         &mut self,
         bytes: PointerValue<'ctx>,
         len: IntValue<'ctx>,
         start: IntValue<'ctx>,
         end: IntValue<'ctx>,
+        inclusive: bool,
         func: FunctionValue<'ctx>,
-    ) -> Result<()> {
-        // Unsigned compares reject negative offsets: `start <= end <= len`.
+    ) -> Result<IntValue<'ctx>> {
+        // Unsigned compares reject negative offsets: `start <= end <= len`, or
+        // `end < len` when the end is included.
+        let end_rule = if inclusive {
+            IntPredicate::ULT
+        } else {
+            IntPredicate::ULE
+        };
         let end_ok = self
             .builder
-            .build_int_compare(IntPredicate::ULE, end, len, "text_end_ok")
+            .build_int_compare(end_rule, end, len, "text_end_ok")
             .context("text slice end compare")?;
         let start_ok = self
             .builder
@@ -748,6 +763,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
             .build_and(start_ok, end_ok, "text_range_ok")
             .context("text slice range")?;
         self.emit_text_guard(range_ok, RuntimeFailure::TextRangeOutOfBounds, func)?;
+        let end = self.end_behind(end, inclusive)?;
         // Both ends must sit on a scalar boundary: offset == len, or the byte
         // there is not a continuation byte. At offset == len there may be no
         // byte at all, so the load has a block of its own.
@@ -792,7 +808,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         }
         let boundary_ok = boundary_ok.expect("two offsets checked");
         self.emit_text_guard(boundary_ok, RuntimeFailure::TextScalarBoundary, func)?;
-        Ok(())
+        Ok(end)
     }
 
     /// A text to write: its storage, the capacity of its LLVM type and the
@@ -998,7 +1014,7 @@ impl<'ctx> LlvmCompiler<'ctx> {
         let src = self.form_text(src, func)?;
         let src_len = self.read_text_len(src)?;
         let src_bytes = self.read_text_bytes(src)?;
-        self.emit_text_range_guard(src_bytes, src_len, start, end, func)?;
+        self.emit_text_range_guard(src_bytes, src_len, start, end, false, func)?;
         let new_len = self
             .builder
             .build_int_sub(end, start, "text_slice_len")

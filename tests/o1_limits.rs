@@ -81,13 +81,13 @@ end
 const PLACES: &str = r#"struct S begin a: I64; t: STR[8]; r: [I32; 3]; end
 function sum(v: []I64) -> I64 begin
     let s: I64 = 0;
-    for i in 0..array_len(v) begin s += v[i]; end
+    for i in 0..<array_len(v) begin s += v[i]; end
     return s;
 end
-function part(v: []I64, x: I64, y: I64) -> I64 begin return sum(v[x..y]); end
-function again(v: []I64, x: I64, y: I64) -> I64 begin return part(v[x..y], 0, 0); end
+function part(v: []I64, x: I64, y: I64) -> I64 begin return sum(v[x..<y]); end
+function again(v: []I64, x: I64, y: I64) -> I64 begin return part(v[x..<y], 0, 0); end
 function both(n: I64) -> I64 begin
-    for i in 0..n begin
+    for i in 0..<n begin
         if i > 3 begin return 1; end else begin
             if n == 2 begin return 2; end else begin i == 9; end
         end
@@ -186,16 +186,16 @@ function longer(t: STR[], u: STR[]) -> I64 begin
     return text_len(c);
 end
 function show(t: STR[]) -> I64 begin
-    for i in 0..5000 begin print t; end
+    for i in 0..<5000 begin print t; end
     return text_len(t);
 end
 function main() -> I64 begin
-    for i in 0..3 begin
+    for i in 0..<3 begin
         if first("literal") != 108 begin return 1; end
         if longer("literal", "literal") != 14 begin return 2; end
     end
     let big: STR[4096] = "";
-    for i in 0..4096 begin text_push_byte(big, 97); end
+    for i in 0..<4096 begin text_push_byte(big, 97); end
     if show(big) != 4096 begin return 3; end
     return 0;
 end
@@ -204,13 +204,13 @@ end
 /// Programs that must end with exit code 70 and this record on standard error.
 const FAILURES: [(&str, &str, &str); 12] = [
     ("1001", "function f(a: [I64; 3], i: I64) -> I64 begin return a[i]; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 3);"),
-    ("1001", "function f(v: []I64, i: I64) -> I64 begin return v[i]; end", "let a: [I64; 3] = [1, 2, 3]; print f(a[3..3], 0);"),
-    ("1001", "function f(v: []I64, x: I64, y: I64) -> I64 begin return g(v[x..y]); end function g(v: []I64) -> I64 begin return 0; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 0, 4);"),
-    ("1001", "function f(v: []I64, x: I64, y: I64) -> I64 begin return g(v[x..y]); end function g(v: []I64) -> I64 begin return 0; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 2, 1);"),
-    ("1001", "function f(v: []I64, x: I64, y: I64) -> I64 begin return g(v[x..y]); end function g(v: []I64) -> I64 begin return 0; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 0 - 1, 1);"),
+    ("1001", "function f(v: []I64, i: I64) -> I64 begin return v[i]; end", "let a: [I64; 3] = [1, 2, 3]; print f(a[3..<3], 0);"),
+    ("1001", "function f(v: []I64, x: I64, y: I64) -> I64 begin return g(v[x..<y]); end function g(v: []I64) -> I64 begin return 0; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 0, 4);"),
+    ("1001", "function f(v: []I64, x: I64, y: I64) -> I64 begin return g(v[x..<y]); end function g(v: []I64) -> I64 begin return 0; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 2, 1);"),
+    ("1001", "function f(v: []I64, x: I64, y: I64) -> I64 begin return g(v[x..<y]); end function g(v: []I64) -> I64 begin return 0; end", "let a: [I64; 3] = [1, 2, 3]; print f(a, 0 - 1, 1);"),
     ("1002", "function f(t: STR[]) -> I64 begin let c: STR[2] = \"\"; text_copy(c, t); return 0; end", "print f(\"abc\");"),
     ("1003", "function f(t: STR[], i: I64) -> I64 begin return text_byte_at(t, i); end", "print f(\"abc\", 3);"),
-    ("1004", "function f(t: STR[], y: I64) -> I64 begin return g(t[0..y]); end function g(t: STR[]) -> I64 begin return 0; end", "print f(\"€\", 1);"),
+    ("1004", "function f(t: STR[], y: I64) -> I64 begin return g(t[0..<y]); end function g(t: STR[]) -> I64 begin return 0; end", "print f(\"€\", 1);"),
     ("1005", "function f(b: I64) -> I64 begin let c: STR[2] = \"\"; text_push_byte(c, b); return 0; end", "print f(200);"),
     ("1006", "function f(a: I64) -> I64 begin return 7 / a; end", "print f(0);"),
     ("1006", "function f(a: U8) -> U8 begin return 7u8 % a; end", "print f(0u8);"),

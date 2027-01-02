@@ -201,11 +201,11 @@ fn lines(values: &[i64]) -> String {
 
 const LIB: &str = "\
 function fill(INOUT xs: []I64, v: I64) -> I64 begin
-    for i in 0..array_len(xs) begin xs[i] = v; end
+    for i in 0..<array_len(xs) begin xs[i] = v; end
     return 0;
 end
 function show(v: []I64) -> I64 begin
-    for i in 0..array_len(v) begin print v[i]; end
+    for i in 0..<array_len(v) begin print v[i]; end
     return 0;
 end
 ";
@@ -224,7 +224,7 @@ fn a_whole_local_is_writable() {
 
 #[test]
 fn a_part_of_a_local_changes_only_the_part() {
-    let body = "let a: [I64; 4] = [1, 2, 3, 4]; let z = fill(a[1..3], 9); let y = show(a);";
+    let body = "let a: [I64; 4] = [1, 2, 3, 4]; let z = fill(a[1..<3], 9); let y = show(a);";
     check(&[("part", None, lib_program(body), ran(&lines(&[1, 9, 9, 4])))]);
 }
 
@@ -235,7 +235,7 @@ struct R begin xs: [I64; 4]; ys: [I64; 2]; end
 let a: [I64; 4] = [1, 2, 3, 4];
 let b: [I64; 2] = [10, 20];
 let r: R = R(a, b);
-let z = fill(r.xs[1..3], 7);
+let z = fill(r.xs[1..<3], 7);
 let y = fill(r.ys, 5);
 let w = show(r.xs);
 let v = show(r.ys);";
@@ -255,8 +255,8 @@ let a: [I64; 4] = [1, 2, 3, 4];
 let g: [[I64; 4]; 2] = [[1, 2, 3, 4], [5, 6, 7, 8]];
 let rs: [R; 2] = [R(a), R(a)];
 let z = fill(g[1], 8);
-let y = fill(g[0][1..3], 6);
-let x = fill(rs[1].xs[0..2], 4);
+let y = fill(g[0][1..<3], 6);
+let x = fill(rs[1].xs[0..<2], 4);
 let w = show(g[0]); let v = show(g[1]); let u = show(rs[0].xs); let t = show(rs[1].xs);";
     check(&[(
         "nested",
@@ -269,14 +269,14 @@ let w = show(g[0]); let v = show(g[1]); let u = show(rs[0].xs); let t = show(rs[
 #[test]
 fn a_writable_view_is_passed_on_whole_and_as_a_part() {
     let body = "\
-function inner(INOUT xs: []I64) -> I64 begin let z = fill(xs[1..3], 2); return 0; end
+function inner(INOUT xs: []I64) -> I64 begin let z = fill(xs[1..<3], 2); return 0; end
 function outer(INOUT xs: []I64) -> I64 begin
     let z = fill(xs, 1); let y = inner(xs); let w = show(xs);
     return 0;
 end
 let a: [I64; 5] = [0; 5];
 let p = outer(a);
-let q = outer(a[1..4]);
+let q = outer(a[1..<4]);
 let r = show(a);";
     check(&[(
         "forward",
@@ -290,7 +290,7 @@ let r = show(a);";
 fn an_imported_module_takes_writable_views() {
     const LIB: &str = "\
 public function fill(INOUT xs: []I64, v: I64) -> I64 begin
-    for i in 0..array_len(xs) begin xs[i] = v; end
+    for i in 0..<array_len(xs) begin xs[i] = v; end
     return 0;
 end
 public function put<T>(INOUT xs: []T, v: T) -> I64 begin xs[0] = v; return 0; end
@@ -298,9 +298,9 @@ public function put<T>(INOUT xs: []T, v: T) -> I64 begin xs[0] = v; return 0; en
     let main = "\
 import lib;
 let a: [I64; 4] = [1, 2, 3, 4];
-let z = lib.fill(a[1..3], 9);
-let y = lib.put(a[2..4], 5);
-for i in 0..4 begin print a[i]; end
+let z = lib.fill(a[1..<3], 9);
+let y = lib.put(a[2..<4], 5);
+for i in 0..<4 begin print a[i]; end
 ";
     check(&[(
         "imported",
@@ -316,7 +316,7 @@ fn generic_functions_take_writable_views() {
 function put<T>(INOUT xs: []T, v: T) -> I64 begin xs[array_len(xs) - 1] = v; return 0; end
 let a: [I64; 3] = [1, 2, 3];
 let b: [Bool; 2] = [false, false];
-let z = put(a[0..2], 7);
+let z = put(a[0..<2], 7);
 let y = put(b, true);
 print a[0]; print a[1]; print a[2]; print b[0]; print b[1];
 ";
@@ -336,7 +336,7 @@ function work(INOUT xs: []Name) -> I64 begin
     return 0;
 end
 function dump(xs: []Name) -> I64 begin
-    for i in 0..array_len(xs) begin print xs[i].text; print xs[i].k; end
+    for i in 0..<array_len(xs) begin print xs[i].text; print xs[i].k; end
     return 0;
 end
 ";
@@ -349,7 +349,7 @@ fn writes_replace_and_swap_work_through_a_view() {
     );
     let part = format!(
         "{NAMES}let a: [Name; 4] = [Name(1, \"aa\"), Name(2, \"bb\"), Name(3, \"cc\"), Name(4, \"dd\")];\n\
-         let z = work(a[1..4]);\nlet y = dump(a);\n"
+         let z = work(a[1..<4]);\nlet y = dump(a);\n"
     );
     check(&[
         ("names_whole", None, whole, ran("aa\ncc\n3\nbb\n7\nzz\n9\n")),
@@ -370,7 +370,7 @@ function f(INOUT xs: []I64) -> I64 begin
     return 0;
 end
 let a: [I64; 5] = [1, 2, 3, 4, 5];
-let z = f(a[1..5]);
+let z = f(a[1..<5]);
 let y = show(a);
 ";
     check(&[(
@@ -421,7 +421,7 @@ fn a_read_view_cannot_be_passed_where_a_writable_view_is_needed() {
         (
             "part",
             None,
-            lib_program("function w(xs: []I64) -> I64 begin return fill(xs[0..1], 1); end\nlet a: [I64; 2] = [1, 2];\nlet z = w(a);"),
+            lib_program("function w(xs: []I64) -> I64 begin return fill(xs[0..<1], 1); end\nlet a: [I64; 2] = [1, 2];\nlet z = w(a);"),
         ),
     ];
     rejects_code(&cases, "LDX-0235");
@@ -438,7 +438,7 @@ fn a_read_only_parameter_cannot_become_a_writable_view() {
         (
             "part",
             None,
-            lib_program("function w(p: [I64; 4]) -> I64 begin return fill(p[1..3], 1); end\nlet a: [I64; 4] = [1, 2, 3, 4];\nlet z = w(a);"),
+            lib_program("function w(p: [I64; 4]) -> I64 begin return fill(p[1..<3], 1); end\nlet a: [I64; 4] = [1, 2, 3, 4];\nlet z = w(a);"),
         ),
         (
             "field",
@@ -575,7 +575,7 @@ function hi() -> I64 begin print \"hi\"; return 3; end
 function next() -> I64 begin print \"next\"; return 100; end
 function put(INOUT v: []I64, n: I64) -> I64 begin v[0] = n; v[1] = n; return 0; end
 let g: [[I64; 4]; 2] = [[1, 2, 3, 4], [5, 6, 7, 8]];
-let z = put(g[pick()][lo()..hi()], next());
+let z = put(g[pick()][lo()..<hi()], next());
 let w = show(g[0]); let y = show(g[1]);
 ";
     let want = format!(
@@ -592,7 +592,7 @@ function pre() -> I64 begin print \"pre\"; return 1; end
 function noisy(INOUT xs: []I64, n: I64) -> I64 begin print \"body\"; xs[0] = n; return 0; end
 let a: [I64; 4] = [1, 2, 3, 4];
 let n = 9;
-let z = noisy(a[0..n], pre());
+let z = noisy(a[0..<n], pre());
 ";
     check(&[(
         "failed_range",
@@ -610,7 +610,7 @@ function oob(INOUT xs: []I64) -> I64 begin
     return 0;
 end
 let a: [I64; 4] = [1, 2, 3, 4];
-let z = oob(a[1..3]);
+let z = oob(a[1..<3]);
 ";
     check(&[("oob", None, main.to_string(), failed("2\n", 1001))]);
 }
@@ -644,33 +644,33 @@ fn every_overlap_pair_is_rejected_in_both_orders() {
         ("wr_whole", "wr(a, a)"),
         ("rw_whole", "rw(a, a)"),
         // Parts that do not touch.
-        ("ww_apart", "ww(a[0..1], a[2..3])"),
-        ("wr_apart", "wr(a[0..1], a[2..3])"),
-        ("rw_apart", "rw(a[0..1], a[2..3])"),
+        ("ww_apart", "ww(a[0..<1], a[2..<3])"),
+        ("wr_apart", "wr(a[0..<1], a[2..<3])"),
+        ("rw_apart", "rw(a[0..<1], a[2..<3])"),
         // Parts that touch.
-        ("ww_touch", "ww(a[0..2], a[1..3])"),
-        ("wr_touch", "wr(a[0..2], a[1..3])"),
-        ("rw_touch", "rw(a[0..2], a[1..3])"),
+        ("ww_touch", "ww(a[0..<2], a[1..<3])"),
+        ("wr_touch", "wr(a[0..<2], a[1..<3])"),
+        ("rw_touch", "rw(a[0..<2], a[1..<3])"),
         // Whole and part, both orders.
-        ("wr_whole_part", "wr(a, a[0..1])"),
-        ("wr_part_whole", "wr(a[0..1], a)"),
-        ("rw_whole_part", "rw(a, a[0..1])"),
-        ("rw_part_whole", "rw(a[0..1], a)"),
+        ("wr_whole_part", "wr(a, a[0..<1])"),
+        ("wr_part_whole", "wr(a[0..<1], a)"),
+        ("rw_whole_part", "rw(a, a[0..<1])"),
+        ("rw_part_whole", "rw(a[0..<1], a)"),
         // Two fields of one struct.
         ("ww_fields", "ww(r.xs, r.ys)"),
-        ("wr_fields", "wr(r.xs[0..1], r.ys[0..1])"),
+        ("wr_fields", "wr(r.xs[0..<1], r.ys[0..<1])"),
         ("rw_fields", "rw(r.xs, r.ys)"),
         // Two rows of one array.
         ("ww_rows", "ww(g[0], g[1])"),
-        ("wr_rows", "wr(g[0][0..1], g[1][0..1])"),
+        ("wr_rows", "wr(g[0][0..<1], g[1][0..<1])"),
         // A writable view and a text of one root, both orders.
-        ("wt_field", "wt(r.xs, r.name[0..2])"),
-        ("tw_field", "tw(r.name[0..2], r.xs)"),
+        ("wt_field", "wt(r.xs, r.name[0..<2])"),
+        ("tw_field", "tw(r.name[0..<2], r.xs)"),
         ("wt_field_whole", "wt(r.xs, r.name)"),
         ("tw_field_whole", "tw(r.name, r.xs)"),
         // A writable view and an `INOUT` array, both orders (same-root address).
-        ("wi_whole", "wi(a[0..2], a)"),
-        ("iw_whole", "iw(a, a[2..4])"),
+        ("wi_whole", "wi(a[0..<2], a)"),
+        ("iw_whole", "iw(a, a[2..<4])"),
         ("wi_all", "wi(a, a)"),
         ("iw_all", "iw(a, a)"),
     ];
@@ -685,10 +685,10 @@ fn every_overlap_pair_is_rejected_in_both_orders() {
 fn a_writable_view_parameter_is_a_root_for_overlap() {
     let calls = [
         ("ww_whole", "ww(xs, xs)"),
-        ("ww_parts", "ww(xs[0..1], xs[2..3])"),
-        ("wr_whole_part", "wr(xs, xs[0..1])"),
-        ("rw_part_whole", "rw(xs[0..1], xs)"),
-        ("wr_touch", "wr(xs[0..2], xs[1..3])"),
+        ("ww_parts", "ww(xs[0..<1], xs[2..<3])"),
+        ("wr_whole_part", "wr(xs, xs[0..<1])"),
+        ("rw_part_whole", "rw(xs[0..<1], xs)"),
+        ("wr_touch", "wr(xs[0..<2], xs[1..<3])"),
     ];
     let cases: Vec<_> = calls
         .iter()
@@ -714,7 +714,7 @@ fn views_that_do_not_share_a_root_or_only_copy_out_are_valid() {
         (
             "read_read",
             None,
-            body("print rr(a[0..2], a[2..4]); print rr(a, a);"),
+            body("print rr(a[0..<2], a[2..<4]); print rr(a, a);"),
             ran("4\n2\n"),
         ),
         ("read_fields", None, body("print rr(r.xs, r.ys);"), ran("6\n")),
@@ -728,26 +728,26 @@ fn views_that_do_not_share_a_root_or_only_copy_out_are_valid() {
         (
             "write_and_text_of_other_root",
             None,
-            body("print wt(a, s[0..2]); print a[0];"),
+            body("print wt(a, s[0..<2]); print a[0];"),
             ran("2\n1\n"),
         ),
         // A value copied out first is not a conflict.
         (
             "copied_element",
             None,
-            body("let z = fx(a[1..3], a[0]); print a[0]; print a[1]; print a[2]; print a[3];"),
+            body("let z = fx(a[1..<3], a[0]); print a[0]; print a[1]; print a[2]; print a[3];"),
             ran(&lines(&[1, 1, 2, 4])),
         ),
         (
             "copied_length",
             None,
-            body("let z = fx(a[1..3], array_len(a)); print a[0]; print a[1]; print a[2]; print a[3];"),
+            body("let z = fx(a[1..<3], array_len(a)); print a[0]; print a[1]; print a[2]; print a[3];"),
             ran(&lines(&[1, 4, 5, 4])),
         ),
         (
             "copied_text_length",
             None,
-            body("let z = fx(r.xs[0..2], text_len(r.name)); print r.xs[0]; print r.xs[1]; print r.xs[2]; print r.xs[3];"),
+            body("let z = fx(r.xs[0..<2], text_len(r.name)); print r.xs[0]; print r.xs[1]; print r.xs[2]; print r.xs[3];"),
             ran(&lines(&[4, 5, 3, 4])),
         ),
         // A parameter view next to another root.
@@ -756,7 +756,7 @@ fn views_that_do_not_share_a_root_or_only_copy_out_are_valid() {
             None,
             body(
                 "function u(INOUT xs: []I64, INOUT other: []I64) -> I64 begin return ww(xs, other); end\n\
-                 let z = u(a[0..2], b[1..3]); print a[0]; print b[1];",
+                 let z = u(a[0..<2], b[1..<3]); print a[0]; print b[1];",
             ),
             ran("1\n2\n"),
         ),
@@ -790,13 +790,13 @@ fn a_writing_call_before_a_move_of_its_root_is_valid() {
         (
             "write_then_eat",
             None,
-            format!("{OWNED}print add(two(h.xs[0..2], 5), eat(h));\n"),
+            format!("{OWNED}print add(two(h.xs[0..<2], 5), eat(h));\n"),
             ran("6\n"),
         ),
         (
             "sum_then_eat",
             None,
-            format!("{OWNED}print two(h.xs[0..2], 5) + eat(h);\n"),
+            format!("{OWNED}print two(h.xs[0..<2], 5) + eat(h);\n"),
             ran("6\n"),
         ),
     ]);
@@ -806,13 +806,16 @@ fn a_writing_call_before_a_move_of_its_root_is_valid() {
 fn a_move_before_or_inside_the_same_call_is_rejected() {
     owned_rejects(
         &[
-            ("eat_then_write", "print eat(h) + two(h.xs[0..2], 1);"),
-            ("later_argument", "print two(h.xs[0..2], eat(h));"),
+            ("eat_then_write", "print eat(h) + two(h.xs[0..<2], 1);"),
+            ("later_argument", "print two(h.xs[0..<2], eat(h));"),
             (
                 "later_nested",
-                "print two(h.xs[0..2], two(h.xs[2..4], 1) + eat(h));",
+                "print two(h.xs[0..<2], two(h.xs[2..<4], 1) + eat(h));",
             ),
-            ("moved_then_part", "print eat(h); print two(h.xs[0..2], 1);"),
+            (
+                "moved_then_part",
+                "print eat(h); print two(h.xs[0..<2], 1);",
+            ),
             ("moved_then_whole", "print eat(h); print two(h.xs, 1);"),
         ],
         "LDX-0021",
@@ -826,11 +829,11 @@ fn a_move_on_some_paths_or_in_a_loop_is_rejected() {
             ("branch", "if c begin print eat(h); end print two(h.xs, 1);"),
             (
                 "branch_else",
-                "if c begin print eat(h); end else begin print two(h.xs, 1); end print two(h.xs[0..1], 1);",
+                "if c begin print eat(h); end else begin print two(h.xs, 1); end print two(h.xs[0..<1], 1);",
             ),
             (
                 "loop",
-                "for i in 0..2 begin print two(h.xs[0..2], 1); print eat(h); end",
+                "for i in 0..<2 begin print two(h.xs[0..<2], 1); print eat(h); end",
             ),
         ],
         "LDX-0020",
@@ -841,7 +844,7 @@ fn a_move_on_some_paths_or_in_a_loop_is_rejected() {
 fn generic_and_imported_writes_keep_the_move_rules() {
     owned_rejects(
         &[
-            ("generic_later", "print gfill(h.xs[0..2], eat(h));"),
+            ("generic_later", "print gfill(h.xs[0..<2], eat(h));"),
             ("generic_after", "print eat(h); print gfill(h.xs, 1);"),
         ],
         "LDX-0021",
@@ -849,9 +852,9 @@ fn generic_and_imported_writes_keep_the_move_rules() {
     const LIB: &str = "\
 public function bump(INOUT xs: []I64) -> I64 begin xs[0] += 1; return xs[0]; end
 ";
-    let main = format!("import lib;\n{OWNED}print eat(h); print lib.bump(h.xs[0..2]);\n");
+    let main = format!("import lib;\n{OWNED}print eat(h); print lib.bump(h.xs[0..<2]);\n");
     rejects_code(&[("imported", Some(LIB), main)], "LDX-0021");
-    let ok = format!("import lib;\n{OWNED}print lib.bump(h.xs[1..3]) + eat(h);\n");
+    let ok = format!("import lib;\n{OWNED}print lib.bump(h.xs[1..<3]) + eat(h);\n");
     check(&[("imported_ok", Some(LIB), ok, ran("4\n"))]);
 }
 
@@ -860,7 +863,7 @@ fn a_writing_view_forwarded_through_a_nested_call_keeps_the_move_rules() {
     owned_rejects(
         &[(
             "nested",
-            "function inner(INOUT xs: []I64) -> I64 begin return two(xs[0..1], eat_it()); end\n\
+            "function inner(INOUT xs: []I64) -> I64 begin return two(xs[0..<1], eat_it()); end\n\
              function eat_it() -> I64 begin return 1; end\n\
              print eat(h); print inner(h.xs);",
         )],
@@ -870,8 +873,8 @@ fn a_writing_view_forwarded_through_a_nested_call_keeps_the_move_rules() {
         "nested_ok",
         None,
         format!(
-            "{OWNED}function inner(INOUT xs: []I64) -> I64 begin return two(xs[0..2], 8); end\n\
-             print add(inner(h.xs[1..4]), eat(h));\n"
+            "{OWNED}function inner(INOUT xs: []I64) -> I64 begin return two(xs[0..<2], 8); end\n\
+             print add(inner(h.xs[1..<4]), eat(h));\n"
         ),
         ran("9\n"),
     )]);
@@ -882,8 +885,8 @@ fn a_writing_view_forwarded_through_a_nested_call_keeps_the_move_rules() {
 const SORT: &str = "\
 function sort<T>(INOUT xs: []T) -> I64 begin
     let n = array_len(xs);
-    for p in 0..n begin
-        for i in 0..n - 1 - p begin
+    for p in 0..<n begin
+        for i in 0..<n - 1 - p begin
             if xs[i] > xs[i + 1] begin swap(xs[i], xs[i + 1]); end
         end
     end
@@ -894,12 +897,12 @@ function qs(INOUT xs: []I64) -> I64 begin
     if n < 2 begin return 0; end
     let p = xs[n - 1];
     let s = 0;
-    for i in 0..n - 1 begin
+    for i in 0..<n - 1 begin
         if xs[i] < p begin swap(xs[i], xs[s]); s += 1; end
     end
     swap(xs[s], xs[n - 1]);
-    let l = qs(xs[0..s]);
-    let r = qs(xs[s + 1..n]);
+    let l = qs(xs[0..<s]);
+    let r = qs(xs[s + 1..<n]);
     return 0;
 end
 ";
@@ -912,7 +915,7 @@ fn next(seed: &mut u64) -> i64 {
     ((*seed >> 33) % 21) as i64 - 10
 }
 
-/// Each case sorts `a[x..y]` of random data and prints the whole array.
+/// Each case sorts `a[x..<y]` of random data and prints the whole array.
 fn sort_cases(call: &str) -> (String, String) {
     let mut seed = 7u64;
     let mut program = String::from(SORT);
@@ -933,7 +936,7 @@ fn sort_cases(call: &str) -> (String, String) {
             format!("let a: [I64; {len}] = [{}];", items.replace('-', "0 - "))
         };
         program.push_str(&format!(
-            "function c{case}() -> I64 begin {decl} let z = {call}(a[{x}..{y}]); for i in 0..{len} begin print a[i]; end return 0; end\nlet r{case} = c{case}();\n"
+            "function c{case}() -> I64 begin {decl} let z = {call}(a[{x}..<{y}]); for i in 0..<{len} begin print a[i]; end return 0; end\nlet r{case} = c{case}();\n"
         ));
         data[x..y].sort_unstable();
         want.push_str(&lines(&data));
@@ -957,8 +960,8 @@ fn generic_sort_and_reverse_work_on_owned_structs() {
 struct Name begin k: I64; text: STR[8]; end
 function by_key(INOUT xs: []Name) -> I64 begin
     let n = array_len(xs);
-    for p in 0..n begin
-        for i in 0..n - 1 - p begin
+    for p in 0..<n begin
+        for i in 0..<n - 1 - p begin
             if xs[i].k > xs[i + 1].k begin swap(xs[i], xs[i + 1]); end
         end
     end
@@ -966,17 +969,17 @@ function by_key(INOUT xs: []Name) -> I64 begin
 end
 function reverse<T>(INOUT xs: []T) -> I64 begin
     let n = array_len(xs);
-    for i in 0..n / 2 begin swap(xs[i], xs[n - 1 - i]); end
+    for i in 0..<n / 2 begin swap(xs[i], xs[n - 1 - i]); end
     return 0;
 end
 function dump(xs: []Name) -> I64 begin
-    for i in 0..array_len(xs) begin print xs[i].text; end
+    for i in 0..<array_len(xs) begin print xs[i].text; end
     return 0;
 end
 let a: [Name; 5] = [Name(5, \"e\"), Name(3, \"c\"), Name(4, \"d\"), Name(1, \"a\"), Name(2, \"b\")];
-let z = by_key(a[0..4]);
+let z = by_key(a[0..<4]);
 let y = dump(a);
-let x = reverse(a[1..5]);
+let x = reverse(a[1..<5]);
 let w = dump(a);
 ";
     check(&[(
@@ -989,19 +992,19 @@ let w = dump(a);
 
 const SHAPES: &str = "\
 function fill7(INOUT xs: []I64) -> I64 begin
-    for i in 0..array_len(xs) begin xs[i] = 77; end
+    for i in 0..<array_len(xs) begin xs[i] = 77; end
     return 0;
 end
 function reverse(INOUT xs: []I64) -> I64 begin
     let n = array_len(xs);
-    for i in 0..n / 2 begin swap(xs[i], xs[n - 1 - i]); end
+    for i in 0..<n / 2 begin swap(xs[i], xs[n - 1 - i]); end
     return 0;
 end
 function rotate(INOUT xs: []I64) -> I64 begin
     let n = array_len(xs);
     if n < 2 begin return 0; end
     let first = xs[0];
-    for i in 0..n - 1 begin xs[i] = xs[i + 1]; end
+    for i in 0..<n - 1 begin xs[i] = xs[i + 1]; end
     xs[n - 1] = first;
     return 0;
 end
@@ -1036,9 +1039,9 @@ fn fill_reverse_and_rotate_keep_everything_outside_the_part() {
         let program = format!(
             "{SHAPES}function cut(x: I64, y: I64) -> I64 begin\n\
              let a: [I64; {LEN}] = [0; {LEN}];\n\
-             for i in 0..{LEN} begin a[i] = i * 3 + 1; end\n\
-             let w = {op}(a[x..y]);\n\
-             for i in 0..{LEN} begin print a[i]; end\n\
+             for i in 0..<{LEN} begin a[i] = i * 3 + 1; end\n\
+             let w = {op}(a[x..<y]);\n\
+             for i in 0..<{LEN} begin print a[i]; end\n\
              return 0;\nend\n{calls}"
         );
         let want: String = valid

@@ -15,7 +15,7 @@ function classify(segment: STR[]) -> Segment begin
     let size: I64 = text_len(segment);
     if size == 0 begin return Segment::Skip; end
     if size > 2 begin return Segment::Name; end
-    for i in 0..size begin
+    for i in 0..<size begin
         if text_byte_at(segment, i) != 46 begin return Segment::Name; end
     end
     if size == 1 begin return Segment::Skip; end
@@ -25,7 +25,7 @@ end
 // The segment that starts at `start`; it stops at the next '/' or the end.
 function segment_at(path: STR[], start: I64) -> Range begin
     let stop: I64 = start;
-    for i in start..text_len(path) begin
+    for i in start..<text_len(path) begin
         if text_byte_at(path, i) == 47 begin break; end
         stop += 1;
     end
@@ -38,7 +38,7 @@ function escapes(path: STR[]) -> Bool begin
     let at: I64 = 0;
     while at < text_len(path) begin
         let s: Range = segment_at(path, at);
-        match classify(path[s.start..s.stop]) begin
+        match classify(path[s.start..<s.stop]) begin
             Segment::Skip => begin end,
             Segment::Up => begin
                 if depth == 0 begin return true; end
@@ -57,7 +57,7 @@ function removed(path: STR[], stop: I64) -> Bool begin
     let at: I64 = stop + 1;
     while at < text_len(path) begin
         let s: Range = segment_at(path, at);
-        match classify(path[s.start..s.stop]) begin
+        match classify(path[s.start..<s.stop]) begin
             Segment::Skip => begin end,
             Segment::Up => begin
                 if depth == 0 begin return true; end
@@ -75,7 +75,7 @@ function kept(path: STR[], from: I64) -> Range begin
     let at: I64 = from;
     while at < text_len(path) begin
         let s: Range = segment_at(path, at);
-        match classify(path[s.start..s.stop]) begin
+        match classify(path[s.start..<s.stop]) begin
             Segment::Name => begin
                 if !removed(path, s.stop) begin return s; end
             end,
@@ -104,7 +104,7 @@ public function normalize(path: STR[], UBAH out: STR[], capacity: I64) -> Result
     s = kept(path, 0);
     while s.stop > s.start begin
         if text_len(out) > 0 begin text_push_byte(out, 47); end
-        text_append(out, path[s.start..s.stop]);
+        text_append(out, path[s.start..<s.stop]);
         s = kept(path, s.stop + 1);
     end
     return Ok(needed);

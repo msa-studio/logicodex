@@ -87,7 +87,7 @@ single sequence below.
 Only copy; `verify_authority_docs.py` checks form and authority,
 not wording.
 
-1. `SYN-2`, `SYN-3` | ACTIVE | ranges, then words | `OD-SYNTAX-01`
+1. `SYN-3` | ACTIVE | words | `OD-SYNTAX-01`
 2. `CLI-1` | NEXT | quiet output, timings, profile check | `OD-CLI-01`
 3. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
 4. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`

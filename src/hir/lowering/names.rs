@@ -1102,6 +1102,7 @@ impl Resolver<'_> {
             | Expr::Range {
                 start: left,
                 end: right,
+                ..
             } => {
                 self.expr(left);
                 self.expr(right);

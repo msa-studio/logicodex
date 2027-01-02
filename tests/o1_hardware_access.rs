@@ -125,7 +125,7 @@ fn each_access_in_the_source_happens_once() {
         (
             "for",
             "I64",
-            "for i in 0..reg begin\nprint(i);\nend".to_string(),
+            "for i in 0..<reg begin\nprint(i);\nend".to_string(),
             1,
         ),
         ("poll", "I64", "while reg == 0 begin\nend".to_string(), 1),
@@ -139,7 +139,7 @@ fn each_access_in_the_source_happens_once() {
         (
             "item_loop",
             "[U8; 4]",
-            "for i in 0..4 begin\nreg[i] = 1;\nend".to_string(),
+            "for i in 0..<4 begin\nreg[i] = 1;\nend".to_string(),
             1,
         ),
         ("generic", "I64", "let a = Some(reg);".to_string(), 1),
@@ -201,7 +201,7 @@ fn a_register_is_not_a_place_for_others_to_change() {
         ("swap", "I64", "let v = 2;\nswap(v, reg);"),
         ("replace", "I64", "let v = replace(reg, 2);"),
         ("view", "[I64; 2]", "view(reg);"),
-        ("part", "[I64; 2]", "view(reg[0..1]);"),
+        ("part", "[I64; 2]", "view(reg[0..<1]);"),
         ("by_value", "[I64; 2]", "whole(reg);"),
         ("copy", "[I64; 2]", "let v = reg;"),
         ("fill", "[I64; 2]", "let v = [1, 2];\nreg = v;"),

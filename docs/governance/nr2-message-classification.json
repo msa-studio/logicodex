@@ -74,8 +74,8 @@
   "M1 sites in semantic_gate.rs (PR-05)"
  ],
  "counts": {
-  "total": 651,
-  "U": 242,
+  "total": 653,
+  "U": 244,
   "I": 409,
   "R": 0,
   "per_file": {
@@ -87,7 +87,7 @@
     "U": 2
    },
    "src/parser.rs": {
-    "U": 10
+    "U": 12
    },
    "src/lexer/error.rs": {
     "U": 18
@@ -7220,6 +7220,30 @@
    "text": "invalid integer literal `{literal}` at {line}:{column}",
    "class": "U",
    "key": "parser.invalid_integer"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "<module>",
+    "key": "parser.range_end",
+    "ordinal": 1
+   },
+   "text": "`..` needs to say where it ends: write `..<` to stop before the end, or `..=` to include the end",
+   "class": "U",
+   "key": "parser.range_end"
+  },
+  {
+   "file": "src/parser.rs",
+   "anchor": {
+    "file": "src/parser.rs",
+    "function": "diagnostic",
+    "key": "parser.range_end",
+    "ordinal": 1
+   },
+   "text": "`..` needs to say where it ends: write `..<` to stop before the end, or `..=` to include the end",
+   "class": "U",
+   "key": "parser.range_end"
   },
   {
    "file": "src/semantic/registry.rs",

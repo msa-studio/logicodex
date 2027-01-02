@@ -168,24 +168,25 @@ teks. Hasil panggilan mesti disimpan dalam `BINA` dahulu. Fungsi terbina dalam
 yang menulis teks menolak paparan ini (`LDX-0235`). Untuk menulis, gunakan
 `UBAH TEKS[]` (di bawah).
 
-### Parts of arrays and text (`a[x..y]`)
+### Parts of arrays and text (`a[x..<y]`)
 
-`a[x..y]` passes the elements from `x` up to, not including, `y` to a `[]T`
-parameter. `t[x..y]` passes the bytes of a text to a `STR[]` parameter or to a
+`a[x..<y]` passes the elements from `x` up to, not including, `y` to a `[]T`
+parameter, and `a[x..=y]` also passes `y`. `t[x..<y]` passes the bytes of a text to a `STR[]` parameter or to a
 built-in that only reads a text. Nothing is copied. Both bounds are required
-`I64` values with `0 <= x <= y <= length`; `x..x` is empty. All arguments and
+`I64` values with `0 <= x <= y <= length`; `x..<x` is empty. With `..=`, `y` must be
+below the length, and the part has at least one element. All arguments and
 bounds run from left to right first, then the ranges are checked and the call
 starts. A part outside an array stops with error 1001, outside a text with 1003,
 and a text bound inside a character with 1004. A constant range outside a fixed
 array is rejected at compile time (`LDX-0238`). A part is only an argument: it
 cannot be stored, returned or written (`LDX-0237`, `LDX-0235`). Take a part of
-a part through a view parameter; `a[1..5][0..2]` is rejected.
+a part through a view parameter; `a[1..<5][0..<2]` is rejected.
 
 <!-- doc-test: output 7 bc -->
 ```ldx
 function total(xs: []I64) -> I64 begin
     let sum: I64 = 0;
-    for i in 0..array_len(xs) begin sum += xs[i]; end
+    for i in 0..<array_len(xs) begin sum += xs[i]; end
     return sum;
 end
 function show(t: STR[]) begin
@@ -193,15 +194,15 @@ function show(t: STR[]) begin
 end
 let samples: [I64; 4] = [1, 3, 4, 9];
 let name: STR[16] = "abcd";
-print total(samples[1..3]);
-show(name[1..3]);
+print total(samples[1..<3]);
+show(name[1..<3]);
 ```
 
 <!-- doc-test: output 7 bc -->
 ```ldx
 FUNGSI jumlah(xs: []I64) -> I64 MULA
     BINA hasil: I64 = 0;
-    UNTUK i DALAM 0..array_len(xs) MULA hasil += xs[i]; TAMAT
+    UNTUK i DALAM 0..<array_len(xs) MULA hasil += xs[i]; TAMAT
     PULANG hasil;
 TAMAT
 FUNGSI tunjuk(t: TEKS[]) MULA
@@ -209,27 +210,28 @@ FUNGSI tunjuk(t: TEKS[]) MULA
 TAMAT
 BINA sampel: [I64; 4] = [1, 3, 4, 9];
 BINA nama: TEKS[16] = "abcd";
-PAPAR jumlah(sampel[1..3]);
-tunjuk(nama[1..3]);
+PAPAR jumlah(sampel[1..<3]);
+tunjuk(nama[1..<3]);
 ```
 
-Dalam Bahasa Melayu, `a[x..y]` menghantar elemen dari `x` hingga sebelum `y`
-kepada parameter `[]T`, dan `t[x..y]` menghantar bait teks kepada parameter
+Dalam Bahasa Melayu, `a[x..<y]` menghantar elemen dari `x` hingga sebelum `y`
+kepada parameter `[]T`, dan `a[x..=y]` menghantar `y` sekali. `t[x..<y]` menghantar bait teks kepada parameter
 `TEKS[]` atau fungsi terbina dalam yang hanya membaca teks. Tiada salinan
 dibuat. Kedua-dua had wajib berjenis `I64` dengan `0 <= x <= y <= panjang`.
+Dengan `..=`, `y` mesti kurang daripada panjang.
 Semua argumen dan had dinilai dari kiri ke kanan dahulu, kemudian julat
 diperiksa dan panggilan bermula. Julat di luar tatasusunan berhenti dengan
 ralat 1001, di luar teks dengan 1003, dan had di tengah aksara dengan 1004.
 Julat pemalar di luar tatasusunan tetap ditolak semasa kompil (`LDX-0238`).
 Bahagian hanyalah argumen: ia tidak boleh disimpan, dipulangkan atau ditulis
 (`LDX-0237`, `LDX-0235`). Ambil bahagian daripada bahagian melalui parameter
-paparan; `a[1..5][0..2]` ditolak.
+paparan; `a[1..<5][0..<2]` ditolak.
 
 ### Writable array views (`UBAH []T` / `INOUT []T`)
 
 `INOUT xs: []T` (Malay `UBAH xs: []T`) is a writable view of the caller's
 array. It can receive a whole writable local, a struct field, an array element,
-or a checked part such as `a[1..3]`; a `UBAH []T` parameter can be passed on,
+or a checked part such as `a[1..<3]`; a `UBAH []T` parameter can be passed on,
 whole or as a part. Writes through `xs[i]`, compound assignments, `replace` and
 `swap` update the caller's storage. Every index is checked against the view's
 run-time length (array failure 1001). The root must be writable: read-only
@@ -245,7 +247,7 @@ function set_middle(INOUT xs: []I64) begin
     xs[0] = 9;
 end
 let values: [I64; 3] = [1, 2, 3];
-set_middle(values[1..2]);
+set_middle(values[1..<2]);
 print values[0];
 print values[1];
 print values[2];
@@ -254,7 +256,7 @@ print values[2];
 `UBAH xs: []T` (Bahasa Inggeris: `INOUT xs: []T`) ialah paparan boleh tulis
 kepada tatasusunan pemanggil. Ia boleh menerima pemboleh ubah tempatan yang
 boleh ditulis, medan struct, elemen tatasusunan atau bahagian yang diperiksa
-seperti `a[1..3]`; parameter `UBAH []T` juga boleh diteruskan seluruhnya atau
+seperti `a[1..<3]`; parameter `UBAH []T` juga boleh diteruskan seluruhnya atau
 sebagai bahagian. Tugasan melalui `xs[i]`, tugasan gabungan, `replace` dan
 `swap` mengubah storan pemanggil. Setiap indeks diperiksa terhadap panjang masa
 jalan paparan (ralat tatasusunan 1001). Akar mesti boleh ditulis: parameter baca
@@ -270,7 +272,7 @@ FUNGSI tetapkan_tengah(UBAH xs: []I64) MULA
     xs[0] = 9;
 TAMAT
 BINA nilai: [I64; 3] = [1, 2, 3];
-tetapkan_tengah(nilai[1..2]);
+tetapkan_tengah(nilai[1..<2]);
 PAPAR nilai[0];
 PAPAR nilai[1];
 PAPAR nilai[2];
@@ -363,13 +365,28 @@ Blocks use `begin ... end` or Malay `MULA ... TAMAT`. A line ending can end a
 statement; `import`, `const` and `extern` still require `;`. A statement goes on over
 a line ending only inside `(` or `[`.
 
-`for i in a..b` counts from `a` to `b - 1`, and `i` is read-only. `while` and `loop`
+A range says where it ends:
+
+| Range | Last value | `1` and `4` give |
+|---|---|---|
+| `a..<b` | before `b` | 1, 2, 3 |
+| `a..=b` | `b` | 1, 2, 3, 4 |
+
+`for i in a..<b` counts up through the range, and `i` is read-only. A range whose
+start lies behind its end runs zero times. Use `..<` with a length, as in
+`0..<array_len(xs)`, and `..=` for a count that people say, as in `1..=10`. The old
+spelling `a..b` meant `a..<b`; it is now an error (`LDX-0249`) that names both.
+
+Dalam Bahasa Melayu: `a..<b` berhenti sebelum `b`, dan `a..=b` memasukkan `b`. Ejaan
+lama `a..b` bermaksud `a..<b`; kini ia ralat yang menamakan kedua-dua pilihan.
+
+`while` and `loop`
 also exist, with `break` and `continue`. `else if` needs no extra block.
 
 <!-- doc-test: output 6 -->
 ```ldx
 let sum: I64 = 0;
-for i in 1..4 begin
+for i in 1..<4 begin
     sum += i;
 end
 if sum == 6 begin
@@ -382,7 +399,7 @@ end
 <!-- doc-test: output 6 -->
 ```ldx
 BINA jumlah: I64 = 0;
-UNTUK i DALAM 1..4 MULA
+UNTUK i DALAM 1..<4 MULA
     jumlah += i;
 TAMAT
 JIKA jumlah == 6 MULA
@@ -390,6 +407,13 @@ JIKA jumlah == 6 MULA
 TAMAT MELAINKAN MULA
     PAPAR 0;
 TAMAT
+```
+
+<!-- doc-test: output 10 -->
+```ldx
+let sum: I64 = 0;
+for i in 1..=4 begin sum += i; end
+print sum;
 ```
 
 `match` must cover every variant of an enum. A `match` on a number, a `Bool` or text

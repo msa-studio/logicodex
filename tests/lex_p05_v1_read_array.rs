@@ -168,7 +168,7 @@ fn check(cases: &[(&str, Option<&str>, String, Outcome)]) {
 const TOTAL: &str = "\
 function total(xs: []I64) -> I64 begin
     let t = 0;
-    for i in 0..array_len(xs) begin t += xs[i]; end
+    for i in 0..<array_len(xs) begin t += xs[i]; end
     return t;
 end
 ";
@@ -245,7 +245,7 @@ fn filled(len: usize) -> String {
         "let a: [I64; 0] = [];\n".to_string()
     } else {
         format!(
-            "let a: [I64; {len}] = [0; {len}];\nfor i in 0..{len} begin a[i] = i * 3 + 1; end\n"
+            "let a: [I64; {len}] = [0; {len}];\nfor i in 0..<{len} begin a[i] = i * 3 + 1; end\n"
         )
     }
 }
@@ -416,7 +416,7 @@ public struct H begin tag: STR[8]; xs: [I64; 3]; end
 public function eat(SINK h: H) -> I64 begin return 1; end
 public function total(xs: []I64) -> I64 begin
     let t = 0;
-    for i in 0..array_len(xs) begin t += xs[i]; end
+    for i in 0..<array_len(xs) begin t += xs[i]; end
     return t;
 end
 public function count<T>(xs: []T) -> I64 begin return array_len(xs); end
@@ -466,7 +466,7 @@ fn a_later_argument_cannot_move_the_root_of_a_view() {
             format!("{LIB_MAIN}print lib.pair(h.xs, lib.eat(h));\n"),
         ),
         ("branch", None, owned("if true begin print total(h.xs, eat(h)); end")),
-        ("loop", None, owned("for i in 0..2 begin print total(h.xs, eat(h)); end")),
+        ("loop", None, owned("for i in 0..<2 begin print total(h.xs, eat(h)); end")),
     ];
     for (case, lib, main) in cases {
         for ms in LANGS {
@@ -792,7 +792,7 @@ fn a_text_view_parameter_is_accepted() {
 fn stored_parts_keep_their_errors() {
     for (case, source, code) in [(
         "part",
-        "let a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..3];\n",
+        "let a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..<3];\n",
         "LDX-0237",
     )] {
         for ms in LANGS {
@@ -813,7 +813,7 @@ function by_inout(INOUT xs: [I64; 4]) -> I64 begin return xs[3]; end
 function by_view(xs: []I64) -> I64 begin return xs[3]; end
 let a: [I64; 4] = [1, 2, 3, 4];
 let t = 0;
-for i in 0..1000 begin t += by_value(a) + by_inout(a) + by_view(a); end
+for i in 0..<1000 begin t += by_value(a) + by_inout(a) + by_view(a); end
 print t;
 ";
     let want = ran(&format!("{}\n", 3 * 4 * 1000));

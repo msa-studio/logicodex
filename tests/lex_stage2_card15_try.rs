@@ -430,9 +430,9 @@ fn question_in_a_loop_returns_from_the_function_not_the_loop() {
     equivalent(
         "loops",
         "function loop_w(n: I64) -> Result<I64, I64> begin let i: I64 = 0; let s: I64 = 0; while i < 3 begin let v = half(n - i)?; s = s + v; i = i + 1; end return Ok(s); end\n\
-function loop_f(n: I64) -> Result<I64, I64> begin let s: I64 = 0; for i in 0..3 begin let v = half(n - i)?; s = s + v; end return Ok(s); end\n",
+function loop_f(n: I64) -> Result<I64, I64> begin let s: I64 = 0; for i in 0..<3 begin let v = half(n - i)?; s = s + v; end return Ok(s); end\n",
         "function loop_w(n: I64) -> Result<I64, I64> begin let i: I64 = 0; let s: I64 = 0; while i < 3 begin match half(n - i) begin Ok(v) => begin s = s + v; end, Err(e) => begin return Err(e); end end i = i + 1; end return Ok(s); end\n\
-function loop_f(n: I64) -> Result<I64, I64> begin let s: I64 = 0; for i in 0..3 begin match half(n - i) begin Ok(v) => begin s = s + v; end, Err(e) => begin return Err(e); end end end return Ok(s); end\n",
+function loop_f(n: I64) -> Result<I64, I64> begin let s: I64 = 0; for i in 0..<3 begin match half(n - i) begin Ok(v) => begin s = s + v; end, Err(e) => begin return Err(e); end end end return Ok(s); end\n",
         "showr(loop_w(8));\nshowr(loop_w(3));\nshowr(loop_f(8));\nshowr(loop_f(3));\n",
         "10\n151\n10\n151\n",
     );
@@ -443,9 +443,9 @@ fn a_while_condition_runs_for_each_test_and_a_for_bound_runs_once() {
     equivalent(
         "loop_conditions",
         "function w(n: I64) -> Result<I64, I64> begin let i: I64 = 0; while loud(n - i)? > 0 begin i = i + 1; end return Ok(i); end\n\
-function f(n: I64) -> Result<I64, I64> begin for i in 0..loud(n)? begin print i; end return Ok(0); end\n",
+function f(n: I64) -> Result<I64, I64> begin for i in 0..<loud(n)? begin print i; end return Ok(0); end\n",
         "function w(n: I64) -> Result<I64, I64> begin let i: I64 = 0; let go: Bool = true; while go begin match loud(n - i) begin Ok(p) => begin if p > 0 begin i = i + 1; end else begin go = false; end end, Err(e) => begin return Err(e); end end end return Ok(i); end\n\
-function f(n: I64) -> Result<I64, I64> begin match loud(n) begin Ok(b) => begin for i in 0..b begin print i; end end, Err(e) => begin return Err(e); end end return Ok(0); end\n",
+function f(n: I64) -> Result<I64, I64> begin match loud(n) begin Ok(b) => begin for i in 0..<b begin print i; end end, Err(e) => begin return Err(e); end end return Ok(0); end\n",
         "showr(w(3));\nshowr(f(4));\nshowr(f(1));\n",
         "73\n72\n71\n151\n74\n0\n1\n0\n71\n151\n",
     );
