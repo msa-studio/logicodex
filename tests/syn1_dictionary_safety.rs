@@ -16,14 +16,6 @@ fn project(name: &str) -> PathBuf {
     dir
 }
 
-fn core_map() -> Value {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    serde_json::from_str(
-        &std::fs::read_to_string(root.join("dict/core_map.json")).expect("read core map"),
-    )
-    .expect("parse core map")
-}
-
 fn write_dict(dir: &Path, name: &str, dict: &Value) -> PathBuf {
     let path = dir.join(name);
     std::fs::write(
@@ -34,6 +26,12 @@ fn write_dict(dir: &Path, name: &str, dict: &Value) -> PathBuf {
     path
 }
 
+fn write_raw_dict(dir: &Path, name: &str, raw: &str) -> PathBuf {
+    let path = dir.join(name);
+    std::fs::write(&path, raw).expect("write raw dictionary");
+    path
+}
+
 fn source_path(dir: &Path, source: &str) -> PathBuf {
     let path = dir.join("main.ldx");
     std::fs::write(&path, source).expect("write source");
@@ -41,88 +39,101 @@ fn source_path(dir: &Path, source: &str) -> PathBuf {
 }
 
 fn invoke(command: &str, dir: &Path, source: &Path, dict: &Path) -> Output {
-    let output = if command == "check" {
-        Command::new(bin())
-            .args([
-                "check",
-                source.to_str().unwrap(),
-                "--dict",
-                dict.to_str().unwrap(),
-            ])
-            .current_dir(dir)
-            .output()
-            .expect("spawn logicodex check")
-    } else {
-        Command::new(bin())
-            .args([
-                "compile",
-                source.to_str().unwrap(),
-                "-o",
-                dir.join("main").to_str().unwrap(),
-                "--dict",
-                dict.to_str().unwrap(),
-            ])
-            .current_dir(dir)
-            .output()
-            .expect("spawn logicodex compile")
-    };
-    assert!(
-        !output.stdout.is_empty() || !output.stderr.is_empty() || output.status.success(),
-        "{command} produced no observable result"
-    );
-    output
+    let mut args = vec![command.to_owned(), source.to_str().unwrap().to_owned()];
+    if command == "compile" {
+        args.extend([
+            "-o".to_owned(),
+            dir.join("main").to_str().unwrap().to_owned(),
+        ]);
+    }
+    args.extend(["--dict".to_owned(), dict.to_str().unwrap().to_owned()]);
+    Command::new(bin())
+        .args(&args)
+        .current_dir(dir)
+        .output()
+        .expect("spawn logicodex command")
 }
 
 fn invoke_limited(command: &str, dir: &Path, source: &Path, dict: &Path) -> Output {
-    let output_path = dir.join("main");
-    let output_path = output_path.to_str().unwrap();
-    let args = if command == "check" {
-        vec![
-            "check",
-            source.to_str().unwrap(),
-            "--dict",
-            dict.to_str().unwrap(),
-        ]
-    } else {
-        vec![
-            "compile",
-            source.to_str().unwrap(),
-            "-o",
-            output_path,
-            "--dict",
-            dict.to_str().unwrap(),
-        ]
-    };
-    let mut shell = Command::new("bash");
-    shell
+    let mut args = vec![command.to_owned(), source.to_str().unwrap().to_owned()];
+    if command == "compile" {
+        args.extend([
+            "-o".to_owned(),
+            dir.join("main").to_str().unwrap().to_owned(),
+        ]);
+    }
+    args.extend(["--dict".to_owned(), dict.to_str().unwrap().to_owned()]);
+    Command::new("bash")
         .args(["-c", "ulimit -v 1048576; exec timeout 5s \"$@\"", "syn1"])
         .arg(bin())
         .args(args)
-        .current_dir(dir);
-    shell.output().expect("spawn limited logicodex command")
+        .current_dir(dir)
+        .output()
+        .expect("spawn limited logicodex command")
 }
 
-fn run_pair(dir: &Path, source: &str, dict: &Path) -> (Output, Output) {
-    let src = source_path(dir, source);
-    (
-        invoke("check", dir, &src, dict),
-        invoke("compile", dir, &src, dict),
+fn output_text(output: &Output) -> String {
+    format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
     )
 }
 
-fn assert_refused(dir: &Path, source: &str, dict: &Path, label: &str) {
-    let (check, compile) = run_pair(dir, source, dict);
-    for (command, output) in [("check", check), ("compile", compile)] {
-        let text = format!(
-            "{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
+fn assert_refused(
+    dir: &Path,
+    source: &str,
+    dict: &Path,
+    label: &str,
+    expected_message: &str,
+    compile_leaves_no_executable: bool,
+) {
+    let src = source_path(dir, source);
+    for command in ["check", "compile"] {
+        let output = invoke(command, dir, &src, dict);
+        let text = output_text(&output);
         assert!(
             !output.status.success(),
-            "{label}: {command} unexpectedly accepted:\n{text}"
+            "{label}: {command} accepted:\n{text}"
         );
-        assert!(!text.is_empty(), "{label}: {command} found nothing to test");
+        assert!(
+            text.contains(expected_message),
+            "{label}: {command} did not contain expected message\nexpected: {expected_message}\nactual: {text}"
+        );
+        if command == "compile" && compile_leaves_no_executable {
+            assert!(
+                !dir.join("main").exists(),
+                "{label}: compile left an executable"
+            );
+        }
+    }
+}
+
+fn assert_refused_limited(
+    dir: &Path,
+    source: &str,
+    dict: &Path,
+    label: &str,
+    expected_message: &str,
+) {
+    let src = source_path(dir, source);
+    for command in ["check", "compile"] {
+        let output = invoke_limited(command, dir, &src, dict);
+        let text = output_text(&output);
+        assert!(
+            !output.status.success(),
+            "{label}: {command} accepted:\n{text}"
+        );
+        assert!(
+            text.contains(expected_message),
+            "{label}: {command} did not contain expected message\nexpected: {expected_message}\nactual: {text}"
+        );
+        if command == "compile" {
+            assert!(
+                !dir.join("main").exists(),
+                "{label}: compile left an executable"
+            );
+        }
     }
 }
 
@@ -132,13 +143,13 @@ fn assert_accepted_and_runs(dir: &Path, source: &str, dict: &Path, expected: &st
     assert!(
         check.status.success(),
         "check rejected accepted case:\n{}",
-        String::from_utf8_lossy(&check.stderr)
+        output_text(&check)
     );
     let compile = invoke("compile", dir, &src, dict);
     assert!(
         compile.status.success(),
         "compile rejected accepted case:\n{}",
-        String::from_utf8_lossy(&compile.stderr)
+        output_text(&compile)
     );
     let run = Command::new(dir.join("main"))
         .current_dir(dir)
@@ -148,183 +159,311 @@ fn assert_accepted_and_runs(dir: &Path, source: &str, dict: &Path, expected: &st
     assert_eq!(String::from_utf8_lossy(&run.stdout), expected);
 }
 
-fn add_token_alias(dict: &mut Value, identity: &str, alias: &str) {
-    dict["tokens"][identity]["aliases"]
-        .as_array_mut()
-        .expect("token aliases")
-        .push(Value::String(alias.to_owned()));
+fn small_token(identity: &str, spelling: &str) -> Value {
+    json!({
+        "tokens": {
+            identity: {"expert": spelling, "primary_ms": spelling, "aliases": []}
+        },
+        "identifiers": {}
+    })
 }
 
-fn replace_token_spelling(dict: &mut Value, identity: &str, spelling: &str) {
-    dict["tokens"][identity]["expert"] = Value::String(spelling.to_owned());
-    dict["tokens"][identity]["primary_ms"] = Value::String(spelling.to_owned());
-    dict["tokens"][identity]["aliases"] = json!([]);
+fn small_identifier(canonical: &str, alias: &str) -> Value {
+    json!({
+        "tokens": {},
+        "identifiers": {
+            canonical: {"canonical": canonical, "primary_ms": alias, "aliases": []}
+        }
+    })
 }
 
-fn add_identifier_alias(dict: &mut Value, canonical: &str, alias: &str) {
-    dict["identifiers"][canonical]["aliases"]
-        .as_array_mut()
-        .expect("identifier aliases")
-        .push(Value::String(alias.to_owned()));
-}
-
-fn add_plus_symbol(dict: &mut Value) {
-    add_token_alias(dict, "PLUS", "-");
-}
-
-fn add_let_if(dict: &mut Value) {
-    add_token_alias(dict, "LET", "if");
-}
-
-fn add_builtin_name(dict: &mut Value) {
-    add_identifier_alias(dict, "text_clear", "text_len");
-}
-
-fn add_empty_symbol(dict: &mut Value) {
-    replace_token_spelling(dict, "IF", "");
-}
-
-fn add_space_spelling(dict: &mut Value) {
-    add_token_alias(dict, "IF", "ka lau");
+fn expected_conflict(path: &Path, spelling: &str, existing: &str, requested: &str) -> String {
+    format!(
+        "dictionary {}: `{spelling}` already means {existing}, so it cannot mean {requested}; choose a spelling that is not used yet",
+        path.display()
+    )
 }
 
 #[test]
-fn five_known_dictionary_safety_rows_are_refused_before_source() {
-    let cases: [(&str, fn(&mut Value), &str); 5] = [
-        ("plus_symbol", add_plus_symbol, "print 5 - 3;\n"),
-        ("let_if", add_let_if, "if true begin print 1; end\n"),
-        ("builtin_name", add_builtin_name, "print text_len(\"x\");\n"),
-        ("empty_symbol", add_empty_symbol, "print 1 @ 2;\n"),
+fn small_dictionary_conflicts_are_refused_with_messages() {
+    let cases = [
         (
-            "space_spelling",
-            add_space_spelling,
-            "ka lau true begin print 1; end\n",
+            "plus_minus",
+            small_token("PLUS", "-"),
+            "print 5 - 3;\n",
+            "-",
+            "-",
+            "+",
+        ),
+        (
+            "let_if",
+            small_token("LET", "if"),
+            "if true begin print 1; end\n",
+            "if",
+            "if",
+            "let",
+        ),
+        (
+            "if_text_len",
+            small_token("IF", "text_len"),
+            "print 1;\n",
+            "text_len",
+            "text_len",
+            "if",
+        ),
+        (
+            "text_clear_text_len",
+            small_identifier("text_clear", "text_len"),
+            "print 1;\n",
+            "text_len",
+            "text_len",
+            "text_clear",
         ),
     ];
-    for (name, edit, source) in cases {
+    for (name, dict, source, spelling, existing, requested) in cases {
         let dir = project(name);
-        let mut dict = core_map();
-        edit(&mut dict);
         let path = write_dict(&dir, "dict.json", &dict);
-        if name == "empty_symbol" {
-            let src = source_path(&dir, source);
-            for command in ["check", "compile"] {
-                let output = invoke_limited(command, &dir, &src, &path);
-                let text = format!(
-                    "{}\n{}",
-                    String::from_utf8_lossy(&output.stdout),
-                    String::from_utf8_lossy(&output.stderr)
+        let expected = expected_conflict(&path, spelling, existing, requested);
+        assert_refused(&dir, source, &path, name, &expected, true);
+    }
+}
+
+#[test]
+fn invalid_spellings_are_refused_with_dictionary_spelling_messages() {
+    let cases = [
+        ("empty", small_token("IF", ""), "print 1 @ 2;\n", ""),
+        ("space", small_token("IF", "ka lau"), "print 1;\n", "ka lau"),
+        ("digit_start", small_token("IF", "9x"), "print 1;\n", "9x"),
+    ];
+    for (name, dict, source, spelling) in cases {
+        let dir = project(name);
+        let path = write_dict(&dir, "dict.json", &dict);
+        let expected = format!(
+            "dictionary {}: `{spelling}` is not a word; begin with a letter or `_`, then use only letters, digits and `_`",
+            path.display()
+        );
+        assert_refused_limited(&dir, source, &path, name, &expected);
+    }
+}
+
+#[test]
+fn target_conflicts_are_refused_with_dictionary_conflict_messages() {
+    let cases = [
+        (
+            "text_clear_while",
+            small_identifier("text_clear", "while"),
+            "while",
+            "text_clear",
+        ),
+        (
+            "text_clear_teks",
+            small_identifier("text_clear", "teks_panjang"),
+            "teks_panjang",
+            "text_clear",
+        ),
+        (
+            "text_clear_for",
+            small_identifier("text_clear", "for"),
+            "for",
+            "text_clear",
+        ),
+        (
+            "text_clear_in",
+            small_identifier("text_clear", "in"),
+            "in",
+            "text_clear",
+        ),
+        (
+            "text_clear_some",
+            small_identifier("text_clear", "Some"),
+            "Some",
+            "text_clear",
+        ),
+        (
+            "text_clear_none",
+            small_identifier("text_clear", "None"),
+            "None",
+            "text_clear",
+        ),
+        (
+            "text_clear_ok",
+            small_identifier("text_clear", "Ok"),
+            "Ok",
+            "text_clear",
+        ),
+        (
+            "text_clear_err",
+            small_identifier("text_clear", "Err"),
+            "Err",
+            "text_clear",
+        ),
+    ];
+    for (name, dict, spelling, requested) in cases {
+        let dir = project(name);
+        let path = write_dict(&dir, "dict.json", &dict);
+        let expected = expected_conflict(&path, spelling, spelling, requested);
+        assert_refused(&dir, "print 1;\n", &path, name, &expected, true);
+    }
+}
+
+#[test]
+fn unknown_identifier_canonical_is_refused_with_target_message() {
+    let dir = project("unknown_canonical");
+    let dict = json!({
+        "tokens": {},
+        "identifiers": {"new_name": {"canonical": "does_not_exist", "primary_ms": "nama_baru", "aliases": []}}
+    });
+    let path = write_dict(&dir, "dict.json", &dict);
+    let expected = format!(
+        "dictionary {}: `nama_baru` points to `does_not_exist`, which the language does not have",
+        path.display()
+    );
+    assert_refused(
+        &dir,
+        "print 1;\n",
+        &path,
+        "unknown canonical",
+        &expected,
+        true,
+    );
+}
+
+#[test]
+fn same_target_spellings_are_accepted() {
+    let accepted = [
+        (
+            "plus_same",
+            small_token("PLUS", "+"),
+            "print 5 + 3;\n",
+            "8\n",
+        ),
+        ("ok_same", small_token("OK", "Ok"), "print 1;\n", "1\n"),
+        (
+            "for_same",
+            small_identifier("for", "for"),
+            "print 1;\n",
+            "1\n",
+        ),
+        (
+            "some_same",
+            small_identifier("Some", "Some"),
+            "print 1;\n",
+            "1\n",
+        ),
+    ];
+    for (name, dict, source, expected) in accepted {
+        let dir = project(name);
+        let path = write_dict(&dir, "dict.json", &dict);
+        assert_accepted_and_runs(&dir, source, &path, expected);
+    }
+}
+
+#[test]
+fn duplicate_json_keys_have_the_same_parse_message_in_both_orders() {
+    let dir = project("duplicate_keys");
+    let token_a = write_raw_dict(
+        &dir,
+        "tokens-a.json",
+        r#"{"tokens":{"IF":{"expert":"IF","primary_ms":"IF","aliases":[]},"IF":{"expert":"IF","primary_ms":"JIKA","aliases":[]}}}"#,
+    );
+    let token_b = write_raw_dict(
+        &dir,
+        "tokens-b.json",
+        r#"{"tokens":{"IF":{"expert":"IF","primary_ms":"JIKA","aliases":[]},"IF":{"expert":"IF","primary_ms":"IF","aliases":[]}}}"#,
+    );
+    let id_a = write_raw_dict(
+        &dir,
+        "identifiers-a.json",
+        r#"{"tokens":{},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"text_len","aliases":[]},"text_len":{"canonical":"text_len","primary_ms":"panjang","aliases":[]}}}"#,
+    );
+    let id_b = write_raw_dict(
+        &dir,
+        "identifiers-b.json",
+        r#"{"tokens":{},"identifiers":{"text_len":{"canonical":"text_len","primary_ms":"panjang","aliases":[]},"text_len":{"canonical":"text_len","primary_ms":"text_len","aliases":[]}}}"#,
+    );
+    for path in [token_a, token_b, id_a, id_b] {
+        let src = source_path(&dir, "print 1;\n");
+        let mut expected: Option<String> = None;
+        for _ in 0..5 {
+            let output = invoke("check", &dir, &src, &path);
+            let text = output_text(&output);
+            assert!(!output.status.success(), "duplicate key accepted: {text}");
+            assert!(
+                text.contains("dictionary") && text.contains("duplicate"),
+                "wrong duplicate message: {text}"
+            );
+            if let Some(previous) = &expected {
+                assert_eq!(
+                    previous, &text,
+                    "duplicate diagnostic changed with map order"
                 );
-                assert!(
-                    !output.status.success(),
-                    "empty symbol was accepted by {command}: {text}"
-                );
-                assert!(
-                    text.contains("dictionary"),
-                    "empty symbol lacked a dictionary diagnostic: {text}"
-                );
+            } else {
+                expected = Some(text);
             }
-        } else {
-            assert_refused(&dir, source, &path, name);
         }
     }
 }
 
 #[test]
-fn reserved_loop_and_constructor_names_need_the_same_target() {
-    let dir = project("reserved_targets");
-    let mut dict = core_map();
-    for alias in ["for", "in", "Some", "None", "Ok", "Err"] {
-        add_identifier_alias(&mut dict, "text_clear", alias);
-    }
-    let path = write_dict(&dir, "dict.json", &dict);
-    assert_refused(
-        &dir,
-        "print 1;\n",
-        &path,
-        "reserved names with another target",
-    );
-}
-
-#[test]
-fn keyword_and_builtin_name_conflicts_are_refused() {
-    let dir = project("keyword_builtin_conflict");
-    let mut dict = core_map();
-    add_identifier_alias(&mut dict, "text_clear", "if");
-    add_identifier_alias(&mut dict, "text_len", "text_clear");
-    let path = write_dict(&dir, "dict.json", &dict);
-    assert_refused(
-        &dir,
-        "if true begin print 1; end\n",
-        &path,
-        "keyword/builtin conflict",
-    );
-}
-
-#[test]
-fn duplicate_keys_and_conflicting_aliases_are_refused() {
-    let dir = project("duplicates");
-    let duplicate = dir.join("duplicate.json");
-    std::fs::write(
-        &duplicate,
-        r#"{"tokens":{"IF":{"expert":"IF","primary_ms":"JIKA","aliases":["if"]},"IF":{"expert":"IF","primary_ms":"JIKA","aliases":["kalau"]}}}"#,
-    )
-    .expect("write duplicate-key dictionary");
-    assert_refused(
-        &dir,
-        "kalau true begin print 1; end\n",
-        &duplicate,
-        "duplicate JSON key",
-    );
-
-    let mut dict = core_map();
-    add_identifier_alias(&mut dict, "text_clear", "text_len");
-    add_identifier_alias(&mut dict, "text_copy", "array_len");
-    let path = write_dict(&dir, "conflicts.json", &dict);
-    let (check, compile) = run_pair(&dir, "print text_len(\"x\");\n", &path);
-    for output in [check, compile] {
-        let text = format!(
-            "{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(
-            !output.status.success(),
-            "conflicting aliases were accepted: {text}"
-        );
-        assert!(
-            text.contains("array_len") && text.contains("text_len"),
-            "conflicts were not all reported: {text}"
-        );
-    }
-}
-
-#[test]
-fn unknown_identifier_canonical_is_refused() {
-    let dir = project("unknown_canonical");
-    let mut dict = core_map();
-    dict["identifiers"]["new_name"] = json!({
-        "canonical": "does_not_exist",
-        "primary_ms": "nama_baru",
-        "aliases": []
+fn several_conflicts_are_reported_sorted_by_spelling() {
+    let dir = project("several_conflicts");
+    let dict = json!({
+        "tokens": {
+            "PLUS": {"expert": "-", "primary_ms": "-", "aliases": []},
+            "LET": {"expert": "if", "primary_ms": "if", "aliases": []},
+            "IF": {"expert": "text_len", "primary_ms": "text_len", "aliases": []}
+        },
+        "identifiers": {}
     });
     let path = write_dict(&dir, "dict.json", &dict);
-    assert_refused(&dir, "print 1;\n", &path, "unknown identifier canonical");
+    let src = source_path(&dir, "print 1;\n");
+    let expected_rows = [
+        expected_conflict(&path, "-", "-", "+"),
+        expected_conflict(&path, "if", "if", "let"),
+        expected_conflict(&path, "text_len", "text_len", "if"),
+    ];
+    let expected = expected_rows.join("\n");
+    for _ in 0..5 {
+        for command in ["check", "compile"] {
+            let output = invoke(command, &dir, &src, &path);
+            let text = output_text(&output);
+            assert!(!output.status.success(), "conflicts accepted: {text}");
+            assert!(
+                text.contains(&expected),
+                "conflicts were not sorted or complete:\n{text}"
+            );
+            if command == "compile" {
+                assert!(!dir.join("main").exists(), "compile left an executable");
+            }
+        }
+    }
 }
 
 #[test]
-fn accepted_new_word_full_copy_old_format_and_empty_dictionary_run() {
-    let source = "kalau true begin print 7; end\n";
-    let dir = project("accepted_v2");
-    let mut dict = core_map();
-    add_token_alias(&mut dict, "IF", "kalau");
-    let path = write_dict(&dir, "dict.json", &dict);
-    assert_accepted_and_runs(&dir, source, &path, "7\n");
+fn accepted_full_copy_old_format_empty_dictionary_and_normal_variable() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let full: Value = serde_json::from_str(
+        &std::fs::read_to_string(root.join("dict/core_map.json")).expect("read core map"),
+    )
+    .expect("parse core map");
+    let mut full_new = full.clone();
+    full_new["tokens"]["IF"]["aliases"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("kalau"));
+    let dir = project("accepted_full_copy");
+    let path = write_dict(&dir, "dict.json", &full_new);
+    assert_accepted_and_runs(&dir, "kalau true begin print 7; end\n", &path, "7\n");
 
-    let old_dir = project("accepted_v1");
+    let old_dir = project("accepted_old_format");
     let old = json!({"tokens": [{"identity": "IF", "lexemes": ["IF", "kalau"]}]});
     let old_path = write_dict(&old_dir, "dict.json", &old);
-    assert_accepted_and_runs(&old_dir, source, &old_path, "7\n");
+    assert_accepted_and_runs(
+        &old_dir,
+        "kalau true begin print 7; end\n",
+        &old_path,
+        "7\n",
+    );
 
     let empty_dir = project("accepted_empty");
     let empty_path = write_dict(
@@ -333,18 +472,13 @@ fn accepted_new_word_full_copy_old_format_and_empty_dictionary_run() {
         &json!({"tokens": {}, "identifiers": {}}),
     );
     assert_accepted_and_runs(&empty_dir, "print 7;\n", &empty_path, "7\n");
-}
 
-#[test]
-fn normal_variable_name_stays_valid_with_a_dictionary() {
-    let dir = project("ordinary_identifier");
-    let mut dict = core_map();
-    add_token_alias(&mut dict, "IF", "kalau");
-    let path = write_dict(&dir, "dict.json", &dict);
+    let variable_dir = project("ordinary_identifier");
+    let variable_path = write_dict(&variable_dir, "dict.json", &small_token("IF", "kalau"));
     assert_accepted_and_runs(
-        &dir,
+        &variable_dir,
         "let normal_name: I64 = 7; print normal_name;\n",
-        &path,
+        &variable_path,
         "7\n",
     );
 }
