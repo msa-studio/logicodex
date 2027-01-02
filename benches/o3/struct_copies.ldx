@@ -1,0 +1,16 @@
+struct Item begin values: [I64; 16]; more: [I64; 8]; end
+
+function next(item: Item, n: I64) -> Item begin
+    let copy: Item = item;
+    copy.values[n % 16] += n;
+    return copy;
+end
+
+function main() -> I64 begin
+    let values: [I64; 16] = [1; 16];
+    let more: [I64; 8] = [2; 8];
+    let item: Item = Item(values, more);
+    for i in 0..3000000 begin item = next(item, i); end
+    print item.values[3] + item.values[12] + item.more[5];
+    return 0;
+end
