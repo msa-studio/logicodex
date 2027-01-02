@@ -236,10 +236,18 @@ pub fn compile_validated(
         }
     }
 
-    if matches!(options.target, CompilationTarget::Native) {
-        compiler.wrap_native_entry_point()?;
+    let hosted = matches!(options.target, CompilationTarget::Native);
+    let freestanding = options.target.is_freestanding();
+    if hosted {
+        // C reads an `int` from `main`; a kernel runtime reads 64 bits.
+        compiler.wrap_entry_point(context.i32_type())?;
         if options.linked {
             compiler.hide_own_functions();
+        }
+    } else if freestanding {
+        compiler.wrap_entry_point(context.i64_type())?;
+        if let Some(body) = compiler.module.get_function("__ldx_user_main") {
+            body.set_linkage(inkwell::module::Linkage::Internal);
         }
     }
 
@@ -268,33 +276,31 @@ pub fn compile_validated(
     } else {
         "codegen.emit_object_failed"
     };
-    // Hosted native only: the passes and the stack rule are applied to a clone,
-    // so that `--emit-ir` still prints the module that had none.
-    let optimize_native = matches!(options.target, CompilationTarget::Native)
-        && !options.no_optimize
-        && (options.linked || !has_llvm_helper_collision(&compiler.module));
-    let native = if optimize_native {
-        let clone = compiler.module.clone();
-        set_module_target_facts(&clone, &target_machine);
+    // Hosted native and freestanding: the passes and the rules for the stack are
+    // applied to a clone, so that `--emit-ir` still prints the module that had none.
+    let optimize = !options.no_optimize
+        && (freestanding
+            || hosted && (options.linked || !has_llvm_helper_collision(&compiler.module)));
+    let prepared = (hosted || freestanding).then(|| compiler.module.clone());
+    if let Some(clone) = prepared.as_ref().filter(|_| freestanding) {
+        keep_to_kernel_rules(&context, clone);
+    }
+    if let Some(clone) = prepared.as_ref().filter(|_| optimize) {
+        set_module_target_facts(clone, &target_machine);
         if options.linked {
-            rename_internal_functions_for_optimization(&clone);
+            rename_internal_functions_for_optimization(clone);
         }
         clone
             .run_passes("default<O2>", &target_machine, PassBuilderOptions::create())
             .and_then(|()| clone.verify())
             .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
-        Some(clone)
-    } else if matches!(options.target, CompilationTarget::Native) {
-        Some(compiler.module.clone())
-    } else {
-        None
-    };
-    if let Some(module) = &native {
-        touch_each_stack_page(&context, module);
+    }
+    if let Some(clone) = prepared.as_ref().filter(|_| hosted) {
+        touch_each_stack_page(&context, clone);
     }
     target_machine
         .write_to_file(
-            native.as_ref().unwrap_or(&compiler.module),
+            prepared.as_ref().unwrap_or(&compiler.module),
             inkwell::targets::FileType::Object,
             object_path,
         )
@@ -304,7 +310,7 @@ pub fn compile_validated(
         let mut ir_path = object_path.to_path_buf();
         ir_path.set_extension("ll");
         // The printed text is the module after the backend ran on it.
-        if native.is_some() {
+        if prepared.is_some() {
             target_machine
                 .write_to_memory_buffer(&compiler.module, inkwell::targets::FileType::Object)
                 .map_err(|e| output_write_error(emit_key, object_path, &e.to_string()))?;
@@ -349,6 +355,22 @@ fn rename_internal_functions_for_optimization(module: &Module<'_>) {
     for name in names {
         if let Some(function) = module.get_function(&name) {
             function.as_global_value().set_name(&format!("{name}.ldx"));
+        }
+    }
+}
+
+/// Two rules for code that runs without an operating system. An interrupt uses the
+/// stack of the code that it stops, so no function keeps data below its stack
+/// pointer. And no C library is there, so LLVM makes no call to `memcpy` or `memset`.
+fn keep_to_kernel_rules(context: &Context, module: &Module<'_>) {
+    use inkwell::attributes::{Attribute, AttributeLoc};
+    let no_red_zone = Attribute::get_named_enum_kind_id("noredzone");
+    let no_red_zone = context.create_enum_attribute(no_red_zone, 0);
+    let no_helpers = context.create_string_attribute("no-builtins", "");
+    for function in module.get_functions() {
+        if function.count_basic_blocks() > 0 {
+            function.add_attribute(AttributeLoc::Function, no_red_zone);
+            function.add_attribute(AttributeLoc::Function, no_helpers);
         }
     }
 }

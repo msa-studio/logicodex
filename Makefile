@@ -84,6 +84,12 @@ boot-e2e:
 	@grep -q "QEMU_EXIT_CODE=33" /tmp/logicodex-e2e.clean || { echo "FAIL: no clean exit 33"; exit 1; }
 	@grep -q "Logicodex" /tmp/logicodex-e2e.clean || { echo "FAIL: 'Logicodex' marker missing"; exit 1; }
 	@echo "PASS: showcase.ldx compiled -> linked -> booted with correct output (10 20 55 17 36)"
+	@cd freestanding && ./build.sh boot tests/sse_and_return.ldx 2>&1 | tee /tmp/logicodex-sse.log
+	@tr -d '\r' < /tmp/logicodex-sse.log > /tmp/logicodex-sse.clean
+	@for v in 1 0 6240 "ldx ret=0" ">>> QEMU_EXIT_CODE=33 (33 = clean isa-debug-exit)"; do \
+		grep -Fqx "$$v" /tmp/logicodex-sse.clean || { echo "FAIL: '$$v' missing"; exit 1; }; \
+	done
+	@echo "PASS: sse_and_return.ldx booted: F64, zeroed struct, optimized loops, main returns 0"
 
 # Fast change-aware validation for small development iterations.
 quick:

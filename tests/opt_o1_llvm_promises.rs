@@ -69,7 +69,7 @@ const CLASSES: &[(&str, &[&str])] = &[
     ("nobuiltin", &["nobuiltin"]),
     ("struct_gep", &["build_struct_gep"]),
     ("set_alignment", &["set_alignment"]),
-    ("target_facts", &["set_module_target_facts("]),
+    ("target_facts", &["set_module_target_facts(clone,"]),
 ];
 
 /// Tokens that must not appear at all until a table row exists (manifest `zero_sites`).

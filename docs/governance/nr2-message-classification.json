@@ -703,7 +703,7 @@
    "file": "src/codegen/functions.rs",
    "anchor": {
     "file": "src/codegen/functions.rs",
-    "function": "wrap_native_entry_point",
+    "function": "wrap_entry_point",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "failed to call top-level body"
@@ -716,7 +716,7 @@
    "file": "src/codegen/functions.rs",
    "anchor": {
     "file": "src/codegen/functions.rs",
-    "function": "wrap_native_entry_point",
+    "function": "wrap_entry_point",
     "key": "ice",
     "ordinal": 1,
     "text_anchor": "failed to build entry return 0"

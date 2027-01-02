@@ -1,0 +1,71 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-OPT2-01",
+  "defect": "FS-1",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 3,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "help": 1,
+      "ir": 2
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "help",
+      "path": "-",
+      "command_variant": "sub:compile",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "71e27b18f8fa03955de303d33b163ef440af7c6209a89ac0ffa829eb12dc644b",
+      "new_record_sha256": "8bc5026301200e35de16eee535068a4264dc236bc42758bbe2dc294a19337371",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "FS-1: --no-optimize now covers freestanding builds as well, so its help text changes."
+    },
+    {
+      "lane": "ir",
+      "path": "examples/freestanding/minimal.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "freestanding",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "c06c09dde74d55c4ff13077ee78689cf602a79d77a4a29b43c3b2dcff82fcb2c",
+      "new_record_sha256": "3dba8a1864b7e66038b6adbe86400a8736663c3ecb8583ad4fbe874ce8d6a1dd",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "FS-1: a freestanding program without return gets a main that calls its body and returns 0 as i64. The body moves to the internal function __ldx_user_main."
+    },
+    {
+      "lane": "ir",
+      "path": "examples/freestanding/showcase.ldx",
+      "command_variant": "default",
+      "language": "-",
+      "target": "freestanding",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "58c7005f3d99b6bd37edfd168dd7db7624f7b4e84f0a1dbbf7c35e9f287eef30",
+      "new_record_sha256": "13bc1061edf285b721b25a3ae16748b75227be1b40ed4948c7d5a9bbf7fc94d3",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "FS-1: a freestanding program without return gets a main that calls its body and returns 0 as i64. The body moves to the internal function __ldx_user_main."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  }
+}

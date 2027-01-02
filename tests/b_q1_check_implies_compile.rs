@@ -415,7 +415,7 @@ fn stop_report_units_are_library_units_by_content() {
 /// top-level statements, which synthesize a `main`; it must now compile,
 /// link and run as an ordinary native PROGRAM, printing `42` and exiting 0
 /// (the synthesized top-level `main` is always wrapped to exit 0 — see
-/// `wrap_native_entry_point` in `src/codegen.rs` — so this is not the old
+/// `wrap_entry_point` in `src/codegen/functions.rs` — so this is not the old
 /// "returns 42" claim, it is "prints 42").
 #[test]
 fn hello_native_example_is_fixed_and_runs() {

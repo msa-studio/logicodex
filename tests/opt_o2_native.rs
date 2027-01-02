@@ -285,7 +285,7 @@ fn mixed_widths_keep_their_places() {
 #[test]
 fn the_passes_run_after_the_target_facts() {
     let source = std::fs::read_to_string(root().join("src/codegen.rs")).expect("read source");
-    let facts = source.find("set_module_target_facts(&clone, &target_machine);");
+    let facts = source.find("set_module_target_facts(clone, &target_machine);");
     let passes = source.find(".run_passes(\"default<O2>\"");
     assert!(facts.expect("target facts") < passes.expect("passes"));
 }
@@ -404,7 +404,7 @@ end
 }
 
 #[test]
-fn freestanding_and_wasm_objects_do_not_change() {
+fn wasm_objects_do_not_change() {
     let dir = folder("targets");
     let source = dir.join("p.ldx");
     // There is no `print`, and wasm has no failure for an index that is not fixed.
@@ -413,20 +413,15 @@ fn freestanding_and_wasm_objects_do_not_change() {
         .replace("print ", "s += ")
         .replace("h.m[n % 2]", "h.m[1]");
     std::fs::write(&source, text).expect("write source");
-    for target in ["freestanding", "wasm"] {
-        let arguments = ["--target", target, "--object-only"];
-        let (first, second) = (dir.join("first.o"), dir.join("second.o"));
-        build(&source, &first, &arguments);
-        build(
-            &source,
-            &second,
-            &[&arguments[..], &["--no-optimize"]].concat(),
-        );
-        let read = |file: &Path| std::fs::read(file).expect("read object");
-        assert!(
-            read(&first) == read(&second),
-            "{target}: the object changed"
-        );
-    }
+    let arguments = ["--target", "wasm", "--object-only"];
+    let (first, second) = (dir.join("first.o"), dir.join("second.o"));
+    build(&source, &first, &arguments);
+    build(
+        &source,
+        &second,
+        &[&arguments[..], &["--no-optimize"]].concat(),
+    );
+    let read = |file: &Path| std::fs::read(file).expect("read object");
+    assert!(read(&first) == read(&second), "the object changed");
     let _ = std::fs::remove_dir_all(&dir);
 }
