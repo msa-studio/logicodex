@@ -4,6 +4,7 @@
 ### Internal
 
 - **O3 OPT-1 measurements** (completed): native builds with and without the passes were compared for 29 programs: four tools, five workloads, 15 examples and five loops. [`opt-1-report.md`](docs/governance/reviews/opt-1-report.md) has the times, sizes and recursion depths, also where the passes are slower. `scripts/dev/opt_measure.py` repeats it. The module is verified a second time after the passes, as `OD-COMPILER-INTERFACE-01` asks; nothing else changed in the compiler.
+- **SYN-1 dictionary safety** (completed): `--dict` can add a spelling but cannot hide or replace a built-in word. Conflicting, malformed or unknown dictionary entries are refused with a diagnostic; existing built-in spellings and ordinary variables keep working. The handbook shows the accepted and refused forms.
 - Owner decision `OD-SYNTAX-01`: dictionary safety (`SYN-1`) is the active card; ranges (`SYN-2`) and words (`SYN-3`) follow `DIAG-1`.
 - Owner decision `OD-CLI-01`: one command-line card, `CLI-1`, runs after `SYN-3` and before `C1`.
 

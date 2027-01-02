@@ -52,6 +52,42 @@ BINA label: STR[16] = "ok";
 There is no `let mut`. `const` declares a compile-time constant at the top level of
 a file; its line ends with `;`.
 
+### User dictionaries (`--dict`)
+
+Use `--dict PATH` to add a spelling without changing the built-in language. A
+dictionary entry names a built-in target, for example this small `words.json`:
+
+```json
+{"tokens":{"IF":{"lexemes":["kalau"]}},"identifiers":{}}
+```
+
+Then check or compile with `logicodex check program.ldx --dict words.json` or
+`logicodex compile program.ldx --dict words.json`. The spelling `kalau` now
+means the built-in `IF`, and this program runs the same way as its English form:
+
+```ldx
+if true begin
+    print 1;
+end
+```
+
+A user dictionary cannot hide or replace a built-in word. These entries are
+refused with a dictionary diagnostic: `PLUS "-"` would change the meaning of
+`-`; `LET "if"` would change the keyword `if`; and `text_clear -> "text_len"`
+would change the built-in function name. Empty or malformed spellings such as
+`IF ""`, `IF "ka lau"` and `IF "9x"` are refused too. An unknown target is
+refused, and a spelling used for two different targets is refused. The original
+built-in dictionary remains intact, so a normal variable or built-in word keeps
+working when `--dict` is present.
+
+Dalam Bahasa Melayu, gunakan `--dict PATH` untuk menambah ejaan tanpa mengubah
+bahasa terbina dalam. Contoh `words.json` yang sama menambah `kalau` sebagai
+ejaan untuk `IF`; gunakan `logicodex check program.ldx --dict words.json` atau
+`logicodex compile program.ldx --dict words.json`. Kamus pengguna tidak boleh
+menyembunyikan atau menggantikan perkataan terbina dalam. Ejaan kosong, bukan
+perkataan, sasaran yang tidak wujud, konflik makna atau satu ejaan dengan dua
+sasaran semuanya ditolak dengan diagnostik kamus.
+
 ## 3. Functions and parameter modes
 
 | Mode | Malay | Meaning |
