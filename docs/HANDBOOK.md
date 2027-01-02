@@ -54,39 +54,40 @@ a file; its line ends with `;`.
 
 ### User dictionaries (`--dict`)
 
-Use `--dict PATH` to add a spelling without changing the built-in language. A
-dictionary entry names a built-in target, for example this small `words.json`:
+`--dict PATH` adds your own words to the language. For example, `words.json` adds
+`kalau` as another word for `IF`:
 
 ```json
-{"tokens":{"IF":{"lexemes":["kalau"]}},"identifiers":{}}
+{"tokens": {"IF": {"expert": "IF", "primary_ms": "JIKA", "aliases": ["kalau"]}}}
 ```
 
-Then check or compile with `logicodex check program.ldx --dict words.json` or
-`logicodex compile program.ldx --dict words.json`. The spelling `kalau` now
-means the built-in `IF`, and this program runs the same way as its English form:
+Then `logicodex compile program.ldx --dict words.json` accepts this program:
 
-```ldx
-if true begin
+```text
+kalau true begin
     print 1;
 end
 ```
 
-A user dictionary cannot hide or replace a built-in word. These entries are
-refused with a dictionary diagnostic: `PLUS "-"` would change the meaning of
-`-`; `LET "if"` would change the keyword `if`; and `text_clear -> "text_len"`
-would change the built-in function name. Empty or malformed spellings such as
-`IF ""`, `IF "ka lau"` and `IF "9x"` are refused too. An unknown target is
-refused, and a spelling used for two different targets is refused. The original
-built-in dictionary remains intact, so a normal variable or built-in word keeps
-working when `--dict` is present.
+A dictionary only adds. It cannot change, hide or remove a word that the language
+has. These entries are refused before the program is read as Logicodex:
 
-Dalam Bahasa Melayu, gunakan `--dict PATH` untuk menambah ejaan tanpa mengubah
-bahasa terbina dalam. Contoh `words.json` yang sama menambah `kalau` sebagai
-ejaan untuk `IF`; gunakan `logicodex check program.ldx --dict words.json` atau
-`logicodex compile program.ldx --dict words.json`. Kamus pengguna tidak boleh
-menyembunyikan atau menggantikan perkataan terbina dalam. Ejaan kosong, bukan
-perkataan, sasaran yang tidak wujud, konflik makna atau satu ejaan dengan dua
-sasaran semuanya ditolak dengan diagnostik kamus.
+| Entry | Reason |
+|---|---|
+| `LET` with `if`, or `PLUS` with `-` | The spelling already has another meaning |
+| `text_clear` with `text_len` | The spelling is the name of another function |
+| `IF` with an empty text, `ka lau` or `9x` | It is not a word. A word begins with a letter `A` to `Z`, `a` to `z` or `_`, then has only these and digits |
+| `PLUS` with `@` | A dictionary cannot add a symbol |
+| A name with the `canonical` name `nama_baru` | The language has no such name |
+| One spelling for two meanings, or the same key twice | The meaning would depend on the order |
+
+All problems of a dictionary are reported together. Earlier versions let a
+dictionary replace a built-in word; such a dictionary now needs another spelling.
+
+**Bahasa Melayu.** `--dict PATH` menambah perkataan anda sendiri, seperti `kalau`
+untuk `IF` dalam contoh di atas. Kamus hanya menambah; ia tidak boleh mengubah,
+menyembunyikan atau membuang perkataan yang sudah ada. Semua masalah dalam kamus
+dilaporkan sekali gus.
 
 ## 3. Functions and parameter modes
 

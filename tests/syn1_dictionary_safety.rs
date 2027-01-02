@@ -650,3 +650,22 @@ fn a_letter_that_the_scanner_does_not_read_is_refused() {
     assert_eq!(found.len(), 1);
     assert!(found[0].starts_with("`jikalé` is not a word"), "{found:?}");
 }
+
+/// The example of the handbook: its dictionary and its program.
+#[test]
+fn the_handbook_example_works() {
+    let handbook = std::fs::read_to_string("docs/HANDBOOK.md").expect("read handbook");
+    let (_, section) = handbook
+        .split_once("### User dictionaries (`--dict`)")
+        .expect("section on dictionaries");
+    let block = |language: &str| {
+        let (_, rest) = section
+            .split_once(&format!("```{language}\n"))
+            .expect("code block");
+        rest.split_once("```").expect("end of code block").0
+    };
+    let dir = project("handbook");
+    let path = write_raw_dict(&dir, "words.json", block("json"));
+    assert!(block("text").contains("kalau"));
+    assert_accepted_and_runs(&dir, block("text"), &path, "1\n");
+}
