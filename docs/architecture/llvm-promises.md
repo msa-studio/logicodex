@@ -222,9 +222,10 @@ Columns: **ID**, **File · function**, **Promise**, **Reason / enforcing check (
 | B18 | Calls through `FN` values | `calls.rs` · `build_indirect_call` | The indirect callee type equals the value's declared function type | An `extern` function is no value, so both sides use `llvm_function_type` of the same signature: the one ABI of a declaration and of an indirect call. | `tests/o1_limits.rs::a_call_through_a_function_value_keeps_its_types`: narrow, unsigned, BOOL, enum, F32 and struct, as built and after O2. | KEEP |
 | B19 | Global strings and dynamic array allocas | `expressions.rs`, `text.rs`, `target/linux_x86_64.rs` · `build_global_string_ptr`; `text.rs` · `build_array_alloca` | Global string storage is immutable where required; dynamic alloca has valid size/lifetime | Global strings are passed to reads only (A16, A17). The one dynamic `alloca` is the line buffer of `print` for a view; its size is the length plus 1, and the stack is restored in the same block after the write. | `tests/o1_limits.rs::text_literals_are_read_only_and_print_gives_its_buffer_back`: 5000 printed views of 4096 bytes need more stack than there is if one buffer stays; no store goes to a constant. | KEEP |
 | B20 | Phi/select values that may be undefined | `aggregates.rs`, `expressions.rs`, `io.rs`, `numerics.rs`, `text.rs` · `build_phi` / `build_select` | Every incoming/selected value is defined on the executed path | Both operands of a `select` are computed before it, so neither may be undefined: shift counts and divisors are made safe first (B1, B2), and no operand is loaded from unwritten memory (B5). Each `phi` takes constants or values of the block that it comes from. | `tests/o1_calls_and_values.rs::every_phi_and_select_has_defined_values`: the program must reach each name that `src/codegen` writes, as built, after O2 and under MemorySanitizer. `io.rs` is left out there, as in B5; its `select`s take constants, offsets, lengths and error codes. Control: a `phi` with an unwritten value is reported. | KEEP |
+| B21 | Target facts given to the passes | `codegen.rs` · `compile_validated`; `os/target.rs` · `set_module_target_facts` | The triple and data layout of the module are those of the machine that emits it | Hosted native only: both are read from the emitting target machine and set on the clone, directly before `default<O2>`. Without them LLVM uses a default layout, which breaks B13. The original module gets no triple, so `--emit-ir` prints what it printed before. | Source site: `guard_live_tree_matches_manifest`, class `target_facts`; setter pinned by `tests/llvm23_target_contract.rs::target_contract_routes_layout_to_layout_engine`. `tests/opt_o2_native.rs::mixed_widths_keep_their_places`: structs, payloads, arrays and results, with and without the passes. No program was found that fails without the facts, so `the_passes_run_after_the_target_facts` reads their place from the source. | KEEP — facts come from the machine |
 | B14 | Float semantics | `numerics.rs` | No fast-math: `fadd`, `fmul` are strict | None emitted (0 sites). | `guard_live_tree_matches_manifest`, class `zero_sites` (`fast_math`); NaN and the infinities in `tests/o1_limits.rs::arithmetic_at_the_limits` after O2. | KEEP |
 | B15 | Freestanding and wasm objects | `codegen/target/freestanding.rs`, `wasm.rs` | Objects stay byte-identical | `llvm.trap` ends the program on both targets; a failure that has no action on wasm is a build error. No builder promise depends on the bytes of the object. | The tests of row A8 and the boot gate (`make boot-evidence`). The object bytes changed only with repairs of this card, which MOD-01 records. | KEEP |
-| B16 | Printed IR is post-backend | `codegen.rs` · `compile_to_object` | The printed `.ll` is what the builder built | It is not. `write_to_file` runs first at `Aggressive`; `print_to_file` runs after (section 3). | The O2 runs use the printed module: what they prove is true of the program that is built today, and the source scan of section 8 covers what the builder writes. | KEEP — documented order |
+| B16 | Printed IR is post-backend | `codegen.rs` · `compile_to_object` | The printed `.ll` is what the builder built | It is not. The backend runs first at `Aggressive` on the module that had no passes; `print_to_file` runs after (section 3). In a native build the object comes from a clone that had `default<O2>` (B21). | The O2 runs use the printed module: what they prove is true of the program that is built today, and the source scan of section 8 covers what the builder writes. | KEEP — documented order |
 | B17 | Toolchain drift | pinned LLVM vs `/usr/lib/llvm-23` vs `/usr/bin` | The same `opt`, `llc`, `clang` everywhere | Pinned 23.1.7 in `~/.local/logicodex-llvm-pinned` (from `toolchain/llvm.lock.json`); `/usr/lib/llvm-23` is 23.1.6; `opt` on `PATH` is 18.1.3. A harness must use `LLVM_SYS_231_PREFIX` only and fail if missing. | `pinned_tools_are_required`: the tools come from `LLVM_SYS_231_PREFIX` only, and a missing or other version fails. | KEEP — process rule |
 
 ## 7. `opt -passes='verify,lint'` findings
@@ -294,12 +295,14 @@ struct_gep    | aggregates.rs                | 4 | A1a,B13
 struct_gep    | text.rs                      | 2 | A1a,B13
 struct_gep    | types.rs                     | 1 | A1a,B13
 set_alignment | memory.rs                   | 2 | B7
+target_facts  | codegen.rs                   | 1 | B21
 zero_sites    | (all files)                  | 0 | A20,B4,B6,B12,B14
 ```
 
 Notes on the manifest:
 
 - `div` / `rem` counts are signed plus unsigned per file (`numerics.rs`: one signed and one unsigned each).
+- `target_facts` counts the call that sets the machine facts on the optimization clone.
 - `zero_sites` lists the tokens of the last row of section 5. The guard asserts each stays 0 until a row exists.
 - An emitted-IR guard is separate: count `inbounds`, `unreachable`, `nsw`, `nuw`, `exact`, `align`,
   `volatile`, `asm sideeffect`, `constant`, and attribute groups over the examples and the corpus, and fail on any
@@ -309,5 +312,5 @@ Notes on the manifest:
 
 ## 9. Summary of this checkpoint
 
-- Rows: Part A 27 (A1..A20 plus A1a, A12a, A13a, A17a, A18a, A19a, A20a), Part B 12 (B1..B12), new classes 8 (B13..B20).
+- Rows: Part A 27 (A1..A20 plus A1a, A12a, A13a, A17a, A18a, A19a, A20a), Part B 12 (B1..B12), new classes 9 (B13..B21).
 - Measured on the unmodified build: 12 of 12 probes matched the source-defined exit code; no wrong result, no memory error, so no stop condition of work order section 8 was met. The O1 hardware repair was then authorized by the Owner and merged as PR #309 before this rebase.

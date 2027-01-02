@@ -9,7 +9,8 @@
 
 use crate::ffi::{CallableRegistry, CallableSignature};
 use crate::os::target::{
-    build_target_machine, build_target_machine_with_arch, CompilationTarget, OutputKind,
+    build_target_machine, build_target_machine_with_arch, set_module_target_facts,
+    CompilationTarget, OutputKind,
 };
 use crate::types::layout::LayoutEngine;
 use crate::types::{PrimitiveType, StructLayout, StructLayoutId, TypeId, TypeKind, TypeRegistry};
@@ -18,6 +19,7 @@ use inkwell::basic_block::BasicBlock;
 use inkwell::builder::Builder;
 use inkwell::context::Context;
 use inkwell::module::Module;
+use inkwell::passes::PassBuilderOptions;
 use inkwell::types::{BasicType, BasicTypeEnum, IntType, StructType};
 use inkwell::values::{BasicValue, BasicValueEnum, FunctionValue, IntValue, PointerValue};
 use inkwell::AddressSpace;
@@ -68,6 +70,8 @@ pub struct CodegenOptions {
     /// The object becomes a native program at once: no other object may see its
     /// functions, so one named `malloc` does not replace the C function.
     pub linked: bool,
+    /// Keep the pre-O2 native object path; freestanding and wasm ignore it.
+    pub no_optimize: bool,
 }
 
 pub struct CodegenArtifact {
@@ -264,9 +268,27 @@ pub fn compile_validated(
     } else {
         "codegen.emit_object_failed"
     };
+    // Hosted native only: the passes run on a clone, so that `--emit-ir` still
+    // prints the module that had none.
+    let optimize_native = matches!(options.target, CompilationTarget::Native)
+        && !options.no_optimize
+        && (options.linked || !has_llvm_helper_collision(&compiler.module));
+    let optimized = if optimize_native {
+        let clone = compiler.module.clone();
+        set_module_target_facts(&clone, &target_machine);
+        if options.linked {
+            rename_internal_functions_for_optimization(&clone);
+        }
+        clone
+            .run_passes("default<O2>", &target_machine, PassBuilderOptions::create())
+            .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
+        Some(clone)
+    } else {
+        None
+    };
     target_machine
         .write_to_file(
-            &compiler.module,
+            optimized.as_ref().unwrap_or(&compiler.module),
             inkwell::targets::FileType::Object,
             object_path,
         )
@@ -275,6 +297,12 @@ pub fn compile_validated(
     let ir_path = if options.emit_ir {
         let mut ir_path = object_path.to_path_buf();
         ir_path.set_extension("ll");
+        // The printed text is the module after the backend ran on it.
+        if optimized.is_some() {
+            target_machine
+                .write_to_memory_buffer(&compiler.module, inkwell::targets::FileType::Object)
+                .map_err(|e| output_write_error(emit_key, object_path, &e.to_string()))?;
+        }
         compiler
             .module
             .print_to_file(&ir_path)
@@ -301,6 +329,30 @@ fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
             ("os_error", os_error.to_string()),
         ],
     ))
+}
+
+/// LLVM may add calls to these C helpers by name during optimization.
+const LLVM_HELPER_NAMES: &[&str] = &["memcpy", "memmove", "memset", "memcmp", "bcmp", "strlen"];
+
+fn rename_internal_functions_for_optimization(module: &Module<'_>) {
+    let names: Vec<String> = module
+        .get_functions()
+        .filter(|function| function.get_linkage() == inkwell::module::Linkage::Internal)
+        .map(|function| String::from_utf8_lossy(function.get_name().to_bytes()).into_owned())
+        .collect();
+    for name in names {
+        if let Some(function) = module.get_function(&name) {
+            function.as_global_value().set_name(&format!("{name}.ldx"));
+        }
+    }
+}
+
+fn has_llvm_helper_collision(module: &Module<'_>) -> bool {
+    LLVM_HELPER_NAMES.iter().any(|name| {
+        module
+            .get_function(name)
+            .is_some_and(|function| function.count_basic_blocks() > 0)
+    })
 }
 
 #[cfg(test)]

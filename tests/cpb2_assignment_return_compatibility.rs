@@ -216,6 +216,7 @@ fn options(name: &str) -> CodegenOptions {
         secure: false,
         target: CompilationTarget::Native,
         linked: false,
+        no_optimize: false,
     }
 }
 

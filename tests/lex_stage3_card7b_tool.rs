@@ -545,6 +545,7 @@ fn existing_subcommand_help_is_unchanged() {
                 "--dict",
                 "--emit-ir",
                 "--object-only",
+                "--no-optimize",
                 "-s",
                 "--target",
                 "--profile",

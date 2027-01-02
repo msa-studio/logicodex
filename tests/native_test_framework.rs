@@ -169,12 +169,18 @@ fn runtime_failure_is_fail_and_remaining_tests_still_run() {
 
 #[test]
 fn signal_termination_is_fail_with_128_plus_signal_and_remaining_tests_run() {
-    // Unbounded recursion overflows the stack: the test process is killed by
-    // SIGSEGV (11), reported as 128 + 11 = 139.
+    // Unbounded recursion overflows the stack: the live frame changes and is
+    // read after the recursive call, so LLVM cannot turn this into a loop.
     let ran = run_test_cmd(
-        "function down(n: I64) -> I64 begin return down(n + 1) + 1; end\n\
-         test function boom() -> I64 begin return down(0); end\n\
-         test function fine() -> I64 begin return 0; end\n",
+        r#"function down(n: I64) -> I64 begin
+            let frame: [I64; 1] = [0];
+            frame[0] = down(n + 1) + 1;
+            print(frame[0]);
+            return frame[0];
+        end
+        test function boom() -> I64 begin return down(0); end
+        test function fine() -> I64 begin return 0; end
+"#,
     );
     assert_eq!(ran.code, Some(1), "{}", ran.text);
     assert_eq!(

@@ -3,6 +3,8 @@
 
 ### Internal
 
+- **O2 LLVM optimization** (completed): native `compile`, `test` and `tool` builds now run LLVM `default<O2>` by default. `compile --no-optimize` preserves the prior native build, `--emit-ir` remains byte-identical, and freestanding/WebAssembly are unchanged. User-defined LLVM helper names are isolated for linked builds and object-only optimization is skipped when a helper collision is possible. Successor MOD-01 baseline `OPT-O2-HELP` records the authorized `help/sub:compile` option change. No speed measurement is claimed; that belongs to O3.
+
 - **O1 LLVM promises** (completed): the reviewed promise inventory and evidence cover bounds, layouts, calls, values, runtime failures, system calls, actor threads and function-name isolation. Repairs landed in #309, #311, #312, #313, #314 and #315. O1 changed no optimization speed or pipeline.
 - **Function names** (found in card O1): a function of a program no longer replaces a function with the same name in the compiler's output, the actor runtime or the C library. Before, `__logicodex_index_oob` turned off the array bounds check, `__actor_<name>__ctx` ran instead of an actor, and `malloc` stopped an actor program with a memory fault. In a linked native program only `main` is visible now; `--object-only` keeps its symbols.
 - **Text** (found in card O1): `text_slice` and a part `[x..y]` of an empty text no longer read one byte outside it. The byte was not used, so results were correct. Successor MOD-01 baseline `OPT-O1-A5`: one IR record shows the new branch.

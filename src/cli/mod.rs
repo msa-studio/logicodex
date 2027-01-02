@@ -104,6 +104,8 @@ enum Commands {
         emit_ir: bool,
         #[arg(long, help = "Stop after generating the native object file")]
         object_only: bool,
+        #[arg(long, help = "Do not optimize native builds")]
+        no_optimize: bool,
         #[arg(
             short = 's',
             long,
@@ -204,6 +206,7 @@ pub(crate) fn run() -> Result<()> {
             dict,
             emit_ir,
             object_only,
+            no_optimize,
             secure,
             target,
             profile,
@@ -216,6 +219,7 @@ pub(crate) fn run() -> Result<()> {
                 dict.as_deref(),
                 emit_ir,
                 object_only,
+                no_optimize,
                 secure,
                 &target,
                 profile,

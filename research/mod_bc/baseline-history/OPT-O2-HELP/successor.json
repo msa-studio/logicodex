@@ -1,0 +1,40 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-POST-LEX-PLAN-01",
+  "defect": "OPT-O2-HELP",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 1,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "help": 1
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "help",
+      "path": "-",
+      "command_variant": "sub:compile",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "5ef54a1fda9ff5a183522e65f598899aea27c08b6cd30690deeaf5d8df72af32",
+      "new_record_sha256": "71e27b18f8fa03955de303d33b163ef440af7c6209a89ac0ffa829eb12dc644b",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "OPT-O2 adds the native-only --no-optimize option to compile help; this is the authorized help-lane successor and no ir, nm or run lane changed."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  }
+}
