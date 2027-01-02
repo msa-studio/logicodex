@@ -49,7 +49,7 @@ FUNGSI digits(value: I64) -> I64 MULA
 TAMAT
 
 FUNGSI one_line(source: TEKS[]) -> BOOL MULA
-    UNTUK i DALAM 0..teks_panjang(source) MULA
+    UNTUK i DALAM 0..<teks_panjang(source) MULA
         JIKA teks_bait_pada(source, i) == 10 || teks_bait_pada(source, i) == 13 MULA PULANG SALAH; TAMAT
     TAMAT
     PULANG BENAR;

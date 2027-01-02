@@ -89,6 +89,9 @@ pub enum ParseError {
         line: usize,
         column: usize,
     },
+    /// `..` without `<` or `=` directly behind it.
+    #[error("{}", crate::messages::data("parser.range_end", &[]))]
+    RangeEnd { line: usize, column: usize },
 }
 
 impl ParseError {
@@ -112,7 +115,7 @@ impl ParseError {
                 ],
                 *line,
                 *column,
-                found,
+                found.as_str(),
             ),
             Self::Unexpected {
                 found,
@@ -127,21 +130,21 @@ impl ParseError {
                 ],
                 *line,
                 *column,
-                found,
+                found.as_str(),
             ),
             Self::NestingTooDeep => (
                 "parser.nesting_too_deep",
                 vec![("limit", MAX_NESTING_DEPTH.to_string())],
                 at.line,
                 at.column,
-                &at.lexeme,
+                at.lexeme.as_str(),
             ),
             Self::ChainTooLong => (
                 "parser.nesting_too_deep",
                 vec![("limit", MAX_CHAIN_HEIGHT.to_string())],
                 at.line,
                 at.column,
-                &at.lexeme,
+                at.lexeme.as_str(),
             ),
             Self::InvalidInteger {
                 literal,
@@ -156,8 +159,11 @@ impl ParseError {
                 ],
                 *line,
                 *column,
-                literal,
+                literal.as_str(),
             ),
+            Self::RangeEnd { line, column } => {
+                ("parser.range_end", Vec::new(), *line, *column, "..")
+            }
         };
         let width = text.trim_end().chars().count().max(1);
         Diagnostic::from_catalog(

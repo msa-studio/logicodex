@@ -32,7 +32,7 @@ TAMAT
 FUNGSI number(text: TEKS[]) -> I64 MULA
     BINA negative: BOOL = SALAH;
     BINA value: I64 = 0;
-    UNTUK i DALAM 0..teks_panjang(text) MULA
+    UNTUK i DALAM 0..<teks_panjang(text) MULA
         BINA b: I64 = teks_bait_pada(text, i);
         JIKA b == 45 MULA
             negative = BENAR;

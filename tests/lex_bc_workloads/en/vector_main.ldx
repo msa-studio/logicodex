@@ -48,9 +48,9 @@ function main() -> I64 begin
         end
         let size: I64 = text_len(line);
         match text_byte_at(line, 0) begin
-            43 => begin show_flag(vector.push(v, word(line[1..size]))); end,
+            43 => begin show_flag(vector.push(v, word(line[1..<size]))); end,
             45 => begin show(vector.remove(v, text_byte_at(line, 1) - 48)); end,
-            61 => begin show(vector.put(v, text_byte_at(line, 1) - 48, word(line[2..size]))); end,
+            61 => begin show(vector.put(v, text_byte_at(line, 1) - 48, word(line[2..<size]))); end,
             126 => begin show_flag(vector.exchange(v, text_byte_at(line, 1) - 48, text_byte_at(line, 2) - 48)); end,
             _ => begin
                 while v.len > 0 begin show(vector.remove(v, 0)); end

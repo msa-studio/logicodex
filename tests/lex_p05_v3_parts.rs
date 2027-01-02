@@ -203,7 +203,7 @@ struct H begin tag: STR[8]; rows: [[I64; 3]; 2]; end
 function eat(SINK h: H) -> I64 begin return 1; end
 function total(xs: []I64) -> I64 begin
     let t = 0;
-    for i in 0..array_len(xs) begin t += xs[i]; end
+    for i in 0..<array_len(xs) begin t += xs[i]; end
     return t;
 end
 function two(xs: []I64, n: I64) -> I64 begin return xs[0] + n; end
@@ -222,39 +222,39 @@ fn owned_is_rejected(case: &str, body: &str) {
 
 #[test]
 fn a_part_call_then_a_move_of_its_root_in_the_same_expression_is_valid() {
-    owned_runs("sum_eat", "print total(h.rows[0][0..1]) + eat(h);", "2\n");
+    owned_runs("sum_eat", "print total(h.rows[0][0..<1]) + eat(h);", "2\n");
 }
 
 #[test]
 fn a_part_call_as_an_earlier_argument_than_the_move_is_valid() {
     owned_runs(
         "add_eat",
-        "print add(total(h.rows[0][0..1]), eat(h));",
+        "print add(total(h.rows[0][0..<1]), eat(h));",
         "2\n",
     );
 }
 
 #[test]
 fn a_move_before_a_part_of_its_root_is_rejected() {
-    owned_is_rejected("eat_sum", "print eat(h) + total(h.rows[0][0..1]);");
+    owned_is_rejected("eat_sum", "print eat(h) + total(h.rows[0][0..<1]);");
 }
 
 #[test]
 fn a_later_argument_cannot_move_the_root_of_a_part() {
-    owned_is_rejected("two_eat", "print two(h.rows[0][0..1], eat(h));");
+    owned_is_rejected("two_eat", "print two(h.rows[0][0..<1], eat(h));");
 }
 
 #[test]
 fn a_later_nested_argument_cannot_move_the_root_of_a_part() {
     owned_is_rejected(
         "two_nested",
-        "print two(h.rows[0][0..1], total(h.rows[1][0..1]) + eat(h));",
+        "print two(h.rows[0][0..<1], total(h.rows[1][0..<1]) + eat(h));",
     );
 }
 
 #[test]
 fn a_part_of_a_moved_root_is_rejected() {
-    owned_is_rejected("moved", "print eat(h); print total(h.rows[0][0..1]);");
+    owned_is_rejected("moved", "print eat(h); print total(h.rows[0][0..<1]);");
 }
 
 #[test]
@@ -267,11 +267,11 @@ let a: [I64; 4] = [1, 2, 3, 4];
     check(&[(
         "two_reads",
         None,
-        format!("{PRE}print both(a[0..2], a[2..4]); print both(a[0..3], a[1..4]);\n"),
+        format!("{PRE}print both(a[0..<2], a[2..<4]); print both(a[0..<3], a[1..<4]);\n"),
         ran("13\n12\n"),
     )]);
     rejects(
-        &[("overlap", None, format!("{PRE}print poke(a[2..4], a);\n"))],
+        &[("overlap", None, format!("{PRE}print poke(a[2..<4], a);\n"))],
         &["LDX-0074"],
     );
 }
@@ -295,7 +295,7 @@ fn bound(n: i64) -> String {
 const SHOW_ARRAY: &str = "\
 function show(v: []I64) -> I64 begin
     print array_len(v);
-    for i in 0..array_len(v) begin print v[i]; end
+    for i in 0..<array_len(v) begin print v[i]; end
     return 0;
 end
 ";
@@ -318,7 +318,7 @@ fn array_program(len: usize, pairs: &[(i64, i64)]) -> String {
     let fill = if len == 0 {
         "let a: [I64; 0] = [];".to_string()
     } else {
-        format!("let a: [I64; {len}] = [0; {len}]; for i in 0..{len} begin a[i] = i * 3 + 1; end")
+        format!("let a: [I64; {len}] = [0; {len}]; for i in 0..<{len} begin a[i] = i * 3 + 1; end")
     };
     let calls: String = pairs
         .iter()
@@ -326,7 +326,7 @@ fn array_program(len: usize, pairs: &[(i64, i64)]) -> String {
         .map(|(i, (x, y))| format!("let z{i} = cut({}, {});\n", bound(*x), bound(*y)))
         .collect();
     format!(
-        "{SHOW_ARRAY}function cut(x: I64, y: I64) -> I64 begin {fill} return show(a[x..y]); end\n{calls}"
+        "{SHOW_ARRAY}function cut(x: I64, y: I64) -> I64 begin {fill} return show(a[x..<y]); end\n{calls}"
     )
 }
 
@@ -337,7 +337,7 @@ fn text_program(text: &str, pairs: &[(i64, i64)]) -> String {
         .map(|(i, (x, y))| format!("let z{i} = cut({}, {});\n", bound(*x), bound(*y)))
         .collect();
     format!(
-        "{SHOW_TEXT}function cut(x: I64, y: I64) -> I64 begin let s: STR[16] = \"{text}\"; return show(s[x..y]); end\n{calls}"
+        "{SHOW_TEXT}function cut(x: I64, y: I64) -> I64 begin let s: STR[16] = \"{text}\"; return show(s[x..<y]); end\n{calls}"
     )
 }
 
@@ -424,7 +424,7 @@ fn a_bound_inside_a_character_is_1004() {
 fn an_empty_end_part_is_valid_and_has_no_elements() {
     let main = format!(
         "{SHOW_ARRAY}function at(v: []I64) -> I64 begin return v[0]; end\n\
-         let a: [I64; 3] = [1, 2, 3];\nlet z = show(a[3..3]);\nprint at(a[3..3]);\n"
+         let a: [I64; 3] = [1, 2, 3];\nlet z = show(a[3..<3]);\nprint at(a[3..<3]);\n"
     );
     check(&[("empty_end", None, main, failed("0\n", 1001))]);
 }
@@ -440,27 +440,27 @@ let r: R = R(a);
 let g: [[I64; 4]; 2] = [[5, 6, 7, 8], [9, 10, 11, 12]];
 ";
     let cases = [
-        ("local", "let z = show(a[1..3]);", vec![2, 3]),
+        ("local", "let z = show(a[1..<3]);", vec![2, 3]),
         (
             "readonly_param",
-            "function f(p: [I64; 4]) -> I64 begin return show(p[1..3]); end let z = f(a);",
+            "function f(p: [I64; 4]) -> I64 begin return show(p[1..<3]); end let z = f(a);",
             vec![2, 3],
         ),
         (
             "inout_param",
-            "function f(INOUT p: [I64; 4]) -> I64 begin return show(p[2..4]); end let z = f(a);",
+            "function f(INOUT p: [I64; 4]) -> I64 begin return show(p[2..<4]); end let z = f(a);",
             vec![3, 4],
         ),
-        ("field", "let z = show(r.xs[0..2]);", vec![1, 2]),
-        ("element", "let z = show(g[1][1..4]);", vec![10, 11, 12]),
+        ("field", "let z = show(r.xs[0..<2]);", vec![1, 2]),
+        ("element", "let z = show(g[1][1..<4]);", vec![10, 11, 12]),
         (
             "view_param",
-            "function f(v: []I64) -> I64 begin return show(v[1..array_len(v)]); end let z = f(a);",
+            "function f(v: []I64) -> I64 begin return show(v[1..<array_len(v)]); end let z = f(a);",
             vec![2, 3, 4],
         ),
         (
             "part_of_part",
-            "function f(v: []I64) -> I64 begin return show(v[1..2]); end let z = f(a[1..4]);",
+            "function f(v: []I64) -> I64 begin return show(v[1..<2]); end let z = f(a[1..<4]);",
             vec![3],
         ),
     ];
@@ -483,27 +483,27 @@ let r: R = R(\"wxyz\");
 let rows: [R; 2] = [R(\"r0\"), R(\"pqrs\")];
 ";
     let cases = [
-        ("local", "let z = show(s[1..3]);", "bc"),
+        ("local", "let z = show(s[1..<3]);", "bc"),
         (
             "readonly_param",
-            "function f(p: STR[8]) -> I64 begin return show(p[1..3]); end let z = f(s);",
+            "function f(p: STR[8]) -> I64 begin return show(p[1..<3]); end let z = f(s);",
             "bc",
         ),
         (
             "inout_param",
-            "function f(INOUT p: STR[8]) -> I64 begin return show(p[2..4]); end let z = f(s);",
+            "function f(INOUT p: STR[8]) -> I64 begin return show(p[2..<4]); end let z = f(s);",
             "cd",
         ),
-        ("field", "let z = show(r.name[0..2]);", "wx"),
-        ("element_field", "let z = show(rows[1].name[1..4]);", "qrs"),
+        ("field", "let z = show(r.name[0..<2]);", "wx"),
+        ("element_field", "let z = show(rows[1].name[1..<4]);", "qrs"),
         (
             "view_param",
-            "function f(v: STR[]) -> I64 begin return show(v[1..text_len(v)]); end let z = f(s);",
+            "function f(v: STR[]) -> I64 begin return show(v[1..<text_len(v)]); end let z = f(s);",
             "bcd",
         ),
         (
             "part_of_part",
-            "function f(v: STR[]) -> I64 begin return show(v[1..2]); end let z = f(s[1..4]);",
+            "function f(v: STR[]) -> I64 begin return show(v[1..<2]); end let z = f(s[1..<4]);",
             "c",
         ),
     ];
@@ -524,7 +524,7 @@ function hi() -> I64 begin print \"hi\"; return 3; end
 function next() -> I64 begin print \"next\"; return 100; end
 function f(v: []I64, n: I64) -> I64 begin return v[0] + v[1] + n; end
 let g: [[I64; 4]; 2] = [[1, 2, 3, 4], [5, 6, 7, 8]];
-print f(g[pick()][lo()..hi()], next());
+print f(g[pick()][lo()..<hi()], next());
 ";
     check(&[(
         "once",
@@ -546,19 +546,19 @@ let s: STR[16] = \"hello\";
 function bump(INOUT a: [I64; 3]) -> I64 begin a[0] = 99; return 1; end
 function first(xs: []I64, n: I64) -> I64 begin return xs[0] + n; end
 let a: [I64; 3] = [1, 2, 3];
-print first(a[0..2], bump(a));
+print first(a[0..<2], bump(a));
 ";
     check(&[
         (
             "cleared",
             None,
-            format!("{PRE}print f(s[0..text_len(s)], clear(s));\n"),
+            format!("{PRE}print f(s[0..<text_len(s)], clear(s));\n"),
             failed("", 1003),
         ),
         (
             "new_bytes_old_bounds",
             None,
-            format!("{PRE}print f(s[0..text_len(s)], renew(s));\n"),
+            format!("{PRE}print f(s[0..<text_len(s)], renew(s));\n"),
             ran("world\n5\n"),
         ),
         ("array_new_values", None, array.to_string(), ran("100\n")),
@@ -575,7 +575,7 @@ function at<T>(xs: []T, i: I64) -> T begin return xs[i]; end
 function size<T>(x: T, t: STR[]) -> I64 begin return text_len(t); end
 let a: [I64; 4] = [1, 2, 3, 4];
 let s: STR[8] = \"abcd\";
-print count(a[1..4]); print at(a[2..4], 1); print size(true, s[1..3]);
+print count(a[1..<4]); print at(a[2..<4], 1); print size(true, s[1..<3]);
 ";
     check(&[("generic", None, main.to_string(), ran("3\n4\n2\n"))]);
 }
@@ -593,7 +593,7 @@ import lib;
 let xs: [I64; 3] = [1, 2, 3];
 let h: lib.H = lib.H(xs);
 let s: STR[8] = \"abcd\";
-print lib.head(xs[1..3]); print lib.head(h.xs[2..3]); print lib.count(h.xs[0..2]); print lib.size(s[1..4]);
+print lib.head(xs[1..<3]); print lib.head(h.xs[2..<3]); print lib.count(h.xs[0..<2]); print lib.size(s[1..<4]);
 ";
     check(&[("imported", Some(LIB), main.to_string(), ran("2\n3\n2\n3\n"))]);
 }
@@ -603,7 +603,7 @@ fn recursion_over_a_shrinking_part() {
     let main = "\
 function sum(xs: []I64) -> I64 begin
     if array_len(xs) == 0 begin return 0; end
-    return xs[0] + sum(xs[1..array_len(xs)]);
+    return xs[0] + sum(xs[1..<array_len(xs)]);
 end
 let a: [I64; 4] = [1, 2, 3, 4];
 print sum(a);
@@ -616,8 +616,8 @@ print sum(a);
 fn for_ranges_are_unchanged() {
     let main = "\
 let a: [I64; 2] = [1, 3];
-for i in a[0]..a[1] begin print i; end
-for i in 0..array_len(a) begin print a[i]; end
+for i in a[0]..<a[1] begin print i; end
+for i in 0..<array_len(a) begin print a[i]; end
 ";
     check(&[("for_range", None, main.to_string(), ran("1\n2\n1\n3\n"))]);
 }
@@ -657,10 +657,10 @@ let s: STR[8] = \"abcd\";
         let index = run("print a[true];");
         assert!(!codes(&index).is_empty(), "{index:?}");
         for body in [
-            "print f(a[true..2]);",
-            "print f(a[0..true]);",
-            "print g(s[true..2]);",
-            "print g(s[0..true]);",
+            "print f(a[true..<2]);",
+            "print f(a[0..<true]);",
+            "print g(s[true..<2]);",
+            "print g(s[0..<true]);",
         ] {
             let found = run(body);
             if found != index {
@@ -686,30 +686,30 @@ let s: STR[8] = \"abcd\";
 ";
     let mut wrong = Vec::new();
     for (case, body) in [
-        ("local", "let b = a[1..3];"),
-        ("text_local", "let b = s[1..3];"),
-        ("assign", "let b: [I64; 2] = [0, 0]; b = a[1..3];"),
-        ("print", "print a[1..3];"),
+        ("local", "let b = a[1..<3];"),
+        ("text_local", "let b = s[1..<3];"),
+        ("assign", "let b: [I64; 2] = [0, 0]; b = a[1..<3];"),
+        ("print", "print a[1..<3];"),
         (
             "returned",
-            "function r(p: [I64; 4]) -> [I64; 2] begin return p[1..3]; end",
+            "function r(p: [I64; 4]) -> [I64; 2] begin return p[1..<3]; end",
         ),
-        ("element", "let b = [a[1..3]];"),
-        ("constructor", "let b: R = R(a[1..3]);"),
-        ("payload", "let b: E = E::A(a[1..3]);"),
-        ("by_value", "print by_value(a[1..3]);"),
-        ("by_inout", "print by_inout(a[1..3]);"),
-        ("by_sink", "print by_sink(a[1..3]);"),
-        ("fixed_text", "print fixed_text(s[1..3]);"),
-        ("indexed", "print a[1..3][0];"),
-        ("chain", "print view(a[0..3][0..1]);"),
+        ("element", "let b = [a[1..<3]];"),
+        ("constructor", "let b: R = R(a[1..<3]);"),
+        ("payload", "let b: E = E::A(a[1..<3]);"),
+        ("by_value", "print by_value(a[1..<3]);"),
+        ("by_inout", "print by_inout(a[1..<3]);"),
+        ("by_sink", "print by_sink(a[1..<3]);"),
+        ("fixed_text", "print fixed_text(s[1..<3]);"),
+        ("indexed", "print a[1..<3][0];"),
+        ("chain", "print view(a[0..<3][0..<1]);"),
     ] {
         one_error(
             case,
             &format!("{PRE}{body}\n"),
             "LDX-0237",
-            "A part `[x..y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
-            "Bahagian `[x..y]` hanya boleh digunakan sebagai argumen untuk parameter berjenis `[]T` atau `STR[]`",
+            "A part `[x..<y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
+            "Bahagian `[x..<y]` hanya boleh digunakan sebagai argumen untuk parameter berjenis `[]T` atau `STR[]`",
             &mut wrong,
         );
     }
@@ -719,7 +719,7 @@ let s: STR[8] = \"abcd\";
 /// LDX-0237 replaces only the errors that the part itself causes.
 #[test]
 fn a_misplaced_part_does_not_hide_other_errors() {
-    let main = "import lib;\nlet a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..3]; let c: Bool = 5;\n";
+    let main = "import lib;\nlet a: [I64; 4] = [1, 2, 3, 4];\nlet b = a[1..<3]; let c: Bool = 5;\n";
     let lib = "public function g() -> I64 begin\n    let x: I64 = 1;\n    let y: Bool = 5;\n    return x;\nend\n";
     for ms in LANGS {
         let found = outcome("beside", Some(lib), main, ms);
@@ -744,14 +744,14 @@ fn a_constant_range_outside_a_fixed_array_is_ldx_0238() {
         let values = if len == 0 { "[]" } else { "[1, 2, 3, 4]" };
         let main = format!(
             "function f(v: []I64) -> I64 begin return 1; end\n\
-             let a: [I64; {len}] = {values};\nprint f(a[{start}..{end}]);\n"
+             let a: [I64; {len}] = {values};\nprint f(a[{start}..<{end}]);\n"
         );
         one_error(
             case,
             &main,
             "LDX-0238",
-            &format!("The part `[{start}..{end}]` is not valid for length {len}"),
-            &format!("Bahagian `[{start}..{end}]` tidak sah untuk panjang {len}"),
+            &format!("The part `[{start}..<{end}]` is not valid for length {len}"),
+            &format!("Bahagian `[{start}..<{end}]` tidak sah untuk panjang {len}"),
             &mut wrong,
         );
     }
@@ -770,10 +770,10 @@ function g(t: STR[]) -> I64 begin return 1; end
 ";
     let mut wrong = Vec::new();
     for (case, call, name) in [
-        ("array_result", "print f(mk()[0..1]);", "f"),
-        ("array_field", "print f(rec().xs[0..1]);", "f"),
-        ("text_result", "print g(text()[0..1]);", "g"),
-        ("text_field", "print g(rec().name[0..1]);", "g"),
+        ("array_result", "print f(mk()[0..<1]);", "f"),
+        ("array_field", "print f(rec().xs[0..<1]);", "f"),
+        ("text_result", "print g(text()[0..<1]);", "g"),
+        ("text_field", "print g(rec().name[0..<1]);", "g"),
     ] {
         one_error(
             case,
@@ -794,7 +794,7 @@ fn writable_text_views_are_accepted_and_their_parts_are_not() {
                      let s: STR[8] = \"abcd\";\n";
     check(&[("ubah_text", None, format!("{F}print f(s);\n"), ran("4\n"))]);
     rejects(
-        &[("ubah_text_part", None, format!("{F}print f(s[1..3]);\n"))],
+        &[("ubah_text_part", None, format!("{F}print f(s[1..<3]);\n"))],
         &["LDX-0240"],
     );
 }
@@ -804,22 +804,22 @@ fn writable_text_views_are_accepted_and_their_parts_are_not() {
 #[test]
 fn every_reading_built_in_takes_a_part() {
     let main = "\
-function use_view(v: STR[]) -> I64 begin print v[0..1]; print text_len(v[1..2]); return 0; end
+function use_view(v: STR[]) -> I64 begin print v[0..<1]; print text_len(v[1..<2]); return 0; end
 let s: STR[16] = \"abcd\";
 let d: STR[16] = \"<\";
-print s[1..3];
-print text_len(s[1..3]);
-print text_scalar_count(s[0..4]);
-print text_byte_at(s[1..3], 0);
-print text_eq(s[1..3], s[1..3]);
-print text_eq(s[0..1], s[1..2]);
-text_append(d, s[1..3]); print d;
-text_copy(d, s[2..4]); print d;
-text_slice(d, s[1..4], 1, 3); print d;
-text_copy(s, s[1..4]); print s;
+print s[1..<3];
+print text_len(s[1..<3]);
+print text_scalar_count(s[0..<4]);
+print text_byte_at(s[1..<3], 0);
+print text_eq(s[1..<3], s[1..<3]);
+print text_eq(s[0..<1], s[1..<2]);
+text_append(d, s[1..<3]); print d;
+text_copy(d, s[2..<4]); print d;
+text_slice(d, s[1..<4], 1, 3); print d;
+text_copy(s, s[1..<4]); print s;
 let z = use_view(s);
 let a: [I64; 4] = [1, 2, 3, 4];
-print array_len(a[1..4]);
+print array_len(a[1..<4]);
 ";
     let want = "bc\n2\n4\n98\n1\n0\n<bc\ncd\ncd\nbcd\nb\n1\n3\n";
     check(&[("built_ins", None, main.to_string(), ran(want))]);
@@ -832,11 +832,11 @@ let path: STR[4096] = \"@DIR@/f.txtZZ\";
 let text: STR[16] = \"0hello1\";
 let buf: STR[16] = \"\";
 let n: I64 = text_len(path) - 2;
-match file_write_text(path[0..n], text[1..6]) begin Ok(x) => begin print x; end, Err(e) => begin print 0; end end
-print file_exists(path[0..n]);
-match file_read_text(path[0..n], buf) begin Ok(x) => begin print buf; end, Err(e) => begin print 0; end end
-match file_read_at(path[0..n], 1, buf) begin Ok(x) => begin print buf; end, Err(e) => begin print 0; end end
-match stdout_write(text[1..6]) begin Ok(x) => begin print x; end, Err(e) => begin print 0; end end
+match file_write_text(path[0..<n], text[1..<6]) begin Ok(x) => begin print x; end, Err(e) => begin print 0; end end
+print file_exists(path[0..<n]);
+match file_read_text(path[0..<n], buf) begin Ok(x) => begin print buf; end, Err(e) => begin print 0; end end
+match file_read_at(path[0..<n], 1, buf) begin Ok(x) => begin print buf; end, Err(e) => begin print 0; end end
+match stdout_write(text[1..<6]) begin Ok(x) => begin print x; end, Err(e) => begin print 0; end end
 ";
     check(&[(
         "io",
@@ -851,7 +851,7 @@ fn a_built_in_forms_a_part_after_its_later_arguments() {
     let main = "\
 function clear(INOUT s: STR[16]) -> I64 begin text_clear(s); return 0; end
 let s: STR[16] = \"hello\";
-print text_byte_at(s[0..5], clear(s));
+print text_byte_at(s[0..<5], clear(s));
 ";
     check(&[("late", None, main.to_string(), failed("", 1003))]);
 }
@@ -860,12 +860,12 @@ print text_byte_at(s[0..5], clear(s));
 fn a_built_in_cannot_write_through_a_part() {
     const PRE: &str = "let s: STR[8] = \"abcd\";\n";
     let cases = [
-        ("clear", "text_clear(s[0..1]);"),
-        ("copy", "text_copy(s[0..1], \"x\");"),
-        ("append", "text_append(s[0..1], \"x\");"),
-        ("push", "text_push_byte(s[0..1], 65);"),
-        ("number", "text_append_i64(s[0..1], 1);"),
-        ("slice", "text_slice(s[0..1], \"ab\", 0, 1);"),
+        ("clear", "text_clear(s[0..<1]);"),
+        ("copy", "text_copy(s[0..<1], \"x\");"),
+        ("append", "text_append(s[0..<1], \"x\");"),
+        ("push", "text_push_byte(s[0..<1], 65);"),
+        ("number", "text_append_i64(s[0..<1], 1);"),
+        ("slice", "text_slice(s[0..<1], \"ab\", 0, 1);"),
     ]
     .map(|(case, body)| (case, None, format!("{PRE}{body}\n")));
     rejects(&cases, &["LDX-0235"]);
@@ -879,20 +879,20 @@ let b: [I64; 2] = [0, 0];
 let s: STR[8] = \"abcd\";
 ";
     let cases = [
-        ("target", "a[0..2] = b;"),
-        ("replace", "let x = replace(a[0..2], b);"),
-        ("swap", "swap(a[0..2], b);"),
-        ("equality", "print s[0..1] == \"a\";"),
+        ("target", "a[0..<2] = b;"),
+        ("replace", "let x = replace(a[0..<2], b);"),
+        ("swap", "swap(a[0..<2], b);"),
+        ("equality", "print s[0..<1] == \"a\";"),
         (
             "scrutinee",
-            "match s[0..1] begin \"a\" => begin print 1; end, _ => begin print 2; end end",
+            "match s[0..<1] begin \"a\" => begin print 1; end, _ => begin print 2; end end",
         ),
-        ("element_of", "a[0..2][0] = 1;"),
+        ("element_of", "a[0..<2][0] = 1;"),
     ]
     .map(|(case, body)| (case, None, format!("{PRE}{body}\n")));
     rejects(&cases, &["LDX-0237"]);
     // A compound assignment writes and reads the part: one error for each.
-    let main = format!("{PRE}a[0..2] += 1;\n");
+    let main = format!("{PRE}a[0..<2] += 1;\n");
     rejects(&[("compound", None, main)], &["LDX-0237", "LDX-0237"]);
 }
 
@@ -900,7 +900,7 @@ let s: STR[8] = \"abcd\";
 fn global_constants_are_bounds() {
     let main = format!(
         "{SHOW_ARRAY}const LO: I64 = 1; const HI: I64 = 3;\n\
-         let a: [I64; 4] = [1, 2, 3, 4];\nlet z = show(a[LO..HI]);\n"
+         let a: [I64; 4] = [1, 2, 3, 4];\nlet z = show(a[LO..<HI]);\n"
     );
     check(&[("constants", None, main, ran(&shown_array(&[2, 3])))]);
 }
@@ -911,7 +911,7 @@ fn text_append_reads_its_destination_after_the_bounds_ran() {
 function clear(INOUT d: STR[16]) -> I64 begin text_clear(d); return 2; end
 let d: STR[16] = \"old\";
 let s: STR[8] = \"abcd\";
-text_append(d, s[0..clear(d)]);
+text_append(d, s[0..<clear(d)]);
 print d;
 ";
     check(&[("append_order", None, main.to_string(), ran("ab\n"))]);
@@ -919,5 +919,5 @@ print d;
 
 #[test]
 fn a_later_argument_cannot_move_the_root_of_a_part_in_a_built_in() {
-    owned_is_rejected("built_in_eat", "print text_byte_at(h.tag[0..1], eat(h));");
+    owned_is_rejected("built_in_eat", "print text_byte_at(h.tag[0..<1], eat(h));");
 }

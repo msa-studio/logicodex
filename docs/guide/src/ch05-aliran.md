@@ -130,19 +130,19 @@ TAMAT
 ### For Loop
 
 ```logicodex
--- Gaya Melayu: UNTUK ... DALAM a..b (b tidak termasuk)
-UNTUK i DALAM 0..10
+-- Gaya Melayu: UNTUK ... DALAM a..<b (b tidak termasuk)
+UNTUK i DALAM 0..<10
     PAPAR "Iterasi: " + i
 TAMAT_UNTUK
 
 -- Gaya Canonical: for ... in
-for i in 0..10 {
+for i in 0..<10 {
     print "Iteration: " + i;
 }
 
 -- For pada array
 BINA nombor SEBAGAI [I32; 5] = [10, 20, 30, 40, 50]
-UNTUK i DALAM 0..5
+UNTUK i DALAM 0..<5
     PAPAR "Nombor: " + nombor[i]
 TAMAT_UNTUK
 ```
@@ -183,14 +183,14 @@ TAMAT
 
 ```logicodex
 -- Gaya Melayu: PATAH
-UNTUK i DALAM 0..100
+UNTUK i DALAM 0..<100
     JIKA i > 10
         PATAH   -- keluar dari loop
     TAMAT_JIKA
 TAMAT_UNTUK
 
 -- Gaya Canonical: break
-for i in 0..100 {
+for i in 0..<100 {
     if i > 10 {
         break;
     }
@@ -201,7 +201,7 @@ for i in 0..100 {
 
 ```logicodex
 -- Gaya Melayu: TERUS
-UNTUK i DALAM 0..10
+UNTUK i DALAM 0..<10
     JIKA i % 2 == 0
         TERUS   -- langkau iterasi ini
     TAMAT_JIKA
@@ -209,7 +209,7 @@ UNTUK i DALAM 0..10
 TAMAT_UNTUK
 
 -- Gaya Canonical: continue
-for i in 0..10 {
+for i in 0..<10 {
     if i % 2 == 0 {
         continue;
     }

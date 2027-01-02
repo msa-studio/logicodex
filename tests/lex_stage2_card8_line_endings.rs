@@ -169,7 +169,7 @@ geo.poke()
 print(n)
 print a[0] + a[1]
 print(s.y)
-for i in 0..5 begin
+for i in 0..<5 begin
     if i == 1 begin
         continue
     end
@@ -189,8 +189,8 @@ fn a_block_closing_word_ends_the_statement() {
 let n: I64 = 0
 if true begin n += 1 end
 if true begin n = n + 1 end
-for i in 0..2 begin continue end
-for i in 0..2 begin break end
+for i in 0..<2 begin continue end
+for i in 0..<2 begin break end
 if true begin let m: I64 = 5 end
 if true begin one() end
 if true begin print n end
@@ -335,7 +335,7 @@ fn hardware_zones_and_declarations_still_need_semicolons() {
     rejected(
         "zone_break",
         "",
-        "for i in 0..1 begin hw_unsafe begin break end end\n",
+        "for i in 0..<1 begin hw_unsafe begin break end end\n",
         "; after break statement",
     );
     rejected(

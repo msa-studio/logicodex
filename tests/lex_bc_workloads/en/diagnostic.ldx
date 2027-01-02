@@ -49,7 +49,7 @@ function digits(value: I64) -> I64 begin
 end
 
 function one_line(source: STR[]) -> Bool begin
-    for i in 0..text_len(source) begin
+    for i in 0..<text_len(source) begin
         if text_byte_at(source, i) == 10 || text_byte_at(source, i) == 13 begin return false; end
     end
     return true;

@@ -44,7 +44,7 @@ object/executable.
 | Variables, arithmetic, booleans | Working | See `examples/01a`–`01c` |
 | Control flow | Working | if/else (`JIKA…MULA…TAMAT MELAINKAN`), while (`SELAGI`), loop (`ULANG`) + break/continue |
 | Functions & recursion | Working | `FUNGSI … MULA … PULANG …; TAMAT` |
-| `for`, `else if`, compound assignment | Working | `for i in 0..n` (`UNTUK i DALAM 0..n`), `+=` and the others |
+| `for`, `else if`, compound assignment | Working | `for i in 0..<n` or `1..=n` (`UNTUK i DALAM 0..<n`), `+=` and the others |
 | Structs & enums | Working | `BENTUK` construct/field-access, `PILIHAN` variants that can hold values |
 | `match` | Working | `PADAN`; every variant must be covered, or a `_` arm |
 | `Option`, `Result` and `?` | Working | `Some`/`None` and `Ok`/`Err` (`ADA`/`TIADA`, `JADI`/`RALAT`) |

@@ -214,13 +214,13 @@ fn v3_view_part_texts_match_the_approved_review() {
     for (key, en, translated) in [
         (
             "semantic_gate.view_part_position",
-            "Error: A part `[x..y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
-            "Ralat: Bahagian `[x..y]` hanya boleh digunakan sebagai argumen untuk parameter berjenis `[]T` atau `STR[]`",
+            "Error: A part `[x..<y]` can be used only as an argument for a parameter of type `[]T` or `STR[]`",
+            "Ralat: Bahagian `[x..<y]` hanya boleh digunakan sebagai argumen untuk parameter berjenis `[]T` atau `STR[]`",
         ),
         (
             "semantic_gate.view_part_range",
-            "Error: The part `[{start}..{end}]` is not valid for length {length}",
-            "Ralat: Bahagian `[{start}..{end}]` tidak sah untuk panjang {length}",
+            "Error: The part `[{start}..{sign}{end}]` is not valid for length {length}",
+            "Ralat: Bahagian `[{start}..{sign}{end}]` tidak sah untuk panjang {length}",
         ),
     ] {
         assert_eq!(canon["messages"][key]["en"].as_str(), Some(en), "{key}: en");

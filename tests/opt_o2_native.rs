@@ -39,7 +39,7 @@ function deep(n: I64) -> H begin
 end
 function main() -> I64 begin
     let s: I64 = 0;
-    for i in 0..30 begin s += read(pick(i)); end
+    for i in 0..<30 begin s += read(pick(i)); end
     print s;
     let h: H = deep(9);
     print sum(h.m[0]);
@@ -95,12 +95,12 @@ end
 
 /// Several actors, full and empty channels, and `sleep`.
 const ACTORS: &str = r#"actor make(ch: Channel<Sender, Receiver, I64>, from: I64, yes: Bool) begin
-    for i in 0..50 begin ch.send(from + i); end
+    for i in 0..<50 begin ch.send(from + i); end
     sleep(5);
     if yes begin ch.send(1000); end
 end
 actor relay(a: Channel<Sender, Receiver, I64>, b: Channel<Sender, Receiver, I64>) begin
-    for i in 0..51 begin
+    for i in 0..<51 begin
         let v: I64 = a.recv();
         b.send(v * 2);
     end
@@ -110,7 +110,7 @@ let b: Channel<Sender, Receiver, I64> = Channel::baru(1);
 spawn relay(a, b);
 spawn make(a, 1, true);
 let sum: I64 = 0;
-for i in 0..51 begin sum += b.recv(); end
+for i in 0..<51 begin sum += b.recv(); end
 join make;
 join relay;
 print sum;
@@ -139,7 +139,7 @@ const FAILURES: [(&str, &str, &str); 8] = [
     ("1001", "std", "function f(a: [I64; 3], i: I64) -> I64 begin return a[i]; end\nlet a: [I64; 3] = [1, 2, 3];\nprint f(a, 3);\n"),
     ("1002", "std", "function f(t: STR[]) -> I64 begin let c: STR[2] = \"\"; text_copy(c, t); return 0; end\nprint f(\"abc\");\n"),
     ("1003", "std", "function f(t: STR[], i: I64) -> I64 begin return text_byte_at(t, i); end\nprint f(\"abc\", 3);\n"),
-    ("1004", "std", "function g(t: STR[]) -> I64 begin return 0; end\nfunction f(t: STR[], y: I64) -> I64 begin return g(t[0..y]); end\nprint f(\"€\", 1);\n"),
+    ("1004", "std", "function g(t: STR[]) -> I64 begin return 0; end\nfunction f(t: STR[], y: I64) -> I64 begin return g(t[0..<y]); end\nprint f(\"€\", 1);\n"),
     ("1005", "std", "function f(b: I64) -> I64 begin let c: STR[2] = \"\"; text_push_byte(c, b); return 0; end\nprint f(200);\n"),
     ("1006", "std", "function f(a: I64) -> I64 begin return 7 / a; end\nprint f(0);\n"),
     ("1007", "std", "function f(a: I64) -> I64 begin return 7 << a; end\nprint f(0 - 1);\n"),

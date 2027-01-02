@@ -677,8 +677,7 @@ impl Parser {
                 column: self.peek().column,
             });
         }
-        self.advance();
-        self.advance();
+        let inclusive = self.range_operator()?;
         let to_start = self.peek().clone();
         let to = self.expression()?;
         let to_span = self.part_span(&to_start);
@@ -692,6 +691,7 @@ impl Parser {
             iterable: Expr::Range {
                 start: Box::new(from),
                 end: Box::new(to),
+                inclusive,
             },
             body,
             span,

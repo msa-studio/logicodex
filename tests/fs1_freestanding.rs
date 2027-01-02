@@ -87,7 +87,7 @@ end
 function mixed(a: I64, b: I64, x: F64) -> I64 begin
     let list: [I64; 4] = [a, b, a + b, a * b];
     let sum: I64 = 0;
-    for i in 0..4 begin sum += list[i] * i; end
+    for i in 0..<4 begin sum += list[i] * i; end
     if x > 1.5 begin return sum; end
     return 0 - sum;
 end
@@ -100,13 +100,13 @@ const COPIES: &str = "struct Pair begin left: [I64; 200]; right: [I64; 200]; end
 function make(n: I64) -> Pair begin
     let zeros: [I64; 200] = [0; 200];
     let all: [I64; 200] = [n; 200];
-    for i in 0..200 begin zeros[i] = all[i]; end
+    for i in 0..<200 begin zeros[i] = all[i]; end
     return Pair(zeros, all);
 end
 function text(n: I64) -> I64 begin
     let first: STR[1000] = \"abcdefghijklmnopqrstuvwxyz\";
     let second: STR[1000] = \"\";
-    for i in 0..n begin text_append(second, first); end
+    for i in 0..<n begin text_append(second, first); end
     text_copy(first, second);
     if text_eq(first, second) begin return text_len(first); end
     return 0;

@@ -81,7 +81,7 @@ TAMAT
 FUNGSI show(bytes: []U8) MULA
     BINA at: I64 = 0;
     SELAGI at < tatasusunan_panjang(bytes) MULA
-        PADAN records.decode(bytes[at..tatasusunan_panjang(bytes)]) MULA
+        PADAN records.decode(bytes[at..<tatasusunan_panjang(bytes)]) MULA
             JADI(r) => MULA
                 show_body(r.body);
                 at += r.size;
@@ -103,11 +103,11 @@ FUNGSI main() -> I64 MULA
             RALAT(e) => MULA PULANG 0; TAMAT
         TAMAT
         BINA size: I64 = teks_panjang(line) / 2;
-        UNTUK i DALAM 0..size MULA
+        UNTUK i DALAM 0..<size MULA
             buffer[i] = (hex(teks_bait_pada(line, i * 2)) * 16 + hex(teks_bait_pada(line, i * 2 + 1))) SEBAGAI U8;
         TAMAT
-        PADAN records.count_records(buffer[0..size]) MULA
-            JADI(count) => MULA show(buffer[0..size]); TAMAT,
+        PADAN records.count_records(buffer[0..<size]) MULA
+            JADI(count) => MULA show(buffer[0..<size]); TAMAT,
             RALAT(why) => MULA show_error(why); TAMAT
         TAMAT
         BINA dot: TEKS[8] = ".";

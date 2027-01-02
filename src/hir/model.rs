@@ -90,6 +90,7 @@ pub enum StmtAst {
         variable: String,
         start: ExprAst,
         end: ExprAst,
+        inclusive: bool,
         body: BlockAst,
     },
     Break,
@@ -197,11 +198,12 @@ pub enum ExprAst {
         base: Box<ExprAst>,
         index: Box<ExprAst>,
     },
-    /// P0-5: the part `base[start..end]`.
+    /// P0-5: the part `base[start..<end]` or `base[start..=end]`.
     Part {
         base: Box<ExprAst>,
         start: Box<ExprAst>,
         end: Box<ExprAst>,
+        inclusive: bool,
     },
     /// Collections Foundation Stage 0: fixed array literal, e.g. [1, 2, 3].
     ArrayLiteral {
@@ -766,12 +768,14 @@ pub enum HirExprKind {
         base: Box<HirExpr>,
         index: Box<HirExpr>,
     },
-    /// P0-5: the part `base[start..end]`, typed as a read view. `root` is the
-    /// name of the variable it starts from.
+    /// P0-5: the part `base[start..<end]`, or `base[start..=end]` with
+    /// `inclusive`, typed as a read view. `root` is the name of the variable it
+    /// starts from.
     Part {
         base: Box<HirExpr>,
         start: Box<HirExpr>,
         end: Box<HirExpr>,
+        inclusive: bool,
         root: String,
     },
     /// Collections Foundation Stage 0: fixed array literal.

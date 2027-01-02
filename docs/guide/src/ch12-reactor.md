@@ -27,7 +27,7 @@ MULA
     MULA
         BINA n SEBAGAI I32 = sambungan.baca(&mut buffer)
         JIKA n > 0
-            sambungan.tulis(&buffer[0..n])   -- echo balik
+            sambungan.tulis(&buffer[0..<n])   -- echo balik
         TAMAT_JIKA
     TAMAT_SEMENTARA
     

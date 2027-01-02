@@ -37,20 +37,20 @@ print sum;
 const RELAY: &str = r#"enum C begin A; B; end
 function twice(n: I64) -> I64 begin return n * 2; end
 actor make(ch: Channel<Sender, Receiver, I64>, from: I64, yes: Bool, c: C, u: U8) begin
-    for i in 0..50 begin
+    for i in 0..<50 begin
         ch.send(twice(from + i));
     end
     if yes begin ch.send(u as I64); end
 end
 actor relay(a: Channel<Sender, Receiver, I64>, b: Channel<Sender, Receiver, I64>) begin
-    for i in 0..51 begin
+    for i in 0..<51 begin
         let v: I64 = a.recv();
         b.send(v);
     end
 end
 actor tick() begin
     let x: I64 = 1;
-    for i in 0..100 begin x += i; end
+    for i in 0..<100 begin x += i; end
 end
 let a: Channel<Sender, Receiver, I64> = Channel::baru(3);
 let b: Channel<Sender, Receiver, I64> = Channel::baru(1);
@@ -61,7 +61,7 @@ spawn tick();
 spawn make(a, 1, true, C::B, 7 as U8);
 spawn relay(a, b);
 let sum: I64 = 0;
-for i in 0..51 begin sum += b.recv(); end
+for i in 0..<51 begin sum += b.recv(); end
 join make;
 join relay;
 print sum;

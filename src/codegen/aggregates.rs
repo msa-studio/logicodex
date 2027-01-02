@@ -8,6 +8,7 @@ pub(super) struct ArrayPart<'ctx> {
     len: IntValue<'ctx>,
     start: IntValue<'ctx>,
     end: IntValue<'ctx>,
+    inclusive: bool,
 }
 
 /// Loads and stores that a struct copy may write in line; a larger one is a call.
@@ -372,7 +373,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
         func: FunctionValue<'ctx>,
     ) -> Result<ArrayPart<'ctx>> {
         let crate::hir::HirExprKind::Part {
-            base, start, end, ..
+            base,
+            start,
+            end,
+            inclusive,
+            ..
         } = &part.kind
         else {
             return Err(anyhow!("view argument is not a part"));
@@ -391,17 +396,19 @@ impl<'ctx> LlvmCompiler<'ctx> {
             len,
             start,
             end,
+            inclusive: *inclusive,
         })
     }
 
-    /// Check `0 <= start <= end <= len` and give the two words of the view.
+    /// Check `0 <= start <= end <= len`, or `end < len` when the end is included,
+    /// and give the two words of the view.
     pub(super) fn form_array_part(
         &mut self,
         part: ArrayPart<'ctx>,
         func: FunctionValue<'ctx>,
     ) -> Result<(PointerValue<'ctx>, IntValue<'ctx>)> {
         // Unsigned compares also reject negative bounds; nothing can overflow.
-        let ok = self.range_is_valid(part.start, part.end, part.len)?;
+        let ok = self.range_is_valid(part.start, part.end, part.len, part.inclusive)?;
         let failure = self.index_oob_failure_fn()?;
         let ok_bb = self.context.append_basic_block(func, "part_ok");
         let fail_bb = self.context.append_basic_block(func, "part_fail");
@@ -414,22 +421,41 @@ impl<'ctx> LlvmCompiler<'ctx> {
             self.builder
                 .build_in_bounds_gep(part.element, part.data, &[part.start], "part_data")?
         };
-        let len = self
-            .builder
-            .build_int_sub(part.end, part.start, "part_len")?;
+        let end = self.end_behind(part.end, part.inclusive)?;
+        let len = self.builder.build_int_sub(end, part.start, "part_len")?;
         Ok((data, len))
     }
 
-    /// `i1`: `0 <= start <= end <= len`.
+    /// The first place behind a range. Call it after the check: an included end
+    /// is below a length there, so `end + 1` cannot overflow.
+    pub(super) fn end_behind(
+        &self,
+        end: IntValue<'ctx>,
+        inclusive: bool,
+    ) -> Result<IntValue<'ctx>> {
+        if !inclusive {
+            return Ok(end);
+        }
+        let one = end.get_type().const_int(1, false);
+        Ok(self.builder.build_int_add(end, one, "range_end_behind")?)
+    }
+
+    /// `i1`: `0 <= start <= end <= len`, or `end < len` when the end is included.
     pub(super) fn range_is_valid(
         &self,
         start: IntValue<'ctx>,
         end: IntValue<'ctx>,
         len: IntValue<'ctx>,
+        inclusive: bool,
     ) -> Result<IntValue<'ctx>> {
+        let end_rule = if inclusive {
+            IntPredicate::ULT
+        } else {
+            IntPredicate::ULE
+        };
         let end_ok = self
             .builder
-            .build_int_compare(IntPredicate::ULE, end, len, "range_end_ok")?;
+            .build_int_compare(end_rule, end, len, "range_end_ok")?;
         let start_ok =
             self.builder
                 .build_int_compare(IntPredicate::ULE, start, end, "range_start_ok")?;

@@ -242,7 +242,7 @@ struct R begin t: STR[8]; end
     }
     require_exact_message(
         "point1_text_part",
-        "function mutate(UBAH t: STR[]) -> I64 begin return 0; end\nlet s: STR[8] = \"abc\";\nlet z = mutate(s[0..2]);\n",
+        "function mutate(UBAH t: STR[]) -> I64 begin return 0; end\nlet s: STR[8] = \"abc\";\nlet z = mutate(s[0..<2]);\n",
         "LDX-0240",
         "Error: A part of a text cannot be written; pass the whole text",
         "Ralat: Bahagian teks tidak boleh ditulis; hantar seluruh teks itu",
@@ -345,7 +345,7 @@ fn v5_point_5_writable_views_pass_on_to_reads_print_and_text_len() {
     let source = "\
 function read(t: STR[]) -> I64 begin print t; return text_len(t); end
 function sink(UBAH t: STR[]) -> I64 begin text_append(t, \"!\"); return read(t); end
-function use_part(t: STR[]) -> I64 begin return read(t[1..text_len(t)]); end
+function use_part(t: STR[]) -> I64 begin return read(t[1..<text_len(t)]); end
 function compare(t: STR[]) -> I64 begin if t == \"abc\" begin return 1; end return 0; end
 function choose(t: STR[]) -> I64 begin match t begin \"abc\" => begin return 1; end, _ => begin return 0; end end return 0; end
 let s: STR[8] = \"abc\";
@@ -479,7 +479,7 @@ struct R begin name: STR[8]; end
 struct N begin before: STR[4]; t: STR[4]; after: STR[4]; end
 function glue(UBAH out: STR[], rows: []R, sep: STR[]) -> I64 begin
     text_clear(out);
-    for i in 0..array_len(rows) begin
+    for i in 0..<array_len(rows) begin
         if i > 0 begin text_append(out, sep); end
         text_append(out, rows[i].name);
     end
@@ -566,7 +566,7 @@ function code(r: Result<I64, IoError>) -> I64 begin match r begin Ok(n) => begin
         ("slice_fit", "let v: STR[8] = \"abcdé\"; text_slice(t, v, 2, 6);", b""),
         ("slice_over", "let v: STR[8] = \"abcdé\"; text_slice(t, v, 1, 6);", b""),
         ("clear", "text_clear(t);", b""),
-        ("read_fit", "let v: STR[8] = \"é€\"; let p: STR[512] = \"@DIR@/f\"; let w = code(file_write_text(p, v[0..2])); print code(file_read_text(p, t));", b""),
+        ("read_fit", "let v: STR[8] = \"é€\"; let p: STR[512] = \"@DIR@/f\"; let w = code(file_write_text(p, v[0..<2])); print code(file_read_text(p, t));", b""),
         ("read_over", "let p: STR[512] = \"@DIR@/f\"; let w = code(file_write_text(p, \"é€\")); print code(file_read_text(p, t));", b""),
         ("read_at_fit", "let p: STR[512] = \"@DIR@/f\"; let w = code(file_write_text(p, \"é€\")); print code(file_read_at(p, 2, t));", b""),
         ("read_at_cut", "let p: STR[512] = \"@DIR@/f\"; let w = code(file_write_text(p, \"abé€\")); print code(file_read_at(p, 0, t));", b""),

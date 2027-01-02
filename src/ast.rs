@@ -519,10 +519,12 @@ pub enum Expr {
         timeout_ms: Box<Expr>,
     },
     Grouped(Box<Expr>),
-    /// Half-open `start..end`: the iterable of `Stmt::For`, or the index of a part `a[x..y]`.
+    /// `start..<end` or, with `inclusive`, `start..=end`: the iterable of
+    /// `Stmt::For`, or the index of a part `a[x..<y]`.
     Range {
         start: Box<Expr>,
         end: Box<Expr>,
+        inclusive: bool,
     },
     /// `module.Enum::Variant`, with or without arguments.
     QualifiedEnumConstruct {

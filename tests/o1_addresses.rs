@@ -23,7 +23,7 @@ function halves(INOUT v: []I64) -> I64 begin
         v[0] += 1;
         return v[0];
     end
-    return halves(v[0..n / 2]) + halves(v[n / 2..n]);
+    return halves(v[0..<n / 2]) + halves(v[n / 2..<n]);
 end
 function narrow(INOUT v: []I32) -> I64 begin
     v[1] = (0 - 7) as I32;
@@ -38,23 +38,23 @@ function size(t: STR[]) -> I64 begin return text_len(t); end
 function main() -> I64 begin
     let a: [I64; 6] = [1, 2, 3, 4, 5, 6];
     let old: I64 = a[1];
-    if bump(a[1..4]) != 12 begin return 1; end
+    if bump(a[1..<4]) != 12 begin return 1; end
     if old != 2 begin return 2; end
     if a[1] + a[3] != 116 begin return 3; end
     if a[0] + a[4] != 6 begin return 4; end
     if halves(a) != 137 begin return 5; end
     if a[5] != 7 begin return 6; end
     a[2] = 3;
-    if bump(a[2..3]) != 113 begin return 7; end
+    if bump(a[2..<3]) != 113 begin return 7; end
     if a[2] != 113 begin return 8; end
     let xs: [I32; 5] = [1 as I32, 2 as I32, 3 as I32, 4 as I32, 5 as I32];
     let s: S = S(9, xs, "ab");
-    if narrow(s.xs[3..5]) != 4 begin return 9; end
+    if narrow(s.xs[3..<5]) != 4 begin return 9; end
     if s.xs[4] as I64 != 0 - 7 begin return 10; end
     if s.h != 9 begin return 11; end
     if fill(s.t) != 4 begin return 12; end
     if s.t != "xyz!" begin return 13; end
-    if size(s.t[4..4]) != 0 begin return 14; end
+    if size(s.t[4..<4]) != 0 begin return 14; end
     return 0;
 end
 "#;
@@ -155,7 +155,7 @@ function main() -> I64 begin
     if noise(5) != 10 begin return 8; end
     if d.a[0] != 21 begin return 9; end
     let sum: I64 = 0;
-    for i in 0..2000 begin
+    for i in 0..<2000 begin
         let t: S = make(i % 9);
         sum += t.a[1];
     end
@@ -340,11 +340,11 @@ fn a_view_cannot_outlive_its_call_or_share_a_written_place() {
             "function f() -> Option<[]I64> begin return None; end",
             "",
         ),
-        ("LDX-0237", "", "let v = a[0..1];"),
+        ("LDX-0237", "", "let v = a[0..<1];"),
         (
             "LDX-0074",
             "function f(v: []I64, INOUT w: [I64; 2]) -> I64 begin return 0; end",
-            "f(a[0..1], a);",
+            "f(a[0..<1], a);",
         ),
     ] {
         let source = format!(

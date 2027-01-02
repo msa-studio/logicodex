@@ -17,8 +17,8 @@ function all(t: STR[]) -> I64 begin
     let n: I64 = text_len(d) * 10 + text_scalar_count(t);
     if t == "" begin n += 1000; end
     if t == d begin n += 2000; end
-    text_append(d, t[0..0]);
-    return n + text_len(t[text_len(t)..text_len(t)]);
+    text_append(d, t[0..<0]);
+    return n + text_len(t[text_len(t)..<text_len(t)]);
 end
 function put(INOUT d: STR[]) -> I64 begin
     text_copy(d, "abc");
@@ -84,8 +84,8 @@ fn a_slice_of_an_empty_text_reads_nothing() {
 #[test]
 fn a_slice_of_an_empty_part_at_the_end_reads_nothing() {
     let lets = "    let s: STR[8] = \"abcdefgh\";";
-    check("end", lets, &["slice(s[8..8], 0, 0) == 0"]);
-    check("part", lets, &["all(s[8..8]) == 3000"]);
+    check("end", lets, &["slice(s[8..<8], 0, 0) == 0"]);
+    check("part", lets, &["all(s[8..<8]) == 3000"]);
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn every_text_operation_stays_inside_at_the_limits() {
         lets,
         &[
             "all(\"\") == 3000",
-            "all(f[4..4]) == 3000",
+            "all(f[4..<4]) == 3000",
             "all(s) == 2022",
             "all(f) == 2042",
             "slice(f, 1, 4) == 3",

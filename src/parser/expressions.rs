@@ -271,18 +271,36 @@ impl Parser {
         Ok(expr)
     }
 
-    /// Between `[` and `]`: an index, or the two bounds of a part `x..y`.
+    /// Between `[` and `]`: an index, or the two bounds of a part.
     pub(super) fn index_or_range(&mut self) -> Result<Expr, ParseError> {
         let start = self.expression()?;
         if !self.at_range() {
             return Ok(start);
         }
-        self.advance();
-        self.advance();
+        let inclusive = self.range_operator()?;
         Ok(Expr::Range {
             start: Box::new(start),
             end: Box::new(self.expression()?),
+            inclusive,
         })
+    }
+
+    /// Reads `..<` or `..=` at `at_range`; `true` when the end is included.
+    /// The three signs stand directly behind each other.
+    pub(super) fn range_operator(&mut self) -> Result<bool, ParseError> {
+        let (line, column) = (self.peek().line, self.peek().column);
+        self.advance();
+        self.advance();
+        let sign = self.peek();
+        let inclusive = match sign.kind {
+            _ if (sign.line, sign.column) != (line, column + 2) => None,
+            TokenKind::Less => Some(false),
+            TokenKind::Assign => Some(true),
+            _ => None,
+        };
+        let inclusive = inclusive.ok_or(ParseError::RangeEnd { line, column })?;
+        self.advance();
+        Ok(inclusive)
     }
 
     /// `..`: two adjacent dots.

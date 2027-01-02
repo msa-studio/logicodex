@@ -89,7 +89,12 @@ impl<'a> LoweringContext<'a> {
                 args,
             } => self.lower_qualified_call_expr(module, function, args, span),
             ExprAst::Index { base, index } => self.lower_index_expr(base, index, span),
-            ExprAst::Part { base, start, end } => self.lower_part_expr(base, start, end, span),
+            ExprAst::Part {
+                base,
+                start,
+                end,
+                inclusive,
+            } => self.lower_part_expr(base, start, end, inclusive, span),
             ExprAst::ArrayLiteral {
                 elements,
                 element_spans,
@@ -618,6 +623,7 @@ impl<'a> LoweringContext<'a> {
         base: Box<ExprAst>,
         start: Box<ExprAst>,
         end: Box<ExprAst>,
+        inclusive: bool,
         span: Span,
     ) -> HirExpr {
         let root = root_name(&base);
@@ -638,6 +644,7 @@ impl<'a> LoweringContext<'a> {
                 base: Box::new(base),
                 start: Box::new(start),
                 end: Box::new(end),
+                inclusive,
                 root,
             },
             ty,
@@ -1219,7 +1226,12 @@ pub(in crate::hir) fn lower_expr_ast(expr: ast::Expr) -> ExprAst {
         ast::Expr::Index { base, index } => {
             let base = Box::new(lower_expr_ast(*base));
             match *index {
-                ast::Expr::Range { start, end } => ExprAst::Part {
+                ast::Expr::Range {
+                    start,
+                    end,
+                    inclusive,
+                } => ExprAst::Part {
+                    inclusive,
                     base,
                     start: Box::new(lower_expr_ast(*start)),
                     end: Box::new(lower_expr_ast(*end)),

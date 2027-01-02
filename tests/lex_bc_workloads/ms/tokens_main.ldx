@@ -25,7 +25,7 @@ FUNGSI show(line: TEKS[]) MULA
         teks_tambah_i64(row, t.stop);
         teks_tambah(row, " [");
         put(row);
-        put(line[t.start..t.stop]);
+        put(line[t.start..<t.stop]);
         BINA tail: TEKS[8] = "]";
         teks_tolak_bait(tail, 10);
         put(tail);

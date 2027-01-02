@@ -65,7 +65,7 @@ TAMAT
 AWAM FUNGSI next(text: TEKS[], at: I64) -> Token MULA
     BINA first: U8 = teks_bait_pada(text, at) SEBAGAI U8;
     BINA stop: I64 = at + 1;
-    UNTUK i DALAM at + 1..teks_panjang(text) MULA
+    UNTUK i DALAM at + 1..<teks_panjang(text) MULA
         JIKA !joins(first, teks_bait_pada(text, i) SEBAGAI U8) MULA HENTI; TAMAT
         stop += 1;
     TAMAT

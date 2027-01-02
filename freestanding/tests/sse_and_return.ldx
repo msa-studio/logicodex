@@ -14,9 +14,9 @@ end
 function total(n: I64) -> I64 begin
     let first: [I64; 64] = [n; 64];
     let second: [I64; 64] = first;
-    for i in 0..64 begin second[i] = first[i] * i + n; end
+    for i in 0..<64 begin second[i] = first[i] * i + n; end
     let sum: I64 = 0;
-    for i in 0..64 begin sum += second[i]; end
+    for i in 0..<64 begin sum += second[i]; end
     return sum;
 end
 

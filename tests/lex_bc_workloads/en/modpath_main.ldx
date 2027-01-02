@@ -11,7 +11,7 @@ end
 
 function number(text: STR[]) -> I64 begin
     let value: I64 = 0;
-    for i in 0..text_len(text) begin
+    for i in 0..<text_len(text) begin
         value = value * 10 + (text_byte_at(text, i) - 48);
     end
     return value;

@@ -494,6 +494,7 @@ fn frozen_variants_still_exist() {
         Expr::Range {
             start: e(),
             end: e(),
+            inclusive: false,
         },
         Expr::QualifiedEnumConstruct {
             module: s(),

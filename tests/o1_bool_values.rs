@@ -32,7 +32,7 @@ function main() -> I64 begin
     let a: [BOOL; 3] = [s.b, over(1), s.c];
     swap(a[0], a[1]);
     if a[0] begin return 4; end
-    if last(a[0..2]) == false begin return 5; end
+    if last(a[0..<2]) == false begin return 5; end
     let w: BOOL = a[2];
     if flip(w) begin return 6; end
     if w begin return 7; end

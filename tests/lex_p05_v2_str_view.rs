@@ -212,7 +212,7 @@ const SHOW: &str = "\
 function show(t: STR[]) -> I64 begin
     print text_len(t);
     print text_scalar_count(t);
-    for i in 0..text_len(t) begin print text_byte_at(t, i); end
+    for i in 0..<text_len(t) begin print text_byte_at(t, i); end
     print t;
     return text_len(t);
 end
@@ -592,7 +592,7 @@ fn views_in_branches_and_loops() {
          end
          let s: STR[32] = \"\";
          let o: STR[4] = \"no\";
-         for i in 0..4 begin
+         for i in 0..<4 begin
              text_append(s, \"é\");
              if i == 2 begin let x = show(o); end else begin let y = show(s); end
              let z = pick(s, o, i == 1);
@@ -657,7 +657,7 @@ fn a_later_argument_cannot_move_the_root_of_a_view() {
         &["LDX-0021"],
     );
     // A loop also reports LDX-0020 for the next iteration.
-    let main = owned("for i in 0..2 begin print look(h.name, eat(h)); end");
+    let main = owned("for i in 0..<2 begin print look(h.name, eat(h)); end");
     for ms in LANGS {
         let found = outcome("loop", None, &main, ms);
         let got = codes(&found);
@@ -985,13 +985,13 @@ fn writable_text_views_and_parts_are_accepted() {
         (
             "part_of_local",
             None,
-            format!("{SIZE}let s: STR[8] = \"abcd\";\nprint size(s[1..3]);\n"),
+            format!("{SIZE}let s: STR[8] = \"abcd\";\nprint size(s[1..<3]);\n"),
             ran("2\n"),
         ),
         (
             "part_of_view",
             None,
-            format!("{SIZE}function f(t: STR[]) -> I64 begin return size(t[0..1]); end\nprint f(\"ab\");\n"),
+            format!("{SIZE}function f(t: STR[]) -> I64 begin return size(t[0..<1]); end\nprint f(\"ab\");\n"),
             ran("1\n"),
         ),
     ]);

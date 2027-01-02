@@ -48,9 +48,9 @@ FUNGSI main() -> I64 MULA
         TAMAT
         BINA size: I64 = teks_panjang(line);
         PADAN teks_bait_pada(line, 0) MULA
-            43 => MULA show_flag(vector.push(v, word(line[1..size]))); TAMAT,
+            43 => MULA show_flag(vector.push(v, word(line[1..<size]))); TAMAT,
             45 => MULA show(vector.remove(v, teks_bait_pada(line, 1) - 48)); TAMAT,
-            61 => MULA show(vector.put(v, teks_bait_pada(line, 1) - 48, word(line[2..size]))); TAMAT,
+            61 => MULA show(vector.put(v, teks_bait_pada(line, 1) - 48, word(line[2..<size]))); TAMAT,
             126 => MULA show_flag(vector.exchange(v, teks_bait_pada(line, 1) - 48, teks_bait_pada(line, 2) - 48)); TAMAT,
             _ => MULA
                 SELAGI v.len > 0 MULA show(vector.remove(v, 0)); TAMAT

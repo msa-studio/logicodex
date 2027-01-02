@@ -152,9 +152,9 @@ fn while_condition_type_is_at_its_condition() {
 fn a_for_bound_is_at_the_bound() {
     rejected_at(
         "for_bound",
-        &function("    for i in 0..zz begin end"),
+        &function("    for i in 0..<zz begin end"),
         "LDX-0122",
-        "2:17-2:19",
+        "2:18-2:20",
     );
 }
 

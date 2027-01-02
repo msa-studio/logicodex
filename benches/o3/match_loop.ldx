@@ -8,7 +8,7 @@ end
 
 function main() -> I64 begin
     let total: I64 = 0;
-    for i in 0..30000000 begin
+    for i in 0..<30000000 begin
         match choose(i + total % 5) begin
             Kind::Zero => begin total += 1; end,
             Kind::One => begin total += 2; end,
