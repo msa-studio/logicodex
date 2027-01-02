@@ -264,6 +264,12 @@
    "trigger": "source",
    "test": "source_actor_runtime_failed",
    "runtime_id": 1008
+  },
+  {
+   "code": "StackExhausted",
+   "trigger": "source",
+   "test": "source_stack_exhausted",
+   "runtime_id": 1009
   }
  ],
  "runtime_ids": [
@@ -306,6 +312,11 @@
    "id": 1008,
    "code": "ActorRuntimeFailed",
    "constant": "ACTOR_RUNTIME_FAILED_RUNTIME_ID"
+  },
+  {
+   "id": 1009,
+   "code": "StackExhausted",
+   "constant": "STACK_EXHAUSTED_RUNTIME_ID"
   }
  ],
  "builtin_types": [

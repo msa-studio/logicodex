@@ -73,6 +73,15 @@ Each function gives `0`, or a negative code that says where it failed
 one the program writes `logicodex-rt:1008` to standard error and ends with exit code
 70. No program continues after a failure of the actor runtime.
 
+### A full stack
+
+The runtime assembly sets a handler for signal 11 before `main` and gives it a stack
+of 64 KB. Each actor gives it 32 KB of its own stack. When an access within one page
+of the stack pointer fails, the stack is full: the program writes `logicodex-rt:1009`
+to standard error and ends with exit code 70. For every other cause the handler
+restores the default action, and the program ends with signal 11. A C library that
+sets its own handler for signal 11 replaces this report.
+
 The runtime is the audited C file `src/runtime/runtime_actor.c`, linked with
 `-lpthread` only under `--profile actor`.
 

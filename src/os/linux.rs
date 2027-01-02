@@ -112,6 +112,90 @@ logicodex_sleep:
     leave
     ret
 
+    # ---------------------------------------------------------------------
+    # A full stack ends the program with error 1009 (F-09), not with a bare
+    # signal 11. This runs before `main`: it gives the handler a stack of its
+    # own, because the normal one is full at that moment. An actor does the
+    # same for its thread in runtime_actor.c.
+    # ---------------------------------------------------------------------
+    .section .init_array,"aw"
+    .balign 8
+    .quad .Lstack_guard
+    .text
+.Lstack_guard:
+    sub $56, %rsp
+    lea .Lstack_spare(%rip), %rax
+    mov %rax, (%rsp)          # ss_sp
+    movq $0, 8(%rsp)          # ss_flags
+    movq $65536, 16(%rsp)     # ss_size
+    mov %rsp, %rdi
+    xor %esi, %esi
+    mov $131, %eax            # sigaltstack
+    syscall
+    lea .Lstack_fault(%rip), %rax
+    mov %rax, (%rsp)          # handler
+    movq $0x0c000004, 8(%rsp) # SA_ONSTACK | SA_RESTORER | SA_SIGINFO
+    lea .Lstack_return(%rip), %rax
+    mov %rax, 16(%rsp)        # restorer
+    movq $0, 24(%rsp)         # mask
+    mov $11, %edi
+    mov %rsp, %rsi
+    xor %edx, %edx
+    mov $8, %r10d
+    mov $13, %eax             # rt_sigaction
+    syscall
+    add $56, %rsp
+    ret
+.Lstack_return:
+    mov $15, %eax             # rt_sigreturn
+    syscall
+    # rsi: siginfo, rdx: ucontext. The stack is full when the kernel refused an
+    # address within one page of the stack pointer.
+.Lstack_fault:
+    mov 8(%rsi), %eax         # si_code: 1 not mapped, 2 no access
+    dec %eax
+    cmp $1, %eax
+    ja .Lother_fault
+    mov 16(%rsi), %rax        # si_addr
+    sub 160(%rdx), %rax       # saved rsp
+    add $4096, %rax
+    cmp $8192, %rax
+    ja .Lother_fault
+    mov $1, %eax              # write
+    mov $2, %edi
+    lea .Lstack_record(%rip), %rsi
+    mov $18, %edx
+    syscall
+    mov $70, %edi
+    mov $231, %eax            # exit_group
+    syscall
+.Lother_fault:                # every other cause ends with signal 11, as before
+    sub $40, %rsp
+    movq $0, (%rsp)           # the default action
+    movq $0x04000000, 8(%rsp) # SA_RESTORER
+    lea .Lstack_return(%rip), %rax
+    mov %rax, 16(%rsp)
+    movq $0, 24(%rsp)
+    mov $11, %edi
+    mov %rsp, %rsi
+    xor %edx, %edx
+    mov $8, %r10d
+    mov $13, %eax             # rt_sigaction
+    syscall
+    mov $39, %eax             # getpid
+    syscall
+    mov %eax, %edi
+    mov $11, %esi
+    mov $62, %eax             # kill: waits until this handler returns
+    syscall
+    add $40, %rsp
+    ret
+    .section .rodata
+.Lstack_record:
+    .ascii "logicodex-rt:1009\n"
+    .local .Lstack_spare
+    .comm .Lstack_spare,65536,16
+
     # Without this note the linker gives the whole program an executable stack.
     .section .note.GNU-stack,"",@progbits
 "#

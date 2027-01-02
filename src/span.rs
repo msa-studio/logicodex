@@ -298,6 +298,8 @@ pub enum DiagnosticCode {
     /// The actor runtime could not start an actor, wait for one or create, fill
     /// or empty a channel. The program stops instead of using a wrong value.
     ActorRuntimeFailed,
+    /// F-09: the stack of the main program or of an actor is full.
+    StackExhausted,
 }
 
 impl DiagnosticCode {
@@ -313,6 +315,7 @@ impl DiagnosticCode {
             Self::IntegerDivideByZero => Some(Self::INTEGER_DIVIDE_BY_ZERO_RUNTIME_ID),
             Self::ShiftCountNegative => Some(Self::SHIFT_COUNT_NEGATIVE_RUNTIME_ID),
             Self::ActorRuntimeFailed => Some(Self::ACTOR_RUNTIME_FAILED_RUNTIME_ID),
+            Self::StackExhausted => Some(Self::STACK_EXHAUSTED_RUNTIME_ID),
             _ => None,
         }
     }
@@ -340,6 +343,10 @@ impl DiagnosticCode {
 
     /// Reserved runtime identity for `ActorRuntimeFailed`. Never reuse or renumber.
     pub const ACTOR_RUNTIME_FAILED_RUNTIME_ID: u32 = 1008;
+
+    /// Reserved runtime identity for `StackExhausted`. Never reuse or renumber.
+    /// The record is written by the runtime assembly, not by generated code.
+    pub const STACK_EXHAUSTED_RUNTIME_ID: u32 = 1009;
 }
 
 #[derive(Clone, PartialEq, Eq)]

@@ -34,6 +34,7 @@
  * ========================================================================= */
 
 #include <pthread.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -103,6 +104,12 @@ static void *lx_actor_main(void *arg) {
     lx_actor_start *start = (lx_actor_start *)arg;
     lx_actor_count *running = start->running;
     lx_own_count = running;
+    /* The report of a full stack (error 1009) needs a stack of its own. This one
+     * is part of the first frame, so it is never in the part that is full. If the
+     * call fails, a full stack ends with signal 11. */
+    char spare[32768];
+    stack_t report = {.ss_sp = spare, .ss_size = sizeof spare};
+    sigaltstack(&report, NULL);
     if (start->entry_ctx != NULL) {
         start->entry_ctx(start->words);
     } else {

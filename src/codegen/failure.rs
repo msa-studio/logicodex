@@ -78,7 +78,7 @@ pub fn index_oob_emergency_record() -> String {
     runtime_emergency_record(crate::span::DiagnosticCode::IndexOutOfBounds)
 }
 
-/// D1 minimum emergency record for a runtime failure code (`1001`..`1008`).
+/// D1 minimum emergency record for a runtime failure code (`1001`..`1009`).
 pub fn runtime_emergency_record(code: crate::span::DiagnosticCode) -> String {
     format!(
         "logicodex-rt:{}\n",
