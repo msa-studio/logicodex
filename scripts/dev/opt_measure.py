@@ -275,7 +275,7 @@ def report(results: list[Result], cc: Path, runs: int, deep: dict[str, tuple[int
     ]
     for r in results:
         runtime = f"{fmt(r.plain_runs)} / {fmt(r.opt_runs)}" if r.runtime else "not run (compile/size only)"
-        lines.append(f"| {r.group} | `{r.name}` | {r.compile_plain_ms:.3f} / {r.compile_opt_ms:.3f} | {r.size_plain} / {r.size_opt} | {runtime} | exit {r.exit_code}, sha `{r.output_sha[:12]}` | ")
+        lines.append(f"| {r.group} | `{r.name}` | {r.compile_plain_ms:.3f} / {r.compile_opt_ms:.3f} | {r.size_plain} / {r.size_opt} | {runtime} | exit {r.exit_code}, sha `{r.output_sha[:12]}` |")
     lines += [
         "",
         "## Deep recursion",
