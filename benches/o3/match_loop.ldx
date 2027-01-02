@@ -1,18 +1,18 @@
-enum Kind begin Zero; One; Two; end
+enum Kind begin Zero; One; Two(I64); end
 
 function choose(n: I64) -> Kind begin
     if n % 3 == 0 begin return Kind::Zero; end
     if n % 3 == 1 begin return Kind::One; end
-    return Kind::Two;
+    return Kind::Two(n);
 end
 
 function main() -> I64 begin
     let total: I64 = 0;
-    for i in 0..10000 begin
-        match choose(i) begin
+    for i in 0..30000000 begin
+        match choose(i + total % 5) begin
             Kind::Zero => begin total += 1; end,
             Kind::One => begin total += 2; end,
-            Kind::Two => begin total += 3; end
+            Kind::Two(n) => begin total += n % 7; end
         end
     end
     print total;

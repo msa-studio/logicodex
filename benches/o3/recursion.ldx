@@ -1,0 +1,9 @@
+function fibonacci(n: I64) -> I64 begin
+    if n < 2 begin return n; end
+    return fibonacci(n - 1) + fibonacci(n - 2);
+end
+
+function main() -> I64 begin
+    print fibonacci(36);
+    return 0;
+end

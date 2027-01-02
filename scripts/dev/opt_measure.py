@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/governance/reviews/opt-1-report.md"
-LLVM_PREFIX = Path(os.environ.get("LLVM_SYS_231_PREFIX", "/home/msastudio/.local/logicodex-llvm-pinned/23.1.7"))
+LLVM_PREFIX = Path(os.environ.get("LLVM_SYS_231_PREFIX", ""))
 
 
 @dataclass(frozen=True)
@@ -39,8 +39,8 @@ class Program:
 class Result:
     name: str
     group: str
-    compile_plain_ms: float
-    compile_opt_ms: float
+    plain_builds: list[float]
+    opt_builds: list[float]
     size_plain: int
     size_opt: int
     plain_runs: list[float]
@@ -63,7 +63,7 @@ def compiler() -> Path:
                      env={"LLVM_SYS_231_PREFIX": str(LLVM_PREFIX), "LLVM_CONFIG_PATH": str(LLVM_PREFIX / "bin/llvm-config")})
     if result.returncode:
         raise SystemExit(f"release compiler build failed\n{result.stdout.decode(errors='replace')}\n{result.stderr.decode(errors='replace')}")
-    path = ROOT / "target/release/logicodex"
+    path = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release/logicodex"
     if not path.is_file():
         raise SystemExit(f"missing release compiler: {path}")
     return path
@@ -142,10 +142,11 @@ def compile_program(cc: Path, program: Program, output: Path, no_optimize: bool)
 
 
 def run_program(binary: Path, program: Program) -> tuple[float, bytes, bytes, int]:
+    environment = {**os.environ, "LC_ALL": "C", "LANG": "C"}
     started = time.perf_counter_ns()
-    result = subprocess.run(["timeout", "60", str(binary), *program.args], input=program.stdin,
+    result = subprocess.run([str(binary), *program.args], input=program.stdin,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=binary.parent,
-                            env={**os.environ, "LC_ALL": "C", "LANG": "C"}, check=False)
+                            env=environment, check=False, timeout=60)
     elapsed = (time.perf_counter_ns() - started) / 1_000_000
     return elapsed, result.stdout, result.stderr, result.returncode
 
@@ -207,10 +208,16 @@ def deepest(cc: Path, tmp: Path, body: str, no_optimize: bool) -> int:
 def measure(cc: Path, program: Program, tmp: Path, runs: int) -> Result:
     plain = tmp / (program.name.replace("/", "_") + ".plain")
     optimized = tmp / (program.name.replace("/", "_") + ".optimized")
-    cp, out_p, err_p, rc_p = compile_program(cc, program, plain, True)
-    co, out_o, err_o, rc_o = compile_program(cc, program, optimized, False)
-    if rc_p or rc_o:
-        raise SystemExit(f"compile failed for {program.name}: plain={rc_p} opt={rc_o}\n{err_p.decode(errors='replace')}\n{err_o.decode(errors='replace')}")
+    plain_builds: list[float] = []
+    opt_builds: list[float] = []
+    # The first turn is the warm-up and is not kept.
+    for turn in range(runs + 1):
+        for output, no_optimize, times in ((plain, True, plain_builds), (optimized, False, opt_builds)):
+            elapsed, _, error, status = compile_program(cc, program, output, no_optimize)
+            if status:
+                raise SystemExit(f"compile failed: {program.name}, no_optimize={no_optimize}\n{error.decode(errors='replace')}")
+            if turn:
+                times.append(elapsed)
     plain_runs: list[float] = []
     opt_runs: list[float] = []
     output_sha = "-"
@@ -229,15 +236,44 @@ def measure(cc: Path, program: Program, tmp: Path, runs: int) -> Result:
                 raise SystemExit(f"result differs: {program.name}")
             plain_runs.append(rp[0])
             opt_runs.append(ro[0])
-    return Result(program.name, program.group, cp, co, plain.stat().st_size, optimized.stat().st_size,
+    return Result(program.name, program.group, plain_builds, opt_builds, plain.stat().st_size, optimized.stat().st_size,
                   plain_runs, opt_runs, output_sha, exit_code, program.runtime)
 
 
 def fmt(values: list[float]) -> str:
-    if not values:
-        return "n/a"
     med, low, high = median_range(values)
-    return f"{med:.3f} ms [{low:.3f}, {high:.3f}]"
+    return f"{med:.1f} [{low:.1f}, {high:.1f}]"
+
+
+def added(r: Result) -> float:
+    return statistics.median(r.opt_builds) - statistics.median(r.plain_builds)
+
+
+def change(r: Result) -> str:
+    """Only two ranges that do not touch are a difference."""
+    if not r.runtime:
+        return "-"
+    plain, optimized = median_range(r.plain_runs), median_range(r.opt_runs)
+    if optimized[2] < plain[1]:
+        return f"{plain[0] / optimized[0]:.1f} times faster"
+    if optimized[1] > plain[2]:
+        return f"{optimized[0] / plain[0]:.1f} times slower"
+    return "no difference"
+
+
+def summary(results: list[Result]) -> list[str]:
+    timed = [r for r in results if r.runtime]
+    named = lambda word: ", ".join(f"`{r.name}` ({change(r)})" for r in timed if word in change(r)) or "none"
+    same = sum(change(r) == "no difference" for r in timed)
+    larger = [r.name for r in results if r.size_opt > r.size_plain]
+    worst = max(results, key=added)
+    return [
+        f"- Faster with the passes: {named('faster')}.",
+        f"- Slower with the passes: {named('slower')}.",
+        f"- No difference that is larger than the spread: {same} of {len(timed)} timed programs.",
+        f"- Compile time: at most {added(worst):.0f} ms more, in `{worst.name}`; the limit is 100 ms.",
+        f"- Executables that became larger: {', '.join(larger) or 'none'}. Output, error text and exit code were equal everywhere.",
+    ]
 
 
 def report(results: list[Result], cc: Path, runs: int, deep: dict[str, tuple[int, int]]) -> None:
@@ -253,10 +289,7 @@ def report(results: list[Result], cc: Path, runs: int, deep: dict[str, tuple[int
     lines = [
         "# OPT-1 O3 measurement report",
         "",
-        "O3 measures the native `default<O2>` pipeline against `--no-optimize`; it does not change compiler source.",
-        "The measured programs produced equal stdout, stderr and exit codes in both builds.",
-        "Runtime results below are medians with the observed minimum and maximum; no factor is stated when the difference is smaller than the two spreads.",
-        "Compile-time differences are measurements, not a repair authorization.",
+        *summary(results),
         "",
         "## Machine and method",
         "",
@@ -265,17 +298,19 @@ def report(results: list[Result], cc: Path, runs: int, deep: dict[str, tuple[int
         f"- Cores: {os.cpu_count()}",
         f"- System: {uname.system} {uname.release} {uname.machine}",
         "- Compiler: `target/release/logicodex`; LLVM 23.1.7",
-        f"- Method: one warm-up, then {runs} A/B turns; release compiler; isolated temporary outputs; no process pinning.",
+        f"- Method: one warm-up, then {runs} turns (plain, O2, plain, O2), for each compilation and for each run; release compiler; no process pinning. Times are wall clock and contain the start of the process.",
         "- Repeat command: `python3 scripts/dev/opt_measure.py`",
         "",
         "## Measurements",
         "",
-        "| Group | Program | compile plain / O2 (ms) | size plain / O2 (bytes) | run plain / O2 | result |",
-        "|---|---|---:|---:|---|---|",
+        "Milliseconds: median [smallest, largest]. Sizes in bytes.",
+        "",
+        "| Group | Program | Compile plain | Compile O2 | Added | Size plain | Size O2 | Run plain | Run O2 | Change |",
+        "|---|---|---|---|---:|---:|---:|---|---|---|",
     ]
     for r in results:
-        runtime = f"{fmt(r.plain_runs)} / {fmt(r.opt_runs)}" if r.runtime else "not run (compile/size only)"
-        lines.append(f"| {r.group} | `{r.name}` | {r.compile_plain_ms:.3f} / {r.compile_opt_ms:.3f} | {r.size_plain} / {r.size_opt} | {runtime} | exit {r.exit_code}, sha `{r.output_sha[:12]}` |")
+        runtime = f"{fmt(r.plain_runs)} | {fmt(r.opt_runs)}" if r.runtime else "not timed | not timed"
+        lines.append(f"| {r.group} | `{r.name}` | {fmt(r.plain_builds)} | {fmt(r.opt_builds)} | {added(r):.1f} | {r.size_plain} | {r.size_opt} | {runtime} | {change(r)} |")
     lines += [
         "",
         "## Deep recursion",
@@ -287,21 +322,38 @@ def report(results: list[Result], cc: Path, runs: int, deep: dict[str, tuple[int
         "",
         "## OD-COMPILER-INTERFACE-01 section 3 fixed points",
         "",
-        "- Native default pipeline: `tests/opt_o2_native.rs` and the tool/workload rows above.",
-        "- `--no-optimize` compatibility: every runtime row is built and run in both modes.",
-        "- `--emit-ir` identity: O2 test suite covers byte identity; O3 does not alter it.",
-        "- Freestanding/WebAssembly: O2 gate covers unchanged objects; O3 is out of scope.",
-        "- Speed: this report measures named programs only; no blanket claim is made.",
+        "| Point | Shown by |",
+        "|---|---|",
+        "| One switch, no levels, no fast-math | `tests/opt_o1_llvm_promises.rs` (`zero_sites`); help record of MOD-01 |",
+        "| Passes in process, module verified again after them | `src/codegen.rs`, `compile_validated` |",
+        "| `--emit-ir` is the same with and without the passes | `tests/opt_o2_native.rs::repository_programs_keep_their_result_and_their_ir`; MOD-01 lane `ir` |",
+        "| Freestanding and WebAssembly objects do not change | `freestanding_and_wasm_objects_do_not_change` |",
+        "| Same output and exit code for all programs | the first test above; every row of this report |",
+        "| Every runtime stop, both ways | `runtime_failures_are_the_same` (1001 to 1008) |",
+        "| Volatile access stays in number and order | `tests/o1_hardware_access.rs` |",
+        "| Actors, channels, `sleep`, files | `actors_and_files_are_the_same` |",
+        "| Own functions with names of C functions | `a_call_that_llvm_adds_reaches_the_c_function`, `tests/o1_symbol_names.rs` |",
+        "| Endless loops and deep recursion | `an_endless_loop_without_an_effect_stays`; section above |",
+        "| Two builds in different folders are identical | `two_builds_in_different_folders_are_identical` |",
         "",
         "## Open points and residuals",
         "",
-        "- Compile-time limit review: " + ("; ".join(f"`{r.name}` +{r.compile_opt_ms - r.compile_plain_ms:.1f} ms median" for r in results if r.compile_opt_ms - r.compile_plain_ms > 100) if any(r.compile_opt_ms - r.compile_plain_ms > 100 for r in results) else "no program exceeded +100 ms median" ) + ".",
-        "- Runtime improvement was not universal: the table contains the complete measured rows, including rows whose A/B spreads overlap or whose O2 median is not lower.",
+        "- Above the limit of 100 ms: " + ("; ".join(f"`{r.name}` +{added(r):.1f} ms" for r in results if added(r) > 100) or "no program") + ".",
         "- Deep recursion remains open for F-09 and is not repaired here.",
         "- The report includes compile and size for examples because they terminate immediately; runtime timing is not useful for those programs.",
     ]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines) + "\n")
+
+
+# The array is changed by the result of the call and read at an index that is not
+# known before it, so the frame must live.
+FRAME = """function descend(n: I64) -> I64 begin
+    if n == 0 begin return 0; end
+    let pad: [I64; 8] = [n; 8];
+    pad[n % 8] = descend(n - 1);
+    return pad[(pad[n % 8] + n) % 8] % 1000;
+end"""
 
 
 def main() -> None:
@@ -311,7 +363,7 @@ def main() -> None:
     if args.runs < 15:
         raise SystemExit("--runs must be at least 15")
     if not LLVM_PREFIX.joinpath("bin/llvm-config").exists():
-        raise SystemExit(f"missing pinned LLVM: {LLVM_PREFIX}")
+        raise SystemExit("set LLVM_SYS_231_PREFIX to the pinned LLVM")
     with tempfile.TemporaryDirectory(prefix="logicodex-o3-") as raw:
         tmp = Path(raw)
         cc = compiler()
@@ -322,8 +374,8 @@ def main() -> None:
             results.append(measure(cc, item, tmp, args.runs))
         deep = {
             "frame": (
-                deepest(cc, tmp, "function descend(n: I64) -> I64 begin\n    if n == 0 begin return 0; end\n    let child: I64 = descend(n - 1);\n    let pad: [I64; 8] = [n; 8];\n    return child + pad[0] - n;\nend", True),
-                deepest(cc, tmp, "function descend(n: I64) -> I64 begin\n    if n == 0 begin return 0; end\n    let child: I64 = descend(n - 1);\n    let pad: [I64; 8] = [n; 8];\n    return child + pad[0] - n;\nend", False),
+                deepest(cc, tmp, FRAME, True),
+                deepest(cc, tmp, FRAME, False),
             ),
             "loop": (
                 deepest(cc, tmp, "function descend(n: I64) -> I64 begin\n    if n == 0 begin return 0; end\n    return descend(n - 1) + 1;\nend", True),
