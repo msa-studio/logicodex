@@ -1,0 +1,27 @@
+# FS-1: needs SSE registers (F64, a struct that starts with zeros, loops after the
+# LLVM passes), and ends without `return`. Expected on serial: 1 0 6240 and `ldx ret=0`.
+struct Sample begin a: I64; b: I64; list: [I64; 6]; end
+
+function empty() -> Sample begin
+    let zeros: [I64; 6] = [0; 6];
+    return Sample(0, 0, zeros);
+end
+
+function half(x: F64) -> F64 begin
+    return x / 2.0 + 0.5;
+end
+
+function total(n: I64) -> I64 begin
+    let first: [I64; 64] = [n; 64];
+    let second: [I64; 64] = first;
+    for i in 0..64 begin second[i] = first[i] * i + n; end
+    let sum: I64 = 0;
+    for i in 0..64 begin sum += second[i]; end
+    return sum;
+end
+
+let x: F64 = 7.0;
+if half(x) > 3.9 begin print 1; end
+let sample: Sample = empty();
+print sample.a + sample.list[2];
+print total(3);

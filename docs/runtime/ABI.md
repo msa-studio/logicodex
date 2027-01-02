@@ -132,3 +132,20 @@ symbol never produces an "undefined reference" at link time.
   documented gap.
 - The **freestanding** target provides its own `print` shim and does not link the
   Linux runtime assembly; `sleep`/`yield`/actor are not available there yet.
+
+## Freestanding objects
+
+What a kernel must do before it calls `main` of an object from
+`--target freestanding --object-only` on x86_64:
+
+1. Turn on SSE: set `OSFXSR` and `OSXMMEXCPT` (bits 9 and 10) in CR4, clear `EM`
+   (bit 2) and set `MP` (bit 1) in CR0. `F64` and copies use SSE registers; without
+   this they stop with an invalid opcode. `freestanding/src/main.rs` shows it.
+2. Provide `logicodex_print_i64(i64)` when the program prints. An object calls no other
+   function that the program does not declare, also no `memcpy` or `memset`.
+3. Read a 64-bit integer from `main`. It is 0 for a program without `return`.
+4. Give it a stack that is large enough. There is no check: error 1009 exists only
+   for hosted Linux programs.
+
+The code keeps nothing below its stack pointer, so an interrupt may use the same stack.
+An interrupt handler that uses SSE registers must save them first.

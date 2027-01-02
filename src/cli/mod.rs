@@ -104,7 +104,7 @@ enum Commands {
         emit_ir: bool,
         #[arg(long, help = "Stop after generating the native object file")]
         object_only: bool,
-        #[arg(long, help = "Do not optimize native builds")]
+        #[arg(long, help = "Do not optimize native and freestanding builds")]
         no_optimize: bool,
         #[arg(
             short = 's',

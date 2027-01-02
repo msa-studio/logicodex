@@ -52,8 +52,10 @@ _start:
     mov eax, offset pml4
     mov cr3, eax
 
+    # PAE, and OSFXSR + OSXMMEXCPT: a program uses SSE registers for F64 and
+    # for copies. Without them such an instruction is an invalid opcode.
     mov eax, cr4
-    or eax, 1 << 5
+    or eax, (1 << 5) | (1 << 9) | (1 << 10)
     mov cr4, eax
 
     mov ecx, 0xC0000080
@@ -61,8 +63,10 @@ _start:
     or eax, 1 << 8
     wrmsr
 
+    # Paging and MP on, EM off (EM turns SSE off).
     mov eax, cr0
-    or eax, 1 << 31
+    and eax, ~(1 << 2)
+    or eax, (1 << 31) | (1 << 1)
     mov cr0, eax
 
     lgdt [gdt64_pointer]

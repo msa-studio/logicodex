@@ -315,11 +315,11 @@ impl<'ctx> LlvmCompiler<'ctx> {
         Ok(())
     }
 
-    /// Native CLI entry only: the synthesized top-level `main` is a `void`
-    /// function, so the process status was whatever happened to be in the
-    /// return register. Rename it and emit a C-ABI `i32 main()` that calls it
-    /// and returns 0. Ordinary function return semantics are untouched.
-    pub(super) fn wrap_native_entry_point(&mut self) -> Result<()> {
+    /// Native and freestanding entry only: the synthesized top-level `main` is a
+    /// `void` function, so the caller saw whatever happened to be in the return
+    /// register. Rename it and emit a `main()` of the type that the caller reads,
+    /// which calls it and returns 0. Ordinary function return semantics are untouched.
+    pub(super) fn wrap_entry_point(&mut self, status: IntType<'ctx>) -> Result<()> {
         let Some(body) = self.module.get_function("main") else {
             return Ok(());
         };
@@ -329,17 +329,16 @@ impl<'ctx> LlvmCompiler<'ctx> {
             return Ok(());
         }
         body.as_global_value().set_name("__ldx_user_main");
-        let i32_ty = self.context.i32_type();
         let entry_fn = self
             .module
-            .add_function("main", i32_ty.fn_type(&[], false), None);
+            .add_function("main", status.fn_type(&[], false), None);
         let block = self.context.append_basic_block(entry_fn, "entry");
         self.builder.position_at_end(block);
         self.builder
             .build_call(body, &[], "")
             .context("failed to call top-level body")?;
         self.builder
-            .build_return(Some(&i32_ty.const_zero()))
+            .build_return(Some(&status.const_zero()))
             .context("failed to build entry return 0")?;
         Ok(())
     }
