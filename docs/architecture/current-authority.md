@@ -92,9 +92,10 @@ not wording.
 3. `O4` | NEXT | OPT-2, review only | `OD-POST-LEX-PLAN-01`
 4. `DIAG-1` | NEXT | one diagnostics PR for the LEX-BC findings | `OD-DGO-BC-SELECT-01`
 5. `SYN-2`, `SYN-3` | NEXT | ranges, then words | `OD-SYNTAX-01`
-6. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
-7. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
-8. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
+6. `CLI-1` | NEXT | quiet output, timings, profile check | `OD-CLI-01`
+7. `C1`, `C2`, `C3`, `C4` | NEXT | compiler interface | `OD-POST-LEX-PLAN-01`
+8. `C5` | NEXT | RFC for ARG-1 and IO-1, then STOP | `OD-POST-LEX-PLAN-01`
+9. `N0`, `N1` | DOCUMENTS | NCL-BC inventory and RFC, then STOP; may run beside a code card | `OD-POST-LEX-PLAN-01`
 
 Status change: the PR that completes a card removes it from its line and marks
 the next authorized card `ACTIVE`; a line with no card left is removed; no

@@ -5,6 +5,7 @@
 
 - **O3 OPT-1 measurements** (completed): native builds with and without the passes were compared for 29 programs: four tools, five workloads, 15 examples and five loops. [`opt-1-report.md`](docs/governance/reviews/opt-1-report.md) has the times, sizes and recursion depths, also where the passes are slower. `scripts/dev/opt_measure.py` repeats it. The module is verified a second time after the passes, as `OD-COMPILER-INTERFACE-01` asks; nothing else changed in the compiler.
 - Owner decision `OD-SYNTAX-01`: dictionary safety (`SYN-1`) is the active card; ranges (`SYN-2`) and words (`SYN-3`) follow `DIAG-1`.
+- Owner decision `OD-CLI-01`: one command-line card, `CLI-1`, runs after `SYN-3` and before `C1`.
 
 - **O2 LLVM optimization** (completed): native `compile`, `test` and `tool` builds now run LLVM `default<O2>` by default. `compile --no-optimize` preserves the prior native build, `--emit-ir` remains byte-identical, and freestanding/WebAssembly are unchanged. User-defined LLVM helper names are isolated for linked builds and object-only optimization is skipped when a helper collision is possible. Successor MOD-01 baseline `OPT-O2-HELP` records the authorized `help/sub:compile` option change. No speed measurement is claimed; that belongs to O3.
 
