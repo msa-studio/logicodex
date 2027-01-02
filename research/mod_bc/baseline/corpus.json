@@ -124,14 +124,14 @@
     {
       "path": "examples/poc/02-grammar/README.md",
       "category": "support",
-      "bytes": 6035,
-      "sha256": "f1f0cacac311890f6ff95be5bfa6b7b9cfadad4e2d3416fd3b34372b45a7a7ef"
+      "bytes": 6037,
+      "sha256": "e77f9ce7fd29c77def88cab3608d66545026b9a29278c599c8f411ee9ce92827"
     },
     {
       "path": "examples/poc/02-grammar/conformance.ldx",
       "category": "poc",
-      "bytes": 12319,
-      "sha256": "e9e92b327db1b0948993523e5199cc7cd720d80591dbea7072eeaa78ae94345d"
+      "bytes": 12323,
+      "sha256": "f55df9eafd7e78a18e2e8f936e8edd2b6155325f173015eef79e143bd26a701d"
     },
     {
       "path": "examples/poc/02-grammar/test_runner.sh",
@@ -196,8 +196,8 @@
     {
       "path": "lib/core/bits.ldx",
       "category": "lib-core",
-      "bytes": 1094,
-      "sha256": "53ef1c30dc621e68f801eb4adf6df693b8708ea67bb0c244897a65a30d073b5a"
+      "bytes": 1100,
+      "sha256": "3bc2814cd74adb2b18bac0da2dbbbbdc0d6f81c587171e9ec9e3f209bd6eb9a3"
     },
     {
       "path": "lib/core/bits.std.toml",
