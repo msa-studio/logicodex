@@ -101,7 +101,7 @@ numbers the guard manifest in section 8 carries.
 | `inbounds` (`build_in_bounds_gep`) | 11 | `aggregates.rs` 8, `types.rs` 1, `text.rs` 1, `expressions.rs` 1 |
 | `unreachable` (`build_unreachable`) | 9 | `control_flow.rs` 2, `aggregates.rs` 2, `text.rs` 2, `failure.rs` 1, `numerics.rs` 1, `functions.rs` 1 |
 | attribute create (`create_enum_attribute`) | 2 | `failure.rs` 1, `functions.rs` 1 |
-| attribute add (`add_attribute`) | 2 | `failure.rs` 1, `functions.rs` 1 |
+| attribute add (`add_attribute`) | 4 | `failure.rs` 1, `functions.rs` 1, `abi.rs` 1, `codegen.rs` 1 |
 | constant global (`set_constant`) | 2 | `text.rs` 1, `aggregates.rs` 1 |
 | global add (`add_global`) | 3 | `text.rs` 1, `aggregates.rs` 1, `expressions.rs` 1 |
 | volatile (`set_volatile`) | 2 | `memory.rs` 2 |
@@ -165,6 +165,7 @@ Columns: **ID**, **File · function**, **Promise**, **Reason / enforcing check (
 | A12a | `nounwind` etc. on `llvm.fptosi.sat` / `llvm.fptoui.sat` declarations in `p05_float_int.ll` | Intrinsic declarations carry LLVM's own attribute group (`nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)`) | Added by LLVM when the intrinsic is declared (`lower_numeric_cast` asks for the intrinsic by name). The builder's explicit attribute sites are A12, A13 and A13a. These are LLVM facts about its own intrinsics, and the row records that `willreturn` and `memory(none)` in the `.ll` are not ours. | BASE `p05` `.ll` read (`declare ... #1`). | KEEP — not ours |
 | A13 | `functions.rs` · `declare_hir_function` | `nobuiltin` on every own function | Set on every function of the program. Functions that the compiler adds do not have it: `__ldx_*` is reserved (`LDX-0133`), and the failure functions and actor wrappers are found by the compiler and not by name. Before the repair a program function with such a name was called in their place, and one named `malloc` replaced the C function for the actor runtime; functions of a linked program are internal now. | `tests/o1_symbol_names.rs`: names of failure functions, of actor wrappers, of the actor runtime and of C functions. `tests/o1_limits.rs::own_functions_are_never_library_functions` after O2. `p12_own_fn_names`. | REPAIR — #315 |
 | A13a | `abi.rs` · `extend_narrow_arguments` | Narrow integer extern parameters carry the C ABI extension attribute | `BOOL`, `U8`, `U16` get `zeroext`; `I8`, `I16` get `signext`. The attribute is attached only to the corresponding parameter declaration; results deliberately get no extension attribute. | `tests/o1_extern_arguments.rs`: `t_i8`, `t_i16`, `t_u8`, `t_u16`, `t_bool`, mixed `t_many`, and return-width cases under the system compiler and pinned Clang. | **REPAIR — merged PR #311** |
+| A13b | `codegen.rs` · `touch_each_stack_page` | `"probe-stack"="inline-asm"` on every function of a hosted native object | Not a promise to the optimizer but a request to the backend: a frame larger than a page touches each new page in order. Set after the passes, on the clone that becomes the object, so the printed IR does not show it. Freestanding and WebAssembly do not get it. | `tests/f09_full_stack.rs`: large frames in the main program and in an actor; `a_frame_that_is_not_used_from_its_end_is_reported_too` fails without it. | KEEP — F-09 |
 | A14 | `abi.rs` · `declare_extern_func`, `declare_runtime_func`; `context.rs` · `new` (`logicodex_print_i64`) | Extern and runtime declarations carry no `nounwind`, `noreturn` or `cold` | None are set by the builder (attribute sites are A12, A13 and A13a); the narrow-argument `zeroext` / `signext` parameter attributes are the explicit exception recorded in A13a. | `tests/o1_limits.rs::every_runtime_failure_ends_the_program` reads the attributes of each `logicodex_` declaration; `guard_live_tree_matches_manifest` counts the attribute sites. | KEEP |
 
 #### A-const: constant globals
@@ -261,6 +262,7 @@ attr_create   | abi.rs                      | 1 | A13a
 attr_add      | failure.rs                   | 1 | A12
 attr_add      | functions.rs                 | 1 | A13
 attr_add      | abi.rs                      | 1 | A13a
+attr_add      | codegen.rs                  | 1 | A13b
 const_global  | text.rs                      | 1 | A16
 const_global  | aggregates.rs                | 1 | A15
 add_global    | text.rs                      | 1 | A16

@@ -40,7 +40,7 @@ fn strings(value: &Value) -> Vec<String> {
 
 // Exhaustive on purpose: adding, renaming or removing a variant stops compiling
 // here until this table and the registry are updated together.
-const ALL: [DiagnosticCode; 43] = [
+const ALL: [DiagnosticCode; 44] = [
     DiagnosticCode::ParserUnsupportedFeature,
     DiagnosticCode::UnknownName,
     DiagnosticCode::UnknownFunction,
@@ -84,6 +84,7 @@ const ALL: [DiagnosticCode; 43] = [
     DiagnosticCode::UnreachableMatchArm,
     DiagnosticCode::ViewPositionForbidden,
     DiagnosticCode::ActorRuntimeFailed,
+    DiagnosticCode::StackExhausted,
 ];
 
 fn exhaustive_guard(code: DiagnosticCode) -> usize {
@@ -131,7 +132,8 @@ fn exhaustive_guard(code: DiagnosticCode) -> usize {
         | D::NonExhaustiveMatch
         | D::UnreachableMatchArm
         | D::ViewPositionForbidden
-        | D::ActorRuntimeFailed => ALL.len(),
+        | D::ActorRuntimeFailed
+        | D::StackExhausted => ALL.len(),
     }
 }
 
@@ -148,7 +150,7 @@ fn own_source() -> String {
 
 #[test]
 fn codes_and_registry_match_exhaustively_both_ways() {
-    assert_eq!(exhaustive_guard(ALL[0]), 43);
+    assert_eq!(exhaustive_guard(ALL[0]), 44);
     let live: BTreeSet<String> = code_names().into_iter().collect();
     assert_eq!(live.len(), ALL.len(), "duplicate in ALL");
     let identities = registry()["identities"]
@@ -583,6 +585,14 @@ fn source_actor_runtime_failed() {
 }
 
 #[test]
+fn source_stack_exhausted() {
+    runs_with_runtime_id(
+        "function down(n: I64) -> I64 begin\n    let a: [I64; 2] = [n, n];\n    a[n % 2] = down(n + 1);\n    return a[(n + 1) % 2];\nend\nfunction main() -> I64 begin return down(0); end\n",
+        DiagnosticCode::StackExhausted,
+    );
+}
+
+#[test]
 fn source_generic_type_not_inferred() {
     check_rejects(
         &format!(
@@ -843,6 +853,11 @@ fn runtime_ids_are_exact_and_never_reused() {
             1008,
             DiagnosticCode::ActorRuntimeFailed,
             DiagnosticCode::ACTOR_RUNTIME_FAILED_RUNTIME_ID,
+        ),
+        (
+            1009,
+            DiagnosticCode::StackExhausted,
+            DiagnosticCode::STACK_EXHAUSTED_RUNTIME_ID,
         ),
     ];
     let listed = registry["runtime_ids"].as_array().expect("runtime_ids");

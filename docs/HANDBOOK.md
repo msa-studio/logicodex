@@ -782,6 +782,25 @@ enum E begin A; end
 let value: I64 = E::A;
 ```
 
+A program that is running reports a failure with a number, such as
+`logicodex-rt:1001` for an index outside an array, and ends with exit code 70.
+
+**A full stack (1009).** Each call uses a part of the stack. Recursion without an
+end, or very large arrays in recursive functions, can fill it. Check the condition
+that ends the recursion, or use a loop. Limits of this report:
+
+- It exists on Linux x86_64. Freestanding and WebAssembly programs do not have it.
+- When the stack becomes full inside a C library, the program can end with a
+  segmentation fault instead.
+- The compiler can turn endless recursion into an endless loop. Such a program does
+  not stop, and there is no error.
+
+**Stack penuh (1009).** Setiap panggilan fungsi menggunakan sebahagian stack.
+Rekursi tanpa penghujung, atau tatasusunan yang sangat besar dalam fungsi rekursif,
+boleh memenuhkannya. Semak syarat yang menamatkan rekursi, atau gunakan gelung.
+Laporan ini hanya ada pada Linux x86_64. Jika stack penuh semasa berada dalam
+pustaka C, program masih boleh berhenti dengan *segmentation fault*.
+
 ## 13. Default tools
 
 Four tools written in Logicodex are part of the compiler binary. They need no

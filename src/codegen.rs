@@ -268,12 +268,12 @@ pub fn compile_validated(
     } else {
         "codegen.emit_object_failed"
     };
-    // Hosted native only: the passes run on a clone, so that `--emit-ir` still
-    // prints the module that had none.
+    // Hosted native only: the passes and the stack rule are applied to a clone,
+    // so that `--emit-ir` still prints the module that had none.
     let optimize_native = matches!(options.target, CompilationTarget::Native)
         && !options.no_optimize
         && (options.linked || !has_llvm_helper_collision(&compiler.module));
-    let optimized = if optimize_native {
+    let native = if optimize_native {
         let clone = compiler.module.clone();
         set_module_target_facts(&clone, &target_machine);
         if options.linked {
@@ -284,12 +284,17 @@ pub fn compile_validated(
             .and_then(|()| clone.verify())
             .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
         Some(clone)
+    } else if matches!(options.target, CompilationTarget::Native) {
+        Some(compiler.module.clone())
     } else {
         None
     };
+    if let Some(module) = &native {
+        touch_each_stack_page(&context, module);
+    }
     target_machine
         .write_to_file(
-            optimized.as_ref().unwrap_or(&compiler.module),
+            native.as_ref().unwrap_or(&compiler.module),
             inkwell::targets::FileType::Object,
             object_path,
         )
@@ -299,7 +304,7 @@ pub fn compile_validated(
         let mut ir_path = object_path.to_path_buf();
         ir_path.set_extension("ll");
         // The printed text is the module after the backend ran on it.
-        if optimized.is_some() {
+        if native.is_some() {
             target_machine
                 .write_to_memory_buffer(&compiler.module, inkwell::targets::FileType::Object)
                 .map_err(|e| output_write_error(emit_key, object_path, &e.to_string()))?;
@@ -344,6 +349,18 @@ fn rename_internal_functions_for_optimization(module: &Module<'_>) {
     for name in names {
         if let Some(function) = module.get_function(&name) {
             function.as_global_value().set_name(&format!("{name}.ldx"));
+        }
+    }
+}
+
+/// A function with a large frame writes to each new page of the stack in order.
+/// So a full stack is met at its end, where the runtime reports error 1009, and
+/// a large frame never steps over the guard page into other memory.
+fn touch_each_stack_page(context: &Context, module: &Module<'_>) {
+    let probes = context.create_string_attribute("probe-stack", "inline-asm");
+    for function in module.get_functions() {
+        if function.count_basic_blocks() > 0 {
+            function.add_attribute(inkwell::attributes::AttributeLoc::Function, probes);
         }
     }
 }

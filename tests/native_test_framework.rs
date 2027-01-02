@@ -169,8 +169,28 @@ fn runtime_failure_is_fail_and_remaining_tests_still_run() {
 
 #[test]
 fn signal_termination_is_fail_with_128_plus_signal_and_remaining_tests_run() {
-    // Unbounded recursion overflows the stack: the live frame changes and is
-    // read after the recursive call, so LLVM cannot turn this into a loop.
+    // No page is mapped at this address, so the access ends with signal 11.
+    let ran = run_test_cmd(
+        r#"test function boom() -> I64 begin
+            HARDWARE register: I64 = ADDRESS 4096;
+            HW_ZONE begin register = 5; end
+            return 0;
+        end
+        test function fine() -> I64 begin return 0; end
+"#,
+    );
+    assert_eq!(ran.code, Some(1), "{}", ran.text);
+    assert_eq!(
+        ran.stdout,
+        "FAIL boom\nPASS fine\n2 tests: 1 passed, 1 failed\n"
+    );
+    assert!(ran.text.contains("status 139"), "{}", ran.text);
+}
+
+#[test]
+fn a_full_stack_is_fail_with_status_70_and_remaining_tests_run() {
+    // The live frame changes and is read after the recursive call, so LLVM
+    // cannot turn this into a loop.
     let ran = run_test_cmd(
         r#"function down(n: I64) -> I64 begin
             let frame: [I64; 1] = [0];
@@ -187,7 +207,8 @@ fn signal_termination_is_fail_with_128_plus_signal_and_remaining_tests_run() {
         ran.stdout,
         "FAIL boom\nPASS fine\n2 tests: 1 passed, 1 failed\n"
     );
-    assert!(ran.text.contains("status 139"), "{}", ran.text);
+    assert!(ran.text.contains("logicodex-rt:1009"), "{}", ran.text);
+    assert!(ran.text.contains("status 70"), "{}", ran.text);
 }
 
 // 3. core.assert convention ----------------------------------------------------
