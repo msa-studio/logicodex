@@ -70,6 +70,7 @@ pub struct CodegenOptions {
     /// The object becomes a native program at once: no other object may see its
     /// functions, so one named `malloc` does not replace the C function.
     pub linked: bool,
+    /// Keep the pre-O2 native object path; freestanding and wasm ignore it.
     pub no_optimize: bool,
 }
 
@@ -330,15 +331,13 @@ fn output_write_error(key: &str, path: &Path, os_error: &str) -> anyhow::Error {
     ))
 }
 
+/// LLVM may add calls to these C helpers by name during optimization.
 const LLVM_HELPER_NAMES: &[&str] = &["memcpy", "memmove", "memset", "memcmp", "bcmp", "strlen"];
 
 fn rename_internal_functions_for_optimization(module: &Module<'_>) {
     let names: Vec<String> = module
         .get_functions()
-        .filter(|function| {
-            function.get_linkage() == inkwell::module::Linkage::Internal
-                && function.get_name().to_bytes() != b"main"
-        })
+        .filter(|function| function.get_linkage() == inkwell::module::Linkage::Internal)
         .map(|function| String::from_utf8_lossy(function.get_name().to_bytes()).into_owned())
         .collect();
     for name in names {

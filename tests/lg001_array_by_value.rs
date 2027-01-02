@@ -216,6 +216,8 @@ fn compile_object(name: &str, source: &str, target: Option<&str>) -> String {
     let mut args = vec!["compile", "--object-only"];
     if let Some(target) = target {
         args.extend(["--target", target]);
+    } else {
+        args.push("--no-optimize");
     }
     args.push("-o");
     let object_str = object.to_str().expect("utf-8 path").to_string();

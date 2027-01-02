@@ -525,6 +525,19 @@
    "anchor": {
     "file": "src/codegen.rs",
     "function": "compile_validated",
+    "key": "ice",
+    "ordinal": 1,
+    "text_anchor": "LLVM optimization passes failed:\\n{e}"
+   },
+   "text": "LLVM optimization passes failed:\\n{e}",
+   "class": "I",
+   "key": "ice"
+  },
+  {
+   "file": "src/codegen.rs",
+   "anchor": {
+    "file": "src/codegen.rs",
+    "function": "compile_validated",
     "key": "codegen.emit_wasm_failed",
     "ordinal": 1
    },
