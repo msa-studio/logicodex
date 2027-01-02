@@ -3,6 +3,8 @@
 
 ### Internal
 
+- **O3 OPT-1 measurements** (completed): release native builds were compared with and without `--no-optimize` across 29 programs, including the four tools, five English workloads, all 14 shipped root examples, and five O3 loops. The report records 15 alternating runs, compile times, runtime medians/ranges, executable sizes, equal outputs/exit codes, and deep-recursion observations; the measured `workload-diagnostic` compile delta exceeded the 100 ms review limit and is reported to the Owner. No compiler source changed. F-09 is now `ACTIVE`.
+
 - **O2 LLVM optimization** (completed): native `compile`, `test` and `tool` builds now run LLVM `default<O2>` by default. `compile --no-optimize` preserves the prior native build, `--emit-ir` remains byte-identical, and freestanding/WebAssembly are unchanged. User-defined LLVM helper names are isolated for linked builds and object-only optimization is skipped when a helper collision is possible. Successor MOD-01 baseline `OPT-O2-HELP` records the authorized `help/sub:compile` option change. No speed measurement is claimed; that belongs to O3.
 
 - **O1 LLVM promises** (completed): the reviewed promise inventory and evidence cover bounds, layouts, calls, values, runtime failures, system calls, actor threads and function-name isolation. Repairs landed in #309, #311, #312, #313, #314 and #315. O1 changed no optimization speed or pipeline.
