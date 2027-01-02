@@ -200,8 +200,8 @@ fn small_dictionary_conflicts_are_refused_with_messages() {
             small_token("LET", "if"),
             "if true begin print 1; end\n",
             "if",
-            "if",
-            "let",
+            "IF",
+            "LET",
         ),
         (
             "if_text_len",
@@ -307,10 +307,14 @@ fn target_conflicts_are_refused_with_dictionary_conflict_messages() {
     for (name, dict, spelling, requested) in cases {
         let dir = project(name);
         let path = write_dict(&dir, "dict.json", &dict);
-        let existing = if name == "text_clear_teks" {
+        let existing = if name == "text_clear_while" {
+            "WHILE"
+        } else if name == "text_clear_teks" {
             "text_len"
-        } else if name == "text_clear_ok" || name == "text_clear_err" {
-            name.strip_prefix("text_clear_").unwrap()
+        } else if name == "text_clear_ok" {
+            "OK"
+        } else if name == "text_clear_err" {
+            "ERR"
         } else {
             spelling
         };
@@ -468,8 +472,8 @@ fn several_conflicts_are_reported_sorted_by_spelling() {
     let src = source_path(&dir, "print 1;\n");
     let expected_rows = [
         expected_conflict(&path, "-", "-", "+"),
-        expected_conflict(&path, "if", "if", "let"),
-        expected_conflict(&path, "text_len", "text_len", "if"),
+        expected_conflict(&path, "if", "IF", "LET"),
+        expected_conflict(&path, "text_len", "text_len", "IF"),
     ];
     let expected = expected_rows.join("\n");
     for _ in 0..5 {
