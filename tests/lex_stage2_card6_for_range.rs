@@ -1,4 +1,4 @@
-//! LEX-BC Stage 2 Card 6: `for i in a..b` / `UNTUK i DALAM a..b`. The range is
+//! LEX-BC Stage 2 Card 6: `for i in a..<b` / `UNTUK i DALAM a..<b`. The range is
 //! half-open, both bounds run once, left to right, and `i` is read-only.
 
 #[path = "support/ldx_categories.inc"]

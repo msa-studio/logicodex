@@ -1,4 +1,4 @@
-//! LEX-BC P0-5 card V3 (`OD-LEX-BC-P05-01`): parts `a[x..y]` and `t[x..y]` as
+//! LEX-BC P0-5 card V3 (`OD-LEX-BC-P05-01`): parts `a[x..<y]` and `t[x..<y]` as
 //! read views. The LDX-0237 and LDX-0238 texts are Owner-approved in
 //! `docs/governance/reviews/lex-p05-v3-malay-review.md`.
 
@@ -278,7 +278,7 @@ let a: [I64; 4] = [1, 2, 3, 4];
 
 // Ranges against an independent model -----------------------------------------
 
-/// Half-open `[x..y]`, valid only when `0 <= x <= y <= length`.
+/// Half-open `[x..<y]`, valid only when `0 <= x <= y <= length`.
 fn part<T>(data: &[T], x: i64, y: i64) -> Option<&[T]> {
     data.get(usize::try_from(x).ok()?..usize::try_from(y).ok()?)
 }

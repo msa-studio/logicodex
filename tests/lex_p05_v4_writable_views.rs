@@ -915,7 +915,7 @@ fn next(seed: &mut u64) -> i64 {
     ((*seed >> 33) % 21) as i64 - 10
 }
 
-/// Each case sorts `a[x..y]` of random data and prints the whole array.
+/// Each case sorts `a[x..<y]` of random data and prints the whole array.
 fn sort_cases(call: &str) -> (String, String) {
     let mut seed = 7u64;
     let mut program = String::from(SORT);
