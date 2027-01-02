@@ -1,0 +1,55 @@
+{
+  "schema": "mod-bc-successor-v1",
+  "decision": "OD-CLI-01",
+  "defect": "CLI-1-HELP",
+  "baseline": "research/mod_bc/baseline",
+  "source_revision": "d5e54ddc13197899c8f5d3f59571ba29d7f8ae48",
+  "harness_revision": "eeb5b0c6195184262a2197217279b38ff9991405",
+  "summary": {
+    "old_records": 659,
+    "new_records": 659,
+    "changed_records": 2,
+    "added_records": 0,
+    "removed_records": 0,
+    "lanes": {
+      "help": 2
+    }
+  },
+  "changed_records": [
+    {
+      "lane": "help",
+      "path": "-",
+      "command_variant": "sub:check",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "3a34bbe52d407db5780b7ff3723be9b82c5eea5c2c9135b654298e5bc2dbd85b",
+      "new_record_sha256": "3dc520328194427b3d5a609f07b09a96525600ba8e4ed8b441a316b8a275084e",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "CLI-1: check has the new options --profile, --quiet and --timings."
+    },
+    {
+      "lane": "help",
+      "path": "-",
+      "command_variant": "sub:compile",
+      "language": "-",
+      "target": "-",
+      "grants": [],
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "old_record_sha256": "8bc5026301200e35de16eee535068a4264dc236bc42758bbe2dc294a19337371",
+      "new_record_sha256": "90789fa004b7c20fc835c41a5f16cc7a9e2bff581a65fe0226289925f8314b3a",
+      "changed": [
+        "stdout"
+      ],
+      "reason": "CLI-1: compile has the new options --quiet and --timings, and the text of --secure says that no check is done."
+    }
+  ],
+  "added_records": [],
+  "removed_records": [],
+  "validation": {
+    "captures_identical": true
+  }
+}

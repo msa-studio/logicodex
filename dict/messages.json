@@ -1964,10 +1964,9 @@
       "class": "U"
     },
     "cli.security_plan_written": {
-      "en": "Security attestation plan written to {path} (module hash: {hash})",
+      "en": "Security plan written to {path}; it is only a plan, no integrity check is done",
       "params": [
-        "path",
-        "hash"
+        "path"
       ],
       "class": "U"
     },
@@ -1978,6 +1977,53 @@
         "arch",
         "triple"
       ],
+      "class": "U"
+    },
+    "cli.timing_front": {
+      "en": "front end",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_code": {
+      "en": "code",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_optimize": {
+      "en": "optimize",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_link": {
+      "en": "link",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_total": {
+      "en": "total",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_failed": {
+      "en": "failed",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_profile": {
+      "en": "profile {profile}",
+      "params": [
+        "profile"
+      ],
+      "class": "U"
+    },
+    "cli.timing_optimized": {
+      "en": "optimized",
+      "params": [],
+      "class": "U"
+    },
+    "cli.timing_not_optimized": {
+      "en": "not optimized",
+      "params": [],
       "class": "U"
     },
     "cli.tool_list": {

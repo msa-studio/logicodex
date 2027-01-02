@@ -20,6 +20,25 @@ A successful `check` validates parsing, lowering and semantic gates without
 linking a native executable. `logicodex compile program.ldx -o program` builds a
 native executable; run it with `./program`.
 
+### Quiet output, times and profiles
+
+While you edit, use `check`: it is much faster than `compile`. Three options help:
+
+| Option | Commands | Meaning |
+|---|---|---|
+| `-q`, `--quiet` | `compile`, `check` | No status lines. Errors, warnings, files and exit codes stay as they are |
+| `--timings` | `compile`, `check` | The time of each step, on the error output, also after a failure |
+| `--profile NAME` | `check` | Also refuse what `compile --profile NAME` refuses because of the profile, such as actors without `--profile actor` |
+
+Without `--profile`, `check` does not look at the profile. With it, `check` still does
+not try to generate code or to link. `compile --secure` writes a plan only; it does no
+integrity check.
+
+Semasa menyunting, gunakan `check` kerana ia jauh lebih cepat daripada `compile`.
+`--quiet` menyembunyikan baris status, tetapi ralat dan amaran kekal. `--timings`
+menunjukkan masa setiap langkah. `check --profile NAMA` turut menolak perkara yang
+ditolak oleh `compile` kerana profil itu.
+
 Messages are in English. Use `--lang ms` or `LOGICODEX_LANG=ms` for Malay, and
 `--lang both` for both.
 
@@ -750,8 +769,8 @@ present beside the root file and export the referenced function.
 `spawn` starts an actor on its own thread, and `join` waits for every actor of that
 name that was started. An actor gets its own copy of its arguments, which are scalars
 or channels. A channel is a type of its own, not a number. If an actor cannot be
-started or a channel cannot be made, the program stops with error 1008. `check` accepts
-the program; to run it, compile with
+started or a channel cannot be made, the program stops with error 1008. `check` without
+a profile accepts the program; to run it, compile with
 `logicodex compile --profile actor program.ldx -o program`. Without that profile,
 `compile` stops with an error. `docs/CAPABILITY_MATRIX.md` has the scope of actors
 and channels.

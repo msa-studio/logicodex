@@ -1,7 +1,7 @@
 //! CLI front end: clap argument parsing and command dispatch for the binary only. Never holds compiler logic; call driver entry points. Add new subcommands to Commands here.
 use anyhow::Result;
 use clap::{CommandFactory, Parser as ClapParser, Subcommand};
-use logicodex::driver::{self, DiagnosticLanguage, Profile};
+use logicodex::driver::{self, DiagnosticLanguage, Output, Profile};
 use logicodex::messages;
 use logicodex::os::target::CompilationTarget;
 use std::path::PathBuf;
@@ -109,7 +109,7 @@ enum Commands {
         #[arg(
             short = 's',
             long,
-            help = "Emit the planned runtime memory-integrity attestation notes for the current security roadmap"
+            help = "Write a plan for runtime memory-integrity checks; no check is done"
         )]
         secure: bool,
         #[arg(long, default_value = "native", value_parser = ["native", "host", "freestanding", "wasm"], help = "Select target: native, freestanding, or wasm (WebAssembly)")]
@@ -128,6 +128,10 @@ enum Commands {
             help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
         )]
         grant: Vec<String>,
+        #[arg(short, long, help = "Print no status lines; errors and warnings stay")]
+        quiet: bool,
+        #[arg(long, help = "Print the time of each step on stderr after the work")]
+        timings: bool,
     },
     Check {
         #[arg(value_name = "FILE")]
@@ -143,6 +147,16 @@ enum Commands {
             help = "Grants authorize I/O at compile time. They are not a runtime sandbox: a compiled program performs the I/O its source contains. Capabilities: console, storage.read, storage.write (comma separated)"
         )]
         grant: Vec<String>,
+        #[arg(
+            long,
+            value_parser = ["bare", "std", "safe", "actor", "service"],
+            help = "Also refuse what `compile` refuses because of this profile; code generation and linking are not tried"
+        )]
+        profile: Option<String>,
+        #[arg(short, long, help = "Print no status lines; errors and warnings stay")]
+        quiet: bool,
+        #[arg(long, help = "Print the time of each step on stderr after the work")]
+        timings: bool,
     },
     #[command(about = "Build and run the native `test function` tests of a file (PR-23 TF-1)")]
     Test {
@@ -211,6 +225,8 @@ pub(crate) fn run() -> Result<()> {
             target,
             profile,
             grant,
+            quiet,
+            timings,
         }) => {
             let profile = Profile::parse(&profile)?;
             driver::compile(
@@ -225,7 +241,11 @@ pub(crate) fn run() -> Result<()> {
                 profile,
                 &grant,
                 None,
-                diagnostic_language(),
+                Output {
+                    language: diagnostic_language(),
+                    quiet,
+                    timings,
+                },
             )
         }
         Some(Commands::Check {
@@ -233,25 +253,21 @@ pub(crate) fn run() -> Result<()> {
             dict,
             target,
             grant,
+            profile,
+            quiet,
+            timings,
         }) => {
-            {
-                let target = CompilationTarget::parse(&target)?;
-                let _ = driver::validate_file(
-                    &file,
-                    dict.as_deref(),
-                    target,
-                    &grant,
-                    diagnostic_language(),
-                )?;
-            }
-            println!(
-                "{}",
-                diagnostic_language().text(
-                    "cli.check_succeeded",
-                    &[("path", file.display().to_string())]
-                )
-            );
-            Ok(())
+            let target = CompilationTarget::parse(&target)?;
+            let profile = profile.as_deref().map(Profile::parse).transpose()?;
+            let language = diagnostic_language();
+            let report = Output {
+                language,
+                quiet,
+                timings,
+            };
+            driver::report_check(&file, target, profile, report, || {
+                driver::validate_file(&file, dict.as_deref(), target, &grant, profile, language)
+            })
         }
         Some(Commands::Test {
             file,

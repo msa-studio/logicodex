@@ -12,6 +12,9 @@ logicodex compile app.ldx --profile std      # default
 logicodex compile app.ldx --profile bare
 ```
 
+`check --profile NAME` refuses what `compile` refuses because of the profile, with the
+same message. It has no default and does not try to generate code or to link.
+
 ## Status
 
 | Profile   | Runtime surface                          | Status            |
