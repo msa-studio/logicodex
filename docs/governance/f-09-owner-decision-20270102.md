@@ -41,6 +41,13 @@ No difference is larger than the spread. The files kept their size, because abou
 
 `--emit-ir` and every MOD-01 record stay the same. The page check is set on the module that becomes the object, after the passes, so the printed IR does not show it.
 
+On a Xeon E5-1650 under WSL, measured side by side in two runs,
+text_building was 3.2% slower and count 15.6% faster; the other
+programs that run for 3 ms or longer stayed within 1.1 points of the
+control. text_building executes 61 instructions more, of 1,348 million.
+Its loop did not change, but moved by 16 bytes, so this is an effect of
+code placement. The Owner accepts it.
+
 ## 3. Limits
 
 1. Linux x86_64 with a hosted build only. Freestanding and WebAssembly do not change.
