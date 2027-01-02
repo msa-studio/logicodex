@@ -14,8 +14,8 @@
     },
     {
       "file": "records.jsonl",
-      "bytes": 524008,
-      "sha256": "d40b0f964792505e0323dd7368a494d59c238a37ab766a0fb57b14e1543ee85a"
+      "bytes": 524067,
+      "sha256": "e7aaba42ecba93aa919b9534cee241c4a3343d323c1257ba15aca9385dd11f37"
     },
     {
       "file": "perf.json",
@@ -23,5 +23,5 @@
       "sha256": "09cfbb0e6e04db22a6e531f6b7002281fd8f7c47871a556a38c921af41589b5f"
     }
   ],
-  "baseline_record_sha256": "ee1d6a4e61bc4822aa3f06782c96f446ee714d21906c80bd15d97454b3c4182a"
+  "baseline_record_sha256": "570f96be7bb3e682fd4c796e4ad9dddb505f752bb8793cd1893018542f775767"
 }
