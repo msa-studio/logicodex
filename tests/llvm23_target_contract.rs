@@ -306,6 +306,11 @@ fn raw_and_normalized_parity_artifacts_remain_distinct() {
     }
 }
 
+/// The one line that hands the machine's data layout to a module before the
+/// LLVM passes. It copies the fact; it computes no layout.
+const TARGET_FACTS_LINE: &str =
+    "module.set_data_layout(&machine.get_target_data().get_data_layout());";
+
 fn code_lines(source: &str) -> impl Iterator<Item = &str> {
     source
         .lines()
@@ -336,7 +341,13 @@ fn target_contract_does_not_compute_layout() {
         "pointer_size",
         "alignment",
     ];
-    for line in code_lines(target_source) {
+    assert_eq!(
+        code_lines(target_source)
+            .filter(|line| *line == TARGET_FACTS_LINE)
+            .count(),
+        1
+    );
+    for line in code_lines(target_source).filter(|line| *line != TARGET_FACTS_LINE) {
         for symbol in forbidden {
             assert!(
                 !line.contains(symbol),
@@ -385,6 +396,7 @@ fn target_contract_routes_layout_to_layout_engine() {
 
     let source_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let layout_path = source_root.join("types/layout.rs");
+    let target_path = source_root.join("os/target.rs");
     let mut source_files = Vec::new();
     collect_rust_files(&source_root, &mut source_files);
 
@@ -405,6 +417,9 @@ fn target_contract_routes_layout_to_layout_engine() {
         }
         let source = fs::read_to_string(&path).expect("read Rust source file");
         for line in code_lines(&source) {
+            if path == target_path && line == TARGET_FACTS_LINE {
+                continue;
+            }
             assert!(
                 !line.contains("fn compute_struct_layout"),
                 "second layout authority defined in {}",

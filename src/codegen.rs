@@ -9,7 +9,8 @@
 
 use crate::ffi::{CallableRegistry, CallableSignature};
 use crate::os::target::{
-    build_target_machine, build_target_machine_with_arch, CompilationTarget, OutputKind,
+    build_target_machine, build_target_machine_with_arch, set_module_target_facts,
+    CompilationTarget, OutputKind,
 };
 use crate::types::layout::LayoutEngine;
 use crate::types::{PrimitiveType, StructLayout, StructLayoutId, TypeId, TypeKind, TypeRegistry};
@@ -18,6 +19,7 @@ use inkwell::basic_block::BasicBlock;
 use inkwell::builder::Builder;
 use inkwell::context::Context;
 use inkwell::module::Module;
+use inkwell::passes::PassBuilderOptions;
 use inkwell::types::{BasicType, BasicTypeEnum, IntType, StructType};
 use inkwell::values::{BasicValue, BasicValueEnum, FunctionValue, IntValue, PointerValue};
 use inkwell::AddressSpace;
@@ -264,9 +266,21 @@ pub fn compile_validated(
     } else {
         "codegen.emit_object_failed"
     };
+    // Hosted native only: the passes run on a clone, so that `--emit-ir` still
+    // prints the module that had none.
+    let optimized = if matches!(options.target, CompilationTarget::Native) {
+        let clone = compiler.module.clone();
+        set_module_target_facts(&clone, &target_machine);
+        clone
+            .run_passes("default<O2>", &target_machine, PassBuilderOptions::create())
+            .map_err(|e| anyhow!("LLVM optimization passes failed:\n{e}"))?;
+        Some(clone)
+    } else {
+        None
+    };
     target_machine
         .write_to_file(
-            &compiler.module,
+            optimized.as_ref().unwrap_or(&compiler.module),
             inkwell::targets::FileType::Object,
             object_path,
         )
@@ -275,6 +289,12 @@ pub fn compile_validated(
     let ir_path = if options.emit_ir {
         let mut ir_path = object_path.to_path_buf();
         ir_path.set_extension("ll");
+        // The printed text is the module after the backend ran on it.
+        if optimized.is_some() {
+            target_machine
+                .write_to_memory_buffer(&compiler.module, inkwell::targets::FileType::Object)
+                .map_err(|e| output_write_error(emit_key, object_path, &e.to_string()))?;
+        }
         compiler
             .module
             .print_to_file(&ir_path)

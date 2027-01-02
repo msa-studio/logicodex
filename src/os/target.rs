@@ -6,6 +6,7 @@
 // Licensed under permissive dual-license: MIT & Apache License 2.0
 // =========================================================================
 use anyhow::{anyhow, Result};
+use inkwell::module::Module;
 use inkwell::targets::{
     CodeModel, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple,
 };
@@ -162,6 +163,13 @@ pub enum OutputKind {
 
 pub fn build_target_machine(kind: OutputKind) -> Result<TargetMachine> {
     build_target_machine_with_arch(kind, TargetArch::X86_64)
+}
+
+/// Give `module` the triple and data layout of `machine`, so that LLVM passes
+/// see the layout the backend uses, not the LLVM default.
+pub fn set_module_target_facts(module: &Module<'_>, machine: &TargetMachine) {
+    module.set_triple(&machine.get_triple());
+    module.set_data_layout(&machine.get_target_data().get_data_layout());
 }
 
 /// Build target machine with architecture selection.
