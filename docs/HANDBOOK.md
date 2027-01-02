@@ -52,6 +52,43 @@ BINA label: STR[16] = "ok";
 There is no `let mut`. `const` declares a compile-time constant at the top level of
 a file; its line ends with `;`.
 
+### User dictionaries (`--dict`)
+
+`--dict PATH` adds your own words to the language. For example, `words.json` adds
+`kalau` as another word for `IF`:
+
+```json
+{"tokens": {"IF": {"expert": "IF", "primary_ms": "JIKA", "aliases": ["kalau"]}}}
+```
+
+Then `logicodex compile program.ldx --dict words.json` accepts this program:
+
+```text
+kalau true begin
+    print 1;
+end
+```
+
+A dictionary only adds. It cannot change, hide or remove a word that the language
+has. These entries are refused before the program is read as Logicodex:
+
+| Entry | Reason |
+|---|---|
+| `LET` with `if`, or `PLUS` with `-` | The spelling already has another meaning |
+| `text_clear` with `text_len` | The spelling is the name of another function |
+| `IF` with an empty text, `ka lau` or `9x` | It is not a word. A word begins with a letter `A` to `Z`, `a` to `z` or `_`, then has only these and digits |
+| `PLUS` with `@` | A dictionary cannot add a symbol |
+| A name with the `canonical` name `nama_baru` | The language has no such name |
+| One spelling for two meanings, or the same key twice | The meaning would depend on the order |
+
+All problems of a dictionary are reported together. Earlier versions let a
+dictionary replace a built-in word; such a dictionary now needs another spelling.
+
+**Bahasa Melayu.** `--dict PATH` menambah perkataan anda sendiri, seperti `kalau`
+untuk `IF` dalam contoh di atas. Kamus hanya menambah; ia tidak boleh mengubah,
+menyembunyikan atau membuang perkataan yang sudah ada. Semua masalah dalam kamus
+dilaporkan sekali gus.
+
 ## 3. Functions and parameter modes
 
 | Mode | Malay | Meaning |

@@ -186,6 +186,11 @@ fn is_ident_continue(ch: char) -> bool {
     ch.is_ascii_alphanumeric() || ch == '_'
 }
 
+/// The scanner reads `text` as exactly one identifier or keyword.
+pub(super) fn is_word(text: &str) -> bool {
+    text.starts_with(is_ident_start) && text.chars().all(is_ident_continue)
+}
+
 /// 2^63 is a literal only as the operand of a unary minus (`I64::MIN`).
 fn reject_unsigned_i64_min(tokens: &[Token]) -> Result<(), LexError> {
     use TokenKind::{Identifier, Integer, Minus, RightBracket, RightParen, TypedInteger};

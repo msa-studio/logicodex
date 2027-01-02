@@ -1392,6 +1392,36 @@
       ],
       "class": "U"
     },
+    "lexer.dictionary_conflict": {
+      "id": "LDX-0246",
+      "en": "dictionary {path}: `{spelling}` already means {existing}, so it cannot mean {requested}; choose a spelling that is not used yet",
+      "params": [
+        "path",
+        "spelling",
+        "existing",
+        "requested"
+      ],
+      "class": "U"
+    },
+    "lexer.dictionary_spelling": {
+      "id": "LDX-0247",
+      "en": "dictionary {path}: `{spelling}` is not a word; begin with a letter or `_`, then use only letters, digits and `_`",
+      "params": [
+        "path",
+        "spelling"
+      ],
+      "class": "U"
+    },
+    "lexer.dictionary_target": {
+      "id": "LDX-0248",
+      "en": "dictionary {path}: `{spelling}` points to `{requested}`, which the language does not have",
+      "params": [
+        "path",
+        "spelling",
+        "requested"
+      ],
+      "class": "U"
+    },
     "lexer.unexpected_character": {
       "id": "LDX-0153",
       "en": "unexpected character `{ch}` at {line}:{column}",
