@@ -1,0 +1,10 @@
+function main() -> I64 begin
+    let values: [I64; 4096] = [0; 4096];
+    let sum: I64 = 0;
+    for i in 0..4096 begin
+        values[i] = i * 3 + 1;
+        sum += values[i];
+    end
+    print sum;
+    return 0;
+end

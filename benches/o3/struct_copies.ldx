@@ -1,0 +1,14 @@
+struct Pair begin left: I64; right: I64; end
+
+function make(n: I64) -> Pair begin return Pair(n, n * 2); end
+
+function main() -> I64 begin
+    let total: I64 = 0;
+    let item: Pair = make(0);
+    for i in 0..2000 begin
+        item = make(i);
+        total += item.left + item.right;
+    end
+    print total;
+    return 0;
+end
