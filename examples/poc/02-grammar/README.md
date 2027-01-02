@@ -56,7 +56,7 @@ program that exercises every construct.
 | 26 | `>=` | Comparison | :white_check_mark: Tested | 78 |
 | 27 | `&` | Bitwise AND | :white_check_mark: Tested | 90 |
 | 28 | `\|` | Bitwise OR | :white_check_mark: Tested | 91 |
-| 29 | `^` | Bitwise XOR | :white_check_mark: Tested | 92 |
+| 29 | `xor` | Bitwise XOR | :white_check_mark: Tested | 92 |
 | 30 | `<<` | Bitwise shift left | :white_check_mark: Tested | 93 |
 | 31 | `>>` | Bitwise shift right | :white_check_mark: Tested | 94 |
 | 32 | `~` | Unary NOT | :white_check_mark: Tested | 101 |

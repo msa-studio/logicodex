@@ -2,7 +2,7 @@
 //
 // No OS, no extern C, no malloc: bare-compatible (profile `bare`+). English
 // canonical names. Stage 0 keeps the surface small and uses only stable binary
-// bitwise operators: &, |, and ^. Shift and bit-not helpers can be added later
+// bitwise operators: &, |, and xor. Shift and bit-not helpers can be added later
 // after their public semantics are documented.
 
 public function bit_and_i64(a: I64, b: I64) -> I64 begin
@@ -14,7 +14,7 @@ public function bit_or_i64(a: I64, b: I64) -> I64 begin
 end
 
 public function bit_xor_i64(a: I64, b: I64) -> I64 begin
-    return a ^ b;
+    return a xor b;
 end
 
 public function has_flag_i64(value: I64, flag: I64) -> I64 begin
@@ -30,7 +30,7 @@ public function set_flag_i64(value: I64, flag: I64) -> I64 begin
 end
 
 public function toggle_flag_i64(value: I64, flag: I64) -> I64 begin
-    return value ^ flag;
+    return value xor flag;
 end
 
 public function clear_flag_i64(value: I64, flag: I64) -> I64 begin

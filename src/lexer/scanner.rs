@@ -68,6 +68,12 @@ impl<'a> Lexer<'a> {
                 _ => {
                     if let Some(token) = self.symbolic() {
                         tokens.push(token);
+                    } else if ch == '^' {
+                        return Err(LexError::XorSign {
+                            assign: self.peek_next() == Some('='),
+                            line: self.line,
+                            column: self.column,
+                        });
                     } else {
                         return Err(LexError::UnexpectedCharacter {
                             ch,
@@ -187,7 +193,7 @@ fn is_ident_continue(ch: char) -> bool {
 }
 
 /// The scanner reads `text` as exactly one identifier or keyword.
-pub(super) fn is_word(text: &str) -> bool {
+pub(crate) fn is_word(text: &str) -> bool {
     text.starts_with(is_ident_start) && text.chars().all(is_ident_continue)
 }
 

@@ -256,7 +256,6 @@ impl Parser {
             "%" => BinaryOp::Modulo,
             "&" => BinaryOp::BitAnd,
             "|" => BinaryOp::BitOr,
-            "^" => BinaryOp::BitXor,
             "<<" => BinaryOp::ShiftLeft,
             ">>" => BinaryOp::ShiftRight,
             _ => return None,
@@ -539,9 +538,8 @@ impl Parser {
     pub(super) fn binding_name(&mut self, context: &str) -> Result<Token, ParseError> {
         let token = self.consume(TokenKind::Identifier, context)?.clone();
         if matches!(token.lexeme.as_str(), "Some" | "None") {
-            return Err(ParseError::Expected {
-                expected: context.to_string(),
-                found: token.lexeme,
+            return Err(ParseError::WordAsName {
+                word: token.lexeme,
                 line: token.line,
                 column: token.column,
             });
@@ -646,7 +644,8 @@ impl Parser {
         })
     }
 
-    /// `for x in`. The words are matched here, not lexed as keywords, so they
+    /// `for x in`, also when `x` is a word of the language, which `for_statement`
+    /// refuses. The words are matched here, not lexed as keywords, so they
     /// stay ordinary names everywhere else.
     fn at_for_loop(&self) -> bool {
         let word = |offset: usize, text: &str| {
@@ -658,7 +657,7 @@ impl Parser {
             && self
                 .tokens
                 .get(self.current + 1)
-                .is_some_and(|t| t.kind == TokenKind::Identifier)
+                .is_some_and(|t| crate::lexer::is_word(&t.lexeme))
             && word(2, "in")
     }
 

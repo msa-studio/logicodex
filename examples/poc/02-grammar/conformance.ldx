@@ -90,12 +90,12 @@ PAPAR op_ge;                  // false (1 >= 2)
 
 // ============================================
 // GRAMMAR RULE: binary_operators_bitwise
-// Operators: &, |, ^, <<, >>
+// Operators: &, |, xor, <<, >>
 // ============================================
 
 BINA op_and = 5 & 3;          // AND bit:  0101 & 0011 = 0001 = 1
 BINA op_or  = 5 | 3;          // OR bit:   0101 | 0011 = 0111 = 7
-BINA op_xor = 5 ^ 3;          // XOR bit:  0101 ^ 0011 = 0110 = 6
+BINA op_xor = 5 xor 3;          // XOR bit:  0101 ^ 0011 = 0110 = 6
 BINA op_shl = 1 << 3;         // Shift kiri:  1 << 3 = 8
 BINA op_shr = 8 >> 2;         // Shift kanan: 8 >> 2 = 2
 

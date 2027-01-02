@@ -369,7 +369,8 @@
       "primary_ms": "dan",
       "aliases": [
         "DAN",
-        "AND"
+        "AND",
+        "and"
       ],
       "description": "Historical provenance: Executable logical AND operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"
@@ -379,7 +380,8 @@
       "primary_ms": "atau",
       "aliases": [
         "ATAU",
-        "OR"
+        "OR",
+        "or"
       ],
       "description": "Historical provenance: Executable logical OR operator supported by parser, semantic analyzer, and code generator in v1.21-alpha. Current behavior is governed by the active compiler and canonical validation.",
       "compiler_status": "executable_operator"

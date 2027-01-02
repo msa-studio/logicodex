@@ -439,7 +439,7 @@ fn unary_negation_of_a_non_numeric_operand_names_numeric() {
 #[test]
 fn float_remainder_bitwise_and_shifts_use_the_unsupported_operation_key() {
     for f in &FLOATS {
-        for op in ["%", "&", "|", "^", "<<", ">>"] {
+        for op in ["%", "&", "|", "xor", "<<", ">>"] {
             let source = binary(
                 &format!("{}=1.0{}", f.ty, f.suffix),
                 op,

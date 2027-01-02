@@ -79,7 +79,10 @@ fn let_cannot_bind_an_option_constructor_name() {
         let output = compile(&dir, &format!("let {name}: I64 = 1;\n"), &[]);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(!output.status.success(), "`let {name}` was accepted");
-        assert!(stderr.contains("variable name"), "`let {name}`:\n{stderr}");
+        assert!(
+            stderr.contains("so it cannot be a name"),
+            "`let {name}`:\n{stderr}"
+        );
     }
 }
 

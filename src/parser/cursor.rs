@@ -1,5 +1,6 @@
 //! Parser cursor: construction, token navigation, layout and terminator handling, nesting guard. No grammar rules here; productions belong in declarations, statements, expressions or type_syntax.
 use super::*;
+use crate::lexer::is_word;
 
 impl Parser {
     pub fn new(mut tokens: Vec<Token>) -> Self {
@@ -167,6 +168,18 @@ impl Parser {
             return Ok(self.advance());
         }
         let t = self.peek();
+        // A literal is no word, and before `begin` or `end` the name is missing.
+        let other = matches!(
+            t.kind,
+            TokenKind::StringLiteral | TokenKind::Start | TokenKind::End
+        );
+        if kind == TokenKind::Identifier && is_word(&t.lexeme) && !other {
+            return Err(ParseError::WordAsName {
+                word: t.lexeme.clone(),
+                line: t.line,
+                column: t.column,
+            });
+        }
         Err(ParseError::Expected {
             expected: expected.to_string(),
             found: t.lexeme.clone(),
